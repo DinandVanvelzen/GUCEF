@@ -98,6 +98,11 @@
 #define ASSETWORKBENCHSTAGEOGRE_COGRESTAGEPARTICLEPREVIEW_H
 #endif /* ASSETWORKBENCHSTAGEOGRE_COGRESTAGEPARTICLEPREVIEW_H ? */
 
+#ifndef GUCEF_SCENE_CPREFABANDSERIALIZATION_H
+#include "gucefSCENE_CPrefabAndSerialization.h"
+#define GUCEF_SCENE_CPREFABANDSERIALIZATION_H
+#endif /* GUCEF_SCENE_CPREFABANDSERIALIZATION_H ? */
+
 #include "AssetWorkbenchStageOGRENEXT_COgreNextStageScene.h"
 
 /*-------------------------------------------------------------------------//
@@ -427,6 +432,9 @@ COgreNextStageScene::COgreNextStageScene( COgreNextWorkbenchStage& stage )
     , m_meshNames()
     , m_importerGroup()
     , m_binder()
+    , m_renderBridge()
+    , m_sceneWorld()
+    , m_hasGupScene( false )
     , m_visible( true )
     , m_highlighted( false )
 {GUCEF_TRACE;
@@ -691,14 +699,50 @@ COgreNextStageScene::Load( const CORE::CString& group, const CORE::CString& file
         m_staticRoot->setVisible( m_visible );
 
         m_binder.GetExtras().ImportMeshes();
-        CSceneFormatFileImporter importer( m_importerGroup );
-        if ( !importer.ImportScene( fileName, group, *sceneManager, *m_root, *m_staticRoot, problem ) )
+        if ( SCENE::CSceneSerializer::IsGupSceneFileName( fileName ) )
         {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "COgreNextStageScene: The scene " << fileName << " cannot be loaded: " << problem );
-            Unload();
-            return false;
+            class CHybridOgreNextSceneImporter : public PLUGINGLUE::OGRENEXT::CIOgreNextSceneImporter
+            {
+                public:
+                CHybridOgreNextSceneImporter( SCENE::OGRENEXT::COgreNextGupSceneLoader& gup, CSceneFormatFileImporter& legacy )
+                    : m_gup( gup ), m_legacy( legacy ) {}
+                virtual bool ImportScene( const CORE::CString& sName, const CORE::CString& sGroup, Ogre::SceneManager& sm, Ogre::SceneNode& dynRoot, Ogre::SceneNode& statRoot, CORE::CString& prob ) GUCEF_VIRTUAL_OVERRIDE
+                {
+                    if ( SCENE::CSceneSerializer::IsGupSceneFileName( sName ) )
+                        return m_gup.ImportScene( sName, sGroup, sm, dynRoot, statRoot, prob );
+                    return m_legacy.ImportScene( sName, sGroup, sm, dynRoot, statRoot, prob );
+                }
+                private:
+                SCENE::OGRENEXT::COgreNextGupSceneLoader& m_gup;
+                CSceneFormatFileImporter& m_legacy;
+            };
+
+            SCENE::OGRENEXT::COgreNextGupSceneLoader gupImporter( m_importerGroup, &m_sceneWorld, &m_renderBridge );
+            CSceneFormatFileImporter legacyImporter( m_importerGroup );
+            CHybridOgreNextSceneImporter hybridImporter( gupImporter, legacyImporter );
+            if ( !gupImporter.ImportScene( fileName, group, *sceneManager, *m_root, *m_staticRoot, problem ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "COgreNextStageScene: The .gupscene " << fileName << " cannot be loaded: " << problem );
+                Unload();
+                return false;
+            }
+            const CORE::CString::StringVector& loaded = gupImporter.GetLoadedMeshNames();
+            m_meshNames.insert( m_meshNames.end(), loaded.begin(), loaded.end() );
+            m_sceneWorld.AddRenderBridge( &m_renderBridge );
+            m_hasGupScene = true;
+            m_binder.Apply( *sceneManager, *m_root, m_staticRoot, &hybridImporter );
         }
-        m_binder.Apply( *sceneManager, *m_root, m_staticRoot, &importer );
+        else
+        {
+            CSceneFormatFileImporter importer( m_importerGroup );
+            if ( !importer.ImportScene( fileName, group, *sceneManager, *m_root, *m_staticRoot, problem ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "COgreNextStageScene: The scene " << fileName << " cannot be loaded: " << problem );
+                Unload();
+                return false;
+            }
+            m_binder.Apply( *sceneManager, *m_root, m_staticRoot, &importer );
+        }
         if ( !m_visible )
             SetVisible( false );
         PlaceStaticPart();
@@ -739,6 +783,12 @@ COgreNextStageScene::DestroyTree( Ogre::SceneNode* node )
 void
 COgreNextStageScene::Unload( void )
 {GUCEF_TRACE;
+
+    m_sceneWorld.RemoveRenderBridge( &m_renderBridge );
+    m_renderBridge.Clear();
+    m_renderBridge.SetSceneManager( GUCEF_NULL );
+    m_sceneWorld.ClearAllEntities();
+    m_hasGupScene = false;
 
     if ( GUCEF_NULL != m_root && GUCEF_NULL != Ogre::Root::getSingletonPtr() && GUCEF_NULL != m_stage.GetSceneManager() )
     {

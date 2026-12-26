@@ -102,18 +102,18 @@ CRigLogicCook::Cook( const CORE::CString& sceneStem, CIScenePropertySink& sceneS
 {GUCEF_TRACE;
 
     m_files.clear();
-    if ( m_scene.rigLogics.empty() )
+    if ( m_scene.m_rigLogics.empty() )
         return true;
 
     if ( !ASSETCONVERTER::CDataFileCodec::IsCodecAvailable( CORE::CString( "x." ) + m_codec ) )
     {
         m_report.AddError( m_sourceName, sceneStem, "the data node codec \"" + m_codec + "\" of the setting " + CDataObjectCook::CodecSetting +
-                           " is not registered: " + CORE::UInt32ToString( (UInt32) m_scene.rigLogics.size() ) + " rig logic(s) not written" );
+                           " is not registered: " + CORE::UInt32ToString( (UInt32) m_scene.m_rigLogics.size() ) + " rig logic(s) not written" );
         return false;
     }
 
     // the facts of the sidecar with the arrays of the scene, else the rigs of the scene as they are
-    ASSETCONVERTER::CAssetRigLogic::TRigLogicVector rigs( m_scene.rigLogics );
+    ASSETCONVERTER::CAssetRigLogic::TRigLogicVector rigs( m_scene.m_rigLogics );
     ASSETCONVERTER::CAssetRigLogic::TRigLogicVector facts;
     if ( GUCEF_NULL != m_sidecar && ASSETCONVERTER::CConversionSidecar::ReadRigLogics( *m_sidecar, facts ) && facts.size() == rigs.size() )
         for ( size_t r=0; r<rigs.size(); ++r )

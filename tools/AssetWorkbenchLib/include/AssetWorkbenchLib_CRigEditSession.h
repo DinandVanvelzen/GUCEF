@@ -112,8 +112,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigEditSession : public CORE::CObservingNoti
     };
 
     /** Where the model and its document are */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SPlace
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SPlace
     {
+        public:
+
         CORE::CString sourceVfsPath;        /**< the model */
         CORE::CString assetPath;            /**< its path in its pack: what the document names */
         CORE::CString documentVfsPath;      /**< where the document is read and written */

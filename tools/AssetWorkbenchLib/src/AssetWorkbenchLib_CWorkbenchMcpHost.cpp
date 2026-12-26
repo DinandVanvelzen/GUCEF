@@ -162,7 +162,7 @@ CWorkbenchMcpHost::CWorkbenchMcpHost( CWorkbenchAutomationInbox& inbox, const SS
     {
         CORE::ThreadPoolPtr pool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( settings.threadPoolName, true );
         COM::CMcpServerSettings serverSettings = m_server.GetSettings();
-        serverSettings.threadPoolName = settings.threadPoolName;
+        serverSettings.m_threadPoolName = settings.threadPoolName;
         if ( !pool.IsNULL() && m_server.SetSettings( serverSettings ) )
         {
             if ( pool->GetDesiredMinNrOfWorkerThreads() < settings.workerThreads )

@@ -86,8 +86,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealNiagaraEmitterReader
     typedef GUCEF::vector< SModule > TModuleVector;
 
     /** A simulation stage of the emitter: a pass of a script over the particles or over the cells of a data interface */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SSimulationStage
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SSimulationStage
     {
+        public:
+
         CORE::CString name;             /**< SimulationStageName */
         CORE::CString className;        /**< NiagaraSimulationStageGeneric, ... */
         bool enabled;                   /**< bEnabled */

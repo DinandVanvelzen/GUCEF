@@ -267,7 +267,7 @@ PerformAssetConverterModelTests( void )
         const UInt32 a = scene.AddNode( "A", (Int32) root );
         const UInt32 b = scene.AddNode( "B", (Int32) a );
         const UInt32 c = scene.AddNode( "C", (Int32) root );
-        ASSERT_TRUE( 1 == scene.rootNodes.size() && 2 == scene.nodes[ root ].children.size() && (Int32) a == scene.nodes[ b ].parent );
+        ASSERT_TRUE( 1 == scene.m_rootNodes.size() && 2 == scene.m_nodes[ root ].children.size() && (Int32) a == scene.m_nodes[ b ].parent );
         ASSERT_TRUE( (Int32) c == scene.FindNode( "C" ) && -1 == scene.FindNode( "D" ) );
         ASSERT_TRUE( scene.IsInSubtree( b, root ) && !scene.IsInSubtree( c, a ) );
 
@@ -281,18 +281,18 @@ PerformAssetConverterModelTests( void )
             matrix( 0, 3 ) = (Float32) j;
             skin.inverseBindMatrices.push_back( matrix );
         }
-        scene.skins.push_back( skin );
+        scene.m_skins.push_back( skin );
         CAssetAnimation animation;
         CAssetAnimationChannel channel;
         channel.targetNode = b;
         animation.channels.push_back( channel );
         channel.targetNode = c;
         animation.channels.push_back( channel );
-        scene.animations.push_back( animation );
+        scene.m_animations.push_back( animation );
         CAssetLodGroup group;
         group.AddLevel( a, 0.5f );
         group.AddLevel( c, 0.1f );
-        scene.lodGroups.push_back( group );
+        scene.m_lodGroups.push_back( group );
         CAssetPrefab prefab;
         prefab.rootNode = root;
         CAssetPrefabInstance instance;
@@ -300,32 +300,32 @@ PerformAssetConverterModelTests( void )
         prefab.instances.push_back( instance );
         instance.node = c;
         prefab.instances.push_back( instance );
-        scene.prefabs.push_back( prefab );
+        scene.m_prefabs.push_back( prefab );
         ASSERT_TRUE( scene.IsJoint( b ) && scene.IsAnimationTarget( c ) && scene.IsLodLevel( a ) && scene.IsPrefabNode( root ) );
 
         CAssetScene::TUInt32Set removed;
         removed.insert( a );
         ASSERT_TRUE( 2 == scene.RemoveNodes( removed ) );
-        ASSERT_TRUE( 2 == scene.nodes.size() && "Root" == scene.nodes[ 0 ].name && "C" == scene.nodes[ 1 ].name );
-        ASSERT_TRUE( 1 == scene.nodes[ 0 ].children.size() && 1 == scene.nodes[ 0 ].children[ 0 ] && 0 == scene.nodes[ 1 ].parent );
-        ASSERT_TRUE( 1 == scene.skins[ 0 ].joints.size() && 1 == scene.skins[ 0 ].joints[ 0 ] );
-        ASSERT_TRUE( 1 == scene.skins[ 0 ].inverseBindMatrices.size() && 2.0f == scene.skins[ 0 ].inverseBindMatrices[ 0 ]( 0, 3 ) );
-        ASSERT_TRUE( 1 == scene.animations[ 0 ].channels.size() && 1 == scene.animations[ 0 ].channels[ 0 ].targetNode );
-        ASSERT_TRUE( 1 == scene.lodGroups[ 0 ].levels.size() && 1 == scene.lodGroups[ 0 ].levels[ 0 ].node && Near( 0.1f, scene.lodGroups[ 0 ].levels[ 0 ].screenRelativeHeight ) );
-        ASSERT_TRUE( 1 == scene.prefabs.size() && 1 == scene.prefabs[ 0 ].instances.size() && 1 == scene.prefabs[ 0 ].instances[ 0 ].node );
+        ASSERT_TRUE( 2 == scene.m_nodes.size() && "Root" == scene.m_nodes[ 0 ].name && "C" == scene.m_nodes[ 1 ].name );
+        ASSERT_TRUE( 1 == scene.m_nodes[ 0 ].children.size() && 1 == scene.m_nodes[ 0 ].children[ 0 ] && 0 == scene.m_nodes[ 1 ].parent );
+        ASSERT_TRUE( 1 == scene.m_skins[ 0 ].joints.size() && 1 == scene.m_skins[ 0 ].joints[ 0 ] );
+        ASSERT_TRUE( 1 == scene.m_skins[ 0 ].inverseBindMatrices.size() && 2.0f == scene.m_skins[ 0 ].inverseBindMatrices[ 0 ]( 0, 3 ) );
+        ASSERT_TRUE( 1 == scene.m_animations[ 0 ].channels.size() && 1 == scene.m_animations[ 0 ].channels[ 0 ].targetNode );
+        ASSERT_TRUE( 1 == scene.m_lodGroups[ 0 ].m_levels.size() && 1 == scene.m_lodGroups[ 0 ].m_levels[ 0 ].node && Near( 0.1f, scene.m_lodGroups[ 0 ].m_levels[ 0 ].screenRelativeHeight ) );
+        ASSERT_TRUE( 1 == scene.m_prefabs.size() && 1 == scene.m_prefabs[ 0 ].instances.size() && 1 == scene.m_prefabs[ 0 ].instances[ 0 ].node );
 
         // meshes and materials no one uses go when asked; those in use stay with their references updated
-        scene.meshes.resize( 3 );
-        scene.meshes[ 2 ].subMeshes.resize( 1 );
-        scene.meshes[ 2 ].subMeshes[ 0 ].materialIndex = 1;
-        scene.nodes[ 1 ].mesh = 2;
-        scene.materials.resize( 2 );
-        ASSERT_TRUE( 2 == scene.RemoveUnusedMeshes() && 0 == scene.nodes[ 1 ].mesh );
-        ASSERT_TRUE( 1 == scene.RemoveUnusedMaterials() && 0 == scene.meshes[ 0 ].subMeshes[ 0 ].materialIndex );
+        scene.m_meshes.resize( 3 );
+        scene.m_meshes[ 2 ].subMeshes.resize( 1 );
+        scene.m_meshes[ 2 ].subMeshes[ 0 ].m_materialIndex = 1;
+        scene.m_nodes[ 1 ].mesh = 2;
+        scene.m_materials.resize( 2 );
+        ASSERT_TRUE( 2 == scene.RemoveUnusedMeshes() && 0 == scene.m_nodes[ 1 ].mesh );
+        ASSERT_TRUE( 1 == scene.RemoveUnusedMaterials() && 0 == scene.m_meshes[ 0 ].subMeshes[ 0 ].m_materialIndex );
 
         // the world matrix combines the transforms of the parents
-        scene.nodes[ 0 ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 1.0f, 0.0f, 0.0f );
-        scene.nodes[ 1 ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 2.0f, 0.0f );
+        scene.m_nodes[ 0 ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 1.0f, 0.0f, 0.0f );
+        scene.m_nodes[ 1 ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 2.0f, 0.0f );
         const MATH::TFloat32Matrix4D world = scene.GetWorldMatrix( 1 );
         ASSERT_TRUE( Near( 1.0f, world( 0, 3 ) ) && Near( 2.0f, world( 1, 3 ) ) );
 
@@ -357,8 +357,8 @@ PerformAssetConverterModelTests( void )
 
         CAssetPackManifest manifest;
         ASSERT_TRUE( manifest.Load( "work/manifest/pack.assetpack.json" ) );
-        ASSERT_TRUE( "pack1" == manifest.id && "Pack One" == manifest.title && "Test store" == manifest.store && "stub" == manifest.importer );
-        ASSERT_TRUE( "work/manifest" == manifest.manifestFolder );
+        ASSERT_TRUE( "pack1" == manifest.m_id && "Pack One" == manifest.m_title && "Test store" == manifest.m_store && "stub" == manifest.m_importer );
+        ASSERT_TRUE( "work/manifest" == manifest.m_manifestFolder );
         ASSERT_TRUE( "work/manifest/src" == manifest.GetSourcePath() );
         ASSERT_TRUE( "abs/inter" == manifest.GetIntermediatePath() );
         ASSERT_TRUE( "work/manifest/out" == manifest.GetOutputPath() );
@@ -369,10 +369,10 @@ PerformAssetConverterModelTests( void )
         ASSERT_FALSE( manifest.IsIncluded( "props/skip_me.stub" ) );
         ASSERT_FALSE( manifest.IsIncluded( "readme.txt" ) );
 
-        ASSERT_TRUE( 2 == manifest.presets.size() && "props/**" == manifest.presets[ 0 ].match && "other" == manifest.presets[ 1 ].importer );
-        ASSERT_TRUE( manifest.presets[ 0 ].Matches( "props/a/b.stub", "stub" ) && !manifest.presets[ 0 ].Matches( "rock.stub", "stub" ) );
-        ASSERT_FALSE( manifest.presets[ 1 ].Matches( "rock.stub", "stub" ) );
-        ASSERT_TRUE( manifest.presets[ 1 ].Matches( "rock.stub", "OTHER" ) );
+        ASSERT_TRUE( 2 == manifest.m_presets.size() && "props/**" == manifest.m_presets[ 0 ].match && "other" == manifest.m_presets[ 1 ].importer );
+        ASSERT_TRUE( manifest.m_presets[ 0 ].Matches( "props/a/b.stub", "stub" ) && !manifest.m_presets[ 0 ].Matches( "rock.stub", "stub" ) );
+        ASSERT_FALSE( manifest.m_presets[ 1 ].Matches( "rock.stub", "stub" ) );
+        ASSERT_TRUE( manifest.m_presets[ 1 ].Matches( "rock.stub", "OTHER" ) );
 
         CPluginStackEntry::TEntryVector stack;
         ASSERT_TRUE( manifest.GetPostProcessorStack( "stub", stack ) );
@@ -381,15 +381,15 @@ PerformAssetConverterModelTests( void )
 
         CPluginStackEntry::TEntryVector validators;
         manifest.GetValidators( validators );
-        ASSERT_TRUE( !manifest.hasValidators && 4 == validators.size() && "MissingTextures" == validators[ 0 ].name && "LayerPenetration" == validators[ 3 ].name );
+        ASSERT_TRUE( !manifest.m_hasValidators && 4 == validators.size() && "MissingTextures" == validators[ 0 ].name && "LayerPenetration" == validators[ 3 ].name );
 
         ASSERT_TRUE( "generate" == manifest.GetLodPolicy() && "none" == manifest.GetColliderPolicy() );
         CORE::CDataNode pack;
         manifest.GetPackSettings( pack );
         ASSERT_TRUE( "unreal" == Attr( pack, "nameHints" ) && 100 == pack.GetAttributeValueOrChildValueByName( "unitsPerMetre" ).AsInt32() );
-        ASSERT_TRUE( 1 == manifest.cookTargets.size() && 2 == manifest.cookProfiles.size() );
-        ASSERT_TRUE( 2048 == manifest.cookProfiles[ 0 ].maxTextureSize && manifest.cookProfiles[ 0 ].generateMips && !manifest.cookProfiles[ 1 ].generateMips );
-        ASSERT_TRUE( "BC5" == manifest.cookProfiles[ 0 ].GetTextureFormat( TEXTUREUSAGE_NORMAL ) && "BC3" == manifest.cookProfiles[ 1 ].GetTextureFormat( TEXTUREUSAGE_NORMAL ) );
+        ASSERT_TRUE( 1 == manifest.m_cookTargets.size() && 2 == manifest.m_cookProfiles.size() );
+        ASSERT_TRUE( 2048 == manifest.m_cookProfiles[ 0 ].m_maxTextureSize && manifest.m_cookProfiles[ 0 ].m_generateMips && !manifest.m_cookProfiles[ 1 ].m_generateMips );
+        ASSERT_TRUE( "BC5" == manifest.m_cookProfiles[ 0 ].GetTextureFormat( TEXTUREUSAGE_NORMAL ) && "BC3" == manifest.m_cookProfiles[ 1 ].GetTextureFormat( TEXTUREUSAGE_NORMAL ) );
 
         // written and read again: the same manifest
         CORE::CDataNode written( "manifest", GUCEF_DATATYPE_OBJECT );
@@ -414,9 +414,9 @@ PerformAssetConverterModelTests( void )
     try
     {
         const CCookProfile standard;
-        ASSERT_TRUE( "desktop" == standard.name && "BC7" == standard.GetTextureFormat( TEXTUREUSAGE_COLOUR ) && "BC6H" == standard.GetTextureFormat( TEXTUREUSAGE_HDR ) && "dds" == standard.container );
-        ASSERT_TRUE( 0 == standard.maxTextureSize && standard.generateMips && standard.hardwareSkinning && MATERIALTIER_FULL == standard.materialTier );
-        ASSERT_TRUE( CCookProfile::MaxBonesPerSubMesh >= standard.maxBonesPerSubMesh && CCookProfile::MaxInfluences == standard.maxInfluences );
+        ASSERT_TRUE( "desktop" == standard.m_name && "BC7" == standard.GetTextureFormat( TEXTUREUSAGE_COLOUR ) && "BC6H" == standard.GetTextureFormat( TEXTUREUSAGE_HDR ) && "dds" == standard.m_container );
+        ASSERT_TRUE( 0 == standard.m_maxTextureSize && standard.m_generateMips && standard.m_hardwareSkinning && MATERIALTIER_FULL == standard.m_materialTier );
+        ASSERT_TRUE( CCookProfile::MaxBonesPerSubMesh >= standard.m_maxBonesPerSubMesh && CCookProfile::MaxInfluences == standard.m_maxInfluences );
 
         // every preset by its name, the ones for phones and browsers within the limits of their hardware
         const CORE::CString::StringVector presets = CCookProfile::GetPresetNames();
@@ -424,16 +424,16 @@ PerformAssetConverterModelTests( void )
         for ( size_t p=0; p<presets.size(); ++p )
         {
             const CCookProfile preset( presets[ p ] );
-            ASSERT_TRUE( presets[ p ] == preset.name && preset.maxBonesPerSubMesh > 0 && preset.maxInfluences > 0 );
-            ASSERT_TRUE( "dds" == preset.container || "ktx" == preset.container );
-            ASSERT_TRUE( 0 == p || ( 4 == preset.maxInfluences && preset.maxTextureSize > 0 ) );
+            ASSERT_TRUE( presets[ p ] == preset.m_name && preset.m_maxBonesPerSubMesh > 0 && preset.m_maxInfluences > 0 );
+            ASSERT_TRUE( "dds" == preset.m_container || "ktx" == preset.m_container );
+            ASSERT_TRUE( 0 == p || ( 4 == preset.m_maxInfluences && preset.m_maxTextureSize > 0 ) );
         }
         const CCookProfile basic( "mobile-es2" );
-        ASSERT_TRUE( MATERIALTIER_BASIC == basic.materialTier && !basic.hardwareSkinning && "png" == basic.GetTextureFormat( TEXTUREUSAGE_COLOUR ) );
+        ASSERT_TRUE( MATERIALTIER_BASIC == basic.m_materialTier && !basic.m_hardwareSkinning && "png" == basic.GetTextureFormat( TEXTUREUSAGE_COLOUR ) );
         const CCookProfile mobile( "Mobile" );
-        ASSERT_TRUE( "Mobile" == mobile.name && "ASTC_6x6" == mobile.GetTextureFormat( TEXTUREUSAGE_COLOUR ) && "ktx" == mobile.container );
+        ASSERT_TRUE( "Mobile" == mobile.m_name && "ASTC_6x6" == mobile.GetTextureFormat( TEXTUREUSAGE_COLOUR ) && "ktx" == mobile.m_container );
         const CCookProfile unknown( "console" );
-        ASSERT_TRUE( "console" == unknown.name && "BC7" == unknown.GetTextureFormat( TEXTUREUSAGE_COLOUR ) );
+        ASSERT_TRUE( "console" == unknown.m_name && "BC7" == unknown.GetTextureFormat( TEXTUREUSAGE_COLOUR ) );
 
         // a document starts from another preset and replaces what it lists; values out of range are brought into it
         CORE::CDataNode document;
@@ -441,8 +441,8 @@ PerformAssetConverterModelTests( void )
                                                "\"maxInfluences\": 0, \"materialTier\": \"basic\", \"hardwareSkinning\": false, \"minLod\": 2, \"particleScale\": 3 }", document ) );
         CCookProfile console;
         ASSERT_TRUE( console.Deserialize( document ) );
-        ASSERT_TRUE( "console" == console.name && "ETC2_RGB" == console.GetTextureFormat( TEXTUREUSAGE_COLOUR ) && "png" == console.GetTextureFormat( TEXTUREUSAGE_NORMAL ) && 4096 == console.maxTextureSize );
-        ASSERT_TRUE( 256 == console.maxBonesPerSubMesh && 1 == console.maxInfluences && MATERIALTIER_BASIC == console.materialTier && !console.hardwareSkinning && 2 == console.minLod && 1.0f == console.particleScale );
+        ASSERT_TRUE( "console" == console.m_name && "ETC2_RGB" == console.GetTextureFormat( TEXTUREUSAGE_COLOUR ) && "png" == console.GetTextureFormat( TEXTUREUSAGE_NORMAL ) && 4096 == console.m_maxTextureSize );
+        ASSERT_TRUE( 256 == console.m_maxBonesPerSubMesh && 1 == console.m_maxInfluences && MATERIALTIER_BASIC == console.m_materialTier && !console.m_hardwareSkinning && 2 == console.m_minLod && 1.0f == console.m_particleScale );
 
         // written and read again
         CORE::CDataNode written( "profile", GUCEF_DATATYPE_OBJECT );
@@ -460,7 +460,7 @@ PerformAssetConverterModelTests( void )
         wrong.SetAttribute( "preset", "nothing" );
         ASSERT_FALSE( again.Deserialize( wrong ) );
         ASSERT_FALSE( again.ApplyPreset( "nothing" ) );
-        ASSERT_TRUE( "console" == again.name && 4096 == again.maxTextureSize );
+        ASSERT_TRUE( "console" == again.m_name && 4096 == again.m_maxTextureSize );
     }
     catch ( ... )
     {
@@ -475,23 +475,23 @@ PerformAssetConverterModelTests( void )
         ASSERT_TRUE( WriteLicence( "licence", "ok", false, false, false, false ) );
         CLicenceRecord record;
         ASSERT_TRUE( record.Load( "work/licence/ok.licence.json" ) );
-        ASSERT_TRUE( "ok" == record.id && "Test store" == record.store && 1 == record.seats );
+        ASSERT_TRUE( "ok" == record.m_id && "Test store" == record.m_store && 1 == record.m_seats );
         CORE::CString reason;
         ASSERT_TRUE( record.AllowsConversion( reason ) && reason.IsNULLOrEmpty() );
 
-        record.ueOnly = true;
+        record.m_ueOnly = true;
         ASSERT_FALSE( record.AllowsConversion( reason ) );
         ASSERT_TRUE( reason.HasSubstr( "ueOnly", 0 ) >= 0 );
-        record.ueOnly = false;
-        record.referenceOnly = true;
+        record.m_ueOnly = false;
+        record.m_referenceOnly = true;
         ASSERT_FALSE( record.AllowsConversion( reason ) );
         ASSERT_TRUE( reason.HasSubstr( "referenceOnly", 0 ) >= 0 );
-        record.referenceOnly = false;
-        record.restrictedOrNonStandard = true;
+        record.m_referenceOnly = false;
+        record.m_restrictedOrNonStandard = true;
         ASSERT_FALSE( record.AllowsConversion( reason ) );
-        record.reviewed = true;
+        record.m_reviewed = true;
         ASSERT_TRUE( record.AllowsConversion( reason ) );
-        record.humbleOneSeat = true;
+        record.m_humbleOneSeat = true;
         ASSERT_TRUE( record.AllowsConversion( reason ) );
 
         CORE::CDataNode noId( "licence", GUCEF_DATATYPE_OBJECT );
@@ -518,30 +518,30 @@ PerformAssetConverterModelTests( void )
         obj->SetAttribute( "y", (Int32) 2 );
 
         CAssetPackManifest manifest;
-        manifest.id = "settings";
-        manifest.manifestFolder = "work/settings";
-        manifest.overrides = "overrides";
-        manifest.rules.AddChild( "obj", GUCEF_DATATYPE_OBJECT )->SetAttribute( "y", (Int32) 3 );
+        manifest.m_id = "settings";
+        manifest.m_manifestFolder = "work/settings";
+        manifest.m_overrides = "overrides";
+        manifest.m_rules.AddChild( "obj", GUCEF_DATATYPE_OBJECT )->SetAttribute( "y", (Int32) 3 );
         CORE::CDataNode::TVariantVector list;
         list.push_back( CORE::CVariant( (Int32) 1 ) );
         list.push_back( CORE::CVariant( (Int32) 2 ) );
-        manifest.rules.SetValuesOfChildByName( "list", list );
+        manifest.m_rules.SetValuesOfChildByName( "list", list );
         CAssetPreset preset;
         preset.match = "props/**";
         preset.settings.SetAttribute( "keep", (Int32) 2 );
         list.clear();
         list.push_back( CORE::CVariant( (Int32) 9 ) );
         preset.settings.SetValuesOfChildByName( "list", list );
-        manifest.presets.push_back( preset );
+        manifest.m_presets.push_back( preset );
         preset = CAssetPreset();
         preset.match = "props/rock*";
         preset.settings.SetAttribute( "keep", (Int32) 3 );
-        manifest.presets.push_back( preset );
+        manifest.m_presets.push_back( preset );
         preset = CAssetPreset();
         preset.match = "**";
         preset.importer = "other";
         preset.settings.SetAttribute( "keep", (Int32) 99 );
-        manifest.presets.push_back( preset );
+        manifest.m_presets.push_back( preset );
 
         CORE::CDataNode settings;
         CORE::CString::StringVector layers;
@@ -596,49 +596,49 @@ PerformAssetConverterModelTests( void )
     try
     {
         CAssetCacheEntry stored;
-        stored.assetPath = "props/rock.stub";
-        stored.sourceHash = "s1";
-        stored.settingsHash = "h1";
-        stored.plugins[ "importer:stub" ] = 1;
-        stored.plugins[ "converter:AssetConverterLib" ] = 1;
-        stored.dependencies[ "work/pack/notes.txt" ] = "d1";
+        stored.m_assetPath = "props/rock.stub";
+        stored.m_sourceHash = "s1";
+        stored.m_settingsHash = "h1";
+        stored.m_plugins[ "importer:stub" ] = 1;
+        stored.m_plugins[ "converter:AssetConverterLib" ] = 1;
+        stored.m_dependencies[ "work/pack/notes.txt" ] = "d1";
         CConversionReportFile file;
         file.path = "work/inter/props/rock.gltf";
-        stored.files.push_back( file );
+        stored.m_files.push_back( file );
         stored.ComputeKey();
-        ASSERT_TRUE( 64 == stored.key.Length() );
+        ASSERT_TRUE( 64 == stored.m_key.Length() );
 
         CORE::CString detail;
         CAssetCacheEntry current = stored;
         ASSERT_TRUE( ACTIVITYREASON_UNCHANGED == stored.CompareWith( current, detail ) );
-        current.sourceHash = "s2";
-        ASSERT_TRUE( ACTIVITYREASON_SOURCE_CHANGED == stored.CompareWith( current, detail ) && current.GetKeyOfParts() != stored.key );
+        current.m_sourceHash = "s2";
+        ASSERT_TRUE( ACTIVITYREASON_SOURCE_CHANGED == stored.CompareWith( current, detail ) && current.GetKeyOfParts() != stored.m_key );
         current = stored;
-        current.settingsHash = "h2";
-        ASSERT_TRUE( ACTIVITYREASON_SETTINGS_CHANGED == stored.CompareWith( current, detail ) && current.GetKeyOfParts() != stored.key );
+        current.m_settingsHash = "h2";
+        ASSERT_TRUE( ACTIVITYREASON_SETTINGS_CHANGED == stored.CompareWith( current, detail ) && current.GetKeyOfParts() != stored.m_key );
         current = stored;
-        current.plugins[ "importer:stub" ] = 2;
+        current.m_plugins[ "importer:stub" ] = 2;
         ASSERT_TRUE( ACTIVITYREASON_VERSION_CHANGED == stored.CompareWith( current, detail ) && "importer:stub 1 -> 2" == detail );
         current = stored;
-        current.plugins[ "postProcessor:NameHints" ] = 1;
+        current.m_plugins[ "postProcessor:NameHints" ] = 1;
         ASSERT_TRUE( ACTIVITYREASON_VERSION_CHANGED == stored.CompareWith( current, detail ) && "postProcessor:NameHints added" == detail );
         current = stored;
-        current.plugins.erase( "importer:stub" );
+        current.m_plugins.erase( "importer:stub" );
         ASSERT_TRUE( ACTIVITYREASON_VERSION_CHANGED == stored.CompareWith( current, detail ) && "importer:stub removed" == detail );
         current = stored;
-        current.dependencies[ "work/pack/notes.txt" ] = "d2";
-        ASSERT_TRUE( ACTIVITYREASON_DEPENDENCY_CHANGED == stored.CompareWith( current, detail ) && "work/pack/notes.txt" == detail && current.GetKeyOfParts() != stored.key );
+        current.m_dependencies[ "work/pack/notes.txt" ] = "d2";
+        ASSERT_TRUE( ACTIVITYREASON_DEPENDENCY_CHANGED == stored.CompareWith( current, detail ) && "work/pack/notes.txt" == detail && current.GetKeyOfParts() != stored.m_key );
         current = stored;
-        current.files.clear();
+        current.m_files.clear();
         ASSERT_TRUE( ACTIVITYREASON_UNCHANGED == stored.CompareWith( current, detail ) );
 
         MakeWorkFolder( "cache" );
-        const CORE::CString path = CAssetCacheEntry::GetEntryPath( "work/cache/inter", stored.assetPath );
+        const CORE::CString path = CAssetCacheEntry::GetEntryPath( "work/cache/inter", stored.m_assetPath );
         ASSERT_TRUE( "work/cache/inter/.cache/props/rock.stub.cache.json" == path );
         ASSERT_TRUE( stored.Save( path ) );
         CAssetCacheEntry loaded;
         ASSERT_TRUE( loaded.Load( path ) );
-        ASSERT_TRUE( loaded.key == stored.key && loaded.GetKeyOfParts() == stored.key && 1 == loaded.files.size() && file.path == loaded.files[ 0 ].path );
+        ASSERT_TRUE( loaded.m_key == stored.m_key && loaded.GetKeyOfParts() == stored.m_key && 1 == loaded.m_files.size() && file.path == loaded.m_files[ 0 ].path );
         ASSERT_TRUE( ACTIVITYREASON_UNCHANGED == loaded.CompareWith( stored, detail ) );
     }
     catch ( ... )
@@ -777,7 +777,7 @@ PerformAssetConverterModelTests( void )
         scene.AddUnresolvedReference( CAssetReference::KindUsesTexture, CORE::CString::Empty );                         // nothing to keep
         scene.AddDependency( CVfsPaths::Join( root, "props/rock.png" ) );                                                 // recorded already
         scene.AddDependency( CVfsPaths::Join( root, "props/rock.notes.txt" ) );                                           // the safety net
-        ASSERT_TRUE( 6 == scene.references.size() );
+        ASSERT_TRUE( 6 == scene.m_references.size() );
 
         CAssetReference::TReferenceVector relations;
         CConversionSidecar::BuildRelations( scene, context, "props/rock.stub", relations );
@@ -810,7 +810,7 @@ PerformAssetConverterModelTests( void )
         CAssetScene outer;
         outer.MergeDependenciesOf( scene );
         outer.MergeDependenciesOf( scene );
-        ASSERT_TRUE( outer.references.size() == scene.references.size() && outer.dependencies.size() == scene.dependencies.size() );
+        ASSERT_TRUE( outer.m_references.size() == scene.m_references.size() && outer.m_dependencies.size() == scene.m_dependencies.size() );
 
         // the graph of a profile keeps the relations with the cooked files of the targets that are converted assets
         CConversionReport report;

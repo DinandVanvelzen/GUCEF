@@ -61,12 +61,12 @@ bool
 CHairConverter::ToDefinition( const CAssetScene& scene, UInt32 index, ANIMATION::CHairStrandsDefinition& definition, CConversionReport& report, const CORE::CString& source )
 {GUCEF_TRACE;
 
-    if ( (size_t) index >= scene.grooms.size() )
+    if ( (size_t) index >= scene.m_grooms.size() )
     {
-        report.AddError( source, "grooms", "groom " + CORE::UInt32ToString( index ) + " is not in the scene: it has " + CORE::UInt64ToString( scene.grooms.size() ) );
+        report.AddError( source, "grooms", "groom " + CORE::UInt32ToString( index ) + " is not in the scene: it has " + CORE::UInt64ToString( scene.m_grooms.size() ) );
         return false;
     }
-    return ToDefinition( scene.grooms[ index ], &scene, definition, report, source );
+    return ToDefinition( scene.m_grooms[ index ], &scene, definition, report, source );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -91,24 +91,24 @@ CHairConverter::ToDefinition( const CAssetGroom& groom, const CAssetScene* scene
     // the node, the bind mesh and the baked texture of the groom
     if ( groom.node >= 0 )
     {
-        if ( GUCEF_NULL == scene || (size_t) groom.node >= scene->nodes.size() )
+        if ( GUCEF_NULL == scene || (size_t) groom.node >= scene->m_nodes.size() )
         {
             report.AddError( source, subject, "the node " + CORE::Int32ToString( groom.node ) + " of the groom is not in the scene: the groom is not converted" );
             return false;
         }
-        c.nodeName = scene->nodes[ groom.node ].name;
+        c.nodeName = scene->m_nodes[ groom.node ].name;
     }
     bool hasBinding = false;
     for ( size_t g=0; g<groom.groups.size(); ++g )
         hasBinding = hasBinding || !groom.groups[ g ].bindTriangles.empty();
     if ( groom.bindMesh >= 0 )
     {
-        if ( GUCEF_NULL == scene || (size_t) groom.bindMesh >= scene->meshes.size() )
+        if ( GUCEF_NULL == scene || (size_t) groom.bindMesh >= scene->m_meshes.size() )
         {
             report.AddError( source, subject, "the bind mesh " + CORE::Int32ToString( groom.bindMesh ) + " of the groom is not in the scene: the groom is not converted" );
             return false;
         }
-        const CAssetMesh& mesh = scene->meshes[ groom.bindMesh ];
+        const CAssetMesh& mesh = scene->m_meshes[ groom.bindMesh ];
         if ( groom.bindSubMesh >= 0 && (size_t) groom.bindSubMesh >= mesh.subMeshes.size() )
         {
             report.AddError( source, subject, "the bind submesh " + CORE::Int32ToString( groom.bindSubMesh ) + " of the mesh " + mesh.name + " is not there: the mesh has " + CORE::UInt64ToString( mesh.subMeshes.size() ) + ": the groom is not converted" );
@@ -124,17 +124,17 @@ CHairConverter::ToDefinition( const CAssetGroom& groom, const CAssetScene* scene
     }
     if ( groom.bakedTexture >= 0 )
     {
-        if ( GUCEF_NULL == scene || (size_t) groom.bakedTexture >= scene->textures.size() )
+        if ( GUCEF_NULL == scene || (size_t) groom.bakedTexture >= scene->m_textures.size() )
         {
             report.AddError( source, subject, "the baked texture " + CORE::Int32ToString( groom.bakedTexture ) + " of the groom is not in the scene: the groom is not converted" );
             return false;
         }
-        c.bakedTexture = scene->textures[ groom.bakedTexture ].name;
+        c.bakedTexture = scene->m_textures[ groom.bakedTexture ].m_name;
         c.bakedTextureMinLod = groom.bakedTextureMinLod;
     }
 
     // the skin: the joints that the binding uses become the bones of the definition
-    const CAssetSkin* skin = ( GUCEF_NULL != scene && groom.skin >= 0 && (size_t) groom.skin < scene->skins.size() ) ? &scene->skins[ groom.skin ] : GUCEF_NULL;
+    const CAssetSkin* skin = ( GUCEF_NULL != scene && groom.skin >= 0 && (size_t) groom.skin < scene->m_skins.size() ) ? &scene->m_skins[ groom.skin ] : GUCEF_NULL;
     GUCEF::vector< UInt32 > boneOfJoint( GUCEF_NULL != skin ? skin->joints.size() : 0, ANIMATION::CHairStrandsDefinition::InvalidIndex );
 
     for ( size_t g=0; g<groom.groups.size(); ++g )
@@ -144,12 +144,12 @@ CHairConverter::ToDefinition( const CAssetGroom& groom, const CAssetScene* scene
         to.name = from.name;
         if ( from.material >= 0 )
         {
-            if ( GUCEF_NULL == scene || (size_t) from.material >= scene->materials.size() )
+            if ( GUCEF_NULL == scene || (size_t) from.material >= scene->m_materials.size() )
             {
                 report.AddError( source, subject, "the material " + CORE::Int32ToString( from.material ) + " of the group " + from.name + " is not in the scene: the groom is not converted" );
                 return false;
             }
-            to.material = scene->materials[ from.material ].name;
+            to.material = scene->m_materials[ from.material ].m_name;
         }
         to.width = from.width;
         to.widthOverride = from.widthOverride;
@@ -180,7 +180,7 @@ CHairConverter::ToDefinition( const CAssetGroom& groom, const CAssetScene* scene
             for ( size_t i=0; i<from.bindJoints.size(); ++i )
             {
                 const UInt32 joint = from.bindJoints[ i ];
-                if ( (size_t) joint >= skin->joints.size() || (size_t) skin->joints[ joint ] >= scene->nodes.size() )
+                if ( (size_t) joint >= skin->joints.size() || (size_t) skin->joints[ joint ] >= scene->m_nodes.size() )
                 {
                     report.AddError( source, subject, "a strand of the group " + from.name + " is bound to joint " + CORE::UInt32ToString( joint ) + " of the skin " + CORE::Int32ToString( groom.skin ) + ", which the scene does not have: the groom is not converted" );
                     return false;
@@ -188,7 +188,7 @@ CHairConverter::ToDefinition( const CAssetGroom& groom, const CAssetScene* scene
                 if ( ANIMATION::CHairStrandsDefinition::InvalidIndex == boneOfJoint[ joint ] )
                 {
                     boneOfJoint[ joint ] = (UInt32) c.boneNames.size();
-                    c.boneNames.push_back( scene->nodes[ skin->joints[ joint ] ].name );
+                    c.boneNames.push_back( scene->m_nodes[ skin->joints[ joint ] ].name );
                 }
                 to.bindJoints[ i ] = boneOfJoint[ joint ];
             }

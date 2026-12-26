@@ -266,8 +266,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CRemoteAssetStoreService : public CIAssetStore
     typedef GUCEF::map< CORE::CString, TAssetStoreProviderPtr > TProviderMap;
 
     /** One call on its way: the RPC calls it took (a read or a write of several blocks takes several) and its future */
-    struct SPendingCall
+    class SPendingCall
     {
+        public:
+
         enum EKind
         {
             KIND_CALL = 0 ,         /**< a generic call: one CallAnswer */

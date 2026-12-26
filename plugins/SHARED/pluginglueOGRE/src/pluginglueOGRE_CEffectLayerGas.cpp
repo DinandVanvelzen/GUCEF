@@ -160,9 +160,9 @@ class CEffectGasLayer : public CIEffectLayerInstance
         m_updatesSinceBake = LightingInterval;
         m_failed = false;
         for ( UInt32 i=0; i<SFX::CGasDefinition::LightCount; ++i )
-            m_volume->SetLightColour( i, gas.lights[ i ].colour[ 0 ] * gas.lights[ i ].intensity,
-                                         gas.lights[ i ].colour[ 1 ] * gas.lights[ i ].intensity,
-                                         gas.lights[ i ].colour[ 2 ] * gas.lights[ i ].intensity );
+            m_volume->SetLightColour( i, gas.m_lights[ i ].colour[ 0 ] * gas.m_lights[ i ].intensity,
+                                         gas.m_lights[ i ].colour[ 1 ] * gas.m_lights[ i ].intensity,
+                                         gas.m_lights[ i ].colour[ 2 ] * gas.m_lights[ i ].intensity );
         return true;
     }
 
@@ -184,7 +184,7 @@ class CEffectGasLayer : public CIEffectLayerInstance
         {
             Float32 total = gas.GetTimeStep( frame.deltaSeconds );
             UInt32 steps = 1;
-            if ( !gas.overrideDeltaTime )
+            if ( !gas.m_overrideDeltaTime )
             {
                 steps = (UInt32) ceilf( total / MaxStepSeconds );
                 if ( steps < 1 )
@@ -276,10 +276,10 @@ class CEffectGasLayer : public CIEffectLayerInstance
 
         const SFX::CGasDefinition& gas = m_layer.gas;
         const Ogre::Quaternion inverse = frame.orientation.Inverse();
-        const Float32 origin[ 3 ] = { gas.pivot[ 0 ] - 0.5f * gas.extents[ 0 ], gas.pivot[ 1 ] - 0.5f * gas.extents[ 1 ], gas.pivot[ 2 ] - 0.5f * gas.extents[ 2 ] };
-        for ( size_t s=0; s<gas.sources.size() && s<m_sources.size(); ++s )
+        const Float32 origin[ 3 ] = { gas.m_pivot[ 0 ] - 0.5f * gas.m_extents[ 0 ], gas.m_pivot[ 1 ] - 0.5f * gas.m_extents[ 1 ], gas.m_pivot[ 2 ] - 0.5f * gas.m_extents[ 2 ] };
+        for ( size_t s=0; s<gas.m_sources.size() && s<m_sources.size(); ++s )
         {
-            const SFX::CGasDefinition::SSource& source = gas.sources[ s ];
+            const SFX::CGasDefinition::SSource& source = gas.m_sources[ s ];
             if ( GUCEF_NULL == m_sources[ s ] || source.particleLayer.IsNULLOrEmpty() )
                 continue;
             if ( layerAge < source.startTime || ( source.duration > 0.0f && layerAge >= source.startTime + source.duration ) )
@@ -325,7 +325,7 @@ class CEffectGasLayer : public CIEffectLayerInstance
         const Ogre::Quaternion inverse = frame.orientation.Inverse();
         for ( UInt32 i=0; i<SFX::CGasDefinition::LightCount; ++i )
         {
-            const SFX::CGasDefinition::SLight& light = gas.lights[ i ];
+            const SFX::CGasDefinition::SLight& light = gas.m_lights[ i ];
             CORE::CString problem;
             if ( !light.enabled )
             {

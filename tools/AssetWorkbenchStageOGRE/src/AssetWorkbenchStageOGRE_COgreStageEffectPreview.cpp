@@ -392,7 +392,7 @@ COgreStageEffectPreview::LoadFile( const CORE::CString& vfsPath, CORE::CString& 
     {
         TDefinition definition;
         read = SFX::CEffectLibrary::ReadDefinition( tree, definition ) && m_library.Add( definition );
-        id = definition.id;
+        id = definition.m_id;
     }
     if ( !read )
     {
@@ -453,8 +453,8 @@ COgreStageEffectPreview::ApplyDefinition( const SFX::CEffectDefinition& definiti
 
     if ( !m_library.Add( definition ) )
         return false;
-    if ( EFFECTKIND_VISUAL == m_kind && !m_effect.IsNULL() && m_effect->id == definition.id )
-        SetEffect( definition.id, EFFECTKIND_VISUAL );
+    if ( EFFECTKIND_VISUAL == m_kind && !m_effect.IsNULL() && m_effect->m_id == definition.m_id )
+        SetEffect( definition.m_id, EFFECTKIND_VISUAL );
     return true;
 }
 
@@ -469,10 +469,10 @@ COgreStageEffectPreview::SaveDefinition( const SFX::CEffectDefinition& definitio
     const CORE::CString path = CAssetMounter::NormalizePath( vfsPath );
     if ( !SFX::CEffectLibrary::SaveFile( definition, path ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "COgreStageEffectPreview: The effect " << definition.id << " cannot be saved to " << path );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "COgreStageEffectPreview: The effect " << definition.m_id << " cannot be saved to " << path );
         return false;
     }
-    m_paths[ definition.id ] = path;
+    m_paths[ definition.m_id ] = path;
     return ApplyDefinition( definition );
 }
 
@@ -620,7 +620,7 @@ COgreStageEffectPreview::GetEffectId( void ) const
 
     switch ( m_kind )
     {
-        case EFFECTKIND_VISUAL: return m_effect->id;
+        case EFFECTKIND_VISUAL: return m_effect->m_id;
         case EFFECTKIND_SPECIAL: return m_special->id;
         case EFFECTKIND_AUDIO: return m_audioEffect->id;
         default: return CORE::CString::Empty;
@@ -638,17 +638,17 @@ COgreStageEffectPreview::GetVisualLength( const SFX::CEffectDefinition& definiti
         length = UntilStoppedLength;
 
     // the particles a layer emits last live on after it: their life is in the template, which Ogre knows once its script is parsed
-    if ( withParticleLife && !definition.looping && GUCEF_NULL != Ogre::ParticleSystemManager::getSingletonPtr() )
+    if ( withParticleLife && !definition.m_looping && GUCEF_NULL != Ogre::ParticleSystemManager::getSingletonPtr() )
     {
-        for ( size_t l=0; l<definition.layers.size(); ++l )
+        for ( size_t l=0; l<definition.m_layers.size(); ++l )
         {
-            const TLayer& layer = definition.layers[ l ];
+            const TLayer& layer = definition.m_layers[ l ];
             if ( SFX::EFFECTLAYERKIND_PARTICLE != layer.kind || layer.particleTemplate.IsNULLOrEmpty() )
                 continue;
             const Ogre::ParticleSystem* templ = Ogre::ParticleSystemManager::getSingleton().getTemplate( layer.particleTemplate.STL_String() );
             if ( GUCEF_NULL == templ )
                 continue;
-            Float32 layerEnd = layer.duration > 0.0f ? layer.startTime + layer.duration : ( definition.duration > 0.0f ? definition.duration : length );
+            Float32 layerEnd = layer.duration > 0.0f ? layer.startTime + layer.duration : ( definition.m_duration > 0.0f ? definition.m_duration : length );
             Float32 life = 0.0f;
             for ( unsigned short e=0; e<templ->getNumEmitters(); ++e )
             {
@@ -673,9 +673,9 @@ COgreStageEffectPreview::GetMeshParticleLines( CORE::CString::StringVector& line
 
     if ( EFFECTKIND_VISUAL != m_kind || m_effect.IsNULL() )
         return;
-    for ( size_t l=0; l<m_effect->layers.size(); ++l )
+    for ( size_t l=0; l<m_effect->m_layers.size(); ++l )
     {
-        const TLayer& layer = m_effect->layers[ l ];
+        const TLayer& layer = m_effect->m_layers[ l ];
         if ( SFX::EFFECTLAYERKIND_PARTICLE != layer.kind || layer.meshes.empty() )
             continue;
         CORE::CString line = CORE::CString( "mesh particles: " ) + layer.name + ": ";
@@ -944,7 +944,7 @@ COgreStageEffectPreview::PlayAt( Float32 startAge )
     {
         // the meshes of the mesh particles are named when they are not there: the layer would draw nothing
         m_missingMeshes.clear();
-        m_player.PreloadMeshes( m_effect->id, &m_missingMeshes );
+        m_player.PreloadMeshes( m_effect->m_id, &m_missingMeshes );
         if ( 0 != target )
             m_handle = m_player.Play( m_effect, target, params );
         else

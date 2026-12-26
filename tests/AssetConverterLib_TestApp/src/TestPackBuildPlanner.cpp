@@ -370,7 +370,7 @@ PerformPackBuildPlannerTests( void )
             CORE::CDataNode written( "item", GUCEF_DATATYPE_OBJECT );
             CPackProjectItem read;
             REQUIRE( item->Serialize( written, CORE::CDataNodeSerializableSettings() ) && read.Deserialize( written, CORE::CDataNodeSerializableSettings() ) );
-            REQUIRE( 1 == read.GetParts().size() && "head" == read.GetParts()[ 0 ].name && GUCEF_NULL == read.GetUnknownMembers().FindChild( "parts" ) );
+            REQUIRE( 1 == read.GetParts().size() && "head" == read.GetParts()[ 0 ].m_name && GUCEF_NULL == read.GetUnknownMembers().FindChild( "parts" ) );
 
             const char* const start = "{ \"format\": \"gucef-pack-project\", \"formatVersion\": 1, \"name\": \"a\", \"titleId\": \"00000000000000000000000000000001\", \"items\": [ { \"id\": \"x\", \"type\": \"model\", \"parts\": [ { \"kind\": ";
             for ( UInt32 i=0; i<2; ++i )

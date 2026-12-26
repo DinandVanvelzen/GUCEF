@@ -212,8 +212,8 @@ TestRegistration( void )
                 ASSERT_TRUE( Ogre::CompositorChain::NPOS == bareChain->getCompositorPosition( "GucefScreenSpace/Ao" ) );
                 CORE::CString bareProblem;
                 MATERIAL::CScreenSpaceSettings values;
-                values.aoIntensity = 1.0f;
-                values.aoRadius = 1.0f;
+                values.m_aoIntensity = 1.0f;
+                values.m_aoRadius = 1.0f;
                 ASSERT_TRUE( bare.look.SetScreenSpaceSettings( values, MATERIAL::CVolumetricFogSettings(), bareProblem ) );
                 bare.Draw();
                 ASSERT_TRUE( bare.look.GetScreenSpaceCompositor().IsCreated() );
@@ -264,12 +264,12 @@ TestRegistration( void )
             CORE::CString problem;
             MATERIAL::CScreenSpaceSettings values = definition.screenSpace;
             rig.look.Enable( TLook::FEATURE_AMBIENT_OCCLUSION, true );
-            values.aoIntensity = 0.5f;
+            values.m_aoIntensity = 0.5f;
             ASSERT_TRUE( rig.look.SetScreenSpaceSettings( values, MATERIAL::CVolumetricFogSettings(), problem ) );
             rig.Draw();
             ASSERT_TRUE( rig.look.IsScreenSpaceEffectActive( TScreenSpace::EFFECT_AMBIENT_OCCLUSION ) );
             ASSERT_TRUE( 0.5f == rig.look.GetScreenSpaceCompositor().GetSettings().aoIntensity );
-            values.aoRadius = 0.0f;
+            values.m_aoRadius = 0.0f;
             ASSERT_FALSE( rig.look.SetScreenSpaceSettings( values, MATERIAL::CVolumetricFogSettings(), problem ) );
             ASSERT_TRUE( problem.HasSubstr( "radius" ) >= 0 );
             ASSERT_TRUE( 0.5f == rig.look.GetScreenSpaceCompositor().GetSettings().aoIntensity );

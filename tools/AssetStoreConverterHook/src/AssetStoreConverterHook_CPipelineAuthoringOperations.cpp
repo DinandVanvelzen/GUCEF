@@ -391,8 +391,8 @@ ReadManifestTree( const CORE::CDataNode& tree, const CORE::CString& manifestVfsP
         problem = "the manifest cannot be read";
         return false;
     }
-    manifest.manifestFolder = ASSETCONVERTER::CVfsPaths::FolderOf( manifestVfsPath );
-    if ( manifest.id.IsNULLOrEmpty() )
+    manifest.m_manifestFolder = ASSETCONVERTER::CVfsPaths::FolderOf( manifestVfsPath );
+    if ( manifest.m_id.IsNULLOrEmpty() )
     {
         problem = "the manifest has no id";
         return false;
@@ -710,14 +710,14 @@ CPipelineAuthoringOperations::ManifestCreate( CPipelineOperationCall& call, CPen
     TConverterPackVector packs;
     call.GetPacks( packs );
     for ( size_t p=0; p<packs.size(); ++p )
-        if ( packs[ p ].packId == manifest.id )
-            return call.Fail( CPipelineOperationCall::ErrorInvalidArguments, "the pack id " + manifest.id + " is used by " + packs[ p ].manifestRooted + " already" );
-    if ( !manifest.licenceRecord.IsNULLOrEmpty() && !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( manifest.GetLicenceRecordPath() ) )
-        return call.Fail( CPipelineOperationCall::ErrorInvalidArguments, "the licence record " + manifest.licenceRecord + " the manifest names does not exist: the owner makes licence records" );
+        if ( packs[ p ].packId == manifest.m_id )
+            return call.Fail( CPipelineOperationCall::ErrorInvalidArguments, "the pack id " + manifest.m_id + " is used by " + packs[ p ].manifestRooted + " already" );
+    if ( !manifest.m_licenceRecord.IsNULLOrEmpty() && !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( manifest.GetLicenceRecordPath() ) )
+        return call.Fail( CPipelineOperationCall::ErrorInvalidArguments, "the licence record " + manifest.m_licenceRecord + " the manifest names does not exist: the owner makes licence records" );
     if ( !CConverterPack::CheckManifestPaths( call.settings.roots, manifest, problem ) )
         return call.Fail( CPipelineOperationCall::ErrorPathRefused, problem );
     CORE::CString::StringVector warnings;
-    if ( manifest.licenceRecord.IsNULLOrEmpty() )
+    if ( manifest.m_licenceRecord.IsNULLOrEmpty() )
         warnings.push_back( "the manifest names no licence record: the pipeline refuses the pack until the owner adds one" );
     return Preview( call, changes, targetVfs, rooted, ASSETCONVERTER::CCanonicalJson::ToJson( content ), false, warnings );
 }
@@ -814,7 +814,7 @@ CPipelineAuthoringOperations::OverrideWrite( CPipelineOperationCall& call, CPend
 
     // the settings after the change: the layers without the override, then the new override over them
     ASSETCONVERTER::CAssetPackManifest withoutOverrides = pack.manifest;
-    withoutOverrides.overrides.Clear();
+    withoutOverrides.m_overrides.Clear();
     CORE::CDataNode effective( "settings", GUCEF_DATATYPE_OBJECT );
     CORE::CString::StringVector layers;
     ASSETCONVERTER::CImportSettingsBuilder::Build( defaults, withoutOverrides, call.request.assetPath, entry->importer, effective, layers );

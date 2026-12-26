@@ -350,7 +350,7 @@ CMaxMeshBuilder::Build( const CMaxGeometry& geometry, const TInt32Vector& materi
         if ( found == subMeshOfMaterial.end() )
         {
             ASSETCONVERTER::CAssetSubMesh created;
-            created.materialIndex = material;
+            created.m_materialIndex = material;
             mesh.subMeshes.push_back( created );
             uniqueOfSubMesh.push_back( GUCEF::map< CMaxCorner, UInt32 >() );
             subMeshOfMaterial[ material ] = (UInt32) mesh.subMeshes.size() - 1;
@@ -379,29 +379,29 @@ CMaxMeshBuilder::Build( const CMaxGeometry& geometry, const TInt32Vector& materi
             GUCEF::map< CMaxCorner, UInt32 >::const_iterator known = unique.find( key );
             if ( known != unique.end() )
             {
-                subMesh.indices.push_back( (*known).second );
+                subMesh.m_indices.push_back( (*known).second );
                 continue;
             }
-            const UInt32 vertex = (UInt32) subMesh.positions.size() / 3;
+            const UInt32 vertex = (UInt32) subMesh.m_positions.size() / 3;
             unique[ key ] = vertex;
-            subMesh.indices.push_back( vertex );
+            subMesh.m_indices.push_back( vertex );
             for ( UInt32 n=0; n<3; ++n )
             {
-                subMesh.positions.push_back( positions[ (size_t) polygon.vertices[ corner ] * 3 + n ] );
-                subMesh.normals.push_back( isMirrored && !hasSpecifiedNormals ? -cornerNormals[ p ][ (size_t) corner * 3 + n ] : cornerNormals[ p ][ (size_t) corner * 3 + n ] );
+                subMesh.m_positions.push_back( positions[ (size_t) polygon.vertices[ corner ] * 3 + n ] );
+                subMesh.m_normals.push_back( isMirrored && !hasSpecifiedNormals ? -cornerNormals[ p ][ (size_t) corner * 3 + n ] : cornerNormals[ p ][ (size_t) corner * 3 + n ] );
             }
             if ( GUCEF_NULL != colourChannel || GUCEF_NULL != alphaChannel )
             {
                 // the vertex colour and alpha are data for the materials (the Vertex Color map), so they go to the masks and not to the colours that are shown
                 for ( UInt32 n=0; n<3; ++n )
-                    subMesh.masks.push_back( GUCEF_NULL != colourChannel ? colourChannel->values[ (size_t) colourChannel->faces[ p ][ corner ] * 3 + n ] : 1.0f );
-                subMesh.masks.push_back( GUCEF_NULL != alphaChannel ? alphaChannel->values[ (size_t) alphaChannel->faces[ p ][ corner ] * 3 ] : 1.0f );
+                    subMesh.m_masks.push_back( GUCEF_NULL != colourChannel ? colourChannel->values[ (size_t) colourChannel->faces[ p ][ corner ] * 3 + n ] : 1.0f );
+                subMesh.m_masks.push_back( GUCEF_NULL != alphaChannel ? alphaChannel->values[ (size_t) alphaChannel->faces[ p ][ corner ] * 3 ] : 1.0f );
             }
             for ( size_t u=0; u<uvChannels.size(); ++u )
             {
                 const UInt32 mapVertex = uvChannels[ u ]->faces[ p ][ corner ];
-                subMesh.uvSets[ u ].push_back( uvChannels[ u ]->values[ (size_t) mapVertex * 3 ] );
-                subMesh.uvSets[ u ].push_back( 1.0f - uvChannels[ u ]->values[ (size_t) mapVertex * 3 + 1 ] );
+                subMesh.m_uvSets[ u ].push_back( uvChannels[ u ]->values[ (size_t) mapVertex * 3 ] );
+                subMesh.m_uvSets[ u ].push_back( 1.0f - uvChannels[ u ]->values[ (size_t) mapVertex * 3 + 1 ] );
             }
         }
     }

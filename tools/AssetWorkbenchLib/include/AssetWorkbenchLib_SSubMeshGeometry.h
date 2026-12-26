@@ -51,8 +51,10 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /** The geometry of a sub mesh as plain arrays, in the space of the mesh */
-struct ASSETWORKBENCHLIB_PUBLIC_CPP SSubMeshGeometry
+class ASSETWORKBENCHLIB_PUBLIC_CPP SSubMeshGeometry
 {
+    public:
+
     GUCEF::vector< Float32 > positions;     /**< three per vertex */
     GUCEF::vector< Float32 > normals;       /**< three per vertex, empty when the sub mesh has none */
     GUCEF::vector< Float32 > tangents;      /**< three per vertex, empty when the sub mesh has none */

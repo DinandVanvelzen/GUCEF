@@ -471,7 +471,7 @@ CPolygonMeshBuilder::Build( const CORE::CString& name, CAssetMesh& mesh )
             stateIndex = (UInt32) states.size();
             stateOfMaterial[ material ] = stateIndex;
             states.push_back( GUCEF_NEW CSubMeshState() );
-            states.back()->subMesh.materialIndex = material;
+            states.back()->subMesh.m_materialIndex = material;
         }
         else
         {
@@ -578,22 +578,22 @@ CPolygonMeshBuilder::Build( const CORE::CString& name, CAssetMesh& mesh )
                 vertex = (UInt32) state.points.size();
                 state.vertices[ key ] = vertex;
                 state.points.push_back( point );
-                subMesh.positions.push_back( m_positions[ (size_t) point * 3 ] );
-                subMesh.positions.push_back( m_positions[ (size_t) point * 3 + 1 ] );
-                subMesh.positions.push_back( m_positions[ (size_t) point * 3 + 2 ] );
-                subMesh.normals.push_back( normal[ 0 ] );
-                subMesh.normals.push_back( normal[ 1 ] );
-                subMesh.normals.push_back( normal[ 2 ] );
+                subMesh.m_positions.push_back( m_positions[ (size_t) point * 3 ] );
+                subMesh.m_positions.push_back( m_positions[ (size_t) point * 3 + 1 ] );
+                subMesh.m_positions.push_back( m_positions[ (size_t) point * 3 + 2 ] );
+                subMesh.m_normals.push_back( normal[ 0 ] );
+                subMesh.m_normals.push_back( normal[ 1 ] );
+                subMesh.m_normals.push_back( normal[ 2 ] );
                 for ( UInt32 s=0; s<uvSetsUsed; ++s )
                 {
-                    subMesh.uvSets[ s ].push_back( uv[ s ][ 0 ] );
-                    subMesh.uvSets[ s ].push_back( uv[ s ][ 1 ] );
+                    subMesh.m_uvSets[ s ].push_back( uv[ s ][ 0 ] );
+                    subMesh.m_uvSets[ s ].push_back( uv[ s ][ 1 ] );
                 }
                 if ( m_colours.IsSet() )
                     for ( UInt32 c=0; c<4; ++c )
-                        subMesh.colours.push_back( colour[ c ] );
+                        subMesh.m_colours.push_back( colour[ c ] );
             }
-            state.subMesh.indices.push_back( vertex );
+            state.subMesh.m_indices.push_back( vertex );
         }
     }
     if ( attributeMisses > 0 )
@@ -602,7 +602,7 @@ CPolygonMeshBuilder::Build( const CORE::CString& name, CAssetMesh& mesh )
     bool hasTriangles = false;
     for ( size_t s=0; s<states.size(); ++s )
     {
-        if ( !states[ s ]->subMesh.indices.empty() )
+        if ( !states[ s ]->subMesh.m_indices.empty() )
         {
             mesh.subMeshes.push_back( states[ s ]->subMesh );
             m_subMeshPoints.push_back( states[ s ]->points );

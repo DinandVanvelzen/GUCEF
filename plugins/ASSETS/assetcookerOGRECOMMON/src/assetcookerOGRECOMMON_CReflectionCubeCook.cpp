@@ -264,7 +264,7 @@ CReflectionCubeCook::WriteDds( const IMAGE::CCubemapPrefilter::TLevelVector& lev
         {
             const IMAGE::CCubemapPrefilter::TFloatVector& source = levels[ level ].faces[ face ];
             const UInt32 size = levels[ level ].size;
-            if ( !ASSETCONVERTER::CTextureCooker::StoreLight( source, size, size, format, profile.textureQuality, dds.GetLevelData( face, level ), dds.GetLevelSize( level ), limited ) )
+            if ( !ASSETCONVERTER::CTextureCooker::StoreLight( source, size, size, format, profile.m_textureQuality, dds.GetLevelData( face, level ), dds.GetLevelSize( level ), limited ) )
             {
                 problem = "the level " + CORE::UInt32ToString( level ) + " of the cube cannot be written as " + format;
                 return false;

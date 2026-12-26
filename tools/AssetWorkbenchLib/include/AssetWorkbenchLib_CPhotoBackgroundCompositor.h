@@ -89,8 +89,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoBackgroundCompositor
     };
 
     /** The rectangle a picture takes in a photo, in pixels of the photo from its top left; it may reach past the edges */
-    struct SPlacement
+    class SPlacement
     {
+        public:
+
         Int32 left;
         Int32 top;
         UInt32 width;

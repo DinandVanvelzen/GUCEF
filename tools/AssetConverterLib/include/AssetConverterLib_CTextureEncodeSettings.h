@@ -62,16 +62,16 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureEncodeSettings
 {
     public:
 
-    CORE::CString format;               /**< a block format of the image compressors: "BC7", "BC5", "ASTC_6x6", "ETC2_RGB", ... */
-    CORE::CString container;            /**< "dds" or "ktx", see CTextureEncoder::GetContainer() */
-    Float32 quality;                    /**< 0 (fast) to 1 (best), default 0.5 */
-    IMAGE::TColourSpace colourSpace;    /**< of the pixels, default sRGB */
-    IMAGE::TImageContent content;       /**< how the mipmaps are filtered, default colour */
-    IMAGE::TWrapMode wrapMode;          /**< default repeat */
-    bool generateMips;                  /**< the full chain of mipmaps, else one level; default true */
-    bool isAlphaOpacity;                /**< the alpha of colour is how much a texel covers: the mipmaps take the colour of what is visible; default false */
-    Float32 alphaCutoff;                /**< with isAlphaOpacity: the alpha from which a texel is drawn. Every mipmap covers as much as the picture; below 0 (the default): off */
-    bool isNormalInAlpha;               /**< normals in a format with an alpha that has blocks of its own (BC3, ETC2_RGBA): x is stored in alpha, y in green, red is 1 and blue 0. A stage that takes x = red * alpha and y = green reads this layout and a format of two channels alike, and computes z; default false */
+    CORE::CString m_format;               /**< a block format of the image compressors: "BC7", "BC5", "ASTC_6x6", "ETC2_RGB", ... */
+    CORE::CString m_container;            /**< "dds" or "ktx", see CTextureEncoder::GetContainer() */
+    Float32 m_quality;                    /**< 0 (fast) to 1 (best), default 0.5 */
+    IMAGE::TColourSpace m_colourSpace;    /**< of the pixels, default sRGB */
+    IMAGE::TImageContent m_content;       /**< how the mipmaps are filtered, default colour */
+    IMAGE::TWrapMode m_wrapMode;          /**< default repeat */
+    bool m_generateMips;                  /**< the full chain of mipmaps, else one level; default true */
+    bool m_isAlphaOpacity;                /**< the alpha of colour is how much a texel covers: the mipmaps take the colour of what is visible; default false */
+    Float32 m_alphaCutoff;                /**< with isAlphaOpacity: the alpha from which a texel is drawn. Every mipmap covers as much as the picture; below 0 (the default): off */
+    bool m_isNormalInAlpha;               /**< normals in a format with an alpha that has blocks of its own (BC3, ETC2_RGBA): x is stored in alpha, y in green, red is 1 and blue 0. A stage that takes x = red * alpha and y = green reads this layout and a format of two channels alike, and computes z; default false */
 
     CTextureEncodeSettings( void );
 

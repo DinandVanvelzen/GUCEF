@@ -80,8 +80,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CServerSettingsController : public CORE::CObs
     static void RegisterEvents( void );
 
     /** The sync profile of an online store of the service */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SStoreProfile
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SStoreProfile
     {
+        public:
+
         CORE::CString storeId;
         CORE::CString displayName;
         bool known;                                     /**< the profile was read */
@@ -146,8 +148,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CServerSettingsController : public CORE::CObs
         PENDING_PROFILE_CHANGE
     };
 
-    struct SPending
+    class SPending
     {
+        public:
+
         CORE::CFutureResult future;
         EPendingKind kind;
         CORE::CString storeId;

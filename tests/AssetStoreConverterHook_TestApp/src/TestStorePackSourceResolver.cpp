@@ -499,7 +499,7 @@ PerformStorePackSourceResolverTests( void )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.Open() );
             CPrimaryAssetStore& store = *service.GetPrimaryStore();
             ASSERT_TRUE( AddPack( store, "Shapes", "{ \"name\": \"CC BY 4.0\" }", 2, "disk", shapes ) );
-            folder = CPackStorageLayout( shapes.rootPath ).GetPackFolder();
+            folder = CPackStorageLayout( shapes.m_rootPath ).GetPackFolder();
             ASSERT_TRUE( vfs.FileExists( root + "/original/" + folder + "/" + Model ) );
             const CString digest = ASSETCONVERTER::CContentHash::HashFile( root + "/original/" + folder + "/" + Model );
 
@@ -644,7 +644,7 @@ PerformStorePackSourceResolverTests( void )
                 file.path = root + "/" + stray;
                 file.profile = "desktop";
                 file.target = "ogre";
-                entry.files.push_back( file );
+                entry.m_files.push_back( file );
                 ASSERT_TRUE( entry.Save( path ) );
             }
             ASSERT_FALSE( Trace( resolver, stray, false, link, reason ) );
@@ -717,7 +717,7 @@ PerformStorePackSourceResolverTests( void )
         {
             CAssetPackRecord pack;
             ASSERT_TRUE( AddPack( *service.GetPrimaryStore(), "Online", "{ \"name\": \"CC BY 4.0\" }", 1, "teststore", pack ) );
-            const CString online = CPackStorageLayout( pack.rootPath ).GetPackFolder();
+            const CString online = CPackStorageLayout( pack.m_rootPath ).GetPackFolder();
             ASSETCONVERTER::CPackProjectLink link;
             CString reason;
             ASSERT_TRUE( Trace( resolver, "original/" + online + "/" + Model, false, link, reason ) );
@@ -740,7 +740,7 @@ PerformStorePackSourceResolverTests( void )
         {
             CAssetPackRecord pack;
             ASSERT_TRUE( AddPack( *service.GetPrimaryStore(), "Unlicensed", "{ \"name\": \"All rights reserved, no use\", \"spdx\": \"\" }", 1, "teststore", pack ) );
-            unlicensed = CPackStorageLayout( pack.rootPath ).GetPackFolder();
+            unlicensed = CPackStorageLayout( pack.m_rootPath ).GetPackFolder();
             ASSETCONVERTER::CPackProjectLink link;
             CString reason;
             ASSERT_TRUE( Trace( resolver, "original/" + unlicensed + "/" + Model, false, link, reason ) );

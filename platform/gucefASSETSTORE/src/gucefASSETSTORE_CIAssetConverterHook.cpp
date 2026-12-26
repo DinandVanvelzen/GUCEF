@@ -81,7 +81,7 @@ CIAssetConverterHook::BuildPackIndex( const CAssetPackIndexRequest& request, CAs
 {GUCEF_TRACE;
 
     outcome = CAssetPackIndexOutcome();
-    outcome.packId = request.pack.packId;
+    outcome.packId = request.pack.m_packId;
     outcome.status = ASSETSTORE_STATUS_UNSUPPORTED;
     outcome.message = "The converter " + GetName() + " does not build pack indexes";
     return outcome.status;

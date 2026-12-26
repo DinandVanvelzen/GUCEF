@@ -90,8 +90,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CClipHarvester
     static const CORE::CString StateRejected;       /**< "rejected" */
 
     /** A pack to harvest, as the store knows it */
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SPack
+    class ASSETCONVERTERLIB_PUBLIC_CPP SPack
     {
+        public:
+
         CORE::CString packId;
         CORE::CString title;
         CORE::CString indexPath;                    /**< VFS path of the pack index document; its folder is the intermediate folder of the pack */
@@ -105,8 +107,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CClipHarvester
     };
     typedef GUCEF::vector< SPack > TPackVector;
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SHarvestResult
+    class ASSETCONVERTERLIB_PUBLIC_CPP SHarvestResult
     {
+        public:
+
         UInt32 packs;
         UInt32 packsRead;                           /**< read: new or of another generation */
         UInt32 packsReused;                         /**< of the same generation: taken from the previous document */
@@ -125,8 +129,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CClipHarvester
         CORE::CString ToSummaryText( void ) const;
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SDecision
+    class ASSETCONVERTERLIB_PUBLIC_CPP SDecision
     {
+        public:
+
         CORE::CString action;                       /**< accept, reject, tag, reset */
         CORE::CString candidateId;
         CORE::CString templateId;                   /**< may be empty: the first template with the candidate */
@@ -139,8 +145,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CClipHarvester
         SDecision( void );
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SDecisionResult
+    class ASSETCONVERTERLIB_PUBLIC_CPP SDecisionResult
     {
+        public:
+
         CORE::CString state;                        /**< the state after the decision (pending, accepted, rejected) */
         CORE::CString clipPath;                     /**< accept: the VFS path of the library clip */
         CORE::CString profileId;                    /**< accept: the profile of the role space clip */

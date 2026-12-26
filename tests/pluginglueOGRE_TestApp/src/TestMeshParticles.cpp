@@ -757,17 +757,17 @@ PerformMeshParticleTests( void )
             Ogre::ResourceGroupManager::getSingleton().addResourceLocation( "cookedmeshes", "GucefIOAccess", group, true );
 
             SFX::CEffectDefinition definition;
-            definition.id = "fx/debris";
-            definition.duration = 1.0f;
+            definition.m_id = "fx/debris";
+            definition.m_duration = 1.0f;
             SFX::SEffectLayer layer;
             layer.name = "debris";
             layer.kind = SFX::EFFECTLAYERKIND_PARTICLE;
             layer.particleTemplate = "pluginglueOGRE_TestApp/NoSuchTemplate";
             layer.meshes.push_back( meshName );
-            definition.layers.push_back( layer );
+            definition.m_layers.push_back( layer );
             SFX::CEffectDefinition gone = definition;
-            gone.id = "fx/gone";
-            gone.layers[ 0 ].meshes.push_back( "preload_missing.mesh" );
+            gone.m_id = "fx/gone";
+            gone.m_layers[ 0 ].meshes.push_back( "preload_missing.mesh" );
 
             CLookTestScene scene( "PreloadMeshes" );
             SFX::CEffectLibrary library;

@@ -40,18 +40,18 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 CCookSettings::CCookSettings( void )
-    : target()
-    , profile()
-    , packId()
-    , resourcePath()
-    , variantFolder()
-    , sourceRoot()
-    , lodPolicy( "auto" )
-    , lodSettings( "lod", GUCEF_DATATYPE_OBJECT )
-    , colliderPolicy( "source" )
-    , force( false )
-    , settings( "settings", GUCEF_DATATYPE_OBJECT )
-    , assets()
+    : m_target()
+    , m_profile()
+    , m_packId()
+    , m_resourcePath()
+    , m_variantFolder()
+    , m_sourceRoot()
+    , m_lodPolicy( "auto" )
+    , m_lodSettings( "lod", GUCEF_DATATYPE_OBJECT )
+    , m_colliderPolicy( "source" )
+    , m_force( false )
+    , m_settings( "settings", GUCEF_DATATYPE_OBJECT )
+    , m_assets()
 {GUCEF_TRACE;
 
 }

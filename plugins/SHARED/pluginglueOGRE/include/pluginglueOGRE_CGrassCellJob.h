@@ -62,8 +62,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGrassCellJob
     public:
 
     /** A page of a weight map: the 8 bit weights at the (pageQuads + 1) squared vertices, row k at z = (pageZ * pageQuads + k) * spacing; and the hole picture of the page */
-    struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SPage
+    class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SPage
     {
+        public:
+
         UInt32 x;
         UInt32 z;
         const GUCEF::vector< UInt8 >* weights;      /**< NULL: no weight on the page */

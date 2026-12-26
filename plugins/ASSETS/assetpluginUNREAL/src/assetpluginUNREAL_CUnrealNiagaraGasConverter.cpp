@@ -249,13 +249,13 @@ CUnrealNiagaraGasConverter::AddToScene( const CUnrealNiagaraEmitterReader& emitt
         return false;
     }
     gas.name = nodeName;
-    scene.gasSimulations.push_back( gas );
+    scene.m_gasSimulations.push_back( gas );
     const UInt32 node = scene.AddNode( nodeName, (Int32) parentNode );
-    scene.nodes[ node ].gasSimulation = (Int32) scene.gasSimulations.size() - 1;
+    scene.m_nodes[ node ].gasSimulation = (Int32) scene.m_gasSimulations.size() - 1;
     if ( !sourceEmitter.IsNULLOrEmpty() )
     {
         SPendingSource source;
-        source.gas = (UInt32) scene.gasSimulations.size() - 1;
+        source.gas = (UInt32) scene.m_gasSimulations.size() - 1;
         source.emitterName = sourceEmitter;
         pending.push_back( source );
     }
@@ -276,15 +276,15 @@ CUnrealNiagaraGasConverter::ResolveSources( UInt32 parentNode, const TPendingSou
     {
         // the particle system of the emitter: the node below the system node named like the emitter, or like it with a renderer suffix
         Int32 system = -1;
-        for ( size_t n=0; n<scene.nodes.size() && system < 0; ++n )
+        for ( size_t n=0; n<scene.m_nodes.size() && system < 0; ++n )
         {
-            const ASSETCONVERTER::CAssetNode& node = scene.nodes[ n ];
+            const ASSETCONVERTER::CAssetNode& node = scene.m_nodes[ n ];
             if ( node.parent != (Int32) parentNode || node.particleSystem < 0 )
                 continue;
             if ( node.name == pending[ p ].emitterName || 0 == node.name.HasSubstr( pending[ p ].emitterName + "_" ) )
                 system = node.particleSystem;
         }
-        ASSETCONVERTER::CAssetGasSimulation& gas = scene.gasSimulations[ pending[ p ].gas ];
+        ASSETCONVERTER::CAssetGasSimulation& gas = scene.m_gasSimulations[ pending[ p ].gas ];
         if ( system < 0 )
         {
             // the sphere source stays the only source

@@ -165,24 +165,24 @@ CInMemoryBuilder::BuildDatablocks( const ASSETCONVERTER::CAssetScene& scene, con
     const CORE::CString textureGroup = options.GetAttributeValueOrChildValueByName( "textureGroup" ).AsString( CORE::CString::Empty, true );
     const bool hasTextures = !textureRoot.IsNULLOrEmpty() && !textureGroup.IsNULLOrEmpty();
     ASSETCONVERTER::CAssetScene plain( scene );
-    for ( size_t m=0; m<plain.materials.size(); ++m )
+    for ( size_t m=0; m<plain.m_materials.size(); ++m )
     {
-        ASSETCONVERTER::CAssetMaterial& material = plain.materials[ m ];
+        ASSETCONVERTER::CAssetMaterial& material = plain.m_materials[ m ];
         material.SelectTangentFrame( true );
         GUCEF::vector< ASSETCONVERTER::CAssetTextureReference* > references;
         material.GetTextureReferences( references );
         for ( size_t r=0; r<references.size() && !hasTextures; ++r )
             *references[ r ] = ASSETCONVERTER::CAssetTextureReference();
-        material.extensions.Clear();
+        material.m_extensions.Clear();
     }
     const CMaterialPlanTable plans( plain, m_report );
     // pictures instead of block compressed textures: what is built is shown once, and compression takes longer than all the rest
     ASSETCONVERTER::CCookProfile profile;
     for ( UInt32 u=0; u<ASSETCONVERTER::TEXTUREUSAGE_COUNT; ++u )
         if ( ASSETCONVERTER::TEXTUREUSAGE_HDR != u )
-            profile.textureFormats[ u ] = "png";
-    profile.alphaTextureFormat.Clear();
-    profile.maxTextureSize = MaxTextureSize;
+            profile.m_textureFormats[ u ] = "png";
+    profile.m_alphaTextureFormat.Clear();
+    profile.m_maxTextureSize = MaxTextureSize;
     ASSETCONVERTER::CTextureCooker textures( hasTextures ? ASSETCONVERTER::CVfsPaths::Join( textureRoot, prefix ) : CORE::CString::Empty, hasTextures ? prefix : CORE::CString::Empty,
                                              CORE::CString::Empty, CORE::CString::Empty, profile, COgreNextCooker::TargetName );
     CHlmsMaterialWriter document( plain, plans, textures, profile, prefix + "/blocks", m_report );
@@ -237,7 +237,7 @@ CInMemoryBuilder::Build( const ASSETCONVERTER::CAssetScene& scene, const CORE::C
     const CORE::CString prefix = options.GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
     if ( prefix.IsNULLOrEmpty() )
     {
-        m_report.AddError( COgreNextCooker::TargetName, scene.name, "an in-memory build needs a name" );
+        m_report.AddError( COgreNextCooker::TargetName, scene.m_name, "an in-memory build needs a name" );
         return false;
     }
     built.SetAttribute( "resourceGroup", COgreNextCookEnvironment::ResourceGroupName );
@@ -247,7 +247,7 @@ CInMemoryBuilder::Build( const ASSETCONVERTER::CAssetScene& scene, const CORE::C
     GUCEF::vector< UInt32 > unnamed;
     const CORE::CDataNode* materials = options.FindChild( "materials" );
     const CORE::CDataNode* named = GUCEF_NULL != materials ? materials->GetFirstChild() : GUCEF_NULL;
-    for ( size_t m=0; m<scene.materials.size(); ++m )
+    for ( size_t m=0; m<scene.m_materials.size(); ++m )
     {
         CORE::CString name;
         if ( GUCEF_NULL != named )
@@ -263,9 +263,9 @@ CInMemoryBuilder::Build( const ASSETCONVERTER::CAssetScene& scene, const CORE::C
         materialNames.push_back( name );
     }
     bool withoutMaterial = false;
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
-        for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
-            withoutMaterial = withoutMaterial || scene.meshes[ m ].subMeshes[ s ].materialIndex < 0 || (size_t) scene.meshes[ m ].subMeshes[ s ].materialIndex >= scene.materials.size();
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
+        for ( size_t s=0; s<scene.m_meshes[ m ].subMeshes.size(); ++s )
+            withoutMaterial = withoutMaterial || scene.m_meshes[ m ].subMeshes[ s ].m_materialIndex < 0 || (size_t) scene.m_meshes[ m ].subMeshes[ s ].m_materialIndex >= scene.m_materials.size();
     CORE::CString defaultMaterial = options.GetAttributeValueOrChildValueByName( "defaultMaterial" ).AsString( CORE::CString::Empty, true );
     const bool needsDefault = defaultMaterial.IsNULLOrEmpty() && withoutMaterial;
     if ( defaultMaterial.IsNULLOrEmpty() )
@@ -281,8 +281,8 @@ CInMemoryBuilder::Build( const ASSETCONVERTER::CAssetScene& scene, const CORE::C
     BuildDatablocks( scene, options, prefix, unnamed, needsDefault, materialNames, defaultMaterial, built );
 
     bool ok = true;
-    GUCEF::vector< PLUGINGLUE::OGRENEXTCOMMON::TOgreV1SkeletonPtr > skeletons( scene.skins.size() );
-    for ( size_t s=0; s<scene.skins.size(); ++s )
+    GUCEF::vector< PLUGINGLUE::OGRENEXTCOMMON::TOgreV1SkeletonPtr > skeletons( scene.m_skins.size() );
+    for ( size_t s=0; s<scene.m_skins.size(); ++s )
     {
         CSkeletonCooker cooker( scene, m_report );
         const CORE::CString name = prefix + "/skeleton" + CORE::UInt32ToString( (UInt32) s );
@@ -300,7 +300,7 @@ CInMemoryBuilder::Build( const ASSETCONVERTER::CAssetScene& scene, const CORE::C
 
     // the levels of detail that the source has; none are generated
     ASSETCONVERTER::CCookSettings settings;
-    settings.lodPolicy = "source";
+    settings.m_lodPolicy = "source";
     OGRECOMMON::CAssetLodPlan lodPlan( settings, COgreNextCooker::TargetName, m_report );
     if ( options.GetAttributeValueOrChildValueByName( "levels" ).AsBool( false, true ) )
         lodPlan.Build( scene, CORE::CDataNode() );
@@ -308,20 +308,20 @@ CInMemoryBuilder::Build( const ASSETCONVERTER::CAssetScene& scene, const CORE::C
     // a mesh per mesh and skin that a node shows, as the cook makes them
     const CMaterialPlanTable plans( scene, m_report );
     GUCEF::set< std::pair< Int32, Int32 > > done;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        const ASSETCONVERTER::CAssetNode& node = scene.nodes[ n ];
-        if ( node.mesh < 0 || (size_t) node.mesh >= scene.meshes.size() || lodPlan.IsSecondaryNode( (UInt32) n ) )
+        const ASSETCONVERTER::CAssetNode& node = scene.m_nodes[ n ];
+        if ( node.mesh < 0 || (size_t) node.mesh >= scene.m_meshes.size() || lodPlan.IsSecondaryNode( (UInt32) n ) )
             continue;
         bool skinnedMesh = false;
-        for ( size_t s=0; s<scene.meshes[ node.mesh ].subMeshes.size(); ++s )
-            skinnedMesh = skinnedMesh || scene.meshes[ node.mesh ].subMeshes[ s ].IsSkinned();
-        const Int32 skin = ( skinnedMesh && node.skin >= 0 && (size_t) node.skin < scene.skins.size() && skeletons[ node.skin ] ) ? node.skin : -1;
+        for ( size_t s=0; s<scene.m_meshes[ node.mesh ].subMeshes.size(); ++s )
+            skinnedMesh = skinnedMesh || scene.m_meshes[ node.mesh ].subMeshes[ s ].IsSkinned();
+        const Int32 skin = ( skinnedMesh && node.skin >= 0 && (size_t) node.skin < scene.m_skins.size() && skeletons[ node.skin ] ) ? node.skin : -1;
         if ( !done.insert( std::pair< Int32, Int32 >( node.mesh, skin ) ).second )
             continue;
         CMeshCooker::TUInt32Vector users;
-        for ( size_t u=0; u<scene.nodes.size(); ++u )
-            if ( scene.nodes[ u ].mesh == node.mesh )
+        for ( size_t u=0; u<scene.m_nodes.size(); ++u )
+            if ( scene.m_nodes[ u ].mesh == node.mesh )
                 users.push_back( (UInt32) u );
         const CORE::CString name = prefix + "/mesh" + CORE::Int32ToString( node.mesh ) + ( skin >= 0 ? "_skin" + CORE::Int32ToString( skin ) : CORE::CString::Empty );
         CMeshCooker cooker( m_environment, scene, plans, m_report );
@@ -331,21 +331,21 @@ CInMemoryBuilder::Build( const ASSETCONVERTER::CAssetScene& scene, const CORE::C
         const CMeshCooker::TUInt32Vector& levelNodes = lodPlan.GetLevelNodes( (UInt32) n );
         for ( size_t l=0; l<levelNodes.size(); ++l )
         {
-            const Int32 levelMesh = scene.nodes[ levelNodes[ l ] ].mesh;
-            if ( levelMesh < 0 || (size_t) levelMesh >= scene.meshes.size() || levelMesh == node.mesh || scene.nodes[ levelNodes[ l ] ].skin != node.skin )
+            const Int32 levelMesh = scene.m_nodes[ levelNodes[ l ] ].mesh;
+            if ( levelMesh < 0 || (size_t) levelMesh >= scene.m_meshes.size() || levelMesh == node.mesh || scene.m_nodes[ levelNodes[ l ] ].skin != node.skin )
                 continue;
             levelMeshes.push_back( (UInt32) levelMesh );
             levels.push_back( lodPlan.GetLevels( (UInt32) n )[ l ] );
         }
         if ( !levelMeshes.empty() )
-            cooker.SetAuthoredLevels( levelMeshes, levels, settings.profile.lodBias );
+            cooker.SetAuthoredLevels( levelMeshes, levels, settings.m_profile.m_lodBias );
         if ( !cooker.Build( (UInt32) node.mesh, name, materialNames, defaultMaterial, skin >= 0 ? skeletons[ skin ] : PLUGINGLUE::OGRENEXTCOMMON::TOgreV1SkeletonPtr(), users ) )
         {
             ok = false;
             continue;
         }
         if ( !cooker.GetLevelProblem().IsNULLOrEmpty() )
-            m_report.AddApproximation( COgreNextCooker::TargetName, scene.meshes[ node.mesh ].name, "the authored levels of detail are not in the mesh: " + cooker.GetLevelProblem() );
+            m_report.AddApproximation( COgreNextCooker::TargetName, scene.m_meshes[ node.mesh ].name, "the authored levels of detail are not in the mesh: " + cooker.GetLevelProblem() );
         cooker.Keep();
         CORE::CDataNode* entry = built.AddChild( "mesh" );
         entry->SetAttribute( "name", name );

@@ -25,7 +25,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <vector>
+#ifndef GUCEF_STL_H
+#include "gucef_stl.h"
+#define GUCEF_STL_H
+#endif /* GUCEF_STL_H ? */
 
 #include "OgreParticleSystemRenderer.h"
 #include "OgreBillboardChain.h"
@@ -128,12 +131,12 @@ class GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP COgreNextTrailRenderer : p
     size_t GetMaxElements( void ) const;
 
     /** The keys "t w t w ...", empty: the width of the particle everywhere. A std::vector: the key parser of the affectors takes one */
-    std::vector< float >& GetWidthKeys( void );
-    const std::vector< float >& GetWidthKeys( void ) const;
+    GUCEF::vector< float >& GetWidthKeys( void );
+    const GUCEF::vector< float >& GetWidthKeys( void ) const;
 
     /** The keys "t r g b a t r g b a ...", empty: white */
-    std::vector< float >& GetColourKeys( void );
-    const std::vector< float >& GetColourKeys( void ) const;
+    GUCEF::vector< float >& GetColourKeys( void );
+    const GUCEF::vector< float >& GetColourKeys( void ) const;
 
     void SetInheritColour( bool inheritColour );
     bool GetInheritColour( void ) const;
@@ -155,8 +158,8 @@ class GUCEF_OGRENEXTPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP COgreNextTrailRenderer : p
     float m_trailLifetime;
     float m_minVertexDistance;
     size_t m_maxElements;
-    std::vector< float > m_widthKeys;
-    std::vector< float > m_colourKeys;
+    GUCEF::vector< float > m_widthKeys;
+    GUCEF::vector< float > m_colourKeys;
     bool m_inheritColour;
     CParticleTrails m_trails;
     CParticleTrails::TVector3Vector m_strip;    /**< of the particle that is drawn */

@@ -59,6 +59,11 @@
 #include "AssetWorkbenchStageOGRE_COgreStageParticlePreview.h"
 #include "AssetWorkbenchLib_CSceneView.h"
 
+#ifndef GUCEF_SCENE_CPREFABANDSERIALIZATION_H
+#include "gucefSCENE_CPrefabAndSerialization.h"
+#define GUCEF_SCENE_CPREFABANDSERIALIZATION_H
+#endif /* GUCEF_SCENE_CPREFABANDSERIALIZATION_H ? */
+
 #include "AssetWorkbenchStageOGRE_COgreStageScene.h"
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_COGRERENDERCONTEXTSCOPE_H
@@ -176,6 +181,9 @@ COgreStageScene::COgreStageScene( COgreWorkbenchStage& stage )
     , m_terrainProblems()
     , m_instances()
     , m_hooks()
+    , m_renderBridge()
+    , m_sceneWorld()
+    , m_hasGupScene( false )
     , m_visible( true )
 {GUCEF_TRACE;
 
@@ -319,6 +327,12 @@ COgreStageScene::Unload( void )
 {GUCEF_TRACE;
 
     PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
+
+    // detach render bridge and clear gucefSCENE world before tearing down Ogre nodes
+    m_sceneWorld.RemoveRenderBridge( &m_renderBridge );
+    m_renderBridge.Clear();
+    m_sceneWorld.ClearAllEntities();
+    m_hasGupScene = false;
 
     // what the cooked data started (sequences, grass, volumes, ...) goes before the nodes it works on
     m_hooks.Clear();
@@ -545,28 +559,48 @@ COgreStageScene::LoadReferencedScenes( Ogre::SceneNode* node, const CORE::CStrin
             {
                 try
                 {
-                    // the names of what the scene makes get the name of the node as prefix: the same scene below several nodes does not collide
-                    std::map< Ogre::String, Ogre::Any > options;
-                    options[ "namePrefix" ] = Ogre::Any( Ogre::String( node->getName() + ":" ) );
-                    node->getUserObjectBindings().setUserAny( "_DotSceneLoaderOptions", Ogre::Any( options ) );
-                    Ogre::MemoryDataStream* memory = OGRE_NEW Ogre::MemoryDataStream( (void*) scene.m_content.data(), scene.m_content.size(), false, true );
-                    Ogre::DataStreamPtr stream( memory );
-                    Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
-                    const Ogre::String previousWorldGroup = groups.getWorldResourceGroupName();
-                    groups.setWorldResourceGroupName( groupName.STL_String() );
-                    try
+                    if ( SCENE::CSceneSerializer::IsGupSceneFileName( resourceName ) )
                     {
-                        Ogre::Codec::getCodec( "scene" )->decode( stream, Ogre::Any( node ) );
+                        SCENE::CSceneWorld refWorld;
+                        CORE::CDynamicBuffer refBuf;
+                        if ( !scene.m_content.empty() )
+                            refBuf.Append( scene.m_content.data(), static_cast< UInt32 >( scene.m_content.size() ) );
+                        CORE::CString refProblem;
+                        if ( !SCENE::CSceneSerializer::LoadWorldFromGupSceneBuffer( refWorld, refBuf, resourceName ) ||
+                             !SCENE::OGRE::COgreGupSceneLoader::PopulateFromWorld( refWorld, GUCEF_NULL, *m_stage.GetSceneManager(), *node, groupName, CORE::CString( node->getName().c_str() ) + ":", refProblem ) )
+                        {
+                            m_referenceProblems.push_back( CORE::CString( node->getName().c_str() ) + ": " + resourceName + ": " + ( refProblem.IsNULLOrEmpty() ? CORE::CString( "failed to load referenced .gupscene" ) : refProblem ) );
+                        }
+                        else
+                        {
+                            ++m_referenceCount;
+                        }
                     }
-                    catch ( ... )
+                    else
                     {
+                        // the names of what the scene makes get the name of the node as prefix: the same scene below several nodes does not collide
+                        std::map< Ogre::String, Ogre::Any > options;
+                        options[ "namePrefix" ] = Ogre::Any( Ogre::String( node->getName() + ":" ) );
+                        node->getUserObjectBindings().setUserAny( "_DotSceneLoaderOptions", Ogre::Any( options ) );
+                        Ogre::MemoryDataStream* memory = OGRE_NEW Ogre::MemoryDataStream( (void*) scene.m_content.data(), scene.m_content.size(), false, true );
+                        Ogre::DataStreamPtr stream( memory );
+                        Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
+                        const Ogre::String previousWorldGroup = groups.getWorldResourceGroupName();
+                        groups.setWorldResourceGroupName( groupName.STL_String() );
+                        try
+                        {
+                            Ogre::Codec::getCodec( "scene" )->decode( stream, Ogre::Any( node ) );
+                        }
+                        catch ( ... )
+                        {
+                            groups.setWorldResourceGroupName( previousWorldGroup );
+                            node->getUserObjectBindings().eraseUserAny( "_DotSceneLoaderOptions" );
+                            throw;
+                        }
                         groups.setWorldResourceGroupName( previousWorldGroup );
                         node->getUserObjectBindings().eraseUserAny( "_DotSceneLoaderOptions" );
-                        throw;
+                        ++m_referenceCount;
                     }
-                    groups.setWorldResourceGroupName( previousWorldGroup );
-                    node->getUserObjectBindings().eraseUserAny( "_DotSceneLoaderOptions" );
-                    ++m_referenceCount;
                 }
                 catch ( const Ogre::Exception& e )
                 {
@@ -621,7 +655,8 @@ COgreStageScene::Load( const CORE::CString& group, const CORE::CString& fileName
         problem = "the stage is not initialized";
         return false;
     }
-    if ( !Ogre::Codec::isCodecRegistered( "scene" ) )
+    const bool isGupScene = SCENE::CSceneSerializer::IsGupSceneFileName( fileName );
+    if ( !isGupScene && !Ogre::Codec::isCodecRegistered( "scene" ) )
     {
         problem = "there is no codec for scenes (is the Ogre plugin OgrePlugin_DotScene loaded?)";
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "COgreStageScene: " << problem );
@@ -632,7 +667,6 @@ COgreStageScene::Load( const CORE::CString& group, const CORE::CString& fileName
     const Ogre::String previousWorldGroup = groups.getWorldResourceGroupName();
     try
     {
-        Ogre::DataStreamPtr stream = groups.openResource( fileName.STL_String(), group.STL_String() );
         // the scripts of a cooked scene: the materials (and the templates of its particles) must exist before the scene
         COgreStageResourceLocations::GetDefault().LoadMaterialScriptsNear( group, fileName );
         COgreStageParticlePreview::ParseScriptsNear( group, fileName );
@@ -640,9 +674,25 @@ COgreStageScene::Load( const CORE::CString& group, const CORE::CString& fileName
         m_hooks.PrepareExpansion( *m_stage.GetSceneManager(), group, fileName );
         m_root = m_stage.GetContentNode()->createChildSceneNode();
         m_root->setVisible( m_visible );
-        // the codec looks the meshes up in the world resource group
+        // the codec/loader looks the meshes up in the world resource group
         groups.setWorldResourceGroupName( group.STL_String() );
-        Ogre::Codec::getCodec( "scene" )->decode( stream, Ogre::Any( m_root ) );
+        if ( isGupScene )
+        {
+            if ( !SCENE::OGRE::COgreGupSceneLoader::LoadIntoScene( m_sceneWorld, &m_renderBridge, *m_stage.GetSceneManager(), *m_root, group, fileName, problem ) )
+            {
+                groups.setWorldResourceGroupName( previousWorldGroup );
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "COgreStageScene: The .gupscene " << fileName << " cannot be loaded: " << problem );
+                Unload();
+                return false;
+            }
+            m_sceneWorld.AddRenderBridge( &m_renderBridge );
+            m_hasGupScene = true;
+        }
+        else
+        {
+            Ogre::DataStreamPtr stream = groups.openResource( fileName.STL_String(), group.STL_String() );
+            Ogre::Codec::getCodec( "scene" )->decode( stream, Ogre::Any( m_root ) );
+        }
         groups.setWorldResourceGroupName( previousWorldGroup );
     }
     catch ( const Ogre::Exception& e )

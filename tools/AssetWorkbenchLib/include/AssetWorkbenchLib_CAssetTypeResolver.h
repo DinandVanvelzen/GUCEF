@@ -126,11 +126,17 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetTypeResolver : public GUI::CIContentTyp
     /** The extension of a path without the dot, in lower case; empty without one */
     static CORE::CString GetExtension( const CORE::CString& path );
 
-    /** Whether the workbench has a view for the file: a model, image, texture or skeleton or particle file, a .material script, a .scene or .scene.json */
+    /** Whether the workbench has a view for the file: a model, image, texture or skeleton or particle file, a .material script, a .gupscene, .gupscene.json, .scene or .scene.json */
     static bool HasView( const CORE::CString& path );
 
-    /** Whether the file is a scene that a cooker wrote: a .scene (DotScene, Ogre 1.x) or a .scene.json (the SceneFormat of OgreNext) */
+    /** Whether the file is a canonical gucefSCENE file: .gupscene or .gupscene.json */
+    static bool IsGupScene( const CORE::CString& path );
+
+    /** Whether the file is a scene that a cooker wrote: a .gupscene, .gupscene.json, .scene (DotScene, Ogre 1.x) or .scene.json (the SceneFormat of OgreNext) */
     static bool IsCookedScene( const CORE::CString& path );
+
+    /** Returns true if candidate should be preferred over current when picking a primary cooked scene file (prefers .gupscene.json > .gupscene > .scene.json > .scene) */
+    static bool IsPreferredCookedScene( const CORE::CString& candidate, const CORE::CString& current );
 
     /** Whether the workbench has a view for the files of an extension of the kind, which can be a compound one ("scene.json") */
     static bool HasViewForExtension( EAssetKind kind, const CORE::CString& extension );

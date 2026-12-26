@@ -270,7 +270,7 @@ CUnrealLevelSequenceBinder::BindComponent( UInt32 actorNode, const CORE::CString
             return true;
         }
     }
-    if ( GUCEF_NULL == m_scene || actorNode >= m_scene->nodes.size() )
+    if ( GUCEF_NULL == m_scene || actorNode >= m_scene->m_nodes.size() )
         return false;
 
     // the nodes below the actor, the first one by the name (the clone of a Blueprint holds its components by the name of their variable)
@@ -280,12 +280,12 @@ CUnrealLevelSequenceBinder::BindComponent( UInt32 actorNode, const CORE::CString
     {
         const UInt32 current = open.back();
         open.pop_back();
-        const ASSETCONVERTER::CAssetNode::TUInt32Vector& children = m_scene->nodes[ current ].children;
+        const ASSETCONVERTER::CAssetNode::TUInt32Vector& children = m_scene->m_nodes[ current ].children;
         for ( size_t c=0; c<children.size(); ++c )
         {
-            if ( children[ c ] >= m_scene->nodes.size() )
+            if ( children[ c ] >= m_scene->m_nodes.size() )
                 continue;
-            if ( WithoutGenVariable( m_scene->nodes[ children[ c ] ].name ) == name )
+            if ( WithoutGenVariable( m_scene->m_nodes[ children[ c ] ].name ) == name )
             {
                 node = children[ c ];
                 return true;
@@ -366,21 +366,21 @@ CUnrealLevelSequenceBinder::ReadPlaybackSettings( const CORE::CDataNode& actorPr
 
     if ( hasSettings )
     {
-        sequence.autoPlay = props.GetBool( "PlaybackSettings/bAutoPlay", sequence.autoPlay );
+        sequence.m_autoPlay = props.GetBool( "PlaybackSettings/bAutoPlay", sequence.m_autoPlay );
         if ( props.Has( "PlaybackSettings/LoopCount/Value" ) )
-            sequence.loopCount = props.GetInt32( "PlaybackSettings/LoopCount/Value", sequence.loopCount );
+            sequence.m_loopCount = props.GetInt32( "PlaybackSettings/LoopCount/Value", sequence.m_loopCount );
         else
         if ( props.Has( "PlaybackSettings/LoopCount" ) )
-            sequence.loopCount = props.GetInt32( "PlaybackSettings/LoopCount", sequence.loopCount );
-        sequence.playRate = (Float32) props.GetDouble( "PlaybackSettings/PlayRate", sequence.playRate );
-        sequence.startTime = (Float32) props.GetDouble( "PlaybackSettings/StartTime", sequence.startTime );
-        sequence.randomStartTime = props.GetBool( "PlaybackSettings/bRandomStartTime", sequence.randomStartTime );
-        sequence.restoreState = props.GetBool( "PlaybackSettings/bRestoreState", sequence.restoreState );
-        sequence.disableCameraCuts = props.GetBool( "PlaybackSettings/bDisableCameraCuts", sequence.disableCameraCuts );
-        sequence.pauseAtEnd = props.GetBool( "PlaybackSettings/bPauseAtEnd", sequence.pauseAtEnd );
+            sequence.m_loopCount = props.GetInt32( "PlaybackSettings/LoopCount", sequence.m_loopCount );
+        sequence.m_playRate = (Float32) props.GetDouble( "PlaybackSettings/PlayRate", sequence.m_playRate );
+        sequence.m_startTime = (Float32) props.GetDouble( "PlaybackSettings/StartTime", sequence.m_startTime );
+        sequence.m_randomStartTime = props.GetBool( "PlaybackSettings/bRandomStartTime", sequence.m_randomStartTime );
+        sequence.m_restoreState = props.GetBool( "PlaybackSettings/bRestoreState", sequence.m_restoreState );
+        sequence.m_disableCameraCuts = props.GetBool( "PlaybackSettings/bDisableCameraCuts", sequence.m_disableCameraCuts );
+        sequence.m_pauseAtEnd = props.GetBool( "PlaybackSettings/bPauseAtEnd", sequence.m_pauseAtEnd );
     }
     if ( props.Has( "bAutoPlay" ) )
-        sequence.autoPlay = props.GetBool( "bAutoPlay", sequence.autoPlay );
+        sequence.m_autoPlay = props.GetBool( "bAutoPlay", sequence.m_autoPlay );
     return true;
 }
 

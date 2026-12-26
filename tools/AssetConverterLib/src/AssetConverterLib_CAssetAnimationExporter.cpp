@@ -330,7 +330,7 @@ SetProvenance( const SSkeletonRun& run, const CAssetAnimation& animation, const 
 {
     ANIMATION::CAnimationClipInfo& info = clip.GetInfo();
     const CORE::CString take = animation.sourceTake.IsNULLOrEmpty() ? takeName : animation.sourceTake;
-    const CORE::CString& packId = run.scene->provenance.packId;
+    const CORE::CString& packId = run.scene->m_provenance.packId;
     info.licence = run.licenceRecordId;
     info.source = ( packId.IsNULLOrEmpty() ? run.assetPath : packId + "/" + run.assetPath ) + "#" + take;
     CORE::CDataNode* provenance = clip.GetExtras().FindOrAddChild( "provenance", GUCEF_DATATYPE_OBJECT );
@@ -354,7 +354,7 @@ SetSourceSkeleton( const SSkeletonRun& run, const CAssetAnimation& animation, co
         return;
     clip.GetExtras().SetAttribute( ANIMATION::CTranslationRetarget::SourceSkeletonMember, run.skeletonPath );
 
-    const CORE::CDataNode* sources = run.scene->rig.FindChild( "clipRetargetSources" );
+    const CORE::CDataNode* sources = run.scene->m_rig.FindChild( "clipRetargetSources" );
     if ( GUCEF_NULL == sources )
         return;
     const CORE::CString take = animation.sourceTake.IsNULLOrEmpty() ? takeName : animation.sourceTake;
@@ -494,26 +494,26 @@ WriteSockets( SSkeletonRun& run, CORE::CString& socketsPath )
 {GUCEF_TRACE;
 
     const CAssetScene& scene = *run.scene;
-    if ( scene.sockets.empty() )
+    if ( scene.m_sockets.empty() )
         return 0;
 
     ANIMATION::CSocketSet set;
     set.id = run.skeleton.GetId();
-    for ( size_t s=0; s<scene.sockets.size(); ++s )
+    for ( size_t s=0; s<scene.m_sockets.size(); ++s )
     {
-        const CAssetSocket& source = scene.sockets[ s ];
+        const CAssetSocket& source = scene.m_sockets[ s ];
         MATH::TFloat32Transform3D offset = source.GetTransform();
         Int32 bone = -1;
-        Int32 node = source.node < scene.nodes.size() ? (Int32) source.node : -1;
-        for ( size_t guard=0; node >= 0 && guard <= scene.nodes.size(); ++guard )
+        Int32 node = source.node < scene.m_nodes.size() ? (Int32) source.node : -1;
+        for ( size_t guard=0; node >= 0 && guard <= scene.m_nodes.size(); ++guard )
         {
             for ( size_t j=0; j<run.joints.size(); ++j )
                 if ( run.joints[ j ].node == (UInt32) node )
                     bone = (Int32) j;
             if ( bone >= 0 )
                 break;
-            offset = MATH::TFloat32Transform3D::Combine( scene.nodes[ node ].transform, offset );
-            node = scene.nodes[ node ].parent;
+            offset = MATH::TFloat32Transform3D::Combine( scene.m_nodes[ node ].transform, offset );
+            node = scene.m_nodes[ node ].parent;
         }
         if ( bone < 0 || (UInt32) bone >= run.skeleton.GetBoneCount() )
             continue;
@@ -547,9 +547,9 @@ WriteSockets( SSkeletonRun& run, CORE::CString& socketsPath )
 void
 WriteClips( SSkeletonRun& run )
 {
-    for ( size_t a=0; a<run.scene->animations.size(); ++a )
+    for ( size_t a=0; a<run.scene->m_animations.size(); ++a )
     {
-        const CAssetAnimation& animation = run.scene->animations[ a ];
+        const CAssetAnimation& animation = run.scene->m_animations[ a ];
         if ( !CAssetClipBuilder::AnimatesSkeleton( *run.scene, animation, run.joints, run.skins ) )
             continue;
         ANIMATION::CAnimationClip clip;
@@ -613,10 +613,10 @@ WriteMuscleClips( SSkeletonRun& run )
         source.name = takeName;
         Int32 animationIndex = -1;
         const CORE::CString animationName = entry.GetAttributeValueOrChildValueByName( "animation" ).AsString();
-        for ( size_t a=0; a<run.scene->animations.size() && animationIndex < 0 && !animationName.IsNULLOrEmpty(); ++a )
-            if ( run.scene->animations[ a ].name == animationName )
+        for ( size_t a=0; a<run.scene->m_animations.size() && animationIndex < 0 && !animationName.IsNULLOrEmpty(); ++a )
+            if ( run.scene->m_animations[ a ].name == animationName )
             {
-                source = run.scene->animations[ a ];
+                source = run.scene->m_animations[ a ];
                 animationIndex = (Int32) a;
             }
         SetProvenance( run, source, takeName, clip );
@@ -695,10 +695,10 @@ bool
 CAssetAnimationExporter::AppliesTo( const CAssetScene& scene )
 {GUCEF_TRACE;
 
-    if ( scene.skins.empty() && !CAssetMuscleClipBuilder::HasClips( scene ) )
+    if ( scene.m_skins.empty() && !CAssetMuscleClipBuilder::HasClips( scene ) )
         return false;
     SSettings settings;
-    ReadSettings( scene.settings, settings );
+    ReadSettings( scene.m_settings, settings );
     return settings.enabled;
 }
 
@@ -731,7 +731,7 @@ CAssetAnimationExporter::Export( CAssetScene& scene                         ,
 {GUCEF_TRACE;
 
     SSettings settings;
-    ReadSettings( scene.settings, settings );
+    ReadSettings( scene.m_settings, settings );
     CAssetSkeletonBuilder::TSkinGroupVector groups;
     CAssetSkeletonBuilder::GroupSkins( scene, groups );
     if ( !settings.enabled || ( groups.empty() && !CAssetMuscleClipBuilder::HasClips( scene ) ) )
@@ -765,14 +765,14 @@ CAssetAnimationExporter::Export( CAssetScene& scene                         ,
         run.clipNames = &clipNames;
         run.clipFacts = clipFacts;
         run.writeFailed = false;
-        const CORE::CString& skinName = scene.skins[ run.skins[ 0 ] ].name;
+        const CORE::CString& skinName = scene.m_skins[ run.skins[ 0 ] ].name;
         if ( g > 0 )
             run.key = TakeName( MakeFileName( skinName, "skeleton" + CORE::UInt32ToString( (UInt32) g ) ), keys );
 
         const CORE::CString stem = CVfsPaths::WithoutExtension( CVfsPaths::Join( intermediateDir, assetPath ) );
         run.skeletonPath = stem + ( run.key.IsNULLOrEmpty() ? CORE::CString::Empty : "." + run.key ) + SkeletonSuffix;
         const CORE::CString relativeSkeleton = RelativeTo( intermediateDir, run.skeletonPath );
-        const CORE::CString skeletonId = scene.provenance.packId.IsNULLOrEmpty() ? relativeSkeleton : scene.provenance.packId + "/" + relativeSkeleton;
+        const CORE::CString skeletonId = scene.m_provenance.packId.IsNULLOrEmpty() ? relativeSkeleton : scene.m_provenance.packId + "/" + relativeSkeleton;
         if ( !CAssetSkeletonBuilder::Build( scene, run.skins, skeletonId, run.skeleton, run.joints, &report ) )
             continue;
 
@@ -876,7 +876,7 @@ CAssetAnimationExporter::Export( CAssetScene& scene                         ,
     }
     if ( any || clipFacts->HasChildren() )
     {
-        CORE::CDataNode* own = scene.rig.AddChild( facts );
+        CORE::CDataNode* own = scene.m_rig.AddChild( facts );
         own->SetName( FactsName );
     }
     GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "AssetAnimationExporter: " << assetPath << ": " << skeletonFacts->GetNrOfDirectChildNodes() << " skeleton(s), " <<

@@ -55,47 +55,47 @@ AppendInterpolated( ASSETCONVERTER::CAssetSubMesh& sub, UInt32 a, UInt32 b, Floa
     const UInt32 index = sub.GetVertexCount();
     const Float32 s = 1.0f - t;
     for ( UInt32 c=0; c<3; ++c )
-        sub.positions.push_back( sub.positions[ (size_t) a * 3 + c ] * s + sub.positions[ (size_t) b * 3 + c ] * t );
-    if ( sub.normals.size() == (size_t) index * 3 )
+        sub.m_positions.push_back( sub.m_positions[ (size_t) a * 3 + c ] * s + sub.m_positions[ (size_t) b * 3 + c ] * t );
+    if ( sub.m_normals.size() == (size_t) index * 3 )
     {
         Float32 n[ 3 ];
         for ( UInt32 c=0; c<3; ++c )
-            n[ c ] = sub.normals[ (size_t) a * 3 + c ] * s + sub.normals[ (size_t) b * 3 + c ] * t;
+            n[ c ] = sub.m_normals[ (size_t) a * 3 + c ] * s + sub.m_normals[ (size_t) b * 3 + c ] * t;
         const Float32 length = sqrtf( n[ 0 ] * n[ 0 ] + n[ 1 ] * n[ 1 ] + n[ 2 ] * n[ 2 ] );
         for ( UInt32 c=0; c<3; ++c )
-            sub.normals.push_back( length > 0.0f ? n[ c ] / length : sub.normals[ (size_t) a * 3 + c ] );
+            sub.m_normals.push_back( length > 0.0f ? n[ c ] / length : sub.m_normals[ (size_t) a * 3 + c ] );
     }
-    if ( sub.tangents.size() == (size_t) index * 4 )
+    if ( sub.m_tangents.size() == (size_t) index * 4 )
     {
         Float32 n[ 3 ];
         for ( UInt32 c=0; c<3; ++c )
-            n[ c ] = sub.tangents[ (size_t) a * 4 + c ] * s + sub.tangents[ (size_t) b * 4 + c ] * t;
+            n[ c ] = sub.m_tangents[ (size_t) a * 4 + c ] * s + sub.m_tangents[ (size_t) b * 4 + c ] * t;
         const Float32 length = sqrtf( n[ 0 ] * n[ 0 ] + n[ 1 ] * n[ 1 ] + n[ 2 ] * n[ 2 ] );
         for ( UInt32 c=0; c<3; ++c )
-            sub.tangents.push_back( length > 0.0f ? n[ c ] / length : sub.tangents[ (size_t) a * 4 + c ] );
-        sub.tangents.push_back( sub.tangents[ (size_t) a * 4 + 3 ] );
+            sub.m_tangents.push_back( length > 0.0f ? n[ c ] / length : sub.m_tangents[ (size_t) a * 4 + c ] );
+        sub.m_tangents.push_back( sub.m_tangents[ (size_t) a * 4 + 3 ] );
     }
     for ( UInt32 u=0; u<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++u )
-        if ( sub.uvSets[ u ].size() == (size_t) index * 2 )
+        if ( sub.m_uvSets[ u ].size() == (size_t) index * 2 )
             for ( UInt32 c=0; c<2; ++c )
-                sub.uvSets[ u ].push_back( sub.uvSets[ u ][ (size_t) a * 2 + c ] * s + sub.uvSets[ u ][ (size_t) b * 2 + c ] * t );
-    TFloatVector* const fours[ 2 ] = { &sub.colours, &sub.masks };
+                sub.m_uvSets[ u ].push_back( sub.m_uvSets[ u ][ (size_t) a * 2 + c ] * s + sub.m_uvSets[ u ][ (size_t) b * 2 + c ] * t );
+    TFloatVector* const fours[ 2 ] = { &sub.m_colours, &sub.m_masks };
     for ( UInt32 k=0; k<2; ++k )
         if ( fours[ k ]->size() == (size_t) index * 4 )
             for ( UInt32 c=0; c<4; ++c )
                 fours[ k ]->push_back( (*fours[ k ])[ (size_t) a * 4 + c ] * s + (*fours[ k ])[ (size_t) b * 4 + c ] * t );
 
     // the influences: the weights of the two ends by joint, the strongest ones that fit, normalised
-    const UInt32 per = sub.influencesPerVertex;
-    if ( sub.IsSkinned() && sub.joints.size() == (size_t) index * per )
+    const UInt32 per = sub.m_influencesPerVertex;
+    if ( sub.IsSkinned() && sub.m_joints.size() == (size_t) index * per )
     {
         GUCEF::vector< std::pair< Float32, UInt32 > > merged;
         for ( UInt32 end=0; end<2; ++end )
             for ( UInt32 i=0; i<per; ++i )
             {
                 const UInt32 vertex = 0 == end ? a : b;
-                const UInt32 joint = sub.joints[ (size_t) vertex * per + i ];
-                const Float32 weight = sub.weights[ (size_t) vertex * per + i ] * ( 0 == end ? s : t );
+                const UInt32 joint = sub.m_joints[ (size_t) vertex * per + i ];
+                const Float32 weight = sub.m_weights[ (size_t) vertex * per + i ] * ( 0 == end ? s : t );
                 if ( !( weight > 0.0f ) )
                     continue;
                 bool isFound = false;
@@ -112,13 +112,13 @@ AppendInterpolated( ASSETCONVERTER::CAssetSubMesh& sub, UInt32 a, UInt32 b, Floa
             sum += merged[ m ].first;
         for ( UInt32 i=0; i<per; ++i )
         {
-            sub.joints.push_back( i < merged.size() ? merged[ i ].second : 0 );
-            sub.weights.push_back( i < merged.size() && sum > 0.0f ? merged[ i ].first / sum : 0.0f );
+            sub.m_joints.push_back( i < merged.size() ? merged[ i ].second : 0 );
+            sub.m_weights.push_back( i < merged.size() && sum > 0.0f ? merged[ i ].first / sum : 0.0f );
         }
     }
-    for ( size_t m=0; m<sub.morphTargets.size(); ++m )
+    for ( size_t m=0; m<sub.m_morphTargets.size(); ++m )
     {
-        TFloatVector* const streams[ 3 ] = { &sub.morphTargets[ m ].positionDeltas, &sub.morphTargets[ m ].normalDeltas, &sub.morphTargets[ m ].tangentDeltas };
+        TFloatVector* const streams[ 3 ] = { &sub.m_morphTargets[ m ].positionDeltas, &sub.m_morphTargets[ m ].normalDeltas, &sub.m_morphTargets[ m ].tangentDeltas };
         for ( UInt32 k=0; k<3; ++k )
             if ( streams[ k ]->size() == (size_t) index * 3 )
                 for ( UInt32 c=0; c<3; ++c )
@@ -141,11 +141,11 @@ CBlendMeshCutter::KeepPositiveSide( ASSETCONVERTER::CAssetSubMesh& sub, TUInt32V
     GUCEF::vector< Int32 > sides( vertexCount );
     for ( UInt32 v=0; v<vertexCount; ++v )
     {
-        distances[ v ] = normal[ 0 ] * sub.positions[ (size_t) v * 3 ] + normal[ 1 ] * sub.positions[ (size_t) v * 3 + 1 ] + normal[ 2 ] * sub.positions[ (size_t) v * 3 + 2 ] + offset;
+        distances[ v ] = normal[ 0 ] * sub.m_positions[ (size_t) v * 3 ] + normal[ 1 ] * sub.m_positions[ (size_t) v * 3 + 1 ] + normal[ 2 ] * sub.m_positions[ (size_t) v * 3 + 2 ] + offset;
         sides[ v ] = distances[ v ] > threshold ? 1 : ( distances[ v ] < -threshold ? -1 : 0 );
     }
 
-    const TUInt32Vector indices = sub.indices;
+    const TUInt32Vector indices = sub.m_indices;
     const TUInt32Vector oldFaces = faces;
     TUInt32Vector keptIndices, keptFaces;
     typedef GUCEF::map< UInt64, UInt32 > TEdgeMap;
@@ -200,7 +200,7 @@ CBlendMeshCutter::KeepPositiveSide( ASSETCONVERTER::CAssetSubMesh& sub, TUInt32V
             keptFaces.push_back( oldFaces[ t / 3 ] );
         }
     }
-    sub.indices = keptIndices;
+    sub.m_indices = keptIndices;
     faces = keptFaces;
     CBlendMeshEditor::RemoveUnusedVertices( sub, hasOrigins ? origins : GUCEF_NULL );
     return clipped;

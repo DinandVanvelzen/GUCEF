@@ -201,8 +201,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigEditHistory
     private:
 
     /** The rig data of a scene: what operations change */
-    struct SRigState
+    class SRigState
     {
+        public:
+
         ASSETCONVERTER::CAssetScene::TNodeVector nodes;
         ASSETCONVERTER::CAssetScene::TUInt32Vector rootNodes;
         ASSETCONVERTER::CAssetScene::TSkinVector skins;
@@ -211,6 +213,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigEditHistory
         GUCEF::vector< UInt32 > influences;
         CORE::CDataNode rig;
         UInt32 cursor;                                       /**< the operations applied in this state */
+    
+        SRigState( void ) : nodes(), rootNodes(), skins(), joints(), weights(), influences(), rig(), cursor( 0 ) {}
     };
     typedef GUCEF::vector< SRigState > TRigStateVector;
 

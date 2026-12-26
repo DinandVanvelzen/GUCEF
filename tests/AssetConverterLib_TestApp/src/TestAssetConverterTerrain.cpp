@@ -76,8 +76,8 @@ MakeTerrain( void )
     grass.materialName = "M_Grass";
     grass.repeatLength[ 0 ] = 800.0f;
     grass.repeatLength[ 1 ] = 800.0f;
-    grass.weights.name = "Grass_weights";
-    grass.weights.sources.push_back( "work/terrain/grass.png" );
+    grass.weights.m_name = "Grass_weights";
+    grass.weights.m_sources.push_back( "work/terrain/grass.png" );
     grass.extras.SetAttribute( "layerInfo", "/Game/L_Grass" );
     terrain.layers.push_back( grass );
 
@@ -89,12 +89,12 @@ MakeTerrain( void )
     rock.rotation = 0.5f;
     rock.blendMode = TERRAINBLEND_HEIGHT;
     rock.noWeightBlend = true;
-    rock.weights.name = "Rock_weights";
-    rock.weights.sources.push_back( "work/terrain/rock.png" );
+    rock.weights.m_name = "Rock_weights";
+    rock.weights.m_sources.push_back( "work/terrain/rock.png" );
     terrain.layers.push_back( rock );
 
-    terrain.holes.name = "Hills_holes";
-    terrain.holes.sources.push_back( "work/terrain/holes.png" );
+    terrain.holes.m_name = "Hills_holes";
+    terrain.holes.m_sources.push_back( "work/terrain/holes.png" );
     return terrain;
 }
 
@@ -103,7 +103,7 @@ SameLayer( const CAssetTerrainLayer& a, const CAssetTerrainLayer& b )
 {
     return a.name == b.name && a.material == b.material && a.materialName == b.materialName &&
            Near( a.repeatLength[ 0 ], b.repeatLength[ 0 ] ) && Near( a.repeatLength[ 1 ], b.repeatLength[ 1 ] ) &&
-           Near( a.rotation, b.rotation ) && a.weights.sources == b.weights.sources && a.weights.name == b.weights.name &&
+           Near( a.rotation, b.rotation ) && a.weights.m_sources == b.weights.m_sources && a.weights.m_name == b.weights.m_name &&
            a.blendMode == b.blendMode && a.noWeightBlend == b.noWeightBlend &&
            a.extras.GetAttributeValueOrChildValueByName( "layerInfo" ).AsString() == b.extras.GetAttributeValueOrChildValueByName( "layerInfo" ).AsString();
 }
@@ -114,7 +114,7 @@ SameTerrain( const CAssetTerrain& a, const CAssetTerrain& b )
     if ( a.name != b.name || a.columns != b.columns || a.rows != b.rows || a.heightFile != b.heightFile ||
          !Near( a.heightScale, b.heightScale ) || !Near( a.heightBias, b.heightBias ) ||
          !Near( a.spacing[ 0 ], b.spacing[ 0 ] ) || !Near( a.spacing[ 1 ], b.spacing[ 1 ] ) ||
-         a.holes.sources != b.holes.sources || a.layers.size() != b.layers.size() )
+         a.holes.m_sources != b.holes.m_sources || a.layers.size() != b.layers.size() )
         return false;
     for ( UInt32 i=0; i<3; ++i )
         if ( !Near( a.columnAxis[ i ], b.columnAxis[ i ] ) || !Near( a.rowAxis[ i ], b.rowAxis[ i ] ) || !Near( a.upAxis[ i ], b.upAxis[ i ] ) )
@@ -178,7 +178,7 @@ PerformAssetConverterTerrainTests( void )
         CORE::CDataNode plainNode( "terrain", GUCEF_DATATYPE_OBJECT );
         ASSERT_TRUE( plain.Serialize( plainNode ) && GUCEF_NULL == plainNode.FindChild( "holes" ) );
         CAssetTerrain plainBack;
-        ASSERT_TRUE( plainBack.Deserialize( plainNode ) && plainBack.holes.sources.empty() );
+        ASSERT_TRUE( plainBack.Deserialize( plainNode ) && plainBack.holes.m_sources.empty() );
 
         // an unknown blend mode and an axis with two numbers are refused
         CORE::CDataNode badMode( "terrain", GUCEF_DATATYPE_OBJECT );
@@ -285,46 +285,46 @@ PerformAssetConverterTerrainTests( void )
     {
         CAssetScene scene;
         CAssetMaterial first;
-        first.name = "M_Rock";
+        first.m_name = "M_Rock";
         CAssetMaterial second;
-        second.name = "M_Grass";
-        scene.materials.push_back( first );
-        scene.materials.push_back( second );
+        second.m_name = "M_Grass";
+        scene.m_materials.push_back( first );
+        scene.m_materials.push_back( second );
         CAssetTerrain terrain = MakeTerrain();
         terrain.layers[ 0 ].material = 1;
         terrain.layers[ 1 ].material = -1;
-        scene.terrains.push_back( terrain );
+        scene.m_terrains.push_back( terrain );
         const UInt32 land = scene.AddNode( "Land" );
-        scene.nodes[ land ].terrain = 0;
+        scene.m_nodes[ land ].terrain = 0;
         scene.AddNode( "Other" );
 
         // no mesh uses either material: the terrain keeps the one of its layer
         ASSERT_TRUE( 1 == scene.RemoveUnusedMaterials() );
-        ASSERT_TRUE( 1 == scene.materials.size() && "M_Grass" == scene.materials[ 0 ].name );
-        ASSERT_TRUE( 0 == scene.terrains[ 0 ].layers[ 0 ].material && -1 == scene.terrains[ 0 ].layers[ 1 ].material );
+        ASSERT_TRUE( 1 == scene.m_materials.size() && "M_Grass" == scene.m_materials[ 0 ].m_name );
+        ASSERT_TRUE( 0 == scene.m_terrains[ 0 ].layers[ 0 ].material && -1 == scene.m_terrains[ 0 ].layers[ 1 ].material );
         ASSERT_TRUE( 0 == scene.RemoveUnusedMaterials() );
 
         // removing the material of a layer, and with a material before it
         CAssetMaterial third;
-        third.name = "M_Sand";
-        scene.materials.insert( scene.materials.begin(), third );
-        scene.terrains[ 0 ].layers[ 0 ].material = 1;
-        scene.terrains[ 0 ].layers[ 1 ].material = 0;
+        third.m_name = "M_Sand";
+        scene.m_materials.insert( scene.m_materials.begin(), third );
+        scene.m_terrains[ 0 ].layers[ 0 ].material = 1;
+        scene.m_terrains[ 0 ].layers[ 1 ].material = 0;
         CAssetScene::TUInt32Set remove;
         remove.insert( 0 );
         ASSERT_TRUE( 1 == scene.RemoveMaterials( remove ) );
-        ASSERT_TRUE( 0 == scene.terrains[ 0 ].layers[ 0 ].material && -1 == scene.terrains[ 0 ].layers[ 1 ].material );
+        ASSERT_TRUE( 0 == scene.m_terrains[ 0 ].layers[ 0 ].material && -1 == scene.m_terrains[ 0 ].layers[ 1 ].material );
 
         // replacing a material
-        scene.materials.push_back( third );
+        scene.m_materials.push_back( third );
         scene.ReplaceMaterial( 0, 1 );
-        ASSERT_TRUE( 1 == scene.terrains[ 0 ].layers[ 0 ].material );
+        ASSERT_TRUE( 1 == scene.m_terrains[ 0 ].layers[ 0 ].material );
 
         // the terrain stays when its node is removed: the list of terrains is not renumbered
         CAssetScene::TUInt32Set nodes;
         nodes.insert( land );
         ASSERT_TRUE( 1 == scene.RemoveNodes( nodes ) );
-        ASSERT_TRUE( 1 == scene.terrains.size() );
+        ASSERT_TRUE( 1 == scene.m_terrains.size() );
     }
     catch ( ... )
     {
@@ -342,17 +342,17 @@ PerformAssetConverterTerrainTests( void )
         const UInt32 land = scene.AddNode( "Land", 0 );
         ASSERT_TRUE( 3 == land );
         CAssetMaterial rock;
-        rock.name = "M_Rock";
+        rock.m_name = "M_Rock";
         CAssetMaterial grass;
-        grass.name = "M_Grass";
-        scene.materials.push_back( rock );
-        scene.materials.push_back( grass );
+        grass.m_name = "M_Grass";
+        scene.m_materials.push_back( rock );
+        scene.m_materials.push_back( grass );
         CAssetTerrain terrain = MakeTerrain();
         terrain.layers[ 0 ].material = 1;
         terrain.layers[ 0 ].materialName = CORE::CString::Empty;
         terrain.layers[ 1 ].material = 0;
-        scene.terrains.push_back( terrain );
-        scene.nodes[ land ].terrain = 0;
+        scene.m_terrains.push_back( terrain );
+        scene.m_nodes[ land ].terrain = 0;
 
         CConversionReportEntry entry;
         CAssetPackContext context;
@@ -394,14 +394,14 @@ PerformAssetConverterTerrainTests( void )
     {
         // Unreal: +Y right, +Z up, +X forward, centimetres. The target: +X right, +Y up, -Z forward, metres.
         CAssetScene scene;
-        scene.coordinateSystem = MATH::CCoordinateSystem::Unreal();
-        scene.terrains.push_back( MakeTerrain() );
+        scene.m_coordinateSystem = MATH::CCoordinateSystem::Unreal();
+        scene.m_terrains.push_back( MakeTerrain() );
         scene.AddNode( "Land" );
-        scene.nodes[ 0 ].terrain = 0;
+        scene.m_nodes[ 0 ].terrain = 0;
         CConversionReport report;
         report.SelectAsset( "land.stub" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
-        const CAssetTerrain& t = scene.terrains[ 0 ];
+        const CAssetTerrain& t = scene.m_terrains[ 0 ];
         ASSERT_TRUE( Near( 1.0f, t.spacing[ 0 ] ) && Near( 1.0f, t.spacing[ 1 ] ) );
         ASSERT_TRUE( Near( 0.00390625f, t.heightScale, 1e-7f ) && Near( -128.0f, t.heightBias ) );
         ASSERT_TRUE( Near( 0.0f, t.columnAxis[ 0 ] ) && Near( 0.0f, t.columnAxis[ 1 ] ) && Near( -1.0f, t.columnAxis[ 2 ] ) );
@@ -409,7 +409,7 @@ PerformAssetConverterTerrainTests( void )
         ASSERT_TRUE( Near( 0.0f, t.upAxis[ 0 ] ) && Near( 1.0f, t.upAxis[ 1 ] ) && Near( 0.0f, t.upAxis[ 2 ] ) );
         ASSERT_TRUE( Near( 8.0f, t.layers[ 0 ].repeatLength[ 0 ] ) && Near( 8.0f, t.layers[ 0 ].repeatLength[ 1 ] ) );
         ASSERT_TRUE( Near( 4.0f, t.layers[ 1 ].repeatLength[ 0 ] ) && Near( 2.0f, t.layers[ 1 ].repeatLength[ 1 ] ) );
-        ASSERT_TRUE( 0 == scene.nodes[ 0 ].terrain && 2 == t.layers.size() && 3 == t.columns && 2 == t.rows );
+        ASSERT_TRUE( 0 == scene.m_nodes[ 0 ].terrain && 2 == t.layers.size() && 3 == t.columns && 2 == t.rows );
     }
     catch ( ... )
     {

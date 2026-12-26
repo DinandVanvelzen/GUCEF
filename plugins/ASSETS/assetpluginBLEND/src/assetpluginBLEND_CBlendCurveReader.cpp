@@ -433,7 +433,7 @@ CBlendCurveReader::BuildMesh( const CBlendStructView& curve, const CORE::CString
         if ( known == subMeshOfSlot.end() )
         {
             ASSETCONVERTER::CAssetSubMesh sub;
-            sub.materialIndex = path.GetMaterialSlot();
+            sub.m_materialIndex = path.GetMaterialSlot();
             mesh.subMeshes.push_back( sub );
             known = subMeshOfSlot.insert( std::make_pair( path.GetMaterialSlot(), mesh.subMeshes.size() - 1 ) ).first;
         }
@@ -480,7 +480,7 @@ CBlendCurveReader::BuildMesh( const CBlendStructView& curve, const CORE::CString
             for ( UInt32 j=0; j<profileCount; ++j )
             {
                 const MATH::TFloat32Vector3D p = origin + side * ( profile[ (size_t) j * 2 ] * radius ) + up * ( profile[ (size_t) j * 2 + 1 ] * radius );
-                sub.positions.push_back( p.x ); sub.positions.push_back( p.y ); sub.positions.push_back( p.z );
+                sub.m_positions.push_back( p.x ); sub.m_positions.push_back( p.y ); sub.m_positions.push_back( p.z );
             }
             if ( i + 1 < count || path.IsCyclic() )
             {
@@ -497,12 +497,12 @@ CBlendCurveReader::BuildMesh( const CBlendStructView& curve, const CORE::CString
                 const UInt32 a = base + r * profileCount + c, b = base + r * profileCount + ( c + 1 ) % profileCount;
                 const UInt32 nextRing = ( r + 1 ) % count;
                 const UInt32 d = base + nextRing * profileCount + c, e = base + nextRing * profileCount + ( c + 1 ) % profileCount;
-                sub.indices.push_back( a ); sub.indices.push_back( b ); sub.indices.push_back( d );
-                sub.indices.push_back( b ); sub.indices.push_back( e ); sub.indices.push_back( d );
+                sub.m_indices.push_back( a ); sub.m_indices.push_back( b ); sub.m_indices.push_back( d );
+                sub.m_indices.push_back( b ); sub.m_indices.push_back( e ); sub.m_indices.push_back( d );
             }
     }
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-        CBlendMeshEditor::ComputeSurfaceNormals( mesh.subMeshes[ s ], mesh.subMeshes[ s ].normals );
+        CBlendMeshEditor::ComputeSurfaceNormals( mesh.subMeshes[ s ], mesh.subMeshes[ s ].m_normals );
     return !mesh.subMeshes.empty();
 }
 

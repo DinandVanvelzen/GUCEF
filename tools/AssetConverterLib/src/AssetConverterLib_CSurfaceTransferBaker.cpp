@@ -81,6 +81,11 @@
 #define ASSETCONVERTERLIB_CSURFACETUNER_H
 #endif /* ASSETCONVERTERLIB_CSURFACETUNER_H ? */
 
+#ifndef GUCEF_MATH_SCALARFUNCTIONS_H
+#include "gucefMATH_ScalarFunctions.h"
+#define GUCEF_MATH_SCALARFUNCTIONS_H
+#endif /* GUCEF_MATH_SCALARFUNCTIONS_H ? */
+
 #include "AssetConverterLib_CSurfaceTransferBaker.h"
 
 /*-------------------------------------------------------------------------//
@@ -143,13 +148,6 @@ Limited( Float32 value )
     return value > 0.0f ? ( value < 1.0f ? value : 1.0f ) : 0.0f;
 }
 
-UInt8
-ToByte( Float32 value )
-{GUCEF_TRACE;
-
-    return (UInt8) ( Limited( value ) * 255.0f + 0.5f );
-}
-
 TVector3
 VectorAt( const CAssetSubMesh::TFloatVector& values, size_t first )
 {GUCEF_TRACE;
@@ -171,18 +169,18 @@ FindJoints( const CAssetMesh& mesh, const CSurfaceTransferShape& shape, TUInt32V
         if ( !subMesh.IsSkinned() )
             continue;
         sums.clear();
-        const UInt32 influences = subMesh.influencesPerVertex;
+        const UInt32 influences = subMesh.m_influencesPerVertex;
         for ( UInt32 c=0; c<3; ++c )
         {
-            const size_t first = (size_t) subMesh.indices[ (size_t) origin.triangle * 3 + c ] * influences;
-            for ( size_t i=first; i<first + influences && i<subMesh.joints.size() && i<subMesh.weights.size(); ++i )
+            const size_t first = (size_t) subMesh.m_indices[ (size_t) origin.triangle * 3 + c ] * influences;
+            for ( size_t i=first; i<first + influences && i<subMesh.m_joints.size() && i<subMesh.m_weights.size(); ++i )
             {
                 size_t s = 0;
-                while ( s < sums.size() && sums[ s ].first != subMesh.joints[ i ] )
+                while ( s < sums.size() && sums[ s ].first != subMesh.m_joints[ i ] )
                     ++s;
                 if ( s == sums.size() )
-                    sums.push_back( std::pair< UInt32, Float32 >( subMesh.joints[ i ], 0.0f ) );
-                sums[ s ].second += subMesh.weights[ i ] / 3.0f;
+                    sums.push_back( std::pair< UInt32, Float32 >( subMesh.m_joints[ i ], 0.0f ) );
+                sums[ s ].second += subMesh.m_weights[ i ] / 3.0f;
             }
         }
         UInt32 count = 0;
@@ -275,7 +273,7 @@ class CBakeWork : public CIPieceProcessor
         , m_target( *input.target )
         , m_source( *input.source )
         , m_side( input.side )
-        , m_perSide( settings.samplesPerSide )
+        , m_perSide( settings.m_samplesPerSide )
         , m_skin( 0.0f )
         , m_hasOccluders( false )
         , m_hasOpacity( false )
@@ -284,7 +282,7 @@ class CBakeWork : public CIPieceProcessor
         , m_isTuned( m_tuner.IsActive() && settings.HasMap( CSurfaceTransferSettings::MAP_COLOUR ) )
         , m_needsOcclusion( settings.HasMap( CSurfaceTransferSettings::MAP_OCCLUSION ) || ( m_isTuned && m_tuner.UsesOcclusion() ) )
         , m_needsCurvature( m_isTuned && m_tuner.UsesCurvature() )
-        , m_frameCount( CSurfaceTransferSettings::TANGENTFRAME_AUTO == settings.tangentFrame ? 2 : 1 )
+        , m_frameCount( CSurfaceTransferSettings::TANGENTFRAME_AUTO == settings.m_tangentFrame ? 2 : 1 )
     {GUCEF_TRACE;
     }
 
@@ -299,7 +297,7 @@ class CBakeWork : public CIPieceProcessor
     UInt32 GetPieceCount( void ) const { return ( m_side + 1 ) / 2; }
 
     /** Whether the normal map 'frame' is for the normalised frame */
-    bool IsNormalisedFrame( UInt32 frame ) const { return m_frameCount > 1 ? 1 == frame : CSurfaceTransferSettings::TANGENTFRAME_NORMALISED == m_settings.tangentFrame; }
+    bool IsNormalisedFrame( UInt32 frame ) const { return m_frameCount > 1 ? 1 == frame : CSurfaceTransferSettings::TANGENTFRAME_NORMALISED == m_settings.m_tangentFrame; }
 
     void Finish( CSurfaceTransferBaker::CResult& result );
 
@@ -431,7 +429,7 @@ CBakeWork::TargetOf( UInt32 triangle, const UInt32*& corners ) const
 
     const CSurfaceTransferShape::COrigin& origin = targetShape.GetOrigin( triangle );
     const CAssetSubMesh& subMesh = m_target.subMeshes[ origin.subMesh ];
-    corners = &subMesh.indices[ (size_t) origin.triangle * 3 ];
+    corners = &subMesh.m_indices[ (size_t) origin.triangle * 3 ];
     return subMesh;
 }
 
@@ -445,7 +443,7 @@ CBakeWork::GetUv( UInt32 triangle, UInt32 corner, Float32 uv[ 2 ] ) const
     const UInt32* corners = GUCEF_NULL;
     const CAssetSubMesh& subMesh = TargetOf( triangle, corners );
     const UInt32 number = targetShape.GetOrigin( triangle ).subMesh;
-    const CAssetSubMesh::TFloatVector& uvs = subMesh.uvSets[ number < m_input.uvSets.size() ? m_input.uvSets[ number ] : 0 ];
+    const CAssetSubMesh::TFloatVector& uvs = subMesh.m_uvSets[ number < m_input.uvSets.size() ? m_input.uvSets[ number ] : 0 ];
     const Float32 scale = (Float32) ( m_side * m_perSide );
     uv[ 0 ] = uvs[ (size_t) corners[ corner ] * 2 ] * scale;
     uv[ 1 ] = uvs[ (size_t) corners[ corner ] * 2 + 1 ] * scale;
@@ -466,9 +464,9 @@ CBakeWork::Prepare( CORE::CString& problem )
     for ( size_t s=0; s<m_target.subMeshes.size(); ++s )
     {
         const CAssetSubMesh& subMesh = m_target.subMeshes[ s ];
-        const size_t vertexCount = subMesh.positions.size() / 3;
+        const size_t vertexCount = subMesh.m_positions.size() / 3;
         const UInt32 uvSet = s < m_input.uvSets.size() ? m_input.uvSets[ s ] : 0;
-        if ( uvSet >= CAssetSubMesh::MaxUvSets || subMesh.uvSets[ uvSet ].size() < vertexCount * 2 || subMesh.normals.size() < vertexCount * 3 || subMesh.tangents.size() < vertexCount * 4 )
+        if ( uvSet >= CAssetSubMesh::MaxUvSets || subMesh.m_uvSets[ uvSet ].size() < vertexCount * 2 || subMesh.m_normals.size() < vertexCount * 3 || subMesh.m_tangents.size() < vertexCount * 4 )
         {
             problem = "submesh " + CORE::ToString( (UInt32) s ) + " has no normals, tangents or texture coordinates";
             return false;
@@ -498,7 +496,7 @@ CBakeWork::Prepare( CORE::CString& problem )
             const CSurfaceTransferShape::COrigin& origin = sourceShape.GetOrigin( t );
             isLeftOut.push_back( origin.subMesh < m_input.hiddenTriangles.size() && origin.triangle < m_input.hiddenTriangles[ origin.subMesh ].size() && m_input.hiddenTriangles[ origin.subMesh ][ origin.triangle ] );
         }
-        if ( !cage.Build( targetShape, sourceShape, isLeftOut, m_settings.maxDistance, m_input.threadCount ) )
+        if ( !cage.Build( targetShape, sourceShape, isLeftOut, m_settings.m_maxDistance, m_input.threadCount ) )
         {
             problem = "the distances between the meshes could not be measured";
             return false;
@@ -788,10 +786,10 @@ CBakeWork::ToFrame( UInt32 triangle, Float32 u, Float32 v, bool isNormalised, co
     TVector3 n( 0.0f, 0.0f, 0.0f ), t( 0.0f, 0.0f, 0.0f );
     for ( UInt32 c=0; c<3; ++c )
     {
-        n += VectorAt( subMesh.normals, (size_t) corners[ c ] * 3 ) * share[ c ];
-        t += VectorAt( subMesh.tangents, (size_t) corners[ c ] * 4 ) * share[ c ];
+        n += VectorAt( subMesh.m_normals, (size_t) corners[ c ] * 3 ) * share[ c ];
+        t += VectorAt( subMesh.m_tangents, (size_t) corners[ c ] * 4 ) * share[ c ];
     }
-    const Float32 way = subMesh.tangents[ (size_t) corners[ 0 ] * 4 + 3 ] < 0.0f ? -1.0f : 1.0f;
+    const Float32 way = subMesh.m_tangents[ (size_t) corners[ 0 ] * 4 + 3 ] < 0.0f ? -1.0f : 1.0f;
     TVector3 b;
     if ( isNormalised )
     {
@@ -988,17 +986,17 @@ CBakeWork::ProcessPiece( UInt32 index )
             m_sampleCounts[ index ] += sampled;
             m_missedCounts[ index ] += missed;
             if ( missed > 0 )
-                m_missed[ texel ] = std::max( (UInt8) 1, ToByte( (Float32) missed / (Float32) sampled ) );
+                m_missed[ texel ] = std::max( (UInt8) 1, MATH::NormalizedToByte( (Float32) missed / (Float32) sampled ) );
             if ( 0 == covered )
                 continue;
             m_isCovered[ texel ] = 1;
-            m_colour[ texel*4+3 ] = ToByte( opacity / (Float32) covered );
+            m_colour[ texel*4+3 ] = MATH::NormalizedToByte( opacity / (Float32) covered );
             if ( 0 == solid )
                 continue;
             m_isSolid[ texel ] = 1;
             const Float32 share = 1.0f / (Float32) solid;
             for ( UInt32 c=0; c<3; ++c )
-                m_colour[ texel*4+c ] = ToByte( MATH::LinearToSrgb( Limited( colour[ c ] * share ) ) );
+                m_colour[ texel*4+c ] = MATH::NormalizedToByte( MATH::LinearToSrgb( Limited( colour[ c ] * share ) ) );
             if ( m_isTuned )
             {
                 for ( UInt32 c=0; c<3; ++c )
@@ -1007,14 +1005,14 @@ CBakeWork::ProcessPiece( UInt32 index )
             }
             for ( size_t m=0; m<m_masks.size(); ++m )
                 for ( UInt32 c=0; c<4; ++c )
-                    m_masks[ m ][ texel*4+c ] = ToByte( masks[ m*4+c ] * share );
+                    m_masks[ m ][ texel*4+c ] = MATH::NormalizedToByte( masks[ m*4+c ] * share );
             if ( m_hasEmission )
                 for ( UInt32 c=0; c<3; ++c )
                     m_emission[ texel*3+c ] = emission[ c ] * share;
             const Float32 length = sharp.GetLength() * share;
-            m_surface[ texel*3 ] = ToByte( occlusion * share );
-            m_surface[ texel*3+1 ] = ToByte( IMAGE::CNormalVariance::GetRoughness( sqrtf( sqrtf( Limited( roughness * share ) ) ), length < 1.0f ? length : 1.0f ) );
-            m_surface[ texel*3+2 ] = ToByte( metalness * share );
+            m_surface[ texel*3 ] = MATH::NormalizedToByte( occlusion * share );
+            m_surface[ texel*3+1 ] = MATH::NormalizedToByte( IMAGE::CNormalVariance::GetRoughness( sqrtf( sqrtf( Limited( roughness * share ) ) ), length < 1.0f ? length : 1.0f ) );
+            m_surface[ texel*3+2 ] = MATH::NormalizedToByte( metalness * share );
             for ( UInt32 f=0; f<m_frameCount; ++f )
             {
                 TVector3 normal( 0.0f, 0.0f, 1.0f );
@@ -1024,9 +1022,9 @@ CBakeWork::ProcessPiece( UInt32 index )
                     normal.z = LeastZ;
                     normal.TryNormalize( normal, 1.0e-6f );
                 }
-                m_normals[ f ][ texel*3 ] = ToByte( 0.5f + 0.5f * normal.x );
-                m_normals[ f ][ texel*3+1 ] = ToByte( 0.5f + 0.5f * normal.y );
-                m_normals[ f ][ texel*3+2 ] = ToByte( 0.5f + 0.5f * normal.z );
+                m_normals[ f ][ texel*3 ] = MATH::NormalizedToByte( 0.5f + 0.5f * normal.x );
+                m_normals[ f ][ texel*3+1 ] = MATH::NormalizedToByte( 0.5f + 0.5f * normal.y );
+                m_normals[ f ][ texel*3+2 ] = MATH::NormalizedToByte( 0.5f + 0.5f * normal.z );
             }
         }
     }
@@ -1088,7 +1086,7 @@ CBakeWork::Tune( void )
         const Float32 height = highest > lowest ? ( m_untuned[ i*4+3 ] - lowest ) / ( highest - lowest ) : 0.5f;
         const Float32 factor = m_tuner.GetFactor( occlusion, height, hasSquare && m_needsCurvature ? GetSmooth( m_curvature, x, y ) : 0.0f );
         for ( UInt32 c=0; c<3; ++c )
-            m_colour[ i*4+c ] = ToByte( MATH::LinearToSrgb( Limited( m_untuned[ i*4+c ] * factor ) ) );
+            m_colour[ i*4+c ] = MATH::NormalizedToByte( MATH::LinearToSrgb( Limited( m_untuned[ i*4+c ] * factor ) ) );
     }
 }
 
@@ -1146,7 +1144,7 @@ CBakeWork::Finish( CSurfaceTransferBaker::CResult& result )
             {
                 UInt8& value = m_surface[ ( (size_t) y * m_side + x ) * 3 ];
                 if ( HasSquare( (size_t) y * m_side + x ) )
-                    value = std::min( value, ToByte( GetSmooth( m_occlusion, x, y ) ) );
+                    value = std::min( value, MATH::NormalizedToByte( GetSmooth( m_occlusion, x, y ) ) );
             }
     }
     FinishMasks( result );
@@ -1240,7 +1238,7 @@ CBakeWork::Finish( CSurfaceTransferBaker::CResult& result )
         return;
     TByteVector light( m_emission.size() );
     for ( size_t i=0; i<light.size(); ++i )
-        light[ i ] = ToByte( MATH::LinearToSrgb( Limited( m_emission[ i ] / peak ) ) );
+        light[ i ] = MATH::NormalizedToByte( MATH::LinearToSrgb( Limited( m_emission[ i ] / peak ) ) );
     fill.Fill( m_isSolid, light, 3, 0, 3 );
     isEven = true;
     for ( UInt32 c=0; c<3; ++c )

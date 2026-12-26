@@ -195,28 +195,28 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSequence
     typedef GUCEF::vector< SSubSequence > TSubSequenceVector;
     typedef GUCEF::vector< CAssetSequence > TSequenceVector;
 
-    CORE::CString name;
-    Int32 node;                         /**< the node of the sequence actor, -1 */
-    Int32 animation;                    /**< index in CAssetScene::animations of the transform channels of the sequence, -1 */
-    Float32 start;                      /**< seconds, the playback range */
-    Float32 end;
-    Float32 frameRate;
-    bool autoPlay;
-    Int32 loopCount;                    /**< -1: forever */
-    Float32 playRate;
-    Float32 startTime;
-    bool randomStartTime;
-    bool restoreState;
-    bool disableCameraCuts;
-    bool pauseAtEnd;
-    TPropertyTrackVector properties;
-    TMaterialTrackVector materials;
-    TCameraCutVector cameraCuts;
-    TEventVector events;
-    TAudioVector audio;
-    TClipVector clips;
-    TSubSequenceVector subSequences;
-    CORE::CDataNode extras;             /**< unconverted data: camera shakes, actor references, source paths */
+    CORE::CString m_name;
+    Int32 m_node;                         /**< the node of the sequence actor, -1 */
+    Int32 m_animation;                    /**< index in CAssetScene::animations of the transform channels of the sequence, -1 */
+    Float32 m_start;                      /**< seconds, the playback range */
+    Float32 m_end;
+    Float32 m_frameRate;
+    bool m_autoPlay;
+    Int32 m_loopCount;                    /**< -1: forever */
+    Float32 m_playRate;
+    Float32 m_startTime;
+    bool m_randomStartTime;
+    bool m_restoreState;
+    bool m_disableCameraCuts;
+    bool m_pauseAtEnd;
+    TPropertyTrackVector m_properties;
+    TMaterialTrackVector m_materials;
+    TCameraCutVector m_cameraCuts;
+    TEventVector m_events;
+    TAudioVector m_audio;
+    TClipVector m_clips;
+    TSubSequenceVector m_subSequences;
+    CORE::CDataNode m_extras;             /**< unconverted data: camera shakes, actor references, source paths */
 
     CAssetSequence( void );
 

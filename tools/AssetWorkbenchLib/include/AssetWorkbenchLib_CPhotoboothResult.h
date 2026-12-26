@@ -71,8 +71,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothResult
     public:
 
     /** A file of a shot that was written */
-    struct SFile
+    class SFile
     {
+        public:
+
         CORE::CString name;             /**< the file name in the output folder */
         UInt32 size;                    /**< bytes */
 

@@ -46,8 +46,8 @@ CSceneNodeFinder::FindNodeOfMesh( const ASSETCONVERTER::CAssetScene& scene, Int3
 
     if ( mesh < 0 )
         return -1;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
-        if ( scene.nodes[ n ].mesh == mesh )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
+        if ( scene.m_nodes[ n ].mesh == mesh )
             return (Int32) n;
     return -1;
 }
@@ -61,11 +61,11 @@ CSceneNodeFinder::FindNodeOfSkin( const ASSETCONVERTER::CAssetScene& scene, Int3
     if ( skin < 0 )
         return -1;
     Int32 withSkin = -1;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        if ( scene.nodes[ n ].skin != skin )
+        if ( scene.m_nodes[ n ].skin != skin )
             continue;
-        if ( scene.nodes[ n ].mesh >= 0 )
+        if ( scene.m_nodes[ n ].mesh >= 0 )
             return (Int32) n;
         if ( withSkin < 0 )
             withSkin = (Int32) n;

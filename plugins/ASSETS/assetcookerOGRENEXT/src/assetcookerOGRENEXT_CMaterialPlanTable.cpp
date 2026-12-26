@@ -41,7 +41,7 @@ namespace OGRENEXT {
 //-------------------------------------------------------------------------*/
 
 CMaterialPlanTable::CMaterialPlanTable( const ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, const CMaterialGraphSet* graphs )
-    : m_plans( scene.materials.size() )
+    : m_plans( scene.m_materials.size() )
     , m_defaultPlan()
 {GUCEF_TRACE;
 

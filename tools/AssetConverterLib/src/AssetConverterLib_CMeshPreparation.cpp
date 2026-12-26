@@ -91,14 +91,14 @@ HaveSameStreams( const CAssetSubMesh& a, const CAssetSubMesh& b )
     if ( 0 == a.GetVertexCount() || 0 == b.GetVertexCount() )
         return false;
     if ( a.HasNormals() != b.HasNormals() || a.HasTangents() != b.HasTangents() || a.GetUvSetCount() != b.GetUvSetCount() ||
-         a.colours.empty() != b.colours.empty() || a.masks.empty() != b.masks.empty() || a.IsSkinned() != b.IsSkinned() || a.morphTargets.size() != b.morphTargets.size() )
+         a.m_colours.empty() != b.m_colours.empty() || a.m_masks.empty() != b.m_masks.empty() || a.IsSkinned() != b.IsSkinned() || a.m_morphTargets.size() != b.m_morphTargets.size() )
         return false;
-    if ( !a.colours.empty() && ( a.coloursAreBaseColour != b.coloursAreBaseColour || a.colours.size() / a.GetVertexCount() != b.colours.size() / b.GetVertexCount() ) )
+    if ( !a.m_colours.empty() && ( a.m_coloursAreBaseColour != b.m_coloursAreBaseColour || a.m_colours.size() / a.GetVertexCount() != b.m_colours.size() / b.GetVertexCount() ) )
         return false;
-    if ( a.IsSkinned() && a.influencesPerVertex != b.influencesPerVertex )
+    if ( a.IsSkinned() && a.m_influencesPerVertex != b.m_influencesPerVertex )
         return false;
-    for ( size_t t=0; t<a.morphTargets.size(); ++t )
-        if ( a.morphTargets[ t ].name != b.morphTargets[ t ].name || a.morphTargets[ t ].normalDeltas.empty() != b.morphTargets[ t ].normalDeltas.empty() )
+    for ( size_t t=0; t<a.m_morphTargets.size(); ++t )
+        if ( a.m_morphTargets[ t ].name != b.m_morphTargets[ t ].name || a.m_morphTargets[ t ].normalDeltas.empty() != b.m_morphTargets[ t ].normalDeltas.empty() )
             return false;
     return true;
 }
@@ -190,10 +190,10 @@ class CSurfaceOrder
 
     int Compare( UInt32 a, UInt32 b ) const
     {
-        int order = Compare( m_subMesh->positions, 3, a, b );
+        int order = Compare( m_subMesh->m_positions, 3, a, b );
         if ( 0 == order )
-            order = Compare( m_subMesh->normals, 3, a, b );
-        return 0 != order ? order : Compare( m_subMesh->uvSets[ m_uvSet ], 2, a, b );
+            order = Compare( m_subMesh->m_normals, 3, a, b );
+        return 0 != order ? order : Compare( m_subMesh->m_uvSets[ m_uvSet ], 2, a, b );
     }
 
     bool operator()( UInt32 a, UInt32 b ) const
@@ -420,20 +420,20 @@ CMeshPreparation::AppendVertexCopies( CAssetSubMesh& subMesh, const TUInt32Vecto
     const UInt32 vertexCount = subMesh.GetVertexCount();
     if ( 0 == vertexCount )
         return;
-    AppendCopies( subMesh.positions, vertexCount, sources );
-    AppendCopies( subMesh.normals, vertexCount, sources );
-    AppendCopies( subMesh.tangents, vertexCount, sources );
+    AppendCopies( subMesh.m_positions, vertexCount, sources );
+    AppendCopies( subMesh.m_normals, vertexCount, sources );
+    AppendCopies( subMesh.m_tangents, vertexCount, sources );
     for ( UInt32 u=0; u<CAssetSubMesh::MaxUvSets; ++u )
-        AppendCopies( subMesh.uvSets[ u ], vertexCount, sources );
-    AppendCopies( subMesh.colours, vertexCount, sources );
-    AppendCopies( subMesh.masks, vertexCount, sources );
-    AppendCopies( subMesh.joints, vertexCount, sources );
-    AppendCopies( subMesh.weights, vertexCount, sources );
-    for ( size_t t=0; t<subMesh.morphTargets.size(); ++t )
+        AppendCopies( subMesh.m_uvSets[ u ], vertexCount, sources );
+    AppendCopies( subMesh.m_colours, vertexCount, sources );
+    AppendCopies( subMesh.m_masks, vertexCount, sources );
+    AppendCopies( subMesh.m_joints, vertexCount, sources );
+    AppendCopies( subMesh.m_weights, vertexCount, sources );
+    for ( size_t t=0; t<subMesh.m_morphTargets.size(); ++t )
     {
-        AppendCopies( subMesh.morphTargets[ t ].positionDeltas, vertexCount, sources );
-        AppendCopies( subMesh.morphTargets[ t ].normalDeltas, vertexCount, sources );
-        AppendCopies( subMesh.morphTargets[ t ].tangentDeltas, vertexCount, sources );
+        AppendCopies( subMesh.m_morphTargets[ t ].positionDeltas, vertexCount, sources );
+        AppendCopies( subMesh.m_morphTargets[ t ].normalDeltas, vertexCount, sources );
+        AppendCopies( subMesh.m_morphTargets[ t ].tangentDeltas, vertexCount, sources );
     }
 }
 
@@ -444,22 +444,22 @@ CMeshPreparation::AppendSubMesh( CAssetSubMesh& target, const CAssetSubMesh& sou
 {GUCEF_TRACE;
 
     const UInt32 offset = target.GetVertexCount();
-    AppendAll( target.positions, source.positions );
-    AppendAll( target.normals, source.normals );
-    AppendAll( target.tangents, source.tangents );
+    AppendAll( target.m_positions, source.m_positions );
+    AppendAll( target.m_normals, source.m_normals );
+    AppendAll( target.m_tangents, source.m_tangents );
     for ( UInt32 u=0; u<CAssetSubMesh::MaxUvSets; ++u )
-        AppendAll( target.uvSets[ u ], source.uvSets[ u ] );
-    AppendAll( target.colours, source.colours );
-    AppendAll( target.masks, source.masks );
-    AppendAll( target.joints, source.joints );
-    AppendAll( target.weights, source.weights );
-    for ( size_t i=0; i<source.indices.size(); ++i )
-        target.indices.push_back( source.indices[ i ] + offset );
-    for ( size_t t=0; t<source.morphTargets.size() && t<target.morphTargets.size(); ++t )
+        AppendAll( target.m_uvSets[ u ], source.m_uvSets[ u ] );
+    AppendAll( target.m_colours, source.m_colours );
+    AppendAll( target.m_masks, source.m_masks );
+    AppendAll( target.m_joints, source.m_joints );
+    AppendAll( target.m_weights, source.m_weights );
+    for ( size_t i=0; i<source.m_indices.size(); ++i )
+        target.m_indices.push_back( source.m_indices[ i ] + offset );
+    for ( size_t t=0; t<source.m_morphTargets.size() && t<target.m_morphTargets.size(); ++t )
     {
-        AppendAll( target.morphTargets[ t ].positionDeltas, source.morphTargets[ t ].positionDeltas );
-        AppendAll( target.morphTargets[ t ].normalDeltas, source.morphTargets[ t ].normalDeltas );
-        AppendAll( target.morphTargets[ t ].tangentDeltas, source.morphTargets[ t ].tangentDeltas );
+        AppendAll( target.m_morphTargets[ t ].positionDeltas, source.m_morphTargets[ t ].positionDeltas );
+        AppendAll( target.m_morphTargets[ t ].normalDeltas, source.m_morphTargets[ t ].normalDeltas );
+        AppendAll( target.m_morphTargets[ t ].tangentDeltas, source.m_morphTargets[ t ].tangentDeltas );
     }
     return offset;
 }
@@ -478,7 +478,7 @@ CMeshPreparation::MergeSubMeshesByMaterial( const CAssetMesh& mesh, CAssetMesh& 
         const CAssetSubMesh& source = mesh.subMeshes[ s ];
         CAssetSubMesh* target = GUCEF_NULL;
         for ( size_t m=0; m<merged.subMeshes.size() && GUCEF_NULL == target; ++m )
-            if ( merged.subMeshes[ m ].materialIndex == source.materialIndex && merged.subMeshes[ m ].hiddenBy == source.hiddenBy && HaveSameStreams( merged.subMeshes[ m ], source ) )
+            if ( merged.subMeshes[ m ].m_materialIndex == source.m_materialIndex && merged.subMeshes[ m ].m_hiddenBy == source.m_hiddenBy && HaveSameStreams( merged.subMeshes[ m ], source ) )
                 target = &merged.subMeshes[ m ];
         if ( GUCEF_NULL == target )
         {
@@ -499,15 +499,15 @@ CMeshPreparation::GatherInfluences( const CAssetSubMesh& subMesh, UInt32 vertex,
 {GUCEF_TRACE;
 
     influences.clear();
-    const UInt32 n = subMesh.influencesPerVertex;
+    const UInt32 n = subMesh.m_influencesPerVertex;
     Float32 total = 0.0f;
     for ( UInt32 i=0; i<n; ++i )
     {
         const size_t at = (size_t) vertex * n + i;
-        if ( at >= subMesh.weights.size() || at >= subMesh.joints.size() || subMesh.weights[ at ] <= 0.0f )
+        if ( at >= subMesh.m_weights.size() || at >= subMesh.m_joints.size() || subMesh.m_weights[ at ] <= 0.0f )
             continue;
-        influences.push_back( CSkinInfluence( subMesh.joints[ at ], subMesh.weights[ at ] ) );
-        total += subMesh.weights[ at ];
+        influences.push_back( CSkinInfluence( subMesh.m_joints[ at ], subMesh.m_weights[ at ] ) );
+        total += subMesh.m_weights[ at ];
     }
     std::sort( influences.begin(), influences.end(), CSkinInfluence::IsStronger );
     return total;
@@ -520,7 +520,7 @@ CMeshPreparation::ReduceInfluences( CAssetSubMesh& subMesh, UInt32 maxInfluences
 {GUCEF_TRACE;
 
     const UInt32 vertexCount = subMesh.GetVertexCount();
-    if ( 0 == maxInfluences || subMesh.influencesPerVertex <= maxInfluences || !subMesh.IsSkinned() )
+    if ( 0 == maxInfluences || subMesh.m_influencesPerVertex <= maxInfluences || !subMesh.IsSkinned() )
         return;
 
     CAssetSubMesh::TUInt32Vector joints( (size_t) vertexCount * maxInfluences, 0 );
@@ -545,9 +545,9 @@ CMeshPreparation::ReduceInfluences( CAssetSubMesh& subMesh, UInt32 maxInfluences
             weights[ (size_t) v * maxInfluences + i ] = kept > 0.0f ? influences[ i ].GetWeight() / kept : 0.0f;
         }
     }
-    subMesh.joints.swap( joints );
-    subMesh.weights.swap( weights );
-    subMesh.influencesPerVertex = maxInfluences;
+    subMesh.m_joints.swap( joints );
+    subMesh.m_weights.swap( weights );
+    subMesh.m_influencesPerVertex = maxInfluences;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -556,12 +556,12 @@ bool
 CMeshPreparation::NeedsTangents( const CAssetScene& scene, const CAssetSubMesh& subMesh, UInt32& uvSet )
 {GUCEF_TRACE;
 
-    if ( subMesh.HasTangents() || subMesh.materialIndex < 0 || (size_t) subMesh.materialIndex >= scene.materials.size() )
+    if ( subMesh.HasTangents() || subMesh.m_materialIndex < 0 || (size_t) subMesh.m_materialIndex >= scene.m_materials.size() )
         return false;
-    const CAssetMaterial& material = scene.materials[ subMesh.materialIndex ];
-    if ( !material.normalTexture.IsUsed() || material.unlit )
+    const CAssetMaterial& material = scene.m_materials[ subMesh.m_materialIndex ];
+    if ( !material.m_normalTexture.IsUsed() || material.m_unlit )
         return false;
-    uvSet = material.normalTexture.texCoord;
+    uvSet = material.m_normalTexture.texCoord;
     return true;
 }
 
@@ -571,7 +571,7 @@ bool
 CMeshPreparation::CanGenerateTangents( const CAssetSubMesh& subMesh, UInt32 uvSet )
 {GUCEF_TRACE;
 
-    return subMesh.HasNormals() && uvSet < CAssetSubMesh::MaxUvSets && subMesh.uvSets[ uvSet ].size() >= (size_t) subMesh.GetVertexCount() * 2;
+    return subMesh.HasNormals() && uvSet < CAssetSubMesh::MaxUvSets && subMesh.m_uvSets[ uvSet ].size() >= (size_t) subMesh.GetVertexCount() * 2;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -585,8 +585,8 @@ CMeshPreparation::GenerateTangents( CAssetSubMesh& subMesh, UInt32 uvSet, bool c
     if ( !CanGenerateTangents( subMesh, uvSet ) )
         return false;
     const UInt32 vertexCount = subMesh.GetVertexCount();
-    const CAssetSubMesh::TFloatVector& uv = subMesh.uvSets[ uvSet ];
-    const UInt32 cornerCount = (UInt32) ( ( subMesh.indices.size() / 3 ) * 3 );
+    const CAssetSubMesh::TFloatVector& uv = subMesh.m_uvSets[ uvSet ];
+    const UInt32 cornerCount = (UInt32) ( ( subMesh.m_indices.size() / 3 ) * 3 );
     canSplit = canSplit && CIndexOrderOptimiser::IsComplete( subMesh );
 
     // the points: vertices with the same position, normal and texture coordinates are one
@@ -606,10 +606,10 @@ CMeshPreparation::GenerateTangents( CAssetSubMesh& subMesh, UInt32 uvSet, bool c
     edges.reserve( cornerCount );
     for ( UInt32 i=0; i<cornerCount; i+=3 )
     {
-        const UInt32* const corner = &subMesh.indices[ i ];
+        const UInt32* const corner = &subMesh.m_indices[ i ];
         if ( corner[ 0 ] >= vertexCount || corner[ 1 ] >= vertexCount || corner[ 2 ] >= vertexCount )
             continue;
-        const TVector3 p[ 3 ] = { VectorAt( subMesh.positions, corner[ 0 ] ), VectorAt( subMesh.positions, corner[ 1 ] ), VectorAt( subMesh.positions, corner[ 2 ] ) };
+        const TVector3 p[ 3 ] = { VectorAt( subMesh.m_positions, corner[ 0 ] ), VectorAt( subMesh.m_positions, corner[ 1 ] ), VectorAt( subMesh.m_positions, corner[ 2 ] ) };
         const TVector3 e1 = p[ 1 ] - p[ 0 ], e2 = p[ 2 ] - p[ 0 ];
         const Float32 du1 = uv[ (size_t) corner[ 1 ]*2 ] - uv[ (size_t) corner[ 0 ]*2 ], dv1 = uv[ (size_t) corner[ 1 ]*2+1 ] - uv[ (size_t) corner[ 0 ]*2+1 ];
         const Float32 du2 = uv[ (size_t) corner[ 2 ]*2 ] - uv[ (size_t) corner[ 0 ]*2 ], dv2 = uv[ (size_t) corner[ 2 ]*2+1 ] - uv[ (size_t) corner[ 0 ]*2+1 ];
@@ -622,7 +622,7 @@ CMeshPreparation::GenerateTangents( CAssetSubMesh& subMesh, UInt32 uvSet, bool c
         for ( UInt32 c=0; c<3; ++c )
         {
             const UInt32 next = ( c + 1 ) % 3, previous = ( c + 2 ) % 3;
-            const TVector3 n = VectorAt( subMesh.normals, corner[ c ] );
+            const TVector3 n = VectorAt( subMesh.m_normals, corner[ c ] );
             const TVector3 toNext = UnitInPlane( p[ next ] - p[ c ], n ), toPrevious = UnitInPlane( p[ previous ] - p[ c ], n );
             const Float32 angle = acosf( std::max( -1.0f, std::min( 1.0f, DotOf( toNext, toPrevious ) ) ) );
             uDirections[ i + c ] = UnitInPlane( alongU, n ) * angle;
@@ -658,12 +658,12 @@ CMeshPreparation::GenerateTangents( CAssetSubMesh& subMesh, UInt32 uvSet, bool c
     {
         if ( !hasDirection[ c ] )
             continue;
-        const UInt32 to = canSplit ? groups.Find( c ) : subMesh.indices[ c ];
+        const UInt32 to = canSplit ? groups.Find( c ) : subMesh.m_indices[ c ];
         uSums[ to ] += uDirections[ c ];
         vSums[ to ] += vDirections[ c ];
     }
 
-    subMesh.tangents.assign( (size_t) vertexCount * 4, 0.0f );
+    subMesh.m_tangents.assign( (size_t) vertexCount * 4, 0.0f );
     GUCEF::vector< bool > isSet( vertexCount, false );
     TUInt32Vector sources;
     const UInt32 noVertex = GUCEF_UINT32MAX;
@@ -676,13 +676,13 @@ CMeshPreparation::GenerateTangents( CAssetSubMesh& subMesh, UInt32 uvSet, bool c
         {
             if ( !hasDirection[ c ] )
                 continue;
-            const UInt32 vertex = subMesh.indices[ c ], group = groups.Find( c );
+            const UInt32 vertex = subMesh.m_indices[ c ], group = groups.Find( c );
             Float32 w = 1.0f;
-            const TVector3 t = ToTangent( VectorAt( subMesh.normals, vertex ), uSums[ group ], vSums[ group ], w );
+            const TVector3 t = ToTangent( VectorAt( subMesh.m_normals, vertex ), uSums[ group ], vSums[ group ], w );
             const Float32 values[ 4 ] = { t.x, t.y, t.z, w };
             if ( !isSet[ vertex ] )
             {
-                std::copy( values, values + 4, subMesh.tangents.begin() + (size_t) vertex * 4 );
+                std::copy( values, values + 4, subMesh.m_tangents.begin() + (size_t) vertex * 4 );
                 isSet[ vertex ] = true;
                 if ( noVertex == tangentOfPoint[ pointOf[ vertex ] ] )
                     tangentOfPoint[ pointOf[ vertex ] ] = vertex;
@@ -692,7 +692,7 @@ CMeshPreparation::GenerateTangents( CAssetSubMesh& subMesh, UInt32 uvSet, bool c
             UInt32 candidate = vertex, last = vertex;
             while ( noVertex != candidate )
             {
-                const Float32* const has = candidate < vertexCount ? &subMesh.tangents[ (size_t) candidate * 4 ] : &added[ (size_t) ( candidate - vertexCount ) * 4 ];
+                const Float32* const has = candidate < vertexCount ? &subMesh.m_tangents[ (size_t) candidate * 4 ] : &added[ (size_t) ( candidate - vertexCount ) * 4 ];
                 if ( has[ 3 ] == w && has[ 0 ] * t.x + has[ 1 ] * t.y + has[ 2 ] * t.z > 0.99999f )
                     break;
                 last = candidate;
@@ -706,7 +706,7 @@ CMeshPreparation::GenerateTangents( CAssetSubMesh& subMesh, UInt32 uvSet, bool c
                 nextOf[ last ] = candidate;
                 nextOf.push_back( noVertex );
             }
-            subMesh.indices[ c ] = candidate;
+            subMesh.m_indices[ c ] = candidate;
         }
     }
 
@@ -716,14 +716,14 @@ CMeshPreparation::GenerateTangents( CAssetSubMesh& subMesh, UInt32 uvSet, bool c
         if ( isSet[ v ] )
             continue;
         const UInt32 same = tangentOfPoint[ pointOf[ v ] ];
-        Float32* const tangent = &subMesh.tangents[ (size_t) v * 4 ];
+        Float32* const tangent = &subMesh.m_tangents[ (size_t) v * 4 ];
         if ( noVertex != same )
         {
-            std::copy( subMesh.tangents.begin() + (size_t) same * 4, subMesh.tangents.begin() + (size_t) same * 4 + 4, tangent );
+            std::copy( subMesh.m_tangents.begin() + (size_t) same * 4, subMesh.m_tangents.begin() + (size_t) same * 4 + 4, tangent );
             continue;
         }
         const TVector3 none( 0.0f, 0.0f, 0.0f );
-        const TVector3 t = ToTangent( VectorAt( subMesh.normals, v ), canSplit ? none : uSums[ v ], canSplit ? none : vSums[ v ], tangent[ 3 ] );
+        const TVector3 t = ToTangent( VectorAt( subMesh.m_normals, v ), canSplit ? none : uSums[ v ], canSplit ? none : vSums[ v ], tangent[ 3 ] );
         tangent[ 0 ] = t.x;
         tangent[ 1 ] = t.y;
         tangent[ 2 ] = t.z;
@@ -732,10 +732,10 @@ CMeshPreparation::GenerateTangents( CAssetSubMesh& subMesh, UInt32 uvSet, bool c
         return true;
 
     CAssetSubMesh::TFloatVector tangents;
-    tangents.swap( subMesh.tangents );
+    tangents.swap( subMesh.m_tangents );
     tangents.insert( tangents.end(), added.begin(), added.end() );
     AppendVertexCopies( subMesh, sources );
-    subMesh.tangents.swap( tangents );
+    subMesh.m_tangents.swap( tangents );
     if ( GUCEF_NULL != addedVertices )
         *addedVertices = (UInt32) sources.size();
     return true;
@@ -754,8 +754,8 @@ CMeshPreparation::GenerateNormals( CAssetMesh& mesh, Float32 creaseAngle, const 
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
         starts.push_back( (UInt32) ( positions.size() / 3 ) );
-        positions.insert( positions.end(), mesh.subMeshes[ s ].positions.begin(), mesh.subMeshes[ s ].positions.end() );
-        cornerCount += mesh.subMeshes[ s ].indices.size() / 3 * 3;
+        positions.insert( positions.end(), mesh.subMeshes[ s ].m_positions.begin(), mesh.subMeshes[ s ].m_positions.end() );
+        cornerCount += mesh.subMeshes[ s ].m_indices.size() / 3 * 3;
     }
     if ( 0 == cornerCount )
         return;
@@ -790,13 +790,13 @@ CMeshPreparation::GenerateNormals( CAssetMesh& mesh, Float32 creaseAngle, const 
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
         const CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-        for ( size_t i=0; i+2<subMesh.indices.size(); i+=3, corner+=3 )
+        for ( size_t i=0; i+2<subMesh.m_indices.size(); i+=3, corner+=3 )
         {
             UInt32 at[ 3 ];
             TVector3 points[ 3 ];
             for ( UInt32 c=0; c<3; ++c )
             {
-                at[ c ] = places[ starts[ s ] + subMesh.indices[ i+c ] ];
+                at[ c ] = places[ starts[ s ] + subMesh.m_indices[ i+c ] ];
                 points[ c ] = TVector3( positions[ (size_t) at[ c ]*3 ], positions[ (size_t) at[ c ]*3+1 ], positions[ (size_t) at[ c ]*3+2 ] );
             }
             TVector3 normal = ( points[ 1 ] - points[ 0 ] ).Cross( points[ 2 ] - points[ 0 ] );
@@ -845,9 +845,9 @@ CMeshPreparation::GenerateNormals( CAssetMesh& mesh, Float32 creaseAngle, const 
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
         const CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-        const size_t count = subMesh.indices.size() / 3 * 3;
+        const size_t count = subMesh.m_indices.size() / 3 * 3;
         for ( size_t c=0; c<count && subMesh.HasNormals(); ++c )
-            std::copy( subMesh.normals.begin() + (size_t) subMesh.indices[ c ]*3, subMesh.normals.begin() + (size_t) subMesh.indices[ c ]*3 + 3, had.begin() + ( corner + c )*3 );
+            std::copy( subMesh.m_normals.begin() + (size_t) subMesh.m_indices[ c ]*3, subMesh.m_normals.begin() + (size_t) subMesh.m_indices[ c ]*3 + 3, had.begin() + ( corner + c )*3 );
         corner += (UInt32) count;
     }
     TUInt32Vector sets( cornerCount );
@@ -874,16 +874,16 @@ CMeshPreparation::GenerateNormals( CAssetMesh& mesh, Float32 creaseAngle, const 
     {
         CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
         const UInt32 vertexCount = subMesh.GetVertexCount(), first = corner;
-        const UInt32 count = (UInt32) ( subMesh.indices.size() / 3 * 3 );
+        const UInt32 count = (UInt32) ( subMesh.m_indices.size() / 3 * 3 );
         corner += count;
         if ( s < keepsNormals.size() && keepsNormals[ s ] )
             continue;
         const bool hadNormals = subMesh.HasNormals();
         if ( !hadNormals )
-            subMesh.normals.assign( (size_t) vertexCount * 3, 0.0f );
-        subMesh.tangents.clear();
-        for ( size_t t=0; t<subMesh.morphTargets.size(); ++t )
-            subMesh.morphTargets[ t ].tangentDeltas.clear();
+            subMesh.m_normals.assign( (size_t) vertexCount * 3, 0.0f );
+        subMesh.m_tangents.clear();
+        for ( size_t t=0; t<subMesh.m_morphTargets.size(); ++t )
+            subMesh.m_morphTargets[ t ].tangentDeltas.clear();
 
         // per vertex a list of what its corners have: the set, or for a corner that faces away from the mean of its set the triangle
         TUInt32Vector keys, next, sources;
@@ -892,7 +892,7 @@ CMeshPreparation::GenerateNormals( CAssetMesh& mesh, Float32 creaseAngle, const 
         TUInt32Vector vertices;     // of the entries of the lists
         for ( UInt32 c=0; c<count; ++c )
         {
-            const UInt32 vertex = subMesh.indices[ c ], triangle = ( first + c ) / 3;
+            const UInt32 vertex = subMesh.m_indices[ c ], triangle = ( first + c ) / 3;
             if ( normals[ triangle ] == none )
                 continue;
             UInt32 key = FindSet( sets, first + c );
@@ -923,16 +923,16 @@ CMeshPreparation::GenerateNormals( CAssetMesh& mesh, Float32 creaseAngle, const 
                 made.push_back( normal.y );
                 made.push_back( normal.z );
             }
-            subMesh.indices[ c ] = vertices[ entry ];
+            subMesh.m_indices[ c ] = vertices[ entry ];
         }
         AppendVertexCopies( subMesh, sources );
         for ( size_t e=0; e<vertices.size(); ++e )
             for ( UInt32 c=0; c<3; ++c )
-                subMesh.normals[ (size_t) vertices[ e ]*3+c ] = made[ e*3+c ];
+                subMesh.m_normals[ (size_t) vertices[ e ]*3+c ] = made[ e*3+c ];
         // a vertex that no triangle with an area uses has to have one as well
         for ( UInt32 v=0; v<vertexCount && !hadNormals; ++v )
             if ( GUCEF_UINT32MAX == heads[ v ] )
-                subMesh.normals[ (size_t) v*3+1 ] = 1.0f;
+                subMesh.m_normals[ (size_t) v*3+1 ] = 1.0f;
     }
 }
 
@@ -977,20 +977,20 @@ CMeshPreparation::BakeRestWeights( const CAssetScene& scene, const TUInt32Vector
     // the rest weights of every user of the mesh: those of the node, else the defaults of the targets
     size_t targetCount = 0;
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-        targetCount = std::max( targetCount, mesh.subMeshes[ s ].morphTargets.size() );
+        targetCount = std::max( targetCount, mesh.subMeshes[ s ].m_morphTargets.size() );
     if ( 0 == targetCount )
         return RESTWEIGHTS_NONE;
     const CAssetSubMesh::TMorphTargetVector* targets = GUCEF_NULL;
     for ( size_t s=0; s<mesh.subMeshes.size() && GUCEF_NULL == targets; ++s )
-        if ( mesh.subMeshes[ s ].morphTargets.size() == targetCount )
-            targets = &mesh.subMeshes[ s ].morphTargets;
+        if ( mesh.subMeshes[ s ].m_morphTargets.size() == targetCount )
+            targets = &mesh.subMeshes[ s ].m_morphTargets;
 
     GUCEF::vector< Float32 > rest( targetCount, 0.0f );
     bool agree = true;
     const size_t users = nodes.empty() ? 1 : nodes.size();
     for ( size_t u=0; u<users; ++u )
     {
-        const CAssetNode* node = nodes.empty() || nodes[ u ] >= scene.nodes.size() ? GUCEF_NULL : &scene.nodes[ nodes[ u ] ];
+        const CAssetNode* node = nodes.empty() || nodes[ u ] >= scene.m_nodes.size() ? GUCEF_NULL : &scene.m_nodes[ nodes[ u ] ];
         for ( size_t t=0; t<targetCount; ++t )
         {
             const Float32 weight = GetRestWeight( node, (*targets)[ t ], t );
@@ -1009,8 +1009,8 @@ CMeshPreparation::BakeRestWeights( const CAssetScene& scene, const TUInt32Vector
 
     // weights that a clip animates, or that the users do not share, cannot be a base shape
     bool animated = false;
-    for ( size_t a=0; a<scene.animations.size() && !animated; ++a )
-        animated = GUCEF_NULL != FindWeightsChannel( scene.animations[ a ], nodes );
+    for ( size_t a=0; a<scene.m_animations.size() && !animated; ++a )
+        animated = GUCEF_NULL != FindWeightsChannel( scene.m_animations[ a ], nodes );
     if ( animated || !agree )
         return RESTWEIGHTS_NOT_BAKED;
 
@@ -1019,22 +1019,22 @@ CMeshPreparation::BakeRestWeights( const CAssetScene& scene, const TUInt32Vector
         CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
         const UInt32 vertexCount = subMesh.GetVertexCount();
         const bool normals = subMesh.HasNormals();
-        for ( size_t t=0; t<subMesh.morphTargets.size() && t<targetCount; ++t )
+        for ( size_t t=0; t<subMesh.m_morphTargets.size() && t<targetCount; ++t )
         {
-            const CAssetMorphTarget& target = subMesh.morphTargets[ t ];
+            const CAssetMorphTarget& target = subMesh.m_morphTargets[ t ];
             if ( 0.0f == rest[ t ] )
                 continue;
             for ( size_t i=0; i<(size_t) vertexCount * 3 && i<target.positionDeltas.size(); ++i )
-                subMesh.positions[ i ] += rest[ t ] * target.positionDeltas[ i ];
+                subMesh.m_positions[ i ] += rest[ t ] * target.positionDeltas[ i ];
             if ( normals )
                 for ( size_t i=0; i<(size_t) vertexCount * 3 && i<target.normalDeltas.size(); ++i )
-                    subMesh.normals[ i ] += rest[ t ] * target.normalDeltas[ i ];
+                    subMesh.m_normals[ i ] += rest[ t ] * target.normalDeltas[ i ];
         }
         if ( normals )
         {
             for ( UInt32 v=0; v<vertexCount; ++v )
             {
-                Float32* n = &subMesh.normals[ (size_t) v * 3 ];
+                Float32* n = &subMesh.m_normals[ (size_t) v * 3 ];
                 const Float32 length = sqrtf( n[ 0 ]*n[ 0 ] + n[ 1 ]*n[ 1 ] + n[ 2 ]*n[ 2 ] );
                 if ( length > 1e-6f )
                 {
@@ -1066,7 +1066,7 @@ CMeshPreparation::GetMorphTargetNames( const CAssetMesh& mesh, CORE::CString::St
     names.clear();
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
-        const CAssetSubMesh::TMorphTargetVector& targets = mesh.subMeshes[ s ].morphTargets;
+        const CAssetSubMesh::TMorphTargetVector& targets = mesh.subMeshes[ s ].m_morphTargets;
         if ( targets.size() > names.size() )
             names.resize( targets.size() );
         for ( size_t t=0; t<targets.size(); ++t )

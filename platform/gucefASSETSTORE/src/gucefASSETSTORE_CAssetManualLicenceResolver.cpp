@@ -66,13 +66,6 @@ namespace ASSETSTORE {
 
 namespace {
 
-inline UInt32
-ByteLengthOf( const CORE::CString& text )
-{
-    const UInt32 size = text.ByteSize();
-    return size > 0 ? size - 1 : 0;
-}
-
 CORE::CString
 LastPartOf( const CORE::CString& path )
 {
@@ -152,12 +145,12 @@ void
 Complete( CAssetLicence& licence, const CORE::CString& statedClass, const CAssetVocabulary& vocabulary )
 {
     const bool known = !statedClass.IsNULLOrEmpty() && vocabulary.IsLicenceClass( statedClass );
-    licence.licenceClass = known ? statedClass : CORE::CString( "unknown" );
-    if ( !known && !statedClass.IsNULLOrEmpty() && licence.name.IsNULLOrEmpty() )
-        licence.name = statedClass;
-    if ( known && licence.name.IsNULLOrEmpty() && licence.url.IsNULLOrEmpty() && licence.text.IsNULLOrEmpty() )
-        licence.name = statedClass;
-    licence.licenceId.Clear();
+    licence.m_licenceClass = known ? statedClass : CORE::CString( "unknown" );
+    if ( !known && !statedClass.IsNULLOrEmpty() && licence.m_name.IsNULLOrEmpty() )
+        licence.m_name = statedClass;
+    if ( known && licence.m_name.IsNULLOrEmpty() && licence.m_url.IsNULLOrEmpty() && licence.m_text.IsNULLOrEmpty() )
+        licence.m_name = statedClass;
+    licence.m_licenceId.Clear();
     vocabulary.ClassifyLicence( licence );
 }
 
@@ -166,18 +159,18 @@ void
 FromSection( const CORE::CDataNode& section, const CORE::CString& fileName, const CORE::CString& fileText, const CAssetVocabulary& vocabulary, CAssetLicence& licence )
 {
     licence = CAssetLicence();
-    licence.name = section.GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
-    licence.url = section.GetAttributeValueOrChildValueByName( "url" ).AsString( CORE::CString::Empty, true );
-    licence.text = section.GetAttributeValueOrChildValueByName( "text" ).AsString( CORE::CString::Empty, true );
-    section.GetValuesOfChildByName( "restrictions", licence.restrictions );
+    licence.m_name = section.GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
+    licence.m_url = section.GetAttributeValueOrChildValueByName( "url" ).AsString( CORE::CString::Empty, true );
+    licence.m_text = section.GetAttributeValueOrChildValueByName( "text" ).AsString( CORE::CString::Empty, true );
+    section.GetValuesOfChildByName( "restrictions", licence.m_restrictions );
     const CORE::CString statedClass = section.GetAttributeValueOrChildValueByName( "class" ).AsString( section.GetAttributeValueOrChildValueByName( "licenceClass" ).AsString( CORE::CString::Empty, true ), true );
     const bool stated = !statedClass.IsNULLOrEmpty() && vocabulary.IsLicenceClass( statedClass );
     Complete( licence, statedClass, vocabulary );
-    if ( !stated && "unknown" == licence.licenceClass && licence.text.IsNULLOrEmpty() )
+    if ( !stated && "unknown" == licence.m_licenceClass && licence.m_text.IsNULLOrEmpty() )
     {
         // recorded with what the file says
-        licence.text = fileText.IsNULLOrEmpty() ? "the licence file " + fileName + " states no licence that can be read" : fileText;
-        licence.licenceId = licence.MakeLicenceId();
+        licence.m_text = fileText.IsNULLOrEmpty() ? "the licence file " + fileName + " states no licence that can be read" : fileText;
+        licence.m_licenceId = licence.MakeLicenceId();
     }
 }
 
@@ -186,10 +179,10 @@ void
 Unreadable( const CORE::CString& fileName, const CORE::CString& fileText, const CAssetVocabulary& vocabulary, CAssetLicence& licence )
 {
     licence = CAssetLicence();
-    licence.name = fileName;
-    licence.text = fileText.IsNULLOrEmpty() ? "the licence file " + fileName + " cannot be read as text" : fileText;
+    licence.m_name = fileName;
+    licence.m_text = fileText.IsNULLOrEmpty() ? "the licence file " + fileName + " cannot be read as text" : fileText;
     Complete( licence, CORE::CString::Empty, vocabulary );
-    licence.licenceClass = "unknown";
+    licence.m_licenceClass = "unknown";
 }
 
 /** The first text licence file of the names: LICENSE*, LICENCE* that is no JSON file */
@@ -303,8 +296,8 @@ CAssetManualLicenceResolver::Resolve( const CORE::CString& contentFolder, const 
         else
         {
             licence = CAssetLicence();
-            licence.name = FirstLineOf( text );
-            licence.text = text;
+            licence.m_name = FirstLineOf( text );
+            licence.m_text = text;
             Complete( licence, CORE::CString::Empty, vocabulary );
         }
         origin = OriginTextFile;
@@ -319,12 +312,12 @@ CAssetManualLicenceResolver::Resolve( const CORE::CString& contentFolder, const 
     if ( vendor != vendors.end() )
     {
         licence = CAssetLicence();
-        licence.restrictions = (*vendor).second.restrictions;
+        licence.m_restrictions = (*vendor).second.m_restrictions;
         CORE::CString flags;
-        for ( CORE::CString::StringSet::const_iterator f=licence.restrictions.begin(); f!=licence.restrictions.end(); ++f )
+        for ( CORE::CString::StringSet::const_iterator f=licence.m_restrictions.begin(); f!=licence.m_restrictions.end(); ++f )
             flags += " " + (*f);
-        licence.name = (*vendor).second.licenceClass + " (setting of the vendor " + vendorFolder + ( flags.IsNULLOrEmpty() ? CORE::CString::Empty : "," + flags ) + ")";
-        Complete( licence, (*vendor).second.licenceClass, vocabulary );
+        licence.m_name = (*vendor).second.m_licenceClass + " (setting of the vendor " + vendorFolder + ( flags.IsNULLOrEmpty() ? CORE::CString::Empty : "," + flags ) + ")";
+        Complete( licence, (*vendor).second.m_licenceClass, vocabulary );
         origin = OriginVendorSetting;
         return;
     }
@@ -332,7 +325,7 @@ CAssetManualLicenceResolver::Resolve( const CORE::CString& contentFolder, const 
     // 3: the default of content placed by hand
     licence = CAssetLicence();
     const CORE::CString defaultClass = licenceSettings.manualDefaultClass.IsNULLOrEmpty() ? CAssetLicenceSettings::DefaultManualClass : licenceSettings.manualDefaultClass;
-    licence.name = defaultClass + " (content placed by hand)";
+    licence.m_name = defaultClass + " (content placed by hand)";
     Complete( licence, defaultClass, vocabulary );
     origin = OriginDefault;
 }
@@ -371,8 +364,8 @@ CAssetManualLicenceResolver::MakeSettingsBasis( const CORE::CString& vendorFolde
     const CORE::CString terms = licenceSettings.commercialAcquisitions ? CORE::CString( ";commercial" ) : CORE::CString::Empty;
     if ( vendor == vendors.end() )
         return "default=" + licenceSettings.manualDefaultClass + terms;
-    CORE::CString basis = "vendor=" + (*vendor).second.licenceClass + ":";
-    for ( CORE::CString::StringSet::const_iterator f=(*vendor).second.restrictions.begin(); f!=(*vendor).second.restrictions.end(); ++f )
+    CORE::CString basis = "vendor=" + (*vendor).second.m_licenceClass + ":";
+    for ( CORE::CString::StringSet::const_iterator f=(*vendor).second.m_restrictions.begin(); f!=(*vendor).second.m_restrictions.end(); ++f )
         basis += (*f) + ",";
     return basis + terms;
 }

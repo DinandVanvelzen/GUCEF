@@ -120,8 +120,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAnimationPanelForm : public GUI::CFormEx
 
     typedef CORE::CTEventHandlerFunctor< CAnimationPanelForm > TEventCallback;
 
-    struct SRow
+    class SRow
     {
+        public:
+
         CORE::CString name;
         ANIMATION::TAnimationParameterType type;
         GUI::CWidget* panel;

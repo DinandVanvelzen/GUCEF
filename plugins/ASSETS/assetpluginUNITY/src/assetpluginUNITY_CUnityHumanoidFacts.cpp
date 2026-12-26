@@ -127,8 +127,8 @@ CUnityHumanoidFacts::ReadHumanDescription( const CORE::CDataNode& importer      
     if ( human.empty() )
         return 0;
 
-    CORE::CDataNode* roles = scene.rig.FindOrAddChild( "roles", GUCEF_DATATYPE_OBJECT );
-    CORE::CDataNode* humanoid = scene.rig.FindOrAddChild( MemberName, GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* roles = scene.m_rig.FindOrAddChild( "roles", GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* humanoid = scene.m_rig.FindOrAddChild( MemberName, GUCEF_DATATYPE_OBJECT );
     while ( GUCEF_NULL != humanoid->FindChild( "avatar" ) )
         humanoid->DelChild( "avatar" );
     CORE::CDataNode* avatar = humanoid->AddChild( "avatar", GUCEF_DATATYPE_OBJECT );
@@ -212,7 +212,7 @@ CORE::CDataNode*
 CUnityHumanoidFacts::AddClip( ASSETCONVERTER::CAssetScene& scene, const CORE::CString& name )
 {GUCEF_TRACE;
 
-    CORE::CDataNode* humanoid = scene.rig.FindOrAddChild( MemberName, GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* humanoid = scene.m_rig.FindOrAddChild( MemberName, GUCEF_DATATYPE_OBJECT );
     CORE::CDataNode* clips = humanoid->FindOrAddChild( "clips", GUCEF_DATATYPE_ARRAY );
     CORE::CDataNode* clip = clips->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
     clip->SetAttribute( "name", name );
@@ -259,7 +259,7 @@ const CORE::CDataNode*
 CUnityHumanoidFacts::FindClips( const ASSETCONVERTER::CAssetScene& scene )
 {GUCEF_TRACE;
 
-    const CORE::CDataNode* humanoid = scene.rig.FindChild( MemberName );
+    const CORE::CDataNode* humanoid = scene.m_rig.FindChild( MemberName );
     return GUCEF_NULL != humanoid ? humanoid->FindChild( "clips" ) : GUCEF_NULL;
 }
 
@@ -269,7 +269,7 @@ const CORE::CDataNode*
 CUnityHumanoidFacts::FindAvatar( const ASSETCONVERTER::CAssetScene& scene )
 {GUCEF_TRACE;
 
-    const CORE::CDataNode* humanoid = scene.rig.FindChild( MemberName );
+    const CORE::CDataNode* humanoid = scene.m_rig.FindChild( MemberName );
     return GUCEF_NULL != humanoid ? humanoid->FindChild( "avatar" ) : GUCEF_NULL;
 }
 

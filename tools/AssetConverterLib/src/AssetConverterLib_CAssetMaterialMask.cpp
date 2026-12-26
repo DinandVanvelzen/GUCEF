@@ -39,8 +39,8 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 CAssetMaterialMask::CAssetMaterialMask( void )
-    : name()
-    , texture()
+    : m_name()
+    , m_texture()
 {GUCEF_TRACE;
 
 }
@@ -48,8 +48,8 @@ CAssetMaterialMask::CAssetMaterialMask( void )
 /*-------------------------------------------------------------------------*/
 
 CAssetMaterialMask::CAssetMaterialMask( const CORE::CString& theName, const CAssetTextureReference& theTexture )
-    : name( theName )
-    , texture( theTexture )
+    : m_name( theName )
+    , m_texture( theTexture )
 {GUCEF_TRACE;
 
 }
@@ -76,7 +76,7 @@ bool
 CAssetMaterialMask::operator!=( const CAssetMaterialMask& other ) const
 {GUCEF_TRACE;
 
-    return name != other.name || texture != other.texture;
+    return m_name != other.m_name || m_texture != other.m_texture;
 }
 
 /*-------------------------------------------------------------------------//

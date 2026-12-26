@@ -70,10 +70,10 @@ namespace {
 UInt32
 AddVertex( ASSETCONVERTER::CAssetSubMesh& subMesh, Float32 px, Float32 py, Float32 pz, Float32 nx, Float32 ny, Float32 nz, Float32 u, Float32 v )
 {
-    const UInt32 index = (UInt32) ( subMesh.positions.size() / 3 );
-    subMesh.positions.push_back( px ); subMesh.positions.push_back( py ); subMesh.positions.push_back( pz );
-    subMesh.normals.push_back( nx ); subMesh.normals.push_back( ny ); subMesh.normals.push_back( nz );
-    subMesh.uvSets[ 0 ].push_back( u ); subMesh.uvSets[ 0 ].push_back( 1.0f - v );
+    const UInt32 index = (UInt32) ( subMesh.m_positions.size() / 3 );
+    subMesh.m_positions.push_back( px ); subMesh.m_positions.push_back( py ); subMesh.m_positions.push_back( pz );
+    subMesh.m_normals.push_back( nx ); subMesh.m_normals.push_back( ny ); subMesh.m_normals.push_back( nz );
+    subMesh.m_uvSets[ 0 ].push_back( u ); subMesh.m_uvSets[ 0 ].push_back( 1.0f - v );
     return index;
 }
 
@@ -81,21 +81,21 @@ AddVertex( ASSETCONVERTER::CAssetSubMesh& subMesh, Float32 px, Float32 py, Float
 void
 AddTriangle( ASSETCONVERTER::CAssetSubMesh& subMesh, UInt32 a, UInt32 b, UInt32 c )
 {
-    const Float32* p = &subMesh.positions[ 0 ];
+    const Float32* p = &subMesh.m_positions[ 0 ];
     const Float32 e1[ 3 ] = { p[ b*3 ] - p[ a*3 ], p[ b*3+1 ] - p[ a*3+1 ], p[ b*3+2 ] - p[ a*3+2 ] };
     const Float32 e2[ 3 ] = { p[ c*3 ] - p[ a*3 ], p[ c*3+1 ] - p[ a*3+1 ], p[ c*3+2 ] - p[ a*3+2 ] };
     const Float32 n[ 3 ] = { e1[ 1 ] * e2[ 2 ] - e1[ 2 ] * e2[ 1 ], e1[ 2 ] * e2[ 0 ] - e1[ 0 ] * e2[ 2 ], e1[ 0 ] * e2[ 1 ] - e1[ 1 ] * e2[ 0 ] };
-    const Float32* vn = &subMesh.normals[ a*3 ];
-    subMesh.indices.push_back( a );
+    const Float32* vn = &subMesh.m_normals[ a*3 ];
+    subMesh.m_indices.push_back( a );
     if ( n[ 0 ] * vn[ 0 ] + n[ 1 ] * vn[ 1 ] + n[ 2 ] * vn[ 2 ] >= 0.0f )
     {
-        subMesh.indices.push_back( b );
-        subMesh.indices.push_back( c );
+        subMesh.m_indices.push_back( b );
+        subMesh.m_indices.push_back( c );
     }
     else
     {
-        subMesh.indices.push_back( c );
-        subMesh.indices.push_back( b );
+        subMesh.m_indices.push_back( c );
+        subMesh.m_indices.push_back( b );
     }
 }
 
@@ -374,18 +374,18 @@ CUnityBuiltins::MakeDefaultParticleMaterial( ASSETCONVERTER::CAssetMaterial& mat
 {GUCEF_TRACE;
 
     material = ASSETCONVERTER::CAssetMaterial();
-    material.name = "Default-Particle";
+    material.m_name = "Default-Particle";
     for ( UInt32 c=0; c<4; ++c )
-        material.baseColorFactor[ c ] = 1.0f;
-    material.metallicFactor = 0.0f;
-    material.roughnessFactor = 1.0f;
-    material.unlit = true;
-    material.alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
-    material.source.shaderName = "Universal Render Pipeline/Particles/Unlit";
-    material.source.properties.SetAttribute( "builtin", (Int64) DefaultParticleMaterialId );
-    material.source.properties.SetAttribute( "shaderKind", GetShaderKindName( SHADERKIND_URPPARTICLESUNLIT ) );
+        material.m_baseColorFactor[ c ] = 1.0f;
+    material.m_metallicFactor = 0.0f;
+    material.m_roughnessFactor = 1.0f;
+    material.m_unlit = true;
+    material.m_alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
+    material.m_source.shaderName = "Universal Render Pipeline/Particles/Unlit";
+    material.m_source.properties.SetAttribute( "builtin", (Int64) DefaultParticleMaterialId );
+    material.m_source.properties.SetAttribute( "shaderKind", GetShaderKindName( SHADERKIND_URPPARTICLESUNLIT ) );
     // what the particle reader takes the blending from: a transparent surface, alpha blended
-    CORE::CDataNode* floats = material.source.properties.AddChild( "floats", GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* floats = material.m_source.properties.AddChild( "floats", GUCEF_DATATYPE_OBJECT );
     floats->SetAttribute( "_Surface", 1.0f );
     floats->SetAttribute( "_Blend", 0.0f );
 }
@@ -547,7 +547,7 @@ CUnityBuiltins::MakeBuiltinMesh( Int64 fileId, ASSETCONVERTER::CAssetMesh& mesh 
             for ( UInt32 r=0; r<2; ++r )
             {
                 const Float32 y = 0 == r ? 1.0f : -1.0f;
-                const UInt32 centre = (UInt32) ( subMesh.positions.size() / 3 );
+                const UInt32 centre = (UInt32) ( subMesh.m_positions.size() / 3 );
                 AddVertex( subMesh, 0.0f, y, 0.0f, 0.0f, y, 0.0f, 0.5f, 0.5f );
                 for ( UInt32 s=0; s<=segments; ++s )
                 {
@@ -579,14 +579,14 @@ CUnityBuiltins::MakeDefaultMaterial( ASSETCONVERTER::CAssetMaterial& material )
 {GUCEF_TRACE;
 
     material = ASSETCONVERTER::CAssetMaterial();
-    material.name = "Default-Material";
+    material.m_name = "Default-Material";
     for ( UInt32 c=0; c<4; ++c )
-        material.baseColorFactor[ c ] = 1.0f;
-    material.metallicFactor = 0.0f;
-    material.roughnessFactor = 0.5f;
-    material.source.shaderName = "Standard";
-    material.source.properties.SetAttribute( "builtin", (Int64) DefaultMaterialId );
-    material.source.properties.SetAttribute( "shaderKind", "builtinDefault" );
+        material.m_baseColorFactor[ c ] = 1.0f;
+    material.m_metallicFactor = 0.0f;
+    material.m_roughnessFactor = 0.5f;
+    material.m_source.shaderName = "Standard";
+    material.m_source.properties.SetAttribute( "builtin", (Int64) DefaultMaterialId );
+    material.m_source.properties.SetAttribute( "shaderKind", "builtinDefault" );
 }
 
 /*-------------------------------------------------------------------------//

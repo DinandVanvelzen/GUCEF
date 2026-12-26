@@ -35,6 +35,11 @@
 #define GUCEF_CORE_CUTF8STRING_H
 #endif /* GUCEF_CORE_CUTF8STRING_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
+#include "gucefASSETSTORE_CAssetStoreSafeNames.h"
+#define GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H ? */
+
 #include "gucefASSETSTORE_CAssetKeywordNormalizer.h"
 
 /*-------------------------------------------------------------------------//
@@ -53,14 +58,6 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 namespace {
-
-/** The bytes of the text without the terminating zero, for every string format of CString */
-inline UInt32
-ByteLengthOf( const CORE::CString& text )
-{
-    const UInt32 size = text.ByteSize();
-    return size > 0 ? size - 1 : 0;
-}
 
 /** The letters of Latin-1 Supplement and Latin Extended-A without their accents, lower case; GUCEF_NULL: not a letter */
 const char*
@@ -141,7 +138,7 @@ bool
 EndsWith( const CORE::CString& word, const char* suffix )
 {
     const UInt32 suffixLength = (UInt32) strlen( suffix );
-    const UInt32 length = ByteLengthOf( word );
+    const UInt32 length = CAssetStoreSafeNames::ByteLengthOf( word );
     return length >= suffixLength && 0 == strcmp( word.C_String() + length - suffixLength, suffix );
 }
 
@@ -149,7 +146,7 @@ bool
 IsAllDigits( const CORE::CString& word )
 {
     const char* text = word.C_String();
-    const UInt32 length = ByteLengthOf( word );
+    const UInt32 length = CAssetStoreSafeNames::ByteLengthOf( word );
     for ( UInt32 i=0; i<length; ++i )
         if ( text[ i ] < '0' || text[ i ] > '9' )
             return false;
@@ -222,7 +219,7 @@ CAssetKeywordNormalizer::Fold( const CORE::CString& text )
 
     CORE::CString folded;
     const unsigned char* bytes = (const unsigned char*) text.C_String();
-    const UInt32 length = ByteLengthOf( text );
+    const UInt32 length = CAssetStoreSafeNames::ByteLengthOf( text );
     UInt32 index = 0;
     while ( index < length )
     {
@@ -249,7 +246,7 @@ CAssetKeywordNormalizer::SplitWords( const CORE::CString& text, CORE::CString::S
 
     words.clear();
     const unsigned char* bytes = (const unsigned char*) text.C_String();
-    const UInt32 length = ByteLengthOf( text );
+    const UInt32 length = CAssetStoreSafeNames::ByteLengthOf( text );
 
     // the code points with their classes first, so camel case can look ahead
     GUCEF::vector< UInt32 > codePoints;

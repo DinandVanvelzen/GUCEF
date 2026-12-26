@@ -45,15 +45,15 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 CMeshSimplifyLevel::CMeshSimplifyLevel( void )
-    : indices()
-    , sourceTriangles( 0 )
-    , targetTriangles( 0 )
-    , triangles( 0 )
-    , deviation( -1.0f )
-    , cards( 0 )
-    , addedVertices( 0 )
-    , crossedSeams( false )
-    , movedVertices( 0 )
+    : m_indices()
+    , m_sourceTriangles( 0 )
+    , m_targetTriangles( 0 )
+    , m_triangles( 0 )
+    , m_deviation( -1.0f )
+    , m_cards( 0 )
+    , m_addedVertices( 0 )
+    , m_crossedSeams( false )
+    , m_movedVertices( 0 )
 {GUCEF_TRACE;
 
 }
@@ -80,17 +80,17 @@ CORE::CString
 CMeshSimplifyLevel::ToString( void ) const
 {GUCEF_TRACE;
 
-    CORE::CString text = CORE::UInt32ToString( sourceTriangles ) + " to " + CORE::UInt32ToString( triangles ) + " triangles";
-    if ( targetTriangles > 0 && triangles > targetTriangles + targetTriangles / 20 + 2 )
-        text += " (" + CORE::UInt32ToString( targetTriangles ) + " were asked for: the surface allows no more)";
-    if ( deviation >= 0.0f )
-        text += ", the surface moved up to " + CORE::FloatToString( deviation );
-    if ( cards > 0 )
-        text += ", " + CORE::UInt32ToString( cards ) + " cards of foliage keep their place";
-    if ( crossedSeams )
+    CORE::CString text = CORE::UInt32ToString( m_sourceTriangles ) + " to " + CORE::UInt32ToString( m_triangles ) + " triangles";
+    if ( m_targetTriangles > 0 && m_triangles > m_targetTriangles + m_targetTriangles / 20 + 2 )
+        text += " (" + CORE::UInt32ToString( m_targetTriangles ) + " were asked for: the surface allows no more)";
+    if ( m_deviation >= 0.0f )
+        text += ", the surface moved up to " + CORE::FloatToString( m_deviation );
+    if ( m_cards > 0 )
+        text += ", " + CORE::UInt32ToString( m_cards ) + " cards of foliage keep their place";
+    if ( m_crossedSeams )
         text += ", over hard edges or seams of the texture";
-    if ( movedVertices > 0 )
-        text += ", " + CORE::UInt32ToString( movedVertices ) + " vertices moved to fit the surface";
+    if ( m_movedVertices > 0 )
+        text += ", " + CORE::UInt32ToString( m_movedVertices ) + " vertices moved to fit the surface";
     return text;
 }
 

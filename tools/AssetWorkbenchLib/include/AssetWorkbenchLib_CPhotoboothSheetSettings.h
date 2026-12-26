@@ -78,8 +78,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothSheetSettings : public CORE::CICon
 
     static const CORE::CString ConfigSectionName;       /**< "sheet" */
 
-    struct SSize
+    class SSize
     {
+        public:
+
         UInt32 width;
         UInt32 height;
 

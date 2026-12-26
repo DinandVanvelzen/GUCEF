@@ -272,23 +272,23 @@ CIndexOrderOptimiser::IsComplete( const CAssetSubMesh& subMesh )
 {GUCEF_TRACE;
 
     const size_t n = subMesh.GetVertexCount();
-    if ( 0 == n || subMesh.indices.empty() || 0 != subMesh.indices.size() % 3 || subMesh.positions.size() != n * 3 ||
-         ( !subMesh.normals.empty() && subMesh.normals.size() != n * 3 ) || ( !subMesh.tangents.empty() && subMesh.tangents.size() != n * 4 ) ||
-         0 != subMesh.colours.size() % n || ( !subMesh.masks.empty() && subMesh.masks.size() != n * 4 ) ||
-         subMesh.joints.size() != n * subMesh.influencesPerVertex || subMesh.weights.size() != subMesh.joints.size() )
+    if ( 0 == n || subMesh.m_indices.empty() || 0 != subMesh.m_indices.size() % 3 || subMesh.m_positions.size() != n * 3 ||
+         ( !subMesh.m_normals.empty() && subMesh.m_normals.size() != n * 3 ) || ( !subMesh.m_tangents.empty() && subMesh.m_tangents.size() != n * 4 ) ||
+         0 != subMesh.m_colours.size() % n || ( !subMesh.m_masks.empty() && subMesh.m_masks.size() != n * 4 ) ||
+         subMesh.m_joints.size() != n * subMesh.m_influencesPerVertex || subMesh.m_weights.size() != subMesh.m_joints.size() )
         return false;
     for ( UInt32 u=0; u<CAssetSubMesh::MaxUvSets; ++u )
-        if ( !subMesh.uvSets[ u ].empty() && subMesh.uvSets[ u ].size() != n * 2 )
+        if ( !subMesh.m_uvSets[ u ].empty() && subMesh.m_uvSets[ u ].size() != n * 2 )
             return false;
-    for ( size_t t=0; t<subMesh.morphTargets.size(); ++t )
+    for ( size_t t=0; t<subMesh.m_morphTargets.size(); ++t )
     {
-        const CAssetMorphTarget& target = subMesh.morphTargets[ t ];
+        const CAssetMorphTarget& target = subMesh.m_morphTargets[ t ];
         if ( ( !target.positionDeltas.empty() && target.positionDeltas.size() != n * 3 ) || ( !target.normalDeltas.empty() && target.normalDeltas.size() != n * 3 ) ||
              ( !target.tangentDeltas.empty() && target.tangentDeltas.size() != n * 3 ) )
             return false;
     }
-    for ( size_t i=0; i<subMesh.indices.size(); ++i )
-        if ( subMesh.indices[ i ] >= n )
+    for ( size_t i=0; i<subMesh.m_indices.size(); ++i )
+        if ( subMesh.m_indices[ i ] >= n )
             return false;
     return true;
 }
@@ -304,38 +304,38 @@ CIndexOrderOptimiser::WeldVertices( CAssetSubMesh& subMesh, Int32 uvSet )
     const size_t n = subMesh.GetVertexCount();
 
     // the values of each vertex in a row of a table, compared as bytes
-    size_t width = 1 + ( subMesh.positions.size() + subMesh.normals.size() + subMesh.tangents.size() + subMesh.colours.size() + subMesh.masks.size() + subMesh.weights.size() + subMesh.joints.size() ) / n;
+    size_t width = 1 + ( subMesh.m_positions.size() + subMesh.m_normals.size() + subMesh.m_tangents.size() + subMesh.m_colours.size() + subMesh.m_masks.size() + subMesh.m_weights.size() + subMesh.m_joints.size() ) / n;
     for ( UInt32 u=0; u<CAssetSubMesh::MaxUvSets; ++u )
-        width += subMesh.uvSets[ u ].size() / n;
-    for ( size_t t=0; t<subMesh.morphTargets.size(); ++t )
-        width += ( subMesh.morphTargets[ t ].positionDeltas.size() + subMesh.morphTargets[ t ].normalDeltas.size() + subMesh.morphTargets[ t ].tangentDeltas.size() ) / n;
+        width += subMesh.m_uvSets[ u ].size() / n;
+    for ( size_t t=0; t<subMesh.m_morphTargets.size(); ++t )
+        width += ( subMesh.m_morphTargets[ t ].positionDeltas.size() + subMesh.m_morphTargets[ t ].normalDeltas.size() + subMesh.m_morphTargets[ t ].tangentDeltas.size() ) / n;
     TUInt32Vector table( n * width, 0 );
     size_t column = 1;
-    column = AddColumns( subMesh.positions, n, table, width, column );
-    column = AddColumns( subMesh.normals, n, table, width, column );
-    column = AddColumns( subMesh.tangents, n, table, width, column );
-    column = AddColumns( subMesh.colours, n, table, width, column );
-    column = AddColumns( subMesh.masks, n, table, width, column );
-    column = AddColumns( subMesh.weights, n, table, width, column );
+    column = AddColumns( subMesh.m_positions, n, table, width, column );
+    column = AddColumns( subMesh.m_normals, n, table, width, column );
+    column = AddColumns( subMesh.m_tangents, n, table, width, column );
+    column = AddColumns( subMesh.m_colours, n, table, width, column );
+    column = AddColumns( subMesh.m_masks, n, table, width, column );
+    column = AddColumns( subMesh.m_weights, n, table, width, column );
     for ( UInt32 u=0; u<CAssetSubMesh::MaxUvSets; ++u )
-        column = AddColumns( subMesh.uvSets[ u ], n, table, width, column );
-    for ( size_t t=0; t<subMesh.morphTargets.size(); ++t )
+        column = AddColumns( subMesh.m_uvSets[ u ], n, table, width, column );
+    for ( size_t t=0; t<subMesh.m_morphTargets.size(); ++t )
     {
-        column = AddColumns( subMesh.morphTargets[ t ].positionDeltas, n, table, width, column );
-        column = AddColumns( subMesh.morphTargets[ t ].normalDeltas, n, table, width, column );
-        column = AddColumns( subMesh.morphTargets[ t ].tangentDeltas, n, table, width, column );
+        column = AddColumns( subMesh.m_morphTargets[ t ].positionDeltas, n, table, width, column );
+        column = AddColumns( subMesh.m_morphTargets[ t ].normalDeltas, n, table, width, column );
+        column = AddColumns( subMesh.m_morphTargets[ t ].tangentDeltas, n, table, width, column );
     }
     for ( size_t v=0; v<n; ++v )
-        for ( size_t k=0; k<subMesh.influencesPerVertex; ++k )
-            table[ v * width + column + k ] = subMesh.joints[ v * subMesh.influencesPerVertex + k ];
+        for ( size_t k=0; k<subMesh.m_influencesPerVertex; ++k )
+            table[ v * width + column + k ] = subMesh.m_joints[ v * subMesh.m_influencesPerVertex + k ];
 
     // column 0: the ways around in the texture coordinates of the triangles of the vertex, 1 and 2 as bits
-    if ( uvSet >= 0 && uvSet < (Int32) CAssetSubMesh::MaxUvSets && !subMesh.uvSets[ uvSet ].empty() )
+    if ( uvSet >= 0 && uvSet < (Int32) CAssetSubMesh::MaxUvSets && !subMesh.m_uvSets[ uvSet ].empty() )
     {
-        const TFloatVector& uv = subMesh.uvSets[ uvSet ];
-        for ( size_t i=0; i<subMesh.indices.size(); i+=3 )
+        const TFloatVector& uv = subMesh.m_uvSets[ uvSet ];
+        for ( size_t i=0; i<subMesh.m_indices.size(); i+=3 )
         {
-            const size_t a = subMesh.indices[ i ], b = subMesh.indices[ i+1 ], c = subMesh.indices[ i+2 ];
+            const size_t a = subMesh.m_indices[ i ], b = subMesh.m_indices[ i+1 ], c = subMesh.m_indices[ i+2 ];
             const Float32 area = ( uv[ b*2 ] - uv[ a*2 ] ) * ( uv[ c*2+1 ] - uv[ a*2+1 ] ) - ( uv[ c*2 ] - uv[ a*2 ] ) * ( uv[ b*2+1 ] - uv[ a*2+1 ] );
             const UInt32 way = area > 0.0f ? 1 : ( area < 0.0f ? 2 : 0 );
             table[ a * width ] |= way;
@@ -360,15 +360,15 @@ CIndexOrderOptimiser::WeldVertices( CAssetSubMesh& subMesh, Int32 uvSet )
 
     GUCEF::vector< bool > lost( n, false );
     UInt32 welded = 0;
-    for ( size_t i=0; i<subMesh.indices.size(); ++i )
+    for ( size_t i=0; i<subMesh.m_indices.size(); ++i )
     {
-        const UInt32 vertex = subMesh.indices[ i ];
+        const UInt32 vertex = subMesh.m_indices[ i ];
         if ( replacement[ vertex ] != vertex && !lost[ vertex ] )
         {
             lost[ vertex ] = true;
             ++welded;
         }
-        subMesh.indices[ i ] = replacement[ vertex ];
+        subMesh.m_indices[ i ] = replacement[ vertex ];
     }
     return welded;
 }
@@ -396,8 +396,8 @@ bool
 CIndexOrderOptimiser::CanRenumber( const CAssetScene& scene, UInt32 meshIndex )
 {GUCEF_TRACE;
 
-    for ( size_t c=0; c<scene.cloths.size(); ++c )
-        if ( scene.cloths[ c ].mesh == (Int32) meshIndex )
+    for ( size_t c=0; c<scene.m_cloths.size(); ++c )
+        if ( scene.m_cloths[ c ].mesh == (Int32) meshIndex )
             return false;
     return true;
 }
@@ -421,13 +421,13 @@ CIndexOrderOptimiser::OptimiseMesh( const CAssetScene& scene, UInt32 meshIndex, 
         if ( !IsComplete( subMesh ) )
             continue;
         triangles += subMesh.GetTriangleCount();
-        before += GetCacheMisses( subMesh.indices, subMesh.GetVertexCount() );
+        before += GetCacheMisses( subMesh.m_indices, subMesh.GetVertexCount() );
         welded += WeldVertices( subMesh );
-        const bool blended = subMesh.materialIndex >= 0 && (size_t) subMesh.materialIndex < scene.materials.size() && ALPHAMODE_BLEND == scene.materials[ (size_t) subMesh.materialIndex ].alphaMode;
+        const bool blended = subMesh.m_materialIndex >= 0 && (size_t) subMesh.m_materialIndex < scene.m_materials.size() && ALPHAMODE_BLEND == scene.m_materials[ (size_t) subMesh.m_materialIndex ].m_alphaMode;
         if ( !blended )
-            OrderTriangles( subMesh.indices, subMesh.GetVertexCount() );
+            OrderTriangles( subMesh.m_indices, subMesh.GetVertexCount() );
         OrderVertices( subMesh );
-        after += GetCacheMisses( subMesh.indices, subMesh.GetVertexCount() );
+        after += GetCacheMisses( subMesh.m_indices, subMesh.GetVertexCount() );
     }
     if ( welded > 0 || after < before )
         report.AddInfo( target, mesh.name, "triangles and vertices ordered for the vertex cache: " + ToRatio( after, triangles ) + " vertices transformed per triangle in place of " + ToRatio( before, triangles ) +

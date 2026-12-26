@@ -46,15 +46,15 @@ namespace ASSETSTORE {
 
 CAssetSearchResultPage::CAssetSearchResultPage( void )
     : CORE::CIDataNodeSerializable()
-    , hits()
-    , files()
-    , resultKind()
-    , total( 0 )
-    , totalIsLowerBound( false )
-    , pageIndex( 0 )
-    , pageSize( 0 )
-    , revision( 0 )
-    , facets()
+    , m_hits()
+    , m_files()
+    , m_resultKind()
+    , m_total( 0 )
+    , m_totalIsLowerBound( false )
+    , m_pageIndex( 0 )
+    , m_pageSize( 0 )
+    , m_revision( 0 )
+    , m_facets()
 {GUCEF_TRACE;
 
 }
@@ -72,15 +72,15 @@ void
 CAssetSearchResultPage::Clear( void )
 {GUCEF_TRACE;
 
-    hits.clear();
-    files.clear();
-    resultKind.Clear();
-    total = 0;
-    totalIsLowerBound = false;
-    pageIndex = 0;
-    pageSize = 0;
-    revision = 0;
-    facets.clear();
+    m_hits.clear();
+    m_files.clear();
+    m_resultKind.Clear();
+    m_total = 0;
+    m_totalIsLowerBound = false;
+    m_pageIndex = 0;
+    m_pageSize = 0;
+    m_revision = 0;
+    m_facets.clear();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -89,8 +89,8 @@ UInt64
 CAssetSearchResultPage::GetFacetCount( const CORE::CString& facet, const CORE::CString& value ) const
 {GUCEF_TRACE;
 
-    TFacetMap::const_iterator f = facets.find( facet );
-    if ( f == facets.end() )
+    TFacetMap::const_iterator f = m_facets.find( facet );
+    if ( f == m_facets.end() )
         return 0;
     TValueCountMap::const_iterator v = (*f).second.find( value );
     return v == (*f).second.end() ? 0 : (*v).second;
@@ -102,8 +102,8 @@ bool
 CAssetSearchResultPage::HasHit( const CORE::CString& assetOrPackId ) const
 {GUCEF_TRACE;
 
-    for ( size_t h=0; h<hits.size(); ++h )
-        if ( hits[ h ].assetId == assetOrPackId || ( hits[ h ].assetId.IsNULLOrEmpty() && hits[ h ].packId == assetOrPackId ) )
+    for ( size_t h=0; h<m_hits.size(); ++h )
+        if ( m_hits[ h ].m_assetId == assetOrPackId || ( m_hits[ h ].m_assetId.IsNULLOrEmpty() && m_hits[ h ].m_packId == assetOrPackId ) )
             return true;
     return false;
 }
@@ -115,25 +115,25 @@ CAssetSearchResultPage::Serialize( CORE::CDataNode& domRootNode                 
                                    const CORE::CDataNodeSerializableSettings& settings ) const
 {GUCEF_TRACE;
 
-    bool success = domRootNode.SetAttribute( "total", total );
-    success = domRootNode.SetAttribute( "resultKind", resultKind ) && success;
-    if ( totalIsLowerBound )
-        success = domRootNode.SetAttribute( "totalIsLowerBound", totalIsLowerBound ) && success;
-    success = domRootNode.SetAttribute( "pageIndex", pageIndex ) && success;
-    success = domRootNode.SetAttribute( "pageSize", pageSize ) && success;
-    success = domRootNode.SetAttribute( "revision", revision ) && success;
+    bool success = domRootNode.SetAttribute( "total", m_total );
+    success = domRootNode.SetAttribute( "resultKind", m_resultKind ) && success;
+    if ( m_totalIsLowerBound )
+        success = domRootNode.SetAttribute( "totalIsLowerBound", m_totalIsLowerBound ) && success;
+    success = domRootNode.SetAttribute( "pageIndex", m_pageIndex ) && success;
+    success = domRootNode.SetAttribute( "pageSize", m_pageSize ) && success;
+    success = domRootNode.SetAttribute( "revision", m_revision ) && success;
     CORE::CDataNode* hitsNode = domRootNode.AddChild( "hits", GUCEF_DATATYPE_ARRAY );
-    for ( size_t h=0; GUCEF_NULL != hitsNode && h<hits.size(); ++h )
-        success = hits[ h ].Serialize( *hitsNode->AddChild( "hit", GUCEF_DATATYPE_OBJECT ), settings ) && success;
-    if ( !files.empty() )
+    for ( size_t h=0; GUCEF_NULL != hitsNode && h<m_hits.size(); ++h )
+        success = m_hits[ h ].Serialize( *hitsNode->AddChild( "hit", GUCEF_DATATYPE_OBJECT ), settings ) && success;
+    if ( !m_files.empty() )
     {
         CORE::CDataNode* filesNode = domRootNode.AddChild( "files", GUCEF_DATATYPE_ARRAY );
-        for ( size_t f=0; GUCEF_NULL != filesNode && f<files.size(); ++f )
-            success = files[ f ].Serialize( *filesNode->AddChild( "file", GUCEF_DATATYPE_OBJECT ), settings ) && success;
+        for ( size_t f=0; GUCEF_NULL != filesNode && f<m_files.size(); ++f )
+            success = m_files[ f ].Serialize( *filesNode->AddChild( "file", GUCEF_DATATYPE_OBJECT ), settings ) && success;
     }
     CORE::CDataNode* facetsNode = domRootNode.AddChild( "facets", GUCEF_DATATYPE_OBJECT );
-    TFacetMap::const_iterator f = facets.begin();
-    while ( GUCEF_NULL != facetsNode && f != facets.end() )
+    TFacetMap::const_iterator f = m_facets.begin();
+    while ( GUCEF_NULL != facetsNode && f != m_facets.end() )
     {
         CORE::CDataNode* facetNode = facetsNode->AddChild( (*f).first, GUCEF_DATATYPE_OBJECT );
         TValueCountMap::const_iterator v = (*f).second.begin();
@@ -155,9 +155,9 @@ CAssetSearchResultPage::Deserialize( const CORE::CDataNode& domRootNode         
 {GUCEF_TRACE;
 
     Clear();
-    total = domRootNode.GetAttributeValueOrChildValueByName( "total" ).AsUInt64( 0, true );
-    resultKind = domRootNode.GetAttributeValueOrChildValueByName( "resultKind" ).AsString( CORE::CString::Empty );
-    totalIsLowerBound = domRootNode.GetAttributeValueOrChildValueByName( "totalIsLowerBound" ).AsBool( false, true );
+    m_total = domRootNode.GetAttributeValueOrChildValueByName( "total" ).AsUInt64( 0, true );
+    m_resultKind = domRootNode.GetAttributeValueOrChildValueByName( "resultKind" ).AsString( CORE::CString::Empty );
+    m_totalIsLowerBound = domRootNode.GetAttributeValueOrChildValueByName( "totalIsLowerBound" ).AsBool( false, true );
     const CORE::CDataNode* filesNode = domRootNode.FindChild( "files" );
     if ( GUCEF_NULL != filesNode )
     {
@@ -165,12 +165,12 @@ CAssetSearchResultPage::Deserialize( const CORE::CDataNode& domRootNode         
         {
             CAssetSearchFileHit file;
             if ( file.Deserialize( *(*i), settings ) )
-                files.push_back( file );
+                m_files.push_back( file );
         }
     }
-    pageIndex = domRootNode.GetAttributeValueOrChildValueByName( "pageIndex" ).AsUInt64( 0, true );
-    pageSize = domRootNode.GetAttributeValueOrChildValueByName( "pageSize" ).AsUInt64( 0, true );
-    revision = domRootNode.GetAttributeValueOrChildValueByName( "revision" ).AsUInt64( 0, true );
+    m_pageIndex = domRootNode.GetAttributeValueOrChildValueByName( "pageIndex" ).AsUInt64( 0, true );
+    m_pageSize = domRootNode.GetAttributeValueOrChildValueByName( "pageSize" ).AsUInt64( 0, true );
+    m_revision = domRootNode.GetAttributeValueOrChildValueByName( "revision" ).AsUInt64( 0, true );
     const CORE::CDataNode* hitsNode = domRootNode.FindChild( "hits" );
     if ( GUCEF_NULL != hitsNode )
     {
@@ -179,7 +179,7 @@ CAssetSearchResultPage::Deserialize( const CORE::CDataNode& domRootNode         
         {
             CAssetSearchHit hit;
             if ( hit.Deserialize( *(*i), settings ) )
-                hits.push_back( hit );
+                m_hits.push_back( hit );
             ++i;
         }
     }
@@ -189,7 +189,7 @@ CAssetSearchResultPage::Deserialize( const CORE::CDataNode& domRootNode         
         CORE::CDataNode::const_iterator i = facetsNode->ConstBegin();
         while ( i != facetsNode->ConstEnd() )
         {
-            TValueCountMap& counts = facets[ (*i)->GetName() ];
+            TValueCountMap& counts = m_facets[ (*i)->GetName() ];
             for ( UInt32 a=0; a<(*i)->GetAttCount(); ++a )
                 counts[ (*i)->GetAttribute( a )->first ] = (*i)->GetAttribute( a )->second.AsUInt64( 0, true );
             ++i;

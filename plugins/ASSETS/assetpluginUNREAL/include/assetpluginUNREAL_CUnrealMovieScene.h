@@ -72,8 +72,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMovieScene
         BINDING_POSSESSABLE
     };
 
-    struct SSection
+    class SSection
     {
+        public:
+
         Int64 rangeStart;                   /**< ticks */
         Int64 rangeEnd;
         bool rangeStartOpen;                /**< the range has no start */
@@ -90,8 +92,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMovieScene
         bool boolExternallyInverted;        /**< bIsExternallyInverted: the property receives the inverse of the channel value (the channel of a bHidden track holds the visibility) */
 
         // event sections: the keys (a repeater has none, it fires on every frame of its range)
-        struct SEventKey
+        class SEventKey
         {
+            public:
+
             Int64 tick;
             CORE::CString name;
             SEventKey( void ) : tick( 0 ), name() {}
@@ -113,8 +117,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMovieScene
 
     typedef GUCEF::vector< SSection > TSectionVector;
 
-    struct STrack
+    class STrack
     {
+        public:
+
         CORE::CString className;            /**< for example MovieScene3DTransformTrack */
         bool fireEventsForwards;            /**< event tracks: whether the events fire when the time runs forwards */
         bool fireEventsBackwards;
@@ -126,8 +132,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMovieScene
 
     typedef GUCEF::vector< STrack > TTrackVector;
 
-    struct SBinding
+    class SBinding
     {
+        public:
+
         CORE::CString guid;
         CORE::CString name;
         EBindingKind kind;
@@ -142,8 +150,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMovieScene
 
     typedef GUCEF::vector< SBinding > TBindingVector;
 
-    struct SCameraCut
+    class SCameraCut
     {
+        public:
+
         Int64 tick;                         /**< where the cut starts, in ticks */
         CORE::CString bindingGuid;
 

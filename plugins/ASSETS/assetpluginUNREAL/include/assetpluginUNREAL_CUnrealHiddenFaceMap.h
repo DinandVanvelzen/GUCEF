@@ -74,8 +74,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealHiddenFaceMap
     typedef GUCEF::set< Int32 > TInt32Set;
 
     /** What HideFaces() did */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SResult
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SResult
     {
+        public:
+
         UInt32 triangles;           /**< triangles of the mesh that lie in the tile of the map */
         UInt32 hiddenTriangles;     /**< of those, hidden by the map */
         UInt32 otherTriangles;      /**< triangles outside the tile (or crossing tiles) or with materials left alone: never hidden */

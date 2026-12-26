@@ -419,8 +419,8 @@ CUnrealSceneAssetCache::GetOverrideMaterialNames( const CORE::CString& meshPath,
         if ( overrides[ o ].IsNULLOrEmpty() )
             continue;
         const Int32 index = GetMaterial( overrides[ o ] );
-        if ( index >= 0 && (size_t) index < m_scene->materials.size() )
-            names[ o ] = m_scene->materials[ (size_t) index ].name;
+        if ( index >= 0 && (size_t) index < m_scene->m_materials.size() )
+            names[ o ] = m_scene->m_materials[ (size_t) index ].m_name;
     }
 }
 
@@ -636,11 +636,11 @@ class CBlueprintPlacer : public CUnrealBlueprintConverter::IMeshPlacer
 
         CORE::CString vfsPath;
         const bool resolved = m_cache.ResolveMeshPackage( meshObjectPath, vfsPath );
-        CORE::CDataNode& extras = scene.nodes[ parentNode ].extras;
+        CORE::CDataNode& extras = scene.m_nodes[ parentNode ].extras;
         extras.SetAttribute( CORE::CString( "staticMesh" ), CORE::CVariant( meshObjectPath ) );
         if ( !resolved )
             return false;
-        scene.nodes[ parentNode ].prefabInstance = vfsPath;
+        scene.m_nodes[ parentNode ].prefabInstance = vfsPath;
         if ( !overrideMaterialPaths.empty() )
         {
             CORE::CString::StringVector names;
@@ -677,7 +677,7 @@ class CBlueprintPlacer : public CUnrealBlueprintConverter::IMeshPlacer
         {
             CORE::CString vfsPath;
             m_cache.ResolveMeshPackage( meshObjectPath, vfsPath );
-            scene.nodes[ node ].extras.SetAttribute( CORE::CString( "staticMesh" ), CORE::CVariant( meshObjectPath ) );
+            scene.m_nodes[ node ].extras.SetAttribute( CORE::CString( "staticMesh" ), CORE::CVariant( meshObjectPath ) );
         }
         return true;
     }
@@ -845,21 +845,21 @@ CUnrealSceneAssetCache::ConvertBlueprint( const CORE::CString& classPath, SBluep
     m_scene->SetParent( root, (Int32) GetTemplatesRoot() );
 
     // the overrides of the materials belong to the prefab the converter made
-    if ( !m_scene->prefabs.empty() && m_scene->prefabs.back().rootNode == root )
+    if ( !m_scene->m_prefabs.empty() && m_scene->m_prefabs.back().rootNode == root )
         for ( size_t i=0; i<placer.GetPrefabInstances().size(); ++i )
-            m_scene->prefabs.back().instances.push_back( placer.GetPrefabInstances()[ i ] );
+            m_scene->m_prefabs.back().instances.push_back( placer.GetPrefabInstances()[ i ] );
 
     // the position of every node in the depth first order that Place() copies in
     GUCEF::map< UInt32, UInt32 > orderOf;
     ASSETCONVERTER::CAssetScene::TUInt32Vector pending;
     pending.push_back( root );
     UInt32 position = 0;
-    while ( !pending.empty() && position <= m_scene->nodes.size() )
+    while ( !pending.empty() && position <= m_scene->m_nodes.size() )
     {
         const UInt32 current = pending.back();
         pending.pop_back();
         orderOf[ current ] = position++;
-        const ASSETCONVERTER::CAssetScene::TUInt32Vector& children = m_scene->nodes[ current ].children;
+        const ASSETCONVERTER::CAssetScene::TUInt32Vector& children = m_scene->m_nodes[ current ].children;
         for ( size_t c=children.size(); c>0; --c )
             pending.push_back( children[ c-1 ] );
     }
@@ -903,16 +903,16 @@ CUnrealSceneAssetCache::Place( UInt32 templateRoot, UInt32 parentNode, UInt32& n
 
     // the nodes of the template in the order CloneSubtree copies them: depth first, the root first
     ASSETCONVERTER::CAssetScene::TUInt32Vector order;
-    if ( (size_t) templateRoot < m_scene->nodes.size() )
+    if ( (size_t) templateRoot < m_scene->m_nodes.size() )
     {
         ASSETCONVERTER::CAssetScene::TUInt32Vector pending;
         pending.push_back( templateRoot );
-        while ( !pending.empty() && order.size() < m_scene->nodes.size() )
+        while ( !pending.empty() && order.size() < m_scene->m_nodes.size() )
         {
             const UInt32 current = pending.back();
             pending.pop_back();
             order.push_back( current );
-            const ASSETCONVERTER::CAssetScene::TUInt32Vector& children = m_scene->nodes[ current ].children;
+            const ASSETCONVERTER::CAssetScene::TUInt32Vector& children = m_scene->m_nodes[ current ].children;
             for ( size_t c=children.size(); c>0; --c )
                 pending.push_back( children[ c-1 ] );
         }
@@ -922,10 +922,10 @@ CUnrealSceneAssetCache::Place( UInt32 templateRoot, UInt32 parentNode, UInt32& n
 
     // the sound emitters at a node of the template play at the copy of the node; the ones with a particle system belong to that
     // system, which the copies share
-    const size_t emitterCount = m_scene->soundEmitters.size();
+    const size_t emitterCount = m_scene->m_soundEmitters.size();
     for ( size_t e=0; e<emitterCount; ++e )
     {
-        ASSETCONVERTER::CAssetSoundEmitter emitter = m_scene->soundEmitters[ e ];
+        ASSETCONVERTER::CAssetSoundEmitter emitter = m_scene->m_soundEmitters[ e ];
         if ( emitter.node < 0 || emitter.particleSystem >= 0 )
             continue;
         Int32 copyNode = -1;
@@ -936,7 +936,7 @@ CUnrealSceneAssetCache::Place( UInt32 templateRoot, UInt32 parentNode, UInt32& n
             continue;
         emitter.node = copyNode;
         emitter.name = emitter.name + "#" + CORE::UInt32ToString( (UInt32) copyNode );
-        m_scene->soundEmitters.push_back( emitter );
+        m_scene->m_soundEmitters.push_back( emitter );
     }
     return true;
 }
@@ -950,7 +950,7 @@ CUnrealSceneAssetCache::GetTemplatesRoot( void )
     if ( m_templatesRoot < 0 )
     {
         m_templatesRoot = (Int32) m_scene->AddNode( "templates" );
-        m_scene->nodes[ (size_t) m_templatesRoot ].extras.SetAttribute( "gucefTemplates", true );
+        m_scene->m_nodes[ (size_t) m_templatesRoot ].extras.SetAttribute( "gucefTemplates", true );
     }
     return (UInt32) m_templatesRoot;
 }
@@ -998,7 +998,7 @@ CUnrealSceneAssetCache::GetEmbeddedMesh( const CORE::CString& meshPath )
         m_report->AddInfo( SourceName, meshPath, reader.GetNotes()[ n ] );
 
     CUnrealMaterialImporter::AddMaterialsOfSlots( package, entry->mesh.materialSlots, *m_resolver, *m_scene, *m_report, entry->slotMaterials );
-    entry->firstMesh = (UInt32) m_scene->meshes.size();
+    entry->firstMesh = (UInt32) m_scene->m_meshes.size();
     UInt32 meshRoot = 0;
     if ( !CUnrealStaticMeshConverter::AddToScene( entry->mesh, entry->slotMaterials, *m_scene, *m_report, meshRoot ) )
         return -1;
@@ -1029,15 +1029,15 @@ CUnrealSceneAssetCache::GetEmbeddedMeshPrefab( const CORE::CString& meshPath, CO
         for ( bool taken = true; taken; )
         {
             taken = false;
-            for ( size_t p=0; p<m_scene->prefabs.size() && !taken; ++p )
-                taken = m_scene->prefabs[ p ].name.Lowercase() == name.Lowercase();
+            for ( size_t p=0; p<m_scene->m_prefabs.size() && !taken; ++p )
+                taken = m_scene->m_prefabs[ p ].name.Lowercase() == name.Lowercase();
             if ( taken )
                 name = base + "_" + CORE::UInt32ToString( n++ );
         }
         ASSETCONVERTER::CAssetPrefab prefab;
         prefab.name = name;
         prefab.rootNode = (UInt32) root;
-        m_scene->prefabs.push_back( prefab );
+        m_scene->m_prefabs.push_back( prefab );
         entry->prefabName = name;
     }
     prefabName = entry->prefabName;
@@ -1055,12 +1055,12 @@ SubtreeOrder( const ASSETCONVERTER::CAssetScene& scene, UInt32 root, ASSETCONVER
 
     ASSETCONVERTER::CAssetScene::TUInt32Vector pending;
     pending.push_back( root );
-    while ( !pending.empty() && order.size() < scene.nodes.size() )
+    while ( !pending.empty() && order.size() < scene.m_nodes.size() )
     {
         const UInt32 current = pending.back();
         pending.pop_back();
         order.push_back( current );
-        const ASSETCONVERTER::CAssetScene::TUInt32Vector& children = scene.nodes[ current ].children;
+        const ASSETCONVERTER::CAssetScene::TUInt32Vector& children = scene.m_nodes[ current ].children;
         for ( size_t c=children.size(); c>0; --c )
             pending.push_back( children[ c-1 ] );
     }
@@ -1106,12 +1106,12 @@ CUnrealSceneAssetCache::GetSplineMesh( const CORE::CString& meshPath, const CUnr
     bool failed = false;
     for ( size_t i=0; i<order.size(); ++i )
     {
-        ASSETCONVERTER::CAssetNode& node = m_scene->nodes[ order[ i ] ];
-        if ( node.mesh >= 0 && (size_t) node.mesh < m_scene->meshes.size() )
+        ASSETCONVERTER::CAssetNode& node = m_scene->m_nodes[ order[ i ] ];
+        if ( node.mesh >= 0 && (size_t) node.mesh < m_scene->m_meshes.size() )
         {
             const UInt32 level = (UInt32) node.mesh - entry.firstMesh;
             // the material of each submesh: the override of the slot of its section, else the material of the slot
-            ASSETCONVERTER::CAssetMesh baked = m_scene->meshes[ (size_t) node.mesh ];
+            ASSETCONVERTER::CAssetMesh baked = m_scene->m_meshes[ (size_t) node.mesh ];
             baked.name = baked.name + "_spline";
             size_t subMeshIndex = 0;
             for ( size_t s=0; level < entry.mesh.lods.size() && s<entry.mesh.lods[ level ].sections.size(); ++s )
@@ -1128,14 +1128,14 @@ CUnrealSceneAssetCache::GetSplineMesh( const CORE::CString& meshPath, const CUnr
                 {
                     const Int32 material = GetMaterial( overrideMaterials[ (size_t) section.slot ] );
                     if ( material >= 0 )
-                        subMesh.materialIndex = material;
+                        subMesh.m_materialIndex = material;
                 }
                 if ( !CUnrealSplineMeshDeformer::DeformSubMesh( subMesh, params, minZ, scaleZ, minT, maxT ) )
                     failed = true;
                 bakedVertices += subMesh.GetVertexCount();
             }
-            m_scene->meshes.push_back( baked );
-            node.mesh = (Int32) m_scene->meshes.size() - 1;
+            m_scene->m_meshes.push_back( baked );
+            node.mesh = (Int32) m_scene->m_meshes.size() - 1;
         }
 
         // colliders: the convex and triangle meshes follow the spline, the primitive shapes are not carried over
@@ -1143,20 +1143,20 @@ CUnrealSceneAssetCache::GetSplineMesh( const CORE::CString& meshPath, const CUnr
         for ( size_t c=0; c<node.colliders.size(); ++c )
         {
             ASSETCONVERTER::CAssetCollider collider = node.colliders[ c ];
-            if ( !collider.IsMeshShape() || collider.meshIndex < 0 || (size_t) collider.meshIndex >= m_scene->meshes.size() )
+            if ( !collider.IsMeshShape() || collider.meshIndex < 0 || (size_t) collider.meshIndex >= m_scene->m_meshes.size() )
             {
                 ++droppedShapes;
                 continue;
             }
-            ASSETCONVERTER::CAssetMesh shapeMesh = m_scene->meshes[ (size_t) collider.meshIndex ];
+            ASSETCONVERTER::CAssetMesh shapeMesh = m_scene->m_meshes[ (size_t) collider.meshIndex ];
             for ( size_t s=0; s<shapeMesh.subMeshes.size(); ++s )
                 if ( !CUnrealSplineMeshDeformer::DeformSubMesh( shapeMesh.subMeshes[ s ], params, minZ, scaleZ, minT, maxT ) )
                     failed = true;
-            m_scene->meshes.push_back( shapeMesh );
-            collider.meshIndex = (Int32) m_scene->meshes.size() - 1;
+            m_scene->m_meshes.push_back( shapeMesh );
+            collider.meshIndex = (Int32) m_scene->m_meshes.size() - 1;
             kept.push_back( collider );
         }
-        m_scene->nodes[ order[ i ] ].colliders = kept;
+        m_scene->m_nodes[ order[ i ] ].colliders = kept;
     }
     if ( failed )
         m_report->AddWarning( SourceName, meshPath, "A level of detail or collision mesh of the spline mesh could not be deformed: its vertex streams do not match the vertex count" );

@@ -100,7 +100,7 @@ CFakeConverterHook::GetProfileName( void ) const
 bool
 CFakeConverterHook::CanConvert( const CAssetRecord& asset ) const
 {
-    return asset.kind == "static-model" || asset.kind == "skeletal-model";
+    return asset.m_kind == "static-model" || asset.m_kind == "skeletal-model";
 }
 
 /*-------------------------------------------------------------------------*/
@@ -125,8 +125,8 @@ CFakeConverterHook::ConvertPack( const CAssetConversionRequest& request, TAssetR
     UInt32 done = 0;
     for ( size_t a=0; a<assets.size(); ++a )
     {
-        assets[ a ].convertedPath.Clear();
-        assets[ a ].convertedFormat.Clear();
+        assets[ a ].m_convertedPath.Clear();
+        assets[ a ].m_convertedFormat.Clear();
         if ( !CanConvert( assets[ a ] ) )
             continue;
         if ( GUCEF_NULL != request.observer && request.observer->IsCancelRequested() )
@@ -136,7 +136,7 @@ CFakeConverterHook::ConvertPack( const CAssetConversionRequest& request, TAssetR
             return outcome.status;
         }
         const CORE::CString relative = request.GetSourceRelativePath( assets[ a ] );
-        const CORE::CString file = assets[ a ].name + ".gltf";
+        const CORE::CString file = assets[ a ].m_name + ".gltf";
         if ( !vfs.DirExists( request.convertedVfsFolder ) )
         {
             CORE::CString parent = request.convertedVfsFolder;
@@ -151,8 +151,8 @@ CFakeConverterHook::ConvertPack( const CAssetConversionRequest& request, TAssetR
             outcome.message = "the file " + relative + " cannot be copied";
             return outcome.status;
         }
-        assets[ a ].convertedPath = request.convertedPathPrefix + "/" + file;
-        assets[ a ].convertedFormat = "gltf";
+        assets[ a ].m_convertedPath = request.convertedPathPrefix + "/" + file;
+        assets[ a ].m_convertedFormat = "gltf";
         ++done;
         if ( GUCEF_NULL != request.observer )
             request.observer->OnConversionProgress( done, total, relative );

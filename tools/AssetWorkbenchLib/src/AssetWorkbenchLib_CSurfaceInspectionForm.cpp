@@ -463,7 +463,7 @@ CSurfaceInspectionForm::SetParts( const CModelPartImportance::TPartVector& parts
 
     CORE::CString choices = "None";
     for ( size_t p=0; p<parts.size(); ++p )
-        choices += CORE::CString( "\n" ) + CModelPartImportance::CPart::KindToString( parts[ p ].kind ) + " " + parts[ p ].name + ": " + CPackValueTableModel::GetValueText( CORE::CVariant( parts[ p ].importance ) );
+        choices += CORE::CString( "\n" ) + CModelPartImportance::CPart::KindToString( parts[ p ].m_kind ) + " " + parts[ p ].m_name + ": " + CPackValueTableModel::GetValueText( CORE::CVariant( parts[ p ].m_importance ) );
     GUI::CWidget* combo = GetWidget( ActionPart );
     if ( GUCEF_NULL != combo && choices != m_parts )
     {

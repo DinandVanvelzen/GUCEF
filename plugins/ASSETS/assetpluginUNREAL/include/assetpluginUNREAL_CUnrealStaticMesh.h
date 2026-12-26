@@ -66,8 +66,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealStaticMesh
 {
     public:
 
-    struct SSection
+    class SSection
     {
+        public:
+
         CORE::CString groupName;                    /**< the imported material slot name of the polygon group */
         Int32 slot;                                 /**< index in the material slots, -1 when the group names none */
         GUCEF::vector< Float32 > positions;         /**< 3 per vertex */
@@ -80,8 +82,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealStaticMesh
         SSection( void );
     };
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SLod
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SLod
     {
+        public:
+
         GUCEF::vector< SSection > sections;
         Float32 screenSize;                         /**< 0 when the mesh does not state it */
         UInt32 uvSetCount;

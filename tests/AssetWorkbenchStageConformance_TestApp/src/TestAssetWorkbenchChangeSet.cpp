@@ -175,16 +175,16 @@ bool
 FindModel( ASSETSTORE::CIAssetStoreService& service, CORE::CString& assetId, CORE::CString& servicePath, const CORE::CString& text = "sword" )
 {
     ASSETSTORE::CAssetSearchQuery query;
-    query.text = text;
+    query.m_text = text;
     ASSETSTORE::CAssetSearchResultPage page;
     if ( ASSETSTORE::ASSETSTORE_STATUS_OK != service.Search( query, page ) )
         return false;
-    for ( size_t h=0; h<page.hits.size(); ++h )
+    for ( size_t h=0; h<page.m_hits.size(); ++h )
     {
         ASSETSTORE::CAssetFileSet files;
-        if ( ASSETSTORE::ASSETSTORE_STATUS_OK == service.GetAssetFileSet( page.hits[ h ].assetId, files ) && files.mainVfsPath.EndsWith( ModelName ) )
+        if ( ASSETSTORE::ASSETSTORE_STATUS_OK == service.GetAssetFileSet( page.m_hits[ h ].assetId, files ) && files.mainVfsPath.EndsWith( ModelName ) )
         {
-            assetId = page.hits[ h ].assetId;
+            assetId = page.m_hits[ h ].assetId;
             servicePath = ASSETCONVERTER::CVfsPaths::Normalize( files.mainVfsPath );
             while ( !servicePath.IsNULLOrEmpty() && '/' == servicePath[ 0 ] )
                 servicePath = servicePath.CutChars( 1, true );
@@ -216,9 +216,9 @@ AddOwnedPack( WBREMOTETEST::CRemoteWorld& world, const CORE::CString& packName )
     {
         world.Pump( 10 );
         ASSETSTORE::CAssetSearchQuery query;
-        query.text = "lantern";
+        query.m_text = "lantern";
         ASSETSTORE::CAssetSearchResultPage page;
-        if ( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->Search( query, page ) && page.total >= 1 )
+        if ( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->Search( query, page ) && page.m_total >= 1 )
             return true;
     }
     return false;

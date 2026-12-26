@@ -105,37 +105,37 @@ CUnrealSkyConverter::ConvertAtmosphere( const CUnrealObjectProperties& component
     const Float64 rayleighColour[ 3 ] = { 0.175287, 0.409607, 1.0 };
     const Float64 white[ 3 ] = { 1.0, 1.0, 1.0 };
     const Float64 ozoneColour[ 3 ] = { 0.345561, 1.0, 0.045189 };
-    ReadScattering( component, "RayleighScattering", "RayleighScatteringScale", rayleighColour, 0.0331, sky.rayleighScattering );
-    ReadScattering( component, "MieScattering", "MieScatteringScale", white, 0.003996, sky.mieScattering );
-    ReadScattering( component, "MieAbsorption", "MieAbsorptionScale", white, 0.000444, sky.mieAbsorption );
-    ReadScattering( component, "OtherAbsorption", "OtherAbsorptionScale", ozoneColour, 0.001881, sky.ozoneAbsorption );
+    ReadScattering( component, "RayleighScattering", "RayleighScatteringScale", rayleighColour, 0.0331, sky.m_rayleighScattering );
+    ReadScattering( component, "MieScattering", "MieScatteringScale", white, 0.003996, sky.m_mieScattering );
+    ReadScattering( component, "MieAbsorption", "MieAbsorptionScale", white, 0.000444, sky.m_mieAbsorption );
+    ReadScattering( component, "OtherAbsorption", "OtherAbsorptionScale", ozoneColour, 0.001881, sky.m_ozoneAbsorption );
     const Float64 tip = component.GetDouble( "OtherTentDistribution/TipValue", 1.0 );
     for ( UInt32 c=0; c<3; ++c )
-        sky.ozoneAbsorption[ c ] = (Float32) ( sky.ozoneAbsorption[ c ] * tip );
-    sky.ozoneTipAltitude = (Float32) ( component.GetDouble( "OtherTentDistribution/TipAltitude", 25.0 ) * 1000.0 );
-    sky.ozoneWidth = (Float32) ( component.GetDouble( "OtherTentDistribution/Width", 15.0 ) * 1000.0 );
-    sky.rayleighScaleHeight = (Float32) ( component.GetDouble( "RayleighExponentialDistribution", 8.0 ) * 1000.0 );
-    sky.mieScaleHeight = (Float32) ( component.GetDouble( "MieExponentialDistribution", 1.2 ) * 1000.0 );
-    sky.mieAnisotropy = (Float32) component.GetDouble( "MieAnisotropy", 0.8 );
-    sky.groundSphereRadius = (Float32) ( component.GetDouble( "BottomRadius", 6360.0 ) * 1000.0 );
-    sky.atmosphereHeight = (Float32) ( component.GetDouble( "AtmosphereHeight", 60.0 ) * 1000.0 );
-    sky.multiScattering = (Float32) component.GetDouble( "MultiScatteringFactor", 1.0 );
+        sky.m_ozoneAbsorption[ c ] = (Float32) ( sky.m_ozoneAbsorption[ c ] * tip );
+    sky.m_ozoneTipAltitude = (Float32) ( component.GetDouble( "OtherTentDistribution/TipAltitude", 25.0 ) * 1000.0 );
+    sky.m_ozoneWidth = (Float32) ( component.GetDouble( "OtherTentDistribution/Width", 15.0 ) * 1000.0 );
+    sky.m_rayleighScaleHeight = (Float32) ( component.GetDouble( "RayleighExponentialDistribution", 8.0 ) * 1000.0 );
+    sky.m_mieScaleHeight = (Float32) ( component.GetDouble( "MieExponentialDistribution", 1.2 ) * 1000.0 );
+    sky.m_mieAnisotropy = (Float32) component.GetDouble( "MieAnisotropy", 0.8 );
+    sky.m_groundSphereRadius = (Float32) ( component.GetDouble( "BottomRadius", 6360.0 ) * 1000.0 );
+    sky.m_atmosphereHeight = (Float32) ( component.GetDouble( "AtmosphereHeight", 60.0 ) * 1000.0 );
+    sky.m_multiScattering = (Float32) component.GetDouble( "MultiScatteringFactor", 1.0 );
     if ( component.Has( "GroundAlbedo" ) )
         for ( UInt32 c=0; c<3; ++c )
         {
             static const char* const channels[ 3 ] = { "r", "g", "b" };
-            sky.groundAlbedo[ c ] = (Float32) SrgbToLinear( component.GetComponent( "GroundAlbedo", channels[ c ], 170.0 ) / 255.0 );
+            sky.m_groundAlbedo[ c ] = (Float32) SrgbToLinear( component.GetComponent( "GroundAlbedo", channels[ c ], 170.0 ) / 255.0 );
         }
     else
-        sky.groundAlbedo[ 0 ] = sky.groundAlbedo[ 1 ] = sky.groundAlbedo[ 2 ] = (Float32) SrgbToLinear( 170.0 / 255.0 );
+        sky.m_groundAlbedo[ 0 ] = sky.m_groundAlbedo[ 1 ] = sky.m_groundAlbedo[ 2 ] = (Float32) SrgbToLinear( 170.0 / 255.0 );
     Float64 luminance[ 3 ];
     ReadLinearColour( component, "SkyLuminanceFactor", white, luminance );
     for ( UInt32 c=0; c<3; ++c )
-        sky.skyLuminanceFactor[ c ] = (Float32) luminance[ c ];
-    sky.aerialPerspectiveScale = (Float32) component.GetDouble( "AerialPespectiveViewDistanceScale", component.GetDouble( "AerialPerspectiveViewDistanceScale", 1.0 ) );
-    sky.aerialPerspectiveStart = (Float32) ( component.GetDouble( "AerialPerspectiveStartDepth", 0.1 ) * 1000.0 );
-    sky.heightFogContribution = (Float32) component.GetDouble( "HeightFogContribution", 1.0 );
-    sky.groundSphereTopAtOrigin = component.GetString( "TransformMode", "PlanetTopAtAbsoluteWorldOrigin" ).HasSubstr( "AbsoluteWorldOrigin" ) >= 0;
+        sky.m_skyLuminanceFactor[ c ] = (Float32) luminance[ c ];
+    sky.m_aerialPerspectiveScale = (Float32) component.GetDouble( "AerialPespectiveViewDistanceScale", component.GetDouble( "AerialPerspectiveViewDistanceScale", 1.0 ) );
+    sky.m_aerialPerspectiveStart = (Float32) ( component.GetDouble( "AerialPerspectiveStartDepth", 0.1 ) * 1000.0 );
+    sky.m_heightFogContribution = (Float32) component.GetDouble( "HeightFogContribution", 1.0 );
+    sky.m_groundSphereTopAtOrigin = component.GetString( "TransformMode", "PlanetTopAtAbsoluteWorldOrigin" ).HasSubstr( "AbsoluteWorldOrigin" ) >= 0;
 
     if ( legacy )
     {
@@ -143,10 +143,10 @@ CUnrealSkyConverter::ConvertAtmosphere( const CUnrealObjectProperties& component
         const Float32 density = (Float32) component.GetDouble( "DensityMultiplier", 1.0 );
         for ( UInt32 c=0; c<3; ++c )
         {
-            sky.rayleighScattering[ c ] *= density;
-            sky.mieScattering[ c ] *= density;
+            sky.m_rayleighScattering[ c ] *= density;
+            sky.m_mieScattering[ c ] *= density;
         }
-        sky.sunDiscLuminanceScale = component.GetBool( "bDisableSunDisk", false ) ? 0.0f : (Float32) component.GetDouble( "SunMultiplier", 1.0 );
+        sky.m_sunDiscLuminanceScale = component.GetBool( "bDisableSunDisk", false ) ? 0.0f : (Float32) component.GetDouble( "SunMultiplier", 1.0 );
         note = "the atmospheric fog of UE4 is approximated by the atmosphere model of the Earth with the density and sun multipliers";
     }
 }
@@ -157,13 +157,13 @@ void
 CUnrealSkyConverter::ConvertClouds( const CUnrealObjectProperties& component, ASSETCONVERTER::CAssetSky& sky, CORE::CString& note )
 {GUCEF_TRACE;
 
-    sky.clouds.kind = CAssetCloudLayer::CLOUDS_VOLUMETRIC;
-    sky.clouds.bottomAltitude = (Float32) ( component.GetDouble( "LayerBottomAltitude", 5.0 ) * 1000.0 );
-    sky.clouds.thickness = (Float32) ( component.GetDouble( "LayerHeight", 10.0 ) * 1000.0 );
+    sky.m_clouds.m_kind = CAssetCloudLayer::CLOUDS_VOLUMETRIC;
+    sky.m_clouds.m_bottomAltitude = (Float32) ( component.GetDouble( "LayerBottomAltitude", 5.0 ) * 1000.0 );
+    sky.m_clouds.m_thickness = (Float32) ( component.GetDouble( "LayerHeight", 10.0 ) * 1000.0 );
     const CORE::CString material = component.GetString( "Material" );
     if ( !material.IsNULLOrEmpty() && "None" != material && material.HasSubstr( "m_SimpleVolumetricCloud" ) < 0 )
     {
-        sky.clouds.sourceMaterial = material;
+        sky.m_clouds.m_sourceMaterial = material;
         note = "the volumetric cloud material " + material + " is not evaluated: the cloud model of the runtime with its default coverage and density stands in";
     }
 }
@@ -181,32 +181,32 @@ CUnrealSkyConverter::ConvertSkySphere( const CUnrealObjectProperties& actor, ASS
     {
         Float64 height = actor.GetDouble( "Sun height", 0.0 );
         height = height > 1.0 ? 1.0 : ( height < -1.0 ? -1.0 : height );
-        sky.sunElevation = (Float32) asin( height );
+        sky.m_sunElevation = (Float32) asin( height );
     }
-    sky.coloursFromSun = actor.GetBool( "Colors determined by sun position", true );
+    sky.m_coloursFromSun = actor.GetBool( "Colors determined by sun position", true );
     // a colour that the actor does not store keeps the value that the sky has
-    const Float64 zenith[ 3 ] = { sky.zenithColour[ 0 ], sky.zenithColour[ 1 ], sky.zenithColour[ 2 ] };
-    const Float64 horizon[ 3 ] = { sky.horizonColour[ 0 ], sky.horizonColour[ 1 ], sky.horizonColour[ 2 ] };
-    const Float64 cloud[ 3 ] = { sky.clouds.albedo[ 0 ], sky.clouds.albedo[ 1 ], sky.clouds.albedo[ 2 ] };
-    if ( !sky.coloursFromSun )
+    const Float64 zenith[ 3 ] = { sky.m_zenithColour[ 0 ], sky.m_zenithColour[ 1 ], sky.m_zenithColour[ 2 ] };
+    const Float64 horizon[ 3 ] = { sky.m_horizonColour[ 0 ], sky.m_horizonColour[ 1 ], sky.m_horizonColour[ 2 ] };
+    const Float64 cloud[ 3 ] = { sky.m_clouds.m_albedo[ 0 ], sky.m_clouds.m_albedo[ 1 ], sky.m_clouds.m_albedo[ 2 ] };
+    if ( !sky.m_coloursFromSun )
     {
         Float64 colour[ 3 ];
         ReadLinearColour( actor, "Zenith Color", zenith, colour );
-        for ( UInt32 c=0; c<3; ++c ) sky.zenithColour[ c ] = (Float32) colour[ c ];
+        for ( UInt32 c=0; c<3; ++c ) sky.m_zenithColour[ c ] = (Float32) colour[ c ];
         ReadLinearColour( actor, "Horizon color", horizon, colour );
-        for ( UInt32 c=0; c<3; ++c ) sky.horizonColour[ c ] = (Float32) colour[ c ];
-        sky.horizonFalloff = (Float32) actor.GetDouble( "Horizon Falloff", sky.horizonFalloff );
+        for ( UInt32 c=0; c<3; ++c ) sky.m_horizonColour[ c ] = (Float32) colour[ c ];
+        sky.m_horizonFalloff = (Float32) actor.GetDouble( "Horizon Falloff", sky.m_horizonFalloff );
     }
     else
         note = "the colours of the sky sphere that follow the sun are the atmosphere model of the runtime at the height of the sun, not the curves of the engine content";
-    sky.starsBrightness = (Float32) actor.GetDouble( "Stars brightness", sky.starsBrightness );
+    sky.m_starsBrightness = (Float32) actor.GetDouble( "Stars brightness", sky.m_starsBrightness );
     if ( actor.Has( "Cloud opacity" ) || actor.Has( "Cloud color" ) || actor.Has( "Cloud speed" ) )
     {
-        sky.clouds.kind = CAssetCloudLayer::CLOUDS_LAYER2D;
-        sky.clouds.opacity = (Float32) actor.GetDouble( "Cloud opacity", 1.0 );
+        sky.m_clouds.m_kind = CAssetCloudLayer::CLOUDS_LAYER2D;
+        sky.m_clouds.m_opacity = (Float32) actor.GetDouble( "Cloud opacity", 1.0 );
         Float64 colour[ 3 ];
         ReadLinearColour( actor, "Cloud color", cloud, colour );
-        for ( UInt32 c=0; c<3; ++c ) sky.clouds.albedo[ c ] = (Float32) colour[ c ];
+        for ( UInt32 c=0; c<3; ++c ) sky.m_clouds.m_albedo[ c ] = (Float32) colour[ c ];
     }
 }
 
@@ -216,15 +216,15 @@ void
 CUnrealSkyConverter::ConvertSkyLight( const CUnrealObjectProperties& component, ASSETCONVERTER::CAssetSky& sky )
 {GUCEF_TRACE;
 
-    sky.ambientFromSky = component.GetString( "SourceType", "SLS_CapturedScene" ).HasSubstr( "CapturedScene" ) >= 0;
-    sky.lowerHemisphereBlack = component.GetBool( "bLowerHemisphereIsBlack", true );
-    if ( !sky.lowerHemisphereBlack )
+    sky.m_ambientFromSky = component.GetString( "SourceType", "SLS_CapturedScene" ).HasSubstr( "CapturedScene" ) >= 0;
+    sky.m_lowerHemisphereBlack = component.GetBool( "bLowerHemisphereIsBlack", true );
+    if ( !sky.m_lowerHemisphereBlack )
     {
         const Float64 black[ 3 ] = { 0.0, 0.0, 0.0 };
         Float64 colour[ 3 ];
         ReadLinearColour( component, "LowerHemisphereColor", black, colour );
         for ( UInt32 c=0; c<3; ++c )
-            sky.lowerHemisphereColour[ c ] = (Float32) colour[ c ];
+            sky.m_lowerHemisphereColour[ c ] = (Float32) colour[ c ];
     }
 }
 

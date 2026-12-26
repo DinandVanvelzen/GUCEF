@@ -33,11 +33,6 @@
 #define GUCEF_CORE_CPULSEGENERATOR_H
 #endif /* GUCEF_CORE_CPULSEGENERATOR_H ? */
 
-#ifndef GUCEF_CORE_CX11EVENTDISPATCHER_H
-#include "gucefCORE_CX11EventDispatcher.h"
-#define GUCEF_CORE_CX11EVENTDISPATCHER_H
-#endif /* GUCEF_CORE_CX11EVENTDISPATCHER_H ? */
-
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
@@ -51,6 +46,11 @@
 #include "OgreNextTest_CX11StandInWindow.h"
 
 #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+
+#ifndef GUCEF_CORE_CX11EVENTDISPATCHER_H
+#include "gucefCORE_CX11EventDispatcher.h"
+#define GUCEF_CORE_CX11EVENTDISPATCHER_H
+#endif /* GUCEF_CORE_CX11EVENTDISPATCHER_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

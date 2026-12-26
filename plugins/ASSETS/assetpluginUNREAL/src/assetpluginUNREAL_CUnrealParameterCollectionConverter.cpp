@@ -126,8 +126,8 @@ Int32
 CUnrealParameterCollectionConverter::FindCollection( const ASSETCONVERTER::CAssetScene& scene, const CORE::CString& objectPath )
 {GUCEF_TRACE;
 
-    for ( size_t c=0; c<scene.parameterCollections.size(); ++c )
-        if ( scene.parameterCollections[ c ].name == objectPath )
+    for ( size_t c=0; c<scene.m_parameterCollections.size(); ++c )
+        if ( scene.m_parameterCollections[ c ].name == objectPath )
             return (Int32) c;
     return -1;
 }
@@ -158,10 +158,10 @@ CUnrealParameterCollectionConverter::AddToScene( CUnrealPackage& package        
     }
     for ( size_t n=0; n<notes.size(); ++n )
         report.AddWarning( "unreal", objectPath, "Parameter collection: " + notes[ n ] );
-    scene.parameterCollections.push_back( collection );
+    scene.m_parameterCollections.push_back( collection );
     report.AddInfo( "unreal", objectPath, "Parameter collection: " + CORE::UInt32ToString( (UInt32) collection.scalars.size() ) + " scalar(s), " +
                     CORE::UInt32ToString( (UInt32) collection.vectors.size() ) + " vector(s)" );
-    return (Int32) scene.parameterCollections.size() - 1;
+    return (Int32) scene.m_parameterCollections.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -216,7 +216,7 @@ CUnrealParameterCollectionConverter::AddCollectionsOfGraph( const ASSETCONVERTER
             continue;
         AddCollectionOfPath( collection, resolver, scene, report );
     }
-    return (UInt32) scene.parameterCollections.size();
+    return (UInt32) scene.m_parameterCollections.size();
 }
 
 /*-------------------------------------------------------------------------//

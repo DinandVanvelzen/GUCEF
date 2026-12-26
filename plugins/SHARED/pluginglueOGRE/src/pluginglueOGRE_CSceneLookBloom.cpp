@@ -206,24 +206,24 @@ CSceneLookBloom::notifyMaterialRender( Ogre::uint32 passId, Ogre::MaterialPtr& m
     {
         if ( PASSID_PREFILTER == passId )
         {
-            parameters->setNamedConstant( "bloomParams", Ogre::Vector4( m_settings->bloomThreshold, m_exposure, 0.0f, 0.0f ) );
-            if ( 0 != m_settings->bloomKernel && !m_isKernelWarned )
+            parameters->setNamedConstant( "bloomParams", Ogre::Vector4( m_settings->m_bloomThreshold, m_exposure, 0.0f, 0.0f ) );
+            if ( 0 != m_settings->m_bloomKernel && !m_isKernelWarned )
             {
                 m_isKernelWarned = true;
-                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CSceneLookBloom: bloomKernel " << m_settings->bloomKernel << " (bloom by convolution with a kernel texture) is not drawn, the standard bloom is" );
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CSceneLookBloom: bloomKernel " << m_settings->m_bloomKernel << " (bloom by convolution with a kernel texture) is not drawn, the standard bloom is" );
             }
         }
         else
         if ( PASSID_UP == passId )
         {
-            const Float32 scatter = m_settings->bloomScatter < 0.0f ? 0.0f : ( m_settings->bloomScatter > 1.0f ? 1.0f : m_settings->bloomScatter );
+            const Float32 scatter = m_settings->m_bloomScatter < 0.0f ? 0.0f : ( m_settings->m_bloomScatter > 1.0f ? 1.0f : m_settings->m_bloomScatter );
             parameters->setNamedConstant( "bloomParams", Ogre::Vector4( scatter, 0.0f, 0.0f, 0.0f ) );
         }
         else
         if ( PASSID_COMPOSITE == passId )
         {
-            parameters->setNamedConstant( "bloomTint", Ogre::Vector4( m_settings->bloomTint[ 0 ] * m_settings->bloomIntensity, m_settings->bloomTint[ 1 ] * m_settings->bloomIntensity,
-                                                                      m_settings->bloomTint[ 2 ] * m_settings->bloomIntensity, m_exposure ) );
+            parameters->setNamedConstant( "bloomTint", Ogre::Vector4( m_settings->m_bloomTint[ 0 ] * m_settings->m_bloomIntensity, m_settings->m_bloomTint[ 1 ] * m_settings->m_bloomIntensity,
+                                                                      m_settings->m_bloomTint[ 2 ] * m_settings->m_bloomIntensity, m_exposure ) );
         }
     }
     catch ( const Ogre::Exception& e )

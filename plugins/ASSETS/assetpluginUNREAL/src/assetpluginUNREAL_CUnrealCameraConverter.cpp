@@ -93,7 +93,7 @@ CUnrealCameraConverter::AddCamera( const CUnrealObjectProperties& component, con
 
     const bool cine = "CineCameraComponent" == className;
     ASSETCONVERTER::CAssetCamera camera;
-    camera.name = scene.nodes[ componentNode ].name + ".camera";
+    camera.name = scene.m_nodes[ componentNode ].name + ".camera";
     camera.projection = component.GetString( "ProjectionMode", "Perspective" ).HasSubstr( "Orthographic" ) >= 0 ? ASSETCONVERTER::CAssetCamera::PROJECTION_ORTHOGRAPHIC : ASSETCONVERTER::CAssetCamera::PROJECTION_PERSPECTIVE;
     camera.nearClip = DefaultNearClip;
     camera.farClip = 0.0f;
@@ -130,17 +130,17 @@ CUnrealCameraConverter::AddCamera( const CUnrealObjectProperties& component, con
     else
         camera.horizontalFov = (Float32) ( component.GetDouble( "FieldOfView", 90.0 ) * degreesToRadians );
 
-    scene.cameras.push_back( camera );
-    const Int32 cameraIndex = (Int32) scene.cameras.size() - 1;
+    scene.m_cameras.push_back( camera );
+    const Int32 cameraIndex = (Int32) scene.m_cameras.size() - 1;
 
     const UInt32 cameraNode = scene.AddNode( camera.name, (Int32) componentNode );
     const Float64 half = 0.70710678118654752440;
     const Float64 noTranslation[ 3 ] = { 0.0, 0.0, 0.0 };
     const Float64 noScale[ 3 ] = { 1.0, 1.0, 1.0 };
     const Float64 quarterTurn[ 4 ] = { 0.0, 0.0, half, half };
-    CUnrealTransformMath::SetNodeTransform( scene.nodes[ cameraNode ], noTranslation, quarterTurn, noScale );
-    scene.nodes[ cameraNode ].camera = cameraIndex;
-    scene.nodes[ cameraNode ].extras.SetAttribute( "unrealClass", CORE::CVariant( className ) );
+    CUnrealTransformMath::SetNodeTransform( scene.m_nodes[ cameraNode ], noTranslation, quarterTurn, noScale );
+    scene.m_nodes[ cameraNode ].camera = cameraIndex;
+    scene.m_nodes[ cameraNode ].extras.SetAttribute( "unrealClass", CORE::CVariant( className ) );
     return cameraNode;
 }
 

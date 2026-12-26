@@ -93,11 +93,15 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetStoreThumbnailProvider : public GUI::CI
 
     private:
 
-    struct SWaiting
+    class SWaiting
     {
+        public:
+
         CORE::CString url;
         UInt32 size;
         CORE::CString::StringVector paths;
+    
+        SWaiting( void ) : url(), size( 0 ), paths() {}
     };
     typedef GUCEF::vector< SWaiting > TWaitingVector;
 

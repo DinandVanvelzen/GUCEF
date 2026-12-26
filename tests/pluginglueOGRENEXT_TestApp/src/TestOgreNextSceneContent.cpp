@@ -1604,23 +1604,23 @@ TestSceneBinder( const char* renderer )
                 group.AddText( "yard.gupbake.json", MakeJson( definition ) );
 
                 SFX::CLevelSequenceDefinition sub;
-                sub.end = 2.0f;
+                sub.m_end = 2.0f;
                 SFX::CLevelSequenceDefinition::SMaterialTrack track;
                 track.collection = "world.gupmpc.json";
                 track.parameter = "Level";
                 track.keys.resize( 2 );
                 track.keys[ 1 ].time = 2.0f;
                 track.keys[ 1 ].value = 1.0f;
-                sub.materials.push_back( track );
+                sub.m_materials.push_back( track );
                 group.AddText( "yard.part.gupseq.json", MakeJson( sub ) );
                 SFX::CLevelSequenceDefinition sequence;
-                sequence.end = 2.0f;
-                sequence.autoPlay = true;
-                sequence.restoreState = true;
+                sequence.m_end = 2.0f;
+                sequence.m_autoPlay = true;
+                sequence.m_restoreState = true;
                 SFX::CLevelSequenceDefinition::SSubSequence place;
                 place.end = 2.0f;
                 place.file = "yard.part.gupseq.json";
-                sequence.subSequences.push_back( place );
+                sequence.m_subSequences.push_back( place );
                 group.AddText( "yard.main.gupseq.json", MakeJson( sequence ) );
                 group.AddText( "yard.guplook.json", MakeJson( MATERIAL::CSceneLookDefinition() ) );
 

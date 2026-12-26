@@ -124,17 +124,17 @@ CClothCook::Cook( const CORE::CString& sceneStem, CIScenePropertySink& sceneSink
 {GUCEF_TRACE;
 
     m_files.clear();
-    if ( m_scene.cloths.empty() )
+    if ( m_scene.m_cloths.empty() )
         return true;
     if ( !ASSETCONVERTER::CDataFileCodec::IsCodecAvailable( CORE::CString( "x." ) + m_codec ) )
     {
         m_report.AddError( m_sourceName, sceneStem, "the data node codec \"" + m_codec + "\" of the setting " + CDataObjectCook::CodecSetting +
-                           " is not registered: " + CORE::UInt32ToString( (UInt32) m_scene.cloths.size() ) + " cloth(s) not written" );
+                           " is not registered: " + CORE::UInt32ToString( (UInt32) m_scene.m_cloths.size() ) + " cloth(s) not written" );
         return false;
     }
 
     // the facts of the sidecar with the arrays of the scene, else the cloths of the scene as they are
-    ASSETCONVERTER::CAssetCloth::TClothVector cloths( m_scene.cloths );
+    ASSETCONVERTER::CAssetCloth::TClothVector cloths( m_scene.m_cloths );
     ASSETCONVERTER::CAssetCloth::TClothVector facts;
     if ( GUCEF_NULL != m_sidecar && ASSETCONVERTER::CConversionSidecar::ReadCloths( *m_sidecar, facts ) && facts.size() == cloths.size() )
         for ( size_t c=0; c<cloths.size(); ++c )

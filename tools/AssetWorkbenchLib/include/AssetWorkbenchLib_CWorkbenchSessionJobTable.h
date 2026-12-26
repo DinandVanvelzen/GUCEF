@@ -94,8 +94,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchSessionJobTable
     CWorkbenchSessionJobTable( const CWorkbenchSessionJobTable& src );
     CWorkbenchSessionJobTable& operator=( const CWorkbenchSessionJobTable& src );
 
-    struct SEntry
+    class SEntry
     {
+        public:
+
         CORE::CString jobId;
         bool hasProgress;
         UInt64 done;

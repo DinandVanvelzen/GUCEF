@@ -197,13 +197,13 @@ CPipelineLicenceOperations::LicenceDraftRecord( CPipelineOperationCall& call )
 
     CORE::CString id;
     if ( found )
-        id = pack.manifest.licenceRecord.IsNULLOrEmpty() ? MakeRecordId( pack.packId ) : pack.manifest.licenceRecord;
+        id = pack.manifest.m_licenceRecord.IsNULLOrEmpty() ? MakeRecordId( pack.packId ) : pack.manifest.m_licenceRecord;
     else
         id = MakeRecordId( ASSETCONVERTER::CVfsPaths::StemOf( sourceVfsPath ) );
 
     // the folder the owner would save it in: the licence folder of the pack when it lies in a licences root, else the first licences root
     CORE::CString targetVfs;
-    if ( found && !pack.manifest.licenceRecord.IsNULLOrEmpty() )
+    if ( found && !pack.manifest.m_licenceRecord.IsNULLOrEmpty() )
     {
         CORE::CString relative;
         const CORE::CString folder = ASSETCONVERTER::CVfsPaths::FolderOf( pack.manifest.GetLicenceRecordPath() );
@@ -218,8 +218,8 @@ CPipelineLicenceOperations::LicenceDraftRecord( CPipelineOperationCall& call )
     }
 
     const CORE::CDataNode* storeItem = call.GetNodeArgument( "storeItem" );
-    CORE::CString title = found ? pack.manifest.title : CORE::CString::Empty;
-    CORE::CString store = found ? pack.manifest.store : CORE::CString::Empty;
+    CORE::CString title = found ? pack.manifest.m_title : CORE::CString::Empty;
+    CORE::CString store = found ? pack.manifest.m_store : CORE::CString::Empty;
     CORE::CString licenceName;
     CORE::CString licenceUrl;
     CORE::CString seller;

@@ -79,9 +79,9 @@ InPack( const CAssetPackContext& context, const CORE::CString& vfsPath )
 CORE::CString
 NodeName( const CAssetScene& scene, Int32 node )
 {
-    if ( node < 0 || (size_t) node >= scene.nodes.size() )
+    if ( node < 0 || (size_t) node >= scene.m_nodes.size() )
         return CORE::CString::Empty;
-    return scene.nodes[ node ].name;
+    return scene.m_nodes[ node ].name;
 }
 
 }
@@ -123,84 +123,84 @@ CConversionSidecar::Build( const CAssetScene& scene                     ,
 {GUCEF_TRACE;
 
     sidecar = CORE::CDataNode( "sidecar", GUCEF_DATATYPE_OBJECT );
-    scene.provenance.Serialize( *sidecar.AddChild( "provenance", GUCEF_DATATYPE_OBJECT ) );
+    scene.m_provenance.Serialize( *sidecar.AddChild( "provenance", GUCEF_DATATYPE_OBJECT ) );
     sidecar.SetAttribute( "licenceRecord", licenceRecordId );
 
-    CORE::CDataNode* settings = sidecar.AddChild( scene.settings );
+    CORE::CDataNode* settings = sidecar.AddChild( scene.m_settings );
     settings->SetName( "settings" );
     sidecar.SetValuesOfChildByName( "settingsLayers", layers );
-    CORE::CDataNode* normalisation = sidecar.AddChild( scene.normalisation );
+    CORE::CDataNode* normalisation = sidecar.AddChild( scene.m_normalisation );
     normalisation->SetName( "normalisation" );
 
     CORE::CDataNode* materials = sidecar.AddChild( "materials", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<scene.materials.size(); ++i )
-        scene.materials[ i ].Serialize( *materials->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+    for ( size_t i=0; i<scene.m_materials.size(); ++i )
+        scene.m_materials[ i ].Serialize( *materials->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
 
     CORE::CDataNode* textures = sidecar.AddChild( "textures", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<scene.textures.size(); ++i )
+    for ( size_t i=0; i<scene.m_textures.size(); ++i )
     {
-        CAssetTexture texture = scene.textures[ i ];
-        for ( size_t s=0; s<texture.sources.size(); ++s )
-            texture.sources[ s ] = InPack( context, texture.sources[ s ] );
+        CAssetTexture texture = scene.m_textures[ i ];
+        for ( size_t s=0; s<texture.m_sources.size(); ++s )
+            texture.m_sources[ s ] = InPack( context, texture.m_sources[ s ] );
         CORE::CString baked;
-        if ( !texture.bakedPath.IsNULLOrEmpty() && CVfsPaths::MakeRelative( intermediateDir, texture.bakedPath, baked ) )
-            texture.bakedPath = baked;
-        for ( size_t f=0; f<texture.faceFiles.size(); ++f )
+        if ( !texture.m_bakedPath.IsNULLOrEmpty() && CVfsPaths::MakeRelative( intermediateDir, texture.m_bakedPath, baked ) )
+            texture.m_bakedPath = baked;
+        for ( size_t f=0; f<texture.m_faceFiles.size(); ++f )
         {
             CORE::CString face;
-            if ( CVfsPaths::MakeRelative( intermediateDir, texture.faceFiles[ f ], face ) )
-                texture.faceFiles[ f ] = face;
+            if ( CVfsPaths::MakeRelative( intermediateDir, texture.m_faceFiles[ f ], face ) )
+                texture.m_faceFiles[ f ] = face;
         }
         texture.Serialize( *textures->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
     }
 
     CORE::CDataNode* lights = sidecar.AddChild( "lights", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<scene.lights.size(); ++i )
+    for ( size_t i=0; i<scene.m_lights.size(); ++i )
     {
         CORE::CDataNode* entry = lights->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-        scene.lights[ i ].Serialize( *entry );
-        const Int32 functionMaterial = scene.lights[ i ].lightFunctionMaterial;
-        if ( functionMaterial >= 0 && (size_t) functionMaterial < scene.materials.size() )
-            entry->SetAttribute( "lightFunctionMaterialName", scene.materials[ functionMaterial ].name );
+        scene.m_lights[ i ].Serialize( *entry );
+        const Int32 functionMaterial = scene.m_lights[ i ].lightFunctionMaterial;
+        if ( functionMaterial >= 0 && (size_t) functionMaterial < scene.m_materials.size() )
+            entry->SetAttribute( "lightFunctionMaterialName", scene.m_materials[ functionMaterial ].m_name );
     }
 
     CORE::CDataNode* colliders = sidecar.AddChild( "colliders", GUCEF_DATATYPE_ARRAY );
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        for ( size_t c=0; c<scene.nodes[ n ].colliders.size(); ++c )
+        for ( size_t c=0; c<scene.m_nodes[ n ].colliders.size(); ++c )
         {
             CORE::CDataNode* collider = colliders->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-            collider->SetAttribute( "node", scene.nodes[ n ].name );
-            scene.nodes[ n ].colliders[ c ].Serialize( *collider );
+            collider->SetAttribute( "node", scene.m_nodes[ n ].name );
+            scene.m_nodes[ n ].colliders[ c ].Serialize( *collider );
         }
     }
 
     CORE::CDataNode* lodGroups = sidecar.AddChild( "lodGroups", GUCEF_DATATYPE_ARRAY );
-    for ( size_t g=0; g<scene.lodGroups.size(); ++g )
+    for ( size_t g=0; g<scene.m_lodGroups.size(); ++g )
     {
         CORE::CDataNode* group = lodGroups->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-        group->SetAttribute( "name", scene.lodGroups[ g ].name );
+        group->SetAttribute( "name", scene.m_lodGroups[ g ].m_name );
         CORE::CDataNode* levels = group->AddChild( "levels", GUCEF_DATATYPE_ARRAY );
-        for ( size_t l=0; l<scene.lodGroups[ g ].levels.size(); ++l )
+        for ( size_t l=0; l<scene.m_lodGroups[ g ].m_levels.size(); ++l )
         {
             CORE::CDataNode* level = levels->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-            level->SetAttribute( "node", NodeName( scene, (Int32) scene.lodGroups[ g ].levels[ l ].node ) );
-            level->SetAttribute( "nodeIndex", scene.lodGroups[ g ].levels[ l ].node );
-            level->SetAttribute( "screenRelativeHeight", scene.lodGroups[ g ].levels[ l ].screenRelativeHeight );
+            level->SetAttribute( "node", NodeName( scene, (Int32) scene.m_lodGroups[ g ].m_levels[ l ].node ) );
+            level->SetAttribute( "nodeIndex", scene.m_lodGroups[ g ].m_levels[ l ].node );
+            level->SetAttribute( "screenRelativeHeight", scene.m_lodGroups[ g ].m_levels[ l ].screenRelativeHeight );
         }
-        scene.lodGroups[ g ].SerializeSettings( *group );
+        scene.m_lodGroups[ g ].SerializeSettings( *group );
     }
 
     CORE::CDataNode* prefabs = sidecar.AddChild( "prefabs", GUCEF_DATATYPE_ARRAY );
-    for ( size_t p=0; p<scene.prefabs.size(); ++p )
+    for ( size_t p=0; p<scene.m_prefabs.size(); ++p )
     {
         CORE::CDataNode* prefab = prefabs->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-        prefab->SetAttribute( "name", scene.prefabs[ p ].name );
-        prefab->SetAttribute( "root", NodeName( scene, (Int32) scene.prefabs[ p ].rootNode ) );
+        prefab->SetAttribute( "name", scene.m_prefabs[ p ].name );
+        prefab->SetAttribute( "root", NodeName( scene, (Int32) scene.m_prefabs[ p ].rootNode ) );
         CORE::CDataNode* instances = prefab->AddChild( "instances", GUCEF_DATATYPE_ARRAY );
-        for ( size_t i=0; i<scene.prefabs[ p ].instances.size(); ++i )
+        for ( size_t i=0; i<scene.m_prefabs[ p ].instances.size(); ++i )
         {
-            const CAssetPrefabInstance& instance = scene.prefabs[ p ].instances[ i ];
+            const CAssetPrefabInstance& instance = scene.m_prefabs[ p ].instances[ i ];
             CORE::CDataNode* node = instances->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
             node->SetAttribute( "node", NodeName( scene, (Int32) instance.node ) );
             node->SetAttribute( "sourcePrefab", instance.sourcePrefab );
@@ -209,152 +209,152 @@ CConversionSidecar::Build( const CAssetScene& scene                     ,
         }
     }
 
-    if ( !scene.particleSystems.empty() )
+    if ( !scene.m_particleSystems.empty() )
     {
         // the node each system is attached to: the first node that names it
-        GUCEF::vector< Int32 > attachedTo( scene.particleSystems.size(), -1 );
-        for ( size_t n=0; n<scene.nodes.size(); ++n )
+        GUCEF::vector< Int32 > attachedTo( scene.m_particleSystems.size(), -1 );
+        for ( size_t n=0; n<scene.m_nodes.size(); ++n )
         {
-            const Int32 system = scene.nodes[ n ].particleSystem;
+            const Int32 system = scene.m_nodes[ n ].particleSystem;
             if ( system >= 0 && (size_t) system < attachedTo.size() && attachedTo[ system ] < 0 )
                 attachedTo[ system ] = (Int32) n;
         }
         CORE::CDataNode* particles = sidecar.AddChild( "particles", GUCEF_DATATYPE_ARRAY );
-        for ( size_t p=0; p<scene.particleSystems.size(); ++p )
+        for ( size_t p=0; p<scene.m_particleSystems.size(); ++p )
         {
             CORE::CDataNode* entry = particles->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
             entry->SetAttribute( "node", NodeName( scene, attachedTo[ p ] ) );
             entry->SetAttribute( "nodeIndex", attachedTo[ p ] );
-            const Int32 material = scene.particleSystems[ p ].renderer.material;
-            if ( material >= 0 && (size_t) material < scene.materials.size() )
-                entry->SetAttribute( "materialName", scene.materials[ material ].name );
-            scene.particleSystems[ p ].Serialize( *entry );
+            const Int32 material = scene.m_particleSystems[ p ].renderer.material;
+            if ( material >= 0 && (size_t) material < scene.m_materials.size() )
+                entry->SetAttribute( "materialName", scene.m_materials[ material ].m_name );
+            scene.m_particleSystems[ p ].Serialize( *entry );
         }
     }
 
-    if ( !scene.gasSimulations.empty() )
+    if ( !scene.m_gasSimulations.empty() )
     {
         // the node each simulation is attached to: the first node that names it
-        GUCEF::vector< Int32 > attachedTo( scene.gasSimulations.size(), -1 );
-        for ( size_t n=0; n<scene.nodes.size(); ++n )
+        GUCEF::vector< Int32 > attachedTo( scene.m_gasSimulations.size(), -1 );
+        for ( size_t n=0; n<scene.m_nodes.size(); ++n )
         {
-            const Int32 gas = scene.nodes[ n ].gasSimulation;
+            const Int32 gas = scene.m_nodes[ n ].gasSimulation;
             if ( gas >= 0 && (size_t) gas < attachedTo.size() && attachedTo[ gas ] < 0 )
                 attachedTo[ gas ] = (Int32) n;
         }
         CORE::CDataNode* gases = sidecar.AddChild( "gasSimulations", GUCEF_DATATYPE_ARRAY );
-        for ( size_t g=0; g<scene.gasSimulations.size(); ++g )
+        for ( size_t g=0; g<scene.m_gasSimulations.size(); ++g )
         {
             CORE::CDataNode* entry = gases->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
             entry->SetAttribute( "node", NodeName( scene, attachedTo[ g ] ) );
             entry->SetAttribute( "nodeIndex", attachedTo[ g ] );
-            scene.gasSimulations[ g ].Serialize( *entry );
+            scene.m_gasSimulations[ g ].Serialize( *entry );
         }
     }
 
-    if ( !scene.terrains.empty() )
+    if ( !scene.m_terrains.empty() )
     {
         // the node each terrain is attached to: the first node that names it
-        GUCEF::vector< Int32 > attachedTo( scene.terrains.size(), -1 );
-        for ( size_t n=0; n<scene.nodes.size(); ++n )
+        GUCEF::vector< Int32 > attachedTo( scene.m_terrains.size(), -1 );
+        for ( size_t n=0; n<scene.m_nodes.size(); ++n )
         {
-            const Int32 terrain = scene.nodes[ n ].terrain;
+            const Int32 terrain = scene.m_nodes[ n ].terrain;
             if ( terrain >= 0 && (size_t) terrain < attachedTo.size() && attachedTo[ terrain ] < 0 )
                 attachedTo[ terrain ] = (Int32) n;
         }
         CORE::CDataNode* terrains = sidecar.AddChild( "terrains", GUCEF_DATATYPE_ARRAY );
-        for ( size_t t=0; t<scene.terrains.size(); ++t )
+        for ( size_t t=0; t<scene.m_terrains.size(); ++t )
         {
             CORE::CDataNode* entry = terrains->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
             entry->SetAttribute( "node", NodeName( scene, attachedTo[ t ] ) );
             entry->SetAttribute( "nodeIndex", attachedTo[ t ] );
             // the layers name their material, which finds it again after the glTF round trip
-            CAssetTerrain terrain = scene.terrains[ t ];
+            CAssetTerrain terrain = scene.m_terrains[ t ];
             for ( size_t l=0; l<terrain.layers.size(); ++l )
             {
                 const Int32 material = terrain.layers[ l ].material;
-                if ( material >= 0 && (size_t) material < scene.materials.size() )
-                    terrain.layers[ l ].materialName = scene.materials[ material ].name;
+                if ( material >= 0 && (size_t) material < scene.m_materials.size() )
+                    terrain.layers[ l ].materialName = scene.m_materials[ material ].m_name;
             }
             for ( size_t d=0; d<terrain.details.size(); ++d )
             {
                 const Int32 grassType = terrain.details[ d ].grassType;
-                if ( grassType >= 0 && (size_t) grassType < scene.grassTypes.size() )
-                    terrain.details[ d ].grassTypeName = scene.grassTypes[ grassType ].name;
+                if ( grassType >= 0 && (size_t) grassType < scene.m_grassTypes.size() )
+                    terrain.details[ d ].grassTypeName = scene.m_grassTypes[ grassType ].name;
             }
             terrain.Serialize( *entry );
         }
     }
 
-    if ( !scene.foliageTypes.empty() )
+    if ( !scene.m_foliageTypes.empty() )
     {
         CORE::CDataNode* types = sidecar.AddChild( "foliageTypes", GUCEF_DATATYPE_ARRAY );
-        for ( size_t f=0; f<scene.foliageTypes.size(); ++f )
-            scene.foliageTypes[ f ].Serialize( *types->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+        for ( size_t f=0; f<scene.m_foliageTypes.size(); ++f )
+            scene.m_foliageTypes[ f ].Serialize( *types->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
     }
 
-    if ( !scene.grassTypes.empty() )
+    if ( !scene.m_grassTypes.empty() )
     {
         CORE::CDataNode* grassTypes = sidecar.AddChild( "grassTypes", GUCEF_DATATYPE_ARRAY );
-        for ( size_t g=0; g<scene.grassTypes.size(); ++g )
-            scene.grassTypes[ g ].Serialize( *grassTypes->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+        for ( size_t g=0; g<scene.m_grassTypes.size(); ++g )
+            scene.m_grassTypes[ g ].Serialize( *grassTypes->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
     }
 
-    if ( !scene.instanceBatches.empty() )
+    if ( !scene.m_instanceBatches.empty() )
     {
         CORE::CDataNode* batches = sidecar.AddChild( "instanceBatches", GUCEF_DATATYPE_ARRAY );
-        for ( size_t b=0; b<scene.instanceBatches.size(); ++b )
+        for ( size_t b=0; b<scene.m_instanceBatches.size(); ++b )
         {
             CORE::CDataNode* entry = batches->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-            scene.instanceBatches[ b ].SerializeMetadata( *entry );
-            entry->SetAttribute( "nodeName", NodeName( scene, (Int32) scene.instanceBatches[ b ].node ) );
+            scene.m_instanceBatches[ b ].SerializeMetadata( *entry );
+            entry->SetAttribute( "nodeName", NodeName( scene, (Int32) scene.m_instanceBatches[ b ].node ) );
         }
     }
 
-    if ( !scene.cameras.empty() )
+    if ( !scene.m_cameras.empty() )
     {
         // the glTF camera list and this list have the same order; "node" names the first node that carries the camera
-        GUCEF::vector< Int32 > carriedBy( scene.cameras.size(), -1 );
-        for ( size_t n=0; n<scene.nodes.size(); ++n )
+        GUCEF::vector< Int32 > carriedBy( scene.m_cameras.size(), -1 );
+        for ( size_t n=0; n<scene.m_nodes.size(); ++n )
         {
-            const Int32 camera = scene.nodes[ n ].camera;
+            const Int32 camera = scene.m_nodes[ n ].camera;
             if ( camera >= 0 && (size_t) camera < carriedBy.size() && carriedBy[ camera ] < 0 )
                 carriedBy[ camera ] = (Int32) n;
         }
         CORE::CDataNode* cameras = sidecar.AddChild( "cameras", GUCEF_DATATYPE_ARRAY );
-        for ( size_t c=0; c<scene.cameras.size(); ++c )
+        for ( size_t c=0; c<scene.m_cameras.size(); ++c )
         {
             CORE::CDataNode* entry = cameras->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-            scene.cameras[ c ].Serialize( *entry );
+            scene.m_cameras[ c ].Serialize( *entry );
             entry->SetAttribute( "node", NodeName( scene, carriedBy[ c ] ) );
             entry->SetAttribute( "nodeIndex", carriedBy[ c ] );
         }
     }
 
-    if ( !scene.sequences.empty() )
+    if ( !scene.m_sequences.empty() )
     {
         // glTF has no sequences: the transform channels of a sequence are the glTF animation it names, the rest is here; nodes are
         // indices into the nodes of the scene, "nodeName" names the node of the sequence actor
         CORE::CDataNode* sequences = sidecar.AddChild( "sequences", GUCEF_DATATYPE_ARRAY );
-        for ( size_t q=0; q<scene.sequences.size(); ++q )
+        for ( size_t q=0; q<scene.m_sequences.size(); ++q )
         {
             CORE::CDataNode* entry = sequences->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-            scene.sequences[ q ].Serialize( *entry );
-            entry->SetAttribute( "nodeName", NodeName( scene, scene.sequences[ q ].node ) );
+            scene.m_sequences[ q ].Serialize( *entry );
+            entry->SetAttribute( "nodeName", NodeName( scene, scene.m_sequences[ q ].m_node ) );
         }
     }
 
-    if ( !scene.decals.empty() )
+    if ( !scene.m_decals.empty() )
     {
         // the glTF node extension GUCEF_decal holds the index into this list; the material is named so that it is found again
         CORE::CDataNode* decals = sidecar.AddChild( "decals", GUCEF_DATATYPE_ARRAY );
-        for ( size_t d=0; d<scene.decals.size(); ++d )
+        for ( size_t d=0; d<scene.m_decals.size(); ++d )
         {
             CORE::CDataNode* entry = decals->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-            scene.decals[ d ].Serialize( *entry );
-            const Int32 material = scene.decals[ d ].material;
-            if ( material >= 0 && (size_t) material < scene.materials.size() )
-                entry->SetAttribute( "materialName", scene.materials[ material ].name );
+            scene.m_decals[ d ].Serialize( *entry );
+            const Int32 material = scene.m_decals[ d ].material;
+            if ( material >= 0 && (size_t) material < scene.m_materials.size() )
+                entry->SetAttribute( "materialName", scene.m_materials[ material ].m_name );
         }
     }
 
@@ -367,50 +367,50 @@ CConversionSidecar::Build( const CAssetScene& scene                     ,
         for ( size_t i=0; i<scene.member.size(); ++i ) \
             scene.member[ i ].Serialize( *list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) ); \
     }
-    GUCEF_ASSETCONVERTER_SIDECAR_LIST( physicalMaterials, "physicalMaterials" )
-    GUCEF_ASSETCONVERTER_SIDECAR_LIST( subsurfaceProfiles, "subsurfaceProfiles" )
-    GUCEF_ASSETCONVERTER_SIDECAR_LIST( lightProfiles, "lightProfiles" )
-    GUCEF_ASSETCONVERTER_SIDECAR_LIST( parameterCollections, "parameterCollections" )
-    GUCEF_ASSETCONVERTER_SIDECAR_LIST( curves, "curves" )
+    GUCEF_ASSETCONVERTER_SIDECAR_LIST( m_physicalMaterials, "physicalMaterials" )
+    GUCEF_ASSETCONVERTER_SIDECAR_LIST( m_subsurfaceProfiles, "subsurfaceProfiles" )
+    GUCEF_ASSETCONVERTER_SIDECAR_LIST( m_lightProfiles, "lightProfiles" )
+    GUCEF_ASSETCONVERTER_SIDECAR_LIST( m_parameterCollections, "parameterCollections" )
+    GUCEF_ASSETCONVERTER_SIDECAR_LIST( m_curves, "curves" )
     #undef GUCEF_ASSETCONVERTER_SIDECAR_LIST
 
-    if ( !scene.lookVolumes.empty() )
+    if ( !scene.m_lookVolumes.empty() )
     {
         CORE::CDataNode* volumes = sidecar.AddChild( "lookVolumes", GUCEF_DATATYPE_ARRAY );
-        for ( size_t v=0; v<scene.lookVolumes.size(); ++v )
+        for ( size_t v=0; v<scene.m_lookVolumes.size(); ++v )
         {
             CORE::CDataNode* entry = volumes->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-            scene.lookVolumes[ v ].Serialize( *entry );
-            entry->SetAttribute( "nodeName", NodeName( scene, scene.lookVolumes[ v ].node ) );
+            scene.m_lookVolumes[ v ].Serialize( *entry );
+            entry->SetAttribute( "nodeName", NodeName( scene, scene.m_lookVolumes[ v ].node ) );
         }
     }
 
-    if ( !scene.runtimeVirtualTextureVolumes.empty() )
+    if ( !scene.m_runtimeVirtualTextureVolumes.empty() )
     {
         CORE::CDataNode* volumes = sidecar.AddChild( "runtimeVirtualTextureVolumes", GUCEF_DATATYPE_ARRAY );
-        for ( size_t v=0; v<scene.runtimeVirtualTextureVolumes.size(); ++v )
+        for ( size_t v=0; v<scene.m_runtimeVirtualTextureVolumes.size(); ++v )
         {
             CORE::CDataNode* entry = volumes->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-            scene.runtimeVirtualTextureVolumes[ v ].Serialize( *entry );
-            entry->SetAttribute( "nodeName", NodeName( scene, scene.runtimeVirtualTextureVolumes[ v ].node ) );
-            if ( scene.runtimeVirtualTextureVolumes[ v ].terrainNode >= 0 )
-                entry->SetAttribute( "terrainNodeName", NodeName( scene, scene.runtimeVirtualTextureVolumes[ v ].terrainNode ) );
+            scene.m_runtimeVirtualTextureVolumes[ v ].Serialize( *entry );
+            entry->SetAttribute( "nodeName", NodeName( scene, scene.m_runtimeVirtualTextureVolumes[ v ].m_node ) );
+            if ( scene.m_runtimeVirtualTextureVolumes[ v ].m_terrainNode >= 0 )
+                entry->SetAttribute( "terrainNodeName", NodeName( scene, scene.m_runtimeVirtualTextureVolumes[ v ].m_terrainNode ) );
         }
     }
 
-    if ( !scene.environment.IsEmpty() )
+    if ( !scene.m_environment.IsEmpty() )
     {
         CORE::CDataNode* environment = sidecar.AddChild( "environment", GUCEF_DATATYPE_OBJECT );
-        scene.environment.Serialize( *environment );
-        environment->SetAttribute( "sunNodeName", NodeName( scene, scene.environment.sunNode ) );
+        scene.m_environment.Serialize( *environment );
+        environment->SetAttribute( "sunNodeName", NodeName( scene, scene.m_environment.sunNode ) );
     }
 
-    if ( !scene.sockets.empty() )
+    if ( !scene.m_sockets.empty() )
     {
         CORE::CDataNode* sockets = sidecar.AddChild( "sockets", GUCEF_DATATYPE_ARRAY );
-        for ( size_t k=0; k<scene.sockets.size(); ++k )
+        for ( size_t k=0; k<scene.m_sockets.size(); ++k )
         {
-            const CAssetSocket& socket = scene.sockets[ k ];
+            const CAssetSocket& socket = scene.m_sockets[ k ];
             CORE::CDataNode* entry = sockets->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
             entry->SetAttribute( "name", socket.name );
             entry->SetAttribute( "node", NodeName( scene, (Int32) socket.node ) );
@@ -426,56 +426,56 @@ CConversionSidecar::Build( const CAssetScene& scene                     ,
         }
     }
 
-    if ( !scene.animationGraphs.empty() )
+    if ( !scene.m_animationGraphs.empty() )
     {
         CORE::CDataNode* graphs = sidecar.AddChild( "animationGraphs", GUCEF_DATATYPE_ARRAY );
-        for ( size_t g=0; g<scene.animationGraphs.size(); ++g )
-            scene.animationGraphs[ g ].Serialize( *graphs->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+        for ( size_t g=0; g<scene.m_animationGraphs.size(); ++g )
+            scene.m_animationGraphs[ g ].Serialize( *graphs->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
     }
 
-    if ( !scene.rigDocuments.empty() )
+    if ( !scene.m_rigDocuments.empty() )
     {
         // IK rigs, retargeters and rig programs: the facts, the documents are the files they were exported to
         CORE::CDataNode* documents = sidecar.AddChild( "rigDocuments", GUCEF_DATATYPE_ARRAY );
-        for ( size_t r=0; r<scene.rigDocuments.size(); ++r )
-            scene.rigDocuments[ r ].SerializeFacts( *documents->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+        for ( size_t r=0; r<scene.m_rigDocuments.size(); ++r )
+            scene.m_rigDocuments[ r ].SerializeFacts( *documents->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
     }
 
-    if ( !scene.cloths.empty() )
+    if ( !scene.m_cloths.empty() )
     {
         // the facts of every cloth; the arrays travel as glTF buffers
         CORE::CDataNode* cloths = sidecar.AddChild( "cloths", GUCEF_DATATYPE_ARRAY );
-        for ( size_t c=0; c<scene.cloths.size(); ++c )
-            scene.cloths[ c ].Serialize( *cloths->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+        for ( size_t c=0; c<scene.m_cloths.size(); ++c )
+            scene.m_cloths[ c ].Serialize( *cloths->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
     }
 
-    if ( !scene.grooms.empty() )
+    if ( !scene.m_grooms.empty() )
     {
         CORE::CDataNode* grooms = sidecar.AddChild( "grooms", GUCEF_DATATYPE_ARRAY );
-        for ( size_t g=0; g<scene.grooms.size(); ++g )
-            scene.grooms[ g ].Serialize( *grooms->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+        for ( size_t g=0; g<scene.m_grooms.size(); ++g )
+            scene.m_grooms[ g ].Serialize( *grooms->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
     }
 
-    if ( !scene.rigLogics.empty() )
+    if ( !scene.m_rigLogics.empty() )
     {
         CORE::CDataNode* rigLogics = sidecar.AddChild( "rigLogics", GUCEF_DATATYPE_ARRAY );
-        for ( size_t r=0; r<scene.rigLogics.size(); ++r )
-            scene.rigLogics[ r ].Serialize( *rigLogics->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+        for ( size_t r=0; r<scene.m_rigLogics.size(); ++r )
+            scene.m_rigLogics[ r ].Serialize( *rigLogics->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
     }
 
-    if ( !scene.bakedLighting.IsEmpty() )
+    if ( !scene.m_bakedLighting.IsEmpty() )
     {
         CORE::CDataNode* baked = sidecar.AddChild( "bakedLighting", GUCEF_DATATYPE_OBJECT );
-        scene.bakedLighting.Serialize( *baked );
+        scene.m_bakedLighting.Serialize( *baked );
     }
 
-    if ( !scene.audioEffects.empty() )
+    if ( !scene.m_audioEffects.empty() )
     {
         CORE::CDataNode* sounds = sidecar.AddChild( "audioEffects", GUCEF_DATATYPE_ARRAY );
-        for ( size_t a=0; a<scene.audioEffects.size(); ++a )
+        for ( size_t a=0; a<scene.m_audioEffects.size(); ++a )
         {
             // the definition only writes with an id; the cooker sets the final one
-            CAssetAudioEffect effect = scene.audioEffects[ a ];
+            CAssetAudioEffect effect = scene.m_audioEffects[ a ];
             if ( effect.definition.id.IsNULLOrEmpty() )
                 effect.definition.id = effect.name.IsNULLOrEmpty() ? "audio" + CORE::UInt32ToString( (UInt32) a ) : effect.name;
             GUCEF::vector< CORE::CString > clips;
@@ -490,36 +490,36 @@ CConversionSidecar::Build( const CAssetScene& scene                     ,
         }
     }
 
-    if ( !scene.soundEmitters.empty() )
+    if ( !scene.m_soundEmitters.empty() )
     {
         CORE::CDataNode* emitters = sidecar.AddChild( "soundEmitters", GUCEF_DATATYPE_ARRAY );
-        for ( size_t e=0; e<scene.soundEmitters.size(); ++e )
+        for ( size_t e=0; e<scene.m_soundEmitters.size(); ++e )
         {
             CORE::CDataNode* entry = emitters->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-            scene.soundEmitters[ e ].Serialize( *entry );
-            entry->SetAttribute( "nodeName", NodeName( scene, scene.soundEmitters[ e ].node ) );
+            scene.m_soundEmitters[ e ].Serialize( *entry );
+            entry->SetAttribute( "nodeName", NodeName( scene, scene.m_soundEmitters[ e ].node ) );
         }
     }
 
-    if ( !scene.hiddenFaceSets.empty() )
+    if ( !scene.m_hiddenFaceSets.empty() )
     {
         // the outfits whose faces of the body are hidden while they are worn; each submesh names its sets in the glTF extras
         CORE::CDataNode* sets = sidecar.AddChild( "hiddenFaceSets", GUCEF_DATATYPE_ARRAY );
-        CAssetHiddenFaceSet::SerializeList( scene.hiddenFaceSets, *sets );
+        CAssetHiddenFaceSet::SerializeList( scene.m_hiddenFaceSets, *sets );
     }
 
-    if ( !scene.dataObjects.empty() )
+    if ( !scene.m_dataObjects.empty() )
     {
         // the objects as they are, the files their references name as paths in the pack
-        CAssetDataObject::TDataObjectVector objects( scene.dataObjects );
+        CAssetDataObject::TDataObjectVector objects( scene.m_dataObjects );
         for ( size_t d=0; d<objects.size(); ++d )
-            for ( size_t r=0; r<objects[ d ].references.size(); ++r )
-                if ( objects[ d ].references[ r ].IsResolved() )
-                    objects[ d ].references[ r ].target = InPack( context, objects[ d ].references[ r ].target );
+            for ( size_t r=0; r<objects[ d ].m_references.size(); ++r )
+                if ( objects[ d ].m_references[ r ].IsResolved() )
+                    objects[ d ].m_references[ r ].target = InPack( context, objects[ d ].m_references[ r ].target );
         CAssetDataObject::SerializeList( objects, sidecar, "dataObjects" );
     }
 
-    CORE::CDataNode* extras = sidecar.AddChild( scene.extras );
+    CORE::CDataNode* extras = sidecar.AddChild( scene.m_extras );
     extras->SetName( "extras" );
 
     CORE::CDataNode* lossy = sidecar.AddChild( "lossySteps", GUCEF_DATATYPE_ARRAY );
@@ -530,9 +530,9 @@ CConversionSidecar::Build( const CAssetScene& scene                     ,
     }
 
     // the rig facts that are no glTF data: the roles of bones and what the rig edits did
-    if ( 0 != scene.rig.GetAttCount() || scene.rig.HasChildren() )
+    if ( 0 != scene.m_rig.GetAttCount() || scene.m_rig.HasChildren() )
     {
-        CORE::CDataNode* rig = sidecar.AddChild( scene.rig );
+        CORE::CDataNode* rig = sidecar.AddChild( scene.m_rig );
         rig->SetName( "rig" );
         rig->SetNodeType( GUCEF_DATATYPE_OBJECT );
     }
@@ -542,8 +542,8 @@ CConversionSidecar::Build( const CAssetScene& scene                     ,
     summary.Serialize( *sidecar.AddChild( "summary", GUCEF_DATATYPE_OBJECT ) );
 
     CORE::CString::StringVector dependencies;
-    for ( size_t i=0; i<scene.dependencies.size(); ++i )
-        dependencies.push_back( InPack( context, scene.dependencies[ i ] ) );
+    for ( size_t i=0; i<scene.m_dependencies.size(); ++i )
+        dependencies.push_back( InPack( context, scene.m_dependencies[ i ] ) );
     sidecar.SetValuesOfChildByName( "dependencies", dependencies );
 
     CAssetReference::TReferenceVector relations;
@@ -565,9 +565,9 @@ CConversionSidecar::BuildRelations( const CAssetScene& scene                    
     CORE::CString::StringSet recorded;
 
     // the relations the importer recorded and the files the data objects of the scene name
-    CAssetReference::TReferenceVector found( scene.references );
-    for ( size_t d=0; d<scene.dataObjects.size(); ++d )
-        found.insert( found.end(), scene.dataObjects[ d ].references.begin(), scene.dataObjects[ d ].references.end() );
+    CAssetReference::TReferenceVector found( scene.m_references );
+    for ( size_t d=0; d<scene.m_dataObjects.size(); ++d )
+        found.insert( found.end(), scene.m_dataObjects[ d ].m_references.begin(), scene.m_dataObjects[ d ].m_references.end() );
     for ( size_t i=0; i<found.size(); ++i )
     {
         CAssetReference relation = found[ i ];
@@ -586,10 +586,10 @@ CConversionSidecar::BuildRelations( const CAssetScene& scene                    
     }
 
     // the safety net: a file the import read that the importer did not record as a relation is one all the same
-    for ( size_t i=0; i<scene.dependencies.size(); ++i )
+    for ( size_t i=0; i<scene.m_dependencies.size(); ++i )
     {
         CORE::CString inPack;
-        if ( !context.ToAssetPath( scene.dependencies[ i ], inPack ) )
+        if ( !context.ToAssetPath( scene.m_dependencies[ i ], inPack ) )
             continue;
         inPack = CVfsPaths::Normalize( inPack );
         if ( inPack == self || recorded.find( inPack ) != recorded.end() )
@@ -668,16 +668,16 @@ CConversionSidecar::ReadLodGroups( const CORE::CDataNode& sidecar, const CAssetS
     if ( GUCEF_NULL == list )
         return true;
     GUCEF::map< CORE::CString, UInt32 > nodeByName;
-    for ( size_t n=scene.nodes.size(); n>0; --n )
-        nodeByName[ scene.nodes[ n - 1 ].name ] = (UInt32) ( n - 1 );
+    for ( size_t n=scene.m_nodes.size(); n>0; --n )
+        nodeByName[ scene.m_nodes[ n - 1 ].name ] = (UInt32) ( n - 1 );
     // names are not unique: the root of a mesh asset has the name of the node that shows the mesh, and a level is what shows a mesh
-    for ( size_t n=scene.nodes.size(); n>0; --n )
-        if ( scene.nodes[ n - 1 ].mesh >= 0 )
-            nodeByName[ scene.nodes[ n - 1 ].name ] = (UInt32) ( n - 1 );
+    for ( size_t n=scene.m_nodes.size(); n>0; --n )
+        if ( scene.m_nodes[ n - 1 ].mesh >= 0 )
+            nodeByName[ scene.m_nodes[ n - 1 ].name ] = (UInt32) ( n - 1 );
     for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
     {
         CAssetLodGroup group;
-        group.name = entry->GetAttributeValueOrChildValueByName( "name" ).AsString();
+        group.m_name = entry->GetAttributeValueOrChildValueByName( "name" ).AsString();
         const CORE::CDataNode* levels = entry->FindChild( "levels" );
         if ( GUCEF_NULL != levels )
         {
@@ -688,7 +688,7 @@ CConversionSidecar::ReadLodGroups( const CORE::CDataNode& sidecar, const CAssetS
                 // the index counts when the node there has the name: the scene can hold other nodes than the one that was written
                 const Int32 index = level->GetAttributeValueOrChildValueByName( "nodeIndex" ).AsInt32( -1 );
                 GUCEF::map< CORE::CString, UInt32 >::const_iterator found = nodeByName.find( nodeName );
-                if ( index >= 0 && (size_t) index < scene.nodes.size() && scene.nodes[ (size_t) index ].name == nodeName )
+                if ( index >= 0 && (size_t) index < scene.m_nodes.size() && scene.m_nodes[ (size_t) index ].name == nodeName )
                     group.AddLevel( (UInt32) index, height );
                 else
                 if ( found != nodeByName.end() )
@@ -696,7 +696,7 @@ CConversionSidecar::ReadLodGroups( const CORE::CDataNode& sidecar, const CAssetS
             }
         }
         group.DeserializeSettings( *entry );
-        if ( !group.levels.empty() )
+        if ( !group.m_levels.empty() )
             groups.push_back( group );
     }
     return true;

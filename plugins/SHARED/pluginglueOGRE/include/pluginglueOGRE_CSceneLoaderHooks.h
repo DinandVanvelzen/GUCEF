@@ -178,8 +178,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLoaderHooks
         BUILTPATH_MESH
     };
 
-    struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SSettings
+    class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SSettings
     {
+        public:
+
         ETerrainPath terrainPath;               /**< TERRAINPATH_AUTO */
         EHolePath holePath;                     /**< HOLEPATH_SURFACE */
         bool useGrass;                          /**< attach a CGrassField to terrains with grass; true */
@@ -195,8 +197,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLoaderHooks
     };
 
     /** The "rvt" user data of a node, parsed */
-    struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SVolumeSpec
+    class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SVolumeSpec
     {
+        public:
+
         CORE::CString name;
         Float32 size[ 3 ];                      /**< metres along the local axes of the node */
         CORE::CString terrainNode;              /**< the name of the node of the terrain of the world height; empty: none */

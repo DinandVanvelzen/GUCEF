@@ -81,8 +81,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
 {
     public:
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SMount
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SMount
     {
+        public:
+
         CORE::CString mountPoint;       /**< the first part of the VFS paths below it */
         CORE::CString source;           /**< the folder, the archive file or the VFS path of the archive file */
         CORE::CString archiveType;      /**< the archive type of the VFS ("FileSystem", "zip", "unitypackage", ...) */

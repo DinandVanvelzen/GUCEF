@@ -57,22 +57,22 @@ const CORE::CString CLicenceRecord::EditorialOnly = "editorialOnly";
 //-------------------------------------------------------------------------*/
 
 CLicenceRecord::CLicenceRecord( void )
-    : id()
-    , store()
-    , product()
-    , orderReference()
-    , purchaser()
-    , licenceName()
-    , licenceUrl()
-    , checked()
-    , seats( 0 )
-    , ueOnly( false )
-    , referenceOnly( false )
-    , restrictedOrNonStandard( false )
-    , humbleOneSeat( false )
-    , reviewed( false )
-    , notes()
-    , restrictions()
+    : m_id()
+    , m_store()
+    , m_product()
+    , m_orderReference()
+    , m_purchaser()
+    , m_licenceName()
+    , m_licenceUrl()
+    , m_checked()
+    , m_seats( 0 )
+    , m_ueOnly( false )
+    , m_referenceOnly( false )
+    , m_restrictedOrNonStandard( false )
+    , m_humbleOneSeat( false )
+    , m_reviewed( false )
+    , m_notes()
+    , m_restrictions()
 {GUCEF_TRACE;
 
 }
@@ -96,23 +96,23 @@ CLicenceRecord::Serialize( CORE::CDataNode& node ) const
 {GUCEF_TRACE;
 
     node.SetNodeType( GUCEF_DATATYPE_OBJECT );
-    node.SetAttribute( "id", id );
-    node.SetAttribute( "store", store );
-    node.SetAttribute( "product", product );
-    node.SetAttribute( "order", orderReference );
-    node.SetAttribute( "purchaser", purchaser );
-    node.SetAttribute( "licence", licenceName );
-    node.SetAttribute( "licenceUrl", licenceUrl );
-    node.SetAttribute( "checked", checked );
-    node.SetAttribute( "seats", seats );
-    node.SetAttribute( "ueOnly", ueOnly );
-    node.SetAttribute( "referenceOnly", referenceOnly );
-    node.SetAttribute( "restrictedOrNonStandard", restrictedOrNonStandard );
-    node.SetAttribute( "humbleOneSeat", humbleOneSeat );
-    node.SetAttribute( "reviewed", reviewed );
-    node.SetAttribute( "notes", notes );
-    if ( !restrictions.empty() )
-        node.SetValuesOfChildByName( "restrictions", restrictions );
+    node.SetAttribute( "id", m_id );
+    node.SetAttribute( "store", m_store );
+    node.SetAttribute( "product", m_product );
+    node.SetAttribute( "order", m_orderReference );
+    node.SetAttribute( "purchaser", m_purchaser );
+    node.SetAttribute( "licence", m_licenceName );
+    node.SetAttribute( "licenceUrl", m_licenceUrl );
+    node.SetAttribute( "checked", m_checked );
+    node.SetAttribute( "seats", m_seats );
+    node.SetAttribute( "ueOnly", m_ueOnly );
+    node.SetAttribute( "referenceOnly", m_referenceOnly );
+    node.SetAttribute( "restrictedOrNonStandard", m_restrictedOrNonStandard );
+    node.SetAttribute( "humbleOneSeat", m_humbleOneSeat );
+    node.SetAttribute( "reviewed", m_reviewed );
+    node.SetAttribute( "notes", m_notes );
+    if ( !m_restrictions.empty() )
+        node.SetValuesOfChildByName( "restrictions", m_restrictions );
     return true;
 }
 
@@ -123,24 +123,24 @@ CLicenceRecord::Deserialize( const CORE::CDataNode& node )
 {GUCEF_TRACE;
 
     CLicenceRecord record;
-    record.id = node.GetAttributeValueOrChildValueByName( "id" ).AsString();
-    if ( record.id.IsNULLOrEmpty() )
+    record.m_id = node.GetAttributeValueOrChildValueByName( "id" ).AsString();
+    if ( record.m_id.IsNULLOrEmpty() )
         return false;
-    record.store = node.GetAttributeValueOrChildValueByName( "store" ).AsString();
-    record.product = node.GetAttributeValueOrChildValueByName( "product" ).AsString();
-    record.orderReference = node.GetAttributeValueOrChildValueByName( "order" ).AsString();
-    record.purchaser = node.GetAttributeValueOrChildValueByName( "purchaser" ).AsString();
-    record.licenceName = node.GetAttributeValueOrChildValueByName( "licence" ).AsString();
-    record.licenceUrl = node.GetAttributeValueOrChildValueByName( "licenceUrl" ).AsString();
-    record.checked = node.GetAttributeValueOrChildValueByName( "checked" ).AsString();
-    record.seats = node.GetAttributeValueOrChildValueByName( "seats" ).AsUInt32( 0 );
-    record.ueOnly = node.GetAttributeValueOrChildValueByName( "ueOnly" ).AsBool( false );
-    record.referenceOnly = node.GetAttributeValueOrChildValueByName( "referenceOnly" ).AsBool( false );
-    record.restrictedOrNonStandard = node.GetAttributeValueOrChildValueByName( "restrictedOrNonStandard" ).AsBool( false );
-    record.humbleOneSeat = node.GetAttributeValueOrChildValueByName( "humbleOneSeat" ).AsBool( false );
-    record.reviewed = node.GetAttributeValueOrChildValueByName( "reviewed" ).AsBool( false );
-    record.notes = node.GetAttributeValueOrChildValueByName( "notes" ).AsString();
-    node.GetValuesOfChildByName( "restrictions", record.restrictions );
+    record.m_store = node.GetAttributeValueOrChildValueByName( "store" ).AsString();
+    record.m_product = node.GetAttributeValueOrChildValueByName( "product" ).AsString();
+    record.m_orderReference = node.GetAttributeValueOrChildValueByName( "order" ).AsString();
+    record.m_purchaser = node.GetAttributeValueOrChildValueByName( "purchaser" ).AsString();
+    record.m_licenceName = node.GetAttributeValueOrChildValueByName( "licence" ).AsString();
+    record.m_licenceUrl = node.GetAttributeValueOrChildValueByName( "licenceUrl" ).AsString();
+    record.m_checked = node.GetAttributeValueOrChildValueByName( "checked" ).AsString();
+    record.m_seats = node.GetAttributeValueOrChildValueByName( "seats" ).AsUInt32( 0 );
+    record.m_ueOnly = node.GetAttributeValueOrChildValueByName( "ueOnly" ).AsBool( false );
+    record.m_referenceOnly = node.GetAttributeValueOrChildValueByName( "referenceOnly" ).AsBool( false );
+    record.m_restrictedOrNonStandard = node.GetAttributeValueOrChildValueByName( "restrictedOrNonStandard" ).AsBool( false );
+    record.m_humbleOneSeat = node.GetAttributeValueOrChildValueByName( "humbleOneSeat" ).AsBool( false );
+    record.m_reviewed = node.GetAttributeValueOrChildValueByName( "reviewed" ).AsBool( false );
+    record.m_notes = node.GetAttributeValueOrChildValueByName( "notes" ).AsString();
+    node.GetValuesOfChildByName( "restrictions", record.m_restrictions );
     *this = record;
     return true;
 }
@@ -151,7 +151,7 @@ bool
 CLicenceRecord::HasRestriction( const CORE::CString& flag ) const
 {GUCEF_TRACE;
 
-    return restrictions.end() != restrictions.find( flag );
+    return m_restrictions.end() != m_restrictions.find( flag );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -160,19 +160,19 @@ bool
 CLicenceRecord::AllowsConversion( CORE::CString& reason ) const
 {GUCEF_TRACE;
 
-    if ( ueOnly )
+    if ( m_ueOnly )
     {
-        reason = "the licence record " + id + " marks the pack ueOnly: its content may only be used in Unreal Engine products";
+        reason = "the licence record " + m_id + " marks the pack ueOnly: its content may only be used in Unreal Engine products";
         return false;
     }
-    if ( referenceOnly )
+    if ( m_referenceOnly )
     {
-        reason = "the licence record " + id + " marks the pack referenceOnly: it gives no source format to convert";
+        reason = "the licence record " + m_id + " marks the pack referenceOnly: it gives no source format to convert";
         return false;
     }
-    if ( restrictedOrNonStandard && !reviewed )
+    if ( m_restrictedOrNonStandard && !m_reviewed )
     {
-        reason = "the licence record " + id + " marks the licence restricted or non-standard and it is not reviewed (reviewed: true)";
+        reason = "the licence record " + m_id + " marks the licence restricted or non-standard and it is not reviewed (reviewed: true)";
         return false;
     }
     reason.Clear();

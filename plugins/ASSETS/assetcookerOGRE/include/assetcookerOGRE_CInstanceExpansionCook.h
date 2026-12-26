@@ -136,8 +136,10 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CInstanceExpansionCook
     static const UInt32 DefaultChunkInstances = 16384;
     static const UInt32 DefaultManagerBatchSize = 512;
 
-    struct GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP SSettings
+    class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP SSettings
     {
+        public:
+
         EOutput output;
         EMethod method;
         Float32 cellSize;                   /**< metres */

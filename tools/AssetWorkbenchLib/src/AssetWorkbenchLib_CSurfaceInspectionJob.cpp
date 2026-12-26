@@ -85,20 +85,20 @@ RemoveSkeleton( ASSETCONVERTER::CAssetScene& scene )
 {GUCEF_TRACE;
 
     ASSETCONVERTER::CAssetScene made;
-    made.name = scene.name;
-    made.coordinateSystem = scene.coordinateSystem;
-    made.materials = scene.materials;
-    made.meshes = scene.meshes;
-    for ( size_t m=0; m<made.meshes.size(); ++m )
-        for ( size_t s=0; s<made.meshes[ m ].subMeshes.size(); ++s )
+    made.m_name = scene.m_name;
+    made.m_coordinateSystem = scene.m_coordinateSystem;
+    made.m_materials = scene.m_materials;
+    made.m_meshes = scene.m_meshes;
+    for ( size_t m=0; m<made.m_meshes.size(); ++m )
+        for ( size_t s=0; s<made.m_meshes[ m ].subMeshes.size(); ++s )
         {
-            ASSETCONVERTER::CAssetSubMesh& subMesh = made.meshes[ m ].subMeshes[ s ];
-            subMesh.joints.clear();
-            subMesh.weights.clear();
-            subMesh.influencesPerVertex = 0;
+            ASSETCONVERTER::CAssetSubMesh& subMesh = made.m_meshes[ m ].subMeshes[ s ];
+            subMesh.m_joints.clear();
+            subMesh.m_weights.clear();
+            subMesh.m_influencesPerVertex = 0;
         }
-    if ( !made.meshes.empty() )
-        made.nodes[ made.AddNode( "Model" ) ].mesh = 0;
+    if ( !made.m_meshes.empty() )
+        made.m_nodes[ made.AddNode( "Model" ) ].mesh = 0;
     scene = made;
 }
 
@@ -111,9 +111,9 @@ GetBoundsOf( const ASSETCONVERTER::CAssetScene& scene, GEOMETRY::CTAxisAlignedBo
     typedef GEOMETRY::CTAxisAlignedBox3D< Float32 > TBox;
 
     bounds = TBox::Empty();
-    for ( size_t s=0; !scene.meshes.empty() && s<scene.meshes[ 0 ].subMeshes.size(); ++s )
+    for ( size_t s=0; !scene.m_meshes.empty() && s<scene.m_meshes[ 0 ].subMeshes.size(); ++s )
     {
-        const ASSETCONVERTER::CAssetSubMesh::TFloatVector& positions = scene.meshes[ 0 ].subMeshes[ s ].positions;
+        const ASSETCONVERTER::CAssetSubMesh::TFloatVector& positions = scene.m_meshes[ 0 ].subMeshes[ s ].m_positions;
         for ( size_t p=0; p+2<positions.size(); p+=3 )
         {
             const TBox::TPoint point( positions[ p ], positions[ p + 1 ], positions[ p + 2 ] );
@@ -222,7 +222,7 @@ CSurfaceInspectionJob::MakeShown( CPlace& place, const char* sideName )
             return;
     }
     CSourceModelReader::MakeOneMesh( place.m_scene );
-    if ( place.m_scene.meshes.empty() )
+    if ( place.m_scene.m_meshes.empty() )
     {
         place.m_problem = "The model has no geometry";
         return;
@@ -233,12 +233,12 @@ CSurfaceInspectionJob::MakeShown( CPlace& place, const char* sideName )
         RemoveSkeleton( place.m_scene );
         if ( !m_exportFolder.IsNULLOrEmpty() )
         {
-            place.m_scene.name = m_exportName + "_" + sideName;
-            place.m_file = ASSETCONVERTER::CVfsPaths::Join( m_exportFolder, place.m_scene.name + ".gltf" );
+            place.m_scene.m_name = m_exportName + "_" + sideName;
+            place.m_file = ASSETCONVERTER::CVfsPaths::Join( m_exportFolder, place.m_scene.m_name + ".gltf" );
             ASSETCONVERTER::TAssetExporterPtr exporter;
             ASSETCONVERTER::CAssetConverterGlobal* global = ASSETCONVERTER::CAssetConverterGlobal::Instance();
             ASSETCONVERTER::CConversionReport report;
-            report.SelectAsset( place.m_scene.name );
+            report.SelectAsset( place.m_scene.m_name );
             if ( GUCEF_NULL == global || !global->GetPluginRegistry().TryGetExporter( "gltf", exporter ) || !exporter->Export( place.m_scene, m_exportFolder, report ) )
             {
                 place.m_problem = "The painted model cannot be written: " + ( GUCEF_NULL != global && !exporter.IsNULL() ? report.ToSummaryText() : CORE::CString( "the glTF exporter plugin is not loaded" ) );

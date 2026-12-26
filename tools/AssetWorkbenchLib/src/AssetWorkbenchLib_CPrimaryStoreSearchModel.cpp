@@ -243,39 +243,39 @@ CPrimaryStoreSearchModel::ToStoreQuery( const GUI::CSearchQuery& query, ASSETSTO
     if ( query.extra.HasChildren() || query.extra.AttributeBegin() != query.extra.AttributeEnd() )
         storeQuery.Deserialize( query.extra, serializerSettings );
 
-    storeQuery.text = query.text;
-    storeQuery.prefixLastWord = true;
-    GetSet( query, GroupKind, storeQuery.kinds );
-    GetSet( query, GroupCategory, storeQuery.categories );
-    GetSet( query, GroupSource, storeQuery.sources );
-    GetSet( query, GroupLicence, storeQuery.licenceClasses );
-    GetSet( query, GroupFormat, storeQuery.formats );
+    storeQuery.m_text = query.text;
+    storeQuery.m_prefixLastWord = true;
+    GetSet( query, GroupKind, storeQuery.m_kinds );
+    GetSet( query, GroupCategory, storeQuery.m_categories );
+    GetSet( query, GroupSource, storeQuery.m_sources );
+    GetSet( query, GroupLicence, storeQuery.m_licenceClasses );
+    GetSet( query, GroupFormat, storeQuery.m_formats );
     CORE::CString::StringSet flags;
     GetSet( query, GroupFlags, flags );
-    storeQuery.rigged = flags.find( "rigged" ) != flags.end() ? 1 : -1;
-    storeQuery.animated = flags.find( "animated" ) != flags.end() ? 1 : -1;
-    storeQuery.hasLods = flags.find( "lods" ) != flags.end() ? 1 : -1;
-    storeQuery.hasCollision = flags.find( "collision" ) != flags.end() ? 1 : -1;
+    storeQuery.m_rigged = flags.find( "rigged" ) != flags.end() ? 1 : -1;
+    storeQuery.m_animated = flags.find( "animated" ) != flags.end() ? 1 : -1;
+    storeQuery.m_hasLods = flags.find( "lods" ) != flags.end() ? 1 : -1;
+    storeQuery.m_hasCollision = flags.find( "collision" ) != flags.end() ? 1 : -1;
     CORE::CString::StringSet allows;
     GetSet( query, GroupAllows, allows );
-    storeQuery.excludeLicenceRestrictions.clear();
+    storeQuery.m_excludeLicenceRestrictions.clear();
     for ( UInt32 i=0; i<sizeof( Allowed ) / sizeof( Allowed[ 0 ] ); ++i )
         if ( allows.find( Allowed[ i ].value ) != allows.end() )
-            storeQuery.excludeLicenceRestrictions.insert( Allowed[ i ].flag );
-    GetRangeOf( query, RangeSize, storeQuery.minAssetBytes, storeQuery.maxAssetBytes, BytesPerMegabyte );
-    GetRangeOf( query, RangeTriangles, storeQuery.minTriangles, storeQuery.maxTriangles, 1.0 );
-    GetRangeOf( query, RangeTexture, storeQuery.minTextureResolution, storeQuery.maxTextureResolution, 1.0 );
+            storeQuery.m_excludeLicenceRestrictions.insert( Allowed[ i ].flag );
+    GetRangeOf( query, RangeSize, storeQuery.m_minAssetBytes, storeQuery.m_maxAssetBytes, BytesPerMegabyte );
+    GetRangeOf( query, RangeTriangles, storeQuery.m_minTriangles, storeQuery.m_maxTriangles, 1.0 );
+    GetRangeOf( query, RangeTexture, storeQuery.m_minTextureResolution, storeQuery.m_maxTextureResolution, 1.0 );
     if ( !query.sort.IsNULLOrEmpty() )
-        storeQuery.sort = query.sort;
-    storeQuery.pageIndex = query.pageIndex;
-    storeQuery.pageSize = query.pageSize > 0 ? query.pageSize : 50;
-    storeQuery.withFacets = true;
+        storeQuery.m_sort = query.sort;
+    storeQuery.m_pageIndex = query.pageIndex;
+    storeQuery.m_pageSize = query.pageSize > 0 ? query.pageSize : 50;
+    storeQuery.m_withFacets = true;
     CORE::CString::StringSet revisions;
     GetSet( query, GroupRevisions, revisions );
     const bool adjusted = revisions.find( "adjusted" ) != revisions.end();
     const bool original = revisions.find( "original" ) != revisions.end();
-    storeQuery.adjusted = adjusted == original ? -1 : ( adjusted ? 1 : 0 );
-    storeQuery.needsReview = revisions.find( "needs-review" ) != revisions.end();
+    storeQuery.m_adjusted = adjusted == original ? -1 : ( adjusted ? 1 : 0 );
+    storeQuery.m_needsReview = revisions.find( "needs-review" ) != revisions.end();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -285,34 +285,34 @@ CPrimaryStoreSearchModel::FromStoreQuery( const ASSETSTORE::CAssetSearchQuery& s
 {GUCEF_TRACE;
 
     query.Clear();
-    query.text = storeQuery.text;
-    AddSet( query, GroupKind, storeQuery.kinds );
-    AddSet( query, GroupCategory, storeQuery.categories );
-    AddSet( query, GroupSource, storeQuery.sources );
-    AddSet( query, GroupLicence, storeQuery.licenceClasses );
-    AddSet( query, GroupFormat, storeQuery.formats );
-    if ( 1 == storeQuery.rigged )
+    query.text = storeQuery.m_text;
+    AddSet( query, GroupKind, storeQuery.m_kinds );
+    AddSet( query, GroupCategory, storeQuery.m_categories );
+    AddSet( query, GroupSource, storeQuery.m_sources );
+    AddSet( query, GroupLicence, storeQuery.m_licenceClasses );
+    AddSet( query, GroupFormat, storeQuery.m_formats );
+    if ( 1 == storeQuery.m_rigged )
         query.AddChoice( GroupFlags, "rigged" );
-    if ( 1 == storeQuery.animated )
+    if ( 1 == storeQuery.m_animated )
         query.AddChoice( GroupFlags, "animated" );
-    if ( 1 == storeQuery.hasLods )
+    if ( 1 == storeQuery.m_hasLods )
         query.AddChoice( GroupFlags, "lods" );
-    if ( 1 == storeQuery.hasCollision )
+    if ( 1 == storeQuery.m_hasCollision )
         query.AddChoice( GroupFlags, "collision" );
     for ( UInt32 i=0; i<sizeof( Allowed ) / sizeof( Allowed[ 0 ] ); ++i )
-        if ( storeQuery.excludeLicenceRestrictions.find( Allowed[ i ].flag ) != storeQuery.excludeLicenceRestrictions.end() )
+        if ( storeQuery.m_excludeLicenceRestrictions.find( Allowed[ i ].flag ) != storeQuery.m_excludeLicenceRestrictions.end() )
             query.AddChoice( GroupAllows, Allowed[ i ].value );
-    SetRangeOf( query, RangeSize, storeQuery.minAssetBytes, storeQuery.maxAssetBytes, BytesPerMegabyte );
-    SetRangeOf( query, RangeTriangles, storeQuery.minTriangles, storeQuery.maxTriangles, 1.0 );
-    SetRangeOf( query, RangeTexture, storeQuery.minTextureResolution, storeQuery.maxTextureResolution, 1.0 );
-    if ( 1 == storeQuery.adjusted )
+    SetRangeOf( query, RangeSize, storeQuery.m_minAssetBytes, storeQuery.m_maxAssetBytes, BytesPerMegabyte );
+    SetRangeOf( query, RangeTriangles, storeQuery.m_minTriangles, storeQuery.m_maxTriangles, 1.0 );
+    SetRangeOf( query, RangeTexture, storeQuery.m_minTextureResolution, storeQuery.m_maxTextureResolution, 1.0 );
+    if ( 1 == storeQuery.m_adjusted )
         query.AddChoice( GroupRevisions, "adjusted" );
-    if ( 0 == storeQuery.adjusted )
+    if ( 0 == storeQuery.m_adjusted )
         query.AddChoice( GroupRevisions, "original" );
-    if ( storeQuery.needsReview )
+    if ( storeQuery.m_needsReview )
         query.AddChoice( GroupRevisions, "needs-review" );
-    query.sort = storeQuery.sort;
-    query.pageSize = (UInt32) storeQuery.pageSize;
+    query.sort = storeQuery.m_sort;
+    query.pageSize = (UInt32) storeQuery.m_pageSize;
     CORE::CDataNodeSerializableSettings serializerSettings;
     storeQuery.Serialize( query.extra, serializerSettings );
     query.extra.SetName( "extra" );
@@ -395,15 +395,15 @@ CPrimaryStoreSearchModel::DescribeRevision( const ASSETSTORE::CAssetSearchHit& h
 {GUCEF_TRACE;
 
     CORE::CString text;
-    if ( hit.assetId.IsNULLOrEmpty() )
+    if ( hit.m_assetId.IsNULLOrEmpty() )
     {
-        if ( hit.adjustedAssets > 0 )
-            text = "adjusted (" + CORE::Int64ToString( hit.adjustedAssets ) + ( 1 == hit.adjustedAssets ? " asset)" : " assets)" );
+        if ( hit.m_adjustedAssets > 0 )
+            text = "adjusted (" + CORE::Int64ToString( hit.m_adjustedAssets ) + ( 1 == hit.m_adjustedAssets ? " asset)" : " assets)" );
     }
     else
-    if ( hit.adjustedAssets > 0 )
-        text = "adjusted r" + CORE::Int64ToString( hit.currentRevision );
-    if ( hit.needsReview )
+    if ( hit.m_adjustedAssets > 0 )
+        text = "adjusted r" + CORE::Int64ToString( hit.m_currentRevision );
+    if ( hit.m_needsReview )
         text += text.IsNULLOrEmpty() ? CORE::CString( "needs review" ) : CORE::CString( ", needs review" );
     return text;
 }
@@ -543,10 +543,10 @@ CPrimaryStoreSearchModel::ToGenericSavedSearches( const ASSETSTORE::TAssetSavedS
     for ( size_t i=0; i<stored.size(); ++i )
     {
         GUI::CSavedSearch saved;
-        saved.id = stored[ i ].searchId;
-        saved.name = stored[ i ].name;
-        saved.builtIn = stored[ i ].precanned;
-        FromStoreQuery( stored[ i ].query, saved.query );
+        saved.id = stored[ i ].m_searchId;
+        saved.name = stored[ i ].m_name;
+        saved.builtIn = stored[ i ].m_precanned;
+        FromStoreQuery( stored[ i ].m_query, saved.query );
         searches.push_back( saved );
     }
 }
@@ -562,19 +562,19 @@ CPrimaryStoreSearchModel::SaveSearch( const GUI::CSavedSearch& search )
     ASSETSTORE::CAssetSavedSearch stored;
     // a search that is new gets an id of its own from the time and a counter
     static UInt32 counter = 0;
-    stored.searchId = search.id.IsNULLOrEmpty() ? "user-" + CORE::UInt64ToString( (UInt64) MT::PrecisionTickCount() ) + "-" + CORE::UInt32ToString( ++counter ) : search.id;
-    stored.sortOrder = 10000;
-    stored.name = search.name;
-    stored.precanned = false;
-    ToStoreQuery( search.query, stored.query );
-    stored.query.pageIndex = 0;
+    stored.m_searchId = search.id.IsNULLOrEmpty() ? "user-" + CORE::UInt64ToString( (UInt64) MT::PrecisionTickCount() ) + "-" + CORE::UInt32ToString( ++counter ) : search.id;
+    stored.m_sortOrder = 10000;
+    stored.m_name = search.name;
+    stored.m_precanned = false;
+    ToStoreQuery( search.query, stored.m_query );
+    stored.m_query.m_pageIndex = 0;
     if ( !m_service.IsInProcess() )
     {
         // the change is shown at once; the list of the service follows when it refused
         bool replaced = false;
         for ( size_t i=0; i<m_savedSearches.size(); ++i )
         {
-            if ( m_savedSearches[ i ].searchId == stored.searchId )
+            if ( m_savedSearches[ i ].m_searchId == stored.m_searchId )
             {
                 m_savedSearches[ i ] = stored;
                 replaced = true;
@@ -609,7 +609,7 @@ CPrimaryStoreSearchModel::DeleteSavedSearch( const CORE::CString& searchId )
     {
         for ( size_t i=0; i<m_savedSearches.size(); ++i )
         {
-            if ( m_savedSearches[ i ].searchId == searchId )
+            if ( m_savedSearches[ i ].m_searchId == searchId )
             {
                 m_savedSearches.erase( m_savedSearches.begin() + i );
                 break;
@@ -638,8 +638,8 @@ CPrimaryStoreSearchModel::RequestSearch( const GUI::CSearchQuery& query )
     // a service without the revisions would ignore the filter and answer everything: it is not sent to one
     if ( !m_hasRevisions )
     {
-        storeQuery.adjusted = -1;
-        storeQuery.needsReview = false;
+        storeQuery.m_adjusted = -1;
+        storeQuery.m_needsReview = false;
     }
     if ( !m_service.IsCatalogueAvailable() )
     {
@@ -673,26 +673,26 @@ CPrimaryStoreSearchModel::Complete( UInt32 requestId, const CORE::CFutureResult&
         return;
     }
     completion.succeeded = true;
-    completion.page.total = page->total;
-    completion.page.pageIndex = (UInt32) page->pageIndex;
-    completion.page.pageSize = (UInt32) page->pageSize;
+    completion.page.total = page->m_total;
+    completion.page.pageIndex = (UInt32) page->m_pageIndex;
+    completion.page.pageSize = (UInt32) page->m_pageSize;
     m_hits.clear();
-    for ( size_t i=0; i<page->hits.size(); ++i )
+    for ( size_t i=0; i<page->m_hits.size(); ++i )
     {
-        const ASSETSTORE::CAssetSearchHit& hit = page->hits[ i ];
+        const ASSETSTORE::CAssetSearchHit& hit = page->m_hits[ i ];
         GUI::CSearchResultPage::TRow row;
-        row.key = hit.assetId.IsNULLOrEmpty() ? PackKeyPrefix + hit.packId : hit.assetId;
-        row.title = hit.name;
-        row.typeName = hit.kind.IsNULLOrEmpty() ? CORE::CString( "pack" ) : hit.kind;
-        row.subtitle = row.typeName + ( hit.packTitle.IsNULLOrEmpty() ? CORE::CString::Empty : " - " + hit.packTitle );
-        row.tooltip = hit.packTitle + ( hit.seller.IsNULLOrEmpty() ? CORE::CString::Empty : " by " + hit.seller );
-        row.thumbnailKey = GUCEF_NULL != m_remoteThumbnails ? m_remoteThumbnails->ToClientPath( hit.vfsPath ) : hit.vfsPath;
+        row.key = hit.m_assetId.IsNULLOrEmpty() ? PackKeyPrefix + hit.m_packId : hit.m_assetId;
+        row.title = hit.m_name;
+        row.typeName = hit.m_kind.IsNULLOrEmpty() ? CORE::CString( "pack" ) : hit.m_kind;
+        row.subtitle = row.typeName + ( hit.m_packTitle.IsNULLOrEmpty() ? CORE::CString::Empty : " - " + hit.m_packTitle );
+        row.tooltip = hit.m_packTitle + ( hit.m_seller.IsNULLOrEmpty() ? CORE::CString::Empty : " by " + hit.m_seller );
+        row.thumbnailKey = GUCEF_NULL != m_remoteThumbnails ? m_remoteThumbnails->ToClientPath( hit.m_vfsPath ) : hit.m_vfsPath;
         if ( GUCEF_NULL != m_remoteThumbnails )
-            m_remoteThumbnails->NoteAsset( row.thumbnailKey, hit.assetId.IsNULLOrEmpty() ? "pack:" + hit.packId : hit.assetId );
-        row.available = hit.available;
+            m_remoteThumbnails->NoteAsset( row.thumbnailKey, hit.m_assetId.IsNULLOrEmpty() ? "pack:" + hit.m_packId : hit.m_assetId );
+        row.available = hit.m_available;
         row.values[ "kind" ] = row.typeName;
-        row.values[ "pack" ] = hit.packTitle;
-        row.values[ "size" ] = GUI::CTransferQueueForm::FormatSize( hit.sizeBytes > 0 ? (UInt64) hit.sizeBytes : 0 );
+        row.values[ "pack" ] = hit.m_packTitle;
+        row.values[ "size" ] = GUI::CTransferQueueForm::FormatSize( hit.m_sizeBytes > 0 ? (UInt64) hit.m_sizeBytes : 0 );
         const CORE::CString revision = DescribeRevision( hit );
         row.values[ "revision" ] = revision;
         if ( !revision.IsNULLOrEmpty() )
@@ -705,7 +705,7 @@ CPrimaryStoreSearchModel::Complete( UInt32 requestId, const CORE::CFutureResult&
     }
     // the groups of the facets of the store have other ids than the groups of the form
     ASSETSTORE::CAssetSearchResultPage::TFacetMap::const_iterator f;
-    for ( f = page->facets.begin(); f != page->facets.end(); ++f )
+    for ( f = page->m_facets.begin(); f != page->m_facets.end(); ++f )
     {
         if ( "adjusted" == (*f).first )
         {

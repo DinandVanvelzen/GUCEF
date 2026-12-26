@@ -62,8 +62,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealNiagaraParameterStore
 {
     public:
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SParameter
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SParameter
     {
+        public:
+
         CORE::CString name;
         CORE::CString typeName;         /**< NiagaraFloat, Vector3f, LinearColor, NiagaraDataInterfaceCurve, ... */
         Int32 offset;

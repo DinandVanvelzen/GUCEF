@@ -387,7 +387,7 @@ CBlendMetaballMesher::BuildMesh( const CBlendStructView& basisMetaBall, const TE
     const CCubeTable table;
     CField field( elements, threshold, size );
     ASSETCONVERTER::CAssetSubMesh sub;
-    sub.materialIndex = 0;
+    sub.m_materialIndex = 0;
     TVertexMap vertexOfEdge;
     TCubeSet seen;
     GUCEF::vector< Int32 > pending;
@@ -447,10 +447,10 @@ CBlendMetaballMesher::BuildMesh( const CBlendStructView& basisMetaBall, const TE
                         Float32 point[ 3 ];
                         CrossingPoint( field, ci, cj, ck, table.GetAxis( edge ), point );
                         const UInt32 id = sub.GetVertexCount();
-                        sub.positions.push_back( point[ 0 ] ); sub.positions.push_back( point[ 1 ] ); sub.positions.push_back( point[ 2 ] );
+                        sub.m_positions.push_back( point[ 0 ] ); sub.m_positions.push_back( point[ 1 ] ); sub.m_positions.push_back( point[ 2 ] );
                         Float32 normal[ 3 ];
                         field.Gradient( point[ 0 ], point[ 1 ], point[ 2 ], normal );
-                        sub.normals.push_back( normal[ 0 ] ); sub.normals.push_back( normal[ 1 ] ); sub.normals.push_back( normal[ 2 ] );
+                        sub.m_normals.push_back( normal[ 0 ] ); sub.m_normals.push_back( normal[ 1 ] ); sub.m_normals.push_back( normal[ 2 ] );
                         found = vertexOfEdge.insert( TVertexMap::value_type( key, id ) ).first;
                     }
                     ids.push_back( (*found).second );
@@ -460,8 +460,8 @@ CBlendMetaballMesher::BuildMesh( const CBlendStructView& basisMetaBall, const TE
                 Float32 newell[ 3 ] = { 0, 0, 0 }, middle[ 3 ] = { 0, 0, 0 };
                 for ( size_t v=0; v<ids.size(); ++v )
                 {
-                    const Float32* a = &sub.positions[ (size_t) ids[ v ] * 3 ];
-                    const Float32* b = &sub.positions[ (size_t) ids[ ( v + 1 ) % ids.size() ] * 3 ];
+                    const Float32* a = &sub.m_positions[ (size_t) ids[ v ] * 3 ];
+                    const Float32* b = &sub.m_positions[ (size_t) ids[ ( v + 1 ) % ids.size() ] * 3 ];
                     newell[ 0 ] += ( a[ 1 ] - b[ 1 ] ) * ( a[ 2 ] + b[ 2 ] );
                     newell[ 1 ] += ( a[ 2 ] - b[ 2 ] ) * ( a[ 0 ] + b[ 0 ] );
                     newell[ 2 ] += ( a[ 0 ] - b[ 0 ] ) * ( a[ 1 ] + b[ 1 ] );
@@ -473,9 +473,9 @@ CBlendMetaballMesher::BuildMesh( const CBlendStructView& basisMetaBall, const TE
                 const bool isFlipped = newell[ 0 ] * gradient[ 0 ] + newell[ 1 ] * gradient[ 1 ] + newell[ 2 ] * gradient[ 2 ] < 0.0f;
                 for ( size_t v=1; v+1<ids.size(); ++v )
                 {
-                    sub.indices.push_back( ids[ 0 ] );
-                    sub.indices.push_back( isFlipped ? ids[ v + 1 ] : ids[ v ] );
-                    sub.indices.push_back( isFlipped ? ids[ v ] : ids[ v + 1 ] );
+                    sub.m_indices.push_back( ids[ 0 ] );
+                    sub.m_indices.push_back( isFlipped ? ids[ v + 1 ] : ids[ v ] );
+                    sub.m_indices.push_back( isFlipped ? ids[ v ] : ids[ v + 1 ] );
                 }
             }
 
@@ -505,7 +505,7 @@ CBlendMetaballMesher::BuildMesh( const CBlendStructView& basisMetaBall, const TE
 
     if ( isCut )
         m_report.AddWarning( SourceName, name, "the surface of the metaball has more than " + CORE::UInt32ToString( MaxCubes ) + " cubes: the part that was made is exported" );
-    if ( sub.indices.empty() )
+    if ( sub.m_indices.empty() )
     {
         m_report.AddWarning( SourceName, name, "the metaball has no surface: no element reaches the threshold at its centre, or the elements are all negative" );
         return false;

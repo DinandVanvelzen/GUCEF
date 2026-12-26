@@ -135,13 +135,6 @@ const char* const OriginalArea = "original";
 
 /*-------------------------------------------------------------------------*/
 
-VFS::CVFS&
-GetVfs( void )
-{GUCEF_TRACE;
-
-    return VFS::CVfsGlobal::Instance()->GetVfs();
-}
-
 /*-------------------------------------------------------------------------*/
 
 bool
@@ -330,7 +323,7 @@ CPackPublishContent::AddProject( const CORE::CString& projectVfsFolder, TPackPro
     const CORE::CString profileFolder = CVfsPaths::Join( projectVfsFolder, CPackPublishLayout::ProfilesFolder );
     CPackBuildFolderContent profiles;
     CORE::CString reason;
-    if ( GetVfs().DirExists( profileFolder ) && profiles.Read( profileFolder, CORE::CString::StringVector(), reason ) )
+    if ( VFS::CVfsGlobal::Instance()->GetVfs().DirExists( profileFolder ) && profiles.Read( profileFolder, CORE::CString::StringVector(), reason ) )
         for ( size_t f=0; f<profiles.GetFiles().size(); ++f )
             AddFile( CVfsPaths::Join( CPackPublishLayout::ProfilesFolder, profiles.GetFiles()[ f ] ), CPackPublishFile::KindProfile, CVfsPaths::Join( profileFolder, profiles.GetFiles()[ f ] ), CORE::CString::Empty );
     return true;

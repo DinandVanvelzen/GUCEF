@@ -401,15 +401,15 @@ CRigEditDocument::SetBase( const CAssetScene& scene, const CORE::CString& source
     m_tree.DelChild( "base" );
     CORE::CDataNode* base = m_tree.AddChild( "base", GUCEF_DATATYPE_OBJECT );
     base->SetAttribute( "sourceSha256", sourceSha256 );
-    const bool hasSkin = skinIndex >= 0 && (size_t) skinIndex < scene.skins.size();
-    base->SetAttribute( "skin", hasSkin ? scene.skins[ skinIndex ].name : CORE::CString::Empty );
-    base->SetAttribute( "jointCount", hasSkin ? (UInt32) scene.skins[ skinIndex ].joints.size() : (UInt32) 0 );
+    const bool hasSkin = skinIndex >= 0 && (size_t) skinIndex < scene.m_skins.size();
+    base->SetAttribute( "skin", hasSkin ? scene.m_skins[ skinIndex ].name : CORE::CString::Empty );
+    base->SetAttribute( "jointCount", hasSkin ? (UInt32) scene.m_skins[ skinIndex ].joints.size() : (UInt32) 0 );
     CORE::CDataNode* subMeshes = base->AddChild( "subMeshes", GUCEF_DATATYPE_ARRAY );
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
     {
-        for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
+        for ( size_t s=0; s<scene.m_meshes[ m ].subMeshes.size(); ++s )
         {
-            const CAssetSubMesh& subMesh = scene.meshes[ m ].subMeshes[ s ];
+            const CAssetSubMesh& subMesh = scene.m_meshes[ m ].subMeshes[ s ];
             CORE::CDataNode* entry = subMeshes->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
             entry->SetAttribute( "mesh", (UInt32) m );
             entry->SetAttribute( "subMesh", (UInt32) s );
@@ -511,9 +511,9 @@ CRigEditDocument::ComputePositionHash( const CAssetSubMesh& subMesh )
     CORE::CSha256 sha;
     UInt8 piece[ 4096 ];
     UInt32 used = 0;
-    for ( size_t i=0; i<subMesh.positions.size(); ++i )
+    for ( size_t i=0; i<subMesh.m_positions.size(); ++i )
     {
-        const Float64 scaled = floor( (Float64) subMesh.positions[ i ] * 100000.0 + 0.5 );
+        const Float64 scaled = floor( (Float64) subMesh.m_positions[ i ] * 100000.0 + 0.5 );
         const Int32 quantised = scaled > 2147483647.0 ? (Int32) 2147483647 : ( scaled < -2147483648.0 ? (Int32) ( -2147483647 - 1 ) : (Int32) scaled );
         const UInt32 bits = (UInt32) quantised;
         piece[ used ] = (UInt8) ( bits & 0xFF );

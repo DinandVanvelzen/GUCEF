@@ -29,6 +29,11 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
+#include "gucefASSETSTORE_CAssetStoreSafeNames.h"
+#define GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H ? */
+
 #include "gucefASSETSTORE_CAssetNameHints.h"
 
 /*-------------------------------------------------------------------------//
@@ -47,14 +52,6 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 namespace {
-
-/** The bytes of the text without the terminating zero, for every string format of CString */
-inline UInt32
-ByteLengthOf( const CORE::CString& text )
-{
-    const UInt32 size = text.ByteSize();
-    return size > 0 ? size - 1 : 0;
-}
 
 struct SExtensionInfo
 {
@@ -108,7 +105,7 @@ bool
 EndsWithFolded( const CORE::CString& lowerName, const char* suffix )
 {
     const UInt32 length = (UInt32) strlen( suffix );
-    const UInt32 nameLength = ByteLengthOf( lowerName );
+    const UInt32 nameLength = CAssetStoreSafeNames::ByteLengthOf( lowerName );
     return nameLength >= length && 0 == strcmp( lowerName.C_String() + nameLength - length, suffix );
 }
 
@@ -282,7 +279,7 @@ CAssetNameHints::GetLodIndex( const CORE::CString& name )
     const CORE::CString digits = lower.CutChars( (UInt32) at + 4, true );
     if ( digits.IsNULLOrEmpty() )
         return -1;
-    for ( UInt32 i=0; i<ByteLengthOf( digits ); ++i )
+    for ( UInt32 i=0; i<CAssetStoreSafeNames::ByteLengthOf( digits ); ++i )
         if ( digits.C_String()[ i ] < '0' || digits.C_String()[ i ] > '9' )
             return -1;
     return CORE::StringToInt32( digits );

@@ -66,9 +66,9 @@ const UInt32 KindCount = sizeof( KindNames ) / sizeof( KindNames[ 0 ] );
 //-------------------------------------------------------------------------*/
 
 CSurfacePart::CSurfacePart( void )
-    : kind( KIND_NODE )
-    , name()
-    , importance( 1.0f )
+    : m_kind( KIND_NODE )
+    , m_name()
+    , m_importance( 1.0f )
 {GUCEF_TRACE;
 
 }
@@ -76,9 +76,9 @@ CSurfacePart::CSurfacePart( void )
 /*-------------------------------------------------------------------------*/
 
 CSurfacePart::CSurfacePart( TKind theKind, const CORE::CString& theName, Float32 theImportance )
-    : kind( theKind )
-    , name( theName )
-    , importance( theImportance )
+    : m_kind( theKind )
+    , m_name( theName )
+    , m_importance( theImportance )
 {GUCEF_TRACE;
 
 }
@@ -96,7 +96,7 @@ bool
 CSurfacePart::Matches( const CORE::CString& text ) const
 {GUCEF_TRACE;
 
-    return !name.IsNULLOrEmpty() && text.WildcardEquals( name, '*', false );
+    return !m_name.IsNULLOrEmpty() && text.WildcardEquals( m_name, '*', false );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -108,9 +108,9 @@ CSurfacePart::Serialize( const TPartVector& parts, CORE::CDataNode& list )
     for ( size_t p=0; p<parts.size(); ++p )
     {
         CORE::CDataNode* const entry = list.AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-        entry->SetAttribute( "kind", KindToString( parts[ p ].kind ) );
-        entry->SetAttribute( "name", parts[ p ].name );
-        entry->SetAttribute( "importance", parts[ p ].importance );
+        entry->SetAttribute( "kind", KindToString( parts[ p ].m_kind ) );
+        entry->SetAttribute( "name", parts[ p ].m_name );
+        entry->SetAttribute( "importance", parts[ p ].m_importance );
     }
 }
 
@@ -124,16 +124,16 @@ CSurfacePart::Deserialize( const CORE::CDataNode& list, TPartVector& parts, CORE
     for ( const CORE::CDataNode* entry = list.GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
     {
         CSurfacePart part;
-        part.name = entry->GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
+        part.m_name = entry->GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
         const CORE::CString kindName = entry->GetAttributeValueOrChildValueByName( "kind" ).AsString( CORE::CString::Empty, true );
         CORE::CString why;
-        if ( part.name.IsNULLOrEmpty() )
+        if ( part.m_name.IsNULLOrEmpty() )
             why = "a part has no name";
         else
-        if ( !StringToKind( kindName, part.kind ) )
-            why = "the part " + part.name + " has the kind \"" + kindName + "\": it is node, submesh, material or joint";
+        if ( !StringToKind( kindName, part.m_kind ) )
+            why = "the part " + part.m_name + " has the kind \"" + kindName + "\": it is node, submesh, material or joint";
         else
-            CMeshSimplifyWeights::ReadNumber( *entry, "importance", 0.0f, MaxImportance, part.importance, why );
+            CMeshSimplifyWeights::ReadNumber( *entry, "importance", 0.0f, MaxImportance, part.m_importance, why );
         if ( !why.IsNULLOrEmpty() )
         {
             problem = why;

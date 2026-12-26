@@ -875,7 +875,7 @@ bool
 COgreNextSceneLook::IsBloomOn( void ) const
 {GUCEF_TRACE;
 
-    return m_features[ FEATURE_BLOOM ] && m_settings.bloomIntensity > 0.0f;
+    return m_features[ FEATURE_BLOOM ] && m_settings.m_bloomIntensity > 0.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -884,7 +884,7 @@ bool
 COgreNextSceneLook::IsMetering( void ) const
 {GUCEF_TRACE;
 
-    return m_features[ FEATURE_EXPOSURE ] && !m_hasExposureOverride && MATERIAL::CLookSettings::EXPOSUREMODE_FIXED != m_settings.exposureMode;
+    return m_features[ FEATURE_EXPOSURE ] && !m_hasExposureOverride && MATERIAL::CLookSettings::EXPOSUREMODE_FIXED != m_settings.m_exposureMode;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -897,19 +897,19 @@ COgreNextSceneLook::UpdateExposure( void )
     {
         m_meter.Update( m_settings, m_undrawnSeconds );
         if ( m_meter.GetEv100( m_ev100 ) )
-            m_exposureScale = MATERIAL::CExposureMath::ExposureScale( m_ev100, m_settings.exposureCompensation );
+            m_exposureScale = MATERIAL::CExposureMath::ExposureScale( m_ev100, m_settings.m_exposureCompensation );
     }
     else
     if ( m_features[ FEATURE_EXPOSURE ] && ( m_hasExposureOverride || m_definition.IsPhysical() ) )
     {
-        m_ev100 = m_hasExposureOverride ? m_exposureOverride : m_settings.exposureEv100;
-        m_exposureScale = MATERIAL::CExposureMath::ExposureScale( m_ev100, m_hasExposureOverride ? 0.0f : m_settings.exposureCompensation );
+        m_ev100 = m_hasExposureOverride ? m_exposureOverride : m_settings.m_exposureEv100;
+        m_exposureScale = MATERIAL::CExposureMath::ExposureScale( m_ev100, m_hasExposureOverride ? 0.0f : m_settings.m_exposureCompensation );
     }
     else
     {
         // the light of a scene in relative units is as bright as it is authored
         m_ev100 = GetUnitScaleEv100();
-        m_exposureScale = m_features[ FEATURE_EXPOSURE ] ? powf( 2.0f, m_settings.exposureCompensation ) : 1.0f;
+        m_exposureScale = m_features[ FEATURE_EXPOSURE ] ? powf( 2.0f, m_settings.m_exposureCompensation ) : 1.0f;
     }
     COgreNextHlmsPbs* hlms = FindHlmsPbs();
     if ( GUCEF_NULL != hlms )
@@ -1104,8 +1104,8 @@ COgreNextSceneLook::UpdateSky( Float32 deltaSeconds )
         m_isSkyLightWithClouds = m_features[ FEATURE_CLOUDS ];
         Float32 diffuse[ 3 ];
         for ( UInt32 c=0; c<3; ++c )
-            diffuse[ c ] = m_definition.sky.skyLightIntensity * m_settings.indirectDiffuseColour[ c ] * m_settings.indirectDiffuseIntensity;
-        m_skyLight.SetIntensity( diffuse, m_definition.sky.skyLightIntensity * m_settings.reflectionIntensity );
+            diffuse[ c ] = m_definition.sky.skyLightIntensity * m_settings.m_indirectDiffuseColour[ c ] * m_settings.m_indirectDiffuseIntensity;
+        m_skyLight.SetIntensity( diffuse, m_definition.sky.skyLightIntensity * m_settings.m_reflectionIntensity );
         // a cube of the definition is the same wherever the sun is
         const Float32 up[ 3 ] = { 0.0f, 1.0f, 0.0f };
         if ( !m_skyLight.Update( m_skyLightSource.IsCreated() ? up : sun, deltaSeconds, problem ) )
@@ -1153,7 +1153,7 @@ COgreNextSceneLook::UpdateIndirectLight( Float32 deltaSeconds )
     {
         Float32 intensity[ 3 ];
         for ( UInt32 c=0; c<3; ++c )
-            intensity[ c ] = m_settings.indirectDiffuseColour[ c ] * m_settings.indirectDiffuseIntensity;
+            intensity[ c ] = m_settings.m_indirectDiffuseColour[ c ] * m_settings.m_indirectDiffuseIntensity;
         m_indirectLight.SetIntensity( intensity );
         const bool hasAmbient = !HasSkyLight() && m_definition.ambient.hasAmbient && !m_definition.ambient.fromSky;
         const Float32* colour = m_definition.ambient.colour;
@@ -1248,10 +1248,10 @@ COgreNextSceneLook::UpdateGradingTable( CORE::CString& problem )
 
     if ( m_isGradingBaked && m_settings.HasSameGrading( m_bakedSettings ) )
         return true;
-    if ( m_settings.gradingLutTexture != m_sourceLutTexture )
+    if ( m_settings.m_gradingLutTexture != m_sourceLutTexture )
     {
         // without the table of the source when it cannot be read
-        m_sourceLutTexture = m_settings.gradingLutTexture;
+        m_sourceLutTexture = m_settings.m_gradingLutTexture;
         if ( !LoadSourceLut( m_sourceLutTexture, problem ) )
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextSceneLook: " << problem );
     }
@@ -1289,12 +1289,12 @@ COgreNextSceneLook::UpdateConstants( void )
 {GUCEF_TRACE;
 
     // the texture of the meter has the exposure of an automatic mode, the compensation is on top of it
-    const Float32 factor = IsBuiltWith( PART_METER ) ? powf( 2.0f, m_settings.exposureCompensation ) : m_exposureScale;
+    const Float32 factor = IsBuiltWith( PART_METER ) ? powf( 2.0f, m_settings.m_exposureCompensation ) : m_exposureScale;
     if ( IsBuiltWith( PART_BLOOM ) )
     {
         m_bloom.SetExposureEv( log2f( factor > 1e-30f ? factor : 1e-30f ) );
-        m_bloom.SetThreshold( m_settings.bloomThreshold );
-        m_bloom.SetScatter( m_settings.bloomScatter );
+        m_bloom.SetThreshold( m_settings.m_bloomThreshold );
+        m_bloom.SetScatter( m_settings.m_bloomScatter );
         m_bloom.Update();
     }
     if ( IsBuiltWith( PARTS_WITH_DEPTH ) )
@@ -1307,14 +1307,14 @@ COgreNextSceneLook::UpdateConstants( void )
             m_subsurface.Update( *m_camera, *FindHlmsPbs(), width, height );
     }
     Ogre::GpuProgramParametersSharedPtr parameters = COgreNextQuadPass::GetParameters( m_material );
-    const Float32 intensity = IsBuiltWith( PART_BLOOM ) ? m_settings.bloomIntensity : 0.0f;
-    parameters->setNamedConstant( "bloomTint", Ogre::Vector4( m_settings.bloomTint[ 0 ] * intensity, m_settings.bloomTint[ 1 ] * intensity, m_settings.bloomTint[ 2 ] * intensity, 0.0f ) );
+    const Float32 intensity = IsBuiltWith( PART_BLOOM ) ? m_settings.m_bloomIntensity : 0.0f;
+    parameters->setNamedConstant( "bloomTint", Ogre::Vector4( m_settings.m_bloomTint[ 0 ] * intensity, m_settings.m_bloomTint[ 1 ] * intensity, m_settings.m_bloomTint[ 2 ] * intensity, 0.0f ) );
     parameters->setNamedConstant( "exposureParams", Ogre::Vector4( factor, IsBuiltWith( PART_METER ) ? 1.0f : 0.0f, 0.0f, 0.0f ) );
     parameters->setNamedConstant( "lutParams", Ogre::Vector4( (Ogre::Real) MATERIAL::CColourGradingLut::LutSize, MATERIAL::CColourGradingLut::ShaperMinEv, MATERIAL::CColourGradingLut::ShaperMaxEv, m_features[ FEATURE_TONEMAP ] ? 1.0f : 0.0f ) );
     // the scales of the intensity and of the smoothness are those of the tone mapping of CSceneLook
-    const bool hasVignette = m_features[ FEATURE_VIGNETTE ] && m_settings.vignetteIntensity > 0.0f;
-    parameters->setNamedConstant( "vignetteParams", Ogre::Vector4( hasVignette ? m_settings.vignetteIntensity * 3.0f : 0.0f, m_settings.vignetteSmoothness * 5.0f, 0.0f, 0.0f ) );
-    parameters->setNamedConstant( "vignetteColour", Ogre::Vector4( m_settings.vignetteColour[ 0 ], m_settings.vignetteColour[ 1 ], m_settings.vignetteColour[ 2 ],
+    const bool hasVignette = m_features[ FEATURE_VIGNETTE ] && m_settings.m_vignetteIntensity > 0.0f;
+    parameters->setNamedConstant( "vignetteParams", Ogre::Vector4( hasVignette ? m_settings.m_vignetteIntensity * 3.0f : 0.0f, m_settings.m_vignetteSmoothness * 5.0f, 0.0f, 0.0f ) );
+    parameters->setNamedConstant( "vignetteColour", Ogre::Vector4( m_settings.m_vignetteColour[ 0 ], m_settings.m_vignetteColour[ 1 ], m_settings.m_vignetteColour[ 2 ],
                                                                    Ogre::PixelFormatGpuUtils::isSRgb( m_target->getPixelFormat() ) ? 1.0f : 0.0f ) );
 }
 
@@ -1363,13 +1363,13 @@ COgreNextSceneLook::GetScreenSpaceSettings( void ) const
     MATERIAL::CScreenSpaceSettings settings = m_definition.screenSpace;
     const bool hasHlms = GUCEF_NULL != FindHlmsPbs();
     if ( !hasHlms || !m_features[ FEATURE_AMBIENT_OCCLUSION ] )
-        settings.aoIntensity = 0.0f;
+        settings.m_aoIntensity = 0.0f;
     if ( !hasHlms || !m_features[ FEATURE_REFLECTIONS ] )
-        settings.ssrIntensity = 0.0f;
+        settings.m_ssrIntensity = 0.0f;
     if ( !m_features[ FEATURE_DEPTH_OF_FIELD ] )
-        settings.dofFocalLength = 0.0f;
+        settings.m_dofFocalLength = 0.0f;
     if ( !m_features[ FEATURE_MOTION_BLUR ] )
-        settings.motionBlurShutter = 0.0f;
+        settings.m_motionBlurShutter = 0.0f;
     return settings;
 }
 

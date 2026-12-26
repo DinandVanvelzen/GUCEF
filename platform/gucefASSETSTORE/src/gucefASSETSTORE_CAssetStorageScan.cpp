@@ -141,12 +141,6 @@ namespace ASSETSTORE {
 
 namespace {
 
-Int64
-NowUtcMs( void )
-{
-    return (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
-}
-
 /** The name of the last part of a path of a listing, which may end with a separator */
 CORE::CString
 LastName( const CORE::CString& path )
@@ -553,7 +547,7 @@ CAssetStorageScan::ListPackFiles( const CORE::CString& originalFolder, TFileMap&
     files.clear();
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     const Int64 settleMs = (Int64) m_store.GetStorageScanSettings().settleSeconds * 1000;
-    const Int64 now = NowUtcMs();
+    const Int64 now = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     CORE::CString::StringVector names;
     CAssetIngestPipeline::ListFiles( originalFolder, names );
     bool settled = true;
@@ -613,11 +607,11 @@ CAssetStorageScan::AdoptFolder( const CORE::CString& locationId, const CORE::CSt
     {
         CAssetPackRecord other;
         const TAssetStoreStatus found = m_store.GetPack( documents.packId, other );
-        if ( ASSETSTORE_STATUS_OK == found && !AssetPackStateIsIngested( other.state ) && ASSETPACK_STATE_MISSING != other.state )
+        if ( ASSETSTORE_STATUS_OK == found && !AssetPackStateIsIngested( other.m_state ) && ASSETPACK_STATE_MISSING != other.m_state )
         {
             ++report.notPacks;
-            report.Add( locationId, packFolder, other.packId, CAssetStorageScanEntry::ActionNotAPack,
-                        "the folder was left by the pack " + other.packId + ", whose ingest did not finish: it is not registered a second time" );
+            report.Add( locationId, packFolder, other.m_packId, CAssetStorageScanEntry::ActionNotAPack,
+                        "the folder was left by the pack " + other.m_packId + ", whose ingest did not finish: it is not registered a second time" );
             return;
         }
         if ( ASSETSTORE_STATUS_NOT_FOUND == found )
@@ -656,11 +650,11 @@ CAssetStorageScan::AdoptFolder( const CORE::CString& locationId, const CORE::CSt
         const CORE::CString prefix = layout.GetOriginalPrefix() + "/";
         for ( size_t a=0; a<assets.size(); ++a )
         {
-            if ( 0 != assets[ a ].originalPath.HasSubstr( prefix, true ) )
+            if ( 0 != assets[ a ].m_originalPath.HasSubstr( prefix, true ) )
                 continue;
-            TFileMap::iterator f = files.find( assets[ a ].originalPath.CutChars( prefix.Length(), true ) );
+            TFileMap::iterator f = files.find( assets[ a ].m_originalPath.CutChars( prefix.Length(), true ) );
             if ( f != files.end() )
-                (*f).second.digest = assets[ a ].digest;
+                (*f).second.digest = assets[ a ].m_digest;
         }
         if ( ASSETSTORE_STATUS_OK == ReplaceFileRows( result.packId, files ) )
             SetBaselineTaken( result.packId );
@@ -705,7 +699,7 @@ CAssetStorageScan::StoreScanRow( const CORE::CString& packId, CAssetCatalogue::T
 {GUCEF_TRACE;
 
     row[ "pack_id" ] = CORE::CVariant( packId );
-    row[ "scanned_ms" ] = CORE::CVariant( NowUtcMs() );
+    row[ "scanned_ms" ] = CORE::CVariant( (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() );
     CAssetCatalogue::TRowVector rows( 1, row );
     MT::CScopeMutex indexLock( m_store.GetIndexLock(), IndexLockWaitMs( m_store ) );
     return m_store.GetCatalogue().Write( "pack_scans", rows );
@@ -820,18 +814,18 @@ CAssetStorageScan::ListCatalogueFiles( const CAssetPackRecord& pack, TFileMap& f
 
     files.clear();
     TAssetRecordVector assets;
-    const TAssetStoreStatus status = m_store.GetAssets( pack.packId, assets );
+    const TAssetStoreStatus status = m_store.GetAssets( pack.m_packId, assets );
     if ( ASSETSTORE_STATUS_OK != status )
         return status;
     const CORE::CString prefix = CPackStorageLayout::OriginalArea + "/";
     CORE::CString::StringSet paths;
     for ( size_t a=0; a<assets.size(); ++a )
-        if ( 0 == assets[ a ].originalPath.HasSubstr( prefix, true ) )
-            paths.insert( assets[ a ].originalPath );
+        if ( 0 == assets[ a ].m_originalPath.HasSubstr( prefix, true ) )
+            paths.insert( assets[ a ].m_originalPath );
     for ( size_t a=0; a<assets.size(); ++a )
     {
-        const CORE::CString& path = assets[ a ].originalPath;
-        if ( 0 != path.HasSubstr( prefix, true ) || assets[ a ].files.empty() )
+        const CORE::CString& path = assets[ a ].m_originalPath;
+        if ( 0 != path.HasSubstr( prefix, true ) || assets[ a ].m_files.empty() )
             continue;
         // a member of an archive file goes with the archive: only the files of the folder count
         const CORE::CString relative = path.CutChars( prefix.Length(), true );
@@ -846,9 +840,9 @@ CAssetStorageScan::ListCatalogueFiles( const CAssetPackRecord& pack, TFileMap& f
         if ( member )
             continue;
         SFile file;
-        file.sizeBytes = assets[ a ].sizeBytes;
-        file.digest = assets[ a ].digest;
-        file.missing = assets[ a ].files[ 0 ].role == CAssetIngestPipeline::MissingRole;
+        file.sizeBytes = assets[ a ].m_sizeBytes;
+        file.digest = assets[ a ].m_digest;
+        file.missing = assets[ a ].m_files[ 0 ].role == CAssetIngestPipeline::MissingRole;
         files[ relative ] = file;
     }
     return ASSETSTORE_STATUS_OK;
@@ -864,7 +858,7 @@ CAssetStorageScan::TakeBaseline( const CORE::CString& locationId, const SKnownPa
     if ( ASSETSTORE_STATUS_OK != ListCatalogueFiles( pack, catalogue ) )
     {
         ++report.failed;
-        report.Add( locationId, known.packFolder, pack.packId, CAssetStorageScanEntry::ActionFailed, "the assets of the pack cannot be read" );
+        report.Add( locationId, known.packFolder, pack.m_packId, CAssetStorageScanEntry::ActionFailed, "the assets of the pack cannot be read" );
         return;
     }
 
@@ -893,13 +887,13 @@ CAssetStorageScan::TakeBaseline( const CORE::CString& locationId, const SKnownPa
     if ( licenceChanged )
     {
         ++report.licenceChanges;
-        report.Add( locationId, known.packFolder, pack.packId, CAssetStorageScanEntry::ActionLicence, "the licence of the pack changed" );
-        m_observer->OnPackChanged( pack.packId, false );
+        report.Add( locationId, known.packFolder, pack.m_packId, CAssetStorageScanEntry::ActionLicence, "the licence of the pack changed" );
+        m_observer->OnPackChanged( pack.m_packId, false );
     }
-    if ( ASSETSTORE_STATUS_OK != ReplaceFileRows( pack.packId, record ) || ASSETSTORE_STATUS_OK != SetBaselineTaken( pack.packId ) )
+    if ( ASSETSTORE_STATUS_OK != ReplaceFileRows( pack.m_packId, record ) || ASSETSTORE_STATUS_OK != SetBaselineTaken( pack.m_packId ) )
     {
         ++report.failed;
-        report.Add( locationId, known.packFolder, pack.packId, CAssetStorageScanEntry::ActionFailed, "the files of the pack cannot be written to the catalogue" );
+        report.Add( locationId, known.packFolder, pack.m_packId, CAssetStorageScanEntry::ActionFailed, "the files of the pack cannot be written to the catalogue" );
         return;
     }
 
@@ -919,8 +913,8 @@ CAssetStorageScan::TakeBaseline( const CORE::CString& locationId, const SKnownPa
         return;
     }
     ++report.differs;
-    report.Add( locationId, known.packFolder, pack.packId, CAssetStorageScanEntry::ActionDiffers, text );
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetStorageScan: Pack " << pack.packId << " (" << known.packFolder << "): " << text );
+    report.Add( locationId, known.packFolder, pack.m_packId, CAssetStorageScanEntry::ActionDiffers, text );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetStorageScan: Pack " << pack.m_packId << " (" << known.packFolder << "): " << text );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -949,13 +943,13 @@ CAssetStorageScan::MarkMissing( const CAssetPackRecord& pack, const CORE::CStrin
 {GUCEF_TRACE;
 
     CAssetCatalogue::TRow row;
-    const TAssetStoreStatus loaded = LoadScanRow( pack.packId, row );
+    const TAssetStoreStatus loaded = LoadScanRow( pack.m_packId, row );
     if ( ASSETSTORE_STATUS_OK != loaded && ASSETSTORE_STATUS_NOT_FOUND != loaded )
         return false;
-    row[ "state_before" ] = CORE::CVariant( CORE::CString( AssetPackStateToString( pack.state ) ) );
-    if ( ASSETSTORE_STATUS_OK != StoreScanRow( pack.packId, row ) )
+    row[ "state_before" ] = CORE::CVariant( CORE::CString( AssetPackStateToString( pack.m_state ) ) );
+    if ( ASSETSTORE_STATUS_OK != StoreScanRow( pack.m_packId, row ) )
         return false;
-    return ASSETSTORE_STATUS_OK == SetPackState( pack.packId, ASSETPACK_STATE_MISSING, reason );
+    return ASSETSTORE_STATUS_OK == SetPackState( pack.m_packId, ASSETPACK_STATE_MISSING, reason );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -965,17 +959,17 @@ CAssetStorageScan::RestoreMissing( CAssetPackRecord& pack )
 {GUCEF_TRACE;
 
     CAssetCatalogue::TRow row;
-    LoadScanRow( pack.packId, row );
+    LoadScanRow( pack.m_packId, row );
     const CORE::CString before = CAssetCatalogue::GetText( row, "state_before" );
     TAssetPackState state = before.IsNULLOrEmpty() ? ASSETPACK_STATE_INGESTED : AssetPackStateFromString( before );
     if ( !AssetPackStateIsIngested( state ) )
         state = ASSETPACK_STATE_INGESTED;
-    if ( ASSETSTORE_STATUS_OK != SetPackState( pack.packId, state, CORE::CString::Empty ) )
+    if ( ASSETSTORE_STATUS_OK != SetPackState( pack.m_packId, state, CORE::CString::Empty ) )
         return false;
-    pack.state = state;
-    pack.stateReason.Clear();
+    pack.m_state = state;
+    pack.m_stateReason.Clear();
     row[ "state_before" ] = CORE::CVariant( CORE::CString::Empty );
-    StoreScanRow( pack.packId, row );
+    StoreScanRow( pack.m_packId, row );
     return true;
 }
 
@@ -993,24 +987,24 @@ CAssetStorageScan::ScanPack( const CORE::CString& locationId, const SKnownPack& 
     if ( corrected )
     {
         ++report.licenceChanges;
-        report.Add( locationId, known.packFolder, pack.packId, CAssetStorageScanEntry::ActionLicence, "the licence record of the pack was corrected to the class " + pack.licence.licenceClass );
-        m_observer->OnPackChanged( pack.packId, false );
+        report.Add( locationId, known.packFolder, pack.m_packId, CAssetStorageScanEntry::ActionLicence, "the licence record of the pack was corrected to the class " + pack.m_licence.m_licenceClass );
+        m_observer->OnPackChanged( pack.m_packId, false );
     }
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     const CORE::CString root = m_store.GetLocationRoot( locationId );
-    const CPackStorageLayout layout( pack.rootPath );
+    const CPackStorageLayout layout( pack.m_rootPath );
     const CORE::CString originalFolder = layout.GetOriginalFolder( root );
-    const bool keepsOriginals = !( ASSETKEEP_CONVERTED == pack.keep && CAssetConversionRecord::OutcomeConverted == pack.conversion.outcome );
+    const bool keepsOriginals = !( ASSETKEEP_CONVERTED == pack.m_keep && CAssetConversionRecord::OutcomeConverted == pack.m_conversion.outcome );
 
     TFileMap disk;
     const bool settled = ListPackFiles( originalFolder, disk );
     CAssetCatalogue::TRow scanRow;
-    const TAssetStoreStatus loaded = LoadScanRow( pack.packId, scanRow );
+    const TAssetStoreStatus loaded = LoadScanRow( pack.m_packId, scanRow );
     TFileMap rows;
-    if ( ( ASSETSTORE_STATUS_OK != loaded && ASSETSTORE_STATUS_NOT_FOUND != loaded ) || ASSETSTORE_STATUS_OK != LoadFileRows( pack.packId, rows ) )
+    if ( ( ASSETSTORE_STATUS_OK != loaded && ASSETSTORE_STATUS_NOT_FOUND != loaded ) || ASSETSTORE_STATUS_OK != LoadFileRows( pack.m_packId, rows ) )
     {
         ++report.failed;
-        report.Add( locationId, known.packFolder, pack.packId, CAssetStorageScanEntry::ActionFailed, "the files of the pack cannot be read from the catalogue" );
+        report.Add( locationId, known.packFolder, pack.m_packId, CAssetStorageScanEntry::ActionFailed, "the files of the pack cannot be read from the catalogue" );
         return;
     }
 
@@ -1018,12 +1012,12 @@ CAssetStorageScan::ScanPack( const CORE::CString& locationId, const SKnownPack& 
     if ( ASSETSTORE_STATUS_OK != loaded || !CAssetCatalogue::GetBool( scanRow, "baseline" ) )
     {
         if ( !IsLocationReachable( locationId ) )
-            ReportUnreachable( locationId, known.packFolder, pack.packId, report );
+            ReportUnreachable( locationId, known.packFolder, pack.m_packId, report );
         else
         if ( !settled )
         {
             ++report.settling;
-            report.Add( locationId, known.packFolder, pack.packId, CAssetStorageScanEntry::ActionSettling, "a file changed within the settle time: left for the next run" );
+            report.Add( locationId, known.packFolder, pack.m_packId, CAssetStorageScanEntry::ActionSettling, "a file changed within the settle time: left for the next run" );
         }
         else
             TakeBaseline( locationId, known, pack, disk, report );
@@ -1036,7 +1030,7 @@ CAssetStorageScan::ScanPack( const CORE::CString& locationId, const SKnownPack& 
         bool held = false;
         for ( TFileMap::const_iterator row=rows.begin(); row!=rows.end() && !held; ++row )
             held = !(*row).second.missing;
-        if ( !keepsOriginals || !held || ASSETPACK_STATE_MISSING == pack.state )
+        if ( !keepsOriginals || !held || ASSETPACK_STATE_MISSING == pack.m_state )
         {
             if ( !corrected )
                 ++report.unchanged;     // the originals went by the keep policy, or this is known already
@@ -1044,15 +1038,15 @@ CAssetStorageScan::ScanPack( const CORE::CString& locationId, const SKnownPack& 
         }
         if ( !IsLocationReachable( locationId ) )
         {
-            ReportUnreachable( locationId, known.packFolder, pack.packId, report );
+            ReportUnreachable( locationId, known.packFolder, pack.m_packId, report );
             return;
         }
         const CORE::CString reason = "the folder original/" + known.packFolder + ( vfs.DirExists( originalFolder ) ? " has no files" : " is gone from the storage" );
         if ( MarkMissing( pack, reason ) )
         {
             ++report.missing;
-            report.Add( locationId, known.packFolder, pack.packId, CAssetStorageScanEntry::ActionMissing, reason );
-            m_observer->OnPackChanged( pack.packId, false );
+            report.Add( locationId, known.packFolder, pack.m_packId, CAssetStorageScanEntry::ActionMissing, reason );
+            m_observer->OnPackChanged( pack.m_packId, false );
         }
         else
             ++report.failed;
@@ -1061,12 +1055,12 @@ CAssetStorageScan::ScanPack( const CORE::CString& locationId, const SKnownPack& 
     if ( !settled )
     {
         ++report.settling;
-        report.Add( locationId, known.packFolder, pack.packId, CAssetStorageScanEntry::ActionSettling, "a file changed within the settle time: left for the next run" );
+        report.Add( locationId, known.packFolder, pack.m_packId, CAssetStorageScanEntry::ActionSettling, "a file changed within the settle time: left for the next run" );
         return;
     }
 
     bool recovered = false;
-    if ( ASSETPACK_STATE_MISSING == pack.state )
+    if ( ASSETPACK_STATE_MISSING == pack.m_state )
     {
         if ( !RestoreMissing( pack ) )
         {
@@ -1075,14 +1069,14 @@ CAssetStorageScan::ScanPack( const CORE::CString& locationId, const SKnownPack& 
         }
         recovered = true;
         ++report.recovered;
-        report.Add( locationId, known.packFolder, pack.packId, CAssetStorageScanEntry::ActionRecovered, "the files of the pack are back" );
+        report.Add( locationId, known.packFolder, pack.m_packId, CAssetStorageScanEntry::ActionRecovered, "the files of the pack are back" );
     }
     if ( !keepsOriginals )
     {
         if ( !corrected )
             ++report.unchanged;
         if ( recovered )
-            m_observer->OnPackChanged( pack.packId, false );
+            m_observer->OnPackChanged( pack.m_packId, false );
         return;
     }
 
@@ -1105,7 +1099,7 @@ CAssetStorageScan::ScanPack( const CORE::CString& locationId, const SKnownPack& 
             if ( !CAssetDigest::ComputeVfsFileDigest( CPackStorageLayout::Join( originalFolder, (*d).first ), CAssetDigest::Sha256, (*d).second.digest, &size ) )
             {
                 ++report.failed;
-                report.Add( locationId, known.packFolder, pack.packId, CAssetStorageScanEntry::ActionFailed, "the file " + (*d).first + " cannot be read" );
+                report.Add( locationId, known.packFolder, pack.m_packId, CAssetStorageScanEntry::ActionFailed, "the file " + (*d).first + " cannot be read" );
                 return;
             }
             ++report.filesHashed;
@@ -1133,7 +1127,7 @@ CAssetStorageScan::ScanPack( const CORE::CString& locationId, const SKnownPack& 
     }
     if ( !removed.empty() && !IsLocationReachable( locationId ) )
     {
-        ReportUnreachable( locationId, known.packFolder, pack.packId, report );
+        ReportUnreachable( locationId, known.packFolder, pack.m_packId, report );
         return;
     }
 
@@ -1169,15 +1163,15 @@ CAssetStorageScan::ScanPack( const CORE::CString& locationId, const SKnownPack& 
             if ( ASSETSTORE_STATUS_CANCELLED != status )
             {
                 ++report.failed;
-                report.Add( locationId, known.packFolder, pack.packId, CAssetStorageScanEntry::ActionFailed, message );
+                report.Add( locationId, known.packFolder, pack.m_packId, CAssetStorageScanEntry::ActionFailed, message );
             }
             return;
         }
     }
-    if ( !dirty.empty() && ASSETSTORE_STATUS_OK != StoreFileRows( pack.packId, dirty ) )
+    if ( !dirty.empty() && ASSETSTORE_STATUS_OK != StoreFileRows( pack.m_packId, dirty ) )
     {
         ++report.failed;
-        report.Add( locationId, known.packFolder, pack.packId, CAssetStorageScanEntry::ActionFailed, "the files of the pack cannot be written to the catalogue" );
+        report.Add( locationId, known.packFolder, pack.m_packId, CAssetStorageScanEntry::ActionFailed, "the files of the pack cannot be written to the catalogue" );
         return;
     }
 
@@ -1189,30 +1183,30 @@ CAssetStorageScan::ScanPack( const CORE::CString& locationId, const SKnownPack& 
         report.filesMissing += vanished;
         report.filesReturned += returned;
         ++report.updated;
-        report.Add( locationId, known.packFolder, pack.packId, CAssetStorageScanEntry::ActionUpdated,
+        report.Add( locationId, known.packFolder, pack.m_packId, CAssetStorageScanEntry::ActionUpdated,
                     CORE::ToString( added ) + " added, " + CORE::ToString( updated ) + " changed, " + CORE::ToString( vanished ) + " missing, " + CORE::ToString( returned ) + " returned" );
         // the pack index follows the files
         CAssetPackIndexOptions indexOptions;
         indexOptions.reindex = true;
         CAssetPackIndexOutcome indexOutcome;
-        const TAssetStoreStatus indexed = m_store.RunIndexPack( pack.packId, indexOptions, indexOutcome, m_cancel );
+        const TAssetStoreStatus indexed = m_store.RunIndexPack( pack.m_packId, indexOptions, indexOutcome, m_cancel );
         if ( ASSETSTORE_STATUS_OK != indexed && ASSETSTORE_STATUS_UNSUPPORTED != indexed && ASSETSTORE_STATUS_CANCELLED != indexed )
-            report.Add( locationId, known.packFolder, pack.packId, CAssetStorageScanEntry::ActionFailed, "the pack index could not be made again: " + indexOutcome.message );
+            report.Add( locationId, known.packFolder, pack.m_packId, CAssetStorageScanEntry::ActionFailed, "the pack index could not be made again: " + indexOutcome.message );
     }
 
     bool licenceChanged = false;
     CAssetPackRecord now;
     CORE::CString licenceNote;
-    if ( ASSETSTORE_STATUS_OK == m_store.GetPack( pack.packId, now ) && CheckLicence( now, licenceNote ) )
+    if ( ASSETSTORE_STATUS_OK == m_store.GetPack( pack.m_packId, now ) && CheckLicence( now, licenceNote ) )
     {
         licenceChanged = true;
         ++report.licenceChanges;
-        report.Add( locationId, known.packFolder, pack.packId, CAssetStorageScanEntry::ActionLicence, "the licence of the pack changed" );
+        report.Add( locationId, known.packFolder, pack.m_packId, CAssetStorageScanEntry::ActionLicence, "the licence of the pack changed" );
     }
     if ( !updatedPack && !recovered && !licenceChanged && !corrected )
         ++report.unchanged;
     else
-        m_observer->OnPackChanged( pack.packId, false );
+        m_observer->OnPackChanged( pack.m_packId, false );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1223,17 +1217,17 @@ CAssetStorageScan::CheckLicence( const CAssetPackRecord& pack, CORE::CString& no
 
     notApplied.Clear();
     // content from online stores keeps the licence of its store
-    if ( pack.sourceId != CPrimaryAssetStoreSettings::DiskSourceId )
+    if ( pack.m_sourceId != CPrimaryAssetStoreSettings::DiskSourceId )
         return false;
-    const CPackStorageLayout layout( pack.rootPath );
-    const CORE::CString originalFolder = layout.GetOriginalFolder( m_store.GetLocationRoot( pack.locationId ) );
+    const CPackStorageLayout layout( pack.m_rootPath );
+    const CORE::CString originalFolder = layout.GetOriginalFolder( m_store.GetLocationRoot( pack.m_locationId ) );
     const CAssetLicenceSettings licenceSettings = m_store.GetLicenceSettings();
     const CAssetStorageScanSettings scanSettings = m_store.GetStorageScanSettings();
     const CORE::CString fileBasis = CAssetManualLicenceResolver::MakeFileBasis( originalFolder );
     const CORE::CString settingsBasis = CAssetManualLicenceResolver::MakeSettingsBasis( layout.GetSiteFolder(), licenceSettings, scanSettings );
 
     CAssetCatalogue::TRow row;
-    const TAssetStoreStatus loaded = LoadScanRow( pack.packId, row );
+    const TAssetStoreStatus loaded = LoadScanRow( pack.m_packId, row );
     if ( ASSETSTORE_STATUS_OK != loaded && ASSETSTORE_STATUS_NOT_FOUND != loaded )
         return false;
     CORE::CString origin = CAssetCatalogue::GetText( row, "licence_origin" );
@@ -1241,7 +1235,7 @@ CAssetStorageScan::CheckLicence( const CAssetPackRecord& pack, CORE::CString& no
     // a pack the scan sees for the first time that states no licence gets that of content placed by hand; a licence it
     // states stays until a licence file says something else
     if ( first )
-        origin = "unknown" == pack.licence.licenceClass && pack.licence.url.IsNULLOrEmpty() && pack.licence.text.IsNULLOrEmpty() && pack.licence.name.IsNULLOrEmpty()
+        origin = "unknown" == pack.m_licence.m_licenceClass && pack.m_licence.m_url.IsNULLOrEmpty() && pack.m_licence.m_text.IsNULLOrEmpty() && pack.m_licence.m_name.IsNULLOrEmpty()
                  ? CAssetManualLicenceResolver::OriginDefault : CORE::CString( "stated" );
     const bool bySettings = "documents" != origin && "stated" != origin;
     const bool filesSame = fileBasis == CAssetCatalogue::GetText( row, "licence_files" );
@@ -1259,10 +1253,10 @@ CAssetStorageScan::CheckLicence( const CAssetPackRecord& pack, CORE::CString& no
         {
             if ( !first || bySettings )
                 origin = resolved;
-            const bool differs = licence.licenceClass != pack.licence.licenceClass || licence.restrictions != pack.licence.restrictions || licence.name != pack.licence.name ||
-                                 licence.url != pack.licence.url || licence.text != pack.licence.text;
+            const bool differs = licence.m_licenceClass != pack.m_licence.m_licenceClass || licence.m_restrictions != pack.m_licence.m_restrictions || licence.m_name != pack.m_licence.m_name ||
+                                 licence.m_url != pack.m_licence.m_url || licence.m_text != pack.m_licence.m_text;
             if ( differs && first )
-                notApplied = "the licence of content placed by hand (class " + licence.licenceClass + ", from " + resolved +
+                notApplied = "the licence of content placed by hand (class " + licence.m_licenceClass + ", from " + resolved +
                              ") is not applied: it follows at the next change of a licence file or of the licence settings";
             else
             if ( differs )
@@ -1276,7 +1270,7 @@ CAssetStorageScan::CheckLicence( const CAssetPackRecord& pack, CORE::CString& no
     row[ "licence_origin" ] = CORE::CVariant( origin );
     row[ "licence_files" ] = CORE::CVariant( fileBasis );
     row[ "licence_settings" ] = CORE::CVariant( "documents" != origin && "stated" != origin ? settingsBasis : CORE::CString::Empty );
-    StoreScanRow( pack.packId, row );
+    StoreScanRow( pack.m_packId, row );
     return changed;
 }
 
@@ -1287,23 +1281,23 @@ CAssetStorageScan::CorrectLicence( CAssetPackRecord& pack )
 {GUCEF_TRACE;
 
     const CAssetLicenceSettings settings = m_store.GetLicenceSettings();
-    if ( !CAssetLicenceSettings::IsNonCommercialClass( pack.licence.licenceClass ) )
+    if ( !CAssetLicenceSettings::IsNonCommercialClass( pack.m_licence.m_licenceClass ) )
         return false;
     // without the terms of the acquisition only a noncommercial record of content of an online store is judged again:
     // content placed by hand follows its licence files and settings. The record changes only when the rules call the
     // recorded name or address a licence that allows commercial use
-    const bool placedByHand = pack.sourceId == CPrimaryAssetStoreSettings::DiskSourceId;
-    if ( !settings.commercialAcquisitions && ( placedByHand || "noncommercial" != pack.licence.licenceClass ) )
+    const bool placedByHand = pack.m_sourceId == CPrimaryAssetStoreSettings::DiskSourceId;
+    if ( !settings.commercialAcquisitions && ( placedByHand || "noncommercial" != pack.m_licence.m_licenceClass ) )
         return false;
 
     CAssetStoreItem item;
-    item.providerId = pack.sourceId;
-    item.itemId = pack.sourceItemId;
-    item.title = pack.title;
-    item.licenceName = pack.licence.name;
-    item.licenceUrl = pack.licence.url;
-    item.licenceText = pack.licence.text;
-    item.licenceRestrictions = pack.licence.restrictions;
+    item.providerId = pack.m_sourceId;
+    item.itemId = pack.m_sourceItemId;
+    item.title = pack.m_title;
+    item.licenceName = pack.m_licence.m_name;
+    item.licenceUrl = pack.m_licence.m_url;
+    item.licenceText = pack.m_licence.m_text;
+    item.licenceRestrictions = pack.m_licence.m_restrictions;
     item.licenceRestrictions.erase( "noCommercialUse" );
     item.licenceRestrictions.erase( "editorialOnly" );
     item.licenceRestrictions.erase( "licenceToReview" );
@@ -1311,29 +1305,29 @@ CAssetStorageScan::CorrectLicence( CAssetPackRecord& pack )
     const CAssetVocabulary& vocabulary = m_store.GetVocabulary();
     CAssetLicence licence;
     TAssetStoreProviderPtr provider;
-    if ( !placedByHand && CAssetStoreGlobal::Instance()->GetRegistry().TryGetProvider( pack.sourceId, provider ) && GUCEF_NULL != provider->GetMetadataNormalizer() )
+    if ( !placedByHand && CAssetStoreGlobal::Instance()->GetRegistry().TryGetProvider( pack.m_sourceId, provider ) && GUCEF_NULL != provider->GetMetadataNormalizer() )
         provider->GetMetadataNormalizer()->ClassifyItemLicence( item, vocabulary, licence );
     else
     {
-        licence.name = item.licenceName;
-        licence.url = item.licenceUrl;
-        licence.text = item.licenceText;
-        licence.restrictions = item.licenceRestrictions;
+        licence.m_name = item.licenceName;
+        licence.m_url = item.licenceUrl;
+        licence.m_text = item.licenceText;
+        licence.m_restrictions = item.licenceRestrictions;
         vocabulary.ClassifyLicence( licence );
     }
     settings.ApplyAcquisitionTerms( licence, vocabulary );
-    if ( CAssetLicenceSettings::IsNonCommercialClass( licence.licenceClass ) )
+    if ( CAssetLicenceSettings::IsNonCommercialClass( licence.m_licenceClass ) )
         return false;       // the rules say the same still
 
     // the record keeps what names the licence; the class and its flags are what was wrong
-    CAssetLicence corrected( pack.licence );
-    corrected.licenceClass = licence.licenceClass;
-    corrected.restrictions = licence.restrictions;
+    CAssetLicence corrected( pack.m_licence );
+    corrected.m_licenceClass = licence.m_licenceClass;
+    corrected.m_restrictions = licence.m_restrictions;
     if ( ASSETSTORE_STATUS_OK != ApplyLicence( pack, corrected ) )
         return false;           // tried again at the next run
-    const CORE::CString packId = pack.packId;
+    const CORE::CString packId = pack.m_packId;
     if ( ASSETSTORE_STATUS_OK != m_store.GetPack( packId, pack ) )
-        pack.licence = corrected;
+        pack.m_licence = corrected;
     return true;
 }
 
@@ -1345,49 +1339,49 @@ CAssetStorageScan::ApplyLicence( const CAssetPackRecord& pack, const CAssetLicen
 
     CAssetCatalogue& catalogue = m_store.GetCatalogue();
     CAssetPackRecord updated( pack );
-    updated.licence = licence;
-    if ( updated.licence.licenceId.IsNULLOrEmpty() )
-        updated.licence.licenceId = updated.licence.MakeLicenceId();
+    updated.m_licence = licence;
+    if ( updated.m_licence.m_licenceId.IsNULLOrEmpty() )
+        updated.m_licence.m_licenceId = updated.m_licence.MakeLicenceId();
     {
         MT::CScopeMutex indexLock( m_store.GetIndexLock(), IndexLockWaitMs( m_store ) );
         CAssetCatalogue::TRowVector licences( 1 );
-        licences[ 0 ][ "licence_id" ] = CORE::CVariant( updated.licence.licenceId );
-        licences[ 0 ][ "licence_class" ] = CORE::CVariant( updated.licence.licenceClass );
-        licences[ 0 ][ "name" ] = CORE::CVariant( updated.licence.name );
-        licences[ 0 ][ "url" ] = CORE::CVariant( updated.licence.url );
-        licences[ 0 ][ "text" ] = CORE::CVariant( updated.licence.text );
-        licences[ 0 ][ "restrictions" ] = CORE::CVariant( CAssetCatalogue::JoinSet( updated.licence.restrictions ) );
+        licences[ 0 ][ "licence_id" ] = CORE::CVariant( updated.m_licence.m_licenceId );
+        licences[ 0 ][ "licence_class" ] = CORE::CVariant( updated.m_licence.m_licenceClass );
+        licences[ 0 ][ "name" ] = CORE::CVariant( updated.m_licence.m_name );
+        licences[ 0 ][ "url" ] = CORE::CVariant( updated.m_licence.m_url );
+        licences[ 0 ][ "text" ] = CORE::CVariant( updated.m_licence.m_text );
+        licences[ 0 ][ "restrictions" ] = CORE::CVariant( CAssetCatalogue::JoinSet( updated.m_licence.m_restrictions ) );
         TAssetStoreStatus status = catalogue.Write( "licences", licences );
         if ( ASSETSTORE_STATUS_OK != status )
             return status;
         CORE::CDataTableQuery facetQuery;
-        facetQuery.WhereEquals( "object_id", CORE::CVariant( pack.packId ) );
+        facetQuery.WhereEquals( "object_id", CORE::CVariant( pack.m_packId ) );
         facetQuery.WhereEquals( "facet", CORE::CVariant( CORE::CString( "licenceRestriction" ) ) );
         status = catalogue.Delete( "facets", facetQuery );
         CAssetCatalogue::TRowVector facets;
-        for ( CORE::CString::StringSet::const_iterator r=updated.licence.restrictions.begin(); r!=updated.licence.restrictions.end(); ++r )
+        for ( CORE::CString::StringSet::const_iterator r=updated.m_licence.m_restrictions.begin(); r!=updated.m_licence.m_restrictions.end(); ++r )
         {
             CAssetCatalogue::TRow facet;
-            facet[ "object_id" ] = CORE::CVariant( pack.packId );
+            facet[ "object_id" ] = CORE::CVariant( pack.m_packId );
             facet[ "facet" ] = CORE::CVariant( CORE::CString( "licenceRestriction" ) );
             facet[ "value" ] = CORE::CVariant( (*r) );
             facet[ "object_type" ] = CORE::CVariant( CORE::CString( "pack" ) );
-            facet[ "pack_id" ] = CORE::CVariant( pack.packId );
+            facet[ "pack_id" ] = CORE::CVariant( pack.m_packId );
             facets.push_back( facet );
         }
         if ( ASSETSTORE_STATUS_OK == status )
             status = catalogue.Write( "facets", facets );
         CORE::CDataTableQuery query;
-        query.WhereEquals( "pack_id", CORE::CVariant( pack.packId ) );
+        query.WhereEquals( "pack_id", CORE::CVariant( pack.m_packId ) );
         CAssetCatalogue::TRowVector rows;
         if ( ASSETSTORE_STATUS_OK == status )
             status = catalogue.Select( "packs", query, rows );
         if ( ASSETSTORE_STATUS_OK != status || rows.empty() )
             return ASSETSTORE_STATUS_OK != status ? status : ASSETSTORE_STATUS_NOT_FOUND;
-        rows[ 0 ][ "licence_id" ] = CORE::CVariant( updated.licence.licenceId );
-        rows[ 0 ][ "licence_class" ] = CORE::CVariant( updated.licence.licenceClass );
-        rows[ 0 ][ "licence_restrictions" ] = CORE::CVariant( CAssetCatalogue::JoinSet( updated.licence.restrictions ) );
-        if ( ASSETPACK_STATE_CONVERSION_REFUSED == pack.state )
+        rows[ 0 ][ "licence_id" ] = CORE::CVariant( updated.m_licence.m_licenceId );
+        rows[ 0 ][ "licence_class" ] = CORE::CVariant( updated.m_licence.m_licenceClass );
+        rows[ 0 ][ "licence_restrictions" ] = CORE::CVariant( CAssetCatalogue::JoinSet( updated.m_licence.m_restrictions ) );
+        if ( ASSETPACK_STATE_CONVERSION_REFUSED == pack.m_state )
         {
             rows[ 0 ][ "state" ] = CORE::CVariant( CORE::CString( AssetPackStateToString( ASSETPACK_STATE_CONVERSION_PENDING ) ) );
             rows[ 0 ][ "state_reason" ] = CORE::CVariant( CORE::CString( "the licence of the pack changed" ) );
@@ -1400,13 +1394,13 @@ CAssetStorageScan::ApplyLicence( const CAssetPackRecord& pack, const CAssetLicen
     CIAssetConverterHook* hook = m_store.GetConverterHook();
     if ( GUCEF_NULL != hook )
     {
-        const CPackStorageLayout layout( pack.rootPath );
-        const CORE::CString intermediate = layout.GetIntermediateFolder( m_store.GetLocationRoot( pack.locationId ), hook->GetProfileName() );
+        const CPackStorageLayout layout( pack.m_rootPath );
+        const CORE::CString intermediate = layout.GetIntermediateFolder( m_store.GetLocationRoot( pack.m_locationId ), hook->GetProfileName() );
         const TAssetStoreStatus status = hook->UpdateLicenceRecord( updated, intermediate );
         if ( ASSETSTORE_STATUS_OK != status && ASSETSTORE_STATUS_UNSUPPORTED != status )
-            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetStorageScan: The licence record of the converted files of pack " << pack.packId << " cannot be written" );
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetStorageScan: The licence record of the converted files of pack " << pack.m_packId << " cannot be written" );
     }
-    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetStorageScan: The licence of pack " << pack.packId << " is now of the class " << updated.licence.licenceClass );
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetStorageScan: The licence of pack " << pack.m_packId << " is now of the class " << updated.m_licence.m_licenceClass );
     return ASSETSTORE_STATUS_OK;
 }
 

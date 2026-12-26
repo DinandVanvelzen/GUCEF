@@ -143,12 +143,12 @@ MakeEffect( const char* id, TLayer layer )
 {GUCEF_TRACE;
 
     TDefinition def;
-    def.id = id;
-    def.duration = 0.0f;
-    def.fadeOutTime = 0.25f;
-    def.category = "area";
+    def.m_id = id;
+    def.m_duration = 0.0f;
+    def.m_fadeOutTime = 0.25f;
+    def.m_category = "area";
     layer.name = "layer";
-    def.layers.push_back( layer );
+    def.m_layers.push_back( layer );
     return def;
 }
 
@@ -215,7 +215,7 @@ TestGroundDecal( void )
             layer.fillCurve.AddPoint( 0.0f, 0.0f );
             layer.fillCurve.AddPoint( 1.0f, 1.0f );
             TDefinition def = MakeEffect( "fx/decal", layer );
-            def.duration = 2.0f;
+            def.m_duration = 2.0f;
             ASSERT_TRUE( rig.library.Add( def ) );
             ASSERT_TRUE( rig.player.Initialize( rig.sm, &rig.library ) );
             rig.player.SetGroundHeight( 2.0f );
@@ -319,9 +319,9 @@ TestIcons( void )
         {
             SEffectLayerRig rig;
             TDefinition low = MakeEffect( "fx/icon/low", MakeIconLayer( 0, true ) );
-            low.priority = 1;
+            low.m_priority = 1;
             TDefinition high = MakeEffect( "fx/icon/high", MakeIconLayer( 3, false ) );
-            high.priority = 5;
+            high.m_priority = 5;
             ASSERT_TRUE( rig.library.Add( low ) && rig.library.Add( high ) );
             ASSERT_TRUE( rig.player.Initialize( rig.sm, &rig.library ) );
             Ogre::Camera* camera = rig.sm->createCamera( "iconcamera" );       // looks down -Z: its right is +X
@@ -572,8 +572,8 @@ TestLight( void )
 
             // the budget counts one light per effect: with room for one, the one with the higher priority stays
             SEffectLayerRig c;
-            TDefinition lowDef = def; lowDef.id = "fx/light/low"; lowDef.priority = 1;
-            TDefinition highDef = def; highDef.id = "fx/light/high"; highDef.priority = 9;
+            TDefinition lowDef = def; lowDef.m_id = "fx/light/low"; lowDef.m_priority = 1;
+            TDefinition highDef = def; highDef.m_id = "fx/light/high"; highDef.m_priority = 9;
             ASSERT_TRUE( c.library.Add( lowDef ) && c.library.Add( highDef ) && c.player.Initialize( c.sm, &c.library ) );
             c.player.SetBudget( "area", TPlayer::SBudget( 0, 0, 1 ) );
             const THandle low = c.player.PlayAt( "fx/light/low", Ogre::Vector3::ZERO );
@@ -590,7 +590,7 @@ TestLight( void )
             cameraNode->attachObject( camera );
             cameraNode->setPosition( 0, 0, 500 );
             c.player.SetCamera( camera );
-            TDefinition culled = def; culled.id = "fx/light/culled"; culled.cullDistance = 100.0f;
+            TDefinition culled = def; culled.m_id = "fx/light/culled"; culled.m_cullDistance = 100.0f;
             ASSERT_TRUE( c.library.Add( culled ) );
             c.player.ClearBudgets();
             c.player.StopAll( true );

@@ -198,7 +198,7 @@ COgreCooker::BuildInMemory( const ASSETCONVERTER::CAssetScene& scene    ,
     const CORE::CString prefix = options.GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
     if ( prefix.IsNULLOrEmpty() )
     {
-        report.AddError( TargetName, scene.name, "an in-memory build needs a name" );
+        report.AddError( TargetName, scene.m_name, "an in-memory build needs a name" );
         return false;
     }
     CORE::CString problem;
@@ -213,7 +213,7 @@ COgreCooker::BuildInMemory( const ASSETCONVERTER::CAssetScene& scene    ,
     CORE::CString::StringVector materialNames;
     const CORE::CDataNode* materials = options.FindChild( "materials" );
     const CORE::CDataNode* named = GUCEF_NULL != materials ? materials->GetFirstChild() : GUCEF_NULL;
-    for ( size_t m=0; m<scene.materials.size(); ++m )
+    for ( size_t m=0; m<scene.m_materials.size(); ++m )
     {
         CORE::CString name;
         if ( GUCEF_NULL != named )
@@ -230,8 +230,8 @@ COgreCooker::BuildInMemory( const ASSETCONVERTER::CAssetScene& scene    ,
         defaultMaterial = prefix + "/default";
 
     bool ok = true;
-    GUCEF::vector< Ogre::SkeletonPtr > skeletons( scene.skins.size() );
-    for ( size_t s=0; s<scene.skins.size(); ++s )
+    GUCEF::vector< Ogre::SkeletonPtr > skeletons( scene.m_skins.size() );
+    for ( size_t s=0; s<scene.m_skins.size(); ++s )
     {
         CSkeletonCooker cooker( scene, report );
         const CORE::CString name = prefix + "/skeleton" + CORE::UInt32ToString( (UInt32) s );
@@ -249,21 +249,21 @@ COgreCooker::BuildInMemory( const ASSETCONVERTER::CAssetScene& scene    ,
 
     // a mesh per mesh and skin that a node shows, as the cook makes them
     GUCEF::set< std::pair< Int32, Int32 > > done;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        const ASSETCONVERTER::CAssetNode& node = scene.nodes[ n ];
-        if ( node.mesh < 0 || (size_t) node.mesh >= scene.meshes.size() )
+        const ASSETCONVERTER::CAssetNode& node = scene.m_nodes[ n ];
+        if ( node.mesh < 0 || (size_t) node.mesh >= scene.m_meshes.size() )
             continue;
         bool skinnedMesh = false;
-        for ( size_t s=0; s<scene.meshes[ node.mesh ].subMeshes.size(); ++s )
-            skinnedMesh = skinnedMesh || scene.meshes[ node.mesh ].subMeshes[ s ].IsSkinned();
-        const Int32 skin = ( skinnedMesh && node.skin >= 0 && (size_t) node.skin < scene.skins.size() && skeletons[ node.skin ] ) ? node.skin : -1;
+        for ( size_t s=0; s<scene.m_meshes[ node.mesh ].subMeshes.size(); ++s )
+            skinnedMesh = skinnedMesh || scene.m_meshes[ node.mesh ].subMeshes[ s ].IsSkinned();
+        const Int32 skin = ( skinnedMesh && node.skin >= 0 && (size_t) node.skin < scene.m_skins.size() && skeletons[ node.skin ] ) ? node.skin : -1;
         if ( !done.insert( std::pair< Int32, Int32 >( node.mesh, skin ) ).second )
             continue;
         CORE::CString::StringVector users;
         CMeshCooker::TUInt32Vector animatedNodes;
-        for ( size_t u=0; u<scene.nodes.size(); ++u )
-            if ( scene.nodes[ u ].mesh == node.mesh )
+        for ( size_t u=0; u<scene.m_nodes.size(); ++u )
+            if ( scene.m_nodes[ u ].mesh == node.mesh )
                 animatedNodes.push_back( (UInt32) u );
         const CORE::CString name = prefix + "/mesh" + CORE::Int32ToString( node.mesh ) + ( skin >= 0 ? "_skin" + CORE::Int32ToString( skin ) : CORE::CString::Empty );
         CMeshCooker cooker( scene, report );
@@ -340,19 +340,19 @@ COgreCooker::Cook( const CORE::CString& intermediateDir                 ,
     if ( !m_environment.Prepare( problem ) )
     {
         report.SelectAsset( CORE::CString::Empty );
-        report.AddError( TargetName, settings.profile.name, problem );
+        report.AddError( TargetName, settings.m_profile.m_name, problem );
         return false;
     }
 
     OGRECOMMON::CIntermediateReader reader( TargetName );
-    if ( !reader.Open( intermediateDir, settings.packId, settings.profile.name, report ) )
+    if ( !reader.Open( intermediateDir, settings.m_packId, settings.m_profile.m_name, report ) )
         return false;
 
     // the files name each other by their paths below the root of the resource group that loads them, which start with the
     // resource path; the output folder is where that path ends (or a staging folder that is put there later)
     const CORE::CString outFolder = ASSETCONVERTER::CVfsPaths::Normalize( outDir );
     VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( outDir );
-    ASSETCONVERTER::CTextureCooker textures( outFolder, settings.resourcePath, intermediateDir, settings.sourceRoot, settings.profile, TargetName );
+    ASSETCONVERTER::CTextureCooker textures( outFolder, settings.m_resourcePath, intermediateDir, settings.m_sourceRoot, settings.m_profile, TargetName );
 
     // the script names of the pack: those of earlier cooks stay taken
     const CORE::CString registryPath = ASSETCONVERTER::CVfsPaths::Join( outFolder, OGRECOMMON::CMaterialNameRegistry::FileName );
@@ -360,9 +360,9 @@ COgreCooker::Cook( const CORE::CString& intermediateDir                 ,
     if ( !materialNames.Load( registryPath ) )
         report.AddWarning( TargetName, registryPath, "the script names of earlier cooks cannot be read: names of this cook are only unique among its own assets" );
     UInt32 cooked = 0;
-    for ( size_t a=0; a<settings.assets.size(); ++a )
+    for ( size_t a=0; a<settings.m_assets.size(); ++a )
     {
-        const ASSETCONVERTER::CCookSettings::SAsset& asset = settings.assets[ a ];
+        const ASSETCONVERTER::CCookSettings::SAsset& asset = settings.m_assets[ a ];
         report.SelectAsset( asset.assetPath );
 
         const CORE::CString gltfPath = OGRECOMMON::CIntermediateReader::FindModelFile( asset );
@@ -392,9 +392,9 @@ COgreCooker::Cook( const CORE::CString& intermediateDir                 ,
         // the authored clips of the asset become animations of its skeletons, by the names the runtime files give the bones
         reader.AddAuthoredClips( asset.assetPath, scene, report );
         OGRECOMMON::CAssetLodPlan::BakeLevelTransforms( scene );
-        for ( size_t m=0; m<scene.materials.size(); ++m )
-            scene.materials[ m ].SelectTangentFrame( UsesNormalisedTangentFrame() );
-        ASSETCONVERTER::CTextureSizeRule::Apply( scene, settings.profile, TargetName, asset.assetPath, report );
+        for ( size_t m=0; m<scene.m_materials.size(); ++m )
+            scene.m_materials[ m ].SelectTangentFrame( UsesNormalisedTangentFrame() );
+        ASSETCONVERTER::CTextureSizeRule::Apply( scene, settings.m_profile, TargetName, asset.assetPath, report );
 
         CORE::CDataNode sidecar;
         OGRECOMMON::CIntermediateReader::ReadSidecar( asset, sidecar );
@@ -408,8 +408,8 @@ COgreCooker::Cook( const CORE::CString& intermediateDir                 ,
         report.SelectAsset( CORE::CString::Empty );
         report.AddError( TargetName, registryPath, "the script names of the pack cannot be written" );
     }
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "assetcookerOGRE: Profile " << settings.profile.name << " of pack " << settings.packId << ": " << cooked << " of " <<
-               (UInt32) settings.assets.size() << " assets cooked, " << textures.GetWrittenCount() << " textures written" );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "assetcookerOGRE: Profile " << settings.m_profile.m_name << " of pack " << settings.m_packId << ": " << cooked << " of " <<
+               (UInt32) settings.m_assets.size() << " assets cooked, " << textures.GetWrittenCount() << " textures written" );
     return true;
 }
 

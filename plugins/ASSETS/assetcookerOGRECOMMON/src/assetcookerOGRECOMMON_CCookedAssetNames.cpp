@@ -76,6 +76,17 @@ CCookedAssetNames::SceneOf( const CORE::CString& resourcePath, const CORE::CStri
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
+CCookedAssetNames::GupSceneOf( const CORE::CString& resourcePath, const CORE::CString& assetVfsPath, const CORE::CString& codec )
+{GUCEF_TRACE;
+
+    if ( codec.IsNULLOrEmpty() )
+        return SceneOf( resourcePath, assetVfsPath, "gupscene" );
+    return SceneOf( resourcePath, assetVfsPath, "gupscene." + codec.Lowercase() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
 CCookedAssetNames::MeshOf( const CORE::CString& resourcePath, const CORE::CString& assetVfsPath, const CORE::CString& meshName )
 {GUCEF_TRACE;
 

@@ -106,19 +106,19 @@ CBehaveCook::Cook( const ASSETCONVERTER::CAssetDataObject& object, const CORE::C
     if ( ASSETCONVERTER::CAssetDataObject::KindBlackboard == m_kind )
     {
         BEHAVETREE::CBlackboardDefinition definition;
-        if ( !definition.LoadConfig( object.payload ) )
+        if ( !definition.LoadConfig( object.m_payload ) )
         {
-            context.GetReport().AddError( context.GetSourceName(), object.name, "the payload is not a blackboard document" );
+            context.GetReport().AddError( context.GetSourceName(), object.m_name, "the payload is not a blackboard document" );
             return false;
         }
         if ( !definition.Validate( problem ) )
         {
-            context.GetReport().AddError( context.GetSourceName(), object.name, "the blackboard is not valid: " + problem );
+            context.GetReport().AddError( context.GetSourceName(), object.m_name, "the blackboard is not valid: " + problem );
             return false;
         }
         if ( !definition.SaveConfig( document ) )
         {
-            context.GetReport().AddError( context.GetSourceName(), object.name, "the blackboard cannot be written" );
+            context.GetReport().AddError( context.GetSourceName(), object.m_name, "the blackboard cannot be written" );
             return false;
         }
     }
@@ -126,38 +126,38 @@ CBehaveCook::Cook( const ASSETCONVERTER::CAssetDataObject& object, const CORE::C
     if ( ASSETCONVERTER::CAssetDataObject::KindEnvQuery == m_kind )
     {
         BEHAVETREE::CEnvQueryDefinition definition;
-        if ( !definition.LoadConfig( object.payload ) )
+        if ( !definition.LoadConfig( object.m_payload ) )
         {
-            context.GetReport().AddError( context.GetSourceName(), object.name, "the payload is not an environment query document" );
+            context.GetReport().AddError( context.GetSourceName(), object.m_name, "the payload is not an environment query document" );
             return false;
         }
         if ( !definition.Validate( problem ) )
         {
-            context.GetReport().AddError( context.GetSourceName(), object.name, "the environment query is not valid: " + problem );
+            context.GetReport().AddError( context.GetSourceName(), object.m_name, "the environment query is not valid: " + problem );
             return false;
         }
         if ( !definition.SaveConfig( document ) )
         {
-            context.GetReport().AddError( context.GetSourceName(), object.name, "the environment query cannot be written" );
+            context.GetReport().AddError( context.GetSourceName(), object.m_name, "the environment query cannot be written" );
             return false;
         }
     }
     else
     {
         BEHAVETREE::CBehaviorTreeDefinition definition;
-        if ( !definition.LoadConfig( object.payload ) )
+        if ( !definition.LoadConfig( object.m_payload ) )
         {
-            context.GetReport().AddError( context.GetSourceName(), object.name, "the payload is not a behavior tree document" );
+            context.GetReport().AddError( context.GetSourceName(), object.m_name, "the payload is not a behavior tree document" );
             return false;
         }
         if ( !definition.Validate( problem ) )
         {
-            context.GetReport().AddError( context.GetSourceName(), object.name, "the behavior tree is not valid: " + problem );
+            context.GetReport().AddError( context.GetSourceName(), object.m_name, "the behavior tree is not valid: " + problem );
             return false;
         }
         if ( !definition.SaveConfig( document ) )
         {
-            context.GetReport().AddError( context.GetSourceName(), object.name, "the behavior tree cannot be written" );
+            context.GetReport().AddError( context.GetSourceName(), object.m_name, "the behavior tree cannot be written" );
             return false;
         }
     }

@@ -40,8 +40,8 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 CMeshSimplifyGuide::CMeshSimplifyGuide( void )
-    : isImportant()
-    , isLaidOutAgain( false )
+    : m_isImportant()
+    , m_isLaidOutAgain( false )
 {GUCEF_TRACE;
 
 }

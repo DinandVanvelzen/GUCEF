@@ -204,12 +204,12 @@ CUnrealPhysicalMaterialReader::AddReferenced( const CORE::CString& objectPath, c
 
         // the engine default is engine content: declared with the values of the engine class defaults, reported once
         material = CUnrealPhysicalMaterialReader::MakeEngineDefault();
-        for ( size_t i=0; i<scene.physicalMaterials.size(); ++i )
-            if ( scene.physicalMaterials[ i ].name == material.name && scene.physicalMaterials[ i ].HasSameValues( material ) )
+        for ( size_t i=0; i<scene.m_physicalMaterials.size(); ++i )
+            if ( scene.m_physicalMaterials[ i ].name == material.name && scene.m_physicalMaterials[ i ].HasSameValues( material ) )
                 return (Int32) i;
-        scene.physicalMaterials.push_back( material );
+        scene.m_physicalMaterials.push_back( material );
         report.AddInfo( SourceName, objectPath, "The engine default physical material is not in a pack: it is declared with the values of its class defaults (friction 0.7, restitution 0.3, density 1000 kg/m3)" );
-        return (Int32) scene.physicalMaterials.size() - 1;
+        return (Int32) scene.m_physicalMaterials.size() - 1;
     }
 
     CUnrealPackage package;
@@ -240,11 +240,11 @@ CUnrealPhysicalMaterialReader::AddReferenced( const CORE::CString& objectPath, c
     }
     for ( size_t n=0; n<reader.GetNotes().size(); ++n )
         report.AddInfo( SourceName, material.name, reader.GetNotes()[ n ] );
-    for ( size_t i=0; i<scene.physicalMaterials.size(); ++i )
-        if ( scene.physicalMaterials[ i ].name == material.name && scene.physicalMaterials[ i ].HasSameValues( material ) )
+    for ( size_t i=0; i<scene.m_physicalMaterials.size(); ++i )
+        if ( scene.m_physicalMaterials[ i ].name == material.name && scene.m_physicalMaterials[ i ].HasSameValues( material ) )
             return (Int32) i;
-    scene.physicalMaterials.push_back( material );
-    return (Int32) scene.physicalMaterials.size() - 1;
+    scene.m_physicalMaterials.push_back( material );
+    return (Int32) scene.m_physicalMaterials.size() - 1;
 }
 
 /*-------------------------------------------------------------------------//

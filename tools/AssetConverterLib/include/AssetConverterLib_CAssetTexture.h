@@ -86,22 +86,22 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetTexture
 
     typedef GUCEF::vector< CTextureOperation > TOperationVector;
 
-    CORE::CString name;
-    CORE::CString::StringVector sources;    /**< VFS paths; the first is the main source */
-    TOperationVector operations;
-    TTextureShape shape;                    /**< a picture, or the six faces of a cube map */
-    CORE::CString::StringVector faceFiles;  /**< VFS paths of the six faces of a cube, in the order of the class description; empty for a 2D texture */
-    UInt32 faceSize;                        /**< width and height of the faces of a cube, 0 for a 2D texture */
-    TTextureUsage usage;
-    IMAGE::TWrapMode wrapS;
-    IMAGE::TWrapMode wrapT;
-    UInt32 maxSize;                         /**< the largest side in pixels that the texture needs, 0 when nothing is known: a cook does not have to give it more */
+    CORE::CString m_name;
+    CORE::CString::StringVector m_sources;    /**< VFS paths; the first is the main source */
+    TOperationVector m_operations;
+    TTextureShape m_shape;                    /**< a picture, or the six faces of a cube map */
+    CORE::CString::StringVector m_faceFiles;  /**< VFS paths of the six faces of a cube, in the order of the class description; empty for a 2D texture */
+    UInt32 m_faceSize;                        /**< width and height of the faces of a cube, 0 for a 2D texture */
+    TTextureUsage m_usage;
+    IMAGE::TWrapMode m_wrapS;
+    IMAGE::TWrapMode m_wrapT;
+    UInt32 m_maxSize;                         /**< the largest side in pixels that the texture needs, 0 when nothing is known: a cook does not have to give it more */
 
     // the baked result, filled by the baker
-    CORE::CString bakedPath;                /**< VFS path of the baked file */
-    UInt32 width;
-    UInt32 height;
-    bool missing;                           /**< a source could not be read or the chain failed */
+    CORE::CString m_bakedPath;                /**< VFS path of the baked file */
+    UInt32 m_width;
+    UInt32 m_height;
+    bool m_missing;                           /**< a source could not be read or the chain failed */
 
     CAssetTexture( void );
 

@@ -82,8 +82,8 @@ bool
 CMaterialGraphExporter::AppliesTo( const CAssetScene& scene )
 {GUCEF_TRACE;
 
-    return !scene.materialGraphs.empty() ||
-           scene.settings.GetAttributeValueOrChildValueByName( "materialGraphTemplates" ).AsBool( false );
+    return !scene.m_materialGraphs.empty() ||
+           scene.m_settings.GetAttributeValueOrChildValueByName( "materialGraphTemplates" ).AsBool( false );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -103,10 +103,10 @@ CMaterialGraphExporter::AddTemplateGraphs( CAssetScene& scene, CConversionReport
 {GUCEF_TRACE;
 
     UInt32 made = 0;
-    for ( size_t m=0; m<scene.materials.size(); ++m )
+    for ( size_t m=0; m<scene.m_materials.size(); ++m )
     {
-        const CAssetMaterial& material = scene.materials[ m ];
-        if ( !CMaterialGraphTemplateBuilder::NeedsGraph( material ) || GUCEF_NULL != material.extensions.FindChild( "GUCEF_material_graph" ) )
+        const CAssetMaterial& material = scene.m_materials[ m ];
+        if ( !CMaterialGraphTemplateBuilder::NeedsGraph( material ) || GUCEF_NULL != material.m_extensions.FindChild( "GUCEF_material_graph" ) )
             continue;
 
         CAssetMaterialGraph graph;
@@ -115,14 +115,14 @@ CMaterialGraphExporter::AddTemplateGraphs( CAssetScene& scene, CConversionReport
         const bool built = CMaterialGraphTemplateBuilder::Build( material, graph, bindings, problems );
         for ( size_t p=0; p<problems.size(); ++p )
             if ( built )
-                report.AddApproximation( ExporterSource, material.name, problems[ p ] );
+                report.AddApproximation( ExporterSource, material.m_name, problems[ p ] );
             else
-                report.AddError( ExporterSource, material.name, problems[ p ] );
+                report.AddError( ExporterSource, material.m_name, problems[ p ] );
         if ( !built )
             continue;
 
         scene.SetMaterialGraph( (UInt32) m, graph );
-        CORE::CDataNode* extension = scene.materials[ m ].extensions.FindChild( "GUCEF_material_graph" );
+        CORE::CDataNode* extension = scene.m_materials[ m ].m_extensions.FindChild( "GUCEF_material_graph" );
         CORE::CDataNode* list = extension->AddChild( "textureBindings", GUCEF_DATATYPE_ARRAY );
         for ( size_t b=0; b<bindings.size(); ++b )
         {
@@ -141,13 +141,13 @@ bool
 CMaterialGraphExporter::Export( CAssetScene& scene, const CORE::CString& intermediateDir, const CORE::CString& assetPath, CConversionReport& report )
 {GUCEF_TRACE;
 
-    if ( scene.settings.GetAttributeValueOrChildValueByName( "materialGraphTemplates" ).AsBool( false ) )
+    if ( scene.m_settings.GetAttributeValueOrChildValueByName( "materialGraphTemplates" ).AsBool( false ) )
         AddTemplateGraphs( scene, report );
 
     bool success = true;
-    for ( size_t g=0; g<scene.materialGraphs.size(); ++g )
+    for ( size_t g=0; g<scene.m_materialGraphs.size(); ++g )
     {
-        const CAssetMaterialGraph& graph = scene.materialGraphs[ g ];
+        const CAssetMaterialGraph& graph = scene.m_materialGraphs[ g ];
         const CORE::CString hash = graph.GetHash();
 
         CORE::CString problem;
@@ -169,9 +169,9 @@ CMaterialGraphExporter::Export( CAssetScene& scene, const CORE::CString& interme
         }
         report.AddOutputFile( path, CORE::CString::StringVector() );
 
-        for ( size_t m=0; m<scene.materials.size(); ++m )
+        for ( size_t m=0; m<scene.m_materials.size(); ++m )
         {
-            CORE::CDataNode* extension = scene.materials[ m ].extensions.FindChild( "GUCEF_material_graph" );
+            CORE::CDataNode* extension = scene.m_materials[ m ].m_extensions.FindChild( "GUCEF_material_graph" );
             if ( GUCEF_NULL != extension && extension->GetAttributeValueOrChildValueByName( "hash" ).AsString() == hash )
                 extension->SetAttribute( "graph", path );
         }

@@ -167,10 +167,10 @@ class CMcpTubeImporter : public ASSETCONVERTER::CIAssetImporter
     virtual bool Import( const CORE::CString&, ASSETCONVERTER::CAssetPackContext&, ASSETCONVERTER::CAssetScene& out, ASSETCONVERTER::CConversionReport& )
     {
         BuildTestTubeScene( out, true );
-        ASSETCONVERTER::CAssetSubMesh& subMesh = out.meshes[ 0 ].subMeshes[ 0 ];
+        ASSETCONVERTER::CAssetSubMesh& subMesh = out.m_meshes[ 0 ].subMeshes[ 0 ];
         for ( UInt32 v=0; v<subMesh.GetVertexCount(); ++v )
-            if ( subMesh.positions[ (size_t) v * 3 + 1 ] > 2.45f )
-                subMesh.weights[ v ] = 0.0f;
+            if ( subMesh.m_positions[ (size_t) v * 3 + 1 ] > 2.45f )
+                subMesh.m_weights[ v ] = 0.0f;
         return true;
     }
 };
@@ -378,13 +378,13 @@ class CMcpFixture
         files.convertedStatus = ASSETSTORE::ASSETSTORE_STATUS_NOT_FOUND;
         fake->SetAnswer( ASSETSTORE::CAssetServiceOperations::GetAssetFileSet, ASSETSTORE::ASSETSTORE_STATUS_OK, &files );
         ASSETSTORE::CAssetRecord asset;
-        asset.assetId = "a1";
-        asset.packId = "pk1";
+        asset.m_assetId = "a1";
+        asset.m_packId = "pk1";
         fake->SetAnswer( ASSETSTORE::CAssetServiceOperations::GetAsset, ASSETSTORE::ASSETSTORE_STATUS_OK, &asset );
         ASSETSTORE::CAssetLicence licence;
-        licence.licenceClass = licenceClass;
+        licence.m_licenceClass = licenceClass;
         if ( noMachineLearning )
-            licence.restrictions.insert( ASSETSTORE::CAssetLicence::NoMachineLearning );
+            licence.m_restrictions.insert( ASSETSTORE::CAssetLicence::NoMachineLearning );
         fake->SetAnswer( ASSETSTORE::CAssetServiceOperations::GetLicence, ASSETSTORE::ASSETSTORE_STATUS_OK, &licence );
     }
 
@@ -392,7 +392,7 @@ class CMcpFixture
     bool NoRateLimit( void )
     {
         COM::CMcpServerSettings settings = rig->GetServer().GetSettings();
-        settings.toolCallsPerSecond = 0;
+        settings.m_toolCallsPerSecond = 0;
         return rig->GetServer().SetSettings( settings );
     }
 
@@ -651,11 +651,11 @@ TestMcpCatalogue( void )
         ASSERT_TRUE( CWorkbenchToolsAccessPolicy::IsWorkbenchToolVisible( exposure, runtime, "session_info" ) );
         ASSERT_TRUE( CWorkbenchToolsAccessPolicy::IsWorkbenchToolVisible( exposure, runtime, "rig_edit" ) );
         ASSERT_FALSE( CWorkbenchToolsAccessPolicy::IsWorkbenchToolVisible( exposure, runtime, "asset_open" ) );
-        exposure.allowedWriteTools.push_back( "asset_open" );
+        exposure.m_allowedWriteTools.push_back( "asset_open" );
         ASSERT_TRUE( CWorkbenchToolsAccessPolicy::IsWorkbenchToolVisible( exposure, runtime, "asset_open" ) );
-        exposure.deniedTools.push_back( "rig_edit" );
+        exposure.m_deniedTools.push_back( "rig_edit" );
         ASSERT_FALSE( CWorkbenchToolsAccessPolicy::IsWorkbenchToolVisible( exposure, runtime, "rig_edit" ) );
-        exposure.mcpEnabled = false;
+        exposure.m_mcpEnabled = false;
         ASSERT_FALSE( CWorkbenchToolsAccessPolicy::IsWorkbenchToolVisible( exposure, runtime, "session_info" ) );
         ASSERT_TRUE( "unnamed" == CWorkbenchTool::SanitiseClientName( "" ) && "evil.client" == CWorkbenchTool::SanitiseClientName( "evil\n.cl<i>ent" ) );
     }
@@ -891,13 +891,13 @@ TestMcpProfiles( void )
             CORE::CString::StringVector catalogued;
             CWorkbenchToolSet::GetToolNames( catalogued );
             ASSETSTORE::CAssetToolsExposure exposure;
-            exposure.origin = "test";
+            exposure.m_origin = "test";
             const char* const profiles[] = { "find", "rig", "anim", "publish", "workflow", "full" };
             const UInt32 expected[] = { 2, 10, 13, 1, 20, 24 };
             CORE::CString::StringSet listed;
             for ( UInt32 p=0; p<6; ++p )
             {
-                exposure.profile = profiles[ p ];
+                exposure.m_profile = profiles[ p ];
                 control.SetState( exposure );
                 fixture.Turn();
                 ASSERT_TRUE( fixture.ListTools( listed ) && expected[ p ] == listed.size() );
@@ -913,29 +913,29 @@ TestMcpProfiles( void )
             }
 
             // a tool of another profile: the error names the profile that has it
-            exposure.profile = "rig";
+            exposure.m_profile = "rig";
             control.SetState( exposure );
             fixture.Turn();
             CORE::CDataNode response;
             ASSERT_TRUE( fixture.Call( "clip_edit", "{}", response ) && -32602 == TRig::GetErrorCode( response ) );
             ASSERT_TRUE( 0 <= ProtocolErrorMessage( response ).HasSubstr( "Unknown tool: clip_edit (the tool is not in the tool profile rig; it is in the profile anim)" ) );
             // denied or with MCP off: no reason
-            exposure.deniedTools.push_back( "clip_edit" );
+            exposure.m_deniedTools.push_back( "clip_edit" );
             control.SetState( exposure );
             fixture.Turn();
             ASSERT_TRUE( fixture.Call( "clip_edit", "{}", response ) && "Unknown tool: clip_edit" == ProtocolErrorMessage( response ) );
-            exposure.deniedTools.clear();
-            exposure.mcpEnabled = false;
+            exposure.m_deniedTools.clear();
+            exposure.m_mcpEnabled = false;
             control.SetState( exposure );
             fixture.Turn();
             ASSERT_TRUE( fixture.Call( "clip_edit", "{}", response ) && "Unknown tool: clip_edit" == ProtocolErrorMessage( response ) );
             ASSERT_TRUE( fixture.Call( "rig_edit", "{}", response ) && "Unknown tool: rig_edit" == ProtocolErrorMessage( response ) );
 
             // the quotas: one capture a minute, two session edits an hour
-            exposure.mcpEnabled = true;
-            exposure.profile = "full";
-            exposure.maxCapturesPerMinute = 1;
-            exposure.maxSessionEditsPerHour = 2;
+            exposure.m_mcpEnabled = true;
+            exposure.m_profile = "full";
+            exposure.m_maxCapturesPerMinute = 1;
+            exposure.m_maxSessionEditsPerHour = 2;
             control.SetState( exposure );
             fixture.Turn();
             ASSERT_TRUE( fixture.Call( "view_capture", "{\"size\":128}", response ) && "busy" != ErrorCode( response ) );
@@ -957,7 +957,7 @@ TestMcpProfiles( void )
             CMcpFixture fixture( "mcp_profile_option", true, true, true, CORE::CString::Empty, "anim" );
             ASSERT_TRUE( fixture.ready );
             ASSETSTORE::CAssetToolsExposure exposure;
-            exposure.profile = "find";
+            exposure.m_profile = "find";
             fixture.tools->GetRuntime()->GetContext().GetExposureControl().SetState( exposure );
             fixture.Turn();
             CORE::CString::StringSet listed;
@@ -1001,7 +1001,7 @@ TestMcpRigTools( void )
         // the test makes more calls and takes more pictures than the limits allow by default
         ASSERT_TRUE( fixture.NoRateLimit() );
         ASSETSTORE::CAssetToolsExposure manyPictures = fixture.tools->GetRuntime()->GetContext().GetExposure();
-        manyPictures.maxCapturesPerMinute = 200;
+        manyPictures.m_maxCapturesPerMinute = 200;
         fixture.tools->GetRuntime()->GetContext().GetExposureControl().SetState( manyPictures );
         CORE::CDataNode response;
         CRigEditSession& session = fixture.shell->GetRigEditSession();
@@ -1689,15 +1689,15 @@ TestMcpHeadlessGroups( void )
         CORE::CString::StringSet groups;
         ASSERT_TRUE( CWorkbenchHeadlessHost::ParseGroups( "session, rig,anim,publish,store,catalog,convert,author", groups ) && 8 == groups.size() );
         ASSETSTORE::CAssetToolsExposure exposure = CWorkbenchHeadlessHost::MakeExposure( groups );
-        ASSERT_TRUE( exposure.sessionEnabled && exposure.rigEnabled && exposure.animEnabled && exposure.publishEnabled );
-        ASSERT_TRUE( exposure.storeEnabled && exposure.catalogEnabled && exposure.convertEnabled && exposure.authorEnabled );
-        ASSERT_FALSE( exposure.unattendedPublish );
+        ASSERT_TRUE( exposure.m_sessionEnabled && exposure.m_rigEnabled && exposure.m_animEnabled && exposure.m_publishEnabled );
+        ASSERT_TRUE( exposure.m_storeEnabled && exposure.m_catalogEnabled && exposure.m_convertEnabled && exposure.m_authorEnabled );
+        ASSERT_FALSE( exposure.m_unattendedPublish );
         const ASSETSTORE::CAssetToolsExposure closed;
-        ASSERT_TRUE( exposure.unattendedPublish == closed.unattendedPublish );
+        ASSERT_TRUE( exposure.m_unattendedPublish == closed.m_unattendedPublish );
 
         ASSERT_TRUE( CWorkbenchHeadlessHost::ParseGroups( "store", groups ) && 1 == groups.size() );
         exposure = CWorkbenchHeadlessHost::MakeExposure( groups );
-        ASSERT_TRUE( exposure.storeEnabled && !exposure.catalogEnabled && !exposure.rigEnabled && !exposure.publishEnabled && !exposure.sessionEnabled );
+        ASSERT_TRUE( exposure.m_storeEnabled && !exposure.m_catalogEnabled && !exposure.m_rigEnabled && !exposure.m_publishEnabled && !exposure.m_sessionEnabled );
         ASSERT_TRUE( CWorkbenchHeadlessHost::ParseGroups( "none", groups ) && groups.empty() );
         ASSERT_FALSE( CWorkbenchHeadlessHost::ParseGroups( "store,delete", groups ) );
     }
@@ -2195,7 +2195,7 @@ class CPromptWorld
             return;
         rig->GetServer().SetAccessPolicy( COM::CIMcpAccessPolicyPtr( GUCEF_NEW CWorkbenchToolsAccessPolicy( tools->GetRuntime(), &assetTools->GetContext() ) ) );
         COM::CMcpServerSettings serverSettings = rig->GetServer().GetSettings();
-        serverSettings.toolCallsPerSecond = 0;
+        serverSettings.m_toolCallsPerSecond = 0;
         ready = rig->GetServer().SetSettings( serverSettings );
     }
 
@@ -2329,17 +2329,17 @@ class CPromptWorld
         {
             world.Pump( 10 );
             ASSETSTORE::CAssetSearchQuery query;
-            query.text = baseName;
+            query.m_text = baseName;
             ASSETSTORE::CAssetSearchResultPage page;
             if ( ASSETSTORE::ASSETSTORE_STATUS_OK != world.serverService->Search( query, page ) )
                 continue;
-            for ( size_t h=0; h<page.hits.size(); ++h )
+            for ( size_t h=0; h<page.m_hits.size(); ++h )
             {
                 ASSETSTORE::CAssetFileSet files;
-                if ( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->GetAssetFileSet( page.hits[ h ].assetId, files ) && files.mainVfsPath.EndsWith( baseName + "_model.gltf" ) &&
+                if ( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->GetAssetFileSet( page.m_hits[ h ].m_assetId, files ) && files.mainVfsPath.EndsWith( baseName + "_model.gltf" ) &&
                      ( !needConverted || ASSETSTORE::ASSETSTORE_STATUS_OK == files.convertedStatus ) )
                 {
-                    foundId = page.hits[ h ].assetId;
+                    foundId = page.m_hits[ h ].m_assetId;
                     return true;
                 }
             }
@@ -2470,20 +2470,20 @@ class CPromptWorld
             return false;
         const Int64 before = ServerRevision( id );
         ASSETSTORE::CAssetRevisionRequest request;
-        request.packId = asset.packId;
-        request.notes = "back to an earlier one";
-        request.caller = "test";
+        request.m_packId = asset.m_packId;
+        request.m_notes = "back to an earlier one";
+        request.m_caller = "test";
         ASSETSTORE::CAssetRevision item;
         item.assetId = id;
         item.parentRevision = before;
         item.revertsTo = revision;
-        request.assets.push_back( item );
-        request.mode = ASSETSTORE::CAssetRevisionRequest::ModePreview;
+        request.m_assets.push_back( item );
+        request.m_mode = ASSETSTORE::CAssetRevisionRequest::ModePreview;
         ASSETSTORE::CAssetServiceDocument preview;
         if ( ASSETSTORE::ASSETSTORE_STATUS_OK != world.serverService->SetCurrentRevision( CORE::CString::Empty, request, preview ) )
             return false;
-        request.mode = ASSETSTORE::CAssetRevisionRequest::ModeApply;
-        request.previewDigest = preview.document.GetAttributeValueOrChildValueByName( "previewDigest" ).AsString( CORE::CString::Empty, true );
+        request.m_mode = ASSETSTORE::CAssetRevisionRequest::ModeApply;
+        request.m_previewDigest = preview.document.GetAttributeValueOrChildValueByName( "previewDigest" ).AsString( CORE::CString::Empty, true );
         ASSETSTORE::CAssetServiceDocument applied;
         if ( ASSETSTORE::ASSETSTORE_STATUS_OK != world.serverService->SetCurrentRevision( ASSETSTORE::CAssetToolContext::MakeHandle(), request, applied ) )
         {
@@ -2597,7 +2597,7 @@ TestMcpPromptProfiles( void )
         for ( UInt32 c=0; c<sizeof( cases ) / sizeof( cases[ 0 ] ); ++c )
         {
             ASSETSTORE::CAssetToolsExposure exposure = world.assetTools->GetContext().GetExposure();
-            exposure.profile = cases[ c ].profile;
+            exposure.m_profile = cases[ c ].profile;
             world.assetTools->GetContext().GetExposureControl().SetState( exposure );
             ASSERT_TRUE( world.Request( "tools/list", CORE::CString::Empty, response ) );
             ASSETPROMPTTEST::TSchemaMap listedTools;
@@ -2643,18 +2643,18 @@ TestMcpPromptProfiles( void )
         {
             const ASSETSTORE::CAssetToolsExposure kept = world.assetTools->GetContext().GetExposure();
             ASSETSTORE::CAssetToolsExposure everything = kept;
-            everything.convertEnabled = true;
-            everything.authorEnabled = true;
-            everything.storeEnabled = true;
-            everything.sessionEnabled = true;
-            everything.rigEnabled = true;
-            everything.animEnabled = true;
-            everything.catalogEnabled = true;
-            everything.publishEnabled = true;
+            everything.m_convertEnabled = true;
+            everything.m_authorEnabled = true;
+            everything.m_storeEnabled = true;
+            everything.m_sessionEnabled = true;
+            everything.m_rigEnabled = true;
+            everything.m_animEnabled = true;
+            everything.m_catalogEnabled = true;
+            everything.m_publishEnabled = true;
             const char* const local[] = { "find", "rig", "anim", "publish", "product", "workflow" };
             for ( UInt32 p=0; p<6; ++p )
             {
-                everything.profile = local[ p ];
+                everything.m_profile = local[ p ];
                 world.assetTools->GetContext().GetExposureControl().SetState( everything );
                 ASSERT_TRUE( world.Request( "tools/list", CORE::CString::Empty, response ) );
                 const CORE::CDataNode* listedResult = response.FindChild( "result" );
@@ -2663,10 +2663,10 @@ TestMcpPromptProfiles( void )
                 ASSERT_TRUE( COM::CJsonRpcEndpoint::ToJsonText( response, text ) );
                 GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestWorkbenchPrompts: tools/list of the profile " << local[ p ] << " is " << ( text.ByteSize() - 1 ) << " bytes with " <<
                                                   (UInt32) listedResult->FindChild( "tools" )->GetNrOfDirectChildNodes() << " tools" );
-                ASSERT_TRUE( text.ByteSize() - 1 <= ( everything.profile == "workflow" ? ASSETSTORE::CAssetToolsProfile::LocalMaxListBytes : 22528u ) );
+                ASSERT_TRUE( text.ByteSize() - 1 <= ( everything.m_profile == "workflow" ? ASSETSTORE::CAssetToolsProfile::LocalMaxListBytes : 22528u ) );
                 ASSERT_TRUE( GUCEF_NULL == listedResult->FindChild( "nextCursor" ) && text.HasSubstr( "outputSchema" ) < 0 );
             }
-            everything.profile = "full";
+            everything.m_profile = "full";
             world.assetTools->GetContext().GetExposureControl().SetState( everything );
             ASSERT_TRUE( world.Request( "tools/list", CORE::CString::Empty, response ) );
             CORE::CString full;
@@ -3172,13 +3172,13 @@ TestMcpRemoteStore( void )
 
         // a picture of the store is pictured as itself, not as the empty 3D stage
         ASSETSTORE::CAssetSearchQuery textures;
-        textures.kinds.insert( "texture" );
+        textures.m_kinds.insert( "texture" );
         ASSETSTORE::CAssetSearchResultPage pictures;
         ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == world.world.serverService->Search( textures, pictures ) );
         CORE::CString textureId;
-        for ( size_t h=0; h<pictures.hits.size(); ++h )
-            if ( pictures.hits[ h ].assetId != vaultId && 0 == pictures.hits[ h ].name.HasSubstr( "keg", true ) )
-                textureId = pictures.hits[ h ].assetId;
+        for ( size_t h=0; h<pictures.m_hits.size(); ++h )
+            if ( pictures.m_hits[ h ].m_assetId != vaultId && 0 == pictures.m_hits[ h ].m_name.HasSubstr( "keg", true ) )
+                textureId = pictures.m_hits[ h ].m_assetId;
         ASSERT_TRUE( !textureId.IsNULLOrEmpty() );
         ASSERT_TRUE( world.ToolToEnd( "asset_open", "{\"storeAssetId\":\"" + textureId + "\",\"waitMs\":60000}", response ) && !TRig::IsToolError( response ) );
         ASSERT_TRUE( world.Tool( "view_capture", "{\"size\":128}", response ) && !TRig::IsToolError( response ) );

@@ -83,11 +83,11 @@ struct SByRelevance
 {
     bool operator()( const SScoredHit& a, const SScoredHit& b ) const
     {
-        if ( a.hit.score != b.hit.score )
-            return a.hit.score > b.hit.score;
-        if ( a.hit.name != b.hit.name )
-            return a.hit.name < b.hit.name;
-        return a.hit.assetId + a.hit.packId < b.hit.assetId + b.hit.packId;
+        if ( a.hit.m_score != b.hit.m_score )
+            return a.hit.m_score > b.hit.m_score;
+        if ( a.hit.m_name != b.hit.m_name )
+            return a.hit.m_name < b.hit.m_name;
+        return a.hit.m_assetId + a.hit.m_packId < b.hit.m_assetId + b.hit.m_packId;
     }
 };
 
@@ -95,9 +95,9 @@ struct SByName
 {
     bool operator()( const SScoredHit& a, const SScoredHit& b ) const
     {
-        if ( a.hit.name != b.hit.name )
-            return a.hit.name < b.hit.name;
-        return a.hit.assetId + a.hit.packId < b.hit.assetId + b.hit.packId;
+        if ( a.hit.m_name != b.hit.m_name )
+            return a.hit.m_name < b.hit.m_name;
+        return a.hit.m_assetId + a.hit.m_packId < b.hit.m_assetId + b.hit.m_packId;
     }
 };
 
@@ -312,24 +312,24 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
     CORE::CString refusal;
     if ( !query.Validate( refusal ) )
         return ASSETSTORE_STATUS_INVALID_ARGUMENT;
-    page.pageIndex = query.pageIndex > 0 ? (UInt64) query.pageIndex : 0;
-    page.pageSize = query.pageSize > 0 ? (UInt64) query.pageSize : 50;
+    page.m_pageIndex = query.m_pageIndex > 0 ? (UInt64) query.m_pageIndex : 0;
+    page.m_pageSize = query.m_pageSize > 0 ? (UInt64) query.m_pageSize : 50;
     const bool filesMode = query.IsFileSearch();
-    if ( filesMode && page.pageSize > (UInt64) CAssetSearchQuery::MaxFilePageSize )
-        page.pageSize = (UInt64) CAssetSearchQuery::MaxFilePageSize;
-    page.resultKind = filesMode ? "files" : ( query.resultKind.Equals( "packs", false ) ? "packs" : "assets" );
-    const bool packsMode = query.resultKind.Equals( "packs", false );
+    if ( filesMode && page.m_pageSize > (UInt64) CAssetSearchQuery::MaxFilePageSize )
+        page.m_pageSize = (UInt64) CAssetSearchQuery::MaxFilePageSize;
+    page.m_resultKind = filesMode ? "files" : ( query.m_resultKind.Equals( "packs", false ) ? "packs" : "assets" );
+    const bool packsMode = query.m_resultKind.Equals( "packs", false );
     TAssetStoreStatus status = ASSETSTORE_STATUS_OK;
 
     // the keywords
     CORE::CString::StringVector words;
-    m_vocabulary.GetKeywordNormalizer().NormalizeQuery( query.text, words );
+    m_vocabulary.GetKeywordNormalizer().NormalizeQuery( query.m_text, words );
     GUCEF::vector< TWeightMap > assetWeights( words.size() );
     GUCEF::vector< TWeightMap > packWeights( words.size() );
     CORE::CString::StringMap assetPacks;
     for ( size_t w=0; w<words.size(); ++w )
     {
-        status = FindKeyword( words[ w ], query.prefixLastWord && w+1 == words.size(), assetWeights[ w ], packWeights[ w ], assetPacks );
+        status = FindKeyword( words[ w ], query.m_prefixLastWord && w+1 == words.size(), assetWeights[ w ], packWeights[ w ], assetPacks );
         if ( ASSETSTORE_STATUS_OK != status )
             return status;
     }
@@ -337,10 +337,10 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
     // the animation clips are resources of the pack indexes, no rows of the table assets: a search for their kind takes them in as
     // rows of their own, and every filter on assets below says which of them pass
     TRowMap clips;
-    if ( query.kinds.end() != query.kinds.find( CAssetClipRecords::Kind ) )
+    if ( query.m_kinds.end() != query.m_kinds.find( CAssetClipRecords::Kind ) )
     {
         CAssetCatalogue::TRowVector clipResources;
-        if ( ASSETSTORE_STATUS_OK != ( status = CAssetClipRecords::SelectResources( m_catalogue, query.packIds, clipResources ) ) )
+        if ( ASSETSTORE_STATUS_OK != ( status = CAssetClipRecords::SelectResources( m_catalogue, query.m_packIds, clipResources ) ) )
             return status;
         for ( size_t r=0; r<clipResources.size(); ++r )
         {
@@ -360,13 +360,13 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
     {
         CORE::CDataTableQuery assetQuery;
         bool any = false;
-        if ( !query.kinds.empty() )
+        if ( !query.m_kinds.empty() )
         {
-            assetQuery.WhereIn( "kind", ToVariants( query.kinds ) );
+            assetQuery.WhereIn( "kind", ToVariants( query.m_kinds ) );
             any = true;
         }
-        AddRange( assetQuery, "size_bytes", query.minAssetBytes, query.maxAssetBytes, any );
-        if ( query.unclassified && !packsMode )
+        AddRange( assetQuery, "size_bytes", query.m_minAssetBytes, query.m_maxAssetBytes, any );
+        if ( query.m_unclassified && !packsMode )
         {
             assetQuery.WhereEquals( "category_id", CORE::CVariant( CORE::CString::Empty ) );
             any = true;
@@ -376,23 +376,23 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
             TIdSet ids;
             if ( ASSETSTORE_STATUS_OK != ( status = SelectIds( "assets", assetQuery, "asset_id", ids ) ) )
                 return status;
-            if ( !( query.unclassified && !packsMode ) )     // clips are not classified one by one
+            if ( !( query.m_unclassified && !packsMode ) )     // clips are not classified one by one
             {
                 for ( TRowMap::const_iterator c=clips.begin(); c!=clips.end(); ++c )
                 {
                     const Int64 size = CAssetCatalogue::GetInt( (*c).second, "size_bytes" );
-                    if ( ( query.minAssetBytes < 0 || size >= query.minAssetBytes ) && ( query.maxAssetBytes < 0 || size <= query.maxAssetBytes ) )
+                    if ( ( query.m_minAssetBytes < 0 || size >= query.m_minAssetBytes ) && ( query.m_maxAssetBytes < 0 || size <= query.m_maxAssetBytes ) )
                         ids.insert( (*c).first );
                 }
             }
             Intersect( assetFilter, ids, hasAssetFilter );
         }
     }
-    if ( !query.categories.empty() )
+    if ( !query.m_categories.empty() )
     {
         TIdSet ids;
-        CORE::CString::StringSet::const_iterator c = query.categories.begin();
-        while ( c != query.categories.end() )
+        CORE::CString::StringSet::const_iterator c = query.m_categories.begin();
+        while ( c != query.m_categories.end() )
         {
             CORE::CDataTableQuery exact;
             exact.WhereEquals( "category_id", CORE::CVariant( (*c) ) );
@@ -417,14 +417,14 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
 
         CORE::CDataTableQuery modelQuery;
         bool anyModel = false;
-        AddRange( modelQuery, "triangles", query.minTriangles, query.maxTriangles, anyModel );
-        AddRange( modelQuery, "vertices", query.minVertices, query.maxVertices, anyModel );
-        AddFlag( modelQuery, "rigged", query.rigged, anyModel );
-        AddFlag( modelQuery, "animated", query.animated, anyModel );
-        AddFlag( modelQuery, "has_collision", query.hasCollision, anyModel );
-        if ( query.hasLods >= 0 )
+        AddRange( modelQuery, "triangles", query.m_minTriangles, query.m_maxTriangles, anyModel );
+        AddRange( modelQuery, "vertices", query.m_minVertices, query.m_maxVertices, anyModel );
+        AddFlag( modelQuery, "rigged", query.m_rigged, anyModel );
+        AddFlag( modelQuery, "animated", query.m_animated, anyModel );
+        AddFlag( modelQuery, "has_collision", query.m_hasCollision, anyModel );
+        if ( query.m_hasLods >= 0 )
         {
-            if ( 0 != query.hasLods )
+            if ( 0 != query.m_hasLods )
                 modelQuery.Where( CORE::CDataTablePredicate( "lods", CORE::DATATABLE_PREDICATE_GREATER_OR_EQUAL, CORE::CVariant( (Int64) 2 ) ) );
             else
                 modelQuery.Where( CORE::CDataTablePredicate( "lods", CORE::DATATABLE_PREDICATE_LESS_OR_EQUAL, CORE::CVariant( (Int64) 1 ) ) );
@@ -441,7 +441,7 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
 
         CORE::CDataTableQuery textureQuery;
         bool anyTexture = false;
-        AddRange( textureQuery, "resolution", query.minTextureResolution, query.maxTextureResolution, anyTexture );
+        AddRange( textureQuery, "resolution", query.m_minTextureResolution, query.m_maxTextureResolution, anyTexture );
         if ( anyTexture )
         {
             TIdSet ids;
@@ -453,7 +453,7 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
 
         CORE::CDataTableQuery animationQuery;
         bool anyAnimation = false;
-        AddRange( animationQuery, "length_s", query.minAnimationSeconds, query.maxAnimationSeconds, anyAnimation );
+        AddRange( animationQuery, "length_s", query.m_minAnimationSeconds, query.m_maxAnimationSeconds, anyAnimation );
         if ( anyAnimation )
         {
             TIdSet ids;
@@ -473,25 +473,25 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
     }
 
     // the groups of the pack index: the assets that are resources of them
-    if ( !query.groups.empty() || !query.subGroups.empty() )
+    if ( !query.m_groups.empty() || !query.m_subGroups.empty() )
     {
         TIdSet ids;
         if ( m_catalogue.GetSchemaVersion() >= 4 )
         {
             CORE::CDataTableQuery groupQuery;
             groupQuery.Select( "asset_id" );
-            if ( !query.groups.empty() )
-                groupQuery.WhereIn( "group_id", ToVariants( query.groups ) );
-            if ( !query.subGroups.empty() )
-                groupQuery.WhereIn( "sub_group", ToVariants( query.subGroups ) );
-            if ( !query.packIds.empty() )
-                groupQuery.WhereIn( "pack_id", ToVariants( query.packIds ) );
+            if ( !query.m_groups.empty() )
+                groupQuery.WhereIn( "group_id", ToVariants( query.m_groups ) );
+            if ( !query.m_subGroups.empty() )
+                groupQuery.WhereIn( "sub_group", ToVariants( query.m_subGroups ) );
+            if ( !query.m_packIds.empty() )
+                groupQuery.WhereIn( "pack_id", ToVariants( query.m_packIds ) );
             if ( ASSETSTORE_STATUS_OK != ( status = SelectIds( "pack_resources", groupQuery, "asset_id", ids ) ) )
                 return status;
             ids.erase( CORE::CString::Empty );
             for ( TRowMap::const_iterator c=clips.begin(); c!=clips.end(); ++c )
-                if ( ( query.groups.empty() || query.groups.end() != query.groups.find( CAssetCatalogue::GetText( (*c).second, "group_id" ) ) ) &&
-                     ( query.subGroups.empty() || query.subGroups.end() != query.subGroups.find( CAssetCatalogue::GetText( (*c).second, "sub_group" ) ) ) )
+                if ( ( query.m_groups.empty() || query.m_groups.end() != query.m_groups.find( CAssetCatalogue::GetText( (*c).second, "group_id" ) ) ) &&
+                     ( query.m_subGroups.empty() || query.m_subGroups.end() != query.m_subGroups.find( CAssetCatalogue::GetText( (*c).second, "sub_group" ) ) ) )
                     ids.insert( (*c).first );
         }
         Intersect( assetFilter, ids, hasAssetFilter );
@@ -503,37 +503,37 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
     {
         CORE::CDataTableQuery packQuery;
         bool any = false;
-        if ( !query.sources.empty() )
+        if ( !query.m_sources.empty() )
         {
             CORE::CString::StringSet sources;
-            CORE::CString::StringSet::const_iterator s = query.sources.begin();
-            while ( s != query.sources.end() )
+            CORE::CString::StringSet::const_iterator s = query.m_sources.begin();
+            while ( s != query.m_sources.end() )
                 sources.insert( (*s++).Lowercase() );
             packQuery.WhereIn( "source_id", ToVariants( sources ) );
             any = true;
         }
-        if ( !query.sellers.empty() )
+        if ( !query.m_sellers.empty() )
         {
-            packQuery.WhereIn( "seller", ToVariants( query.sellers ) );
+            packQuery.WhereIn( "seller", ToVariants( query.m_sellers ) );
             any = true;
         }
-        if ( !query.licenceClasses.empty() )
+        if ( !query.m_licenceClasses.empty() )
         {
-            packQuery.WhereIn( "licence_class", ToVariants( query.licenceClasses ) );
+            packQuery.WhereIn( "licence_class", ToVariants( query.m_licenceClasses ) );
             any = true;
         }
-        if ( !query.packStates.empty() )
+        if ( !query.m_packStates.empty() )
         {
-            packQuery.WhereIn( "state", ToVariants( query.packStates ) );
+            packQuery.WhereIn( "state", ToVariants( query.m_packStates ) );
             any = true;
         }
-        if ( !query.sourceItemIds.empty() )
+        if ( !query.m_sourceItemIds.empty() )
         {
-            packQuery.WhereIn( "source_item_id", ToVariants( query.sourceItemIds ) );
+            packQuery.WhereIn( "source_item_id", ToVariants( query.m_sourceItemIds ) );
             any = true;
         }
-        AddRange( packQuery, "size_bytes", query.minPackBytes, query.maxPackBytes, any );
-        if ( query.unclassified && packsMode )
+        AddRange( packQuery, "size_bytes", query.m_minPackBytes, query.m_maxPackBytes, any );
+        if ( query.m_unclassified && packsMode )
         {
             packQuery.WhereEquals( "categories", CORE::CVariant( CORE::CString::Empty ) );
             any = true;
@@ -546,23 +546,23 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
             Intersect( packFilter, ids, hasPackFilter );
         }
     }
-    if ( !query.packIds.empty() )
-        Intersect( packFilter, query.packIds, hasPackFilter );
-    if ( !query.requireLicenceRestrictions.empty() )
+    if ( !query.m_packIds.empty() )
+        Intersect( packFilter, query.m_packIds, hasPackFilter );
+    if ( !query.m_requireLicenceRestrictions.empty() )
     {
         TIdSet ids;
-        if ( ASSETSTORE_STATUS_OK != ( status = SelectFacetObjects( "licenceRestriction", query.requireLicenceRestrictions, true, ids ) ) )
+        if ( ASSETSTORE_STATUS_OK != ( status = SelectFacetObjects( "licenceRestriction", query.m_requireLicenceRestrictions, true, ids ) ) )
             return status;
         Intersect( packFilter, ids, hasPackFilter );
     }
-    if ( !query.pbrRoles.empty() )
+    if ( !query.m_pbrRoles.empty() )
     {
         TIdSet ids;
-        if ( ASSETSTORE_STATUS_OK != ( status = SelectFacetObjects( "pbrRole", query.pbrRoles, true, ids ) ) )
+        if ( ASSETSTORE_STATUS_OK != ( status = SelectFacetObjects( "pbrRole", query.m_pbrRoles, true, ids ) ) )
             return status;
         Intersect( packFilter, ids, hasPackFilter );
     }
-    if ( !query.packFormatsOnly.empty() )
+    if ( !query.m_packFormatsOnly.empty() )
     {
         CORE::CDataTableQuery formatQuery;
         formatQuery.WhereEquals( "facet", CORE::CVariant( CORE::CString( "format" ) ) );
@@ -574,7 +574,7 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
         for ( size_t r=0; r<rows.size(); ++r )
         {
             const CORE::CString packId = CAssetCatalogue::GetText( rows[ r ], "object_id" );
-            if ( query.packFormatsOnly.end() != query.packFormatsOnly.find( CAssetCatalogue::GetText( rows[ r ], "value" ) ) )
+            if ( query.m_packFormatsOnly.end() != query.m_packFormatsOnly.find( CAssetCatalogue::GetText( rows[ r ], "value" ) ) )
                 inside.insert( packId );
             else
                 outside.insert( packId );
@@ -592,38 +592,38 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
 
     // filters that hold for an asset or for its pack
     GUCEF::vector< TIdSet > eitherFilters;
-    if ( !query.themes.empty() )
+    if ( !query.m_themes.empty() )
     {
         eitherFilters.push_back( TIdSet() );
-        if ( ASSETSTORE_STATUS_OK != ( status = SelectFacetObjects( "theme", query.themes, false, eitherFilters.back() ) ) )
+        if ( ASSETSTORE_STATUS_OK != ( status = SelectFacetObjects( "theme", query.m_themes, false, eitherFilters.back() ) ) )
             return status;
     }
-    if ( !query.artStyles.empty() )
+    if ( !query.m_artStyles.empty() )
     {
         eitherFilters.push_back( TIdSet() );
-        if ( ASSETSTORE_STATUS_OK != ( status = SelectFacetObjects( "artStyle", query.artStyles, false, eitherFilters.back() ) ) )
+        if ( ASSETSTORE_STATUS_OK != ( status = SelectFacetObjects( "artStyle", query.m_artStyles, false, eitherFilters.back() ) ) )
             return status;
     }
-    if ( !query.formats.empty() )
+    if ( !query.m_formats.empty() )
     {
         TIdSet ids;
-        if ( ASSETSTORE_STATUS_OK != ( status = SelectFacetObjects( "format", query.formats, false, ids ) ) )
+        if ( ASSETSTORE_STATUS_OK != ( status = SelectFacetObjects( "format", query.m_formats, false, ids ) ) )
             return status;
         CORE::CDataTableQuery formatQuery;
-        formatQuery.WhereIn( "source_format", ToVariants( query.formats ) );
+        formatQuery.WhereIn( "source_format", ToVariants( query.m_formats ) );
         TIdSet assets;
         if ( ASSETSTORE_STATUS_OK != ( status = SelectIds( "assets", formatQuery, "asset_id", assets ) ) )
             return status;
         ids.insert( assets.begin(), assets.end() );
         for ( TRowMap::const_iterator c=clips.begin(); c!=clips.end(); ++c )
-            if ( query.formats.end() != query.formats.find( CAssetCatalogue::GetText( (*c).second, "format" ) ) )
+            if ( query.m_formats.end() != query.m_formats.find( CAssetCatalogue::GetText( (*c).second, "format" ) ) )
                 ids.insert( (*c).first );
         eitherFilters.push_back( ids );
     }
     TIdSet excludedPacks;
-    if ( !query.excludeLicenceRestrictions.empty() )
+    if ( !query.m_excludeLicenceRestrictions.empty() )
     {
-        if ( ASSETSTORE_STATUS_OK != ( status = SelectFacetObjects( "licenceRestriction", query.excludeLicenceRestrictions, false, excludedPacks ) ) )
+        if ( ASSETSTORE_STATUS_OK != ( status = SelectFacetObjects( "licenceRestriction", query.m_excludeLicenceRestrictions, false, excludedPacks ) ) )
             return status;
     }
 
@@ -631,7 +631,7 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
     // the tables has no adjusted asset
     const bool hasRevisionTables = m_catalogue.GetSchemaVersion() >= CAssetRevisionRecords::SchemaVersion;
     TIdSet excludedAssets;
-    if ( query.adjusted >= 0 || query.needsReview )
+    if ( query.m_adjusted >= 0 || query.m_needsReview )
     {
         TIdSet adjustedIds;
         TIdSet reviewIds;
@@ -656,7 +656,7 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
             adjustedQuery.WhereEquals( "adjusted", CORE::CVariant( true ) );
             if ( ASSETSTORE_STATUS_OK != ( status = SelectIds( CAssetRevisionRecords::AssetStateTable, adjustedQuery, "asset_id", adjustedIds ) ) )
                 return status;
-            if ( query.needsReview )
+            if ( query.m_needsReview )
             {
                 CORE::CDataTableQuery reviewQuery;
                 reviewQuery.WhereEquals( "needs_review", CORE::CVariant( true ) );
@@ -666,22 +666,22 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
         }
         if ( packsMode )
         {
-            if ( 1 == query.adjusted )
+            if ( 1 == query.m_adjusted )
                 Intersect( packFilter, adjustedIds, hasPackFilter );
             else
-            if ( 0 == query.adjusted )
+            if ( 0 == query.m_adjusted )
                 excludedPacks.insert( adjustedIds.begin(), adjustedIds.end() );
-            if ( query.needsReview )
+            if ( query.m_needsReview )
                 Intersect( packFilter, reviewIds, hasPackFilter );
         }
         else
         {
-            if ( 1 == query.adjusted )
+            if ( 1 == query.m_adjusted )
                 Intersect( assetFilter, adjustedIds, hasAssetFilter );
             else
-            if ( 0 == query.adjusted )
+            if ( 0 == query.m_adjusted )
                 excludedAssets = adjustedIds;
-            if ( query.needsReview )
+            if ( query.m_needsReview )
                 Intersect( assetFilter, reviewIds, hasAssetFilter );
         }
     }
@@ -785,7 +785,7 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
     for ( size_t r=0; r<rows.size(); ++r )
     {
         const CORE::CString state = CAssetCatalogue::GetText( rows[ r ], "state" );
-        const bool allowed = query.packStates.empty() ? AssetPackStateIsIngested( state ) : query.packStates.end() != query.packStates.find( state );
+        const bool allowed = query.m_packStates.empty() ? AssetPackStateIsIngested( state ) : query.m_packStates.end() != query.m_packStates.find( state );
         if ( allowed )
             packs[ CAssetCatalogue::GetText( rows[ r ], "pack_id" ) ] = rows[ r ];
     }
@@ -796,7 +796,7 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
     // the hits with their facets
     GUCEF::vector< SScoredHit > hits;
     GUCEF::map< CORE::CString, size_t > packHitIndex;
-    const bool withFacets = query.withFacets;
+    const bool withFacets = query.m_withFacets;
     for ( a=assets.begin(); a!=assets.end(); ++a )
     {
         const CAssetCatalogue::TRow& asset = (*a).second;
@@ -816,25 +816,25 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
             if ( existing != packHitIndex.end() )
             {
                 SScoredHit& packHit = hits[ (*existing).second ];
-                if ( scores[ (*a).first ] > packHit.hit.score )
-                    packHit.hit.score = scores[ (*a).first ];
+                if ( scores[ (*a).first ] > packHit.hit.m_score )
+                    packHit.hit.m_score = scores[ (*a).first ];
                 continue;
             }
             SScoredHit scored;
-            scored.hit.packId = (*p).first;
-            scored.hit.name = CAssetCatalogue::GetText( pack, "title" );
-            scored.hit.packTitle = scored.hit.name;
-            scored.hit.sizeBytes = CAssetCatalogue::GetInt( pack, "size_bytes" );
-            scored.hit.ingestedAtMs = CAssetCatalogue::GetInt( pack, "ingested_ms" );
+            scored.hit.m_packId = (*p).first;
+            scored.hit.m_name = CAssetCatalogue::GetText( pack, "title" );
+            scored.hit.m_packTitle = scored.hit.m_name;
+            scored.hit.m_sizeBytes = CAssetCatalogue::GetInt( pack, "size_bytes" );
+            scored.hit.m_ingestedAtMs = CAssetCatalogue::GetInt( pack, "ingested_ms" );
             const CORE::CString::StringSet categories = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( pack, "categories" ) );
-            scored.hit.categoryId = categories.empty() ? CORE::CString::Empty : *categories.begin();
-            scored.hit.vfsPath = layout.GetBrowseFolder( locationRoot );
-            scored.hit.score = scores[ (*a).first ];
-            scored.hit.sourceId = CAssetCatalogue::GetText( pack, "source_id" );
-            scored.hit.seller = CAssetCatalogue::GetText( pack, "seller" );
-            scored.hit.licenceClass = CAssetCatalogue::GetText( pack, "licence_class" );
-            scored.hit.locationId = locationId;
-            scored.hit.available = online;
+            scored.hit.m_categoryId = categories.empty() ? CORE::CString::Empty : *categories.begin();
+            scored.hit.m_vfsPath = layout.GetBrowseFolder( locationRoot );
+            scored.hit.m_score = scores[ (*a).first ];
+            scored.hit.m_sourceId = CAssetCatalogue::GetText( pack, "source_id" );
+            scored.hit.m_seller = CAssetCatalogue::GetText( pack, "seller" );
+            scored.hit.m_licenceClass = CAssetCatalogue::GetText( pack, "licence_class" );
+            scored.hit.m_locationId = locationId;
+            scored.hit.m_available = online;
             scored.sortValue = 0;
             packHitIndex[ (*p).first ] = hits.size();
             hits.push_back( scored );
@@ -842,29 +842,29 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
             {
                 const CORE::CString::StringSet kinds = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( pack, "kinds" ) );
                 for ( CORE::CString::StringSet::const_iterator k=kinds.begin(); k!=kinds.end(); ++k )
-                    ++page.facets[ "kind" ][ (*k) ];
+                    ++page.m_facets[ "kind" ][ (*k) ];
                 CORE::CString::StringSet tops;
                 for ( CORE::CString::StringSet::const_iterator c=categories.begin(); c!=categories.end(); ++c )
                     tops.insert( TopLevelOf( (*c) ) );
                 for ( CORE::CString::StringSet::const_iterator t=tops.begin(); t!=tops.end(); ++t )
-                    ++page.facets[ "category" ][ (*t) ];
-                ++page.facets[ "source" ][ scored.hit.sourceId ];
-                ++page.facets[ "licenceClass" ][ scored.hit.licenceClass ];
+                    ++page.m_facets[ "category" ][ (*t) ];
+                ++page.m_facets[ "source" ][ scored.hit.m_sourceId ];
+                ++page.m_facets[ "licenceClass" ][ scored.hit.m_licenceClass ];
             }
             continue;
         }
 
         SScoredHit scored;
-        scored.hit.assetId = (*a).first;
-        scored.hit.packId = (*p).first;
-        scored.hit.name = CAssetCatalogue::GetText( asset, "name" );
-        scored.hit.kind = CAssetCatalogue::GetText( asset, "kind" );
-        scored.hit.categoryId = CAssetCatalogue::GetText( asset, "category_id" );
-        scored.hit.sourceId = CAssetCatalogue::GetText( pack, "source_id" );
-        scored.hit.seller = CAssetCatalogue::GetText( pack, "seller" );
-        scored.hit.packTitle = CAssetCatalogue::GetText( pack, "title" );
-        scored.hit.licenceClass = CAssetCatalogue::GetText( pack, "licence_class" );
-        scored.hit.locationId = locationId;
+        scored.hit.m_assetId = (*a).first;
+        scored.hit.m_packId = (*p).first;
+        scored.hit.m_name = CAssetCatalogue::GetText( asset, "name" );
+        scored.hit.m_kind = CAssetCatalogue::GetText( asset, "kind" );
+        scored.hit.m_categoryId = CAssetCatalogue::GetText( asset, "category_id" );
+        scored.hit.m_sourceId = CAssetCatalogue::GetText( pack, "source_id" );
+        scored.hit.m_seller = CAssetCatalogue::GetText( pack, "seller" );
+        scored.hit.m_packTitle = CAssetCatalogue::GetText( pack, "title" );
+        scored.hit.m_licenceClass = CAssetCatalogue::GetText( pack, "licence_class" );
+        scored.hit.m_locationId = locationId;
         CORE::CString logicalPath = CAssetCatalogue::GetText( asset, "original_path" );
         if ( clips.end() != clips.find( (*a).first ) )
         {
@@ -881,19 +881,19 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
             if ( logicalPath.IsNULLOrEmpty() )
                 continue;
         }
-        scored.hit.vfsPath = layout.Resolve( locationRoot, logicalPath );
-        scored.hit.available = online;
-        scored.hit.score = scores[ (*a).first ];
-        scored.hit.sizeBytes = CAssetCatalogue::GetInt( asset, "size_bytes" );
-        scored.hit.ingestedAtMs = CAssetCatalogue::GetInt( pack, "ingested_ms" );
+        scored.hit.m_vfsPath = layout.Resolve( locationRoot, logicalPath );
+        scored.hit.m_available = online;
+        scored.hit.m_score = scores[ (*a).first ];
+        scored.hit.m_sizeBytes = CAssetCatalogue::GetInt( asset, "size_bytes" );
+        scored.hit.m_ingestedAtMs = CAssetCatalogue::GetInt( pack, "ingested_ms" );
         scored.sortValue = 0;
         hits.push_back( scored );
         if ( withFacets )
         {
-            ++page.facets[ "kind" ][ scored.hit.kind ];
-            ++page.facets[ "category" ][ TopLevelOf( scored.hit.categoryId ) ];
-            ++page.facets[ "source" ][ scored.hit.sourceId ];
-            ++page.facets[ "licenceClass" ][ scored.hit.licenceClass ];
+            ++page.m_facets[ "kind" ][ scored.hit.m_kind ];
+            ++page.m_facets[ "category" ][ TopLevelOf( scored.hit.m_categoryId ) ];
+            ++page.m_facets[ "source" ][ scored.hit.m_sourceId ];
+            ++page.m_facets[ "licenceClass" ][ scored.hit.m_licenceClass ];
         }
     }
 
@@ -902,7 +902,7 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
     {
         TIdSet ids;
         for ( size_t h=0; h<hits.size(); ++h )
-            ids.insert( packsMode ? hits[ h ].hit.packId : hits[ h ].hit.assetId );
+            ids.insert( packsMode ? hits[ h ].hit.m_packId : hits[ h ].hit.m_assetId );
         CAssetCatalogue::TRowVector stateRows;
         if ( ASSETSTORE_STATUS_OK != ( status = m_catalogue.SelectIn( packsMode ? CAssetRevisionRecords::PackStateTable : CAssetRevisionRecords::AssetStateTable,
                                                                       packsMode ? "pack_id" : "asset_id", ids, stateRows ) ) )
@@ -913,36 +913,36 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
         UInt64 adjustedHits = 0;
         for ( size_t h=0; h<hits.size(); ++h )
         {
-            TRowMap::const_iterator state = states.find( packsMode ? hits[ h ].hit.packId : hits[ h ].hit.assetId );
+            TRowMap::const_iterator state = states.find( packsMode ? hits[ h ].hit.m_packId : hits[ h ].hit.m_assetId );
             if ( state == states.end() )
                 continue;
             bool isAdjusted = false;
             if ( packsMode )
             {
-                hits[ h ].hit.adjustedAssets = CAssetCatalogue::GetInt( (*state).second, "adjusted_assets" );
-                isAdjusted = hits[ h ].hit.adjustedAssets > 0;
-                hits[ h ].hit.needsReview = CAssetCatalogue::GetInt( (*state).second, "needs_review_assets" ) > 0;
+                hits[ h ].hit.m_adjustedAssets = CAssetCatalogue::GetInt( (*state).second, "adjusted_assets" );
+                isAdjusted = hits[ h ].hit.m_adjustedAssets > 0;
+                hits[ h ].hit.m_needsReview = CAssetCatalogue::GetInt( (*state).second, "needs_review_assets" ) > 0;
             }
             else
             {
                 isAdjusted = CAssetCatalogue::GetBool( (*state).second, "adjusted" );
-                hits[ h ].hit.currentRevision = CAssetCatalogue::GetInt( (*state).second, "current_revision" );
-                hits[ h ].hit.needsReview = CAssetCatalogue::GetBool( (*state).second, "needs_review" );
-                hits[ h ].hit.adjustedAssets = isAdjusted ? 1 : 0;
+                hits[ h ].hit.m_currentRevision = CAssetCatalogue::GetInt( (*state).second, "current_revision" );
+                hits[ h ].hit.m_needsReview = CAssetCatalogue::GetBool( (*state).second, "needs_review" );
+                hits[ h ].hit.m_adjustedAssets = isAdjusted ? 1 : 0;
             }
             if ( isAdjusted )
                 ++adjustedHits;
         }
         if ( withFacets && adjustedHits > 0 )
         {
-            page.facets[ "adjusted" ][ "yes" ] = adjustedHits;
+            page.m_facets[ "adjusted" ][ "yes" ] = adjustedHits;
             if ( hits.size() > adjustedHits )
-                page.facets[ "adjusted" ][ "no" ] = (UInt64) hits.size() - adjustedHits;
+                page.m_facets[ "adjusted" ][ "no" ] = (UInt64) hits.size() - adjustedHits;
         }
     }
 
     // the order
-    const CORE::CString sort = query.sort.Lowercase();
+    const CORE::CString sort = query.m_sort.Lowercase();
     if ( sort == "size" || sort == "newest" || sort == "triangles" )
     {
         GUCEF::map< CORE::CString, Int64 > triangles;
@@ -950,7 +950,7 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
         {
             TIdSet ids;
             for ( size_t h=0; h<hits.size(); ++h )
-                ids.insert( hits[ h ].hit.assetId );
+                ids.insert( hits[ h ].hit.m_assetId );
             CAssetCatalogue::TRowVector modelRows;
             if ( ASSETSTORE_STATUS_OK == m_catalogue.SelectIn( "asset_model_props", "asset_id", ids, modelRows ) )
                 for ( size_t r=0; r<modelRows.size(); ++r )
@@ -959,11 +959,11 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
         for ( size_t h=0; h<hits.size(); ++h )
         {
             if ( sort == "newest" )
-                hits[ h ].sortValue = hits[ h ].hit.ingestedAtMs;
+                hits[ h ].sortValue = hits[ h ].hit.m_ingestedAtMs;
             else if ( sort == "triangles" && !packsMode )
-                hits[ h ].sortValue = triangles[ hits[ h ].hit.assetId ];
+                hits[ h ].sortValue = triangles[ hits[ h ].hit.m_assetId ];
             else
-                hits[ h ].sortValue = hits[ h ].hit.sizeBytes;
+                hits[ h ].sortValue = hits[ h ].hit.m_sizeBytes;
         }
         std::sort( hits.begin(), hits.end(), SByValue() );
     }
@@ -974,10 +974,10 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
         std::sort( hits.begin(), hits.end(), SByRelevance() );
 
     // the page
-    page.total = hits.size();
-    const UInt64 first = page.pageIndex * page.pageSize;
-    for ( UInt64 h=first; h<hits.size() && h<first+page.pageSize; ++h )
-        page.hits.push_back( hits[ (size_t) h ].hit );
+    page.m_total = hits.size();
+    const UInt64 first = page.m_pageIndex * page.m_pageSize;
+    for ( UInt64 h=first; h<hits.size() && h<first+page.m_pageSize; ++h )
+        page.m_hits.push_back( hits[ (size_t) h ].hit );
     return ASSETSTORE_STATUS_OK;
 }
 
@@ -988,7 +988,7 @@ CAssetSearchEngine::SearchFiles( const CAssetSearchQuery& query, const TLocation
                                  const TRowMap& assets, const TRowMap& packs, const TWeightMap& scores, CAssetSearchResultPage& page ) const
 {GUCEF_TRACE;
 
-    const CORE::CString sort = query.sort.Lowercase();
+    const CORE::CString sort = query.m_sort.Lowercase();
     CAssetFileResultCollector::ESortOrder order = CAssetFileResultCollector::SORT_NAME;
     if ( sort == "size" )
         order = CAssetFileResultCollector::SORT_SIZE;
@@ -1002,10 +1002,10 @@ CAssetSearchEngine::SearchFiles( const CAssetSearchQuery& query, const TLocation
     // the assets and packs that passed every filter, the files of no other
     CAssetFileFilter filter;
     query.GetFileFilter( filter );
-    filter.limitToAssets = true;
-    filter.limitToPacks = true;
-    const UInt64 first = page.pageIndex * page.pageSize;
-    CAssetFileResultCollector collector( order, first + page.pageSize, m_maxCountedFileRows );
+    filter.m_limitToAssets = true;
+    filter.m_limitToPacks = true;
+    const UInt64 first = page.m_pageIndex * page.m_pageSize;
+    CAssetFileResultCollector collector( order, first + page.m_pageSize, m_maxCountedFileRows );
     GUCEF::vector< const TRowMap::value_type* > assetRows;
     for ( TRowMap::const_iterator a=assets.begin(); a!=assets.end(); ++a )
     {
@@ -1015,16 +1015,16 @@ CAssetSearchEngine::SearchFiles( const CAssetSearchQuery& query, const TLocation
         TWeightMap::const_iterator score = scores.find( (*a).first );
         collector.AddAsset( (*a).first, score == scores.end() ? 0 : (*score).second );
         assetRows.push_back( &(*a) );
-        filter.assetIds.insert( (*a).first );
-        filter.packIds.insert( packId );
+        filter.m_assetIds.insert( (*a).first );
+        filter.m_packIds.insert( packId );
     }
     const TAssetStoreStatus status = CAssetFileScan::Run( m_catalogue, filter, collector );
     if ( ASSETSTORE_STATUS_OK != status )
         return status;
 
     CAssetFileResultCollector::TAssetNumberVector counted;
-    page.total = collector.CountFiles( counted, page.totalIsLowerBound );
-    if ( query.withFacets )
+    page.m_total = collector.CountFiles( counted, page.m_totalIsLowerBound );
+    if ( query.m_withFacets )
     {
         GUCEF::vector< UInt64 > filesPerAsset( assetRows.size(), 0 );
         for ( size_t i=0; i<counted.size(); ++i )
@@ -1035,10 +1035,10 @@ CAssetSearchEngine::SearchFiles( const CAssetSearchQuery& query, const TLocation
                 continue;
             const CAssetCatalogue::TRow& asset = assetRows[ i ]->second;
             const CAssetCatalogue::TRow& pack = (*packs.find( CAssetCatalogue::GetText( asset, "pack_id" ) )).second;
-            page.facets[ "kind" ][ CAssetCatalogue::GetText( asset, "kind" ) ] += filesPerAsset[ i ];
-            page.facets[ "category" ][ TopLevelOf( CAssetCatalogue::GetText( asset, "category_id" ) ) ] += filesPerAsset[ i ];
-            page.facets[ "source" ][ CAssetCatalogue::GetText( pack, "source_id" ) ] += filesPerAsset[ i ];
-            page.facets[ "licenceClass" ][ CAssetCatalogue::GetText( pack, "licence_class" ) ] += filesPerAsset[ i ];
+            page.m_facets[ "kind" ][ CAssetCatalogue::GetText( asset, "kind" ) ] += filesPerAsset[ i ];
+            page.m_facets[ "category" ][ TopLevelOf( CAssetCatalogue::GetText( asset, "category_id" ) ) ] += filesPerAsset[ i ];
+            page.m_facets[ "source" ][ CAssetCatalogue::GetText( pack, "source_id" ) ] += filesPerAsset[ i ];
+            page.m_facets[ "licenceClass" ][ CAssetCatalogue::GetText( pack, "licence_class" ) ] += filesPerAsset[ i ];
         }
     }
 
@@ -1052,27 +1052,27 @@ CAssetSearchEngine::SearchFiles( const CAssetSearchQuery& query, const TLocation
         const CAssetCatalogue::TRow& pack = (*packs.find( (*f).first.packId )).second;
 
         CAssetSearchFileHit hit;
-        hit.assetId = assetRows[ (*f).second.asset ]->first;
-        hit.assetName = CAssetCatalogue::GetText( asset, "name" );
-        hit.kind = CAssetCatalogue::GetText( asset, "kind" );
-        hit.categoryId = CAssetCatalogue::GetText( asset, "category_id" );
-        hit.packId = (*f).first.packId;
-        hit.packTitle = CAssetCatalogue::GetText( pack, "title" );
-        hit.sourceId = CAssetCatalogue::GetText( pack, "source_id" );
-        hit.seller = CAssetCatalogue::GetText( pack, "seller" );
-        hit.licenceClass = CAssetCatalogue::GetText( pack, "licence_class" );
-        hit.locationId = CAssetCatalogue::GetText( pack, "location_id" );
-        hit.path = (*f).first.path;
-        CAssetFileFilter::GetFileName( hit.path, hit.name );
-        hit.sizeBytes = (*f).second.sizeBytes;
-        hit.digest = (*f).second.digest;
-        hit.role = (*f).second.role;
-        hit.score = collector.GetScore( (*f).second.asset );
-        TLocationStateMap::const_iterator location = locations.find( hit.locationId );
+        hit.m_assetId = assetRows[ (*f).second.asset ]->first;
+        hit.m_assetName = CAssetCatalogue::GetText( asset, "name" );
+        hit.m_kind = CAssetCatalogue::GetText( asset, "kind" );
+        hit.m_categoryId = CAssetCatalogue::GetText( asset, "category_id" );
+        hit.m_packId = (*f).first.packId;
+        hit.m_packTitle = CAssetCatalogue::GetText( pack, "title" );
+        hit.m_sourceId = CAssetCatalogue::GetText( pack, "source_id" );
+        hit.m_seller = CAssetCatalogue::GetText( pack, "seller" );
+        hit.m_licenceClass = CAssetCatalogue::GetText( pack, "licence_class" );
+        hit.m_locationId = CAssetCatalogue::GetText( pack, "location_id" );
+        hit.m_path = (*f).first.path;
+        CAssetFileFilter::GetFileName( hit.m_path, hit.m_name );
+        hit.m_sizeBytes = (*f).second.sizeBytes;
+        hit.m_digest = (*f).second.digest;
+        hit.m_role = (*f).second.role;
+        hit.m_score = collector.GetScore( (*f).second.asset );
+        TLocationStateMap::const_iterator location = locations.find( hit.m_locationId );
         const CPackStorageLayout layout( CAssetCatalogue::GetText( pack, "root_path" ) );
-        hit.vfsPath = layout.Resolve( location == locations.end() ? CORE::CString::Empty : (*location).second.vfsRoot, hit.path );
-        hit.available = location != locations.end() && (*location).second.online && hit.role != "missing";
-        page.files.push_back( hit );
+        hit.m_vfsPath = layout.Resolve( location == locations.end() ? CORE::CString::Empty : (*location).second.vfsRoot, hit.m_path );
+        hit.m_available = location != locations.end() && (*location).second.online && hit.m_role != "missing";
+        page.m_files.push_back( hit );
     }
     return ASSETSTORE_STATUS_OK;
 }

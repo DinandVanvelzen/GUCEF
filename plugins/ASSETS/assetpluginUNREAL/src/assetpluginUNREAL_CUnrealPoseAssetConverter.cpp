@@ -287,12 +287,12 @@ CUnrealPoseAssetConverter::AddToScene( CUnrealPackage& package, UInt32 exportInd
     }
     if ( unmapped > 0 )
         report.AddWarning( "unreal", subject, CORE::UInt32ToString( unmapped ) + " pose track(s) name no bone of the skeleton " + skeletonName + " and are dropped" );
-    scene.animations.push_back( animation );
+    scene.m_animations.push_back( animation );
 
     // the pose names are the facts of the clip: the animation has no extras member, the scene extras carry them
-    CORE::CDataNode* poseAssets = scene.extras.FindChild( "poseAssets" );
+    CORE::CDataNode* poseAssets = scene.m_extras.FindChild( "poseAssets" );
     if ( GUCEF_NULL == poseAssets )
-        poseAssets = scene.extras.AddChild( "poseAssets", GUCEF_DATATYPE_OBJECT );
+        poseAssets = scene.m_extras.AddChild( "poseAssets", GUCEF_DATATYPE_OBJECT );
     CORE::CDataNode* names = poseAssets->AddChild( asset.name, GUCEF_DATATYPE_ARRAY );
     for ( size_t p=0; p<asset.poseNames.size() && p<asset.poses.size(); ++p )
         names->AddValueAsChild( asset.poseNames[ p ] );

@@ -67,7 +67,7 @@ bool
 CUnrealSkeletonRigFacts::HasRetargetSource( const ASSETCONVERTER::CAssetScene& scene, const CORE::CString& name )
 {GUCEF_TRACE;
 
-    const CORE::CDataNode* container = scene.rig.FindChild( "retargetSources" );
+    const CORE::CDataNode* container = scene.m_rig.FindChild( "retargetSources" );
     return GUCEF_NULL != container && GUCEF_NULL != container->FindChild( name );
 }
 
@@ -82,7 +82,7 @@ CUnrealSkeletonRigFacts::AddRetargetSource( const CORE::CString& name, const GUC
         return false;
 
     // the pose per bone in file order is rotation, translation, scale
-    CORE::CDataNode* container = scene.rig.FindOrAddChild( "retargetSources", GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* container = scene.m_rig.FindOrAddChild( "retargetSources", GUCEF_DATATYPE_OBJECT );
     CORE::CDataNode* list = container->AddChild( name, GUCEF_DATATYPE_ARRAY );
     for ( size_t b=0; b<bones.size(); ++b )
     {
@@ -111,7 +111,7 @@ CUnrealSkeletonRigFacts::AddToScene( const CUnrealSkeletonReader& reader, const 
     {
         if ( modes[ b ].IsNULLOrEmpty() )
             continue;
-        scene.rig.FindOrAddChild( "translationRetarget", GUCEF_DATATYPE_OBJECT )->SetAttribute( bones[ b ].name, modes[ b ] );
+        scene.m_rig.FindOrAddChild( "translationRetarget", GUCEF_DATATYPE_OBJECT )->SetAttribute( bones[ b ].name, modes[ b ] );
         ++modeCount;
     }
     written += modeCount;

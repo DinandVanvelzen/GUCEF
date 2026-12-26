@@ -247,7 +247,10 @@ namespace Ogre
             // monitor handle
             opt = miscParams->find( "monitorHandle" );
             if( opt != end )
-                hMonitor = (HMONITOR)StringConverter::parseInt( opt->second );
+            {
+                // DV edit: parseSizeT avoids 32-bit HMONITOR truncation on Win64
+                hMonitor = (HMONITOR)StringConverter::parseSizeT( opt->second );
+            }
 
             // enable double click messages
             opt = miscParams->find( "enableDoubleClick" );
@@ -333,8 +336,10 @@ namespace Ogre
             else
             {
                 RECT rc;
+                // DV edit: SetRect takes right/bottom coordinates, not width/height
                 SetRect( &rc, mLeft, mTop,  //
-                         static_cast<int>( mRequestedWidth ), static_cast<int>( mRequestedHeight ) );
+                         mLeft + static_cast<int>( mRequestedWidth ),
+                         mTop + static_cast<int>( mRequestedHeight ) );
                 if( !outerSize )
                 {
                     // User requested "client resolution", we need to grow the rect
@@ -447,8 +452,9 @@ namespace Ogre
             }
 
             // Pass pointer to self as WM_CREATE parameter
+            // DV edit: use OGRE_VULKAN_WIN_CLASS_NAME to match RegisterClassEx under UNICODE builds
             mHwnd =
-                CreateWindowEx( dwStyleEx, "OgreVulkanWindow", mTitle.c_str(),
+                CreateWindowEx( dwStyleEx, OGRE_VULKAN_WIN_CLASS_NAME, mTitle.c_str(),
                                 getWindowStyle( mRequestedFullscreenMode ), mLeft, mTop,
                                 static_cast<int>( mRequestedWidth ),
                                 static_cast<int>( mRequestedHeight ), parentHwnd, 0, hInstance, this );
@@ -459,6 +465,13 @@ namespace Ogre
                 << "Created VulkanWin32Window '" << mTitle << "' : " << mRequestedWidth << "x"
                 << mRequestedHeight << ", " << mColourDepth << "bpp";
         }
+
+        // DV edit: external HWNDs skip the window-creation block above, leaving hInstance NULL,
+        // which violates VUID-VkWin32SurfaceCreateInfoKHR-hinstance-01307
+        if( hInstance == NULL && mHwnd != NULL )
+            hInstance = reinterpret_cast<HINSTANCE>( GetWindowLongPtr( mHwnd, GWLP_HINSTANCE ) );
+        if( hInstance == NULL )
+            hInstance = GetModuleHandle( NULL );
 
         VkWin32SurfaceCreateInfoKHR createInfo;
         makeVkStruct( createInfo, VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR );
@@ -578,7 +591,8 @@ namespace Ogre
     {
         if( mHwnd && !mRequestedFullscreenMode )
         {
-            SetWindowPos( mHwnd, 0, top, left, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE );
+            // DV edit: SetWindowPos expects X (left) before Y (top)
+            SetWindowPos( mHwnd, 0, left, top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE );
         }
     }
     //-------------------------------------------------------------------------

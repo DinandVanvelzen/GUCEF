@@ -135,14 +135,18 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureBaker
 
     private:
 
-    struct SBake
+    class SBake
     {
+        public:
+
         MT::CMutex lock;
         bool ok;
         CORE::CString path;
         UInt32 width;
         UInt32 height;
         CORE::CString problem;
+    
+        SBake( void ) : lock(), ok( false ), path(), width( 0 ), height( 0 ), problem() {}
     };
     typedef GUCEF::map< CORE::CString, SBake* > TBakeMap;
 

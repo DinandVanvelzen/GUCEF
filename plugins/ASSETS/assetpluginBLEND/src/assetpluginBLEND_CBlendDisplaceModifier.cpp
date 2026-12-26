@@ -152,7 +152,7 @@ CBlendDisplaceModifier::Apply( const CBlendStructView& modifier, ASSETCONVERTER:
     }
     if ( hasTexture && MapUv == mapping )
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-            if ( mesh.subMeshes[ s ].GetVertexCount() > 0 && mesh.subMeshes[ s ].uvSets[ 0 ].size() != (size_t) mesh.subMeshes[ s ].GetVertexCount() * 2 )
+            if ( mesh.subMeshes[ s ].GetVertexCount() > 0 && mesh.subMeshes[ s ].m_uvSets[ 0 ].size() != (size_t) mesh.subMeshes[ s ].GetVertexCount() * 2 )
             {
                 report.AddSkipped( SourceName, name, "the displace modifier maps its texture by UV and the mesh has no UV set: not evaluated" );
                 return false;
@@ -186,18 +186,18 @@ CBlendDisplaceModifier::Apply( const CBlendStructView& modifier, ASSETCONVERTER:
         CBlendMeshEditor::TFloatVector normals;
         if ( DisplaceNormal == direction )
             CBlendMeshEditor::ComputeSurfaceNormals( sub, normals );
-        CBlendMeshEditor::TFloatVector moved( sub.positions );
+        CBlendMeshEditor::TFloatVector moved( sub.m_positions );
         for ( UInt32 v=0; v<vertexCount; ++v )
         {
             Float32 delta = ( 1.0f - midlevel );
             Float32 rgb[ 3 ] = { 1.0f, 1.0f, 1.0f };
             if ( hasTexture )
             {
-                Float32 coordinate[ 3 ] = { sub.positions[ (size_t) v * 3 ], sub.positions[ (size_t) v * 3 + 1 ], sub.positions[ (size_t) v * 3 + 2 ] };
+                Float32 coordinate[ 3 ] = { sub.m_positions[ (size_t) v * 3 ], sub.m_positions[ (size_t) v * 3 + 1 ], sub.m_positions[ (size_t) v * 3 + 2 ] };
                 if ( MapUv == mapping )
                 {
-                    coordinate[ 0 ] = sub.uvSets[ 0 ][ (size_t) v * 2 ] * 2.0f - 1.0f;
-                    coordinate[ 1 ] = sub.uvSets[ 0 ][ (size_t) v * 2 + 1 ] * 2.0f - 1.0f;
+                    coordinate[ 0 ] = sub.m_uvSets[ 0 ][ (size_t) v * 2 ] * 2.0f - 1.0f;
+                    coordinate[ 1 ] = sub.m_uvSets[ 0 ][ (size_t) v * 2 + 1 ] * 2.0f - 1.0f;
                     coordinate[ 2 ] = 0.0f;
                 }
                 else
@@ -246,7 +246,7 @@ CBlendDisplaceModifier::Apply( const CBlendStructView& modifier, ASSETCONVERTER:
             for ( UInt32 c=0; c<3; ++c )
                 moved[ (size_t) v * 3 + c ] += move[ c ];
         }
-        sub.positions = moved;
+        sub.m_positions = moved;
     }
     return true;
 }

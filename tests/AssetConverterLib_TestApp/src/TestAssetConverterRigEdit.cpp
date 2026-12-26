@@ -75,13 +75,13 @@ AddRing( CAssetSubMesh& subMesh, Float32 x, Float32 y, Float32 z, bool alongY, U
     const Float32 offsets[ 4 ][ 2 ] = { { 0.1f, 0.0f }, { -0.1f, 0.0f }, { 0.0f, 0.1f }, { 0.0f, -0.1f } };
     for ( UInt32 i=0; i<4; ++i )
     {
-        subMesh.positions.push_back( x + offsets[ i ][ 0 ] );
-        subMesh.positions.push_back( alongY ? y : y + offsets[ i ][ 1 ] );
-        subMesh.positions.push_back( alongY ? z + offsets[ i ][ 1 ] : z );
-        subMesh.joints.push_back( jointA );
-        subMesh.weights.push_back( weightA );
-        subMesh.joints.push_back( jointB );
-        subMesh.weights.push_back( weightB );
+        subMesh.m_positions.push_back( x + offsets[ i ][ 0 ] );
+        subMesh.m_positions.push_back( alongY ? y : y + offsets[ i ][ 1 ] );
+        subMesh.m_positions.push_back( alongY ? z + offsets[ i ][ 1 ] : z );
+        subMesh.m_joints.push_back( jointA );
+        subMesh.m_weights.push_back( weightA );
+        subMesh.m_joints.push_back( jointB );
+        subMesh.m_weights.push_back( weightB );
     }
 }
 
@@ -94,17 +94,17 @@ void
 BuildTwoTubeScene( CAssetScene& scene )
 {
     scene = CAssetScene();
-    scene.name = "tubes";
+    scene.m_name = "tubes";
     const UInt32 body = scene.AddNode( "Body", -1 );
     const UInt32 hips = scene.AddNode( "Hips", -1 );
     const UInt32 spine = scene.AddNode( "Spine", (Int32) hips );
     const UInt32 head = scene.AddNode( "Head", (Int32) spine );
     const UInt32 tailA = scene.AddNode( "TailA", (Int32) hips );
     const UInt32 tailB = scene.AddNode( "TailB", (Int32) tailA );
-    scene.nodes[ spine ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 1.0f, 0.0f );
-    scene.nodes[ head ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 1.0f, 0.0f );
-    scene.nodes[ tailA ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 0.0f, -1.0f );
-    scene.nodes[ tailB ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 0.0f, -1.0f );
+    scene.m_nodes[ spine ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 1.0f, 0.0f );
+    scene.m_nodes[ head ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 1.0f, 0.0f );
+    scene.m_nodes[ tailA ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 0.0f, -1.0f );
+    scene.m_nodes[ tailB ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 0.0f, -1.0f );
 
     CAssetSkin skin;
     skin.name = "Skeleton";
@@ -116,10 +116,10 @@ BuildTwoTubeScene( CAssetScene& scene )
         const MATH::TFloat32Vector3D t = scene.GetWorldMatrix( joints[ j ] ).GetTranslation();
         skin.inverseBindMatrices.push_back( Translation( -t.x, -t.y, -t.z ) );
     }
-    scene.skins.push_back( skin );
+    scene.m_skins.push_back( skin );
 
     CAssetSubMesh subMesh;
-    subMesh.influencesPerVertex = 2;
+    subMesh.m_influencesPerVertex = 2;
     AddRing( subMesh, 0.0f, 0.25f, 0.0f, true, 0, 1.0f, 0, 0.0f );
     AddRing( subMesh, 0.0f, 0.75f, 0.0f, true, 0, 1.0f, 0, 0.0f );
     AddRing( subMesh, 0.0f, 1.25f, 0.0f, true, 1, 1.0f, 0, 0.0f );
@@ -131,15 +131,15 @@ BuildTwoTubeScene( CAssetScene& scene )
     CAssetMesh mesh;
     mesh.name = "Body";
     mesh.subMeshes.push_back( subMesh );
-    scene.meshes.push_back( mesh );
-    scene.nodes[ body ].mesh = 0;
-    scene.nodes[ body ].skin = 0;
+    scene.m_meshes.push_back( mesh );
+    scene.m_nodes[ body ].mesh = 0;
+    scene.m_nodes[ body ].skin = 0;
 }
 
 const CAssetSubMesh&
 SubMesh( const CAssetScene& scene )
 {
-    return scene.meshes[ 0 ].subMeshes[ 0 ];
+    return scene.m_meshes[ 0 ].subMeshes[ 0 ];
 }
 
 /** The weight of vertex v on the joint whose node has the name */
@@ -147,13 +147,13 @@ Float32
 WeightOn( const CAssetScene& scene, UInt32 v, const char* name )
 {
     const CAssetSubMesh& subMesh = SubMesh( scene );
-    const CAssetSkin& skin = scene.skins[ 0 ];
+    const CAssetSkin& skin = scene.m_skins[ 0 ];
     Float32 sum = 0.0f;
-    for ( UInt32 k=0; k<subMesh.influencesPerVertex; ++k )
+    for ( UInt32 k=0; k<subMesh.m_influencesPerVertex; ++k )
     {
-        const size_t i = (size_t) v * subMesh.influencesPerVertex + k;
-        if ( subMesh.weights[ i ] > 0.0f && subMesh.joints[ i ] < skin.joints.size() && scene.nodes[ skin.joints[ subMesh.joints[ i ] ] ].name == name )
-            sum += subMesh.weights[ i ];
+        const size_t i = (size_t) v * subMesh.m_influencesPerVertex + k;
+        if ( subMesh.m_weights[ i ] > 0.0f && subMesh.m_joints[ i ] < skin.joints.size() && scene.m_nodes[ skin.joints[ subMesh.m_joints[ i ] ] ].name == name )
+            sum += subMesh.m_weights[ i ];
     }
     return sum;
 }
@@ -163,10 +163,10 @@ bool
 SkinIsSound( const CAssetScene& scene )
 {
     const CAssetSubMesh& subMesh = SubMesh( scene );
-    const UInt32 influences = subMesh.influencesPerVertex;
-    if ( subMesh.joints.size() != subMesh.weights.size() || subMesh.joints.size() != (size_t) subMesh.GetVertexCount() * influences )
+    const UInt32 influences = subMesh.m_influencesPerVertex;
+    if ( subMesh.m_joints.size() != subMesh.m_weights.size() || subMesh.m_joints.size() != (size_t) subMesh.GetVertexCount() * influences )
         return false;
-    if ( scene.skins[ 0 ].joints.size() != scene.skins[ 0 ].inverseBindMatrices.size() )
+    if ( scene.m_skins[ 0 ].joints.size() != scene.m_skins[ 0 ].inverseBindMatrices.size() )
         return false;
     for ( UInt32 v=0; v<subMesh.GetVertexCount(); ++v )
     {
@@ -174,9 +174,9 @@ SkinIsSound( const CAssetScene& scene )
         for ( UInt32 k=0; k<influences; ++k )
         {
             const size_t i = (size_t) v * influences + k;
-            if ( subMesh.joints[ i ] >= scene.skins[ 0 ].joints.size() )
+            if ( subMesh.m_joints[ i ] >= scene.m_skins[ 0 ].joints.size() )
                 return false;
-            sum += subMesh.weights[ i ];
+            sum += subMesh.m_weights[ i ];
         }
         if ( !Near( 1.0f, sum, 1e-5f ) )
             return false;
@@ -201,7 +201,7 @@ bool
 BindAgreesWithNode( const CAssetScene& scene, const char* name )
 {
     const Int32 node = scene.FindNode( name );
-    const CAssetSkin& skin = scene.skins[ 0 ];
+    const CAssetSkin& skin = scene.m_skins[ 0 ];
     for ( size_t j=0; j<skin.joints.size(); ++j )
     {
         if ( (Int32) skin.joints[ j ] != node )
@@ -243,28 +243,28 @@ ApplyDocument( const CRigEditDocument& document, CAssetScene& scene, CConversion
 bool
 SameScenes( const CAssetScene& a, const CAssetScene& b )
 {
-    if ( a.nodes.size() != b.nodes.size() || a.skins.size() != b.skins.size() || a.rootNodes != b.rootNodes )
+    if ( a.m_nodes.size() != b.m_nodes.size() || a.m_skins.size() != b.m_skins.size() || a.m_rootNodes != b.m_rootNodes )
         return false;
-    for ( size_t n=0; n<a.nodes.size(); ++n )
+    for ( size_t n=0; n<a.m_nodes.size(); ++n )
     {
-        if ( a.nodes[ n ].name != b.nodes[ n ].name || a.nodes[ n ].parent != b.nodes[ n ].parent || a.nodes[ n ].children != b.nodes[ n ].children ||
-             a.nodes[ n ].mesh != b.nodes[ n ].mesh || a.nodes[ n ].skin != b.nodes[ n ].skin )
+        if ( a.m_nodes[ n ].name != b.m_nodes[ n ].name || a.m_nodes[ n ].parent != b.m_nodes[ n ].parent || a.m_nodes[ n ].children != b.m_nodes[ n ].children ||
+             a.m_nodes[ n ].mesh != b.m_nodes[ n ].mesh || a.m_nodes[ n ].skin != b.m_nodes[ n ].skin )
             return false;
-        if ( 0 != memcmp( a.nodes[ n ].transform.ToMatrix().GetData(), b.nodes[ n ].transform.ToMatrix().GetData(), 16 * sizeof( Float32 ) ) )
+        if ( 0 != memcmp( a.m_nodes[ n ].transform.ToMatrix().GetData(), b.m_nodes[ n ].transform.ToMatrix().GetData(), 16 * sizeof( Float32 ) ) )
             return false;
     }
-    for ( size_t s=0; s<a.skins.size(); ++s )
+    for ( size_t s=0; s<a.m_skins.size(); ++s )
     {
-        if ( a.skins[ s ].joints != b.skins[ s ].joints || a.skins[ s ].inverseBindMatrices.size() != b.skins[ s ].inverseBindMatrices.size() )
+        if ( a.m_skins[ s ].joints != b.m_skins[ s ].joints || a.m_skins[ s ].inverseBindMatrices.size() != b.m_skins[ s ].inverseBindMatrices.size() )
             return false;
-        for ( size_t m=0; m<a.skins[ s ].inverseBindMatrices.size(); ++m )
-            if ( 0 != memcmp( a.skins[ s ].inverseBindMatrices[ m ].GetData(), b.skins[ s ].inverseBindMatrices[ m ].GetData(), 16 * sizeof( Float32 ) ) )
+        for ( size_t m=0; m<a.m_skins[ s ].inverseBindMatrices.size(); ++m )
+            if ( 0 != memcmp( a.m_skins[ s ].inverseBindMatrices[ m ].GetData(), b.m_skins[ s ].inverseBindMatrices[ m ].GetData(), 16 * sizeof( Float32 ) ) )
                 return false;
     }
     const CAssetSubMesh& x = SubMesh( a );
     const CAssetSubMesh& y = SubMesh( b );
-    return x.influencesPerVertex == y.influencesPerVertex && x.joints == y.joints && x.weights.size() == y.weights.size() &&
-           ( x.weights.empty() || 0 == memcmp( &x.weights[ 0 ], &y.weights[ 0 ], x.weights.size() * sizeof( Float32 ) ) );
+    return x.m_influencesPerVertex == y.m_influencesPerVertex && x.m_joints == y.m_joints && x.m_weights.size() == y.m_weights.size() &&
+           ( x.m_weights.empty() || 0 == memcmp( &x.m_weights[ 0 ], &y.m_weights[ 0 ], x.m_weights.size() * sizeof( Float32 ) ) );
 }
 
 /** The activity of the asset in the last run of the pipeline */
@@ -340,7 +340,7 @@ WasCached( const CAssetPipeline& pipeline, const CORE::CString& assetPath )
 bool
 HasPlugin( const CAssetCacheEntry& entry, const CORE::CString& key )
 {
-    return entry.plugins.end() != entry.plugins.find( key );
+    return entry.m_plugins.end() != entry.m_plugins.find( key );
 }
 
 /** The rig edit document of the pipeline tests: a spine on a new root and a two-bone tail chain, and one operation that is skipped */
@@ -420,18 +420,18 @@ void
 BuildArmScene( CAssetScene& scene )
 {
     scene = CAssetScene();
-    scene.name = "arms";
+    scene.m_name = "arms";
     const UInt32 body = scene.AddNode( "Body", -1 );
     const UInt32 hips = scene.AddNode( "Hips", -1 );
     const UInt32 spine = scene.AddNode( "Spine", (Int32) hips );
     const UInt32 arm = scene.AddNode( "Arm_L", (Int32) spine );
     const UInt32 hand = scene.AddNode( "Hand_L", (Int32) arm );
-    scene.nodes[ spine ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 1.0f, 0.0f );
-    scene.nodes[ arm ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.3f, 0.0f, 0.0f );
+    scene.m_nodes[ spine ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 1.0f, 0.0f );
+    scene.m_nodes[ arm ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.3f, 0.0f, 0.0f );
     // -90 degrees about Z (local Y to +X), then 30 degrees about the own Y
-    scene.nodes[ arm ].transform.rotation = MATH::TFloat32Quaternion::FromXYZW( 0.18301270f, 0.18301270f, -0.68301270f, 0.68301270f );
-    scene.nodes[ hand ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 0.6f, 0.0f );
-    scene.nodes[ hand ].transform.rotation = MATH::TFloat32Quaternion::FromXYZW( 0.25881905f, 0.0f, 0.0f, 0.96592583f );
+    scene.m_nodes[ arm ].transform.rotation = MATH::TFloat32Quaternion::FromXYZW( 0.18301270f, 0.18301270f, -0.68301270f, 0.68301270f );
+    scene.m_nodes[ hand ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 0.6f, 0.0f );
+    scene.m_nodes[ hand ].transform.rotation = MATH::TFloat32Quaternion::FromXYZW( 0.25881905f, 0.0f, 0.0f, 0.96592583f );
 
     CAssetSkin skin;
     skin.name = "Skeleton";
@@ -442,24 +442,24 @@ BuildArmScene( CAssetScene& scene )
         skin.joints.push_back( joints[ j ] );
         skin.inverseBindMatrices.push_back( scene.GetWorldMatrix( joints[ j ] ).Inverse() );
     }
-    scene.skins.push_back( skin );
+    scene.m_skins.push_back( skin );
 
     const UInt32 jointA[ 7 ] = { 1, 1, 1, 1, 2, 2, 3 };
     const UInt32 jointB[ 7 ] = { 0, 0, 0, 2, 1, 3, 0 };
     const Float32 weightA[ 7 ] = { 1.0f, 1.0f, 1.0f, 0.5f, 0.75f, 0.5f, 1.0f };
     CAssetSubMesh subMesh;
-    subMesh.influencesPerVertex = 2;
+    subMesh.m_influencesPerVertex = 2;
     for ( UInt32 c=0; c<7; ++c )
     {
         for ( UInt32 r=0; r<2; ++r )
         {
-            subMesh.positions.push_back( -1.2f + 0.4f * (Float32) c );
-            subMesh.positions.push_back( 0.9f + 0.2f * (Float32) r );
-            subMesh.positions.push_back( 0.0f );
-            subMesh.joints.push_back( jointA[ c ] );
-            subMesh.weights.push_back( weightA[ c ] );
-            subMesh.joints.push_back( jointB[ c ] );
-            subMesh.weights.push_back( 1.0f - weightA[ c ] );
+            subMesh.m_positions.push_back( -1.2f + 0.4f * (Float32) c );
+            subMesh.m_positions.push_back( 0.9f + 0.2f * (Float32) r );
+            subMesh.m_positions.push_back( 0.0f );
+            subMesh.m_joints.push_back( jointA[ c ] );
+            subMesh.m_weights.push_back( weightA[ c ] );
+            subMesh.m_joints.push_back( jointB[ c ] );
+            subMesh.m_weights.push_back( 1.0f - weightA[ c ] );
         }
     }
     for ( UInt32 c=0; c<6; ++c )
@@ -467,14 +467,14 @@ BuildArmScene( CAssetScene& scene )
         const UInt32 v = c * 2;
         const UInt32 corners[ 6 ] = { v, v+2, v+1, v+1, v+2, v+3 };
         for ( UInt32 i=0; i<6; ++i )
-            subMesh.indices.push_back( corners[ i ] );
+            subMesh.m_indices.push_back( corners[ i ] );
     }
     CAssetMesh mesh;
     mesh.name = "Body";
     mesh.subMeshes.push_back( subMesh );
-    scene.meshes.push_back( mesh );
-    scene.nodes[ body ].mesh = 0;
-    scene.nodes[ body ].skin = 0;
+    scene.m_meshes.push_back( mesh );
+    scene.m_nodes[ body ].mesh = 0;
+    scene.m_nodes[ body ].skin = 0;
 }
 
 CORE::CDataNode*
@@ -492,7 +492,7 @@ MATH::TFloat32Matrix4D
 BindOf( const CAssetScene& scene, const char* name )
 {
     const Int32 node = scene.FindNode( name );
-    const CAssetSkin& skin = scene.skins[ 0 ];
+    const CAssetSkin& skin = scene.m_skins[ 0 ];
     for ( size_t j=0; j<skin.joints.size(); ++j )
         if ( (Int32) skin.joints[ j ] == node )
             return skin.inverseBindMatrices[ j ].Inverse();
@@ -522,7 +522,7 @@ IsMirrorBind( const CAssetScene& scene, const char* source, const char* mirrored
                               - b( 0, 1 ) * ( b( 1, 0 ) * b( 2, 2 ) - b( 1, 2 ) * b( 2, 0 ) )
                               + b( 0, 2 ) * ( b( 1, 0 ) * b( 2, 1 ) - b( 1, 1 ) * b( 2, 0 ) );
     const Int32 node = scene.FindNode( mirrored );
-    const MATH::TFloat32Transform3D::TVector& s = scene.nodes[ node ].transform.scale;
+    const MATH::TFloat32Transform3D::TVector& s = scene.m_nodes[ node ].transform.scale;
     return Near( 1.0f, determinant, 1e-5f ) && s.x > 0.0f && s.y > 0.0f && s.z > 0.0f;
 }
 
@@ -574,7 +574,7 @@ PerformAssetConverterRigEditTests( void )
         CAssetScene::TUInt32Set removed;
         removed.insert( (UInt32) scene.FindNode( "Head" ) );
         ASSERT_TRUE( 1 == scene.RemoveNodes( removed ) );
-        ASSERT_TRUE( 4 == scene.skins[ 0 ].joints.size() );
+        ASSERT_TRUE( 4 == scene.m_skins[ 0 ].joints.size() );
         ASSERT_TRUE( SkinIsSound( scene ) );
         // TailA and TailB moved from joint 3 and 4 to 2 and 3: their vertices still name them
         ASSERT_TRUE( Near( 1.0f, WeightOn( scene, 24, "TailA" ) ) && Near( 1.0f, WeightOn( scene, 28, "TailB" ) ) );
@@ -762,13 +762,13 @@ PerformAssetConverterRigEditTests( void )
         CRigEditApplier applier;
         ASSERT_TRUE( ApplyDocument( document, scene, report, applier ) );
         ASSERT_TRUE( 2 == applier.GetAppliedCount() && 2 == applier.GetSkippedCount() && 2 == report.GetItemCount( REPORTITEM_SKIPPED ) );
-        ASSERT_TRUE( 9 == scene.skins[ 0 ].joints.size() && 10 == scene.nodes.size() && scene.FindNode( "Fresh" ) < 0 );
+        ASSERT_TRUE( 9 == scene.m_skins[ 0 ].joints.size() && 10 == scene.m_nodes.size() && scene.FindNode( "Fresh" ) < 0 );
         // existing joints keep their indices
-        ASSERT_TRUE( (UInt32) scene.FindNode( "TailB" ) == scene.skins[ 0 ].joints[ 4 ] && (UInt32) scene.FindNode( "Horn" ) == scene.skins[ 0 ].joints[ 5 ] );
-        ASSERT_TRUE( scene.nodes[ scene.FindNode( "Horn" ) ].parent == scene.FindNode( "Head" ) );
-        ASSERT_TRUE( Near( 0.5f, scene.nodes[ scene.FindNode( "Horn" ) ].transform.position.y ) );
+        ASSERT_TRUE( (UInt32) scene.FindNode( "TailB" ) == scene.m_skins[ 0 ].joints[ 4 ] && (UInt32) scene.FindNode( "Horn" ) == scene.m_skins[ 0 ].joints[ 5 ] );
+        ASSERT_TRUE( scene.m_nodes[ scene.FindNode( "Horn" ) ].parent == scene.FindNode( "Head" ) );
+        ASSERT_TRUE( Near( 0.5f, scene.m_nodes[ scene.FindNode( "Horn" ) ].transform.position.y ) );
         ASSERT_TRUE( NearVector( WorldOf( scene, "Horn" ), 0.0f, 2.5f, 0.0f ) && NearVector( WorldOf( scene, "Tail_03" ), 0.0f, 0.0f, -3.5f ) );
-        ASSERT_TRUE( scene.nodes[ scene.FindNode( "Tail_02" ) ].parent == scene.FindNode( "Tail_01" ) && scene.nodes[ scene.FindNode( "Tail_01" ) ].parent == scene.FindNode( "TailB" ) );
+        ASSERT_TRUE( scene.m_nodes[ scene.FindNode( "Tail_02" ) ].parent == scene.FindNode( "Tail_01" ) && scene.m_nodes[ scene.FindNode( "Tail_01" ) ].parent == scene.FindNode( "TailB" ) );
         ASSERT_TRUE( BindAgreesWithNode( scene, "Horn" ) && BindAgreesWithNode( scene, "Tail_03" ) );
         ASSERT_TRUE( NearVector( WorldOf( scene, "Spine" ), 0.0f, 1.0f, 0.0f ) );     // the conflict left it as it was
         ASSERT_TRUE( "head.horn" == applier.GetRoles().GetAttributeValue( "Horn" ).AsString() && "serpent.chain" == applier.GetRoles().GetAttributeValue( "Tail_02" ).AsString() );
@@ -794,16 +794,16 @@ PerformAssetConverterRigEditTests( void )
         CRigEditApplier applier;
         ASSERT_TRUE( ApplyDocument( document, scene, report, applier ) && 1 == applier.GetAppliedCount() );
         ASSERT_TRUE( NearVector( WorldOf( scene, "TailMid" ), 0.0f, 0.0f, -1.5f ) && NearVector( WorldOf( scene, "TailB" ), 0.0f, 0.0f, -2.0f ) );
-        ASSERT_TRUE( scene.nodes[ scene.FindNode( "TailB" ) ].parent == scene.FindNode( "TailMid" ) && scene.nodes[ scene.FindNode( "TailMid" ) ].parent == scene.FindNode( "TailA" ) );
+        ASSERT_TRUE( scene.m_nodes[ scene.FindNode( "TailB" ) ].parent == scene.FindNode( "TailMid" ) && scene.m_nodes[ scene.FindNode( "TailMid" ) ].parent == scene.FindNode( "TailA" ) );
         ASSERT_TRUE( BindAgreesWithNode( scene, "TailMid" ) && BindAgreesWithNode( scene, "TailB" ) );
         // the ring at z -1.25 lies before the split (t 0.25), the TailB ring is not TailA's
         ASSERT_TRUE( Near( 1.0f, WeightOn( scene, 24, "TailA" ) ) && Near( 1.0f, WeightOn( scene, 28, "TailB" ) ) );
 
         // a ring of TailA past the split moves with its weight unchanged
         BuildTwoTubeScene( scene );
-        CAssetSubMesh& subMesh = scene.meshes[ 0 ].subMeshes[ 0 ];
+        CAssetSubMesh& subMesh = scene.m_meshes[ 0 ].subMeshes[ 0 ];
         for ( UInt32 v=28; v<32; ++v )
-            subMesh.joints[ v * 2 ] = 3;
+            subMesh.m_joints[ v * 2 ] = 3;
         CRigEditApplier second;
         ASSERT_TRUE( ApplyDocument( document, scene, report, second ) );
         ASSERT_TRUE( Near( 1.0f, WeightOn( scene, 28, "TailMid" ) ) && Near( 1.0f, WeightOn( scene, 24, "TailA" ) ) );
@@ -828,8 +828,8 @@ PerformAssetConverterRigEditTests( void )
         CConversionReport report;
         CRigEditApplier applier;
         ASSERT_TRUE( ApplyDocument( document, scene, report, applier ) && 1 == applier.GetAppliedCount() );
-        ASSERT_TRUE( scene.FindNode( "Spine" ) < 0 && 4 == scene.skins[ 0 ].joints.size() );
-        ASSERT_TRUE( scene.nodes[ scene.FindNode( "Head" ) ].parent == scene.FindNode( "Hips" ) && NearVector( WorldOf( scene, "Head" ), 0.0f, 2.0f, 0.0f ) );
+        ASSERT_TRUE( scene.FindNode( "Spine" ) < 0 && 4 == scene.m_skins[ 0 ].joints.size() );
+        ASSERT_TRUE( scene.m_nodes[ scene.FindNode( "Head" ) ].parent == scene.FindNode( "Hips" ) && NearVector( WorldOf( scene, "Head" ), 0.0f, 2.0f, 0.0f ) );
         ASSERT_TRUE( Near( 1.0f, WeightOn( scene, 8, "Hips" ) ) && Near( 0.5f, WeightOn( scene, 12, "Hips" ) ) && Near( 0.5f, WeightOn( scene, 12, "Head" ) ) );
         ASSERT_TRUE( Near( 1.0f, WeightOn( scene, 28, "TailB" ) ) && SkinIsSound( scene ) && BindAgreesWithNode( scene, "Head" ) );
 
@@ -843,7 +843,7 @@ PerformAssetConverterRigEditTests( void )
         CRigEditApplier second;
         ASSERT_TRUE( ApplyDocument( explicitDocument, scene, report, second ) && 1 == second.GetAppliedCount() );
         ASSERT_TRUE( Near( 1.0f, WeightOn( scene, 24, "TailB" ) ) && Near( 0.5f, WeightOn( scene, 20, "TailB" ) ) && Near( 0.5f, WeightOn( scene, 20, "Hips" ) ) );
-        ASSERT_TRUE( scene.nodes[ scene.FindNode( "TailB" ) ].parent == scene.FindNode( "Hips" ) && NearVector( WorldOf( scene, "TailB" ), 0.0f, 0.0f, -2.0f ) && SkinIsSound( scene ) );
+        ASSERT_TRUE( scene.m_nodes[ scene.FindNode( "TailB" ) ].parent == scene.FindNode( "Hips" ) && NearVector( WorldOf( scene, "TailB" ), 0.0f, 0.0f, -2.0f ) && SkinIsSound( scene ) );
 
         // to the nearest bone
         BuildTwoTubeScene( scene );
@@ -924,9 +924,9 @@ PerformAssetConverterRigEditTests( void )
         ASSERT_TRUE( 3 == applier.GetAppliedCount() && 3 == applier.GetSkippedCount() && 3 == CountOutcomes( applier, "skipped" ) );
         ASSERT_TRUE( scene.FindNode( "Spine" ) < 0 && scene.FindNode( "Chest" ) >= 0 && scene.FindNode( "Head" ) >= 0 );
         ASSERT_TRUE( "spine.base" == applier.GetRoles().GetAttributeValue( "Chest" ).AsString() && applier.GetRoles().GetAttributeValue( "Spine" ).IsNULLOrEmpty() );
-        ASSERT_TRUE( scene.nodes[ scene.FindNode( "TailB" ) ].parent == scene.FindNode( "Chest" ) && NearVector( WorldOf( scene, "TailB" ), 0.0f, 0.0f, -2.0f ) );
-        ASSERT_TRUE( Near( -2.0f, scene.nodes[ scene.FindNode( "TailB" ) ].transform.position.z ) && Near( -1.0f, scene.nodes[ scene.FindNode( "TailB" ) ].transform.position.y ) );
-        ASSERT_TRUE( scene.nodes[ scene.FindNode( "Hips" ) ].parent < 0 && BindAgreesWithNode( scene, "TailB" ) && SkinIsSound( scene ) );
+        ASSERT_TRUE( scene.m_nodes[ scene.FindNode( "TailB" ) ].parent == scene.FindNode( "Chest" ) && NearVector( WorldOf( scene, "TailB" ), 0.0f, 0.0f, -2.0f ) );
+        ASSERT_TRUE( Near( -2.0f, scene.m_nodes[ scene.FindNode( "TailB" ) ].transform.position.z ) && Near( -1.0f, scene.m_nodes[ scene.FindNode( "TailB" ) ].transform.position.y ) );
+        ASSERT_TRUE( scene.m_nodes[ scene.FindNode( "Hips" ) ].parent < 0 && BindAgreesWithNode( scene, "TailB" ) && SkinIsSound( scene ) );
     }
     catch ( ... )
     {
@@ -947,9 +947,9 @@ PerformAssetConverterRigEditTests( void )
         CConversionReport report;
         CRigEditApplier applier;
         ASSERT_TRUE( ApplyDocument( document, scene, report, applier ) && 1 == applier.GetAppliedCount() );
-        ASSERT_TRUE( Near( -1.2f, scene.skins[ 0 ].inverseBindMatrices[ 1 ]( 1, 3 ) ) && Near( 1.2f, scene.nodes[ scene.FindNode( "Spine" ) ].transform.position.y ) );
+        ASSERT_TRUE( Near( -1.2f, scene.m_skins[ 0 ].inverseBindMatrices[ 1 ]( 1, 3 ) ) && Near( 1.2f, scene.m_nodes[ scene.FindNode( "Spine" ) ].transform.position.y ) );
         ASSERT_TRUE( BindAgreesWithNode( scene, "Spine" ) && BindAgreesWithNode( scene, "Head" ) );
-        ASSERT_TRUE( NearVector( WorldOf( scene, "Head" ), 0.0f, 2.0f, 0.0f ) && Near( 0.8f, scene.nodes[ scene.FindNode( "Head" ) ].transform.position.y ) );
+        ASSERT_TRUE( NearVector( WorldOf( scene, "Head" ), 0.0f, 2.0f, 0.0f ) && Near( 0.8f, scene.m_nodes[ scene.FindNode( "Head" ) ].transform.position.y ) );
         ASSERT_TRUE( Near( 0.5f, WeightOn( scene, 12, "Spine" ) ) );    // weights unchanged
 
         BuildTwoTubeScene( scene );
@@ -960,7 +960,7 @@ PerformAssetConverterRigEditTests( void )
         SetBind( *op, 0.5f, 1.0f, 0.0f );
         CRigEditApplier second;
         ASSERT_TRUE( ApplyDocument( follow, scene, report, second ) && 1 == second.GetAppliedCount() );
-        ASSERT_TRUE( NearVector( WorldOf( scene, "Head" ), 0.5f, 2.0f, 0.0f ) && Near( -0.5f, scene.skins[ 0 ].inverseBindMatrices[ 2 ]( 0, 3 ) ) );
+        ASSERT_TRUE( NearVector( WorldOf( scene, "Head" ), 0.5f, 2.0f, 0.0f ) && Near( -0.5f, scene.m_skins[ 0 ].inverseBindMatrices[ 2 ]( 0, 3 ) ) );
         ASSERT_TRUE( BindAgreesWithNode( scene, "Spine" ) && BindAgreesWithNode( scene, "Head" ) );
     }
     catch ( ... )
@@ -996,7 +996,7 @@ PerformAssetConverterRigEditTests( void )
         CRigEditApplier applier;
         ASSERT_TRUE( ApplyDocument( document, scene, report, applier ) );
         ASSERT_TRUE( 1 == applier.GetDegradedCount() && 1 == applier.GetSkippedCount() && 1 == report.GetItemCount( REPORTITEM_APPROXIMATION ) );
-        ASSERT_TRUE( 3 == SubMesh( scene ).influencesPerVertex && SkinIsSound( scene ) );
+        ASSERT_TRUE( 3 == SubMesh( scene ).m_influencesPerVertex && SkinIsSound( scene ) );
         ASSERT_TRUE( Near( 0.5f, WeightOn( scene, 0, "Head" ) ) && Near( 0.5f, WeightOn( scene, 0, "Spine" ) ) && Near( 0.0f, WeightOn( scene, 0, "Hips" ) ) );
         ASSERT_TRUE( Near( 1.0f, WeightOn( scene, 1, "Spine" ) ) );
         ASSERT_TRUE( Near( 1.0f, WeightOn( scene, 2, "Hips" ) ) && Near( 0.5f, WeightOn( scene, 20, "TailA" ) ) );   // not listed: as it was
@@ -1012,16 +1012,16 @@ PerformAssetConverterRigEditTests( void )
     {
         CAssetScene scene;
         BuildTwoTubeScene( scene );
-        scene.skins.clear();
+        scene.m_skins.clear();
         CAssetScene::TUInt32Set joints;
         joints.insert( (UInt32) scene.FindNode( "Hips" ) );
         scene.RemoveNodes( joints );
-        CAssetSubMesh& subMesh = scene.meshes[ 0 ].subMeshes[ 0 ];
-        subMesh.joints.clear();
-        subMesh.weights.clear();
-        subMesh.influencesPerVertex = 0;
-        scene.nodes[ 0 ].skin = -1;
-        ASSERT_TRUE( 1 == scene.nodes.size() && !subMesh.IsSkinned() );
+        CAssetSubMesh& subMesh = scene.m_meshes[ 0 ].subMeshes[ 0 ];
+        subMesh.m_joints.clear();
+        subMesh.m_weights.clear();
+        subMesh.m_influencesPerVertex = 0;
+        scene.m_nodes[ 0 ].skin = -1;
+        ASSERT_TRUE( 1 == scene.m_nodes.size() && !subMesh.IsSkinned() );
 
         CRigEditDocument document;
         CORE::CDataNode* op = document.AddOperation( CRigEditDocument::OpAddBone );
@@ -1038,9 +1038,9 @@ PerformAssetConverterRigEditTests( void )
         CConversionReport report;
         CRigEditApplier applier;
         ASSERT_TRUE( ApplyDocument( document, scene, report, applier ) && 2 == applier.GetAppliedCount() );
-        ASSERT_TRUE( 1 == scene.skins.size() && "Armature" == scene.skins[ 0 ].name && 2 == scene.skins[ 0 ].joints.size() );
-        ASSERT_TRUE( "Root" == scene.nodes[ scene.skins[ 0 ].joints[ 0 ] ].name && scene.nodes[ scene.FindNode( "Root" ) ].parent == scene.FindNode( "Armature" ) );
-        ASSERT_TRUE( scene.nodes[ scene.FindNode( "Spine" ) ].parent == scene.FindNode( "Root" ) && 0 == scene.nodes[ 0 ].skin );
+        ASSERT_TRUE( 1 == scene.m_skins.size() && "Armature" == scene.m_skins[ 0 ].name && 2 == scene.m_skins[ 0 ].joints.size() );
+        ASSERT_TRUE( "Root" == scene.m_nodes[ scene.m_skins[ 0 ].joints[ 0 ] ].name && scene.m_nodes[ scene.FindNode( "Root" ) ].parent == scene.FindNode( "Armature" ) );
+        ASSERT_TRUE( scene.m_nodes[ scene.FindNode( "Spine" ) ].parent == scene.FindNode( "Root" ) && 0 == scene.m_nodes[ 0 ].skin );
         ASSERT_TRUE( Near( 1.0f, WeightOn( scene, 9, "Spine" ) ) && Near( 1.0f, WeightOn( scene, 3, "Root" ) ) && SkinIsSound( scene ) );
     }
     catch ( ... )
@@ -1128,7 +1128,7 @@ PerformAssetConverterRigEditTests( void )
 
         // a moved vertex: the weight set is skipped, the bone is added
         BuildTwoTubeScene( scene );
-        scene.meshes[ 0 ].subMeshes[ 0 ].positions[ 0 ] += 0.25f;
+        scene.m_meshes[ 0 ].subMeshes[ 0 ].m_positions[ 0 ] += 0.25f;
         CConversionReport report2;
         CRigEditApplier second;
         ASSERT_TRUE( ApplyDocument( document, scene, report2, second, "sha-b" ) );
@@ -1183,21 +1183,21 @@ PerformAssetConverterRigEditTests( void )
 
         // the source changed: the vertex order is reversed and one vertex far from the set moved
         BuildTwoTubeScene( scene );
-        CAssetSubMesh& subMesh = scene.meshes[ 0 ].subMeshes[ 0 ];
+        CAssetSubMesh& subMesh = scene.m_meshes[ 0 ].subMeshes[ 0 ];
         const CAssetSubMesh original = subMesh;
         const UInt32 count = original.GetVertexCount();
         for ( UInt32 v=0; v<count; ++v )
         {
             const UInt32 from = count - 1 - v;
             for ( UInt32 i=0; i<3; ++i )
-                subMesh.positions[ v * 3 + i ] = original.positions[ from * 3 + i ];
+                subMesh.m_positions[ v * 3 + i ] = original.m_positions[ from * 3 + i ];
             for ( UInt32 k=0; k<2; ++k )
             {
-                subMesh.joints[ v * 2 + k ] = original.joints[ from * 2 + k ];
-                subMesh.weights[ v * 2 + k ] = original.weights[ from * 2 + k ];
+                subMesh.m_joints[ v * 2 + k ] = original.m_joints[ from * 2 + k ];
+                subMesh.m_weights[ v * 2 + k ] = original.m_weights[ from * 2 + k ];
             }
         }
-        subMesh.positions[ ( count - 1 ) * 3 ] += 0.05f;
+        subMesh.m_positions[ ( count - 1 ) * 3 ] += 0.05f;
         CConversionReport report;
         CRigEditApplier applier;
         ASSERT_TRUE( ApplyDocument( document, scene, report, applier, "sha-b" ) );
@@ -1218,7 +1218,7 @@ PerformAssetConverterRigEditTests( void )
         set.positions.clear();
         document.SetWeightSet( "w1", set );
         BuildTwoTubeScene( scene );
-        scene.meshes[ 0 ].subMeshes[ 0 ].positions[ 0 ] += 0.25f;
+        scene.m_meshes[ 0 ].subMeshes[ 0 ].m_positions[ 0 ] += 0.25f;
         CConversionReport report2;
         CRigEditApplier second;
         ASSERT_TRUE( ApplyDocument( document, scene, report2, second, "sha-b" ) );
@@ -1235,8 +1235,8 @@ PerformAssetConverterRigEditTests( void )
     {
         CAssetScene scene;
         BuildTwoTubeScene( scene );
-        scene.nodes[ scene.FindNode( "TailA" ) ].name = "Seg";
-        scene.nodes[ scene.FindNode( "TailB" ) ].name = "Seg";
+        scene.m_nodes[ scene.FindNode( "TailA" ) ].name = "Seg";
+        scene.m_nodes[ scene.FindNode( "TailB" ) ].name = "Seg";
         CRigEditDocument document;
         CORE::CDataNode* op = document.AddOperation( CRigEditDocument::OpRenameBone );
         op->SetAttribute( "from", "Seg" );
@@ -1248,7 +1248,7 @@ PerformAssetConverterRigEditTests( void )
         CRigEditApplier applier;
         ASSERT_TRUE( ApplyDocument( document, scene, report, applier ) );
         ASSERT_TRUE( 1 == applier.GetAppliedCount() && 1 == applier.GetSkippedCount() && report.GetItemCount( REPORTITEM_WARNING ) >= 1 );
-        ASSERT_TRUE( scene.FindNode( "Tip" ) == (Int32) scene.skins[ 0 ].joints[ 4 ] && scene.FindNode( "Ambiguous" ) < 0 );
+        ASSERT_TRUE( scene.FindNode( "Tip" ) == (Int32) scene.m_skins[ 0 ].joints[ 4 ] && scene.FindNode( "Ambiguous" ) < 0 );
     }
     catch ( ... )
     {
@@ -1271,7 +1271,7 @@ PerformAssetConverterRigEditTests( void )
         ASSERT_TRUE( RunManifest( manifest, first ) );
         CAssetCacheEntry entry;
         ASSERT_TRUE( entry.Load( CAssetCacheEntry::GetEntryPath( intermediate, "props/rock.stub" ) ) );
-        ASSERT_TRUE( !HasPlugin( entry, "postProcessor:RigEdit" ) && entry.dependencies.end() == entry.dependencies.find( documentPath ) );
+        ASSERT_TRUE( !HasPlugin( entry, "postProcessor:RigEdit" ) && entry.m_dependencies.end() == entry.m_dependencies.find( documentPath ) );
         CPackIndexReader reader;
         CPackIndexDocument indexBefore;
         ASSERT_TRUE( CPackIndexReader::RESULT_OK == reader.Read( intermediate, indexBefore ) );
@@ -1295,8 +1295,8 @@ PerformAssetConverterRigEditTests( void )
 
         // the cache entry: the document is a dependency and RigEdit is part of the key of this asset only
         ASSERT_TRUE( entry.Load( CAssetCacheEntry::GetEntryPath( intermediate, "props/rock.stub" ) ) );
-        ASSERT_TRUE( HasPlugin( entry, "postProcessor:RigEdit" ) && 1 == entry.plugins[ "postProcessor:RigEdit" ] );
-        ASSERT_TRUE( entry.dependencies.end() != entry.dependencies.find( documentPath ) && CContentHash::HashFile( documentPath ) == entry.dependencies[ documentPath ] );
+        ASSERT_TRUE( HasPlugin( entry, "postProcessor:RigEdit" ) && 1 == entry.m_plugins[ "postProcessor:RigEdit" ] );
+        ASSERT_TRUE( entry.m_dependencies.end() != entry.m_dependencies.find( documentPath ) && CContentHash::HashFile( documentPath ) == entry.m_dependencies[ documentPath ] );
         CAssetCacheEntry crate;
         ASSERT_TRUE( crate.Load( CAssetCacheEntry::GetEntryPath( intermediate, "props/crate.stub" ) ) && !HasPlugin( crate, "postProcessor:RigEdit" ) );
 
@@ -1437,7 +1437,7 @@ PerformAssetConverterRigEditTests( void )
         ASSERT_TRUE( RunManifestWithOptions( manifest, options, third ) );
         ASSERT_TRUE( WasImportedFor( third, "props/crate.stub", ACTIVITYREASON_DEPENDENCY_CHANGED ) && WasCached( third, "props/rock.stub" ) );
         CAssetCacheEntry entry;
-        ASSERT_TRUE( entry.Load( CAssetCacheEntry::GetEntryPath( intermediate, "props/crate.stub" ) ) && entry.dependencies.end() != entry.dependencies.find( clip ) );
+        ASSERT_TRUE( entry.Load( CAssetCacheEntry::GetEntryPath( intermediate, "props/crate.stub" ) ) && entry.m_dependencies.end() != entry.m_dependencies.find( clip ) );
         CPackIndexDocument indexAfter;
         ASSERT_TRUE( CPackIndexReader::RESULT_OK == reader.Read( intermediate, indexAfter ) && indexAfter.producer.indexKey != indexBefore.producer.indexKey );
         CAssetPipeline fourth;
@@ -1650,13 +1650,13 @@ PerformAssetConverterRigEditTests( void )
         CRigEditApplier applier;
         ASSERT_TRUE( ApplyDocument( document, scene, report, applier ) );
         ASSERT_TRUE( 2 == applier.GetAppliedCount() && 0 == applier.GetSkippedCount() && 0 == applier.GetDegradedCount() );
-        ASSERT_TRUE( 6 == scene.skins[ 0 ].joints.size() && scene.nodes[ scene.FindNode( "Arm_R" ) ].parent == scene.FindNode( "Spine" ) );
-        ASSERT_TRUE( scene.nodes[ scene.FindNode( "Hand_R" ) ].parent == scene.FindNode( "Arm_R" ) );
+        ASSERT_TRUE( 6 == scene.m_skins[ 0 ].joints.size() && scene.m_nodes[ scene.FindNode( "Arm_R" ) ].parent == scene.FindNode( "Spine" ) );
+        ASSERT_TRUE( scene.m_nodes[ scene.FindNode( "Hand_R" ) ].parent == scene.FindNode( "Arm_R" ) );
         ASSERT_TRUE( IsMirrorBind( scene, "Arm_L", "Arm_R", 0 ) && IsMirrorBind( scene, "Hand_L", "Hand_R", 0 ) );
         ASSERT_TRUE( BindAgreesWithNode( scene, "Arm_R" ) && BindAgreesWithNode( scene, "Hand_R" ) );
         ASSERT_TRUE( NearVector( WorldOf( scene, "Arm_R" ), -0.3f, 1.0f, 0.0f ) && NearVector( WorldOf( scene, "Hand_R" ), -0.9f, 1.0f, 0.0f ) );
         ASSERT_TRUE( BindOf( scene, "Arm_R" )( 0, 1 ) < -0.9f );        // the length axis points at the hand
-        ASSERT_TRUE( Near( 0.6f, scene.nodes[ scene.FindNode( "Hand_R" ) ].transform.position.y ) );
+        ASSERT_TRUE( Near( 0.6f, scene.m_nodes[ scene.FindNode( "Hand_R" ) ].transform.position.y ) );
         ASSERT_TRUE( "arm.right" == applier.GetRoles().GetAttributeValue( "Arm_R" ).AsString() );
 
         ASSERT_TRUE( SkinIsSound( scene ) );
@@ -1684,8 +1684,8 @@ PerformAssetConverterRigEditTests( void )
         AddMirror( repeated, "Arm_L", "Hand_L" );
         CRigEditApplier third;
         ASSERT_TRUE( ApplyDocument( repeated, twice, report, third ) && 2 == third.GetAppliedCount() && 0 == third.GetDegradedCount() );
-        ASSERT_TRUE( once.nodes.size() == twice.nodes.size() && once.skins[ 0 ].joints == twice.skins[ 0 ].joints );
-        ASSERT_TRUE( SubMesh( once ).joints.size() == SubMesh( twice ).joints.size() );
+        ASSERT_TRUE( once.m_nodes.size() == twice.m_nodes.size() && once.m_skins[ 0 ].joints == twice.m_skins[ 0 ].joints );
+        ASSERT_TRUE( SubMesh( once ).m_joints.size() == SubMesh( twice ).m_joints.size() );
         for ( UInt32 v=0; v<14; ++v )
         {
             const char* const names[ 6 ] = { "Hips", "Spine", "Arm_L", "Hand_L", "Arm_R", "Hand_R" };
@@ -1710,7 +1710,7 @@ PerformAssetConverterRigEditTests( void )
         AddMirror( back, "Arm_R", "Hand_R" );
         CRigEditApplier fifth;
         ASSERT_TRUE( ApplyDocument( back, fresh, report, fifth ) && 1 == fifth.GetAppliedCount() && 0 == fifth.GetDegradedCount() );
-        ASSERT_TRUE( 6 == fresh.skins[ 0 ].joints.size() && Near( 0.75f, WeightOn( fresh, 8, "Arm_L" ) ) && Near( 0.75f, WeightOn( fresh, 4, "Arm_R" ) ) );
+        ASSERT_TRUE( 6 == fresh.m_skins[ 0 ].joints.size() && Near( 0.75f, WeightOn( fresh, 8, "Arm_L" ) ) && Near( 0.75f, WeightOn( fresh, 4, "Arm_R" ) ) );
     }
     catch ( ... )
     {
@@ -1723,12 +1723,12 @@ PerformAssetConverterRigEditTests( void )
     {
         CAssetScene scene;
         BuildArmScene( scene );
-        scene.meshes[ 0 ].subMeshes[ 0 ].positions[ 1 * 3 + 1 ] = 1.1f;                 // vertex 1 onto vertex 0: no change of shape there
-        scene.meshes[ 0 ].subMeshes[ 0 ].positions[ 13 * 3 + 2 ] = 0.5f;                // vertex 13 (Hand_L) away from every mirror image
-        scene.meshes[ 0 ].subMeshes[ 0 ].indices.resize( 30 );                          // without the triangles of the last column
+        scene.m_meshes[ 0 ].subMeshes[ 0 ].m_positions[ 1 * 3 + 1 ] = 1.1f;                 // vertex 1 onto vertex 0: no change of shape there
+        scene.m_meshes[ 0 ].subMeshes[ 0 ].m_positions[ 13 * 3 + 2 ] = 0.5f;                // vertex 13 (Hand_L) away from every mirror image
+        scene.m_meshes[ 0 ].subMeshes[ 0 ].m_indices.resize( 30 );                          // without the triangles of the last column
         const UInt32 indices[ 3 ] = { 10, 12, 11 };
         for ( UInt32 i=0; i<3; ++i )
-            scene.meshes[ 0 ].subMeshes[ 0 ].indices.push_back( indices[ i ] );
+            scene.m_meshes[ 0 ].subMeshes[ 0 ].m_indices.push_back( indices[ i ] );
         CRigEditDocument document;
         AddMirror( document, "Arm_L", "Hand_L" );
         CConversionReport report;
@@ -1747,7 +1747,7 @@ PerformAssetConverterRigEditTests( void )
         AddMirror( keep, "Arm_L" );
         CRigEditApplier second;
         ASSERT_TRUE( ApplyDocument( keep, scene, report, second ) && 1 == second.GetAppliedCount() && 1 == second.GetDegradedCount() );
-        ASSERT_TRUE( 5 == scene.skins[ 0 ].joints.size() && NearVector( WorldOf( scene, "Arm_R" ), -0.5f, 1.2f, 0.0f ) );
+        ASSERT_TRUE( 5 == scene.m_skins[ 0 ].joints.size() && NearVector( WorldOf( scene, "Arm_R" ), -0.5f, 1.2f, 0.0f ) );
         ASSERT_TRUE( Near( 0.75f, WeightOn( scene, 4, "Arm_R" ) ) && SkinIsSound( scene ) );
 
         BuildArmScene( scene );
@@ -1790,8 +1790,8 @@ PerformAssetConverterRigEditTests( void )
         CRigEditApplier applier;
         ASSERT_TRUE( ApplyDocument( document, scene, report, applier ) && 1 == applier.GetAppliedCount() && 2 == applier.GetDegradedCount() );
         ASSERT_TRUE( MessageOf( applier, 2 ).HasSubstr( "kept their influence: Hand_L" ) >= 0 );     // the hand has no counterpart
-        ASSERT_TRUE( 5 == scene.skins[ 0 ].joints.size() && scene.FindNode( "Wing_mirror" ) >= 0 && scene.FindNode( "Spine_mirror" ) < 0 );
-        ASSERT_TRUE( scene.nodes[ scene.FindNode( "Wing_mirror" ) ].parent == scene.FindNode( "Spine" ) );
+        ASSERT_TRUE( 5 == scene.m_skins[ 0 ].joints.size() && scene.FindNode( "Wing_mirror" ) >= 0 && scene.FindNode( "Spine_mirror" ) < 0 );
+        ASSERT_TRUE( scene.m_nodes[ scene.FindNode( "Wing_mirror" ) ].parent == scene.FindNode( "Spine" ) );
         ASSERT_TRUE( Near( 0.75f, WeightOn( scene, 4, "Wing_mirror" ) ) && SkinIsSound( scene ) );
 
         // the middle only, both sides, an unknown bone, both directions at once, a broken plane: nothing happens
@@ -1803,7 +1803,7 @@ PerformAssetConverterRigEditTests( void )
         AddMirror( refused, "Arm_L" )->SetAttribute( "nameRule", "sideways" );
         refused.AddOperation( CRigEditDocument::OpMirrorBones );
         CRigEditApplier second;
-        ASSERT_TRUE( ApplyDocument( refused, scene, report, second ) && 5 == second.GetSkippedCount() && 4 == scene.skins[ 0 ].joints.size() );
+        ASSERT_TRUE( ApplyDocument( refused, scene, report, second ) && 5 == second.GetSkippedCount() && 4 == scene.m_skins[ 0 ].joints.size() );
 
         CRigEditDocument sides;
         op = sides.AddOperation( CRigEditDocument::OpAddBone );
@@ -1819,7 +1819,7 @@ PerformAssetConverterRigEditTests( void )
         CRigEditApplier third;
         ASSERT_TRUE( ApplyDocument( sides, scene, report, third ) && 2 == third.GetAppliedCount() && 2 == third.GetSkippedCount() );
         ASSERT_TRUE( MessageOf( third, 3 ).HasSubstr( "list one side" ) >= 0 && MessageOf( third, 4 ).HasSubstr( "both sides of the plane" ) >= 0 );
-        ASSERT_TRUE( 6 == scene.skins[ 0 ].joints.size() );
+        ASSERT_TRUE( 6 == scene.m_skins[ 0 ].joints.size() );
 
         // weights held by deleteBone nearestNew are in place before the mirror reads them
         BuildArmScene( scene );

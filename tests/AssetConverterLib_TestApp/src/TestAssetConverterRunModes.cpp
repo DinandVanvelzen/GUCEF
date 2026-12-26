@@ -362,12 +362,12 @@ PerformAssetConverterRunModeTests( void )
         ASSERT_TRUE( Run( manifest, pipeline, report ) );
         CAssetCacheEntry stored;
         ASSERT_TRUE( stored.Load( CAssetCacheEntry::GetEntryPath( "work/stored/intermediate", "props/rock.stub" ) ) );
-        ASSERT_TRUE( !stored.dependencies.empty() && !stored.plugins.empty() );
+        ASSERT_TRUE( !stored.m_dependencies.empty() && !stored.m_plugins.empty() );
         const CORE::CString source = "work/stored/src/props/rock.stub";
         CORE::CString detail;
         bool verified = false;
         ASSERT_TRUE( ACTIVITYREASON_UNCHANGED == CAssetPipeline::CheckStoredEntry( stored, source, CORE::CString::Empty, detail, verified ) && verified );
-        ASSERT_TRUE( ACTIVITYREASON_UNCHANGED == CAssetPipeline::CheckStoredEntry( stored, source, stored.settingsHash, detail, verified ) && verified );
+        ASSERT_TRUE( ACTIVITYREASON_UNCHANGED == CAssetPipeline::CheckStoredEntry( stored, source, stored.m_settingsHash, detail, verified ) && verified );
         ASSERT_TRUE( ACTIVITYREASON_SETTINGS_CHANGED == CAssetPipeline::CheckStoredEntry( stored, source, "another", detail, verified ) );
 
         // a source that is gone is not judged; the rest of the key is
@@ -375,10 +375,10 @@ PerformAssetConverterRunModeTests( void )
 
         // a plugin of the stack with another version than the registered one; a plugin that is not registered is left alone
         CAssetCacheEntry older = stored;
-        older.plugins[ "converter:AssetConverterLib" ] += 9;
+        older.m_plugins[ "converter:AssetConverterLib" ] += 9;
         ASSERT_TRUE( ACTIVITYREASON_VERSION_CHANGED == CAssetPipeline::CheckStoredEntry( older, source, CORE::CString::Empty, detail, verified ) && detail.HasSubstr( "AssetConverterLib" ) >= 0 );
         CAssetCacheEntry unknown = stored;
-        unknown.plugins[ "importer:notregistered" ] = 3;
+        unknown.m_plugins[ "importer:notregistered" ] = 3;
         ASSERT_TRUE( ACTIVITYREASON_UNCHANGED == CAssetPipeline::CheckStoredEntry( unknown, source, CORE::CString::Empty, detail, verified ) );
 
         // a file the import read besides the source, then the source
@@ -418,7 +418,7 @@ PerformAssetConverterRunModeTests( void )
             if ( LoadCacheEntry( "resume", assets[ i ], entry ) )
             {
                 ++withEntry;
-                allPending = allPending && entry.cookPending;
+                allPending = allPending && entry.m_cookPending;
             }
         }
         ASSERT_TRUE( withEntry >= 1 && withEntry < 6 && withEntry == stopping.finished && allPending );
@@ -451,7 +451,7 @@ PerformAssetConverterRunModeTests( void )
         for ( UInt32 i=0; i<6; ++i )
         {
             CAssetCacheEntry entry;
-            nonePending = nonePending && LoadCacheEntry( "resume", assets[ i ], entry ) && !entry.cookPending;
+            nonePending = nonePending && LoadCacheEntry( "resume", assets[ i ], entry ) && !entry.m_cookPending;
         }
         ASSERT_TRUE( nonePending && VfsFileExists( "work/resume/out/resume/extra4.mesh" ) );
 
@@ -689,7 +689,7 @@ PerformAssetConverterRunModeTests( void )
         ASSERT_TRUE( 1 == report.GetAssetFilter().size() && 1 == GetStubCooker().cookedAssets.size() );
         ASSERT_TRUE( RunMatchesPlan( plan, pipeline ) );
         CAssetCacheEntry crateAfter;
-        ASSERT_TRUE( LoadCacheEntry( "filtered", "props/crate.stub", crateAfter ) && crateAfter.key == crateBefore.key );
+        ASSERT_TRUE( LoadCacheEntry( "filtered", "props/crate.stub", crateAfter ) && crateAfter.m_key == crateBefore.m_key );
         const CORE::CString references = ReadVfsText( "work/filtered/out/references.json" );
         ASSERT_TRUE( references.HasSubstr( "crate" ) >= 0 && references.HasSubstr( "rock" ) >= 0 );
         CConversionReport written;
@@ -810,8 +810,8 @@ PerformAssetConverterRunModeTests( void )
 
         CAssetCacheEntry before;
         ASSERT_TRUE( LoadCacheEntry( "targets", "props/rock.stub", before ) );
-        ASSERT_TRUE( 4 == CountCookedFiles( before.files, "stubcook" ) && 4 == CountCookedFiles( before.files, "stubcook2" ) );
-        ASSERT_TRUE( 0 == CountCookedFiles( before.files, CORE::CString::Empty ) );
+        ASSERT_TRUE( 4 == CountCookedFiles( before.m_files, "stubcook" ) && 4 == CountCookedFiles( before.m_files, "stubcook2" ) );
+        ASSERT_TRUE( 0 == CountCookedFiles( before.m_files, CORE::CString::Empty ) );
         ASSERT_TRUE( VfsFileExists( "work/targets/out/stubcook/targets/rock.mesh" ) && VfsFileExists( "work/targets/out/stubcook2/targets/rock.mesh" ) );
 
         // the target survives the report file
@@ -831,8 +831,8 @@ PerformAssetConverterRunModeTests( void )
         ASSERT_TRUE( 2 == GetStubCooker().cookedAssets.size() && second->cookedAssets.empty() );
         CAssetCacheEntry after;
         ASSERT_TRUE( LoadCacheEntry( "targets", "props/rock.stub", after ) );
-        ASSERT_TRUE( 4 == CountCookedFiles( after.files, "stubcook" ) && 4 == CountCookedFiles( after.files, "stubcook2" ) );
-        ASSERT_TRUE( SameFilesOfTarget( before.files, after.files, "stubcook2" ) );
+        ASSERT_TRUE( 4 == CountCookedFiles( after.m_files, "stubcook" ) && 4 == CountCookedFiles( after.m_files, "stubcook2" ) );
+        ASSERT_TRUE( SameFilesOfTarget( before.m_files, after.m_files, "stubcook2" ) );
         // one target of two is written into another layout: the files of the earlier layout stay
         ASSERT_TRUE( VfsFileExists( "work/targets/out/targets/rock.mesh" ) && VfsFileExists( "work/targets/out/stubcook/targets/rock.mesh" ) );
 
@@ -845,7 +845,7 @@ PerformAssetConverterRunModeTests( void )
         ASSERT_TRUE( Run( manifest, pipeline, report, filtered ) );
         CAssetCacheEntry crateAfter;
         ASSERT_TRUE( LoadCacheEntry( "targets", "props/crate.stub", crateAfter ) );
-        ASSERT_TRUE( 4 == CountCookedFiles( crateAfter.files, "stubcook" ) && 4 == CountCookedFiles( crateAfter.files, "stubcook2" ) );
+        ASSERT_TRUE( 4 == CountCookedFiles( crateAfter.m_files, "stubcook" ) && 4 == CountCookedFiles( crateAfter.m_files, "stubcook2" ) );
         const CORE::CString references = ReadVfsText( "work/targets/out/references.json" );
         ASSERT_TRUE( references.HasSubstr( "crate" ) >= 0 && references.HasSubstr( "rock" ) >= 0 && references.HasSubstr( "stubcook2" ) < 0 );
         ASSERT_TRUE( plugins.UnregisterCooker( "stubcook2" ) );
@@ -883,7 +883,7 @@ PerformAssetConverterRunModeTests( void )
 
         CAssetCacheEntry entry;
         ASSERT_TRUE( LoadCacheEntry( "stale", "props/rock.stub", entry ) );
-        ASSERT_TRUE( entry.superseded.empty() && 4 == CountCookedFiles( entry.files, "stubcook" ) );
+        ASSERT_TRUE( entry.m_superseded.empty() && 4 == CountCookedFiles( entry.m_files, "stubcook" ) );
         GetStubCooker().nameSuffix.Clear();
     }
     catch ( ... )
@@ -902,13 +902,13 @@ PerformAssetConverterRunModeTests( void )
                                                                        "{ \"target\": \"stubcook2\", \"output\": \"outB\", \"outputResourcePath\": \"site/B\" } ]" );
         CAssetPackManifest loaded;
         ASSERT_TRUE( loaded.Load( manifestPath ) );
-        ASSERT_TRUE( 2 == loaded.targetOutputs.size() && GUCEF_NULL != loaded.FindTargetOutput( "stubcook2" ) && GUCEF_NULL == loaded.FindTargetOutput( "other" ) );
+        ASSERT_TRUE( 2 == loaded.m_targetOutputs.size() && GUCEF_NULL != loaded.FindTargetOutput( "stubcook2" ) && GUCEF_NULL == loaded.FindTargetOutput( "other" ) );
         ASSERT_TRUE( "site/B" == loaded.GetTargetOutputResourcePath( "stubcook2" ) && "site/shared" == loaded.GetTargetOutputResourcePath( "other" ) );
         CORE::CDataNode serialized( "manifest", GUCEF_DATATYPE_OBJECT );
         ASSERT_TRUE( loaded.Serialize( serialized ) );
         CAssetPackManifest again;
         ASSERT_TRUE( again.Deserialize( serialized ) );
-        ASSERT_TRUE( 2 == again.targetOutputs.size() && "outA" == again.targetOutputs[ 0 ].output && "site/A" == again.targetOutputs[ 0 ].outputResourcePath );
+        ASSERT_TRUE( 2 == again.m_targetOutputs.size() && "outA" == again.m_targetOutputs[ 0 ].output && "site/A" == again.m_targetOutputs[ 0 ].outputResourcePath );
 
         CAssetPluginRegistry& plugins = CAssetConverterGlobal::Instance()->GetPluginRegistry();
         CStubCooker* second = GUCEF_NEW CStubCooker( "stubcook2" );
@@ -928,10 +928,10 @@ PerformAssetConverterRunModeTests( void )
 
         CAssetCacheEntry entry;
         ASSERT_TRUE( LoadCacheEntry( "touts", "props/rock.stub", entry ) );
-        ASSERT_TRUE( 4 == CountCookedFiles( entry.files, "stubcook" ) && 4 == CountCookedFiles( entry.files, "stubcook2" ) );
-        for ( size_t f=0; f<entry.files.size(); ++f )
-            if ( entry.files[ f ].IsCooked() )
-                ASSERT_TRUE( VfsFileExists( entry.files[ f ].path ) && entry.files[ f ].path.HasSubstr( entry.files[ f ].target == "stubcook" ? "/outA/" : "/outB/" ) >= 0 );
+        ASSERT_TRUE( 4 == CountCookedFiles( entry.m_files, "stubcook" ) && 4 == CountCookedFiles( entry.m_files, "stubcook2" ) );
+        for ( size_t f=0; f<entry.m_files.size(); ++f )
+            if ( entry.m_files[ f ].IsCooked() )
+                ASSERT_TRUE( VfsFileExists( entry.m_files[ f ].path ) && entry.m_files[ f ].path.HasSubstr( entry.m_files[ f ].target == "stubcook" ? "/outA/" : "/outB/" ) >= 0 );
         const CORE::CString referencesA = ReadVfsText( "work/touts/outA/references.json" );
         const CORE::CString referencesB = ReadVfsText( "work/touts/outB/references.json" );
         ASSERT_TRUE( referencesA.HasSubstr( "rock" ) >= 0 && referencesB.HasSubstr( "rock" ) >= 0 );
@@ -943,7 +943,7 @@ PerformAssetConverterRunModeTests( void )
         ASSERT_TRUE( GetStubCooker().cookedAssets.empty() && second->cookedAssets.empty() && 2 == report.GetAssetCount( ASSETSTATUS_CACHED ) );
         CAssetCacheEntry cached;
         ASSERT_TRUE( LoadCacheEntry( "touts", "props/rock.stub", cached ) );
-        ASSERT_TRUE( SameFilesOfTarget( entry.files, cached.files, "stubcook" ) && SameFilesOfTarget( entry.files, cached.files, "stubcook2" ) );
+        ASSERT_TRUE( SameFilesOfTarget( entry.m_files, cached.m_files, "stubcook" ) && SameFilesOfTarget( entry.m_files, cached.m_files, "stubcook2" ) );
 
         // a target that has no entry keeps <output>/<target>, next to the targets that have one
         const CORE::CString partial = WriteStandardPack( "toutpartial", "\"targetOutputs\": [ { \"target\": \"stubcook\", \"output\": \"outA\", \"outputResourcePath\": \"site/A\" } ]" );
@@ -978,18 +978,18 @@ PerformAssetConverterRunModeTests( void )
         const CORE::UInt32 imports = GetStubImporter().importCount;
         CAssetCacheEntry entry;
         ASSERT_TRUE( LoadCacheEntry( "decision", "props/rock.stub", entry ) );
-        ASSERT_TRUE( 1 == entry.cookedBy.size() && 1 == entry.cookedBy[ "stubcook" ] );
-        const CORE::CString key = entry.key;
+        ASSERT_TRUE( 1 == entry.m_cookedBy.size() && 1 == entry.m_cookedBy[ "stubcook" ] );
+        const CORE::CString key = entry.m_key;
 
         // another target list: the intermediate stands, the new target is cooked and the first one is not
         GetStubCooker().cookedAssets.clear();
         ASSERT_TRUE( Run( manifest, pipeline, report, both ) );
         ASSERT_TRUE( imports == GetStubImporter().importCount && GetStubCooker().cookedAssets.empty() && 2 == second->cookedAssets.size() );
         ASSERT_TRUE( LoadCacheEntry( "decision", "props/rock.stub", entry ) );
-        ASSERT_TRUE( key == entry.key && 2 == entry.cookedBy.size() && 1 == entry.cookedBy[ "stubcook2" ] );
-        ASSERT_TRUE( 4 == CountCookedFiles( entry.files, "stubcook" ) && 4 == CountCookedFiles( entry.files, "stubcook2" ) );
-        for ( size_t f=0; f<entry.files.size(); ++f )
-            ASSERT_TRUE( VfsFileExists( entry.files[ f ].path ) );
+        ASSERT_TRUE( key == entry.m_key && 2 == entry.m_cookedBy.size() && 1 == entry.m_cookedBy[ "stubcook2" ] );
+        ASSERT_TRUE( 4 == CountCookedFiles( entry.m_files, "stubcook" ) && 4 == CountCookedFiles( entry.m_files, "stubcook2" ) );
+        for ( size_t f=0; f<entry.m_files.size(); ++f )
+            ASSERT_TRUE( VfsFileExists( entry.m_files[ f ].path ) );
         const CImportActivityLog::TEntryVector& cooked = pipeline.GetLastRun().entries;
         ASSERT_TRUE( 2 == cooked.size() && ACTIVITYREASON_VERSION_CHANGED == cooked[ 0 ].reason && "cooker:stubcook2 added" == cooked[ 0 ].detail );
 
@@ -1007,16 +1007,16 @@ PerformAssetConverterRunModeTests( void )
         ASSERT_TRUE( imports == GetStubImporter().importCount && GetStubCooker().cookedAssets.empty() && 2 == second->cookedAssets.size() );
         CAssetCacheEntry after;
         ASSERT_TRUE( LoadCacheEntry( "decision", "props/rock.stub", after ) );
-        ASSERT_TRUE( key == after.key && 1 == after.cookedBy[ "stubcook" ] && 7 == after.cookedBy[ "stubcook2" ] );
-        ASSERT_TRUE( 4 == CountCookedFiles( after.files, "stubcook" ) && 4 == CountCookedFiles( after.files, "stubcook2" ) );
-        ASSERT_TRUE( SameFilesOfTarget( before.files, after.files, "stubcook" ) );
+        ASSERT_TRUE( key == after.m_key && 1 == after.m_cookedBy[ "stubcook" ] && 7 == after.m_cookedBy[ "stubcook2" ] );
+        ASSERT_TRUE( 4 == CountCookedFiles( after.m_files, "stubcook" ) && 4 == CountCookedFiles( after.m_files, "stubcook2" ) );
+        ASSERT_TRUE( SameFilesOfTarget( before.m_files, after.m_files, "stubcook" ) );
 
         // a run of the first target only leaves the version of the second one in the entry
         second->cookedAssets.clear();
         ASSERT_TRUE( Run( manifest, pipeline, report, first ) );
         ASSERT_TRUE( GetStubCooker().cookedAssets.empty() && second->cookedAssets.empty() );
         ASSERT_TRUE( LoadCacheEntry( "decision", "props/rock.stub", after ) );
-        ASSERT_TRUE( 7 == after.cookedBy[ "stubcook2" ] && 4 == CountCookedFiles( after.files, "stubcook2" ) );
+        ASSERT_TRUE( 7 == after.m_cookedBy[ "stubcook2" ] && 4 == CountCookedFiles( after.m_files, "stubcook2" ) );
 
         // a cook-only run cooks every asset of its targets, whatever the entries say
         CAssetPipelineOptions cookOnly = both;
@@ -1037,9 +1037,9 @@ PerformAssetConverterRunModeTests( void )
     try
     {
         CLicenceRecord record;
-        record.id = "restricted";
-        record.restrictions.insert( CLicenceRecord::NoMachineLearning );
-        record.restrictions.insert( CLicenceRecord::AttributionRequired );
+        record.m_id = "restricted";
+        record.m_restrictions.insert( CLicenceRecord::NoMachineLearning );
+        record.m_restrictions.insert( CLicenceRecord::AttributionRequired );
         CORE::CDataNode node( "licence", GUCEF_DATATYPE_OBJECT );
         ASSERT_TRUE( record.Serialize( node ) );
         CLicenceRecord loaded;
@@ -1050,7 +1050,7 @@ PerformAssetConverterRunModeTests( void )
 
         // a record without flags is written without a "restrictions" member
         CLicenceRecord plain;
-        plain.id = "plain";
+        plain.m_id = "plain";
         CORE::CDataNode plainNode( "licence", GUCEF_DATATYPE_OBJECT );
         plain.Serialize( plainNode );
         ASSERT_TRUE( GUCEF_NULL == plainNode.FindChild( "restrictions" ) );

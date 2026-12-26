@@ -178,15 +178,21 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetVocabulary
 
     private:
 
-    struct SMapping
+    class SMapping
     {
+        public:
+
         CORE::CString categoryId;
         CORE::CString theme;
         CORE::CString kind;
+    
+        SMapping( void ) : categoryId(), theme(), kind() {}
     };
 
-    struct SRule
+    class SRule
     {
+        public:
+
         CORE::CString ruleId;
         CORE::CString matchOn;
         CORE::CString pattern;
@@ -198,6 +204,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetVocabulary
         CORE::CString licenceClass;
         CORE::CString::StringSet restrictions;
         Int64 priority;
+    
+        SRule( void ) : ruleId(), matchOn(), pattern(), patternWords(), categoryId(), kind(), themes(), artStyles(), licenceClass(), restrictions(), priority( 0 ) {}
     };
 
     typedef GUCEF::map< CORE::CString, SMapping > TMappingMap;

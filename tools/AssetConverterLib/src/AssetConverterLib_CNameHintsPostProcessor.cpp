@@ -153,14 +153,14 @@ void
 GetPointsIn( const CAssetScene& scene, UInt32 node, UInt32 frameNode, TPointVector& points )
 {
     points.clear();
-    const Int32 meshIndex = scene.nodes[ node ].mesh;
-    if ( meshIndex < 0 || (size_t) meshIndex >= scene.meshes.size() )
+    const Int32 meshIndex = scene.m_nodes[ node ].mesh;
+    if ( meshIndex < 0 || (size_t) meshIndex >= scene.m_meshes.size() )
         return;
     const MATH::TFloat32Matrix4D toFrame = scene.GetWorldMatrix( frameNode ).Inverse() * scene.GetWorldMatrix( node );
-    const CAssetMesh& mesh = scene.meshes[ meshIndex ];
+    const CAssetMesh& mesh = scene.m_meshes[ meshIndex ];
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
-        const CAssetSubMesh::TFloatVector& positions = mesh.subMeshes[ s ].positions;
+        const CAssetSubMesh::TFloatVector& positions = mesh.subMeshes[ s ].m_positions;
         for ( size_t v=0; v+2<positions.size(); v+=3 )
             points.push_back( toFrame.TransformPoint( MATH::TFloat32Point3D( positions[ v ], positions[ v+1 ], positions[ v+2 ] ) ) );
     }
@@ -180,18 +180,18 @@ AddConvexMesh( CAssetScene& scene, const CORE::CString& meshName, const TPointVe
         const GEOMETRY::CTConvexHull3D< Float32 >& hull = quickHull.GetHull();
         for ( UInt32 v=0; v<hull.GetVertexCount(); ++v )
         {
-            subMesh.positions.push_back( hull.GetVertex( v ).x );
-            subMesh.positions.push_back( hull.GetVertex( v ).y );
-            subMesh.positions.push_back( hull.GetVertex( v ).z );
+            subMesh.m_positions.push_back( hull.GetVertex( v ).x );
+            subMesh.m_positions.push_back( hull.GetVertex( v ).y );
+            subMesh.m_positions.push_back( hull.GetVertex( v ).z );
         }
         for ( UInt32 f=0; f<hull.GetFaceCount(); ++f )
         {
             const UInt32 corners = hull.GetFaceVertexCount( f );
             for ( UInt32 c=1; c+1<corners; ++c )
             {
-                subMesh.indices.push_back( hull.GetFaceVertexIndex( f, 0 ) );
-                subMesh.indices.push_back( hull.GetFaceVertexIndex( f, c ) );
-                subMesh.indices.push_back( hull.GetFaceVertexIndex( f, c+1 ) );
+                subMesh.m_indices.push_back( hull.GetFaceVertexIndex( f, 0 ) );
+                subMesh.m_indices.push_back( hull.GetFaceVertexIndex( f, c ) );
+                subMesh.m_indices.push_back( hull.GetFaceVertexIndex( f, c+1 ) );
             }
         }
         hullMade = true;
@@ -200,21 +200,21 @@ AddConvexMesh( CAssetScene& scene, const CORE::CString& meshName, const TPointVe
     {
         for ( size_t i=0; i<points.size(); ++i )
         {
-            subMesh.positions.push_back( points[ i ].x );
-            subMesh.positions.push_back( points[ i ].y );
-            subMesh.positions.push_back( points[ i ].z );
+            subMesh.m_positions.push_back( points[ i ].x );
+            subMesh.m_positions.push_back( points[ i ].y );
+            subMesh.m_positions.push_back( points[ i ].z );
         }
         UInt32 base = 0;
         for ( size_t s=0; s<sourceMesh.subMeshes.size(); ++s )
         {
-            for ( size_t i=0; i<sourceMesh.subMeshes[ s ].indices.size(); ++i )
-                subMesh.indices.push_back( base + sourceMesh.subMeshes[ s ].indices[ i ] );
+            for ( size_t i=0; i<sourceMesh.subMeshes[ s ].m_indices.size(); ++i )
+                subMesh.m_indices.push_back( base + sourceMesh.subMeshes[ s ].m_indices[ i ] );
             base += sourceMesh.subMeshes[ s ].GetVertexCount();
         }
     }
     mesh.subMeshes.push_back( subMesh );
-    scene.meshes.push_back( mesh );
-    return (Int32) scene.meshes.size() - 1;
+    scene.m_meshes.push_back( mesh );
+    return (Int32) scene.m_meshes.size() - 1;
 }
 
 /** A capsule along the longest axis of the principal-axes box of the points, holding every point */
@@ -273,11 +273,11 @@ FitCapsule( const TPointVector& points, CAssetCollider& collider )
 void
 Reparent( CAssetScene& scene, UInt32 node, UInt32 newParent )
 {
-    const Int32 oldParent = scene.nodes[ node ].parent;
-    CAssetScene::TUInt32Vector& siblings = oldParent >= 0 ? scene.nodes[ oldParent ].children : scene.rootNodes;
+    const Int32 oldParent = scene.m_nodes[ node ].parent;
+    CAssetScene::TUInt32Vector& siblings = oldParent >= 0 ? scene.m_nodes[ oldParent ].children : scene.m_rootNodes;
     siblings.erase( std::remove( siblings.begin(), siblings.end(), node ), siblings.end() );
-    scene.nodes[ node ].parent = (Int32) newParent;
-    scene.nodes[ newParent ].children.push_back( node );
+    scene.m_nodes[ node ].parent = (Int32) newParent;
+    scene.m_nodes[ newParent ].children.push_back( node );
 }
 
 struct SLodLevel
@@ -335,8 +335,8 @@ CNameHintsPostProcessor::ResolveSet( const CORE::CString& set, const CAssetScene
     const CORE::CString lower = set.Lowercase();
     if ( "auto" != lower && !lower.IsNULLOrEmpty() )
         return lower;
-    const CORE::CString engine = scene.provenance.sourceEngine.Lowercase();
-    const CORE::CString importer = scene.provenance.importerName.Lowercase();
+    const CORE::CString engine = scene.m_provenance.sourceEngine.Lowercase();
+    const CORE::CString importer = scene.m_provenance.importerName.Lowercase();
     if ( "unreal" == engine || "unreal" == importer )
         return "unreal";
     if ( "godot" == engine || "godot" == importer )
@@ -354,7 +354,7 @@ CNameHintsPostProcessor::Process( CAssetScene& scene, const CORE::CDataNode& set
 
     CORE::CString set = settings.GetAttributeValueOrChildValueByName( "set" ).AsString();
     if ( set.IsNULLOrEmpty() )
-        set = scene.settings.GetAttributeValueOrChildValueByName( "nameHints" ).AsString( "auto" );
+        set = scene.m_settings.GetAttributeValueOrChildValueByName( "nameHints" ).AsString( "auto" );
     set = ResolveSet( set, scene );
     if ( "none" == set )
         return true;
@@ -367,12 +367,12 @@ CNameHintsPostProcessor::Process( CAssetScene& scene, const CORE::CDataNode& set
     // Godot: not imported
     if ( godot )
     {
-        for ( size_t n=0; n<scene.nodes.size(); ++n )
+        for ( size_t n=0; n<scene.m_nodes.size(); ++n )
         {
-            if ( EndsWith( scene.nodes[ n ].name, "-noimp", false ) )
+            if ( EndsWith( scene.m_nodes[ n ].name, "-noimp", false ) )
             {
                 removed.insert( (UInt32) n );
-                report.AddSkipped( TypeName, scene.nodes[ n ].name, "not imported (-noimp)" );
+                report.AddSkipped( TypeName, scene.m_nodes[ n ].name, "not imported (-noimp)" );
             }
         }
     }
@@ -381,14 +381,14 @@ CNameHintsPostProcessor::Process( CAssetScene& scene, const CORE::CDataNode& set
     if ( unreal )
     {
         static const char* const prefixes[] = { "UCX_", "UBX_", "USP_", "UCP_" };
-        for ( size_t n=0; n<scene.nodes.size(); ++n )
+        for ( size_t n=0; n<scene.m_nodes.size(); ++n )
         {
-            const CORE::CString nodeName = scene.nodes[ n ].name;
+            const CORE::CString nodeName = scene.m_nodes[ n ].name;
             Int32 kind = -1;
             for ( Int32 p=0; p<4 && kind<0; ++p )
                 if ( nodeName.Length() > 4 && nodeName.SubstrFromRange( 0, 4 ) == prefixes[ p ] )
                     kind = p;
-            if ( kind < 0 || scene.nodes[ n ].mesh < 0 || removed.find( (UInt32) n ) != removed.end() )
+            if ( kind < 0 || scene.m_nodes[ n ].mesh < 0 || removed.find( (UInt32) n ) != removed.end() )
                 continue;
             const CORE::CString targetName = nodeName.CutChars( 4, true );
             Int32 target = scene.FindNode( targetName );
@@ -411,7 +411,7 @@ CNameHintsPostProcessor::Process( CAssetScene& scene, const CORE::CDataNode& set
                 {
                     bool hullMade = false;
                     collider.shape = COLLIDERSHAPE_CONVEX;
-                    collider.meshIndex = AddConvexMesh( scene, nodeName, points, scene.meshes[ scene.nodes[ n ].mesh ], hullMade );
+                    collider.meshIndex = AddConvexMesh( scene, nodeName, points, scene.m_meshes[ scene.m_nodes[ n ].mesh ], hullMade );
                     if ( !hullMade )
                         report.AddApproximation( TypeName, nodeName, "the convex hull could not be made: the collision mesh is kept as it is" );
                     break;
@@ -449,10 +449,10 @@ CNameHintsPostProcessor::Process( CAssetScene& scene, const CORE::CDataNode& set
             }
             else
             {
-                scene.nodes[ target ].colliders.push_back( collider );
-                report.AddInfo( TypeName, nodeName, ToString( collider.shape ) + " collider of " + scene.nodes[ target ].name );
+                scene.m_nodes[ target ].colliders.push_back( collider );
+                report.AddInfo( TypeName, nodeName, ToString( collider.shape ) + " collider of " + scene.m_nodes[ target ].name );
             }
-            colliderMeshes.insert( (UInt32) scene.nodes[ n ].mesh );
+            colliderMeshes.insert( (UInt32) scene.m_nodes[ n ].mesh );
             removed.insert( (UInt32) n );
         }
     }
@@ -461,9 +461,9 @@ CNameHintsPostProcessor::Process( CAssetScene& scene, const CORE::CDataNode& set
     if ( godot )
     {
         static const char* const suffixes[] = { "-convcolonly", "-colonly", "-convcol", "-col" };
-        for ( size_t n=0; n<scene.nodes.size(); ++n )
+        for ( size_t n=0; n<scene.m_nodes.size(); ++n )
         {
-            CAssetNode& node = scene.nodes[ n ];
+            CAssetNode& node = scene.m_nodes[ n ];
             for ( UInt32 s=0; s<4; ++s )
             {
                 const CORE::CString suffix = suffixes[ s ];
@@ -486,9 +486,9 @@ CNameHintsPostProcessor::Process( CAssetScene& scene, const CORE::CDataNode& set
                 break;
             }
         }
-        for ( size_t a=0; a<scene.animations.size(); ++a )
+        for ( size_t a=0; a<scene.m_animations.size(); ++a )
         {
-            CAssetAnimation& animation = scene.animations[ a ];
+            CAssetAnimation& animation = scene.m_animations[ a ];
             if ( EndsWith( animation.name, "-loop", false ) )
             {
                 animation.name = CutTail( animation.name, 5 );
@@ -506,34 +506,34 @@ CNameHintsPostProcessor::Process( CAssetScene& scene, const CORE::CDataNode& set
     // both: levels of detail, grouped by parent and name
     typedef GUCEF::map< CORE::CString, GUCEF::vector< SLodLevel > > TLodMap;
     TLodMap groups;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
         if ( removed.find( (UInt32) n ) != removed.end() || scene.IsLodLevel( (UInt32) n ) )
             continue;
         CORE::CString baseName;
         SLodLevel level;
-        if ( !ParseLodName( scene.nodes[ n ].name, baseName, level.level ) )
+        if ( !ParseLodName( scene.m_nodes[ n ].name, baseName, level.level ) )
             continue;
         level.node = (UInt32) n;
-        groups[ CORE::Int32ToString( scene.nodes[ n ].parent ) + "/" + baseName ].push_back( level );
+        groups[ CORE::Int32ToString( scene.m_nodes[ n ].parent ) + "/" + baseName ].push_back( level );
     }
     TLodMap::iterator g = groups.begin();
     while ( g != groups.end() )
     {
         GUCEF::vector< SLodLevel >& levels = (*g).second;
         std::sort( levels.begin(), levels.end() );
-        const Int32 parent = scene.nodes[ levels[ 0 ].node ].parent;
+        const Int32 parent = scene.m_nodes[ levels[ 0 ].node ].parent;
         CORE::CString baseName;
         UInt32 ignored = 0;
-        ParseLodName( scene.nodes[ levels[ 0 ].node ].name, baseName, ignored );
+        ParseLodName( scene.m_nodes[ levels[ 0 ].node ].name, baseName, ignored );
 
         // the holder: a sibling with the name, the parent when it holds only the levels, else a new node
         Int32 holder = -1;
-        const CAssetScene::TUInt32Vector& siblings = parent >= 0 ? scene.nodes[ parent ].children : scene.rootNodes;
+        const CAssetScene::TUInt32Vector& siblings = parent >= 0 ? scene.m_nodes[ parent ].children : scene.m_rootNodes;
         for ( size_t i=0; i<siblings.size() && holder<0; ++i )
-            if ( scene.nodes[ siblings[ i ] ].name == baseName && scene.nodes[ siblings[ i ] ].lodGroup < 0 )
+            if ( scene.m_nodes[ siblings[ i ] ].name == baseName && scene.m_nodes[ siblings[ i ] ].lodGroup < 0 )
                 holder = (Int32) siblings[ i ];
-        if ( holder < 0 && parent >= 0 && siblings.size() == levels.size() && scene.nodes[ parent ].lodGroup < 0 )
+        if ( holder < 0 && parent >= 0 && siblings.size() == levels.size() && scene.m_nodes[ parent ].lodGroup < 0 )
             holder = parent;
         if ( holder < 0 )
         {
@@ -543,12 +543,12 @@ CNameHintsPostProcessor::Process( CAssetScene& scene, const CORE::CDataNode& set
         }
 
         CAssetLodGroup group;
-        group.name = baseName;
+        group.m_name = baseName;
         for ( size_t i=0; i<levels.size(); ++i )
             group.AddLevel( levels[ i ].node, -1.0f );
-        scene.lodGroups.push_back( group );
-        scene.nodes[ holder ].lodGroup = (Int32) scene.lodGroups.size() - 1;
-        report.AddInfo( TypeName, baseName, "LOD group of " + CORE::UInt32ToString( (UInt32) levels.size() ) + " level(s), held by " + scene.nodes[ holder ].name );
+        scene.m_lodGroups.push_back( group );
+        scene.m_nodes[ holder ].lodGroup = (Int32) scene.m_lodGroups.size() - 1;
+        report.AddInfo( TypeName, baseName, "LOD group of " + CORE::UInt32ToString( (UInt32) levels.size() ) + " level(s), held by " + scene.m_nodes[ holder ].name );
         ++g;
     }
 

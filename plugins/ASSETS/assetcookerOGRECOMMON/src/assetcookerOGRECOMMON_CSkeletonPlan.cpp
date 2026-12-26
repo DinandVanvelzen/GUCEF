@@ -334,14 +334,14 @@ CSkeletonPlan::GetBoneNames( const ASSETCONVERTER::CAssetScene& scene, UInt32 sk
 {GUCEF_TRACE;
 
     names.clear();
-    if ( skinIndex >= scene.skins.size() )
+    if ( skinIndex >= scene.m_skins.size() )
         return;
-    const ASSETCONVERTER::CAssetSkin& skin = scene.skins[ skinIndex ];
+    const ASSETCONVERTER::CAssetSkin& skin = scene.m_skins[ skinIndex ];
     CORE::CString::StringSet used;
     for ( size_t j=0; j<skin.joints.size(); ++j )
     {
         const UInt32 node = skin.joints[ j ];
-        const CORE::CString nodeName = node < scene.nodes.size() ? scene.nodes[ node ].name : CORE::CString::Empty;
+        const CORE::CString nodeName = node < scene.m_nodes.size() ? scene.m_nodes[ node ].name : CORE::CString::Empty;
         names.push_back( COutputNames::MakeUnique( COutputNames::Sanitize( nodeName, "bone" + CORE::UInt32ToString( (UInt32) j ) ), CORE::CString::Empty, used ) );
     }
 }
@@ -356,9 +356,9 @@ CSkeletonPlan::Build( const ASSETCONVERTER::CAssetScene& scene, UInt32 skinIndex
     typedef ASSETCONVERTER::CNodeAnimationSampler TSampler;
 
     Clear();
-    if ( skinIndex >= scene.skins.size() )
+    if ( skinIndex >= scene.m_skins.size() )
         return false;
-    const ASSETCONVERTER::CAssetSkin& skin = scene.skins[ skinIndex ];
+    const ASSETCONVERTER::CAssetSkin& skin = scene.m_skins[ skinIndex ];
     const size_t jointCount = skin.joints.size();
     if ( 0 == jointCount || jointCount > MaxBones )
     {
@@ -369,7 +369,7 @@ CSkeletonPlan::Build( const ASSETCONVERTER::CAssetScene& scene, UInt32 skinIndex
     // the joints by node
     GUCEF::map< UInt32, UInt32 > jointOfNode;
     for ( size_t j=0; j<jointCount; ++j )
-        if ( skin.joints[ j ] < scene.nodes.size() && jointOfNode.find( skin.joints[ j ] ) == jointOfNode.end() )
+        if ( skin.joints[ j ] < scene.m_nodes.size() && jointOfNode.find( skin.joints[ j ] ) == jointOfNode.end() )
             jointOfNode[ skin.joints[ j ] ] = (UInt32) j;
 
     // per joint: the parent joint, the rest transform from the frame of the parent joint (or the scene) to the frame of
@@ -381,11 +381,11 @@ CSkeletonPlan::Build( const ASSETCONVERTER::CAssetScene& scene, UInt32 skinIndex
     for ( size_t j=0; j<jointCount; ++j )
     {
         const UInt32 node = skin.joints[ j ];
-        if ( node >= scene.nodes.size() )
+        if ( node >= scene.m_nodes.size() )
             continue;
-        Int32 ancestor = scene.nodes[ node ].parent;
+        Int32 ancestor = scene.m_nodes[ node ].parent;
         UInt32 guard = 0;
-        while ( ancestor >= 0 && (size_t) ancestor < scene.nodes.size() && guard++ < scene.nodes.size() )
+        while ( ancestor >= 0 && (size_t) ancestor < scene.m_nodes.size() && guard++ < scene.m_nodes.size() )
         {
             GUCEF::map< UInt32, UInt32 >::const_iterator found = jointOfNode.find( (UInt32) ancestor );
             if ( found != jointOfNode.end() )
@@ -393,8 +393,8 @@ CSkeletonPlan::Build( const ASSETCONVERTER::CAssetScene& scene, UInt32 skinIndex
                 parentJoint[ j ] = (Int32) (*found).second;
                 break;
             }
-            parentOffset[ j ] = TMath::Multiply( TMath::ToMatrix( scene.nodes[ ancestor ].transform ), parentOffset[ j ] );
-            ancestor = scene.nodes[ ancestor ].parent;
+            parentOffset[ j ] = TMath::Multiply( TMath::ToMatrix( scene.m_nodes[ ancestor ].transform ), parentOffset[ j ] );
+            ancestor = scene.m_nodes[ ancestor ].parent;
         }
         if ( j < skin.inverseBindMatrices.size() )
         {
@@ -423,9 +423,9 @@ CSkeletonPlan::Build( const ASSETCONVERTER::CAssetScene& scene, UInt32 skinIndex
         bone.SetBindingPose( TMath::Decompose( parentJoint[ j ] >= 0 ? TMath::Multiply( TMath::Inverse( bindWorld[ parentJoint[ j ] ] ), bindWorld[ j ] ) : bindWorld[ j ] ) );
 
         const UInt32 node = skin.joints[ j ];
-        if ( node >= scene.nodes.size() )
+        if ( node >= scene.m_nodes.size() )
             continue;
-        const MATH::TFloat32Transform3D rest = TMath::Decompose( TMath::Multiply( parentOffset[ j ], TMath::ToMatrix( scene.nodes[ node ].transform ) ) );
+        const MATH::TFloat32Transform3D rest = TMath::Decompose( TMath::Multiply( parentOffset[ j ], TMath::ToMatrix( scene.m_nodes[ node ].transform ) ) );
         restDiffers[ j ] = !TMath::IsNear( rest, bone.GetBindingPose() );
         if ( restDiffers[ j ] )
             ++restDiffersCount;
@@ -435,9 +435,9 @@ CSkeletonPlan::Build( const ASSETCONVERTER::CAssetScene& scene, UInt32 skinIndex
     UInt32 turnKeys = 0;
     UInt32 curveKeys = 0;
     CORE::CString::StringSet clipNames;
-    for ( size_t a=0; a<scene.animations.size(); ++a )
+    for ( size_t a=0; a<scene.m_animations.size(); ++a )
     {
-        const ASSETCONVERTER::CAssetAnimation& animation = scene.animations[ a ];
+        const ASSETCONVERTER::CAssetAnimation& animation = scene.m_animations[ a ];
         GUCEF::vector< TSampler > samplers;
         bool animatesJoint = false;
         bool stepKeys = false;

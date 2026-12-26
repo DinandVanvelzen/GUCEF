@@ -92,8 +92,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchToolRuntime
 {
     public:
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SSettings
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SSettings
     {
+        public:
+
         CORE::CString host;                         /**< "gui" or "headless" */
         CORE::CString::StringSet groups;            /**< the write groups enabled: "session", "rig", "anim", "publish" */
         UInt32 inboxWaitMs;                         /**< a call that waited longer in the inbox answers busy: 5000 */
@@ -107,8 +109,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchToolRuntime
     };
 
     /** The asset that is open, as the tools know it */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SOpenAsset
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SOpenAsset
     {
+        public:
+
         CORE::CString vfsPath;
         CORE::CString storeAssetId;                 /**< empty for an asset that was not opened from the store */
         CORE::CString storePackId;
@@ -118,8 +122,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchToolRuntime
     };
 
     /** A region of the last rig_check, for the tools that take a regionId */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SRegion
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SRegion
     {
+        public:
+
         CORE::CString id;
         UInt32 revision;                            /**< of the rig edit session it was found in */
         CORE::CString code;

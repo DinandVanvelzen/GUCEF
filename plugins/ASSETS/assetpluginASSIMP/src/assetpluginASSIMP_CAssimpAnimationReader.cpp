@@ -142,7 +142,7 @@ CAssimpAnimationReader::ReadAnimation( const aiAnimation& source, UInt32 ordinal
         m_report.AddInfo( SourceName, animation.name, "the animation animates nothing: no clip" );
         return;
     }
-    m_scene.animations.push_back( animation );
+    m_scene.m_animations.push_back( animation );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -224,7 +224,7 @@ CAssimpAnimationReader::CollectMeshNodes( const aiNode& node, const CORE::CStrin
         if ( CAssimpConversions::ToString( m_source.mMeshes[ index ]->mName ) != meshName )
             continue;
         const Int32 modelNode = m_nodes.FindByNode( &node );
-        if ( modelNode >= 0 && m_scene.nodes[ modelNode ].mesh >= 0 )
+        if ( modelNode >= 0 && m_scene.m_nodes[ modelNode ].mesh >= 0 )
         {
             nodes.push_back( (UInt32) modelNode );
             if ( GUCEF_NULL == mesh )
@@ -254,12 +254,12 @@ CAssimpAnimationReader::GetTargetNames( UInt32 node, CORE::CString::StringVector
 {GUCEF_TRACE;
 
     names.clear();
-    const Int32 meshIndex = m_scene.nodes[ node ].mesh;
-    if ( meshIndex < 0 || m_scene.meshes[ meshIndex ].subMeshes.empty() )
+    const Int32 meshIndex = m_scene.m_nodes[ node ].mesh;
+    if ( meshIndex < 0 || m_scene.m_meshes[ meshIndex ].subMeshes.empty() )
         return;
-    const ASSETCONVERTER::CAssetSubMesh& subMesh = m_scene.meshes[ meshIndex ].subMeshes[ 0 ];
-    for ( size_t t=0; t<subMesh.morphTargets.size(); ++t )
-        names.push_back( subMesh.morphTargets[ t ].name );
+    const ASSETCONVERTER::CAssetSubMesh& subMesh = m_scene.m_meshes[ meshIndex ].subMeshes[ 0 ];
+    for ( size_t t=0; t<subMesh.m_morphTargets.size(); ++t )
+        names.push_back( subMesh.m_morphTargets[ t ].name );
 }
 
 /*-------------------------------------------------------------------------*/

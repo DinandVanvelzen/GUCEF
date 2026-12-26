@@ -178,10 +178,10 @@ MakeTexture( const CORE::CString& name, TTextureUsage usage )
 {GUCEF_TRACE;
 
     CAssetTexture texture;
-    texture.name = name;
-    texture.usage = usage;
-    texture.sources.push_back( "work/textureencoder/src/" + name + ".png" );
-    texture.bakedPath = texture.sources[ 0 ];
+    texture.m_name = name;
+    texture.m_usage = usage;
+    texture.m_sources.push_back( "work/textureencoder/src/" + name + ".png" );
+    texture.m_bakedPath = texture.m_sources[ 0 ];
     return texture;
 }
 
@@ -293,9 +293,9 @@ TestPieces( void )
         {
             const CORE::CString format( formats[ f ] );
             CTextureEncodeSettings settings;
-            settings.format = format;
-            settings.container = CTextureEncoder::GetContainer( format, "dds" );
-            settings.quality = 0.1f;
+            settings.m_format = format;
+            settings.m_container = CTextureEncoder::GetContainer( format, "dds" );
+            settings.m_quality = 0.1f;
             // 516 rows are no whole number of pieces, nor of the blocks of ASTC
             IMAGE::CMipChainGenerator::TPixelMapPtrVector levels;
             levels.push_back( MakePicture( 772, 516, 4 != f && 0 != f ) );
@@ -305,7 +305,7 @@ TestPieces( void )
             IMAGE::CImageCompressor* compressor = IMAGE::CImageGlobal::Instance()->GetImageCompressorRegistry().FindByFormat( format );
             ASSERT_TRUE( GUCEF_NULL != compressor );
             CORE::CDynamicBuffer whole;
-            ASSERT_TRUE( GUCEF_NULL != compressor && compressor->Compress( *levels[ 0 ], format, settings.quality, settings.colourSpace, whole, GUCEF_NULL ) );
+            ASSERT_TRUE( GUCEF_NULL != compressor && compressor->Compress( *levels[ 0 ], format, settings.m_quality, settings.m_colourSpace, whole, GUCEF_NULL ) );
             // the blocks end the file
             ASSERT_TRUE( 0 < whole.GetDataSize() && whole.GetDataSize() < file.GetDataSize() );
             if ( whole.GetDataSize() < file.GetDataSize() )
@@ -332,9 +332,9 @@ TestCubeCooking( void )
     {
         const CORE::CString folder( "work/textureencoder/cube" );
         CAssetTexture cube;
-        cube.name = "Room";
-        cube.shape = TEXTURESHAPE_CUBE;
-        cube.usage = TEXTUREUSAGE_COLOUR;
+        cube.m_name = "Room";
+        cube.m_shape = TEXTURESHAPE_CUBE;
+        cube.m_usage = TEXTUREUSAGE_COLOUR;
         GUCEF::vector< IMAGE::TPixelMapPtr > pictures;
         for ( UInt32 f=0; f<6; ++f )
         {
@@ -342,9 +342,9 @@ TestCubeCooking( void )
             UInt8* texel = static_cast< UInt8* >( pictures[ f ]->GetDataPtr() );
             for ( UInt32 t=0; t<256; ++t )
                 texel[ t * 4 + 1 ] = (UInt8) ( 40 * ( f + 1 ) );
-            cube.faceFiles.push_back( folder + "/src/face" + CORE::UInt32ToString( f ) + ".png" );
+            cube.m_faceFiles.push_back( folder + "/src/face" + CORE::UInt32ToString( f ) + ".png" );
             VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( folder + "/src" );
-            ASSERT_TRUE( CTextureBaker::SavePng( cube.faceFiles[ f ], *pictures[ f ] ) );
+            ASSERT_TRUE( CTextureBaker::SavePng( cube.m_faceFiles[ f ], *pictures[ f ] ) );
         }
         for ( UInt32 p=0; p<3; ++p )
         {
@@ -417,10 +417,10 @@ TestBlockSources( void )
         for ( UInt32 i=0; i<5; ++i )
         {
             CTextureEncodeSettings settings;
-            settings.format = formats[ i ];
-            settings.container = "dds";
-            settings.generateMips = 3 != i;
-            settings.colourSpace = IMAGE::COLOURSPACE_LINEAR;   // most files do not say that they are sRGB
+            settings.m_format = formats[ i ];
+            settings.m_container = "dds";
+            settings.m_generateMips = 3 != i;
+            settings.m_colourSpace = IMAGE::COLOURSPACE_LINEAR;   // most files do not say that they are sRGB
             CORE::CDynamicBuffer file;
             CORE::CString problem;
             const IMAGE::TPixelMapPtr picture = MakePicture( 64, 4 == i ? 40 : 32, 1 == i );
@@ -428,9 +428,9 @@ TestBlockSources( void )
             ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().StoreAsFile( folder + "/src/" + names[ i ] + ".dds", file, 0, true ) );
         }
         CCookProfile full( "desktop" );
-        full.maxTextureSize = 0;
+        full.m_maxTextureSize = 0;
         CCookProfile small( "desktop" );
-        small.maxTextureSize = 16;
+        small.m_maxTextureSize = 16;
         for ( UInt32 p=0; p<2; ++p )
         {
             const CORE::CString out( folder + ( 0 == p ? "/full" : "/small" ) );
@@ -438,16 +438,16 @@ TestBlockSources( void )
             for ( UInt32 i=0; i<5; ++i )
             {
                 CAssetTexture texture;
-                texture.name = names[ i ];
-                texture.usage = TEXTUREUSAGE_COLOUR;
-                texture.sources.push_back( folder + "/src/" + names[ i ] + ".dds" );
+                texture.m_name = names[ i ];
+                texture.m_usage = TEXTUREUSAGE_COLOUR;
+                texture.m_sources.push_back( folder + "/src/" + names[ i ] + ".dds" );
                 CConversionReport report;
                 report.SelectAsset( "asset" );
                 CORE::CString name;
                 ASSERT_TRUE( cooker.Cook( texture, name, report, CTextureCooker::READER_ALL_CHANNELS ) );
                 IMAGE::CDdsFile cooked;
                 IMAGE::CDdsFile source;
-                ASSERT_TRUE( LoadDds( cooker.ToVfsPath( name ), cooked ) && LoadDds( texture.sources[ 0 ], source ) );
+                ASSERT_TRUE( LoadDds( cooker.ToVfsPath( name ), cooked ) && LoadDds( texture.m_sources[ 0 ], source ) );
                 // no mipmaps, or a level of the size that is no whole number of blocks: made again in the format of the profile
                 const bool isCopied = i < 3 || ( 4 == i && 0 == p );
                 ASSERT_TRUE( ( isCopied ? CORE::CString( formats[ i ] ) : CORE::CString( "BC7" ) ) == cooker.GetBlockFormat( name ) );
@@ -461,21 +461,21 @@ TestBlockSources( void )
 
         // the faces of a cube
         CAssetTexture cube;
-        cube.name = "Room";
-        cube.shape = TEXTURESHAPE_CUBE;
-        cube.usage = TEXTUREUSAGE_COLOUR;
+        cube.m_name = "Room";
+        cube.m_shape = TEXTURESHAPE_CUBE;
+        cube.m_usage = TEXTUREUSAGE_COLOUR;
         for ( UInt32 f=0; f<6; ++f )
         {
             IMAGE::TPixelMapPtr picture = MakePicture( 16, 16, false );
             memset( picture->GetDataPtr(), (int) ( 30 * f ), 64 );
             CTextureEncodeSettings settings;
-            settings.format = "BC1";
-            settings.container = "dds";
+            settings.m_format = "BC1";
+            settings.m_container = "dds";
             CORE::CDynamicBuffer file;
             CORE::CString problem;
             ASSERT_TRUE( CTextureEncoder::Encode( *picture, settings, file, problem ) );
-            cube.faceFiles.push_back( folder + "/src/face" + CORE::UInt32ToString( f ) + ".dds" );
-            ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().StoreAsFile( cube.faceFiles[ f ], file, 0, true ) );
+            cube.m_faceFiles.push_back( folder + "/src/face" + CORE::UInt32ToString( f ) + ".dds" );
+            ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().StoreAsFile( cube.m_faceFiles[ f ], file, 0, true ) );
         }
         CTextureCooker cooker( folder + "/full/pack", "pack", folder + "/inter", folder + "/src", full, "test" );
         CConversionReport report;
@@ -487,7 +487,7 @@ TestBlockSources( void )
         for ( UInt32 f=0; f<6 && cooked.IsCube(); ++f )
         {
             IMAGE::CDdsFile source;
-            ASSERT_TRUE( LoadDds( cube.faceFiles[ f ], source ) && HasSameBlocks( cooked, f, source, 0 ) );
+            ASSERT_TRUE( LoadDds( cube.m_faceFiles[ f ], source ) && HasSameBlocks( cooked, f, source, 0 ) );
         }
     }
     catch ( ... )
@@ -541,10 +541,10 @@ StoreBlocks( const CORE::CString& vfsPath, const IMAGE::CPixelMap& picture, cons
 {GUCEF_TRACE;
 
     CTextureEncodeSettings settings;
-    settings.format = format;
-    settings.container = "dds";
-    settings.content = content;
-    settings.colourSpace = IMAGE::COLOURSPACE_LINEAR;
+    settings.m_format = format;
+    settings.m_container = "dds";
+    settings.m_content = content;
+    settings.m_colourSpace = IMAGE::COLOURSPACE_LINEAR;
     CORE::CDynamicBuffer file;
     CORE::CString problem;
     return CTextureEncoder::Encode( picture, settings, file, problem ) && VFS::CVfsGlobal::Instance()->GetVfs().StoreAsFile( vfsPath, file, 0, true );
@@ -576,23 +576,23 @@ TestRoughnessWithRelief( void )
         ASSERT_TRUE( CTextureBaker::SavePng( folder + "/src/rough.png", *MakeRelief( side, 0.5f ) ) );
 
         CAssetTexture surface;
-        surface.name = "surface";
-        surface.usage = TEXTUREUSAGE_MASK;
-        surface.sources.push_back( folder + "/src/smooth.png" );
+        surface.m_name = "surface";
+        surface.m_usage = TEXTUREUSAGE_MASK;
+        surface.m_sources.push_back( folder + "/src/smooth.png" );
         CAssetTexture normals[ 2 ];
         const char* const names[ 2 ] = { "even", "rough" };
         for ( UInt32 n=0; n<2; ++n )
         {
-            normals[ n ].name = names[ n ];
-            normals[ n ].usage = TEXTUREUSAGE_NORMAL;
-            normals[ n ].sources.push_back( folder + "/src/" + names[ n ] + ".png" );
+            normals[ n ].m_name = names[ n ];
+            normals[ n ].m_usage = TEXTUREUSAGE_NORMAL;
+            normals[ n ].m_sources.push_back( folder + "/src/" + names[ n ] + ".png" );
         }
 
         // the largest size of the second profile leaves a quarter of the texels of a side
         for ( UInt32 p=0; p<2; ++p )
         {
             CCookProfile profile( "desktop" );
-            profile.maxTextureSize = 0 == p ? 0 : 16;
+            profile.m_maxTextureSize = 0 == p ? 0 : 16;
             CTextureCooker cooker( folder + ( 0 == p ? "/full/pack" : "/small/pack" ), "pack", folder + "/inter", folder + "/src", profile, "test" );
             CConversionReport report;
             report.SelectAsset( "asset" );
@@ -649,21 +649,21 @@ TestRoughnessWithRelief( void )
         IMAGE::CPixelMap small( grey, 1, 1, IMAGE::PSF_RGBA, GUCEF::DATATYPE_LE_FLOAT32 );
         IMAGE::TPixelMapPtr smooth;
         CTextureEncodeSettings data;
-        data.content = IMAGE::IMAGECONTENT_DATA;
-        data.colourSpace = IMAGE::COLOURSPACE_LINEAR;
+        data.m_content = IMAGE::IMAGECONTENT_DATA;
+        data.m_colourSpace = IMAGE::COLOURSPACE_LINEAR;
         ASSERT_TRUE( CTextureEncoder::Resize( small, 64, 64, data, smooth ) );
         ASSERT_TRUE( StoreBlocks( folder + "/src/smooth.dds", *smooth, "BC4", IMAGE::IMAGECONTENT_DATA ) );
         ASSERT_TRUE( StoreBlocks( folder + "/src/rough.dds", *MakeRelief( 64, 0.5f ), "BC5", IMAGE::IMAGECONTENT_NORMALMAP ) );
         CAssetTexture surface;
-        surface.name = "surface";
-        surface.usage = TEXTUREUSAGE_MASK;
-        surface.sources.push_back( folder + "/src/smooth.dds" );
+        surface.m_name = "surface";
+        surface.m_usage = TEXTUREUSAGE_MASK;
+        surface.m_sources.push_back( folder + "/src/smooth.dds" );
         CAssetTexture normals;
-        normals.name = "rough";
-        normals.usage = TEXTUREUSAGE_NORMAL;
-        normals.sources.push_back( folder + "/src/rough.dds" );
+        normals.m_name = "rough";
+        normals.m_usage = TEXTUREUSAGE_NORMAL;
+        normals.m_sources.push_back( folder + "/src/rough.dds" );
         CCookProfile profile( "desktop" );
-        profile.maxTextureSize = 0;
+        profile.m_maxTextureSize = 0;
         CTextureCooker cooker( folder + "/out/pack", "pack", folder + "/inter", folder + "/src", profile, "test" );
         CConversionReport report;
         report.SelectAsset( "asset" );
@@ -671,7 +671,7 @@ TestRoughnessWithRelief( void )
         IMAGE::CDdsFile source, copied, made;
         ASSERT_TRUE( cooker.Cook( surface, alone, report, CTextureCooker::READER_ROUGHNESS ) );
         ASSERT_TRUE( cooker.CookRoughness( surface, GUCEF_NULL, 0, normals, 1.0f, CTextureCooker::READER_ROUGHNESS, pair, report ) );
-        ASSERT_TRUE( LoadDds( surface.sources[ 0 ], source ) && LoadDds( cooker.ToVfsPath( alone ), copied ) && LoadDds( cooker.ToVfsPath( pair ), made ) );
+        ASSERT_TRUE( LoadDds( surface.m_sources[ 0 ], source ) && LoadDds( cooker.ToVfsPath( alone ), copied ) && LoadDds( cooker.ToVfsPath( pair ), made ) );
         ASSERT_TRUE( HasSameBlocks( copied, 0, source, 0 ) );
         ASSERT_FALSE( HasSameBlocks( made, 0, source, 0 ) );
         ASSERT_TRUE( GetRedOfLevel( source, 3 ) > 0.0f && GetRedOfLevel( made, 3 ) > GetRedOfLevel( source, 3 ) + 0.2f );
@@ -692,19 +692,19 @@ TestRoughnessWithRelief( void )
         CConversionReport report;
         report.SelectAsset( "asset" );
         CAssetTexture surface;
-        surface.name = "surface";
-        surface.usage = TEXTUREUSAGE_MASK;
-        surface.operations.push_back( CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
+        surface.m_name = "surface";
+        surface.m_usage = TEXTUREUSAGE_MASK;
+        surface.m_operations.push_back( CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
         // the relief, the roughness, and whether that is worth a texture
         const Float32 slopes[ 3 ] = { 0.05f, 0.5f, 0.5f };
         const Float32 values[ 3 ] = { 0.6f, 0.4f, 1.0f };
         for ( UInt32 i=0; i<3; ++i )
         {
             CAssetTexture normals;
-            normals.name = "normals" + CORE::UInt32ToString( i );
-            normals.usage = TEXTUREUSAGE_NORMAL;
-            normals.sources.push_back( folder + "/src/" + normals.name + ".png" );
-            ASSERT_TRUE( CTextureBaker::SavePng( normals.sources[ 0 ], *MakeRelief( 32, slopes[ i ] ) ) );
+            normals.m_name = "normals" + CORE::UInt32ToString( i );
+            normals.m_usage = TEXTUREUSAGE_NORMAL;
+            normals.m_sources.push_back( folder + "/src/" + normals.m_name + ".png" );
+            ASSERT_TRUE( CTextureBaker::SavePng( normals.m_sources[ 0 ], *MakeRelief( 32, slopes[ i ] ) ) );
             const Float32 flat[ 4 ] = { values[ i ], values[ i ], values[ i ], 1.0f };
             CORE::CString name( "unchanged" );
             for ( UInt32 again=0; again<2; ++again )
@@ -733,8 +733,8 @@ TestRoughnessWithRelief( void )
             texel[ 3 ] = 255;
         }
         CTextureEncodeSettings settings;
-        settings.content = IMAGE::IMAGECONTENT_DATA;
-        settings.colourSpace = IMAGE::COLOURSPACE_LINEAR;
+        settings.m_content = IMAGE::IMAGECONTENT_DATA;
+        settings.m_colourSpace = IMAGE::COLOURSPACE_LINEAR;
         IMAGE::TPixelMapPtr resized;
         ASSERT_TRUE( CTextureEncoder::Resize( *mask, 24, 24, settings, resized ) && 24 == resized->GetWidthInPixels() );
         const UInt8* value = resized.IsNULL() ? GUCEF_NULL : static_cast< const UInt8* >( resized->GetDataPtr() );
@@ -776,11 +776,11 @@ TestNormalsInAlpha( void )
                 texel[ 3 ] = 255;
             }
         CAssetTexture texture;
-        texture.name = "bumps";
-        texture.usage = TEXTUREUSAGE_NORMAL;
-        texture.sources.push_back( folder + "/src/bumps.png" );
+        texture.m_name = "bumps";
+        texture.m_usage = TEXTUREUSAGE_NORMAL;
+        texture.m_sources.push_back( folder + "/src/bumps.png" );
         VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( folder + "/src" );
-        ASSERT_TRUE( CTextureBaker::SavePng( texture.sources[ 0 ], *picture ) );
+        ASSERT_TRUE( CTextureBaker::SavePng( texture.m_sources[ 0 ], *picture ) );
 
         CTextureCooker cooker( folder + "/out/pack", "pack", folder + "/inter", folder + "/src", CCookProfile( "web" ), "test" );
         CConversionReport report;
@@ -829,22 +829,22 @@ TestLightCooking( void )
     {
         const CORE::CString folder( "work/textureencoder/light" );
         CAssetTexture cube;
-        cube.name = "Sky";
-        cube.shape = TEXTURESHAPE_CUBE;
-        cube.usage = TEXTUREUSAGE_COLOUR;
+        cube.m_name = "Sky";
+        cube.m_shape = TEXTURESHAPE_CUBE;
+        cube.m_usage = TEXTUREUSAGE_COLOUR;
         for ( UInt32 f=0; f<6; ++f )
         {
-            cube.faceFiles.push_back( folder + "/src/face" + CORE::UInt32ToString( f ) + ".hdr" );
-            ASSERT_TRUE( WriteRadiance( cube.faceFiles[ f ], 8, 8, MakeLight( 8, 8, (Float32) ( 1 << ( f * 2 ) ) / 64.0f ) ) );
+            cube.m_faceFiles.push_back( folder + "/src/face" + CORE::UInt32ToString( f ) + ".hdr" );
+            ASSERT_TRUE( WriteRadiance( cube.m_faceFiles[ f ], 8, 8, MakeLight( 8, 8, (Float32) ( 1 << ( f * 2 ) ) / 64.0f ) ) );
         }
         ASSERT_TRUE( WriteRadiance( folder + "/src/panorama.hdr", 8, 4, MakeLight( 8, 4, 16.0f ) ) );
         ASSERT_TRUE( WriteRadiance( folder + "/src/odd.hdr", 6, 4, MakeLight( 6, 4, 16.0f ) ) );
         CAssetTexture panorama;
-        panorama.name = "Panorama";
-        panorama.usage = TEXTUREUSAGE_HDR;
-        panorama.sources.push_back( folder + "/src/panorama.hdr" );
+        panorama.m_name = "Panorama";
+        panorama.m_usage = TEXTUREUSAGE_HDR;
+        panorama.m_sources.push_back( folder + "/src/panorama.hdr" );
         CAssetTexture odd( panorama );
-        odd.sources[ 0 ] = folder + "/src/odd.hdr";
+        odd.m_sources[ 0 ] = folder + "/src/odd.hdr";
 
         const char* const presets[ 3 ] = { "desktop", "desktop-legacy", "mobile" };
         const IMAGE::CDdsFile::TFormat formats[ 3 ] = { IMAGE::CDdsFile::FORMAT_BC6H, IMAGE::CDdsFile::FORMAT_RGBA16F, IMAGE::CDdsFile::FORMAT_R11G11B10F };
@@ -889,7 +889,7 @@ TestLightCooking( void )
 
             // values that are no light stay as they are
             CAssetTexture mask( panorama );
-            mask.usage = TEXTUREUSAGE_MASK;
+            mask.m_usage = TEXTUREUSAGE_MASK;
             ASSERT_TRUE( cooker.Cook( mask, maskName, report ) && maskName != panoramaName );
             ASSERT_TRUE( LoadDds( cooker.ToVfsPath( maskName ), dds ) && IMAGE::CDdsFile::FORMAT_RGBA16F == dds.GetFormat() && 1 == dds.GetMipCount() );
             ASSERT_FALSE( report.HasFailures() );
@@ -897,7 +897,7 @@ TestLightCooking( void )
 
         // the largest size of the profile holds for a cube, whose name can already have the end of that of one file
         CCookProfile small( "desktop" );
-        small.maxTextureSize = 4;
+        small.m_maxTextureSize = 4;
         CTextureCooker cooker( folder + "/out/small/pack", "pack", folder + "/inter", folder + "/src", small, "test" );
         CConversionReport report;
         report.SelectAsset( "asset" );
@@ -983,7 +983,7 @@ PerformAssetTextureEncoderTests( void )
             const CCookProfile preset( presets[ p ] );
             for ( UInt32 u=0; u<TEXTUREUSAGE_COUNT; ++u )
             {
-                const CORE::CString& format = preset.textureFormats[ u ];
+                const CORE::CString& format = preset.m_textureFormats[ u ];
                 ASSERT_TRUE( !CTextureEncoder::IsBlockFormat( format ) || CTextureEncoder::IsAvailable( format ) );
             }
         }
@@ -1004,26 +1004,26 @@ PerformAssetTextureEncoderTests( void )
             try
             {
                 CTextureEncodeSettings settings;
-                settings.format = FormatCases[ i ].format;
-                settings.container = FormatCases[ i ].container;
-                settings.colourSpace = FormatCases[ i ].channels < 3 ? IMAGE::COLOURSPACE_LINEAR : IMAGE::COLOURSPACE_SRGB;
-                settings.content = FormatCases[ i ].channels < 3 ? IMAGE::IMAGECONTENT_DATA : IMAGE::IMAGECONTENT_COLOUR;
+                settings.m_format = FormatCases[ i ].format;
+                settings.m_container = FormatCases[ i ].container;
+                settings.m_colourSpace = FormatCases[ i ].channels < 3 ? IMAGE::COLOURSPACE_LINEAR : IMAGE::COLOURSPACE_SRGB;
+                settings.m_content = FormatCases[ i ].channels < 3 ? IMAGE::IMAGECONTENT_DATA : IMAGE::IMAGECONTENT_COLOUR;
                 const IMAGE::TPixelMapPtr picture = MakePicture( 64, 32, 4 != FormatCases[ i ].channels );
                 CORE::CDynamicBuffer file;
                 CORE::CString problem;
                 ASSERT_TRUE( CTextureEncoder::Encode( *picture, settings, file, problem ) );
                 IMAGE::CImage image;
-                ASSERT_TRUE( ReadFileOfType( file, settings.container, image ) );
+                ASSERT_TRUE( ReadFileOfType( file, settings.m_container, image ) );
                 ASSERT_TRUE( 7 == image.GetMipmapLevels( 0 ) );
                 const Float32 psnr = GetPsnr( *picture, *image.GetPixelMap( 0, 0 ), FormatCases[ i ].channels );
-                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Texture encoder: " << settings.format << " in " << settings.container << ", " << file.GetDataSize() << " bytes, " << psnr << " dB" );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Texture encoder: " << settings.m_format << " in " << settings.m_container << ", " << file.GetDataSize() << " bytes, " << psnr << " dB" );
                 ASSERT_TRUE( psnr >= FormatCases[ i ].leastPsnr );
                 ASSERT_TRUE( 1 == image.GetPixelMap( 0, 6 )->GetWidthInPixels() && 1 == image.GetPixelMap( 0, 6 )->GetHeightInPixels() );
 
                 // no mipmaps when the profile has none
-                settings.generateMips = false;
+                settings.m_generateMips = false;
                 ASSERT_TRUE( CTextureEncoder::Encode( *picture, settings, file, problem ) );
-                ASSERT_TRUE( ReadFileOfType( file, settings.container, image ) && 1 == image.GetMipmapLevels( 0 ) );
+                ASSERT_TRUE( ReadFileOfType( file, settings.m_container, image ) && 1 == image.GetMipmapLevels( 0 ) );
             }
             catch ( ... )
             {
@@ -1036,26 +1036,26 @@ PerformAssetTextureEncoderTests( void )
         try
         {
             CTextureEncodeSettings settings;
-            settings.format = "BC7";
-            settings.container = "dds";
+            settings.m_format = "BC7";
+            settings.m_container = "dds";
             CORE::CDynamicBuffer file;
             CORE::CString problem;
             const IMAGE::TPixelMapPtr picture = MakePicture( 30, 17, true );
             ASSERT_TRUE( CTextureEncoder::Encode( *picture, settings, file, problem ) );
             ASSERT_TRUE( 20 == ReadWord( file, 12 ) && 32 == ReadWord( file, 16 ) );
             ASSERT_TRUE( 99 == ReadWord( file, 128 ) );                                 // DXGI_FORMAT_BC7_UNORM_SRGB
-            settings.colourSpace = IMAGE::COLOURSPACE_LINEAR;
+            settings.m_colourSpace = IMAGE::COLOURSPACE_LINEAR;
             ASSERT_TRUE( CTextureEncoder::Encode( *picture, settings, file, problem ) );
             ASSERT_TRUE( 98 == ReadWord( file, 128 ) );
-            settings.format = "ASTC_6x6";
-            settings.container = "ktx";
-            settings.colourSpace = IMAGE::COLOURSPACE_SRGB;
+            settings.m_format = "ASTC_6x6";
+            settings.m_container = "ktx";
+            settings.m_colourSpace = IMAGE::COLOURSPACE_SRGB;
             ASSERT_TRUE( CTextureEncoder::Encode( *picture, settings, file, problem ) );
             ASSERT_TRUE( 0x93B4 == ReadWord( file, 28 ) && 30 == ReadWord( file, 36 ) && 17 == ReadWord( file, 40 ) );
-            settings.format = "ETC2_RGB";
+            settings.m_format = "ETC2_RGB";
             ASSERT_TRUE( CTextureEncoder::Encode( *picture, settings, file, problem ) );
             ASSERT_TRUE( 0x9274 == ReadWord( file, 28 ) );
-            settings.format = "nothing";
+            settings.m_format = "nothing";
             ASSERT_FALSE( CTextureEncoder::Encode( *picture, settings, file, problem ) );
             ASSERT_FALSE( problem.IsNULLOrEmpty() );
         }
@@ -1074,9 +1074,9 @@ PerformAssetTextureEncoderTests( void )
             for ( UInt32 t=0; t<32*32; ++t )
                 texels[ t * 4 ] = texels[ t * 4 + 1 ] = texels[ t * 4 + 2 ] = texels[ t * 4 + 3 ] = 0 == t % 2 ? 255 : 0;
             CTextureEncodeSettings settings;
-            settings.format = "BC7";
-            settings.container = "dds";
-            settings.isAlphaOpacity = true;
+            settings.m_format = "BC7";
+            settings.m_container = "dds";
+            settings.m_isAlphaOpacity = true;
             CORE::CDynamicBuffer file;
             CORE::CString problem;
             IMAGE::CImage image;
@@ -1150,13 +1150,13 @@ PerformAssetTextureEncoderTests( void )
         ASSERT_TRUE( CTextureBaker::SavePng( "work/textureencoder/src/b/second.png", *MakePicture( 16, 16, true ) ) );
         CAssetTexture first = MakeTexture( "a/first", TEXTUREUSAGE_MASK );
         CAssetTexture second = MakeTexture( "b/second", TEXTUREUSAGE_MASK );
-        first.operations.push_back( CTextureOperation::Invert( 7 ) );
-        second.operations = first.operations;
+        first.m_operations.push_back( CTextureOperation::Invert( 7 ) );
+        second.m_operations = first.m_operations;
         IMAGE::TPixelMapPtr picture;
         CORE::CString firstName, secondName, problem;
         ASSERT_TRUE( CTextureBaker::BakePicture( first, picture, firstName, problem ) && CTextureBaker::BakePicture( second, picture, secondName, problem ) );
         ASSERT_TRUE( !firstName.IsNULLOrEmpty() && firstName == secondName );
-        second.operations.clear();
+        second.m_operations.clear();
         ASSERT_TRUE( CTextureBaker::BakePicture( second, picture, secondName, problem ) && firstName != secondName );
 
         // the names of two sources that differ in their extension, one of which is written as another type
@@ -1170,7 +1170,7 @@ PerformAssetTextureEncoderTests( void )
         ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().StoreAsFile( "work/textureencoder/src/same.tga", bytes, 0, true ) );
         CAssetTexture png = MakeTexture( "same", TEXTUREUSAGE_COLOUR );
         CAssetTexture tga = png;
-        tga.sources[ 0 ] = "work/textureencoder/src/same.tga";
+        tga.m_sources[ 0 ] = "work/textureencoder/src/same.tga";
         CORE::CString names[ 2 ][ 2 ];
         for ( UInt32 order=0; order<2; ++order )
         {

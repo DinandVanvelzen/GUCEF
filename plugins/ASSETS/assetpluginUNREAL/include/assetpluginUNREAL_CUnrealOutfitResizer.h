@@ -69,8 +69,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealOutfitResizer
     static const Float64 SameBodyTolerance;
 
     /** What was decided for one outfit and one body */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SPlan
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SPlan
     {
+        public:
+
         UInt32 bodyPart;                    /**< the body part whose RBF is used */
         CORE::CString sourceBody;           /**< the skeletal mesh the body part names: the body the outfit was made on */
         bool partNamesBody;                 /**< the body part names the assembled body */

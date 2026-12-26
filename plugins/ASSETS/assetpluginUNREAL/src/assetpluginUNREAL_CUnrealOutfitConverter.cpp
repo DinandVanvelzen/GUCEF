@@ -883,14 +883,14 @@ CUnrealOutfitConverter::AddCloth( const CUnrealChaosClothReader& outfit         
     const UInt32 simCount = c.GetGroupSize( "SimVertices3D" );
     if ( 0 == simCount )
         return true;
-    if ( meshIndex >= scene.meshes.size() || skinIndex >= scene.skins.size() )
+    if ( meshIndex >= scene.m_meshes.size() || skinIndex >= scene.m_skins.size() )
     {
         report.AddError( "unreal", outfit.GetName(), "The mesh or the skin of the garment is not in the scene: the cloth cannot be added" );
         return false;
     }
     const CORE::CString subject = outfit.GetName() + ( outfit.GetPieces().size() > 1 ? " piece " + source.GetName() : CORE::CString::Empty ) + " LOD " + CORE::UInt32ToString( lod );
     ASSETCONVERTER::CAssetCloth cloth;
-    cloth.name = scene.meshes[ meshIndex ].name;
+    cloth.name = scene.m_meshes[ meshIndex ].name;
     cloth.source = ASSETCONVERTER::CLOTHSOURCE_CHAOS;
     cloth.mesh = (Int32) meshIndex;
     cloth.skin = (Int32) skinIndex;
@@ -936,10 +936,10 @@ CUnrealOutfitConverter::AddCloth( const CUnrealChaosClothReader& outfit         
             return false;
         }
         GUCEF::map< CORE::CString, UInt32 > jointByName;
-        const ASSETCONVERTER::CAssetSkin& skin = scene.skins[ skinIndex ];
+        const ASSETCONVERTER::CAssetSkin& skin = scene.m_skins[ skinIndex ];
         for ( size_t j=0; j<skin.joints.size(); ++j )
-            if ( skin.joints[ j ] < scene.nodes.size() )
-                jointByName.insert( std::pair< CORE::CString, UInt32 >( scene.nodes[ skin.joints[ j ] ].name.Lowercase(), (UInt32) j ) );
+            if ( skin.joints[ j ] < scene.m_nodes.size() )
+                jointByName.insert( std::pair< CORE::CString, UInt32 >( scene.m_nodes[ skin.joints[ j ] ].name.Lowercase(), (UInt32) j ) );
         const CUnrealReferenceSkeleton::TBoneVector& skeletonBones = outfit.GetSkeleton().GetBones();
         UInt32 influences = 1;
         for ( UInt32 v=0; v<simCount; ++v )
@@ -1197,7 +1197,7 @@ CUnrealOutfitConverter::AddCloth( const CUnrealChaosClothReader& outfit         
     }
     if ( GUCEF_NULL != resize )
         resize->MovePositions( renderPositions );
-    ASSETCONVERTER::CAssetMesh& mesh = scene.meshes[ meshIndex ];
+    ASSETCONVERTER::CAssetMesh& mesh = scene.m_meshes[ meshIndex ];
     if ( mesh.subMeshes.size() != patternFirsts.size() )
     {
         report.AddError( "unreal", subject, "The garment mesh has " + CORE::UInt64ToString( mesh.subMeshes.size() ) + " submeshes for " + CORE::UInt64ToString( patternFirsts.size() ) + " render patterns" );
@@ -1219,7 +1219,7 @@ CUnrealOutfitConverter::AddCloth( const CUnrealChaosClothReader& outfit         
             const UInt32 v = patternFirsts[ p ] + i;
             renderVertices.push_back( v );
             for ( UInt32 k=0; k<3 && !moved; ++k )
-                moved = subMesh.positions[ (size_t) i * 3 + k ] != renderPositions[ (size_t) v * 3 + k ];
+                moved = subMesh.m_positions[ (size_t) i * 3 + k ] != renderPositions[ (size_t) v * 3 + k ];
         }
     }
 
@@ -1305,24 +1305,24 @@ CUnrealOutfitConverter::AddCloth( const CUnrealChaosClothReader& outfit         
     if ( moved && GUCEF_NULL != assembly )
     {
         ASSETCONVERTER::CAssetSubMesh simulation;
-        simulation.positions = cloth.simPositions;
-        simulation.normals = cloth.simNormals;
-        simulation.joints = cloth.simJoints;
-        simulation.weights = cloth.simWeights;
-        simulation.influencesPerVertex = cloth.simInfluencesPerVertex;
+        simulation.m_positions = cloth.simPositions;
+        simulation.m_normals = cloth.simNormals;
+        simulation.m_joints = cloth.simJoints;
+        simulation.m_weights = cloth.simWeights;
+        simulation.m_influencesPerVertex = cloth.simInfluencesPerVertex;
         GUCEF::vector< UInt32 > jointMap( outfit.GetSkeleton().GetBones().size(), 0 );
-        const ASSETCONVERTER::CAssetSkin& skin = scene.skins[ skinIndex ];
+        const ASSETCONVERTER::CAssetSkin& skin = scene.m_skins[ skinIndex ];
         for ( size_t b=0; b<jointMap.size(); ++b )
             for ( size_t j=0; j<skin.joints.size(); ++j )
-                if ( skin.joints[ j ] < scene.nodes.size() && scene.nodes[ skin.joints[ j ] ].name.Equals( outfit.GetSkeleton().GetBones()[ b ].name, false ) )
+                if ( skin.joints[ j ] < scene.m_nodes.size() && scene.m_nodes[ skin.joints[ j ] ].name.Equals( outfit.GetSkeleton().GetBones()[ b ].name, false ) )
                 {
                     jointMap[ b ] = (UInt32) j;
                     break;
                 }
         Float32 largestMove = 0.0f;
         const UInt32 movedCount = CUnrealCharacterAssembler::MoveIntoSharedBindPose( outfit.GetSkeleton(), jointMap, *assembly, scene, simulation, largestMove );
-        cloth.simPositions = simulation.positions;
-        cloth.simNormals = simulation.normals;
+        cloth.simPositions = simulation.m_positions;
+        cloth.simNormals = simulation.m_normals;
         report.AddInfo( "unreal", subject, CORE::UInt32ToString( movedCount ) + " simulation vertices moved into the bind pose of the body with the render vertices (up to " + CORE::FloatToString( largestMove ) + " cm)" );
     }
 
@@ -1332,8 +1332,8 @@ CUnrealOutfitConverter::AddCloth( const CUnrealChaosClothReader& outfit         
         report.AddError( "unreal", subject, "The cloth of the simulation mesh is not consistent: " + problem );
         return false;
     }
-    scene.cloths.push_back( cloth );
-    clothIndex = (Int32) scene.cloths.size() - 1;
+    scene.m_cloths.push_back( cloth );
+    clothIndex = (Int32) scene.m_cloths.size() - 1;
 
     report.AddInfo( "unreal", subject, "Cloth " + cloth.name + ": " + CORE::UInt32ToString( simCount ) + " simulation vertices, " + CORE::UInt64ToString( cloth.simTriangles.size() / 3 ) + " triangles, " +
                     CORE::UInt64ToString( cloth.tetherAnchors.size() ) + " tethers, " + CORE::UInt64ToString( cloth.weightMaps.size() ) + " weight maps, " + CORE::UInt64ToString( cloth.parameters.size() ) + " of " +

@@ -82,20 +82,20 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSubMesh
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
     typedef GUCEF::vector< CAssetMorphTarget > TMorphTargetVector;
 
-    TFloatVector positions;
-    TFloatVector normals;
-    TFloatVector tangents;
-    TFloatVector uvSets[ MaxUvSets ];
-    TFloatVector colours;
-    TFloatVector masks;
-    TUInt32Vector joints;
-    TFloatVector weights;
-    UInt32 influencesPerVertex;
-    TUInt32Vector indices;
-    Int32 materialIndex;            /**< into the materials of the scene, -1 for none */
-    TMorphTargetVector morphTargets;
-    bool coloursAreBaseColour;      /**< the base colour of the material is multiplied with 'colours' */
-    UInt32 hiddenBy;                /**< the bits of the hidden face sets of the scene (CAssetHiddenFaceSet) that hide these triangles; 0: always shown */
+    TFloatVector m_positions;
+    TFloatVector m_normals;
+    TFloatVector m_tangents;
+    TFloatVector m_uvSets[ MaxUvSets ];
+    TFloatVector m_colours;
+    TFloatVector m_masks;
+    TUInt32Vector m_joints;
+    TFloatVector m_weights;
+    UInt32 m_influencesPerVertex;
+    TUInt32Vector m_indices;
+    Int32 m_materialIndex;            /**< into the materials of the scene, -1 for none */
+    TMorphTargetVector m_morphTargets;
+    bool m_coloursAreBaseColour;      /**< the base colour of the material is multiplied with 'colours' */
+    UInt32 m_hiddenBy;                /**< the bits of the hidden face sets of the scene (CAssetHiddenFaceSet) that hide these triangles; 0: always shown */
 
     CAssetSubMesh( void );
 

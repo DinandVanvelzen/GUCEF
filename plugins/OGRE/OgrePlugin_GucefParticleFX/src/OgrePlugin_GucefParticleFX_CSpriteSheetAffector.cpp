@@ -22,7 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <sstream>
+#include <stdlib.h>
+#include <ctype.h>
 
 #include "OgreColourValue.h"
 #include "OgreMath.h"
@@ -68,10 +69,23 @@ namespace {
 Ogre::String GetSheet( const CSpriteSheetAffector& a ) { return Ogre::StringConverter::toString( a.GetRows() ) + " " + Ogre::StringConverter::toString( a.GetColumns() ); }
 void SetSheet( CSpriteSheetAffector& a, const Ogre::String& v )
 {
-    std::istringstream in( v );
-    unsigned int rows = 1, columns = 1;
-    if ( in >> rows >> columns )
-        a.SetSheetSize( rows, columns );
+    const char* cursor = v.c_str();
+    char* end = GUCEF_NULL;
+    while ( '\0' != *cursor && isspace( (unsigned char) *cursor ) )
+        ++cursor;
+    if ( '-' == *cursor )
+        return;
+    const unsigned long rows = strtoul( cursor, &end, 10 );
+    if ( end == cursor )
+        return;
+    cursor = end;
+    while ( '\0' != *cursor && isspace( (unsigned char) *cursor ) )
+        ++cursor;
+    if ( '-' == *cursor )
+        return;
+    const unsigned long columns = strtoul( cursor, &end, 10 );
+    if ( end != cursor )
+        a.SetSheetSize( (unsigned int) rows, (unsigned int) columns );
 }
 
 CTParameter< CSpriteSheetAffector > g_sheet( GetSheet, SetSheet );

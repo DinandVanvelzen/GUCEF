@@ -162,15 +162,15 @@ TestSearchModelOnService( void )
         service.SetAnswer( ASSETSTORE::CAssetServiceOperations::Suggest, ASSETSTORE::ASSETSTORE_STATUS_OK, &keywords );
         ASSETSTORE::CAssetSearchResultPage page;
         ASSETSTORE::CAssetSearchHit hit;
-        hit.assetId = "as1";
-        hit.packId = "pk1";
-        hit.name = "SM_Sword";
-        hit.kind = "static-model";
-        hit.packTitle = "Weapons";
-        hit.vfsPath = "assetstore/main/weapons/SM_Sword.fbx";
-        page.hits.push_back( hit );
-        page.total = 1;
-        page.pageSize = 50;
+        hit.m_assetId = "as1";
+        hit.m_packId = "pk1";
+        hit.m_name = "SM_Sword";
+        hit.m_kind = "static-model";
+        hit.m_packTitle = "Weapons";
+        hit.m_vfsPath = "assetstore/main/weapons/SM_Sword.fbx";
+        page.m_hits.push_back( hit );
+        page.m_total = 1;
+        page.m_pageSize = 50;
         service.SetAnswer( ASSETSTORE::CAssetServiceOperations::Search, ASSETSTORE::ASSETSTORE_STATUS_OK, &page );
 
         CPrimaryStoreSearchModel model( service );
@@ -190,11 +190,11 @@ TestSearchModelOnService( void )
         query.AddChoice( "kind", "static-model" );
         model.RequestSearch( query );
         ASSERT_TRUE( 1 == model.Update() && 1 == answers.count && answers.last.succeeded && 1 == answers.last.page.rows.size() );
-        ASSERT_TRUE( "as1" == answers.last.page.rows[ 0 ].key && hit.vfsPath == answers.last.page.rows[ 0 ].thumbnailKey );
+        ASSERT_TRUE( "as1" == answers.last.page.rows[ 0 ].key && hit.m_vfsPath == answers.last.page.rows[ 0 ].thumbnailKey );
         ASSETSTORE::CAssetSearchHit found;
-        ASSERT_TRUE( model.FindHit( "as1", found ) && "pk1" == found.packId );
+        ASSERT_TRUE( model.FindHit( "as1", found ) && "pk1" == found.m_packId );
         ASSETSTORE::CAssetSearchQuery sent;
-        ASSERT_TRUE( service.GetLastCall( ASSETSTORE::CAssetServiceOperations::Search, call ) && call.GetRecord( "query", sent ) && "sword" == sent.text && 1 == sent.kinds.count( "static-model" ) );
+        ASSERT_TRUE( service.GetLastCall( ASSETSTORE::CAssetServiceOperations::Search, call ) && call.GetRecord( "query", sent ) && "sword" == sent.m_text && 1 == sent.m_kinds.count( "static-model" ) );
 
         // without a catalogue the search fails at once with the reason
         service.SetCatalogueAvailable( false );
@@ -217,9 +217,9 @@ TestSearchModelOnService( void )
         service.SetAnswer( ASSETSTORE::CAssetServiceOperations::GetVocabulary, ASSETSTORE::ASSETSTORE_STATUS_OK, &vocabulary );
         ASSETSTORE::CAssetSavedSearchPage saved;
         ASSETSTORE::CAssetSavedSearch seed;
-        seed.searchId = "seed-1";
-        seed.name = "Textures";
-        seed.precanned = true;
+        seed.m_searchId = "seed-1";
+        seed.m_name = "Textures";
+        seed.m_precanned = true;
         saved.entries.push_back( seed );
         service.SetAnswer( ASSETSTORE::CAssetServiceOperations::GetSavedSearches, ASSETSTORE::ASSETSTORE_STATUS_OK, &saved );
         ASSETSTORE::CAssetServiceStringList keywords;

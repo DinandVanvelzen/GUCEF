@@ -195,9 +195,9 @@ MakeEffect( const char* id, Float32 duration, Float32 fadeOutTime, const char* s
 {GUCEF_TRACE;
 
     TDefinition def;
-    def.id = id;
-    def.duration = duration;
-    def.fadeOutTime = fadeOutTime;
+    def.m_id = id;
+    def.m_duration = duration;
+    def.m_fadeOutTime = fadeOutTime;
     TLayer layer;
     layer.name = "sparks";
     layer.kind = SFX::EFFECTLAYERKIND_PARTICLE;
@@ -206,7 +206,7 @@ MakeEffect( const char* id, Float32 duration, Float32 fadeOutTime, const char* s
     layer.offset = offset;
     layer.particleTemplate = SparkTemplate;
     layer.worldSpace = false;
-    def.layers.push_back( layer );
+    def.m_layers.push_back( layer );
     return def;
 }
 

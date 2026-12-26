@@ -138,7 +138,7 @@ void
 CMeshSimplifyWeights::ApplyTo( CMeshSimplifySettings& settings ) const
 {GUCEF_TRACE;
 
-    Float32* const targets[ WeightCount ] = { &settings.normalWeight, &settings.uvWeight, &settings.colourWeight, &settings.skinWeight, &settings.morphWeight };
+    Float32* const targets[ WeightCount ] = { &settings.m_normalWeight, &settings.m_uvWeight, &settings.m_colourWeight, &settings.m_skinWeight, &settings.m_morphWeight };
     for ( UInt32 w=0; w<WeightCount; ++w )
         if ( m_weights[ w ] >= 0.0f )
             *targets[ w ] = m_weights[ w ];

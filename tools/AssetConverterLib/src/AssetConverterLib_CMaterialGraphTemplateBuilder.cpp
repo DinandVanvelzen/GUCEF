@@ -230,7 +230,7 @@ class CGraphMaker
 const CORE::CDataNode*
 FindExtension( const CAssetMaterial& material, const char* name )
 {
-    return material.extensions.FindChild( name );
+    return material.m_extensions.FindChild( name );
 }
 
 }
@@ -263,7 +263,7 @@ CMaterialGraphTemplateBuilder::NeedsGraph( const CAssetMaterial& material )
     for ( UInt32 i=0; i<sizeof( names ) / sizeof( names[ 0 ] ); ++i )
         if ( GUCEF_NULL != FindExtension( material, names[ i ] ) )
             return true;
-    return material.normalTexture.IsUsed() && 1.0f != material.normalTexture.scale;
+    return material.m_normalTexture.IsUsed() && 1.0f != material.m_normalTexture.scale;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -280,9 +280,9 @@ CMaterialGraphTemplateBuilder::Build( const CAssetMaterial& material, CAssetMate
 
     graph = CAssetMaterialGraph();
     bindings.clear();
-    graph.name = material.name;
+    graph.name = material.m_name;
     graph.source = "template";
-    graph.twoSided = material.doubleSided;
+    graph.twoSided = material.m_doubleSided;
     graph.tangentSpaceNormal = true;
     CGraphMaker g( graph, bindings, problems );
 
@@ -349,9 +349,9 @@ CMaterialGraphTemplateBuilder::Build( const CAssetMaterial& material, CAssetMate
     // the base colour and the opacity
     Int32 baseColor = -1, opacity = -1;
     {
-        const Float32 factor[ 4 ] = { material.baseColorFactor[ 0 ], material.baseColorFactor[ 1 ], material.baseColorFactor[ 2 ], material.baseColorFactor[ 3 ] };
+        const Float32 factor[ 4 ] = { material.m_baseColorFactor[ 0 ], material.m_baseColorFactor[ 1 ], material.m_baseColorFactor[ 2 ], material.m_baseColorFactor[ 3 ] };
         Int32 colour = g.ParamColour( "BaseColorFactor", factor, 4 );
-        const Int32 sample = g.Sample( "BaseColorTexture", UseOf( material.baseColorTexture ), true, uvShared );
+        const Int32 sample = g.Sample( "BaseColorTexture", UseOf( material.m_baseColorTexture ), true, uvShared );
         if ( sample >= 0 )
             colour = g.N( "mul", colour, sample );
         baseColor = g.Swizzle( colour, "rgb" );
@@ -396,15 +396,15 @@ CMaterialGraphTemplateBuilder::Build( const CAssetMaterial& material, CAssetMate
     }
 
     // the shading model, blend and the alpha
-    graph.shadingModel = material.unlit ? "unlit" : "defaultLit";
-    if ( ALPHAMODE_MASK == material.alphaMode )
+    graph.shadingModel = material.m_unlit ? "unlit" : "defaultLit";
+    if ( ALPHAMODE_MASK == material.m_alphaMode )
     {
         graph.blend = "masked";
-        graph.opacityMaskClip = material.alphaCutoff;
+        graph.opacityMaskClip = material.m_alphaCutoff;
         g.Output( "opacityMask", opacity );
     }
     else
-    if ( ALPHAMODE_BLEND == material.alphaMode )
+    if ( ALPHAMODE_BLEND == material.m_alphaMode )
     {
         graph.blend = "translucent";
         g.Output( "opacity", opacity );
@@ -424,15 +424,15 @@ CMaterialGraphTemplateBuilder::Build( const CAssetMaterial& material, CAssetMate
 
     // metallic and roughness
     {
-        Int32 metallic = g.ParamFloat( "MetallicFactor", material.metallicFactor );
-        Int32 roughness = g.ParamFloat( "RoughnessFactor", material.roughnessFactor );
-        const Int32 sample = g.Sample( "MetallicRoughnessTexture", UseOf( material.metallicRoughnessTexture ), false, uvShared );
+        Int32 metallic = g.ParamFloat( "MetallicFactor", material.m_metallicFactor );
+        Int32 roughness = g.ParamFloat( "RoughnessFactor", material.m_roughnessFactor );
+        const Int32 sample = g.Sample( "MetallicRoughnessTexture", UseOf( material.m_metallicRoughnessTexture ), false, uvShared );
         if ( sample >= 0 )
         {
             metallic = g.N( "mul", metallic, g.Swizzle( sample, "b" ) );
             roughness = g.N( "mul", roughness, g.Swizzle( sample, "g" ) );
         }
-        if ( !material.unlit )
+        if ( !material.m_unlit )
         {
             g.Output( "metallic", metallic );
             g.Output( "roughness", roughness );
@@ -442,7 +442,7 @@ CMaterialGraphTemplateBuilder::Build( const CAssetMaterial& material, CAssetMate
     // the normal, with its scale
     Int32 normal = -1;
     {
-        const STextureUse use = UseOf( material.normalTexture );
+        const STextureUse use = UseOf( material.m_normalTexture );
         const Int32 sample = g.Sample( "NormalTexture", use, false, uvShared );
         if ( sample >= 0 )
         {
@@ -458,7 +458,7 @@ CMaterialGraphTemplateBuilder::Build( const CAssetMaterial& material, CAssetMate
 
     // occlusion
     {
-        const STextureUse use = UseOf( material.occlusionTexture );
+        const STextureUse use = UseOf( material.m_occlusionTexture );
         const Int32 sample = g.Sample( "OcclusionTexture", use, false, uvShared );
         if ( sample >= 0 )
             g.Output( "ambientOcclusion", g.N( "lerp", g.Const( 1.0f ), g.Swizzle( sample, "r" ), g.ParamFloat( "OcclusionStrength", use.scale ) ) );
@@ -466,14 +466,14 @@ CMaterialGraphTemplateBuilder::Build( const CAssetMaterial& material, CAssetMate
 
     // emissive
     {
-        const Float32 factor[ 3 ] = { material.emissiveFactor[ 0 ], material.emissiveFactor[ 1 ], material.emissiveFactor[ 2 ] };
-        const STextureUse use = UseOf( material.emissiveTexture );
-        if ( material.unlit )
+        const Float32 factor[ 3 ] = { material.m_emissiveFactor[ 0 ], material.m_emissiveFactor[ 1 ], material.m_emissiveFactor[ 2 ] };
+        const STextureUse use = UseOf( material.m_emissiveTexture );
+        if ( material.m_unlit )
             g.Output( "emissive", baseColor );
         else
         if ( use.IsUsed() || 0.0f != factor[ 0 ] || 0.0f != factor[ 1 ] || 0.0f != factor[ 2 ] )
         {
-            Int32 emissive = g.N( "mul", g.ParamColour( "EmissiveFactor", factor, 3 ), g.ParamFloat( "EmissiveStrength", material.emissiveStrength ) );
+            Int32 emissive = g.N( "mul", g.ParamColour( "EmissiveFactor", factor, 3 ), g.ParamFloat( "EmissiveStrength", material.m_emissiveStrength ) );
             const Int32 sample = g.Sample( "EmissiveTexture", use, true, uvShared );
             if ( sample >= 0 )
                 emissive = g.N( "mul", emissive, g.Swizzle( sample, "rgb" ) );

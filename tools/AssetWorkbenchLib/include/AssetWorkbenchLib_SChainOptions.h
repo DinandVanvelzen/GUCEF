@@ -54,8 +54,10 @@ namespace ASSETWORKBENCH {
  *  What the user chooses for a bone chain that is fitted along a tube of the model: the
  *  chain options form shows them, the add chain tool fits and creates the chain with them, and "rig chain" sets them.
  */
-struct ASSETWORKBENCHLIB_PUBLIC_CPP SChainOptions
+class ASSETWORKBENCHLIB_PUBLIC_CPP SChainOptions
 {
+    public:
+
     enum { MinBoneCount = 2, MaxBoneCount = 64, DefaultBoneCount = 10 };
 
     CORE::CString name;         /**< the joints are named "<name>_01" .. ; "Tail" by default */

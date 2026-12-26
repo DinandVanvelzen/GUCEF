@@ -43,6 +43,10 @@
 
 #include "OgreNextTest_CEnvironment.h"
 
+#ifdef CreateWindow
+#undef CreateWindow
+#endif
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      CLASSES                                                            //

@@ -52,8 +52,8 @@ CUnityUiTree::Build( const ASSETCONVERTER::CAssetScene& scene )
 {GUCEF_TRACE;
 
     m_nodes.clear();
-    m_nodes.resize( scene.nodes.size() );
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    m_nodes.resize( scene.m_nodes.size() );
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
         m_nodes[ n ].Read( scene, (UInt32) n );
 }
 

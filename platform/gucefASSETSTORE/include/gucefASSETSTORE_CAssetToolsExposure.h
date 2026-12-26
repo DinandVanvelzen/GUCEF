@@ -93,33 +93,33 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolsExposure
     static const CORE::CString GroupCatalog;        /**< "catalog" */
     static const CORE::CString GroupPublish;        /**< "publish" */
 
-    bool mcpEnabled;
-    bool convertEnabled;
-    bool authorEnabled;
-    bool storeEnabled;
-    bool sessionEnabled;
-    bool rigEnabled;
-    bool animEnabled;
-    bool catalogEnabled;
-    bool publishEnabled;
-    CORE::CString::StringVector allowedWriteTools;
-    CORE::CString::StringVector deniedTools;
-    bool exposePurchaseDetails;
-    UInt32 maxWritesPerHour;
-    UInt32 maxJobsPerDay;
-    UInt32 maxRows;
-    UInt32 maxUntrustedTextChars;
-    CORE::CString profile;
-    UInt32 maxImportsPerDay;
-    UInt32 maxSessionEditsPerHour;
-    UInt32 maxPublishesPerDay;
-    UInt32 maxCapturesPerMinute;
-    bool unattendedPublish;
-    UInt32 formatVersion;                           /**< the version of the file that was read; FormatVersion for the defaults */
+    bool m_mcpEnabled;
+    bool m_convertEnabled;
+    bool m_authorEnabled;
+    bool m_storeEnabled;
+    bool m_sessionEnabled;
+    bool m_rigEnabled;
+    bool m_animEnabled;
+    bool m_catalogEnabled;
+    bool m_publishEnabled;
+    CORE::CString::StringVector m_allowedWriteTools;
+    CORE::CString::StringVector m_deniedTools;
+    bool m_exposePurchaseDetails;
+    UInt32 m_maxWritesPerHour;
+    UInt32 m_maxJobsPerDay;
+    UInt32 m_maxRows;
+    UInt32 m_maxUntrustedTextChars;
+    CORE::CString m_profile;
+    UInt32 m_maxImportsPerDay;
+    UInt32 m_maxSessionEditsPerHour;
+    UInt32 m_maxPublishesPerDay;
+    UInt32 m_maxCapturesPerMinute;
+    bool m_unattendedPublish;
+    UInt32 m_formatVersion;                         /**< the version of the file that was read; FormatVersion for the defaults */
 
     /** Where the state came from: "defaults", "file"; and why the defaults are in force when a file did not read */
-    CORE::CString origin;
-    CORE::CString problem;
+    CORE::CString m_origin;
+    CORE::CString m_problem;
 
     /** The closed defaults */
     CAssetToolsExposure( void );

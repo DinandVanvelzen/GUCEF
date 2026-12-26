@@ -376,27 +376,27 @@ DescribeMorphTargets( const ASSETCONVERTER::CAssetScene& scene, UInt32 meshIndex
 {GUCEF_TRACE;
 
     morph.Clear();
-    if ( meshIndex >= scene.meshes.size() )
+    if ( meshIndex >= scene.m_meshes.size() )
         return;
-    const ASSETCONVERTER::CAssetMesh& mesh = scene.meshes[ meshIndex ];
+    const ASSETCONVERTER::CAssetMesh& mesh = scene.m_meshes[ meshIndex ];
     CORE::CString::StringVector names;
     ASSETCONVERTER::CMeshPreparation::GetMorphTargetNames( mesh, names );
     if ( names.empty() )
         return;
 
     ASSETCONVERTER::CMeshPreparation::TUInt32Vector nodes;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
-        if ( (Int32) meshIndex == scene.nodes[ n ].mesh )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
+        if ( (Int32) meshIndex == scene.m_nodes[ n ].mesh )
             nodes.push_back( (UInt32) n );
-    const ASSETCONVERTER::CAssetNode* node = nodes.empty() ? GUCEF_NULL : &scene.nodes[ nodes[ 0 ] ];
+    const ASSETCONVERTER::CAssetNode* node = nodes.empty() ? GUCEF_NULL : &scene.m_nodes[ nodes[ 0 ] ];
 
     const UInt32 count = (UInt32) names.size();
     GUCEF::vector< Float32 > weights( count, 0.0f );
     for ( UInt32 w=0; w<count; ++w )
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-            if ( w < mesh.subMeshes[ s ].morphTargets.size() )
+            if ( w < mesh.subMeshes[ s ].m_morphTargets.size() )
             {
-                weights[ w ] = ASSETCONVERTER::CMeshPreparation::GetRestWeight( node, mesh.subMeshes[ s ].morphTargets[ w ], w );
+                weights[ w ] = ASSETCONVERTER::CMeshPreparation::GetRestWeight( node, mesh.subMeshes[ s ].m_morphTargets[ w ], w );
                 break;
             }
 
@@ -407,9 +407,9 @@ DescribeMorphTargets( const ASSETCONVERTER::CAssetScene& scene, UInt32 meshIndex
     AddFloats( morph, "weights", weights );
 
     CORE::CDataNode animations( "animations", GUCEF_DATATYPE_ARRAY );
-    for ( size_t c=0; c<scene.animations.size(); ++c )
+    for ( size_t c=0; c<scene.m_animations.size(); ++c )
     {
-        const ASSETCONVERTER::CAssetAnimation& clip = scene.animations[ c ];
+        const ASSETCONVERTER::CAssetAnimation& clip = scene.m_animations[ c ];
         const ASSETCONVERTER::CAssetAnimationChannel* channel = ASSETCONVERTER::CMeshPreparation::FindWeightsChannel( clip, nodes );
         if ( GUCEF_NULL == channel )
             continue;
@@ -826,7 +826,7 @@ COgreNextStageModel::LoadBuilt( const ASSETCONVERTER::CAssetScene& scene, const 
     if ( GUCEF_NULL == global || !global->GetPluginRegistry().TryGetCooker( COgreNextStageBackend::CookTarget, cooker ) )
     {
         problem = "the OgreNext cooker plugin is not loaded, which builds the model in memory";
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "COgreNextStageModel: The model " << scene.name << " cannot be shown: " << problem );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "COgreNextStageModel: The model " << scene.m_name << " cannot be shown: " << problem );
         return false;
     }
 
@@ -843,7 +843,7 @@ COgreNextStageModel::LoadBuilt( const ASSETCONVERTER::CAssetScene& scene, const 
 
     CORE::CDataNode built;
     ASSETCONVERTER::CConversionReport report;
-    report.SelectAsset( scene.name );
+    report.SelectAsset( scene.m_name );
     const bool ok = cooker->BuildInMemory( scene, buildOptions, built, report );
     built.SetAttribute( "name", builtName );
     CORE::CString meshName;
@@ -865,7 +865,7 @@ COgreNextStageModel::LoadBuilt( const ASSETCONVERTER::CAssetScene& scene, const 
     {
         ReleaseBuilt( built );
         problem = "the OgreNext cooker cannot build the model: " + report.ToSummaryText();
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "COgreNextStageModel: The model " << scene.name << " cannot be shown: " << problem );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "COgreNextStageModel: The model " << scene.m_name << " cannot be shown: " << problem );
         return false;
     }
     if ( !Load( built.GetAttributeValue( "resourceGroup" ).AsString(), meshName, GUCEF_NULL, problem ) )
@@ -882,12 +882,12 @@ COgreNextStageModel::LoadBuilt( const ASSETCONVERTER::CAssetScene& scene, const 
             const ASSETCONVERTER::CConversionReportItem& item = entries[ e ].items[ i ];
             if ( ASSETCONVERTER::REPORTITEM_WARNING == item.kind || ASSETCONVERTER::REPORTITEM_ERROR == item.kind )
             {
-                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextStageModel: " << scene.name << ": " << item.subject << ": " << item.message );
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextStageModel: " << scene.m_name << ": " << item.subject << ": " << item.message );
             }
             else
             if ( ASSETCONVERTER::REPORTITEM_APPROXIMATION == item.kind )
             {
-                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextStageModel: " << scene.name << ": " << item.subject << ": " << item.message );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextStageModel: " << scene.m_name << ": " << item.subject << ": " << item.message );
             }
         }
     }

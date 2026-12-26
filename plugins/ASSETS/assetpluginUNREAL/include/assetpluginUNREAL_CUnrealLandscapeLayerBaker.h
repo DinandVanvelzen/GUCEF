@@ -74,8 +74,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLandscapeLayerBaker
 {
     public:
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SBaked
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SBaked
     {
+        public:
+
         Int32 baseColorTexture;             /**< index into the textures of the scene */
         Int32 normalTexture;                /**< -1 when the material has no normal for the layer */
         Int32 packedTexture;                /**< occlusion, roughness, metallic; -1 when the material gives none of them */
@@ -89,8 +91,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLandscapeLayerBaker
     };
 
     /** The height of a layer for the height blend: a texture (the height in R, G and B) or one value */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SHeightBaked
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SHeightBaked
     {
+        public:
+
         Int32 texture;                      /**< index into the textures of the scene, -1 when the height is the same over the whole tile */
         Float32 constant;                   /**< the height when 'texture' is -1 */
         UInt32 size;

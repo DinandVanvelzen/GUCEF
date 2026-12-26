@@ -65,8 +65,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleGradient
 {
     public:
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SColourKey
+    class ASSETCONVERTERLIB_PUBLIC_CPP SColourKey
     {
+        public:
+
         Float32 time;
         Float32 colour[ 3 ];
 
@@ -75,8 +77,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleGradient
     };
     typedef GUCEF::vector< SColourKey > TColourKeyVector;
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SAlphaKey
+    class ASSETCONVERTERLIB_PUBLIC_CPP SAlphaKey
     {
+        public:
+
         Float32 time;
         Float32 alpha;
 
@@ -85,8 +89,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleGradient
     };
     typedef GUCEF::vector< SAlphaKey > TAlphaKeyVector;
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SGradient
+    class ASSETCONVERTERLIB_PUBLIC_CPP SGradient
     {
+        public:
+
         TColourKeyVector colourKeys;
         TAlphaKeyVector alphaKeys;
         bool stepped;

@@ -882,8 +882,8 @@ WriteCookedPictures( const CORE::CString& dir )
     for ( UInt32 f=0; f<CookedPictureFormatCount; ++f )
     {
         ASSETCONVERTER::CTextureEncodeSettings settings;
-        settings.format = CookedPictureFormats[ f ];
-        settings.container = ASSETCONVERTER::CTextureEncoder::GetContainer( settings.format, "dds" );
+        settings.m_format = CookedPictureFormats[ f ];
+        settings.m_container = ASSETCONVERTER::CTextureEncoder::GetContainer( settings.m_format, "dds" );
         CORE::CDynamicBuffer file;
         CORE::CString problem;
         bool isWritten = ASSETCONVERTER::CTextureEncoder::Encode( picture, settings, file, problem );

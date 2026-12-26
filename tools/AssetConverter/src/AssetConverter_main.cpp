@@ -172,8 +172,9 @@ RunPackCommand( int argc, char** argv )
     CORE::CString reason;
     CORE::CString output;
     Int32 exitCode = ASSETCONVERTER::CPackProjectCommandLine::ExitUsage;
-    CORE::CFileAccess* logAccess = GUCEF_NULL;
-    CORE::CStdLogger* logger = GUCEF_NULL;
+    CORE::CFileAccess logAccess;
+    CORE::CStdLogger logger;
+    bool hasFileLogger = false;
     if ( !command.Parse( argc, argv, reason ) )
     {
         GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, reason << "\n" << ASSETCONVERTER::CPackProjectCommandLine::GetUsage() );
@@ -185,9 +186,12 @@ RunPackCommand( int argc, char** argv )
         CORE::CCoreGlobal::Instance()->GetLogManager().SetMinLogLevel( command.GetMinimalLogLevel() );
         if ( !command.GetLogFile().IsNULLOrEmpty() )
         {
-            logAccess = new CORE::CFileAccess( CORE::RelativePath( command.GetLogFile() ), "w" );
-            logger = new CORE::CStdLogger( *logAccess );
-            CORE::CCoreGlobal::Instance()->GetLogManager().AddLogger( logger );
+            if ( logAccess.Open( CORE::RelativePath( command.GetLogFile() ), "w" ) )
+            {
+                logger.SetOutput( logAccess );
+                CORE::CCoreGlobal::Instance()->GetLogManager().AddLogger( &logger );
+                hasFileLogger = true;
+            }
         }
         CORE::CCoreGlobal::Instance()->GetLogManager().FlushBootstrapLogEntriesToLogs();
         if ( !command.GetStore().IsNULLOrEmpty() )
@@ -214,11 +218,10 @@ RunPackCommand( int argc, char** argv )
             CORE::CCoreGlobal::Instance()->GetApplication().Stop();
         }
     }
-    if ( GUCEF_NULL != logger )
+    if ( hasFileLogger )
     {
-        CORE::CCoreGlobal::Instance()->GetLogManager().RemoveLogger( logger );
-        delete logger;
-        delete logAccess;
+        CORE::CCoreGlobal::Instance()->GetLogManager().RemoveLogger( &logger );
+        logAccess.Close();
     }
     CORE::CCoreGlobal::Instance()->GetLogManager().RemoveLogger( console.GetLogger() );
     return exitCode;

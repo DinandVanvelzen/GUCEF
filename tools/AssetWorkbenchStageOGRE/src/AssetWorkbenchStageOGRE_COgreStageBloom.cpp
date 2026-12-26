@@ -83,9 +83,9 @@ COgreStageBloom::COgreStageBloom( void )
     , m_listeners()
 {GUCEF_TRACE;
 
-    m_settings.bloomIntensity = 0.675f;
-    m_settings.bloomThreshold = 1.0f;
-    m_settings.bloomScatter = 0.7f;
+    m_settings.m_bloomIntensity = 0.675f;
+    m_settings.m_bloomThreshold = 1.0f;
+    m_settings.m_bloomScatter = 0.7f;
 }
 
 /*-------------------------------------------------------------------------*/

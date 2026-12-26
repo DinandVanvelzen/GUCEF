@@ -167,7 +167,7 @@ CSkinWeightSolver::Weld( const SSkinWeightProblem& problem )
     const CAssetSubMesh& subMesh = *problem.subMesh;
     const UInt32 count = subMesh.GetVertexCount();
     const Float64 tolerance = problem.parameters.weldTolerance > 0.0 ? problem.parameters.weldTolerance : 0.0;
-    const Float32* positions = &subMesh.positions[ 0 ];
+    const Float32* positions = &subMesh.m_positions[ 0 ];
 
     // sweep along x: every pair within the tolerance is linked; a group welds into its vertex of lowest index
     m_order.resize( count );
@@ -218,15 +218,15 @@ CSkinWeightSolver::Weld( const SSkinWeightProblem& problem )
     for ( UInt32 v=0; v<count; ++v )
         m_weldOf[ v ] = m_order[ m_weldOf[ v ] ];
 
-    const UInt32 indexCount = (UInt32) subMesh.indices.size();
+    const UInt32 indexCount = (UInt32) subMesh.m_indices.size();
     m_mesh.indices.reserve( indexCount );
     for ( UInt32 t=0; t+2<indexCount; t+=3 )
     {
-        if ( subMesh.indices[ t ] >= count || subMesh.indices[ t + 1 ] >= count || subMesh.indices[ t + 2 ] >= count )
+        if ( subMesh.m_indices[ t ] >= count || subMesh.m_indices[ t + 1 ] >= count || subMesh.m_indices[ t + 2 ] >= count )
             return false;
-        const UInt32 a = m_weldOf[ subMesh.indices[ t ] ];
-        const UInt32 b = m_weldOf[ subMesh.indices[ t + 1 ] ];
-        const UInt32 c = m_weldOf[ subMesh.indices[ t + 2 ] ];
+        const UInt32 a = m_weldOf[ subMesh.m_indices[ t ] ];
+        const UInt32 b = m_weldOf[ subMesh.m_indices[ t + 1 ] ];
+        const UInt32 c = m_weldOf[ subMesh.m_indices[ t + 2 ] ];
         if ( a == b || b == c || c == a )
             continue;
         m_mesh.indices.push_back( a );
@@ -439,7 +439,7 @@ CSkinWeightSolver::WriteWeights( const SSkinWeightProblem& problem, SSkinWeightR
     const UInt32 vertexCount = subMesh.GetVertexCount();
     const UInt32 boneCount = (UInt32) problem.bones.size();
     const size_t targetCount = m_targets.size();
-    const UInt32 influences = subMesh.IsSkinned() ? subMesh.influencesPerVertex : 0;
+    const UInt32 influences = subMesh.IsSkinned() ? subMesh.m_influencesPerVertex : 0;
     const UInt32 maxInfluences = problem.parameters.maxInfluences;
 
     // joints of the skin to bones of the problem
@@ -470,10 +470,10 @@ CSkinWeightSolver::WriteWeights( const SSkinWeightProblem& problem, SSkinWeightR
         {
             for ( UInt32 k=0; k<influences; ++k )
             {
-                const Float32 weight = subMesh.weights[ (size_t) v * influences + k ];
+                const Float32 weight = subMesh.m_weights[ (size_t) v * influences + k ];
                 if ( weight <= 0.0f )
                     continue;
-                const UInt32 joint = subMesh.joints[ (size_t) v * influences + k ];
+                const UInt32 joint = subMesh.m_joints[ (size_t) v * influences + k ];
                 const Int32 bone = joint < boneOfJoint.size() ? boneOfJoint[ joint ] : -1;
                 if ( bone < 0 )
                 {
@@ -574,7 +574,7 @@ CSkinWeightSolver::Solve( const SSkinWeightProblem& problem, SSkinWeightResult& 
 {GUCEF_TRACE;
 
     result.Clear();
-    if ( GUCEF_NULL == problem.subMesh || problem.subMesh->positions.empty() || 0 != problem.subMesh->positions.size() % 3 )
+    if ( GUCEF_NULL == problem.subMesh || problem.subMesh->m_positions.empty() || 0 != problem.subMesh->m_positions.size() % 3 )
     {
         result.problem = "the problem has no submesh with positions";
         return false;
@@ -731,19 +731,19 @@ CSkinWeightSolver::BuildProblem( const CAssetScene& scene, Int32 skinIndex, UInt
                                  SSkinWeightProblem& problem, CORE::CString& problemText )
 {GUCEF_TRACE;
 
-    if ( skinIndex < 0 || (size_t) skinIndex >= scene.skins.size() )
+    if ( skinIndex < 0 || (size_t) skinIndex >= scene.m_skins.size() )
     {
         problemText = "the scene has no skin " + CORE::Int32ToString( skinIndex );
         return false;
     }
-    if ( mesh >= scene.meshes.size() || subMesh >= scene.meshes[ mesh ].subMeshes.size() )
+    if ( mesh >= scene.m_meshes.size() || subMesh >= scene.m_meshes[ mesh ].subMeshes.size() )
     {
         problemText = "the scene has no submesh " + CORE::UInt32ToString( mesh ) + "/" + CORE::UInt32ToString( subMesh );
         return false;
     }
-    const CAssetSkin& skin = scene.skins[ skinIndex ];
+    const CAssetSkin& skin = scene.m_skins[ skinIndex ];
     const size_t jointCount = skin.joints.size();
-    problem.subMesh = &scene.meshes[ mesh ].subMeshes[ subMesh ];
+    problem.subMesh = &scene.m_meshes[ mesh ].subMeshes[ subMesh ];
     problem.mesh = mesh;
     problem.subMeshIndex = subMesh;
     problem.bones.clear();
@@ -751,9 +751,9 @@ CSkinWeightSolver::BuildProblem( const CAssetScene& scene, Int32 skinIndex, UInt
     problem.hasAttach = false;
 
     // joint of every node, bind position of every joint
-    GUCEF::vector< Int32 > jointOfNode( scene.nodes.size(), -1 );
+    GUCEF::vector< Int32 > jointOfNode( scene.m_nodes.size(), -1 );
     for ( size_t j=0; j<jointCount; ++j )
-        if ( skin.joints[ j ] < scene.nodes.size() && jointOfNode[ skin.joints[ j ] ] < 0 )
+        if ( skin.joints[ j ] < scene.m_nodes.size() && jointOfNode[ skin.joints[ j ] ] < 0 )
             jointOfNode[ skin.joints[ j ] ] = (Int32) j;
     TFloat64Vector bind( jointCount * 3 );
     for ( size_t j=0; j<jointCount; ++j )
@@ -773,7 +773,7 @@ CSkinWeightSolver::BuildProblem( const CAssetScene& scene, Int32 skinIndex, UInt
     {
         SSkinWeightProblem::SBone bone;
         const UInt32 node = skin.joints[ j ];
-        bone.name = node < scene.nodes.size() ? scene.nodes[ node ].name : CORE::CString::Empty;
+        bone.name = node < scene.m_nodes.size() ? scene.m_nodes[ node ].name : CORE::CString::Empty;
         bone.joint = (Int32) j;
         bone.target = targets.find( bone.name ) != targets.end();
         for ( UInt32 i=0; i<3; ++i )
@@ -783,9 +783,9 @@ CSkinWeightSolver::BuildProblem( const CAssetScene& scene, Int32 skinIndex, UInt
         Int32 targetChild = -1;
         UInt32 childCount = 0;
         Float64 mean[ 3 ] = { 0.0, 0.0, 0.0 };
-        if ( node < scene.nodes.size() )
+        if ( node < scene.m_nodes.size() )
         {
-            const CAssetNode::TUInt32Vector& children = scene.nodes[ node ].children;
+            const CAssetNode::TUInt32Vector& children = scene.m_nodes[ node ].children;
             for ( size_t c=0; c<children.size(); ++c )
             {
                 const Int32 child = children[ c ] < jointOfNode.size() ? jointOfNode[ children[ c ] ] : -1;
@@ -794,7 +794,7 @@ CSkinWeightSolver::BuildProblem( const CAssetScene& scene, Int32 skinIndex, UInt
                 ++childCount;
                 for ( UInt32 i=0; i<3; ++i )
                     mean[ i ] += bind[ (size_t) child * 3 + i ];
-                if ( targetChild < 0 && targets.find( scene.nodes[ children[ c ] ].name ) != targets.end() )
+                if ( targetChild < 0 && targets.find( scene.m_nodes[ children[ c ] ].name ) != targets.end() )
                     targetChild = child;
             }
         }
@@ -811,7 +811,7 @@ CSkinWeightSolver::BuildProblem( const CAssetScene& scene, Int32 skinIndex, UInt
         else
         {
             // a leaf: extended along its parent bone by the length of that bone
-            const Int32 parentNode = node < scene.nodes.size() ? scene.nodes[ node ].parent : -1;
+            const Int32 parentNode = node < scene.m_nodes.size() ? scene.m_nodes[ node ].parent : -1;
             const Int32 parent = parentNode >= 0 && (size_t) parentNode < jointOfNode.size() ? jointOfNode[ parentNode ] : -1;
             for ( UInt32 i=0; i<3; ++i )
                 bone.tail[ i ] = parent >= 0 ? 2.0 * bone.head[ i ] - bind[ (size_t) parent * 3 + i ] : bone.head[ i ];

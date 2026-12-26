@@ -55,8 +55,10 @@ namespace ASSETWORKBENCH {
  *  strength, the value of the mode set, the falloff and how the distance is measured. The paint tool paints with them, the weight
  *  paint settings form shows and changes them and "rig paint" sets them.
  */
-struct ASSETWORKBENCHLIB_PUBLIC_CPP SWeightBrushSettings
+class ASSETWORKBENCHLIB_PUBLIC_CPP SWeightBrushSettings
 {
+    public:
+
     enum EMode
     {
         MODE_ADD = 0    ,   /**< the weight of the bone goes up */

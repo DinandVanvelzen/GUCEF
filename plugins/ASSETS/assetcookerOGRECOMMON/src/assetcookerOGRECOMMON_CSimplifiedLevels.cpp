@@ -70,7 +70,7 @@ GetRadius( const ASSETCONVERTER::CAssetMesh& mesh )
     bool isFirst = true;
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
-        const ASSETCONVERTER::CAssetSubMesh::TFloatVector& positions = mesh.subMeshes[ s ].positions;
+        const ASSETCONVERTER::CAssetSubMesh::TFloatVector& positions = mesh.subMeshes[ s ].m_positions;
         for ( size_t p=0; p+2<positions.size(); p+=3 )
         {
             for ( UInt32 a=0; a<3; ++a )
@@ -203,9 +203,9 @@ CSimplifiedLevels::GenerateLevels( const CLodReductionPlan& plan )
     {
         const TMadeKey target( simplifiers[ l ], ToTarget( plan.GetReduction( l ) ) );
         const ASSETCONVERTER::CMeshSimplifyLevel& level = GetMade( target );
-        if ( level.triangles >= triangles || 0 == level.triangles )
+        if ( level.m_triangles >= triangles || 0 == level.m_triangles )
             continue;
-        triangles = level.triangles;
+        triangles = level.m_triangles;
         m_targets.push_back( target );
         m_values.push_back( plan.GetStrategyValue( l ) );
     }
@@ -230,9 +230,9 @@ CSimplifiedLevels::CollectLevel( UInt32 level, TFloatVector& positions, TUInt32V
     const ASSETCONVERTER::CMeshSimplifyLevel* made = 0 == level ? GUCEF_NULL : &(*m_made.find( m_targets[ level - 1 ] )).second;
     for ( size_t s=0; s<m_mesh.subMeshes.size(); ++s )
     {
-        const TUInt32Vector& part = GUCEF_NULL == made ? m_mesh.subMeshes[ s ].indices : made->indices[ s ];
+        const TUInt32Vector& part = GUCEF_NULL == made ? m_mesh.subMeshes[ s ].m_indices : made->m_indices[ s ];
         if ( !part.empty() )
-            ASSETCONVERTER::CSurfaceDeviation::AppendPart( m_mesh.subMeshes[ s ].positions, part, positions, indices );
+            ASSETCONVERTER::CSurfaceDeviation::AppendPart( m_mesh.subMeshes[ s ].m_positions, part, positions, indices );
     }
     return !indices.empty();
 }
@@ -250,9 +250,9 @@ CSimplifiedLevels::MakeTable( const CLodTable::TLevelVector& sourceLevels, Float
     for ( size_t l=0; l<levels.size(); ++l )
     {
         const ASSETCONVERTER::CMeshSimplifyLevel& level = GetMade( TMadeKey( 0, ToTarget( levels[ l ].GetReduction() ) ) );
-        if ( level.triangles >= triangles.back() || 0 == level.triangles )
+        if ( level.m_triangles >= triangles.back() || 0 == level.m_triangles )
             continue;
-        triangles.push_back( level.triangles );
+        triangles.push_back( level.m_triangles );
         made.push_back( levels[ l ] );
     }
     if ( made.size() < levels.size() )
@@ -295,7 +295,7 @@ CSimplifiedLevels::Finish( void )
     // levels that were made while the plan was fitted can have left vertices that no level uses
     bool hasSpare = false;
     for ( TMadeLevelMap::const_iterator m=m_made.begin(); m!=m_made.end(); ++m )
-        hasSpare = hasSpare || ( (*m).second.addedVertices > 0 && std::find( m_targets.begin(), m_targets.end(), (*m).first ) == m_targets.end() );
+        hasSpare = hasSpare || ( (*m).second.m_addedVertices > 0 && std::find( m_targets.begin(), m_targets.end(), (*m).first ) == m_targets.end() );
     if ( hasSpare )
         StartSimplifiers();
 
@@ -306,7 +306,7 @@ CSimplifiedLevels::Finish( void )
         ASSETCONVERTER::CMeshSimplifyLevel level( GetMade( m_targets[ l ] ) );
         m_simplifiers[ m_targets[ l ].first ]->MeasureDeviation( level );
         for ( size_t s=0; s<m_levels.size(); ++s )
-            m_levels[ s ].push_back( level.indices[ s ].empty() ? TUInt32Vector( 3, 0 ) : level.indices[ s ] );
+            m_levels[ s ].push_back( level.m_indices[ s ].empty() ? TUInt32Vector( 3, 0 ) : level.m_indices[ s ] );
         m_report.AddInfo( m_reportSource, m_subject, "level of detail " + CORE::UInt32ToString( (UInt32) l + 1 ) + ": " + level.ToString() );
     }
     return (UInt32) m_targets.size();

@@ -116,6 +116,11 @@
 #define GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALGRAPHCOOK_H
 #endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALGRAPHCOOK_H ? */
 
+#ifndef GUCEF_MATH_SCALARFUNCTIONS_H
+#include "gucefMATH_ScalarFunctions.h"
+#define GUCEF_MATH_SCALARFUNCTIONS_H
+#endif /* GUCEF_MATH_SCALARFUNCTIONS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -257,17 +262,6 @@ Hex( UInt8 value )
 
 /*-------------------------------------------------------------------------*/
 
-static UInt8
-ToByte( Float32 value )
-{GUCEF_TRACE;
-
-    if ( !( value > 0.0f ) )
-        return 0;
-    if ( value >= 1.0f )
-        return 255;
-    return (UInt8) ( value * 255.0f + 0.5f );
-}
-
 /*-------------------------------------------------------------------------*/
 
 /** The last part of a path or object name: after the last '/' and the last '.' */
@@ -313,12 +307,12 @@ static const ASSETCONVERTER::CAssetMaterial*
 FindLayerMaterial( const ASSETCONVERTER::CAssetTerrainLayer& layer, const ASSETCONVERTER::CAssetScene& scene )
 {GUCEF_TRACE;
 
-    if ( layer.material >= 0 && (size_t) layer.material < scene.materials.size() )
-        return &scene.materials[ (size_t) layer.material ];
+    if ( layer.material >= 0 && (size_t) layer.material < scene.m_materials.size() )
+        return &scene.m_materials[ (size_t) layer.material ];
     if ( !layer.materialName.IsNULLOrEmpty() )
-        for ( size_t m=0; m<scene.materials.size(); ++m )
-            if ( scene.materials[ m ].name == layer.materialName )
-                return &scene.materials[ m ];
+        for ( size_t m=0; m<scene.m_materials.size(); ++m )
+            if ( scene.m_materials[ m ].m_name == layer.materialName )
+                return &scene.m_materials[ m ];
     return GUCEF_NULL;
 }
 
@@ -570,12 +564,12 @@ CTerrainCooker::CookSlices( PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPA
         const SKind& kind = kinds[ k ];
         ASSETCONVERTER::CTextureEncodeSettings settings;
         // the runtime reads four channels, of the surface three
-        if ( !m_textures.CanCompress( kind.usage, ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS, 2 != k, settings.format, m_report ) )
+        if ( !m_textures.CanCompress( kind.usage, ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS, 2 != k, settings.m_format, m_report ) )
             continue;
-        settings.container = ASSETCONVERTER::CTextureEncoder::GetContainer( settings.format, profile.container );
-        settings.quality = profile.textureQuality;
-        settings.colourSpace = kind.colourSpace;
-        settings.content = kind.content;
+        settings.m_container = ASSETCONVERTER::CTextureEncoder::GetContainer( settings.m_format, profile.m_container );
+        settings.m_quality = profile.m_textureQuality;
+        settings.m_colourSpace = kind.colourSpace;
+        settings.m_content = kind.content;
 
         GUCEF::vector< IMAGE::TPixelMapPtr > pictures( definition.layers.size() );
         UInt32 largest = 0;
@@ -589,7 +583,7 @@ CTerrainCooker::CookSlices( PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPA
         if ( 0 == largest )
             continue;
         UInt32 side = m_textureArraySize > 0 ? m_textureArraySize : NextPowerOfTwo( largest );
-        while ( profile.maxTextureSize > 0 && side > profile.maxTextureSize )
+        while ( profile.m_maxTextureSize > 0 && side > profile.m_maxTextureSize )
             side /= 2;
         if ( side < 4 || 0 != side % 4 )
             continue;
@@ -639,7 +633,7 @@ CTerrainCooker::CookSlices( PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPA
                     problem = "the picture cannot be resampled";
             }
             isMade = isMade && ( hasRelief || ASSETCONVERTER::CTextureEncoder::Encode( *slice, settings, bytes, problem ) );
-            const CORE::CString name = m_names.MakeFileName( m_base + "_l" + CORE::UInt32ToString( (UInt32) l ) + "_" + kind.name + "_slice", settings.container, "slice" );
+            const CORE::CString name = m_names.MakeFileName( m_base + "_l" + CORE::UInt32ToString( (UInt32) l ) + "_" + kind.name + "_slice", settings.m_container, "slice" );
             const CORE::CString path = m_textures.ToVfsPath( name );
             VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
             vfs.CreateDir( ASSETCONVERTER::CVfsPaths::FolderOf( path ) );
@@ -655,7 +649,7 @@ CTerrainCooker::CookSlices( PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPA
             references.push_back( name );
             files.push_back( name );
         }
-        written += ( written.IsNULLOrEmpty() ? CORE::CString::Empty : CORE::CString( ", " ) ) + kind.name + " " + settings.format + " of " + CORE::UInt32ToString( side ) + " texels";
+        written += ( written.IsNULLOrEmpty() ? CORE::CString::Empty : CORE::CString( ", " ) ) + kind.name + " " + settings.m_format + " of " + CORE::UInt32ToString( side ) + " texels";
     }
     if ( !written.IsNULLOrEmpty() )
         m_report.AddInfo( SourceName, subject, "the pictures of the layers are written as compressed slices of texture arrays too: " + written );
@@ -752,14 +746,14 @@ CTerrainCooker::CookScene( const ASSETCONVERTER::CAssetScene& scene             
     GUCEF::vector< Int32 > terrainNodes;
     if ( !ASSETCONVERTER::CConversionSidecar::ReadTerrains( sidecar, terrains, terrainNodes ) )
         m_report.AddWarning( SourceName, m_names.GetAssetStem(), "a terrain of the sidecar cannot be read" );
-    if ( terrains.empty() && !scene.terrains.empty() )
+    if ( terrains.empty() && !scene.m_terrains.empty() )
     {
-        terrains = scene.terrains;
+        terrains = scene.m_terrains;
         terrainNodes.assign( terrains.size(), -1 );
     }
     if ( terrains.empty() )
         return true;
-    if ( scene.parameterCollections.empty() )
+    if ( scene.m_parameterCollections.empty() )
     {
         GUCEF::vector< ASSETCONVERTER::CAssetParameterCollection > collections;
         if ( ASSETCONVERTER::CConversionSidecar::ReadParameterCollections( sidecar, collections ) )
@@ -769,11 +763,11 @@ CTerrainCooker::CookScene( const ASSETCONVERTER::CAssetScene& scene             
     for ( size_t t=0; t<terrains.size(); ++t )
     {
         Int32 node = terrainNodes[ t ];
-        if ( node < 0 || (size_t) node >= scene.nodes.size() )
+        if ( node < 0 || (size_t) node >= scene.m_nodes.size() )
         {
             node = -1;
-            for ( size_t n=0; n<scene.nodes.size() && node < 0; ++n )
-                if ( scene.nodes[ n ].terrain == (Int32) t )
+            for ( size_t n=0; n<scene.m_nodes.size() && node < 0; ++n )
+                if ( scene.m_nodes[ n ].terrain == (Int32) t )
                     node = (Int32) n;
         }
         CORE::CString definitionName;
@@ -1089,11 +1083,11 @@ CTerrainCooker::MakeFlatTextures( const ASSETCONVERTER::CAssetMaterial* material
     if ( GUCEF_NULL != material )
     {
         for ( UInt32 c=0; c<3; ++c )
-            colour[ c ] = material->baseColorFactor[ c ];
-        roughness = material->roughnessFactor;
+            colour[ c ] = material->m_baseColorFactor[ c ];
+        roughness = material->m_roughnessFactor;
     }
-    textures.albedoSpecular = WriteFlatTexture( "terrain_flat_" + Hex( ToByte( colour[ 0 ] ) ) + Hex( ToByte( colour[ 1 ] ) ) + Hex( ToByte( colour[ 2 ] ) ) + Hex( ToByte( 1.0f - roughness ) ),
-                                                ToByte( colour[ 0 ] ), ToByte( colour[ 1 ] ), ToByte( colour[ 2 ] ), ToByte( 1.0f - roughness ) );
+    textures.albedoSpecular = WriteFlatTexture( "terrain_flat_" + Hex( MATH::NormalizedToByte( colour[ 0 ] ) ) + Hex( MATH::NormalizedToByte( colour[ 1 ] ) ) + Hex( MATH::NormalizedToByte( colour[ 2 ] ) ) + Hex( MATH::NormalizedToByte( 1.0f - roughness ) ),
+                                                MATH::NormalizedToByte( colour[ 0 ] ), MATH::NormalizedToByte( colour[ 1 ] ), MATH::NormalizedToByte( colour[ 2 ] ), MATH::NormalizedToByte( 1.0f - roughness ) );
     textures.normalHeight = WriteFlatTexture( "terrain_flat_normal", 128, 128, 255, 255 );
     return !textures.albedoSpecular.IsNULLOrEmpty() && !textures.normalHeight.IsNULLOrEmpty();
 }
@@ -1105,30 +1099,30 @@ CTerrainCooker::ResolveTexture( const ASSETCONVERTER::CAssetTexture& texture, co
 {GUCEF_TRACE;
 
     path.Clear();
-    GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "CTerrainCooker: the " << slot << " texture " << texture.name << " of layer " << layerName << ": baked \"" << texture.bakedPath <<
-               "\", " << texture.sources.size() << " sources, " << texture.operations.size() << " operations, texel operations " << ( texture.HasTexelOperations() ? "yes" : "no" ) );
-    if ( !texture.bakedPath.IsNULLOrEmpty() )
+    GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "CTerrainCooker: the " << slot << " texture " << texture.m_name << " of layer " << layerName << ": baked \"" << texture.m_bakedPath <<
+               "\", " << texture.m_sources.size() << " sources, " << texture.m_operations.size() << " operations, texel operations " << ( texture.HasTexelOperations() ? "yes" : "no" ) );
+    if ( !texture.m_bakedPath.IsNULLOrEmpty() )
     {
-        path = texture.bakedPath;
+        path = texture.m_bakedPath;
         return true;
     }
-    if ( texture.missing || texture.sources.empty() || texture.sources[ 0 ].IsNULLOrEmpty() )
+    if ( texture.m_missing || texture.m_sources.empty() || texture.m_sources[ 0 ].IsNULLOrEmpty() )
         return false;
     if ( !texture.HasTexelOperations() )
     {
-        path = texture.sources[ 0 ];
+        path = texture.m_sources[ 0 ];
         return true;
     }
 
     // the operations change texels: run them into a plain picture beside the cooked files
     ASSETCONVERTER::CTextureBaker::TPixelMapVector pictures;
     CORE::CString problem;
-    for ( size_t i=0; i<texture.sources.size(); ++i )
+    for ( size_t i=0; i<texture.m_sources.size(); ++i )
     {
         IMAGE::TPixelMapPtr picture;
-        if ( !ASSETCONVERTER::CTextureBaker::LoadPicture( texture.sources[ i ], picture, problem ) || picture.IsNULL() )
+        if ( !ASSETCONVERTER::CTextureBaker::LoadPicture( texture.m_sources[ i ], picture, problem ) || picture.IsNULL() )
         {
-            m_report.AddWarning( SourceName, layerName, "the " + slot + " texture " + texture.name + " cannot be read: " + problem );
+            m_report.AddWarning( SourceName, layerName, "the " + slot + " texture " + texture.m_name + " cannot be read: " + problem );
             return false;
         }
         pictures.push_back( picture );
@@ -1136,7 +1130,7 @@ CTerrainCooker::ResolveTexture( const ASSETCONVERTER::CAssetTexture& texture, co
     IMAGE::TPixelMapPtr result;
     if ( !ASSETCONVERTER::CTextureBaker::ApplyOperations( texture, pictures, result, problem ) || result.IsNULL() )
     {
-        m_report.AddWarning( SourceName, layerName, "the operations of the " + slot + " texture " + texture.name + " cannot be applied: " + problem );
+        m_report.AddWarning( SourceName, layerName, "the operations of the " + slot + " texture " + texture.m_name + " cannot be applied: " + problem );
         return false;
     }
     const CORE::CString name = m_names.MakeFileName( m_base + "_" + layerName + "_" + slot + "_src", "png", "src" );
@@ -1144,7 +1138,7 @@ CTerrainCooker::ResolveTexture( const ASSETCONVERTER::CAssetTexture& texture, co
     VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( ASSETCONVERTER::CVfsPaths::FolderOf( vfsPath ) );
     if ( !ASSETCONVERTER::CTextureBaker::SavePng( vfsPath, *result ) )
     {
-        m_report.AddWarning( SourceName, layerName, "the " + slot + " texture " + texture.name + " cannot be written to " + vfsPath );
+        m_report.AddWarning( SourceName, layerName, "the " + slot + " texture " + texture.m_name + " cannot be written to " + vfsPath );
         return false;
     }
     path = vfsPath;
@@ -1158,9 +1152,9 @@ CTerrainCooker::ResolveReference( const ASSETCONVERTER::CAssetScene& scene, cons
                                   const CORE::CString& slot, CORE::CString& path )
 {GUCEF_TRACE;
 
-    if ( !reference.IsUsed() || reference.textureIndex < 0 || (size_t) reference.textureIndex >= scene.textures.size() )
+    if ( !reference.IsUsed() || reference.textureIndex < 0 || (size_t) reference.textureIndex >= scene.m_textures.size() )
         return false;
-    return ResolveTexture( scene.textures[ reference.textureIndex ], layerName, slot, path );
+    return ResolveTexture( scene.m_textures[ reference.textureIndex ], layerName, slot, path );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1190,26 +1184,26 @@ CTerrainCooker::CookSurface( const ASSETCONVERTER::CAssetTerrainLayer& layer, co
 
     textures.surface.Clear();
     CORE::CString metallicRoughness, occlusion;
-    const bool hasMetallicRoughness = ResolveReference( scene, material.metallicRoughnessTexture, layer.name, "metallicRoughness", metallicRoughness );
-    const bool hasOcclusion = ResolveReference( scene, material.occlusionTexture, layer.name, "occlusion", occlusion );
+    const bool hasMetallicRoughness = ResolveReference( scene, material.m_metallicRoughnessTexture, layer.name, "metallicRoughness", metallicRoughness );
+    const bool hasOcclusion = ResolveReference( scene, material.m_occlusionTexture, layer.name, "occlusion", occlusion );
     if ( !hasMetallicRoughness && !hasOcclusion )
     {
-        if ( !( fabsf( material.metallicFactor ) > 1.0e-4f ) )
+        if ( !( fabsf( material.m_metallicFactor ) > 1.0e-4f ) )
             return true;        // a dielectric without textures: the runtime defaults serve
-        textures.surface = WriteFlatTexture( "terrain_flat_surface_" + Hex( ToByte( material.metallicFactor ) ) + Hex( ToByte( material.roughnessFactor ) ),
-                                             ToByte( material.metallicFactor ), ToByte( material.roughnessFactor ), 255, 255 );
+        textures.surface = WriteFlatTexture( "terrain_flat_surface_" + Hex( MATH::NormalizedToByte( material.m_metallicFactor ) ) + Hex( MATH::NormalizedToByte( material.m_roughnessFactor ) ),
+                                             MATH::NormalizedToByte( material.m_metallicFactor ), MATH::NormalizedToByte( material.m_roughnessFactor ), 255, 255 );
         return !textures.surface.IsNULLOrEmpty();
     }
 
     // R metallic (glTF B), G roughness (glTF G), B occlusion (R of the occlusion texture)
     ASSETCONVERTER::CAssetTexture derived;
-    derived.name = layer.name + " surface";
-    derived.usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
+    derived.m_name = layer.name + " surface";
+    derived.m_usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
     Int32 sources[ 4 ] = { -1, -1, -1, -1 };
     UInt32 channels[ 4 ] = { 2, 1, 0, 3 };
     if ( hasMetallicRoughness )
     {
-        derived.sources.push_back( metallicRoughness );
+        derived.m_sources.push_back( metallicRoughness );
         sources[ 0 ] = sources[ 1 ] = 0;
     }
     if ( hasOcclusion )
@@ -1218,34 +1212,34 @@ CTerrainCooker::CookSurface( const ASSETCONVERTER::CAssetTerrainLayer& layer, co
             sources[ 2 ] = 0;
         else
         {
-            sources[ 2 ] = (Int32) derived.sources.size();
-            derived.sources.push_back( occlusion );
+            sources[ 2 ] = (Int32) derived.m_sources.size();
+            derived.m_sources.push_back( occlusion );
         }
     }
-    derived.operations.push_back( ASSETCONVERTER::CTextureOperation::Pack( sources, channels ) );
+    derived.m_operations.push_back( ASSETCONVERTER::CTextureOperation::Pack( sources, channels ) );
     if ( hasMetallicRoughness )
     {
-        if ( !NearOne( material.metallicFactor ) )
-            derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x1, material.metallicFactor, 0.0f ) );
-        if ( !NearOne( material.roughnessFactor ) )
-            derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x2, material.roughnessFactor, 0.0f ) );
+        if ( !NearOne( material.m_metallicFactor ) )
+            derived.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x1, material.m_metallicFactor, 0.0f ) );
+        if ( !NearOne( material.m_roughnessFactor ) )
+            derived.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x2, material.m_roughnessFactor, 0.0f ) );
     }
     else
     {
-        derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x1, 0.0f, material.metallicFactor ) );
-        derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x2, 0.0f, material.roughnessFactor ) );
+        derived.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x1, 0.0f, material.m_metallicFactor ) );
+        derived.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x2, 0.0f, material.m_roughnessFactor ) );
     }
     if ( hasOcclusion )
     {
-        const Float32 strength = material.occlusionTexture.scale;
+        const Float32 strength = material.m_occlusionTexture.scale;
         if ( !NearOne( strength ) )
-            derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x4, strength, 1.0f - strength ) );
+            derived.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x4, strength, 1.0f - strength ) );
     }
     else
     {
-        derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x4, 0.0f, 1.0f ) );
+        derived.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x4, 0.0f, 1.0f ) );
     }
-    derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
+    derived.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
     if ( !m_textures.CookDerived( derived, textures.surface, m_report ) )
     {
         textures.surface.Clear();
@@ -1261,13 +1255,13 @@ CTerrainCooker::CookLayerTextures( const ASSETCONVERTER::CAssetTerrainLayer& lay
 {GUCEF_TRACE;
 
     const ASSETCONVERTER::CAssetMaterial* material = GUCEF_NULL;
-    if ( layer.material >= 0 && (size_t) layer.material < scene.materials.size() )
-        material = &scene.materials[ layer.material ];
+    if ( layer.material >= 0 && (size_t) layer.material < scene.m_materials.size() )
+        material = &scene.m_materials[ layer.material ];
     else
     if ( !layer.materialName.IsNULLOrEmpty() )
-        for ( size_t m=0; m<scene.materials.size() && GUCEF_NULL == material; ++m )
-            if ( scene.materials[ m ].name == layer.materialName )
-                material = &scene.materials[ m ];
+        for ( size_t m=0; m<scene.m_materials.size() && GUCEF_NULL == material; ++m )
+            if ( scene.m_materials[ m ].m_name == layer.materialName )
+                material = &scene.m_materials[ m ];
 
     CORE::CString baseSource;
     if ( GUCEF_NULL == material )
@@ -1275,9 +1269,9 @@ CTerrainCooker::CookLayerTextures( const ASSETCONVERTER::CAssetTerrainLayer& lay
         m_report.AddWarning( SourceName, layer.name, "the terrain layer has no material: it gets a flat grey surface" );
         return MakeFlatTextures( GUCEF_NULL, textures );
     }
-    if ( !ResolveReference( scene, material->baseColorTexture, layer.name, "baseColor", baseSource ) )
+    if ( !ResolveReference( scene, material->m_baseColorTexture, layer.name, "baseColor", baseSource ) )
     {
-        m_report.AddWarning( SourceName, layer.name, "the material " + material->name + " of the terrain layer has no usable base colour texture: the layer gets a flat colour" );
+        m_report.AddWarning( SourceName, layer.name, "the material " + material->m_name + " of the terrain layer has no usable base colour texture: the layer gets a flat colour" );
         if ( !MakeFlatTextures( material, textures ) || !CookSurface( layer, scene, *material, textures ) )
             return false;
         if ( !textures.surface.IsNULLOrEmpty() && m_reported.insert( textures.surface ).second && GUCEF_NULL != m_addReference )
@@ -1287,39 +1281,39 @@ CTerrainCooker::CookLayerTextures( const ASSETCONVERTER::CAssetTerrainLayer& lay
 
     // albedo in RGB, specular (1 - roughness) in A
     ASSETCONVERTER::CAssetTexture derived;
-    derived.name = layer.name + " albedo specular";
-    derived.usage = ASSETCONVERTER::TEXTUREUSAGE_COLOUR;
-    derived.sources.push_back( baseSource );
+    derived.m_name = layer.name + " albedo specular";
+    derived.m_usage = ASSETCONVERTER::TEXTUREUSAGE_COLOUR;
+    derived.m_sources.push_back( baseSource );
     Int32 sources[ 4 ] = { 0, 0, 0, -1 };
     UInt32 channels[ 4 ] = { 0, 1, 2, 3 };
     CORE::CString roughnessSource;
-    const bool hasRoughness = ResolveReference( scene, material->metallicRoughnessTexture, layer.name, "metallicRoughness", roughnessSource );
+    const bool hasRoughness = ResolveReference( scene, material->m_metallicRoughnessTexture, layer.name, "metallicRoughness", roughnessSource );
     if ( hasRoughness )
     {
         if ( roughnessSource == baseSource )
             sources[ 3 ] = 0;
         else
         {
-            derived.sources.push_back( roughnessSource );
+            derived.m_sources.push_back( roughnessSource );
             sources[ 3 ] = 1;
         }
         channels[ 3 ] = 1;
     }
-    derived.operations.push_back( ASSETCONVERTER::CTextureOperation::Pack( sources, channels ) );
+    derived.m_operations.push_back( ASSETCONVERTER::CTextureOperation::Pack( sources, channels ) );
     if ( hasRoughness )
     {
-        if ( !NearOne( material->roughnessFactor ) )
-            derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x8, material->roughnessFactor, 0.0f ) );
-        derived.operations.push_back( ASSETCONVERTER::CTextureOperation::Invert( 0x8 ) );
+        if ( !NearOne( material->m_roughnessFactor ) )
+            derived.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x8, material->m_roughnessFactor, 0.0f ) );
+        derived.m_operations.push_back( ASSETCONVERTER::CTextureOperation::Invert( 0x8 ) );
     }
     else
     {
-        derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x8, 0.0f, 1.0f - material->roughnessFactor ) );
+        derived.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x8, 0.0f, 1.0f - material->m_roughnessFactor ) );
     }
     for ( UInt32 c=0; c<3; ++c )
-        if ( !NearOne( material->baseColorFactor[ c ] ) )
-            derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 1u << c, (Float32) pow( (Float64) material->baseColorFactor[ c ], 1.0 / 2.2 ), 0.0f ) );
-    derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_SRGB ) );
+        if ( !NearOne( material->m_baseColorFactor[ c ] ) )
+            derived.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 1u << c, (Float32) pow( (Float64) material->m_baseColorFactor[ c ], 1.0 / 2.2 ), 0.0f ) );
+    derived.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_SRGB ) );
     if ( !m_textures.CookDerived( derived, textures.albedoSpecular, m_report ) )
     {
         m_report.AddWarning( SourceName, layer.name, "the albedo texture of the terrain layer cannot be made: the layer gets a flat colour" );
@@ -1332,13 +1326,13 @@ CTerrainCooker::CookLayerTextures( const ASSETCONVERTER::CAssetTerrainLayer& lay
 
     // the normal in RGB (scaled by the normal scale), the height of the layer in A (1 without one)
     CORE::CString normalSource, heightSource;
-    const bool hasNormal = ResolveReference( scene, material->normalTexture, layer.name, "normal", normalSource );
-    bool hasHeight = ( !layer.height.sources.empty() || !layer.height.bakedPath.IsNULLOrEmpty() ) &&
+    const bool hasNormal = ResolveReference( scene, material->m_normalTexture, layer.name, "normal", normalSource );
+    bool hasHeight = ( !layer.height.m_sources.empty() || !layer.height.m_bakedPath.IsNULLOrEmpty() ) &&
                      ResolveTexture( layer.height, layer.name, "height", heightSource );
     UInt32 heightChannel = 0;
     bool hasHeightConstant = false;
     Float32 heightConstant = 1.0f;
-    const CORE::CDataNode* terrainLayer = hasHeight ? GUCEF_NULL : material->extensions.FindChild( TerrainLayerExtensionName );
+    const CORE::CDataNode* terrainLayer = hasHeight ? GUCEF_NULL : material->m_extensions.FindChild( TerrainLayerExtensionName );
     if ( GUCEF_NULL != terrainLayer )
     {
         // the extension of the material: a channel of a texture of the scene, else a constant
@@ -1360,41 +1354,41 @@ CTerrainCooker::CookLayerTextures( const ASSETCONVERTER::CAssetTerrainLayer& lay
     if ( hasHeightConstant && !hasNormal )
     {
         // no normal texture: a flat normal with the constant height
-        textures.normalHeight = WriteFlatTexture( "terrain_flat_normal_h" + Hex( ToByte( heightConstant ) ), 128, 128, 255, ToByte( heightConstant ) );
+        textures.normalHeight = WriteFlatTexture( "terrain_flat_normal_h" + Hex( MATH::NormalizedToByte( heightConstant ) ), 128, 128, 255, MATH::NormalizedToByte( heightConstant ) );
     }
     else
     if ( hasNormal || hasHeight || hasHeightConstant )
     {
         ASSETCONVERTER::CAssetTexture normal;
-        normal.name = layer.name + " normal height";
-        normal.usage = ASSETCONVERTER::TEXTUREUSAGE_NORMAL;
+        normal.m_name = layer.name + " normal height";
+        normal.m_usage = ASSETCONVERTER::TEXTUREUSAGE_NORMAL;
         Int32 normalSources[ 4 ] = { -1, -1, -1, -1 };
         const UInt32 normalChannels[ 4 ] = { 0, 1, 2, heightChannel };
         if ( hasNormal )
         {
-            normal.sources.push_back( normalSource );
+            normal.m_sources.push_back( normalSource );
             normalSources[ 0 ] = normalSources[ 1 ] = normalSources[ 2 ] = 0;
         }
         if ( hasHeight )
         {
-            normalSources[ 3 ] = (Int32) normal.sources.size();
-            normal.sources.push_back( heightSource );
+            normalSources[ 3 ] = (Int32) normal.m_sources.size();
+            normal.m_sources.push_back( heightSource );
         }
-        normal.operations.push_back( ASSETCONVERTER::CTextureOperation::Pack( normalSources, normalChannels ) );
+        normal.m_operations.push_back( ASSETCONVERTER::CTextureOperation::Pack( normalSources, normalChannels ) );
         if ( hasNormal )
         {
-            const Float32 scale = material->normalTexture.scale;
+            const Float32 scale = material->m_normalTexture.scale;
             if ( !NearOne( scale ) )
-                normal.operations.push_back( ASSETCONVERTER::CTextureOperation::NormalScale( scale ) );
+                normal.m_operations.push_back( ASSETCONVERTER::CTextureOperation::NormalScale( scale ) );
         }
         else
         {
-            normal.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x3, 0.0f, 128.0f / 255.0f ) );
-            normal.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x4, 0.0f, 1.0f ) );
+            normal.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x3, 0.0f, 128.0f / 255.0f ) );
+            normal.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x4, 0.0f, 1.0f ) );
         }
         if ( hasHeightConstant )
-            normal.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x8, 0.0f, heightConstant ) );
-        normal.operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
+            normal.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x8, 0.0f, heightConstant ) );
+        normal.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
         if ( !m_textures.CookDerived( normal, textures.normalHeight, m_report ) )
             textures.normalHeight.Clear();
     }
@@ -1728,7 +1722,7 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
     OGRECOMMON::CMaterialGraphCook graphs( scene, m_names, m_textures, m_report, SourceName, graphChecker );
     graphs.SetCodec( m_graphCodec );
     graphs.SetFileSink( addFile, context );
-    if ( m_hasCollections && scene.parameterCollections.empty() )
+    if ( m_hasCollections && scene.m_parameterCollections.empty() )
         graphs.SetParameterCollections( m_collections );
     GUCEF::vector< GUCEF::vector< UInt8 > > weights( layerCount );
     GUCEF::vector< bool > alpha( layerCount, false );
@@ -1827,7 +1821,7 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
 
         // the weights: a layer without a weights picture is painted nowhere
         weights[ l ].assign( (size_t) nx * nz, 0 );
-        const CORE::CString path = !source.weights.bakedPath.IsNULLOrEmpty() ? source.weights.bakedPath : ( source.weights.sources.empty() ? CORE::CString::Empty : source.weights.sources[ 0 ] );
+        const CORE::CString path = !source.weights.m_bakedPath.IsNULLOrEmpty() ? source.weights.m_bakedPath : ( source.weights.m_sources.empty() ? CORE::CString::Empty : source.weights.m_sources[ 0 ] );
         if ( !path.IsNULLOrEmpty() )
         {
             GUCEF::vector< Float32 > values, out;
@@ -1877,7 +1871,7 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
         holeThreshold = 0.5f;
     }
     const UInt8 holeMinimum = HoleMinimum( holeThreshold );
-    if ( !terrain.holes.sources.empty() || !terrain.holes.bakedPath.IsNULLOrEmpty() )
+    if ( !terrain.holes.m_sources.empty() || !terrain.holes.m_bakedPath.IsNULLOrEmpty() )
     {
         CORE::CString path, problem;
         GUCEF::vector< Float32 > values, out;
@@ -2038,8 +2032,8 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
         const ASSETCONVERTER::CAssetTerrainDetailLayer& source = terrain.details[ d ];
         const CORE::CString detailName = source.name.IsNULLOrEmpty() ? "detail " + CORE::UInt32ToString( (UInt32) d ) : source.name;
         CORE::CString grassName = source.grassTypeName;
-        if ( source.grassType >= 0 && (size_t) source.grassType < scene.grassTypes.size() )
-            grassName = scene.grassTypes[ source.grassType ].name;
+        if ( source.grassType >= 0 && (size_t) source.grassType < scene.m_grassTypes.size() )
+            grassName = scene.m_grassTypes[ source.grassType ].name;
         const Int32 grass = foliageFile.IsNULLOrEmpty() || grassName.IsNULLOrEmpty() ? -1 : FindGrassType( grassTypes, grassName );
         if ( grass < 0 )
         {

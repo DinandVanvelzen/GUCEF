@@ -79,16 +79,20 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP COrbitController : public GUI::CIViewportCont
         VIEWPRESET_COUNT
     };
 
-    struct SVector3
+    class SVector3
     {
+        public:
+
         Float32 x, y, z;
         SVector3( void ) : x( 0.0f ), y( 0.0f ), z( 0.0f ) {}
         SVector3( Float32 vx, Float32 vy, Float32 vz ) : x( vx ), y( vy ), z( vz ) {}
     };
 
     /** Where the camera is, as the four things the user changes by orbiting, panning and zooming */
-    struct SCameraState
+    class SCameraState
     {
+        public:
+
         SVector3 target;
         Float32 yaw;
         Float32 pitch;

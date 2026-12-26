@@ -68,10 +68,10 @@ CIAssetMetadataNormalizer::ClassifyItemLicence( const CAssetStoreItem& item, con
 {GUCEF_TRACE;
 
     licence = CAssetLicence();
-    licence.name = item.licenceName;
-    licence.url = item.licenceUrl;
-    licence.text = item.licenceText;
-    licence.restrictions = item.licenceRestrictions;
+    licence.m_name = item.licenceName;
+    licence.m_url = item.licenceUrl;
+    licence.m_text = item.licenceText;
+    licence.m_restrictions = item.licenceRestrictions;
     vocabulary.ClassifyLicence( licence );
 }
 

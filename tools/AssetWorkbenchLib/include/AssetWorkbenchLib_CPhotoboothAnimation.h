@@ -95,8 +95,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothAnimation
     typedef CPhotoboothSheetSettings::SSize TSize;
 
     /** A picture without its transparent border */
-    struct SFrame
+    class SFrame
     {
+        public:
+
         IMAGE::TPixelMapPtr picture;
         UInt32 trimX;
         UInt32 trimY;

@@ -423,37 +423,37 @@ CUnrealSplineMeshDeformer::DeformSubMesh( ASSETCONVERTER::CAssetSubMesh& subMesh
         return false;
 
     // every stream is checked before the first one changes
-    if ( 0 != subMesh.positions.size() % 3 )
+    if ( 0 != subMesh.m_positions.size() % 3 )
         return false;
-    const size_t vertexCount = subMesh.positions.size() / 3;
-    if ( !IsStreamSize( subMesh.normals, vertexCount * 3 ) || !IsStreamSize( subMesh.tangents, vertexCount * 4 ) )
+    const size_t vertexCount = subMesh.m_positions.size() / 3;
+    if ( !IsStreamSize( subMesh.m_normals, vertexCount * 3 ) || !IsStreamSize( subMesh.m_tangents, vertexCount * 4 ) )
         return false;
-    for ( size_t m=0; m<subMesh.morphTargets.size(); ++m )
+    for ( size_t m=0; m<subMesh.m_morphTargets.size(); ++m )
     {
-        const ASSETCONVERTER::CAssetMorphTarget& target = subMesh.morphTargets[ m ];
+        const ASSETCONVERTER::CAssetMorphTarget& target = subMesh.m_morphTargets[ m ];
         if ( !IsStreamSize( target.positionDeltas, vertexCount * 3 ) || !IsStreamSize( target.normalDeltas, vertexCount * 3 ) || !IsStreamSize( target.tangentDeltas, vertexCount * 3 ) )
             return false;
     }
 
     // directions and deltas use the undeformed positions to find their slice: they go first
-    CarryStream( params, minZ, scaleZ, minT, maxT, subMesh.positions, true, true, 3, subMesh.normals );
-    CarryStream( params, minZ, scaleZ, minT, maxT, subMesh.positions, false, true, 4, subMesh.tangents );
-    for ( size_t m=0; m<subMesh.morphTargets.size(); ++m )
+    CarryStream( params, minZ, scaleZ, minT, maxT, subMesh.m_positions, true, true, 3, subMesh.m_normals );
+    CarryStream( params, minZ, scaleZ, minT, maxT, subMesh.m_positions, false, true, 4, subMesh.m_tangents );
+    for ( size_t m=0; m<subMesh.m_morphTargets.size(); ++m )
     {
-        ASSETCONVERTER::CAssetMorphTarget& target = subMesh.morphTargets[ m ];
-        CarryStream( params, minZ, scaleZ, minT, maxT, subMesh.positions, false, false, 3, target.positionDeltas );
-        CarryStream( params, minZ, scaleZ, minT, maxT, subMesh.positions, true, false, 3, target.normalDeltas );
-        CarryStream( params, minZ, scaleZ, minT, maxT, subMesh.positions, false, false, 3, target.tangentDeltas );
+        ASSETCONVERTER::CAssetMorphTarget& target = subMesh.m_morphTargets[ m ];
+        CarryStream( params, minZ, scaleZ, minT, maxT, subMesh.m_positions, false, false, 3, target.positionDeltas );
+        CarryStream( params, minZ, scaleZ, minT, maxT, subMesh.m_positions, true, false, 3, target.normalDeltas );
+        CarryStream( params, minZ, scaleZ, minT, maxT, subMesh.m_positions, false, false, 3, target.tangentDeltas );
     }
 
     for ( size_t i=0; i<vertexCount; ++i )
     {
-        const Float64 point[ 3 ] = { subMesh.positions[ i * 3 ], subMesh.positions[ i * 3 + 1 ], subMesh.positions[ i * 3 + 2 ] };
+        const Float64 point[ 3 ] = { subMesh.m_positions[ i * 3 ], subMesh.m_positions[ i * 3 + 1 ], subMesh.m_positions[ i * 3 + 2 ] };
         Float64 result[ 3 ];
         DeformPoint( params, minZ, scaleZ, minT, maxT, point, result );
-        subMesh.positions[ i * 3 ] = (Float32) result[ 0 ];
-        subMesh.positions[ i * 3 + 1 ] = (Float32) result[ 1 ];
-        subMesh.positions[ i * 3 + 2 ] = (Float32) result[ 2 ];
+        subMesh.m_positions[ i * 3 ] = (Float32) result[ 0 ];
+        subMesh.m_positions[ i * 3 + 1 ] = (Float32) result[ 1 ];
+        subMesh.m_positions[ i * 3 + 2 ] = (Float32) result[ 2 ];
     }
     return true;
 }

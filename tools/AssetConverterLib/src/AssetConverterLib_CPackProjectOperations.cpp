@@ -1380,7 +1380,9 @@ COperationCall::ExportTable( void )
     CORE::CString path;
     if ( !ResolveFile( file, "csv", path ) )
         return false;
-    CORE::CDynamicBuffer bytes( table.C_String(), table.ByteSize() - 1 );
+    CORE::CDynamicBuffer bytes;
+    if ( table.ByteSize() > 1 )
+        bytes.LinkTo( table.C_String(), table.ByteSize() - 1 );
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     vfs.CreateDir( CVfsPaths::FolderOf( path ) );
     if ( !vfs.StoreAsFileAtomically( path, bytes, true ) )

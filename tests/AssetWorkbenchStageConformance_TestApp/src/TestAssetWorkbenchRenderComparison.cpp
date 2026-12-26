@@ -369,12 +369,12 @@ CookModels( const CORE::CString& dir, CORE::CString& problem )
             return false;
         }
         ASSETSTORE::CAssetRecord asset;
-        asset.assetId = "asCompare" + model;
-        asset.packId = "rcmp";
-        asset.name = model;
-        asset.kind = "static-model";
-        asset.sourceFormat = "gltf";
-        asset.originalPath = "Models/" + model + ".gltf";
+        asset.m_assetId = "asCompare" + model;
+        asset.m_packId = "rcmp";
+        asset.m_name = model;
+        asset.m_kind = "static-model";
+        asset.m_sourceFormat = "gltf";
+        asset.m_originalPath = "Models/" + model + ".gltf";
         assets.push_back( asset );
     }
     if ( !VFS::CVfsGlobal::Instance()->GetVfs().AddRoot( dir, VfsArchiveName, true, false, "rcmp" ) )
@@ -389,11 +389,11 @@ CookModels( const CORE::CString& dir, CORE::CString& problem )
     settings.cookTargets.push_back( "ogrenext" );
     hook.SetSettings( settings );
     ASSETSTORE::CAssetConversionRequest request;
-    request.pack.packId = "rcmp";
-    request.pack.sourceId = "disk";
-    request.pack.title = "Render comparison";
-    request.pack.licence.licenceClass = "attribution";
-    request.pack.licence.name = "CC BY 4.0";
+    request.pack.m_packId = "rcmp";
+    request.pack.m_sourceId = "disk";
+    request.pack.m_title = "Render comparison";
+    request.pack.m_licence.m_licenceClass = "attribution";
+    request.pack.m_licence.m_name = "CC BY 4.0";
     request.sourceVfsPath = "rcmp/src";
     request.convertedVfsFolder = "rcmp/intermediate";
     request.convertedPathPrefix = "intermediate";

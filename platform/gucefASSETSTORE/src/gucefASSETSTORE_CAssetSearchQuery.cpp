@@ -51,56 +51,56 @@ const Int64 CAssetSearchQuery::MaxFileResultWindow = 100000;
 
 CAssetSearchQuery::CAssetSearchQuery( void )
     : CORE::CIDataNodeSerializable()
-    , text()
-    , prefixLastWord( false )
-    , kinds()
-    , categories()
-    , themes()
-    , artStyles()
-    , sources()
-    , sellers()
-    , licenceClasses()
-    , requireLicenceRestrictions()
-    , excludeLicenceRestrictions()
-    , formats()
-    , packFormatsOnly()
-    , minAssetBytes( -1 )
-    , maxAssetBytes( -1 )
-    , minPackBytes( -1 )
-    , maxPackBytes( -1 )
-    , minTriangles( -1 )
-    , maxTriangles( -1 )
-    , minVertices( -1 )
-    , maxVertices( -1 )
-    , minTextureResolution( -1 )
-    , maxTextureResolution( -1 )
-    , minAnimationSeconds( -1.0 )
-    , maxAnimationSeconds( -1.0 )
-    , rigged( -1 )
-    , animated( -1 )
-    , hasLods( -1 )
-    , hasCollision( -1 )
-    , pbrRoles()
-    , packStates()
-    , unclassified( false )
-    , packIds()
-    , sourceItemIds()
-    , groups()
-    , subGroups()
-    , adjusted( -1 )
-    , needsReview( false )
-    , filePatterns()
-    , filePatternsOnPath( false )
-    , fileExtensions()
-    , minFileBytes( -1 )
-    , maxFileBytes( -1 )
-    , fileRoles()
-    , fileDigests()
-    , resultKind( "assets" )
-    , sort( "relevance" )
-    , pageIndex( 0 )
-    , pageSize( 50 )
-    , withFacets( true )
+    , m_text()
+    , m_prefixLastWord( false )
+    , m_kinds()
+    , m_categories()
+    , m_themes()
+    , m_artStyles()
+    , m_sources()
+    , m_sellers()
+    , m_licenceClasses()
+    , m_requireLicenceRestrictions()
+    , m_excludeLicenceRestrictions()
+    , m_formats()
+    , m_packFormatsOnly()
+    , m_minAssetBytes( -1 )
+    , m_maxAssetBytes( -1 )
+    , m_minPackBytes( -1 )
+    , m_maxPackBytes( -1 )
+    , m_minTriangles( -1 )
+    , m_maxTriangles( -1 )
+    , m_minVertices( -1 )
+    , m_maxVertices( -1 )
+    , m_minTextureResolution( -1 )
+    , m_maxTextureResolution( -1 )
+    , m_minAnimationSeconds( -1.0 )
+    , m_maxAnimationSeconds( -1.0 )
+    , m_rigged( -1 )
+    , m_animated( -1 )
+    , m_hasLods( -1 )
+    , m_hasCollision( -1 )
+    , m_pbrRoles()
+    , m_packStates()
+    , m_unclassified( false )
+    , m_packIds()
+    , m_sourceItemIds()
+    , m_groups()
+    , m_subGroups()
+    , m_adjusted( -1 )
+    , m_needsReview( false )
+    , m_filePatterns()
+    , m_filePatternsOnPath( false )
+    , m_fileExtensions()
+    , m_minFileBytes( -1 )
+    , m_maxFileBytes( -1 )
+    , m_fileRoles()
+    , m_fileDigests()
+    , m_resultKind( "assets" )
+    , m_sort( "relevance" )
+    , m_pageIndex( 0 )
+    , m_pageSize( 50 )
+    , m_withFacets( true )
 {GUCEF_TRACE;
 
 }
@@ -127,7 +127,7 @@ bool
 CAssetSearchQuery::IsFileSearch( void ) const
 {GUCEF_TRACE;
 
-    return resultKind.Equals( "files", false );
+    return m_resultKind.Equals( "files", false );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -137,13 +137,13 @@ CAssetSearchQuery::GetFileFilter( CAssetFileFilter& filter ) const
 {GUCEF_TRACE;
 
     filter = CAssetFileFilter();
-    filter.namePatterns = filePatterns;
-    filter.patternsOnPath = filePatternsOnPath;
-    filter.extensions = fileExtensions;
-    filter.minSizeBytes = minFileBytes;
-    filter.maxSizeBytes = maxFileBytes;
-    filter.roles = fileRoles;
-    filter.digests = fileDigests;
+    filter.m_namePatterns = m_filePatterns;
+    filter.m_patternsOnPath = m_filePatternsOnPath;
+    filter.m_extensions = m_fileExtensions;
+    filter.m_minSizeBytes = m_minFileBytes;
+    filter.m_maxSizeBytes = m_maxFileBytes;
+    filter.m_roles = m_fileRoles;
+    filter.m_digests = m_fileDigests;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -154,26 +154,26 @@ CAssetSearchQuery::Validate( CORE::CString& message ) const
 
     message.Clear();
     const bool files = IsFileSearch();
-    if ( !files && !resultKind.IsNULLOrEmpty() && !resultKind.Equals( "assets", false ) && !resultKind.Equals( "packs", false ) )
+    if ( !files && !m_resultKind.IsNULLOrEmpty() && !m_resultKind.Equals( "assets", false ) && !m_resultKind.Equals( "packs", false ) )
     {
-        message = "there is no result kind \"" + resultKind.SubstrToIndex( 64, true ) + "\"; a search gives \"assets\", \"packs\" or \"files\"";
+        message = "there is no result kind \"" + m_resultKind.SubstrToIndex( 64, true ) + "\"; a search gives \"assets\", \"packs\" or \"files\"";
         return false;
     }
     if ( !files )
     {
-        if ( filePatterns.empty() && fileExtensions.empty() && minFileBytes < 0 && maxFileBytes < 0 && fileRoles.empty() && fileDigests.empty() )
+        if ( m_filePatterns.empty() && m_fileExtensions.empty() && m_minFileBytes < 0 && m_maxFileBytes < 0 && m_fileRoles.empty() && m_fileDigests.empty() )
             return true;
         message = "the file filters are for a search with the result kind \"files\"";
         return false;
     }
-    const CORE::CString order = sort.Lowercase();
+    const CORE::CString order = m_sort.Lowercase();
     if ( !order.IsNULLOrEmpty() && order != "relevance" && order != "name" && order != "path" && order != "size" )
     {
         message = "files are sorted by \"relevance\", \"name\", \"path\" or \"size\"";
         return false;
     }
-    const Int64 size = pageSize <= 0 ? 50 : ( pageSize < MaxFilePageSize ? pageSize : MaxFilePageSize );
-    if ( pageIndex >= MaxFileResultWindow / size )
+    const Int64 size = m_pageSize <= 0 ? 50 : ( m_pageSize < MaxFilePageSize ? m_pageSize : MaxFilePageSize );
+    if ( m_pageIndex >= MaxFileResultWindow / size )
     {
         message = "a search for files gives the first " + CORE::ToString( MaxFileResultWindow ) + " files; narrow the search to reach the others";
         return false;
@@ -191,67 +191,67 @@ CAssetSearchQuery::Serialize( CORE::CDataNode& domRootNode                      
 {GUCEF_TRACE;
 
     bool success = true;
-    success = domRootNode.SetAttribute( "text", text ) && success;
-    success = domRootNode.SetAttribute( "prefixLastWord", prefixLastWord ) && success;
-    success = domRootNode.SetValuesOfChildByName( "kinds", kinds ) && success;
-    success = domRootNode.SetValuesOfChildByName( "categories", categories ) && success;
-    success = domRootNode.SetValuesOfChildByName( "themes", themes ) && success;
-    success = domRootNode.SetValuesOfChildByName( "artStyles", artStyles ) && success;
-    success = domRootNode.SetValuesOfChildByName( "sources", sources ) && success;
-    success = domRootNode.SetValuesOfChildByName( "sellers", sellers ) && success;
-    success = domRootNode.SetValuesOfChildByName( "licenceClasses", licenceClasses ) && success;
-    success = domRootNode.SetValuesOfChildByName( "requireLicenceRestrictions", requireLicenceRestrictions ) && success;
-    success = domRootNode.SetValuesOfChildByName( "excludeLicenceRestrictions", excludeLicenceRestrictions ) && success;
-    success = domRootNode.SetValuesOfChildByName( "formats", formats ) && success;
-    success = domRootNode.SetValuesOfChildByName( "packFormatsOnly", packFormatsOnly ) && success;
-    success = domRootNode.SetAttribute( "minAssetBytes", minAssetBytes ) && success;
-    success = domRootNode.SetAttribute( "maxAssetBytes", maxAssetBytes ) && success;
-    success = domRootNode.SetAttribute( "minPackBytes", minPackBytes ) && success;
-    success = domRootNode.SetAttribute( "maxPackBytes", maxPackBytes ) && success;
-    success = domRootNode.SetAttribute( "minTriangles", minTriangles ) && success;
-    success = domRootNode.SetAttribute( "maxTriangles", maxTriangles ) && success;
-    success = domRootNode.SetAttribute( "minVertices", minVertices ) && success;
-    success = domRootNode.SetAttribute( "maxVertices", maxVertices ) && success;
-    success = domRootNode.SetAttribute( "minTextureResolution", minTextureResolution ) && success;
-    success = domRootNode.SetAttribute( "maxTextureResolution", maxTextureResolution ) && success;
-    success = domRootNode.SetAttribute( "minAnimationSeconds", CORE::CVariant( minAnimationSeconds ) ) && success;
-    success = domRootNode.SetAttribute( "maxAnimationSeconds", CORE::CVariant( maxAnimationSeconds ) ) && success;
-    success = domRootNode.SetAttribute( "rigged", rigged ) && success;
-    success = domRootNode.SetAttribute( "animated", animated ) && success;
-    success = domRootNode.SetAttribute( "hasLods", hasLods ) && success;
-    success = domRootNode.SetAttribute( "hasCollision", hasCollision ) && success;
-    success = domRootNode.SetValuesOfChildByName( "pbrRoles", pbrRoles ) && success;
-    success = domRootNode.SetValuesOfChildByName( "packStates", packStates ) && success;
-    success = domRootNode.SetAttribute( "unclassified", unclassified ) && success;
-    success = domRootNode.SetValuesOfChildByName( "packIds", packIds ) && success;
-    if ( !sourceItemIds.empty() )
-        success = domRootNode.SetValuesOfChildByName( "sourceItemIds", sourceItemIds ) && success;
-    success = domRootNode.SetValuesOfChildByName( "groups", groups ) && success;
-    success = domRootNode.SetValuesOfChildByName( "subGroups", subGroups ) && success;
-    if ( adjusted >= 0 )
-        success = domRootNode.SetAttribute( "adjusted", adjusted ) && success;
-    if ( needsReview )
-        success = domRootNode.SetAttribute( "needsReview", needsReview ) && success;
+    success = domRootNode.SetAttribute( "text", m_text ) && success;
+    success = domRootNode.SetAttribute( "prefixLastWord", m_prefixLastWord ) && success;
+    success = domRootNode.SetValuesOfChildByName( "kinds", m_kinds ) && success;
+    success = domRootNode.SetValuesOfChildByName( "categories", m_categories ) && success;
+    success = domRootNode.SetValuesOfChildByName( "themes", m_themes ) && success;
+    success = domRootNode.SetValuesOfChildByName( "artStyles", m_artStyles ) && success;
+    success = domRootNode.SetValuesOfChildByName( "sources", m_sources ) && success;
+    success = domRootNode.SetValuesOfChildByName( "sellers", m_sellers ) && success;
+    success = domRootNode.SetValuesOfChildByName( "licenceClasses", m_licenceClasses ) && success;
+    success = domRootNode.SetValuesOfChildByName( "requireLicenceRestrictions", m_requireLicenceRestrictions ) && success;
+    success = domRootNode.SetValuesOfChildByName( "excludeLicenceRestrictions", m_excludeLicenceRestrictions ) && success;
+    success = domRootNode.SetValuesOfChildByName( "formats", m_formats ) && success;
+    success = domRootNode.SetValuesOfChildByName( "packFormatsOnly", m_packFormatsOnly ) && success;
+    success = domRootNode.SetAttribute( "minAssetBytes", m_minAssetBytes ) && success;
+    success = domRootNode.SetAttribute( "maxAssetBytes", m_maxAssetBytes ) && success;
+    success = domRootNode.SetAttribute( "minPackBytes", m_minPackBytes ) && success;
+    success = domRootNode.SetAttribute( "maxPackBytes", m_maxPackBytes ) && success;
+    success = domRootNode.SetAttribute( "minTriangles", m_minTriangles ) && success;
+    success = domRootNode.SetAttribute( "maxTriangles", m_maxTriangles ) && success;
+    success = domRootNode.SetAttribute( "minVertices", m_minVertices ) && success;
+    success = domRootNode.SetAttribute( "maxVertices", m_maxVertices ) && success;
+    success = domRootNode.SetAttribute( "minTextureResolution", m_minTextureResolution ) && success;
+    success = domRootNode.SetAttribute( "maxTextureResolution", m_maxTextureResolution ) && success;
+    success = domRootNode.SetAttribute( "minAnimationSeconds", CORE::CVariant( m_minAnimationSeconds ) ) && success;
+    success = domRootNode.SetAttribute( "maxAnimationSeconds", CORE::CVariant( m_maxAnimationSeconds ) ) && success;
+    success = domRootNode.SetAttribute( "rigged", m_rigged ) && success;
+    success = domRootNode.SetAttribute( "animated", m_animated ) && success;
+    success = domRootNode.SetAttribute( "hasLods", m_hasLods ) && success;
+    success = domRootNode.SetAttribute( "hasCollision", m_hasCollision ) && success;
+    success = domRootNode.SetValuesOfChildByName( "pbrRoles", m_pbrRoles ) && success;
+    success = domRootNode.SetValuesOfChildByName( "packStates", m_packStates ) && success;
+    success = domRootNode.SetAttribute( "unclassified", m_unclassified ) && success;
+    success = domRootNode.SetValuesOfChildByName( "packIds", m_packIds ) && success;
+    if ( !m_sourceItemIds.empty() )
+        success = domRootNode.SetValuesOfChildByName( "sourceItemIds", m_sourceItemIds ) && success;
+    success = domRootNode.SetValuesOfChildByName( "groups", m_groups ) && success;
+    success = domRootNode.SetValuesOfChildByName( "subGroups", m_subGroups ) && success;
+    if ( m_adjusted >= 0 )
+        success = domRootNode.SetAttribute( "adjusted", m_adjusted ) && success;
+    if ( m_needsReview )
+        success = domRootNode.SetAttribute( "needsReview", m_needsReview ) && success;
     // the file members only when set, so the form of a query without them is the one an older reader knows
-    if ( !filePatterns.empty() )
-        success = domRootNode.SetValuesOfChildByName( "filePatterns", filePatterns ) && success;
-    if ( filePatternsOnPath )
-        success = domRootNode.SetAttribute( "filePatternsOnPath", filePatternsOnPath ) && success;
-    if ( !fileExtensions.empty() )
-        success = domRootNode.SetValuesOfChildByName( "fileExtensions", fileExtensions ) && success;
-    if ( minFileBytes >= 0 )
-        success = domRootNode.SetAttribute( "minFileBytes", minFileBytes ) && success;
-    if ( maxFileBytes >= 0 )
-        success = domRootNode.SetAttribute( "maxFileBytes", maxFileBytes ) && success;
-    if ( !fileRoles.empty() )
-        success = domRootNode.SetValuesOfChildByName( "fileRoles", fileRoles ) && success;
-    if ( !fileDigests.empty() )
-        success = domRootNode.SetValuesOfChildByName( "fileDigests", fileDigests ) && success;
-    success = domRootNode.SetAttribute( "resultKind", resultKind ) && success;
-    success = domRootNode.SetAttribute( "sort", sort ) && success;
-    success = domRootNode.SetAttribute( "pageIndex", pageIndex ) && success;
-    success = domRootNode.SetAttribute( "pageSize", pageSize ) && success;
-    success = domRootNode.SetAttribute( "withFacets", withFacets ) && success;
+    if ( !m_filePatterns.empty() )
+        success = domRootNode.SetValuesOfChildByName( "filePatterns", m_filePatterns ) && success;
+    if ( m_filePatternsOnPath )
+        success = domRootNode.SetAttribute( "filePatternsOnPath", m_filePatternsOnPath ) && success;
+    if ( !m_fileExtensions.empty() )
+        success = domRootNode.SetValuesOfChildByName( "fileExtensions", m_fileExtensions ) && success;
+    if ( m_minFileBytes >= 0 )
+        success = domRootNode.SetAttribute( "minFileBytes", m_minFileBytes ) && success;
+    if ( m_maxFileBytes >= 0 )
+        success = domRootNode.SetAttribute( "maxFileBytes", m_maxFileBytes ) && success;
+    if ( !m_fileRoles.empty() )
+        success = domRootNode.SetValuesOfChildByName( "fileRoles", m_fileRoles ) && success;
+    if ( !m_fileDigests.empty() )
+        success = domRootNode.SetValuesOfChildByName( "fileDigests", m_fileDigests ) && success;
+    success = domRootNode.SetAttribute( "resultKind", m_resultKind ) && success;
+    success = domRootNode.SetAttribute( "sort", m_sort ) && success;
+    success = domRootNode.SetAttribute( "pageIndex", m_pageIndex ) && success;
+    success = domRootNode.SetAttribute( "pageSize", m_pageSize ) && success;
+    success = domRootNode.SetAttribute( "withFacets", m_withFacets ) && success;
     return success;
 }
 
@@ -263,77 +263,77 @@ CAssetSearchQuery::Deserialize( const CORE::CDataNode& domRootNode              
 {GUCEF_TRACE;
 
     CAssetSearchQuery defaults;
-    text = domRootNode.GetAttributeValueOrChildValueByName( "text" ).AsString( defaults.text );
-    prefixLastWord = domRootNode.GetAttributeValueOrChildValueByName( "prefixLastWord" ).AsBool( defaults.prefixLastWord, true );
-    kinds.clear();
-    domRootNode.GetValuesOfChildByName( "kinds", kinds );
-    categories.clear();
-    domRootNode.GetValuesOfChildByName( "categories", categories );
-    themes.clear();
-    domRootNode.GetValuesOfChildByName( "themes", themes );
-    artStyles.clear();
-    domRootNode.GetValuesOfChildByName( "artStyles", artStyles );
-    sources.clear();
-    domRootNode.GetValuesOfChildByName( "sources", sources );
-    sellers.clear();
-    domRootNode.GetValuesOfChildByName( "sellers", sellers );
-    licenceClasses.clear();
-    domRootNode.GetValuesOfChildByName( "licenceClasses", licenceClasses );
-    requireLicenceRestrictions.clear();
-    domRootNode.GetValuesOfChildByName( "requireLicenceRestrictions", requireLicenceRestrictions );
-    excludeLicenceRestrictions.clear();
-    domRootNode.GetValuesOfChildByName( "excludeLicenceRestrictions", excludeLicenceRestrictions );
-    formats.clear();
-    domRootNode.GetValuesOfChildByName( "formats", formats );
-    packFormatsOnly.clear();
-    domRootNode.GetValuesOfChildByName( "packFormatsOnly", packFormatsOnly );
-    minAssetBytes = domRootNode.GetAttributeValueOrChildValueByName( "minAssetBytes" ).AsInt64( defaults.minAssetBytes, true );
-    maxAssetBytes = domRootNode.GetAttributeValueOrChildValueByName( "maxAssetBytes" ).AsInt64( defaults.maxAssetBytes, true );
-    minPackBytes = domRootNode.GetAttributeValueOrChildValueByName( "minPackBytes" ).AsInt64( defaults.minPackBytes, true );
-    maxPackBytes = domRootNode.GetAttributeValueOrChildValueByName( "maxPackBytes" ).AsInt64( defaults.maxPackBytes, true );
-    minTriangles = domRootNode.GetAttributeValueOrChildValueByName( "minTriangles" ).AsInt64( defaults.minTriangles, true );
-    maxTriangles = domRootNode.GetAttributeValueOrChildValueByName( "maxTriangles" ).AsInt64( defaults.maxTriangles, true );
-    minVertices = domRootNode.GetAttributeValueOrChildValueByName( "minVertices" ).AsInt64( defaults.minVertices, true );
-    maxVertices = domRootNode.GetAttributeValueOrChildValueByName( "maxVertices" ).AsInt64( defaults.maxVertices, true );
-    minTextureResolution = domRootNode.GetAttributeValueOrChildValueByName( "minTextureResolution" ).AsInt64( defaults.minTextureResolution, true );
-    maxTextureResolution = domRootNode.GetAttributeValueOrChildValueByName( "maxTextureResolution" ).AsInt64( defaults.maxTextureResolution, true );
-    minAnimationSeconds = domRootNode.GetAttributeValueOrChildValueByName( "minAnimationSeconds" ).AsFloat64( defaults.minAnimationSeconds, true );
-    maxAnimationSeconds = domRootNode.GetAttributeValueOrChildValueByName( "maxAnimationSeconds" ).AsFloat64( defaults.maxAnimationSeconds, true );
-    rigged = domRootNode.GetAttributeValueOrChildValueByName( "rigged" ).AsInt64( defaults.rigged, true );
-    animated = domRootNode.GetAttributeValueOrChildValueByName( "animated" ).AsInt64( defaults.animated, true );
-    hasLods = domRootNode.GetAttributeValueOrChildValueByName( "hasLods" ).AsInt64( defaults.hasLods, true );
-    hasCollision = domRootNode.GetAttributeValueOrChildValueByName( "hasCollision" ).AsInt64( defaults.hasCollision, true );
-    pbrRoles.clear();
-    domRootNode.GetValuesOfChildByName( "pbrRoles", pbrRoles );
-    packStates.clear();
-    domRootNode.GetValuesOfChildByName( "packStates", packStates );
-    unclassified = domRootNode.GetAttributeValueOrChildValueByName( "unclassified" ).AsBool( defaults.unclassified, true );
-    packIds.clear();
-    domRootNode.GetValuesOfChildByName( "packIds", packIds );
-    sourceItemIds.clear();
-    domRootNode.GetValuesOfChildByName( "sourceItemIds", sourceItemIds );
-    groups.clear();
-    domRootNode.GetValuesOfChildByName( "groups", groups );
-    subGroups.clear();
-    domRootNode.GetValuesOfChildByName( "subGroups", subGroups );
-    adjusted = domRootNode.GetAttributeValueOrChildValueByName( "adjusted" ).AsInt64( defaults.adjusted, true );
-    needsReview = domRootNode.GetAttributeValueOrChildValueByName( "needsReview" ).AsBool( defaults.needsReview, true );
-    filePatterns.clear();
-    domRootNode.GetValuesOfChildByName( "filePatterns", filePatterns );
-    filePatternsOnPath = domRootNode.GetAttributeValueOrChildValueByName( "filePatternsOnPath" ).AsBool( defaults.filePatternsOnPath, true );
-    fileExtensions.clear();
-    domRootNode.GetValuesOfChildByName( "fileExtensions", fileExtensions );
-    minFileBytes = domRootNode.GetAttributeValueOrChildValueByName( "minFileBytes" ).AsInt64( defaults.minFileBytes, true );
-    maxFileBytes = domRootNode.GetAttributeValueOrChildValueByName( "maxFileBytes" ).AsInt64( defaults.maxFileBytes, true );
-    fileRoles.clear();
-    domRootNode.GetValuesOfChildByName( "fileRoles", fileRoles );
-    fileDigests.clear();
-    domRootNode.GetValuesOfChildByName( "fileDigests", fileDigests );
-    resultKind = domRootNode.GetAttributeValueOrChildValueByName( "resultKind" ).AsString( defaults.resultKind );
-    sort = domRootNode.GetAttributeValueOrChildValueByName( "sort" ).AsString( defaults.sort );
-    pageIndex = domRootNode.GetAttributeValueOrChildValueByName( "pageIndex" ).AsInt64( defaults.pageIndex, true );
-    pageSize = domRootNode.GetAttributeValueOrChildValueByName( "pageSize" ).AsInt64( defaults.pageSize, true );
-    withFacets = domRootNode.GetAttributeValueOrChildValueByName( "withFacets" ).AsBool( defaults.withFacets, true );
+    m_text = domRootNode.GetAttributeValueOrChildValueByName( "text" ).AsString( defaults.m_text );
+    m_prefixLastWord = domRootNode.GetAttributeValueOrChildValueByName( "prefixLastWord" ).AsBool( defaults.m_prefixLastWord, true );
+    m_kinds.clear();
+    domRootNode.GetValuesOfChildByName( "kinds", m_kinds );
+    m_categories.clear();
+    domRootNode.GetValuesOfChildByName( "categories", m_categories );
+    m_themes.clear();
+    domRootNode.GetValuesOfChildByName( "themes", m_themes );
+    m_artStyles.clear();
+    domRootNode.GetValuesOfChildByName( "artStyles", m_artStyles );
+    m_sources.clear();
+    domRootNode.GetValuesOfChildByName( "sources", m_sources );
+    m_sellers.clear();
+    domRootNode.GetValuesOfChildByName( "sellers", m_sellers );
+    m_licenceClasses.clear();
+    domRootNode.GetValuesOfChildByName( "licenceClasses", m_licenceClasses );
+    m_requireLicenceRestrictions.clear();
+    domRootNode.GetValuesOfChildByName( "requireLicenceRestrictions", m_requireLicenceRestrictions );
+    m_excludeLicenceRestrictions.clear();
+    domRootNode.GetValuesOfChildByName( "excludeLicenceRestrictions", m_excludeLicenceRestrictions );
+    m_formats.clear();
+    domRootNode.GetValuesOfChildByName( "formats", m_formats );
+    m_packFormatsOnly.clear();
+    domRootNode.GetValuesOfChildByName( "packFormatsOnly", m_packFormatsOnly );
+    m_minAssetBytes = domRootNode.GetAttributeValueOrChildValueByName( "minAssetBytes" ).AsInt64( defaults.m_minAssetBytes, true );
+    m_maxAssetBytes = domRootNode.GetAttributeValueOrChildValueByName( "maxAssetBytes" ).AsInt64( defaults.m_maxAssetBytes, true );
+    m_minPackBytes = domRootNode.GetAttributeValueOrChildValueByName( "minPackBytes" ).AsInt64( defaults.m_minPackBytes, true );
+    m_maxPackBytes = domRootNode.GetAttributeValueOrChildValueByName( "maxPackBytes" ).AsInt64( defaults.m_maxPackBytes, true );
+    m_minTriangles = domRootNode.GetAttributeValueOrChildValueByName( "minTriangles" ).AsInt64( defaults.m_minTriangles, true );
+    m_maxTriangles = domRootNode.GetAttributeValueOrChildValueByName( "maxTriangles" ).AsInt64( defaults.m_maxTriangles, true );
+    m_minVertices = domRootNode.GetAttributeValueOrChildValueByName( "minVertices" ).AsInt64( defaults.m_minVertices, true );
+    m_maxVertices = domRootNode.GetAttributeValueOrChildValueByName( "maxVertices" ).AsInt64( defaults.m_maxVertices, true );
+    m_minTextureResolution = domRootNode.GetAttributeValueOrChildValueByName( "minTextureResolution" ).AsInt64( defaults.m_minTextureResolution, true );
+    m_maxTextureResolution = domRootNode.GetAttributeValueOrChildValueByName( "maxTextureResolution" ).AsInt64( defaults.m_maxTextureResolution, true );
+    m_minAnimationSeconds = domRootNode.GetAttributeValueOrChildValueByName( "minAnimationSeconds" ).AsFloat64( defaults.m_minAnimationSeconds, true );
+    m_maxAnimationSeconds = domRootNode.GetAttributeValueOrChildValueByName( "maxAnimationSeconds" ).AsFloat64( defaults.m_maxAnimationSeconds, true );
+    m_rigged = domRootNode.GetAttributeValueOrChildValueByName( "rigged" ).AsInt64( defaults.m_rigged, true );
+    m_animated = domRootNode.GetAttributeValueOrChildValueByName( "animated" ).AsInt64( defaults.m_animated, true );
+    m_hasLods = domRootNode.GetAttributeValueOrChildValueByName( "hasLods" ).AsInt64( defaults.m_hasLods, true );
+    m_hasCollision = domRootNode.GetAttributeValueOrChildValueByName( "hasCollision" ).AsInt64( defaults.m_hasCollision, true );
+    m_pbrRoles.clear();
+    domRootNode.GetValuesOfChildByName( "pbrRoles", m_pbrRoles );
+    m_packStates.clear();
+    domRootNode.GetValuesOfChildByName( "packStates", m_packStates );
+    m_unclassified = domRootNode.GetAttributeValueOrChildValueByName( "unclassified" ).AsBool( defaults.m_unclassified, true );
+    m_packIds.clear();
+    domRootNode.GetValuesOfChildByName( "packIds", m_packIds );
+    m_sourceItemIds.clear();
+    domRootNode.GetValuesOfChildByName( "sourceItemIds", m_sourceItemIds );
+    m_groups.clear();
+    domRootNode.GetValuesOfChildByName( "groups", m_groups );
+    m_subGroups.clear();
+    domRootNode.GetValuesOfChildByName( "subGroups", m_subGroups );
+    m_adjusted = domRootNode.GetAttributeValueOrChildValueByName( "adjusted" ).AsInt64( defaults.m_adjusted, true );
+    m_needsReview = domRootNode.GetAttributeValueOrChildValueByName( "needsReview" ).AsBool( defaults.m_needsReview, true );
+    m_filePatterns.clear();
+    domRootNode.GetValuesOfChildByName( "filePatterns", m_filePatterns );
+    m_filePatternsOnPath = domRootNode.GetAttributeValueOrChildValueByName( "filePatternsOnPath" ).AsBool( defaults.m_filePatternsOnPath, true );
+    m_fileExtensions.clear();
+    domRootNode.GetValuesOfChildByName( "fileExtensions", m_fileExtensions );
+    m_minFileBytes = domRootNode.GetAttributeValueOrChildValueByName( "minFileBytes" ).AsInt64( defaults.m_minFileBytes, true );
+    m_maxFileBytes = domRootNode.GetAttributeValueOrChildValueByName( "maxFileBytes" ).AsInt64( defaults.m_maxFileBytes, true );
+    m_fileRoles.clear();
+    domRootNode.GetValuesOfChildByName( "fileRoles", m_fileRoles );
+    m_fileDigests.clear();
+    domRootNode.GetValuesOfChildByName( "fileDigests", m_fileDigests );
+    m_resultKind = domRootNode.GetAttributeValueOrChildValueByName( "resultKind" ).AsString( defaults.m_resultKind );
+    m_sort = domRootNode.GetAttributeValueOrChildValueByName( "sort" ).AsString( defaults.m_sort );
+    m_pageIndex = domRootNode.GetAttributeValueOrChildValueByName( "pageIndex" ).AsInt64( defaults.m_pageIndex, true );
+    m_pageSize = domRootNode.GetAttributeValueOrChildValueByName( "pageSize" ).AsInt64( defaults.m_pageSize, true );
+    m_withFacets = domRootNode.GetAttributeValueOrChildValueByName( "withFacets" ).AsBool( defaults.m_withFacets, true );
     return true;
 }
 

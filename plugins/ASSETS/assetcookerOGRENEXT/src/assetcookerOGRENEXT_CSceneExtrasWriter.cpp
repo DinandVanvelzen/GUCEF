@@ -129,8 +129,8 @@ void
 CSceneExtrasWriter::SetLightProfile( UInt32 light, const CORE::CString& resourceName )
 {GUCEF_TRACE;
 
-    for ( size_t n=0; n<m_scene.nodes.size(); ++n )
-        if ( m_scene.nodes[ n ].light == (Int32) light )
+    for ( size_t n=0; n<m_scene.m_nodes.size(); ++n )
+        if ( m_scene.m_nodes[ n ].light == (Int32) light )
             SetNodeProperty( (UInt32) n, "lightProfile", resourceName );
 }
 
@@ -159,7 +159,7 @@ CSceneExtrasWriter::GetAnimationName( UInt32 clip, const CORE::CString& nodeName
 {GUCEF_TRACE;
 
     TNameMap::const_iterator prefix = m_animationPrefixes.find( clip );
-    const CORE::CString& ownName = m_scene.animations[ clip ].name;
+    const CORE::CString& ownName = m_scene.m_animations[ clip ].name;
     const CORE::CString clipName = ownName.IsNULLOrEmpty() ? "clip" + CORE::UInt32ToString( clip ) : ownName;
     return ( prefix == m_animationPrefixes.end() || (*prefix).second.IsNULLOrEmpty() ? CORE::CString::Empty : (*prefix).second + "/" ) + clipName + "/" + nodeName;
 }
@@ -295,9 +295,9 @@ CSceneExtrasWriter::WriteMorphTargets( UInt32 node, const CORE::CString& nodeNam
 
     CORE::CDataNode animations( "animations", GUCEF_DATATYPE_ARRAY );
     const ASSETCONVERTER::CMeshPreparation::TUInt32Vector nodes( 1, node );
-    for ( size_t c=0; c<m_scene.animations.size(); ++c )
+    for ( size_t c=0; c<m_scene.m_animations.size(); ++c )
     {
-        const ASSETCONVERTER::CAssetAnimation& clip = m_scene.animations[ c ];
+        const ASSETCONVERTER::CAssetAnimation& clip = m_scene.m_animations[ c ];
         const ASSETCONVERTER::CAssetAnimationChannel* channel = ASSETCONVERTER::CMeshPreparation::FindWeightsChannel( clip, nodes );
         if ( GUCEF_NULL == channel )
             continue;
@@ -331,11 +331,11 @@ CSceneExtrasWriter::WriteAnimations( UInt32 node, const CORE::CString& nodeName,
     if ( m_scene.IsJoint( node ) )
         return;
     CORE::CDataNode animations( "animations", GUCEF_DATATYPE_ARRAY );
-    const MATH::TFloat32Transform3D& rest = m_scene.nodes[ node ].transform;
+    const MATH::TFloat32Transform3D& rest = m_scene.m_nodes[ node ].transform;
     bool stepKeys = false;
-    for ( size_t c=0; c<m_scene.animations.size(); ++c )
+    for ( size_t c=0; c<m_scene.m_animations.size(); ++c )
     {
-        const ASSETCONVERTER::CAssetAnimation& clip = m_scene.animations[ c ];
+        const ASSETCONVERTER::CAssetAnimation& clip = m_scene.m_animations[ c ];
         ASSETCONVERTER::CNodeAnimationSampler sampler( m_scene, clip, node );
         if ( !sampler.IsAnimated() )
             continue;
@@ -365,7 +365,7 @@ CSceneExtrasWriter::WriteAnimations( UInt32 node, const CORE::CString& nodeName,
         return;
     entry.AddChild( animations );
     if ( stepKeys )
-        m_report.AddApproximation( COgreNextCooker::TargetName, m_scene.nodes[ node ].name, "step keys of the node are played back linearly between their values" );
+        m_report.AddApproximation( COgreNextCooker::TargetName, m_scene.m_nodes[ node ].name, "step keys of the node are played back linearly between their values" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -374,7 +374,7 @@ void
 CSceneExtrasWriter::WriteNode( UInt32 node, const CSceneFormatWriter& format, const ASSETCONVERTER::CAssetPrefab* prefab, CORE::CDataNode& entry )
 {GUCEF_TRACE;
 
-    const ASSETCONVERTER::CAssetNode& source = m_scene.nodes[ node ];
+    const ASSETCONVERTER::CAssetNode& source = m_scene.m_nodes[ node ];
 
     CORE::CDataNode userData( source.extras );
     userData.SetName( "userData" );
@@ -433,9 +433,9 @@ CSceneExtrasWriter::WriteNode( UInt32 node, const CSceneFormatWriter& format, co
 
     WriteAnimations( node, nodeName, entry );
 
-    if ( source.camera >= 0 && (size_t) source.camera < m_scene.cameras.size() )
+    if ( source.camera >= 0 && (size_t) source.camera < m_scene.m_cameras.size() )
     {
-        const ASSETCONVERTER::CAssetCamera& camera = m_cameras.size() == m_scene.cameras.size() ? m_cameras[ source.camera ] : m_scene.cameras[ source.camera ];
+        const ASSETCONVERTER::CAssetCamera& camera = m_cameras.size() == m_scene.m_cameras.size() ? m_cameras[ source.camera ] : m_scene.m_cameras[ source.camera ];
         CORE::CDataNode data( "camera", GUCEF_DATATYPE_OBJECT );
         if ( camera.Serialize( data ) )
         {
@@ -534,7 +534,7 @@ CSceneExtrasWriter::Write( const CSceneFormatWriter& format            ,
             CORE::CDataNode* data = sockets->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
             data->SetAttribute( "name", socket.name );
             data->SetAttribute( "node", node != names.end() ? (*node).second :
-                                        ( socket.node < m_scene.nodes.size() ? m_scene.nodes[ socket.node ].name : CORE::CString::Empty ) );
+                                        ( socket.node < m_scene.m_nodes.size() ? m_scene.m_nodes[ socket.node ].name : CORE::CString::Empty ) );
             AddFloats( *data, "translation", socket.translation, 3 );
             AddFloats( *data, "rotation", socket.rotation, 4 );
             AddFloats( *data, "scale", socket.scale, 3 );

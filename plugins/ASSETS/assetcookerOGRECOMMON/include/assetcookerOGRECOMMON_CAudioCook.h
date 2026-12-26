@@ -67,8 +67,10 @@ namespace OGRECOMMON {
 //-------------------------------------------------------------------------*/
 
 /** What the cook of an audio effect made */
-struct GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP SCookedAudioEffect
+class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP SCookedAudioEffect
 {
+    public:
+
     CORE::CString id;               /**< the id of the ".gupafx" */
     CORE::CString fileName;         /**< the resource name of the ".gupafx"; empty when it was not made */
     Float32 duration;               /**< seconds of one play of the longest variation; 0 when it is not known or the effect loops until stopped */

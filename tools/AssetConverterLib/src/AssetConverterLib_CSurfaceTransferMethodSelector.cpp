@@ -90,7 +90,7 @@ bool
 Blend( const CAssetSubMesh& subMesh, const CAssetSubMesh::TFloatVector& stream, UInt32 width, UInt32 triangle, Float32 u, Float32 v, Float32 values[ 3 ] )
 {GUCEF_TRACE;
 
-    const UInt32* const corners = &subMesh.indices[ (size_t) triangle * 3 ];
+    const UInt32* const corners = &subMesh.m_indices[ (size_t) triangle * 3 ];
     const Float32 share[ 3 ] = { 1.0f - u - v, u, v };
     for ( UInt32 i=0; i<width; ++i )
         values[ i ] = 0.0f;
@@ -147,7 +147,7 @@ MeasureLayout( const CAssetMesh& mesh, const TUInt32Vector& uvSets, CSurfaceTran
     GUCEF::set< Int32 > materials;
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
         if ( mesh.subMeshes[ s ].GetTriangleCount() > 0 )
-            materials.insert( mesh.subMeshes[ s ].materialIndex );
+            materials.insert( mesh.subMeshes[ s ].m_materialIndex );
     UInt64 used = 0, shared = 0;
     measures.isTiling = false;
     for ( GUCEF::set< Int32 >::const_iterator m = materials.begin(); m != materials.end(); ++m )
@@ -156,9 +156,9 @@ MeasureLayout( const CAssetMesh& mesh, const TUInt32Vector& uvSets, CSurfaceTran
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
         {
             const CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-            if ( subMesh.materialIndex != *m || s >= uvSets.size() || uvSets[ s ] >= CAssetSubMesh::MaxUvSets )
+            if ( subMesh.m_materialIndex != *m || s >= uvSets.size() || uvSets[ s ] >= CAssetSubMesh::MaxUvSets )
                 continue;
-            const CAssetSubMesh::TFloatVector& uvs = subMesh.uvSets[ uvSets[ s ] ];
+            const CAssetSubMesh::TFloatVector& uvs = subMesh.m_uvSets[ uvSets[ s ] ];
             for ( UInt32 t=0; t<subMesh.GetTriangleCount(); ++t )
             {
                 Float32 corners[ 3 ][ 3 ];
@@ -306,7 +306,7 @@ CSurfaceTransferMethodSelector::Measure( const CAssetMesh& source, const GUCEF::
 
             Float32 here[ 3 ], there[ 3 ];
             TVector3 a = to.GetFaceNormal( t ), b = from.GetFaceNormal( closest.triangle );
-            if ( Blend( subMesh, subMesh.normals, 3, origin.triangle, Points[ p ][ 0 ], Points[ p ][ 1 ], here ) && Blend( sourceSubMesh, sourceSubMesh.normals, 3, other.triangle, u, v, there ) )
+            if ( Blend( subMesh, subMesh.m_normals, 3, origin.triangle, Points[ p ][ 0 ], Points[ p ][ 1 ], here ) && Blend( sourceSubMesh, sourceSubMesh.m_normals, 3, other.triangle, u, v, there ) )
             {
                 a = TVector3( here[ 0 ], here[ 1 ], here[ 2 ] );
                 b = TVector3( there[ 0 ], there[ 1 ], there[ 2 ] );
@@ -314,9 +314,9 @@ CSurfaceTransferMethodSelector::Measure( const CAssetMesh& source, const GUCEF::
             if ( a.TryNormalize( a, 1.0e-6f ) && b.TryNormalize( b, 1.0e-6f ) && a.Dot( b ) >= leastCosine )
                 fitting += share;
             if ( origin.subMesh < reducedSets.size() && other.subMesh < sourceSets.size() && reducedSets[ origin.subMesh ] < CAssetSubMesh::MaxUvSets && sourceSets[ other.subMesh ] < CAssetSubMesh::MaxUvSets &&
-                 Blend( subMesh, subMesh.uvSets[ reducedSets[ origin.subMesh ] ], 2, origin.triangle, Points[ p ][ 0 ], Points[ p ][ 1 ], here ) &&
-                 Blend( sourceSubMesh, sourceSubMesh.uvSets[ sourceSets[ other.subMesh ] ], 2, other.triangle, u, v, there ) &&
-                 ( subMesh.materialIndex != sourceSubMesh.materialIndex || fabsf( here[ 0 ] - there[ 0 ] ) > SameUv || fabsf( here[ 1 ] - there[ 1 ] ) > SameUv ) )
+                 Blend( subMesh, subMesh.m_uvSets[ reducedSets[ origin.subMesh ] ], 2, origin.triangle, Points[ p ][ 0 ], Points[ p ][ 1 ], here ) &&
+                 Blend( sourceSubMesh, sourceSubMesh.m_uvSets[ sourceSets[ other.subMesh ] ], 2, other.triangle, u, v, there ) &&
+                 ( subMesh.m_materialIndex != sourceSubMesh.m_materialIndex || fabsf( here[ 0 ] - there[ 0 ] ) > SameUv || fabsf( here[ 1 ] - there[ 1 ] ) > SameUv ) )
                 crossed += share;
         }
     }

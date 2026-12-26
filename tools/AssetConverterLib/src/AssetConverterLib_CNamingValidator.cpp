@@ -122,12 +122,12 @@ CNamingValidator::Validate( const CAssetScene& scene, const CORE::CDataNode& set
         CORE::CString::StringVector names;
         switch ( k )
         {
-            case 0: for ( size_t i=0; i<scene.meshes.size(); ++i ) names.push_back( scene.meshes[ i ].name ); break;
-            case 1: for ( size_t i=0; i<scene.materials.size(); ++i ) names.push_back( scene.materials[ i ].name ); break;
-            case 2: for ( size_t i=0; i<scene.textures.size(); ++i ) names.push_back( scene.textures[ i ].name ); break;
-            case 3: for ( size_t i=0; i<scene.nodes.size(); ++i ) names.push_back( scene.nodes[ i ].name ); break;
-            case 4: for ( size_t i=0; i<scene.animations.size(); ++i ) names.push_back( scene.animations[ i ].name ); break;
-            default: names.push_back( CVfsPaths::NameOf( scene.provenance.assetPath ) ); break;
+            case 0: for ( size_t i=0; i<scene.m_meshes.size(); ++i ) names.push_back( scene.m_meshes[ i ].name ); break;
+            case 1: for ( size_t i=0; i<scene.m_materials.size(); ++i ) names.push_back( scene.m_materials[ i ].m_name ); break;
+            case 2: for ( size_t i=0; i<scene.m_textures.size(); ++i ) names.push_back( scene.m_textures[ i ].m_name ); break;
+            case 3: for ( size_t i=0; i<scene.m_nodes.size(); ++i ) names.push_back( scene.m_nodes[ i ].name ); break;
+            case 4: for ( size_t i=0; i<scene.m_animations.size(); ++i ) names.push_back( scene.m_animations[ i ].name ); break;
+            default: names.push_back( CVfsPaths::NameOf( scene.m_provenance.assetPath ) ); break;
         }
         for ( size_t n=0; n<names.size(); ++n )
         {

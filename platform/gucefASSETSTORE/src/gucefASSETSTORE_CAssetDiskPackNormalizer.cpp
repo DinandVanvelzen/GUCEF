@@ -101,21 +101,21 @@ CAssetDiskPackNormalizer::ApplyRules( const CAssetNormalizationInput& input, con
 {GUCEF_TRACE;
 
     CORE::CString::StringSet keywords;
-    for ( size_t k=0; k<pack.keywords.size(); ++k )
-        if ( pack.keywords[ k ].field != "description" )
-            keywords.insert( pack.keywords[ k ].keyword );
+    for ( size_t k=0; k<pack.m_keywords.size(); ++k )
+        if ( pack.m_keywords[ k ].field != "description" )
+            keywords.insert( pack.m_keywords[ k ].keyword );
     CORE::CString::StringVector names;
-    names.push_back( pack.title );
+    names.push_back( pack.m_title );
     names.push_back( input.packName );
     for ( size_t f=0; f<input.fileNames.size(); ++f )
         names.push_back( CAssetNameHints::GetBaseName( input.fileNames[ f ] ) );
     CAssetClassification classification;
-    if ( !vocabulary.ApplyRules( keywords, names, pack.seller, classification ) )
+    if ( !vocabulary.ApplyRules( keywords, names, pack.m_seller, classification ) )
         return;
-    if ( pack.categories.empty() )
-        pack.categories.insert( classification.categories.begin(), classification.categories.end() );
-    pack.themes.insert( classification.themes.begin(), classification.themes.end() );
-    pack.artStyles.insert( classification.artStyles.begin(), classification.artStyles.end() );
+    if ( pack.m_categories.empty() )
+        pack.m_categories.insert( classification.categories.begin(), classification.categories.end() );
+    pack.m_themes.insert( classification.themes.begin(), classification.themes.end() );
+    pack.m_artStyles.insert( classification.artStyles.begin(), classification.artStyles.end() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -152,12 +152,12 @@ CAssetDiskPackNormalizer::Normalize( const CAssetNormalizationInput& input, cons
     }
     const CORE::CString itemId = item.itemId;
     MapFields( item, pack );
-    pack.sourceItemId = itemId;
+    pack.m_sourceItemId = itemId;
     MapCategories( input.sourceId, vocabulary, pack );
     MapLicence( item, vocabulary, pack );
     MakeKeywords( vocabulary, pack );
     ApplyRules( itemInput, vocabulary, pack );
-    pack.normalizer = GetName() + "/" + GetVersion();
+    pack.m_normalizer = GetName() + "/" + GetVersion();
     return ASSETSTORE_STATUS_OK;
 }
 

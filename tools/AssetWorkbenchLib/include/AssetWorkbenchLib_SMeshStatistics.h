@@ -51,8 +51,10 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /** What a mesh holds, as the inspector lists it */
-struct ASSETWORKBENCHLIB_PUBLIC_CPP SMeshStatistics
+class ASSETWORKBENCHLIB_PUBLIC_CPP SMeshStatistics
 {
+    public:
+
     UInt32 subMeshCount;
     UInt32 vertexCount;
     UInt32 triangleCount;

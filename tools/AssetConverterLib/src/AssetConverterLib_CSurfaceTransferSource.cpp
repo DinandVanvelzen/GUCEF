@@ -195,8 +195,8 @@ CSurfaceTransferSource::RemapMaterials( const TInt32Vector& map )
         CAssetMesh::TSubMeshVector& subMeshes = (*i).second.mesh.subMeshes;
         for ( size_t s=0; s<subMeshes.size(); ++s )
         {
-            const Int32 material = subMeshes[ s ].materialIndex;
-            subMeshes[ s ].materialIndex = material >= 0 && (size_t) material < map.size() ? map[ material ] : -1;
+            const Int32 material = subMeshes[ s ].m_materialIndex;
+            subMeshes[ s ].m_materialIndex = material >= 0 && (size_t) material < map.size() ? map[ material ] : -1;
         }
     }
 }
@@ -211,8 +211,8 @@ CSurfaceTransferSource::ReplaceMaterial( UInt32 from, UInt32 to )
     {
         CAssetMesh::TSubMeshVector& subMeshes = (*i).second.mesh.subMeshes;
         for ( size_t s=0; s<subMeshes.size(); ++s )
-            if ( subMeshes[ s ].materialIndex == (Int32) from )
-                subMeshes[ s ].materialIndex = (Int32) to;
+            if ( subMeshes[ s ].m_materialIndex == (Int32) from )
+                subMeshes[ s ].m_materialIndex = (Int32) to;
     }
 }
 

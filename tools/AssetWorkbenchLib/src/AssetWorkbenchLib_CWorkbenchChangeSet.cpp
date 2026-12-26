@@ -835,28 +835,28 @@ CWorkbenchChangeSet::ResolveIdentity( ASSETSTORE::CIAssetStoreService& service, 
         return true;
     ASSETSTORE::CAssetPackRecord pack;
     const ASSETSTORE::TAssetStoreStatus status = service.FindPackOfPath( copy.servicePath, pack );
-    if ( ASSETSTORE::ASSETSTORE_STATUS_OK != status || pack.packId.IsNULLOrEmpty() )
+    if ( ASSETSTORE::ASSETSTORE_STATUS_OK != status || pack.m_packId.IsNULLOrEmpty() )
     {
         problem = "the service knows no pack of " + copy.servicePath + " (" + ASSETSTORE::AssetStoreStatusToString( status ) + ")";
         return false;
     }
     // the id the store gives the asset at its path in the pack; else the asset whose original is that path
-    CORE::CString assetId = ASSETSTORE::CAssetPackIndexLoader::MakeResourceId( pack.packId, copy.assetPath );
+    CORE::CString assetId = ASSETSTORE::CAssetPackIndexLoader::MakeResourceId( pack.m_packId, copy.assetPath );
     ASSETSTORE::CAssetRecord asset;
-    if ( ASSETSTORE::ASSETSTORE_STATUS_OK != service.GetAsset( assetId, asset ) || asset.packId != pack.packId )
+    if ( ASSETSTORE::ASSETSTORE_STATUS_OK != service.GetAsset( assetId, asset ) || asset.m_packId != pack.m_packId )
     {
         assetId.Clear();
         CORE::CString token;
         for ( UInt32 page=0; page<10000 && assetId.IsNULLOrEmpty(); ++page )
         {
             ASSETSTORE::CAssetRecordPage assets;
-            if ( ASSETSTORE::ASSETSTORE_STATUS_OK != service.GetAssets( pack.packId, token, 500, assets ) )
+            if ( ASSETSTORE::ASSETSTORE_STATUS_OK != service.GetAssets( pack.m_packId, token, 500, assets ) )
                 break;
             for ( size_t a=0; a<assets.entries.size() && assetId.IsNULLOrEmpty(); ++a )
             {
-                const CORE::CString original = ASSETSTORE::CAssetStoreSafeNames::NormalizeSeparators( assets.entries[ a ].originalPath );
+                const CORE::CString original = ASSETSTORE::CAssetStoreSafeNames::NormalizeSeparators( assets.entries[ a ].m_originalPath );
                 if ( original == copy.assetPath || original.EndsWith( "/" + copy.assetPath ) )
-                    assetId = assets.entries[ a ].assetId;
+                    assetId = assets.entries[ a ].m_assetId;
             }
             token = assets.nextPageToken;
             if ( token.IsNULLOrEmpty() )
@@ -865,10 +865,10 @@ CWorkbenchChangeSet::ResolveIdentity( ASSETSTORE::CIAssetStoreService& service, 
     }
     if ( assetId.IsNULLOrEmpty() )
     {
-        problem = "the pack " + pack.packId + " has no asset " + copy.assetPath;
+        problem = "the pack " + pack.m_packId + " has no asset " + copy.assetPath;
         return false;
     }
-    copy.packId = pack.packId;
+    copy.packId = pack.m_packId;
     copy.assetId = assetId;
     return true;
 }
@@ -926,7 +926,7 @@ CWorkbenchChangeSet::ResolveOne( ASSETSTORE::CIAssetStoreService& service, const
     {
         ASSETSTORE::CAssetRecord asset;
         const ASSETSTORE::TAssetStoreStatus status = service.GetAsset( snapshot.assetId, asset );
-        if ( ASSETSTORE::ASSETSTORE_STATUS_NOT_FOUND == status || ( ASSETSTORE::ASSETSTORE_STATUS_OK == status && asset.packId != snapshot.packId ) )
+        if ( ASSETSTORE::ASSETSTORE_STATUS_NOT_FOUND == status || ( ASSETSTORE::ASSETSTORE_STATUS_OK == status && asset.m_packId != snapshot.packId ) )
         {
             otherAsset = true;
             snapshot.assetId.Clear();
@@ -1825,7 +1825,7 @@ CWorkbenchChangeSet::FindPlaceOfAsset( ASSETSTORE::CIAssetStoreService& service,
         return false;
     }
     servicePath = CAssetMounter::NormalizePath( files.mainVfsPath );
-    assetPath = CAssetMounter::NormalizePath( asset.originalPath );
+    assetPath = CAssetMounter::NormalizePath( asset.m_originalPath );
     if ( servicePath.IsNULLOrEmpty() || assetPath.IsNULLOrEmpty() )
     {
         problem = "the store knows no file of " + assetId;
@@ -2096,20 +2096,20 @@ CWorkbenchChangeSet::MakeCurrent( ASSETSTORE::CIAssetStoreService& service ,
         return false;
     }
     ASSETSTORE::CAssetRevisionRequest request;
-    request.packId = asset.packId;
-    request.notes = notes;
-    request.caller = caller;
-    request.machine = machine;
-    request.authorClient = authorClient;
+    request.m_packId = asset.m_packId;
+    request.m_notes = notes;
+    request.m_caller = caller;
+    request.m_machine = machine;
+    request.m_authorClient = authorClient;
     ASSETSTORE::CAssetRevision item;
     item.assetId = assetId;
     item.parentRevision = revisions.document.GetAttributeValueOrChildValueByName( "currentRevision" ).AsInt64( 0, true );
     item.revertsTo = revision;
-    request.assets.push_back( item );
-    outcome.packId = asset.packId;
+    request.m_assets.push_back( item );
+    outcome.packId = asset.m_packId;
     outcome.assetIds.push_back( assetId );
 
-    request.mode = ASSETSTORE::CAssetRevisionRequest::ModePreview;
+    request.m_mode = ASSETSTORE::CAssetRevisionRequest::ModePreview;
     ASSETSTORE::CAssetServiceDocument preview;
     status = service.SetCurrentRevision( CORE::CString::Empty, request, preview );
     outcome.preview = preview.document;
@@ -2123,9 +2123,9 @@ CWorkbenchChangeSet::MakeCurrent( ASSETSTORE::CIAssetStoreService& service ,
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchChangeSet: Revision " << revision << " of " << assetId << " would not be made current now: " << outcome.applyRefused );
             return false;
         }
-        request.mode = ASSETSTORE::CAssetRevisionRequest::ModeApply;
-        request.previewDigest = preview.document.GetAttributeValueOrChildValueByName( "previewDigest" ).AsString( CORE::CString::Empty, true );
-        outcome.previewDigest = request.previewDigest;
+        request.m_mode = ASSETSTORE::CAssetRevisionRequest::ModeApply;
+        request.m_previewDigest = preview.document.GetAttributeValueOrChildValueByName( "previewDigest" ).AsString( CORE::CString::Empty, true );
+        outcome.previewDigest = request.m_previewDigest;
         ASSETSTORE::CAssetServiceDocument applied;
         status = service.SetCurrentRevision( CORE::CString::Empty, request, applied );
         if ( ASSETSTORE::ASSETSTORE_STATUS_OK == status )
@@ -2227,22 +2227,22 @@ CWorkbenchChangeSet::PublishPack( ASSETSTORE::CIAssetStoreService& service     ,
 {GUCEF_TRACE;
 
     ASSETSTORE::CAssetRevisionRequest revision;
-    revision.packId = pack.packId;
-    revision.notes = request.notes;
-    revision.groupId = groupId;
-    revision.caller = request.caller;
-    revision.machine = request.machine;
-    revision.authorClient = request.authorClient;
+    revision.m_packId = pack.packId;
+    revision.m_notes = request.notes;
+    revision.m_groupId = groupId;
+    revision.m_caller = request.caller;
+    revision.m_machine = request.machine;
+    revision.m_authorClient = request.authorClient;
     for ( size_t c=0; c<copies.size(); ++c )
     {
         ASSETSTORE::CAssetRevision item;
         item.assetId = copies[ c ].assetId;
         item.parentRevision = copies[ c ].baseRevision;
         copies[ c ].GetEntries( item.entries );
-        revision.assets.push_back( item );
+        revision.m_assets.push_back( item );
     }
 
-    revision.mode = ASSETSTORE::CAssetRevisionRequest::ModePreview;
+    revision.m_mode = ASSETSTORE::CAssetRevisionRequest::ModePreview;
     ASSETSTORE::CAssetServiceDocument preview;
     ASSETSTORE::TAssetStoreStatus status = service.PublishRevision( CORE::CString::Empty, revision, preview );
     pack.preview = preview.document;
@@ -2321,9 +2321,9 @@ CWorkbenchChangeSet::PublishPack( ASSETSTORE::CIAssetStoreService& service     ,
         }
     }
     NotifyProgress( "Sending pack " + pack.packId + " to the service (" + CORE::UInt64ToString( pack.uploadBytes ) + " bytes the service does not have)" );
-    revision.mode = ASSETSTORE::CAssetRevisionRequest::ModeApply;
-    revision.previewDigest = pack.previewDigest;
-    revision.sourceVfsFolder = stage;
+    revision.m_mode = ASSETSTORE::CAssetRevisionRequest::ModeApply;
+    revision.m_previewDigest = pack.previewDigest;
+    revision.m_sourceVfsFolder = stage;
     ASSETSTORE::CAssetServiceDocument applied;
     // an id of its own per pack, in the form a remote service takes (at most 64 characters of A-Z, a-z, 0-9, '.', '_', '-')
     const CORE::CString commandId = request.commandId.IsNULLOrEmpty() ? CORE::CString::Empty : ASSETSTORE::CAssetToolContext::MakeCommandId( request.commandId, "publish", pack.packId );

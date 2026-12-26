@@ -132,8 +132,8 @@ CConverterHookSettings::Deserialize( const CORE::CDataNode& domRootNode         
     const CORE::CDataNode* profileNode = domRootNode.FindChild( "cookProfile" );
     if ( GUCEF_NULL != profileNode )
         cookProfile.Deserialize( *profileNode );
-    if ( cookProfile.name.IsNULLOrEmpty() )
-        cookProfile.name = defaults.cookProfile.name;
+    if ( cookProfile.m_name.IsNULLOrEmpty() )
+        cookProfile.m_name = defaults.cookProfile.m_name;
     cookTarget = domRootNode.GetAttributeValueOrChildValueByName( "cookTarget" ).AsString( defaults.cookTarget );
     if ( GUCEF_NULL != domRootNode.FindChild( "cookTargets" ) )
     {

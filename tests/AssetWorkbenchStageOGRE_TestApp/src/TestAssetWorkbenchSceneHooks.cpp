@@ -369,39 +369,39 @@ WriteSequenceFolder( const CORE::CString& dir )
         "    <userData>" + Property( "sequences", "seq/level.main.gupseq.json" ) + "</userData>\n"
         "</scene>\n";
     TSequence main;
-    main.name = "Main";
-    main.start = 0.0f;
-    main.end = 2.0f;
-    main.autoPlay = true;
-    main.loopCount = 0;
+    main.m_name = "Main";
+    main.m_start = 0.0f;
+    main.m_end = 2.0f;
+    main.m_autoPlay = true;
+    main.m_loopCount = 0;
     TSequence::SPropertyTrack visible;
     visible.node = "Mover";
     visible.property = "visible";
     visible.keys.push_back( MakeKey( 0.0f, 1.0f ) );
     visible.keys.push_back( MakeKey( 0.5f, 0.0f ) );
     visible.keys.push_back( MakeKey( 1.0f, 1.0f ) );
-    main.properties.push_back( visible );
+    main.m_properties.push_back( visible );
     TSequence::SCameraCut cut;
     cut.time = 0.0f;
     cut.camera = "CamNotInTheScene";
-    main.cameraCuts.push_back( cut );
+    main.m_cameraCuts.push_back( cut );
     TSequence::SSubSequence sub;
     sub.start = 0.0f;
     sub.end = 1.0f;
     sub.offset = 0.0f;
     sub.timeScale = 1.0f;
     sub.file = "seq/level.sub.gupseq.json";
-    main.subSequences.push_back( sub );
+    main.m_subSequences.push_back( sub );
     TSequence child;
-    child.name = "Sub";
-    child.start = 0.0f;
-    child.end = 1.0f;
-    child.autoPlay = false;
+    child.m_name = "Sub";
+    child.m_start = 0.0f;
+    child.m_end = 1.0f;
+    child.m_autoPlay = false;
     TSequence::SPropertyTrack power;
     power.node = "Mover";
     power.property = "lightIntensity";
     power.keys.push_back( MakeKey( 0.0f, 1.0f ) );
-    child.properties.push_back( power );
+    child.m_properties.push_back( power );
     return WriteTestFile( dir + "/seq/level.scene", scene )                                                                                       &&
            WriteDefinition( main, "gupseq", "level.main.gupseq.json", dir + "/seq/level.main.gupseq.json" )                                       &&
            WriteDefinition( child, "gupseq", "level.sub.gupseq.json", dir + "/seq/level.sub.gupseq.json" );
@@ -765,7 +765,7 @@ PerformAssetWorkbenchSceneHooksTests( void )
         ASSERT_TRUE( 1 == hooks.GetSequenceCount() );
         PLUGINGLUE::OGRE::CLevelSequencePlayer* player = hooks.GetSequencePlayer( 0 );
         ASSERT_TRUE( GUCEF_NULL != player && player->IsBound() && player->IsPlaying() && GUCEF_NULL == hooks.GetSequencePlayer( 1 ) );
-        ASSERT_TRUE( "Main" == player->GetDefinition().name && 1 == player->GetSubSequencePlayerCount() );
+        ASSERT_TRUE( "Main" == player->GetDefinition().m_name && 1 == player->GetSubSequencePlayerCount() );
         ASSERT_TRUE( HasProblem( hooks, "CamNotInTheScene" ) );
 
         // the light of the node is on until 0.5 s, off until 1 s and on again

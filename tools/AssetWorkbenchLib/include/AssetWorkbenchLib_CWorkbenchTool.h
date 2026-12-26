@@ -80,8 +80,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchTool : public ASSETSTORE::CAssetToo
     };
 
     /** What a call carries from the pool to its turns on the main thread */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SCall
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SCall
     {
+        public:
+
         CORE::CString clientName;           /**< sanitised, at most 64 characters */
         UInt64 channelId;
         UInt64 seatId;                      /**< CWorkbenchToolRuntime::GetSeatId() of the caller */

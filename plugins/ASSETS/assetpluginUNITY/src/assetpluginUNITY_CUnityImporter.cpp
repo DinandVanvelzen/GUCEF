@@ -168,7 +168,7 @@ const char* const MaterialNameIndex = "unity.materialName";
 bool
 GetPackRule( const ASSETCONVERTER::CAssetPackContext& context, const char* name, bool defaultValue )
 {
-    const CORE::CDataNode* rules = context.GetManifest().rules.FindChild( CUnityProject::SettingsName );
+    const CORE::CDataNode* rules = context.GetManifest().m_rules.FindChild( CUnityProject::SettingsName );
     if ( GUCEF_NULL == rules )
         return defaultValue;
     const CORE::CVariant& value = rules->GetAttributeValueOrChildValueByName( name );
@@ -345,7 +345,7 @@ CUnityImporter::GetOverlayPackageGlobs( ASSETCONVERTER::CAssetPackContext& conte
 {GUCEF_TRACE;
 
     globs.clear();
-    const CORE::CDataNode* rules = context.GetManifest().rules.FindChild( CUnityProject::SettingsName );
+    const CORE::CDataNode* rules = context.GetManifest().m_rules.FindChild( CUnityProject::SettingsName );
     if ( GUCEF_NULL == rules )
         return;
     // a list of globs, or one glob
@@ -416,7 +416,7 @@ bool
 CUnityImporter::IndexPack( ASSETCONVERTER::CAssetPackContext& context )
 {GUCEF_TRACE;
 
-    const CORE::CString& packId = context.GetManifest().id;
+    const CORE::CString& packId = context.GetManifest().m_id;
     UnmountOverlays( packId );
 
     const CORE::CString root = GetProjectRoot( context.GetSourceRoot() );
@@ -477,16 +477,16 @@ CUnityImporter::ImportModel( CUnityProject& project, CUnityMaterialReader& mater
     {
         ASSETCONVERTER::CAssetScene kept = out;
         out = model->scene;
-        out.name = kept.name;
-        out.provenance = kept.provenance;
-        out.settings = kept.settings;
-        out.dependencies = kept.dependencies;
-        out.extras = kept.extras;
-        CORE::CDataNode* fbx = model->scene.extras.FindChild( "fbx" );
+        out.m_name = kept.m_name;
+        out.m_provenance = kept.m_provenance;
+        out.m_settings = kept.m_settings;
+        out.m_dependencies = kept.m_dependencies;
+        out.m_extras = kept.m_extras;
+        CORE::CDataNode* fbx = model->scene.m_extras.FindChild( "fbx" );
         if ( GUCEF_NULL != fbx )
-            out.extras.AddChild( *fbx );
+            out.m_extras.AddChild( *fbx );
     }
-    CORE::CDataNode* facts = out.extras.FindOrAddChild( CUnityProject::SettingsName, GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* facts = out.m_extras.FindOrAddChild( CUnityProject::SettingsName, GUCEF_DATATYPE_OBJECT );
     facts->SetAttribute( "scale", (Float32) model->scale );
     facts->SetAttribute( "fileUnitMetres", (Float32) model->fileUnitMetres );
     facts->SetAttribute( "fileCoordinateSystem", model->fileSystem.ToString() );
@@ -506,31 +506,31 @@ CUnityImporter::ImportModel( CUnityProject& project, CUnityMaterialReader& mater
     project.Info( subject, "imported as Unity imports it: scale " + CORE::DoubleToString( model->scale ) + " (globalScale times the file unit where the .meta applies it; inferred from real packs)" );
 
     // the materials as Unity assigns them to the model's objects; the texture paths of the model file are never followed
-    const UInt32 sourceMaterials = (UInt32) out.materials.size();
+    const UInt32 sourceMaterials = (UInt32) out.m_materials.size();
     if ( model->hasMeta && !model->meta.importMaterials )
         project.Info( subject, "the .meta imports no materials (importMaterials 0): Unity's default material is used; prefabs give the materials" );
     for ( UInt32 m=0; m<sourceMaterials; ++m )
         out.ReplaceMaterial( m, materials.GetModelMaterial( *model, m ) );
     const Int32 standard = materials.GetDefaultMaterial();
-    for ( size_t mesh=0; mesh<out.meshes.size(); ++mesh )
-        for ( size_t s=0; s<out.meshes[ mesh ].subMeshes.size(); ++s )
-            if ( out.meshes[ mesh ].subMeshes[ s ].materialIndex < 0 )
-                out.meshes[ mesh ].subMeshes[ s ].materialIndex = standard;
+    for ( size_t mesh=0; mesh<out.m_meshes.size(); ++mesh )
+        for ( size_t s=0; s<out.m_meshes[ mesh ].subMeshes.size(); ++s )
+            if ( out.m_meshes[ mesh ].subMeshes[ s ].m_materialIndex < 0 )
+                out.m_meshes[ mesh ].subMeshes[ s ].m_materialIndex = standard;
     out.RemoveUnusedMaterials();
     out.RemoveUnusedTextures();
 
     // a generated mesh collider per mesh node
     if ( model->hasMeta && model->meta.addColliders )
     {
-        for ( size_t n=0; n<out.nodes.size(); ++n )
+        for ( size_t n=0; n<out.m_nodes.size(); ++n )
         {
-            if ( out.nodes[ n ].mesh < 0 )
+            if ( out.m_nodes[ n ].mesh < 0 )
                 continue;
             ASSETCONVERTER::CAssetCollider collider;
-            collider.name = out.nodes[ n ].name + "_MeshCollider";
+            collider.name = out.m_nodes[ n ].name + "_MeshCollider";
             collider.shape = ASSETCONVERTER::COLLIDERSHAPE_TRIMESH;
-            collider.meshIndex = out.nodes[ n ].mesh;
-            out.nodes[ n ].colliders.push_back( collider );
+            collider.meshIndex = out.m_nodes[ n ].mesh;
+            out.m_nodes[ n ].colliders.push_back( collider );
         }
         project.Info( subject, "the .meta generates mesh colliders (addColliders): a trimesh collider per mesh" );
     }
@@ -560,7 +560,7 @@ AddBakedLighting( CUnityProject& project, const CUnityPrefabReader& prefabs )
 {GUCEF_TRACE;
 
     ASSETCONVERTER::CAssetScene& scene = project.GetScene();
-    const CORE::CDataNode* facts = scene.extras.FindChild( CUnityProject::SettingsName );
+    const CORE::CDataNode* facts = scene.m_extras.FindChild( CUnityProject::SettingsName );
     const CORE::CDataNode* settings = GUCEF_NULL == facts ? GUCEF_NULL : facts->FindChild( "sceneSettings" );
     const CORE::CDataNode* lightmapSettings = GUCEF_NULL == settings ? GUCEF_NULL : settings->FindChild( "LightmapSettings" );
     if ( GUCEF_NULL == lightmapSettings )
@@ -621,7 +621,7 @@ AddOcclusionCulling( CUnityProject& project )
 {GUCEF_TRACE;
 
     ASSETCONVERTER::CAssetScene& scene = project.GetScene();
-    const CORE::CDataNode* facts = scene.extras.FindChild( CUnityProject::SettingsName );
+    const CORE::CDataNode* facts = scene.m_extras.FindChild( CUnityProject::SettingsName );
     const CORE::CDataNode* settings = GUCEF_NULL == facts ? GUCEF_NULL : facts->FindChild( "sceneSettings" );
     const CORE::CDataNode* occlusionSettings = GUCEF_NULL == settings ? GUCEF_NULL : settings->FindChild( "OcclusionCullingSettings" );
     if ( GUCEF_NULL == occlusionSettings )
@@ -643,7 +643,7 @@ AddOcclusionCulling( CUnityProject& project )
     }
     project.AddReference( ASSETCONVERTER::CAssetReference::KindUsesFile, path, reference.guid );
 
-    ASSETCONVERTER::CAssetBakedLighting& baked = scene.bakedLighting;
+    ASSETCONVERTER::CAssetBakedLighting& baked = scene.m_bakedLighting;
     CORE::CString summary;
     for ( CORE::CDataNode::TAttributeMap::const_iterator a = counts.AttributeBegin(); a != counts.AttributeEnd(); ++a )
     {
@@ -664,16 +664,16 @@ AddIndirectLightingScale( CUnityProject& project )
 {GUCEF_TRACE;
 
     ASSETCONVERTER::CAssetScene& scene = project.GetScene();
-    const CORE::CDataNode* facts = scene.extras.FindChild( CUnityProject::SettingsName );
+    const CORE::CDataNode* facts = scene.m_extras.FindChild( CUnityProject::SettingsName );
     const CORE::CDataNode* settings = GUCEF_NULL == facts ? GUCEF_NULL : facts->FindChild( "sceneSettings" );
     const CORE::CDataNode* renderSettings = GUCEF_NULL == settings ? GUCEF_NULL : settings->FindChild( "RenderSettings" );
     if ( GUCEF_NULL == renderSettings )
         return;
     // an indirect lighting controller of a global volume overrides the reflection intensity of the RenderSettings
-    if ( 0 != ( scene.environment.look.overrides & ASSETCONVERTER::CAssetLookSettings::OVERRIDE_INDIRECT ) )
+    if ( 0 != ( scene.m_environment.look.overrides & ASSETCONVERTER::CAssetLookSettings::OVERRIDE_INDIRECT ) )
         return;
-    if ( CUnityIndirectLightingConverter::ConvertRenderSettings( *renderSettings, scene.environment.look ) )
-        project.Info( "RenderSettings", "the reflection intensity " + CORE::FloatToString( scene.environment.look.reflectionIntensity ) + " is the reflection scale of the look of the scene" );
+    if ( CUnityIndirectLightingConverter::ConvertRenderSettings( *renderSettings, scene.m_environment.look ) )
+        project.Info( "RenderSettings", "the reflection intensity " + CORE::FloatToString( scene.m_environment.look.reflectionIntensity ) + " is the reflection scale of the look of the scene" );
 }
 
 /**
@@ -685,7 +685,7 @@ AddRenderSettings( CUnityProject& project, const CUnityPrefabReader& prefabs )
 {GUCEF_TRACE;
 
     ASSETCONVERTER::CAssetScene& scene = project.GetScene();
-    const CORE::CDataNode* facts = scene.extras.FindChild( CUnityProject::SettingsName );
+    const CORE::CDataNode* facts = scene.m_extras.FindChild( CUnityProject::SettingsName );
     const CORE::CDataNode* settings = GUCEF_NULL == facts ? GUCEF_NULL : facts->FindChild( "sceneSettings" );
     const CORE::CDataNode* renderSettings = GUCEF_NULL == settings ? GUCEF_NULL : settings->FindChild( "RenderSettings" );
     if ( GUCEF_NULL == renderSettings )
@@ -703,19 +703,19 @@ CUnityImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPack
 {GUCEF_TRACE;
 
     const CORE::CString extension = ASSETCONVERTER::CVfsPaths::ExtensionOf( vfsPath );
-    out.provenance.importerName = GetName();
-    out.provenance.importerVersion = GetVersion();
-    out.provenance.sourceEngine = "unity";
-    out.provenance.sourceFormat = extension;
-    out.coordinateSystem = MATH::CCoordinateSystem::Unity();
-    out.normalMapConvention = ASSETCONVERTER::NORMALMAPCONVENTION_OPENGL;
+    out.m_provenance.importerName = GetName();
+    out.m_provenance.importerVersion = GetVersion();
+    out.m_provenance.sourceEngine = "unity";
+    out.m_provenance.sourceFormat = extension;
+    out.m_coordinateSystem = MATH::CCoordinateSystem::Unity();
+    out.m_normalMapConvention = ASSETCONVERTER::NORMALMAPCONVENTION_OPENGL;
 
     CUnityProject project( context, out, report, vfsPath );
     const CUnityMeta* meta = project.GetMeta( vfsPath );
-    CORE::CDataNode* facts = out.extras.FindOrAddChild( CUnityProject::SettingsName, GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* facts = out.m_extras.FindOrAddChild( CUnityProject::SettingsName, GUCEF_DATATYPE_OBJECT );
     if ( GUCEF_NULL != meta )
     {
-        out.provenance.sourceId = meta->guid;
+        out.m_provenance.sourceId = meta->guid;
         facts->SetAttribute( "guid", meta->guid );
         facts->SetAttribute( "importer", meta->importerType );
     }
@@ -766,7 +766,7 @@ CUnityImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPack
         ASSETCONVERTER::CAssetAnimationGraph graph;
         ok = controllers.ReadAsset( vfsPath, controller ) && controllers.BuildGraph( controller, graph );
         if ( ok )
-            out.animationGraphs.push_back( graph );
+            out.m_animationGraphs.push_back( graph );
     }
     else
     if ( "asset" == extension )
@@ -779,18 +779,18 @@ CUnityImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPack
     if ( CUnityModel::IsModelExtension( extension ) )
     {
         ok = ImportModel( project, materials, vfsPath );
-        facts = out.extras.FindOrAddChild( CUnityProject::SettingsName, GUCEF_DATATYPE_OBJECT );
+        facts = out.m_extras.FindOrAddChild( CUnityProject::SettingsName, GUCEF_DATATYPE_OBJECT );
         if ( GUCEF_NULL != meta )
         {
             facts->SetAttribute( "guid", meta->guid );
             facts->SetAttribute( "importer", meta->importerType );
         }
     }
-    out.coordinateSystem = MATH::CCoordinateSystem::Unity();
+    out.m_coordinateSystem = MATH::CCoordinateSystem::Unity();
     if ( ok )
-        report.AddInfo( CUnityProject::SourceName, project.Describe( vfsPath ), "read " + CORE::UInt32ToString( (UInt32) out.nodes.size() ) + " nodes, " +
-                        CORE::UInt32ToString( (UInt32) out.meshes.size() ) + " meshes, " + CORE::UInt32ToString( (UInt32) out.materials.size() ) + " materials, " +
-                        CORE::UInt32ToString( (UInt32) out.textures.size() ) + " textures, " + CORE::UInt32ToString( (UInt32) out.animations.size() ) + " animations" );
+        report.AddInfo( CUnityProject::SourceName, project.Describe( vfsPath ), "read " + CORE::UInt32ToString( (UInt32) out.m_nodes.size() ) + " nodes, " +
+                        CORE::UInt32ToString( (UInt32) out.m_meshes.size() ) + " meshes, " + CORE::UInt32ToString( (UInt32) out.m_materials.size() ) + " materials, " +
+                        CORE::UInt32ToString( (UInt32) out.m_textures.size() ) + " textures, " + CORE::UInt32ToString( (UInt32) out.m_animations.size() ) + " animations" );
     return ok;
 }
 

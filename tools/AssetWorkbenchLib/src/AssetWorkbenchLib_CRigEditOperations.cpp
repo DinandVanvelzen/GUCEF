@@ -91,7 +91,7 @@ JointIndex( const ASSETCONVERTER::CAssetScene& scene, Int32 skin, UInt32 node )
 {
     if ( skin < 0 )
         return -1;
-    const ASSETCONVERTER::CAssetSkin& assetSkin = scene.skins[ skin ];
+    const ASSETCONVERTER::CAssetSkin& assetSkin = scene.m_skins[ skin ];
     for ( size_t j=0; j<assetSkin.joints.size(); ++j )
         if ( assetSkin.joints[ j ] == node )
             return (Int32) j;
@@ -334,7 +334,7 @@ CRigEditOperations::FindSkinOf( const ASSETCONVERTER::CAssetScene& scene, Int32 
 
     if ( node < 0 )
         return -1;
-    for ( size_t s=0; s<scene.skins.size(); ++s )
+    for ( size_t s=0; s<scene.m_skins.size(); ++s )
         if ( JointIndex( scene, (Int32) s, (UInt32) node ) >= 0 )
             return (Int32) s;
     return -1;
@@ -352,7 +352,7 @@ CRigEditOperations::GetDescendantJoints( const ASSETCONVERTER::CAssetScene& scen
         return;
     const Int32 skin = FindSkinOf( scene, root );
     GUCEF::vector< UInt32 > stack;
-    const ASSETCONVERTER::CAssetNode::TUInt32Vector& children = scene.nodes[ root ].children;
+    const ASSETCONVERTER::CAssetNode::TUInt32Vector& children = scene.m_nodes[ root ].children;
     for ( size_t c=children.size(); c>0; --c )
         stack.push_back( children[ c - 1 ] );
     while ( !stack.empty() )
@@ -360,8 +360,8 @@ CRigEditOperations::GetDescendantJoints( const ASSETCONVERTER::CAssetScene& scen
         const UInt32 node = stack.back();
         stack.pop_back();
         if ( JointIndex( scene, skin, node ) >= 0 )
-            names.push_back( scene.nodes[ node ].name );
-        const ASSETCONVERTER::CAssetNode::TUInt32Vector& below = scene.nodes[ node ].children;
+            names.push_back( scene.m_nodes[ node ].name );
+        const ASSETCONVERTER::CAssetNode::TUInt32Vector& below = scene.m_nodes[ node ].children;
         for ( size_t c=below.size(); c>0; --c )
             stack.push_back( below[ c - 1 ] );
     }
@@ -378,10 +378,10 @@ CRigEditOperations::GetChildJoints( const ASSETCONVERTER::CAssetScene& scene, co
     if ( node < 0 )
         return;
     const Int32 skin = FindSkinOf( scene, node );
-    const ASSETCONVERTER::CAssetNode::TUInt32Vector& children = scene.nodes[ node ].children;
+    const ASSETCONVERTER::CAssetNode::TUInt32Vector& children = scene.m_nodes[ node ].children;
     for ( size_t c=0; c<children.size(); ++c )
         if ( JointIndex( scene, skin, children[ c ] ) >= 0 )
-            names.push_back( scene.nodes[ children[ c ] ].name );
+            names.push_back( scene.m_nodes[ children[ c ] ].name );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -395,8 +395,8 @@ CRigEditOperations::GetBindWorld( const ASSETCONVERTER::CAssetScene& scene, cons
         return false;
     const Int32 skin = FindSkinOf( scene, node );
     const Int32 joint = JointIndex( scene, skin, (UInt32) node );
-    if ( joint >= 0 && (size_t) joint < scene.skins[ skin ].inverseBindMatrices.size() )
-        bind = scene.skins[ skin ].inverseBindMatrices[ joint ].Inverse();
+    if ( joint >= 0 && (size_t) joint < scene.m_skins[ skin ].inverseBindMatrices.size() )
+        bind = scene.m_skins[ skin ].inverseBindMatrices[ joint ].Inverse();
     else
         bind = scene.GetWorldMatrix( (UInt32) node );
     return true;
@@ -410,22 +410,22 @@ CRigEditOperations::GetWeightedSubMeshes( const ASSETCONVERTER::CAssetScene& sce
 
     meshes.clear();
     subMeshes.clear();
-    GUCEF::vector< UInt8 > take( scene.meshes.size(), 0 );
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    GUCEF::vector< UInt8 > take( scene.m_meshes.size(), 0 );
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        const ASSETCONVERTER::CAssetNode& node = scene.nodes[ n ];
+        const ASSETCONVERTER::CAssetNode& node = scene.m_nodes[ n ];
         if ( node.mesh < 0 || (size_t) node.mesh >= take.size() )
             continue;
         if ( node.skin == skin || node.skin < 0 )
             take[ node.mesh ] = 1;
     }
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
     {
         if ( 0 == take[ m ] )
             continue;
-        for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
+        for ( size_t s=0; s<scene.m_meshes[ m ].subMeshes.size(); ++s )
         {
-            if ( 0 == scene.meshes[ m ].subMeshes[ s ].GetVertexCount() )
+            if ( 0 == scene.m_meshes[ m ].subMeshes[ s ].GetVertexCount() )
                 continue;
             meshes.push_back( (UInt32) m );
             subMeshes.push_back( (UInt32) s );

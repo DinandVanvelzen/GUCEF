@@ -114,25 +114,25 @@ CRigEditTransfer::Build( const CAssetScene& source, Int32 sourceSkin, const CAss
     result = SResult();
     document.Clear();
     m_transfer.Clear();
-    if ( sourceSkin < 0 || (size_t) sourceSkin >= source.skins.size() )
+    if ( sourceSkin < 0 || (size_t) sourceSkin >= source.m_skins.size() )
     {
         result.problem = "the source scene has no skin " + CORE::Int32ToString( sourceSkin );
         return false;
     }
-    const CAssetSkin& skin = source.skins[ sourceSkin ];
+    const CAssetSkin& skin = source.m_skins[ sourceSkin ];
     CORE::CString::StringVector jointNames;
     for ( size_t j=0; j<skin.joints.size(); ++j )
-        jointNames.push_back( skin.joints[ j ] < source.nodes.size() ? source.nodes[ skin.joints[ j ] ].name : CORE::CString::Empty );
+        jointNames.push_back( skin.joints[ j ] < source.m_nodes.size() ? source.m_nodes[ skin.joints[ j ] ].name : CORE::CString::Empty );
 
     // the source surfaces: every skinned submesh of a mesh the skin deforms
     GUCEF::set< Int32 > meshes;
-    for ( size_t n=0; n<source.nodes.size(); ++n )
-        if ( source.nodes[ n ].skin == sourceSkin && source.nodes[ n ].mesh >= 0 && (size_t) source.nodes[ n ].mesh < source.meshes.size() )
-            meshes.insert( source.nodes[ n ].mesh );
-    if ( meshes.empty() && 1 == source.skins.size() )
+    for ( size_t n=0; n<source.m_nodes.size(); ++n )
+        if ( source.m_nodes[ n ].skin == sourceSkin && source.m_nodes[ n ].mesh >= 0 && (size_t) source.m_nodes[ n ].mesh < source.m_meshes.size() )
+            meshes.insert( source.m_nodes[ n ].mesh );
+    if ( meshes.empty() && 1 == source.m_skins.size() )
     {
         // a scene with one skin whose nodes do not name it: every skinned submesh
-        for ( size_t m=0; m<source.meshes.size(); ++m )
+        for ( size_t m=0; m<source.m_meshes.size(); ++m )
             meshes.insert( (Int32) m );
     }
     Float64 sourceLo[ 3 ] = { 0.0, 0.0, 0.0 }, sourceHi[ 3 ] = { 0.0, 0.0, 0.0 };
@@ -140,7 +140,7 @@ CRigEditTransfer::Build( const CAssetScene& source, Int32 sourceSkin, const CAss
     const TMatrix identity = TMatrix::Identity();
     for ( GUCEF::set< Int32 >::const_iterator m=meshes.begin(); m!=meshes.end(); ++m )
     {
-        const CAssetMesh& mesh = source.meshes[ *m ];
+        const CAssetMesh& mesh = source.m_meshes[ *m ];
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
         {
             const CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
@@ -176,12 +176,12 @@ CRigEditTransfer::Build( const CAssetScene& source, Int32 sourceSkin, const CAss
     {
         Float64 targetLo[ 3 ] = { 0.0, 0.0, 0.0 }, targetHi[ 3 ] = { 0.0, 0.0, 0.0 };
         bool targetBounds = false;
-        for ( size_t m=0; m<target.meshes.size(); ++m )
+        for ( size_t m=0; m<target.m_meshes.size(); ++m )
         {
-            for ( size_t s=0; s<target.meshes[ m ].subMeshes.size(); ++s )
+            for ( size_t s=0; s<target.m_meshes[ m ].subMeshes.size(); ++s )
             {
                 Float64 lo[ 3 ], hi[ 3 ];
-                if ( !CSkinWeightTransfer::GetBounds( target.meshes[ m ].subMeshes[ s ], identity, lo, hi ) )
+                if ( !CSkinWeightTransfer::GetBounds( target.m_meshes[ m ].subMeshes[ s ], identity, lo, hi ) )
                     continue;
                 for ( UInt32 i=0; i<3; ++i )
                 {
@@ -197,10 +197,10 @@ CRigEditTransfer::Build( const CAssetScene& source, Int32 sourceSkin, const CAss
     const TMatrix sourceToTarget = result.targetToSource.Inverse();
 
     Int32 targetSkin = -1;
-    for ( size_t s=0; s<target.skins.size() && targetSkin < 0; ++s )
-        if ( target.skins[ s ].name == skin.name )
+    for ( size_t s=0; s<target.m_skins.size() && targetSkin < 0; ++s )
+        if ( target.m_skins[ s ].name == skin.name )
             targetSkin = (Int32) s;
-    if ( targetSkin < 0 && !target.skins.empty() )
+    if ( targetSkin < 0 && !target.m_skins.empty() )
         targetSkin = 0;
     document.SetBase( target, settings.targetSourceSha256, targetSkin );
 
@@ -208,19 +208,19 @@ CRigEditTransfer::Build( const CAssetScene& source, Int32 sourceSkin, const CAss
     if ( settings.copyBones )
     {
         const size_t jointCount = skin.joints.size();
-        GUCEF::vector< Int32 > jointOfNode( source.nodes.size(), -1 );
+        GUCEF::vector< Int32 > jointOfNode( source.m_nodes.size(), -1 );
         for ( size_t j=0; j<jointCount; ++j )
-            if ( skin.joints[ j ] < source.nodes.size() && jointOfNode[ skin.joints[ j ] ] < 0 )
+            if ( skin.joints[ j ] < source.m_nodes.size() && jointOfNode[ skin.joints[ j ] ] < 0 )
                 jointOfNode[ skin.joints[ j ] ] = (Int32) j;
         GUCEF::vector< Int32 > parentJoint( jointCount, -1 );
         for ( size_t j=0; j<jointCount; ++j )
         {
-            if ( skin.joints[ j ] >= source.nodes.size() )
+            if ( skin.joints[ j ] >= source.m_nodes.size() )
                 continue;
-            Int32 node = source.nodes[ skin.joints[ j ] ].parent;
-            while ( node >= 0 && (size_t) node < source.nodes.size() && jointOfNode[ node ] < 0 )
-                node = source.nodes[ node ].parent;
-            if ( node >= 0 && (size_t) node < source.nodes.size() )
+            Int32 node = source.m_nodes[ skin.joints[ j ] ].parent;
+            while ( node >= 0 && (size_t) node < source.m_nodes.size() && jointOfNode[ node ] < 0 )
+                node = source.m_nodes[ node ].parent;
+            if ( node >= 0 && (size_t) node < source.m_nodes.size() )
                 parentJoint[ j ] = jointOfNode[ node ];
         }
         GUCEF::vector< UInt8 > done( jointCount, 0 );
@@ -230,7 +230,7 @@ CRigEditTransfer::Build( const CAssetScene& source, Int32 sourceSkin, const CAss
             progress = false;
             for ( size_t j=0; j<jointCount; ++j )
             {
-                if ( 0 != done[ j ] || ( parentJoint[ j ] >= 0 && 0 == done[ parentJoint[ j ] ] ) || skin.joints[ j ] >= source.nodes.size() )
+                if ( 0 != done[ j ] || ( parentJoint[ j ] >= 0 && 0 == done[ parentJoint[ j ] ] ) || skin.joints[ j ] >= source.m_nodes.size() )
                     continue;
                 done[ j ] = 1;
                 progress = true;
@@ -261,11 +261,11 @@ CRigEditTransfer::Build( const CAssetScene& source, Int32 sourceSkin, const CAss
 
     // weights, per target submesh
     Float64 distanceSum = 0.0;
-    for ( size_t m=0; m<target.meshes.size(); ++m )
+    for ( size_t m=0; m<target.m_meshes.size(); ++m )
     {
-        for ( size_t s=0; s<target.meshes[ m ].subMeshes.size(); ++s )
+        for ( size_t s=0; s<target.m_meshes[ m ].subMeshes.size(); ++s )
         {
-            const CAssetSubMesh& subMesh = target.meshes[ m ].subMeshes[ s ];
+            const CAssetSubMesh& subMesh = target.m_meshes[ m ].subMeshes[ s ];
             if ( 0 == subMesh.GetVertexCount() )
                 continue;
             CRigEditWeightSet set;

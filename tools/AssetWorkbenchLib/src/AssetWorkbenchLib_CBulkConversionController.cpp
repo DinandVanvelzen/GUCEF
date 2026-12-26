@@ -179,15 +179,15 @@ CBulkConversionController::ResolveScope( void )
         NotifyObservers( PlanReadyEvent );
         return;
     }
-    for ( size_t h=0; h<page.hits.size(); ++h )
+    for ( size_t h=0; h<page.m_hits.size(); ++h )
     {
         bool known = false;
         for ( size_t s=0; s<m_scopes.size() && !known; ++s )
-            known = m_scopes[ s ].packId == page.hits[ h ].packId;
-        if ( !known && !page.hits[ h ].packId.IsNULLOrEmpty() )
+            known = m_scopes[ s ].packId == page.m_hits[ h ].m_packId;
+        if ( !known && !page.m_hits[ h ].m_packId.IsNULLOrEmpty() )
         {
             SPackScope scope;
-            scope.packId = page.hits[ h ].packId;
+            scope.packId = page.m_hits[ h ].m_packId;
             m_scopes.push_back( scope );
         }
     }
@@ -501,15 +501,15 @@ CBulkConversionController::Update( void )
         ASSETSTORE::CAssetSearchResultPage page;
         if ( ASSETSTORE::CIAssetStoreService::TryGetFutureResult( m_resolveFuture, page ) )
         {
-            for ( size_t h=0; h<page.hits.size(); ++h )
+            for ( size_t h=0; h<page.m_hits.size(); ++h )
             {
                 bool known = false;
                 for ( size_t s=0; s<m_scopes.size() && !known; ++s )
-                    known = m_scopes[ s ].packId == page.hits[ h ].packId;
-                if ( !known && !page.hits[ h ].packId.IsNULLOrEmpty() )
+                    known = m_scopes[ s ].packId == page.m_hits[ h ].m_packId;
+                if ( !known && !page.m_hits[ h ].m_packId.IsNULLOrEmpty() )
                 {
                     SPackScope scope;
-                    scope.packId = page.hits[ h ].packId;
+                    scope.packId = page.m_hits[ h ].m_packId;
                     m_scopes.push_back( scope );
                 }
             }

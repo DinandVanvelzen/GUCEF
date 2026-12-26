@@ -250,17 +250,17 @@ MakeParticleEffect( const char* id )
 {GUCEF_TRACE;
 
     TDefinition def;
-    def.id = id;
-    def.duration = 2.0f;
-    def.fadeOutTime = 0.25f;
-    def.category = "area";
+    def.m_id = id;
+    def.m_duration = 2.0f;
+    def.m_fadeOutTime = 0.25f;
+    def.m_category = "area";
     TLayer layer;
     layer.name = "sparks";
     layer.kind = SFX::EFFECTLAYERKIND_PARTICLE;
     layer.attach = SFX::EFFECTATTACH_WORLD;
     layer.particleTemplate = FountainTemplate;
     layer.worldSpace = false;
-    def.layers.push_back( layer );
+    def.m_layers.push_back( layer );
     return def;
 }
 
@@ -271,9 +271,9 @@ MakeTintEffect( const char* id, Int32 priority, const MATH::TFloat32LinearColour
 {GUCEF_TRACE;
 
     TDefinition def;
-    def.id = id;
-    def.duration = 0.0f;
-    def.fadeOutTime = 0.0f;
+    def.m_id = id;
+    def.m_duration = 0.0f;
+    def.m_fadeOutTime = 0.0f;
     TLayer layer;
     layer.name = "tint";
     layer.kind = SFX::EFFECTLAYERKIND_TINT;
@@ -281,7 +281,7 @@ MakeTintEffect( const char* id, Int32 priority, const MATH::TFloat32LinearColour
     layer.colour = colour;
     layer.tintStrength = 0.5f;
     layer.tintPriority = priority;
-    def.layers.push_back( layer );
+    def.m_layers.push_back( layer );
     return def;
 }
 
@@ -452,7 +452,7 @@ TestPlayerDeterminism( void )
             ASSERT_TRUE( MakeFountainTemplate() );
             SRig a, b, c;
             TDefinition def = MakeParticleEffect( "fx/fountain" );
-            def.duration = 10.0f;
+            def.m_duration = 10.0f;
             ASSERT_TRUE( a.library.Add( def ) && b.library.Add( def ) && c.library.Add( def ) );
             ASSERT_TRUE( a.player.Initialize( a.sm, &a.library ) );
             ASSERT_TRUE( b.player.Initialize( b.sm, &b.library ) );
@@ -529,12 +529,12 @@ TestPlayerBudget( void )
             ASSERT_TRUE( MakeFountainTemplate() );
             SRig rig;
             TDefinition low = MakeParticleEffect( "fx/low" );
-            low.priority = 1;
+            low.m_priority = 1;
             TDefinition high = MakeParticleEffect( "fx/high" );
-            high.priority = 10;
+            high.m_priority = 10;
             TDefinition pinned = MakeParticleEffect( "fx/pinned" );
-            pinned.priority = 0;
-            pinned.neverEvict = true;
+            pinned.m_priority = 0;
+            pinned.m_neverEvict = true;
             ASSERT_TRUE( rig.library.Add( low ) && rig.library.Add( high ) && rig.library.Add( pinned ) );
             ASSERT_TRUE( rig.player.Initialize( rig.sm, &rig.library ) );
             CEndCollector events( rig.player );
@@ -733,13 +733,13 @@ PlayOriented( TLayer layer, const TPlayer::SPlayParams& params, const Ogre::Vect
 
     SRig rig;
     TDefinition def;
-    def.id = "fx/oriented";
+    def.m_id = "fx/oriented";
     layer.name = "p";
     layer.kind = SFX::EFFECTLAYERKIND_PARTICLE;
     layer.attach = SFX::EFFECTATTACH_SOCKET;
     layer.socket = "hand";
     layer.particleTemplate = FountainTemplate;
-    def.layers.push_back( layer );
+    def.m_layers.push_back( layer );
     if ( !rig.library.Add( def ) || !rig.player.Initialize( rig.sm, &rig.library ) )
         return false;
 

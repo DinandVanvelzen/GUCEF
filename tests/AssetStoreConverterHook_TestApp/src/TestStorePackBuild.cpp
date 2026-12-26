@@ -626,7 +626,7 @@ PerformStorePackBuildTests( void )
             CAssetPackRecord pack;
             REQUIRE( ASSETSTORE_STATUS_OK == service.GetPrimaryStore()->Ingest( ingest, ingested ) );
             REQUIRE( ASSETSTORE_STATUS_OK == service.GetPrimaryStore()->GetPack( ingested.packId, pack ) );
-            REQUIRE( rig.SetUp( CPackStorageLayout( pack.rootPath ).GetPackFolder() ) );
+            REQUIRE( rig.SetUp( CPackStorageLayout( pack.m_rootPath ).GetPackFolder() ) );
 
             CPackBuildSource source1;
             REQUIRE( rig.folders.Resolve( rig.project.GetItems()[ 0 ].GetLink(), source1 ) );

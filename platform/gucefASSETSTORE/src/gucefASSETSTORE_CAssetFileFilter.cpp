@@ -93,18 +93,18 @@ TrimDirectory( const CORE::CString& directory )
 //-------------------------------------------------------------------------*/
 
 CAssetFileFilter::CAssetFileFilter( void )
-    : packIds()
-    , limitToPacks( false )
-    , assetIds()
-    , limitToAssets( false )
-    , directory()
-    , namePatterns()
-    , patternsOnPath( false )
-    , extensions()
-    , minSizeBytes( -1 )
-    , maxSizeBytes( -1 )
-    , roles()
-    , digests()
+    : m_packIds()
+    , m_limitToPacks( false )
+    , m_assetIds()
+    , m_limitToAssets( false )
+    , m_directory()
+    , m_namePatterns()
+    , m_patternsOnPath( false )
+    , m_extensions()
+    , m_minSizeBytes( -1 )
+    , m_maxSizeBytes( -1 )
+    , m_roles()
+    , m_digests()
 {GUCEF_TRACE;
 
 }
@@ -122,12 +122,12 @@ bool
 CAssetFileFilter::Validate( CORE::CString& message ) const
 {GUCEF_TRACE;
 
-    if ( !CheckValues( namePatterns, MaxPatterns, MaxPatternBytes, "file name patterns", message ) ||
-         !CheckValues( extensions, MaxValues, MaxValueBytes, "file extensions", message ) ||
-         !CheckValues( roles, MaxValues, MaxValueBytes, "file roles", message ) ||
-         !CheckValues( digests, MaxValues, MaxValueBytes, "file digests", message ) )
+    if ( !CheckValues( m_namePatterns, MaxPatterns, MaxPatternBytes, "file name patterns", message ) ||
+         !CheckValues( m_extensions, MaxValues, MaxValueBytes, "file extensions", message ) ||
+         !CheckValues( m_roles, MaxValues, MaxValueBytes, "file roles", message ) ||
+         !CheckValues( m_digests, MaxValues, MaxValueBytes, "file digests", message ) )
         return false;
-    if ( directory.ByteSize() > MaxDirectoryBytes + 1 )
+    if ( m_directory.ByteSize() > MaxDirectoryBytes + 1 )
     {
         message = "the directory is too long: at most " + CORE::ToString( MaxDirectoryBytes ) + " bytes";
         return false;
@@ -141,8 +141,8 @@ bool
 CAssetFileFilter::MatchesNothing( void ) const
 {GUCEF_TRACE;
 
-    return ( limitToPacks && packIds.empty() ) || ( limitToAssets && assetIds.empty() ) ||
-           ( minSizeBytes >= 0 && maxSizeBytes >= 0 && minSizeBytes > maxSizeBytes );
+    return ( m_limitToPacks && m_packIds.empty() ) || ( m_limitToAssets && m_assetIds.empty() ) ||
+           ( m_minSizeBytes >= 0 && m_maxSizeBytes >= 0 && m_minSizeBytes > m_maxSizeBytes );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -151,24 +151,24 @@ void
 CAssetFileFilter::AddPredicates( CORE::CDataTableQuery& query ) const
 {GUCEF_TRACE;
 
-    if ( minSizeBytes >= 0 || maxSizeBytes >= 0 )
-        query.WhereRange( "size_bytes", minSizeBytes >= 0 ? CORE::CVariant( minSizeBytes ) : CORE::CVariant::Empty, true,
-                          maxSizeBytes >= 0 ? CORE::CVariant( maxSizeBytes ) : CORE::CVariant::Empty, true );
-    if ( !roles.empty() )
+    if ( m_minSizeBytes >= 0 || m_maxSizeBytes >= 0 )
+        query.WhereRange( "size_bytes", m_minSizeBytes >= 0 ? CORE::CVariant( m_minSizeBytes ) : CORE::CVariant::Empty, true,
+                          m_maxSizeBytes >= 0 ? CORE::CVariant( m_maxSizeBytes ) : CORE::CVariant::Empty, true );
+    if ( !m_roles.empty() )
     {
         CORE::CVariant::VariantVector values;
-        for ( CORE::CString::StringSet::const_iterator i=roles.begin(); i!=roles.end(); ++i )
+        for ( CORE::CString::StringSet::const_iterator i=m_roles.begin(); i!=m_roles.end(); ++i )
             values.push_back( CORE::CVariant( (*i) ) );
         query.WhereIn( "role", values );
     }
-    if ( !digests.empty() )
+    if ( !m_digests.empty() )
     {
         CORE::CVariant::VariantVector values;
-        for ( CORE::CString::StringSet::const_iterator i=digests.begin(); i!=digests.end(); ++i )
+        for ( CORE::CString::StringSet::const_iterator i=m_digests.begin(); i!=m_digests.end(); ++i )
             values.push_back( CORE::CVariant( (*i).Lowercase() ) );
         query.WhereIn( "digest", values );
     }
-    const CORE::CString below = TrimDirectory( directory );
+    const CORE::CString below = TrimDirectory( m_directory );
     if ( !below.IsNULLOrEmpty() )
     {
         // every text that starts with the directory and a separator: from "dir/" up to the character after '/'
@@ -182,22 +182,22 @@ bool
 CAssetFileFilter::MatchesPath( const CORE::CString& path ) const
 {GUCEF_TRACE;
 
-    const CORE::CString below = directory.IsNULLOrEmpty() ? directory : TrimDirectory( directory );
+    const CORE::CString below = m_directory.IsNULLOrEmpty() ? m_directory : TrimDirectory( m_directory );
     if ( !below.IsNULLOrEmpty() && 0 != path.HasSubstr( below + "/", true ) )
         return false;
-    if ( namePatterns.empty() && extensions.empty() )
+    if ( m_namePatterns.empty() && m_extensions.empty() )
         return true;
     CORE::CString name;
     GetFileName( path, name );
-    if ( !namePatterns.empty() && !VFS::CVFS::FilterValidation( patternsOnPath ? path : name, namePatterns ) )
+    if ( !m_namePatterns.empty() && !VFS::CVFS::FilterValidation( m_patternsOnPath ? path : name, m_namePatterns ) )
         return false;
-    if ( extensions.empty() )
+    if ( m_extensions.empty() )
         return true;
     const Int32 dot = name.HasChar( '.', false );
     if ( dot < 0 )
         return false;
     const CORE::CString extension = name.CutChars( (UInt32) dot + 1, true ).Lowercase();
-    for ( CORE::CString::StringSet::const_iterator i=extensions.begin(); i!=extensions.end(); ++i )
+    for ( CORE::CString::StringSet::const_iterator i=m_extensions.begin(); i!=m_extensions.end(); ++i )
     {
         const CORE::CString wanted = (*i).Lowercase();
         if ( wanted == extension || wanted == "." + extension )

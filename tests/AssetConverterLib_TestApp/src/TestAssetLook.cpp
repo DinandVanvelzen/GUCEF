@@ -136,47 +136,47 @@ CAssetSky
 MakeSky( void )
 {
     CAssetSky sky;
-    sky.groundSphereRadius = 6000000.0f;
-    sky.rayleighScattering[ 1 ] = 2.0e-5f;
-    sky.mieAnisotropy = 0.7f;
-    sky.groundAlbedo[ 0 ] = 0.25f;
-    sky.groundSphereTopAtOrigin = false;
-    sky.sunDiscAngle = 0.01f;
-    sky.zenithColour[ 2 ] = 1.0f;
-    sky.coloursFromSun = true;
-    sky.starsBrightness = 0.5f;
-    sky.textureRotation = 1.5f;
-    sky.textureIntensity = 5000.0f;
-    sky.unityProcedural[ 3 ] = 1.8f;
-    sky.unitySkyTint[ 1 ] = 0.4f;
-    sky.sunElevation = 0.3f;
-    sky.sunAzimuth = 2.0f;
-    sky.clouds.kind = CAssetCloudLayer::CLOUDS_VOLUMETRIC;
-    sky.clouds.bottomAltitude = 1500.0f;
-    sky.clouds.thickness = 3000.0f;
-    sky.clouds.coverage = 0.65f;
-    sky.clouds.windDirection[ 1 ] = 1.0f;
-    sky.clouds.windSpeed = 12.0f;
-    sky.clouds.castsShadows = false;
-    sky.clouds.sourceMaterial = "/Game/Sky/M_Clouds";
-    sky.ambientFromSky = true;
-    sky.lowerHemisphereColour[ 2 ] = 0.1f;
-    sky.lowerHemisphereBlack = true;
+    sky.m_groundSphereRadius = 6000000.0f;
+    sky.m_rayleighScattering[ 1 ] = 2.0e-5f;
+    sky.m_mieAnisotropy = 0.7f;
+    sky.m_groundAlbedo[ 0 ] = 0.25f;
+    sky.m_groundSphereTopAtOrigin = false;
+    sky.m_sunDiscAngle = 0.01f;
+    sky.m_zenithColour[ 2 ] = 1.0f;
+    sky.m_coloursFromSun = true;
+    sky.m_starsBrightness = 0.5f;
+    sky.m_textureRotation = 1.5f;
+    sky.m_textureIntensity = 5000.0f;
+    sky.m_unityProcedural[ 3 ] = 1.8f;
+    sky.m_unitySkyTint[ 1 ] = 0.4f;
+    sky.m_sunElevation = 0.3f;
+    sky.m_sunAzimuth = 2.0f;
+    sky.m_clouds.m_kind = CAssetCloudLayer::CLOUDS_VOLUMETRIC;
+    sky.m_clouds.m_bottomAltitude = 1500.0f;
+    sky.m_clouds.m_thickness = 3000.0f;
+    sky.m_clouds.m_coverage = 0.65f;
+    sky.m_clouds.m_windDirection[ 1 ] = 1.0f;
+    sky.m_clouds.m_windSpeed = 12.0f;
+    sky.m_clouds.m_castsShadows = false;
+    sky.m_clouds.m_sourceMaterial = "/Game/Sky/M_Clouds";
+    sky.m_ambientFromSky = true;
+    sky.m_lowerHemisphereColour[ 2 ] = 0.1f;
+    sky.m_lowerHemisphereBlack = true;
     return sky;
 }
 
 bool
 HasSkyValues( const CAssetSky& sky )
 {
-    return Near( 6000000.0f, sky.groundSphereRadius, 1.0f ) && Near( 60000.0f, sky.atmosphereHeight, 1.0f ) && Near( 2.0e-5f, sky.rayleighScattering[ 1 ], 1e-9f ) &&
-           Near( 5.8055e-6f, sky.rayleighScattering[ 0 ], 1e-10f ) && Near( 0.7f, sky.mieAnisotropy ) && Near( 0.25f, sky.groundAlbedo[ 0 ] ) &&
-           !sky.groundSphereTopAtOrigin && Near( 0.01f, sky.sunDiscAngle ) && Near( 1.0f, sky.zenithColour[ 2 ] ) && sky.coloursFromSun &&
-           Near( 0.5f, sky.starsBrightness ) && Near( 1.5f, sky.textureRotation ) && Near( 5000.0f, sky.textureIntensity, 1e-2f ) &&
-           Near( 1.8f, sky.unityProcedural[ 3 ] ) && Near( 0.4f, sky.unitySkyTint[ 1 ] ) && Near( 0.3f, sky.sunElevation ) && Near( 2.0f, sky.sunAzimuth ) &&
-           CAssetCloudLayer::CLOUDS_VOLUMETRIC == sky.clouds.kind && Near( 1500.0f, sky.clouds.bottomAltitude ) && Near( 3000.0f, sky.clouds.thickness ) &&
-           Near( 0.65f, sky.clouds.coverage ) && Near( 1.0f, sky.clouds.windDirection[ 1 ] ) && Near( 12.0f, sky.clouds.windSpeed ) &&
-           !sky.clouds.castsShadows && "/Game/Sky/M_Clouds" == sky.clouds.sourceMaterial &&
-           sky.ambientFromSky && Near( 0.1f, sky.lowerHemisphereColour[ 2 ] ) && sky.lowerHemisphereBlack;
+    return Near( 6000000.0f, sky.m_groundSphereRadius, 1.0f ) && Near( 60000.0f, sky.m_atmosphereHeight, 1.0f ) && Near( 2.0e-5f, sky.m_rayleighScattering[ 1 ], 1e-9f ) &&
+           Near( 5.8055e-6f, sky.m_rayleighScattering[ 0 ], 1e-10f ) && Near( 0.7f, sky.m_mieAnisotropy ) && Near( 0.25f, sky.m_groundAlbedo[ 0 ] ) &&
+           !sky.m_groundSphereTopAtOrigin && Near( 0.01f, sky.m_sunDiscAngle ) && Near( 1.0f, sky.m_zenithColour[ 2 ] ) && sky.m_coloursFromSun &&
+           Near( 0.5f, sky.m_starsBrightness ) && Near( 1.5f, sky.m_textureRotation ) && Near( 5000.0f, sky.m_textureIntensity, 1e-2f ) &&
+           Near( 1.8f, sky.m_unityProcedural[ 3 ] ) && Near( 0.4f, sky.m_unitySkyTint[ 1 ] ) && Near( 0.3f, sky.m_sunElevation ) && Near( 2.0f, sky.m_sunAzimuth ) &&
+           CAssetCloudLayer::CLOUDS_VOLUMETRIC == sky.m_clouds.m_kind && Near( 1500.0f, sky.m_clouds.m_bottomAltitude ) && Near( 3000.0f, sky.m_clouds.m_thickness ) &&
+           Near( 0.65f, sky.m_clouds.m_coverage ) && Near( 1.0f, sky.m_clouds.m_windDirection[ 1 ] ) && Near( 12.0f, sky.m_clouds.m_windSpeed ) &&
+           !sky.m_clouds.m_castsShadows && "/Game/Sky/M_Clouds" == sky.m_clouds.m_sourceMaterial &&
+           sky.m_ambientFromSky && Near( 0.1f, sky.m_lowerHemisphereColour[ 2 ] ) && sky.m_lowerHemisphereBlack;
 }
 
 }
@@ -269,7 +269,7 @@ PerformAssetLookTests( void )
     try
     {
         CAssetSky fresh;
-        ASSERT_TRUE( fresh.IsDefault() && fresh.clouds.IsDefault() );
+        ASSERT_TRUE( fresh.IsDefault() && fresh.m_clouds.IsDefault() );
         CORE::CDataNode freshNode( "sky", GUCEF_DATATYPE_OBJECT );
         ASSERT_TRUE( fresh.Serialize( freshNode ) && 0 == freshNode.GetAttCount() && !freshNode.HasChildren() );
 
@@ -287,13 +287,13 @@ PerformAssetLookTests( void )
         ASSERT_TRUE( HasSkyValues( fromText ) );
 
         CAssetCloudLayer layer;
-        layer.kind = CAssetCloudLayer::CLOUDS_LAYER2D;
-        layer.opacity = 0.4f;
+        layer.m_kind = CAssetCloudLayer::CLOUDS_LAYER2D;
+        layer.m_opacity = 0.4f;
         CORE::CDataNode layerNode( "clouds", GUCEF_DATATYPE_OBJECT );
         ASSERT_TRUE( layer.Serialize( layerNode ) );
         CAssetCloudLayer layerBack;
         ASSERT_TRUE( layerBack.Deserialize( layerNode ) );
-        ASSERT_TRUE( CAssetCloudLayer::CLOUDS_LAYER2D == layerBack.kind && Near( 0.4f, layerBack.opacity ) && Near( 5000.0f, layerBack.bottomAltitude ) );
+        ASSERT_TRUE( CAssetCloudLayer::CLOUDS_LAYER2D == layerBack.m_kind && Near( 0.4f, layerBack.m_opacity ) && Near( 5000.0f, layerBack.m_bottomAltitude ) );
     }
     catch ( ... )
     {
@@ -330,18 +330,18 @@ PerformAssetLookTests( void )
 
         // centimetres to metres
         CAssetScene scene;
-        scene.coordinateSystem = MakeStaticMeshSystem();
+        scene.m_coordinateSystem = MakeStaticMeshSystem();
         scene.AddNode( "Root" );
         CAssetLookVolume box;
         box.node = 0;
         box.extents[ 0 ] = 1000.0f; box.extents[ 1 ] = 500.0f; box.extents[ 2 ] = 200.0f;
         box.blendDistance = 100.0f;
-        scene.lookVolumes.push_back( box );
+        scene.m_lookVolumes.push_back( box );
         CConversionReport report;
         report.SelectAsset( "look.stub" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
-        ASSERT_TRUE( Near( 10.0f, scene.lookVolumes[ 0 ].extents[ 0 ] ) && Near( 5.0f, scene.lookVolumes[ 0 ].extents[ 1 ] ) && Near( 2.0f, scene.lookVolumes[ 0 ].extents[ 2 ] ) );
-        ASSERT_TRUE( Near( 1.0f, scene.lookVolumes[ 0 ].blendDistance ) );
+        ASSERT_TRUE( Near( 10.0f, scene.m_lookVolumes[ 0 ].extents[ 0 ] ) && Near( 5.0f, scene.m_lookVolumes[ 0 ].extents[ 1 ] ) && Near( 2.0f, scene.m_lookVolumes[ 0 ].extents[ 2 ] ) );
+        ASSERT_TRUE( Near( 1.0f, scene.m_lookVolumes[ 0 ].blendDistance ) );
     }
     catch ( ... )
     {
@@ -364,7 +364,7 @@ PerformAssetLookTests( void )
         lookOnly.look.exposureEv100 = 3.0f;
         ASSERT_FALSE( lookOnly.IsEmpty() );
         CAssetEnvironment skyOnly;
-        skyOnly.sky.sunAzimuth = 1.0f;
+        skyOnly.sky.m_sunAzimuth = 1.0f;
         ASSERT_FALSE( skyOnly.IsEmpty() );
         CAssetEnvironment fogOnly;
         fogOnly.fogSecondDensity = 0.001f;
@@ -405,13 +405,13 @@ PerformAssetLookTests( void )
         CAssetScene scene;
         scene.AddNode( "Root" );
         scene.AddNode( "Sun", 0 );
-        scene.environment.hasAmbient = true;
-        scene.environment.ambientColour[ 0 ] = 0.2f;
-        scene.environment.fogMode = CAssetEnvironment::FOGMODE_EXP2;
-        scene.environment.fogDensity = 0.01f;
-        scene.environment.sunNode = 1;
-        scene.environment.skyKind = "cubemap";
-        scene.environment.skyIntensity = 2.0f;
+        scene.m_environment.hasAmbient = true;
+        scene.m_environment.ambientColour[ 0 ] = 0.2f;
+        scene.m_environment.fogMode = CAssetEnvironment::FOGMODE_EXP2;
+        scene.m_environment.fogDensity = 0.01f;
+        scene.m_environment.sunNode = 1;
+        scene.m_environment.skyKind = "cubemap";
+        scene.m_environment.skyIntensity = 2.0f;
         CConversionReportEntry entry;
         CAssetPackContext context;
         CORE::CDataNode sidecar;
@@ -432,7 +432,7 @@ PerformAssetLookTests( void )
         ASSERT_TRUE( ThroughJson( sidecar, parsed ) && CConversionSidecar::ReadEnvironment( parsed, back ) );
         CORE::CDataNode again( "environment", GUCEF_DATATYPE_OBJECT );
         CORE::CDataNode first( "environment", GUCEF_DATATYPE_OBJECT );
-        ASSERT_TRUE( back.Serialize( again ) && scene.environment.Serialize( first ) );
+        ASSERT_TRUE( back.Serialize( again ) && scene.m_environment.Serialize( first ) );
         ASSERT_TRUE( CCanonicalJson::ToJson( first ) == CCanonicalJson::ToJson( again ) );
     }
     catch ( ... )
@@ -458,8 +458,8 @@ PerformAssetLookTests( void )
         b.priority = 1.0f;
         b.settings.tonemapper = CAssetLookSettings::TONEMAPPER_NEUTRAL;
         b.settings.overrides = CAssetLookSettings::OVERRIDE_TONEMAP;
-        scene.lookVolumes.push_back( a );
-        scene.lookVolumes.push_back( b );
+        scene.m_lookVolumes.push_back( a );
+        scene.m_lookVolumes.push_back( b );
 
         CConversionReportEntry entry;
         CAssetPackContext context;
@@ -480,14 +480,14 @@ PerformAssetLookTests( void )
         CAssetScene::TUInt32Set remove;
         remove.insert( first );
         ASSERT_TRUE( 1 == scene.RemoveNodes( remove ) );
-        ASSERT_TRUE( 1 == scene.lookVolumes.size() && "VolumeB" == scene.nodes[ scene.lookVolumes[ 0 ].node ].name );
+        ASSERT_TRUE( 1 == scene.m_lookVolumes.size() && "VolumeB" == scene.m_nodes[ scene.m_lookVolumes[ 0 ].node ].name );
         CAssetScene::TUInt32Set removeEarlier;
         removeEarlier.insert( 1 );     // "Other"
         ASSERT_TRUE( 1 == scene.RemoveNodes( removeEarlier ) );
-        ASSERT_TRUE( 1 == scene.lookVolumes.size() && "VolumeB" == scene.nodes[ scene.lookVolumes[ 0 ].node ].name && 1 == scene.lookVolumes[ 0 ].node );
+        ASSERT_TRUE( 1 == scene.m_lookVolumes.size() && "VolumeB" == scene.m_nodes[ scene.m_lookVolumes[ 0 ].node ].name && 1 == scene.m_lookVolumes[ 0 ].node );
         CAssetScene::TUInt32Set removeLast;
         removeLast.insert( 1 );
-        ASSERT_TRUE( 1 == scene.RemoveNodes( removeLast ) && scene.lookVolumes.empty() );
+        ASSERT_TRUE( 1 == scene.RemoveNodes( removeLast ) && scene.m_lookVolumes.empty() );
     }
     catch ( ... )
     {
@@ -501,15 +501,15 @@ PerformAssetLookTests( void )
         CAssetScene scene;
         scene.AddNode( "Root" );
         for ( UInt32 i=0; i<4; ++i )
-            scene.textures.push_back( CAssetTexture() );
-        scene.environment.look.gradingLut = 1;
-        scene.environment.skyTexture = 3;
+            scene.m_textures.push_back( CAssetTexture() );
+        scene.m_environment.look.gradingLut = 1;
+        scene.m_environment.skyTexture = 3;
         CAssetLookVolume volume;
         volume.node = 0;
         volume.settings.gradingLut = 2;
-        scene.lookVolumes.push_back( volume );
+        scene.m_lookVolumes.push_back( volume );
         ASSERT_TRUE( 1 == scene.RemoveUnusedTextures() );    // texture 0 is used by nothing
-        ASSERT_TRUE( 3 == scene.textures.size() && 0 == scene.environment.look.gradingLut && 2 == scene.environment.skyTexture && 1 == scene.lookVolumes[ 0 ].settings.gradingLut );
+        ASSERT_TRUE( 3 == scene.m_textures.size() && 0 == scene.m_environment.look.gradingLut && 2 == scene.m_environment.skyTexture && 1 == scene.m_lookVolumes[ 0 ].settings.gradingLut );
     }
     catch ( ... )
     {
@@ -556,25 +556,25 @@ PerformAssetLookTests( void )
         ASSERT_TRUE( volumeBack.Deserialize( halvedNode ) && CAssetLookVolume::FALLOFF_QUADRATIC_HALVED_DISTANCE == volumeBack.falloff );
 
         CAssetSky sky;
-        ASSERT_TRUE( sky.IsDefault() && -1 == sky.skyLightCubemap && 1.0f == sky.skyLightIntensity );
-        sky.skyLightCubemap = 2;
-        sky.skyLightCubemapAngle = 0.5f;
-        sky.skyLightIntensity = 0.75f;
-        sky.skyLightRecaptureAngle = 0.1f;
-        sky.skyLightRecaptureInterval = 30.0f;
+        ASSERT_TRUE( sky.IsDefault() && -1 == sky.m_skyLightCubemap && 1.0f == sky.m_skyLightIntensity );
+        sky.m_skyLightCubemap = 2;
+        sky.m_skyLightCubemapAngle = 0.5f;
+        sky.m_skyLightIntensity = 0.75f;
+        sky.m_skyLightRecaptureAngle = 0.1f;
+        sky.m_skyLightRecaptureInterval = 30.0f;
         CORE::CDataNode skyNode( "sky", GUCEF_DATATYPE_OBJECT );
         ASSERT_TRUE( sky.Serialize( skyNode ) );
         CAssetSky skyBack;
         ASSERT_TRUE( skyBack.Deserialize( skyNode ) );
-        ASSERT_TRUE( 2 == skyBack.skyLightCubemap && 0.5f == skyBack.skyLightCubemapAngle && 0.75f == skyBack.skyLightIntensity && 0.1f == skyBack.skyLightRecaptureAngle && 30.0f == skyBack.skyLightRecaptureInterval );
+        ASSERT_TRUE( 2 == skyBack.m_skyLightCubemap && 0.5f == skyBack.m_skyLightCubemapAngle && 0.75f == skyBack.m_skyLightIntensity && 0.1f == skyBack.m_skyLightRecaptureAngle && 30.0f == skyBack.m_skyLightRecaptureInterval );
 
         CAssetScene scene;
         scene.AddNode( "Root" );
         for ( UInt32 i=0; i<3; ++i )
-            scene.textures.push_back( CAssetTexture() );
-        scene.environment.sky.skyLightCubemap = 2;
+            scene.m_textures.push_back( CAssetTexture() );
+        scene.m_environment.sky.m_skyLightCubemap = 2;
         ASSERT_TRUE( 2 == scene.RemoveUnusedTextures() );
-        ASSERT_TRUE( 1 == scene.textures.size() && 0 == scene.environment.sky.skyLightCubemap );
+        ASSERT_TRUE( 1 == scene.m_textures.size() && 0 == scene.m_environment.sky.m_skyLightCubemap );
     }
     catch ( ... )
     {

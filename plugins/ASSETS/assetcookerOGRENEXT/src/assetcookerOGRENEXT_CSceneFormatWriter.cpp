@@ -260,9 +260,9 @@ CORE::CString
 CSceneFormatWriter::GetReferencedMeshAsset( UInt32 node ) const
 {GUCEF_TRACE;
 
-    if ( !m_referencedMeshes || node >= m_scene.nodes.size() )
+    if ( !m_referencedMeshes || node >= m_scene.m_nodes.size() )
         return CORE::CString::Empty;
-    const ASSETCONVERTER::CAssetNode& source = m_scene.nodes[ node ];
+    const ASSETCONVERTER::CAssetNode& source = m_scene.m_nodes[ node ];
     if ( source.prefabInstance.IsNULLOrEmpty() || source.mesh >= 0 || m_itemMeshes.find( node ) != m_itemMeshes.end() )
         return CORE::CString::Empty;
     for ( size_t i=0; i<m_notMeshAssets.size(); ++i )
@@ -380,7 +380,7 @@ CSceneFormatWriter::GetName( UInt32 node )
     TNameMap::const_iterator known = m_names.find( node );
     if ( known != m_names.end() )
         return (*known).second;
-    const CORE::CString base = m_scene.nodes[ node ].name.IsNULLOrEmpty() ? "node" + CORE::UInt32ToString( node ) : m_scene.nodes[ node ].name;
+    const CORE::CString base = m_scene.m_nodes[ node ].name.IsNULLOrEmpty() ? "node" + CORE::UInt32ToString( node ) : m_scene.m_nodes[ node ].name;
     const CORE::CString name = OGRECOMMON::COutputNames::MakeUnique( base, CORE::CString::Empty, m_usedNames );
     m_names[ node ] = name;
     return name;
@@ -417,7 +417,7 @@ CSceneFormatWriter::MovableObjectText( const CORE::CString& name, UInt32 sceneNo
 {GUCEF_TRACE;
 
     CORE::CString text = "\"movable_object\": {\"name\": " + ASSETCONVERTER::CCanonicalJson::QuoteString( name ) + ", \"parent_node_id\": " + CORE::UInt32ToString( sceneNode );
-    const CORE::CDataNode& extras = m_scene.nodes[ node ].extras;
+    const CORE::CDataNode& extras = m_scene.m_nodes[ node ].extras;
     const bool castShadows = !extras.IsAttribute( "castShadows" ) || extras.GetAttributeValue( "castShadows" ).AsBool( true );
     const bool visible = !extras.IsAttribute( "visible" ) || extras.GetAttributeValue( "visible" ).AsBool( true );
     if ( !castShadows || !visible )
@@ -451,8 +451,8 @@ CSceneFormatWriter::WriteItem( UInt32 node, UInt32 sceneNode, const CORE::CStrin
             for ( size_t n=0; n<names.size(); ++n )
             {
                 CORE::CString datablockName = names[ n ];
-                for ( size_t m=0; m<m_scene.materials.size() && m<m_materialNames.size(); ++m )
-                    if ( m_scene.materials[ m ].name == names[ n ] )
+                for ( size_t m=0; m<m_scene.m_materials.size() && m<m_materialNames.size(); ++m )
+                    if ( m_scene.m_materials[ m ].m_name == names[ n ] )
                         datablockName = m_materialNames[ m ];
                 overrides.push_back( datablockName );
             }
@@ -475,10 +475,10 @@ void
 CSceneFormatWriter::WriteLight( UInt32 node, UInt32 sceneNode )
 {GUCEF_TRACE;
 
-    const Int32 index = m_scene.nodes[ node ].light;
-    if ( index < 0 || (size_t) index >= m_scene.lights.size() )
+    const Int32 index = m_scene.m_nodes[ node ].light;
+    if ( index < 0 || (size_t) index >= m_scene.m_lights.size() )
         return;
-    const ASSETCONVERTER::CAssetLight& light = m_lights.size() == m_scene.lights.size() ? m_lights[ index ] : m_scene.lights[ index ];
+    const ASSETCONVERTER::CAssetLight& light = m_lights.size() == m_scene.m_lights.size() ? m_lights[ index ] : m_scene.m_lights[ index ];
 
     const bool relative = m_hasEnvironment && m_environment.lightingUnits.Equals( "relative", false );
     Float32 power = relative ? light.intensity * MATH::CTMathConstants< Float32 >::Pi() : light.intensity;
@@ -531,7 +531,7 @@ void
 CSceneFormatWriter::WriteDecal( UInt32 node, UInt32 sceneNode )
 {GUCEF_TRACE;
 
-    const Int32 index = m_scene.nodes[ node ].decal;
+    const Int32 index = m_scene.m_nodes[ node ].decal;
     if ( GUCEF_NULL == m_decalArrays || index < 0 || (size_t) index >= m_decals.size() )
         return;
     const CDecalArrayCook::CPlacement* placement = m_decalArrays->GetPlacement( (size_t) index, node );
@@ -600,11 +600,11 @@ void
 CSceneFormatWriter::WriteNode( UInt32 node, UInt32 parentIndex )
 {GUCEF_TRACE;
 
-    if ( node >= m_scene.nodes.size() || m_excluded.find( node ) != m_excluded.end() )
+    if ( node >= m_scene.m_nodes.size() || m_excluded.find( node ) != m_excluded.end() )
         return;
     if ( m_writingScene && m_sceneExcluded.find( node ) != m_sceneExcluded.end() )
         return;
-    const ASSETCONVERTER::CAssetNode& source = m_scene.nodes[ node ];
+    const ASSETCONVERTER::CAssetNode& source = m_scene.m_nodes[ node ];
     const UInt32 sceneNode = AddSceneNode( GetName( node ), parentIndex, source.transform );
     m_sceneNodeOfNode[ node ] = sceneNode;
 
@@ -658,8 +658,8 @@ CSceneFormatWriter::Write( const TUInt32Vector& roots, const ASSETCONVERTER::CAs
 
     // skinned meshes are drawn in the space of the scene: their items hang below a node that undoes the space of the root
     MATH::TFloat32Matrix4D space;
-    if ( spaceRoot >= 0 && (size_t) spaceRoot < m_scene.nodes.size() )
-        space = ASSETCONVERTER::CSceneMath::Inverse( ASSETCONVERTER::CSceneMath::GetWorld( m_scene, m_scene.nodes[ spaceRoot ].parent ) );
+    if ( spaceRoot >= 0 && (size_t) spaceRoot < m_scene.m_nodes.size() )
+        space = ASSETCONVERTER::CSceneMath::Inverse( ASSETCONVERTER::CSceneMath::GetWorld( m_scene, m_scene.m_nodes[ spaceRoot ].parent ) );
     const MATH::TFloat32Transform3D spaceTransform = ASSETCONVERTER::CSceneMath::Decompose( space );
     for ( TItemMap::const_iterator i = m_itemMeshes.begin(); i != m_itemMeshes.end(); ++i )
     {

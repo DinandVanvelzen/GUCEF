@@ -62,8 +62,8 @@ static bool
 IsMovedBySequence( const CAssetScene& scene, UInt32 material )
 {GUCEF_TRACE;
 
-    for ( size_t q=0; q<scene.sequences.size(); ++q )
-        if ( scene.sequences[ q ].HasTrackOfMaterial( material ) )
+    for ( size_t q=0; q<scene.m_sequences.size(); ++q )
+        if ( scene.m_sequences[ q ].HasTrackOfMaterial( material ) )
             return true;
     return false;
 }
@@ -112,17 +112,17 @@ CMergeIdenticalMaterialsPostProcessor::Process( CAssetScene& scene, const CORE::
 {GUCEF_TRACE;
 
     CAssetScene::TUInt32Set merged;
-    for ( size_t i=1; i<scene.materials.size(); ++i )
+    for ( size_t i=1; i<scene.m_materials.size(); ++i )
     {
         if ( IsMovedBySequence( scene, (UInt32) i ) )
             continue;
         for ( size_t j=0; j<i; ++j )
         {
-            if ( merged.find( (UInt32) j ) != merged.end() || IsMovedBySequence( scene, (UInt32) j ) || !scene.materials[ i ].HasSameAppearance( scene.materials[ j ] ) )
+            if ( merged.find( (UInt32) j ) != merged.end() || IsMovedBySequence( scene, (UInt32) j ) || !scene.m_materials[ i ].HasSameAppearance( scene.m_materials[ j ] ) )
                 continue;
             scene.ReplaceMaterial( (UInt32) i, (UInt32) j );
             merged.insert( (UInt32) i );
-            report.AddInfo( TypeName, scene.materials[ i ].name, "merged into " + scene.materials[ j ].name + ", which looks the same" );
+            report.AddInfo( TypeName, scene.m_materials[ i ].m_name, "merged into " + scene.m_materials[ j ].m_name + ", which looks the same" );
             break;
         }
     }

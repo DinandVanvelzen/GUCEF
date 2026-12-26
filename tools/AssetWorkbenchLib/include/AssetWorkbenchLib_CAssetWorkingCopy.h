@@ -77,8 +77,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetWorkingCopy : public CORE::CIDataNodeSe
     static const CORE::CString ChangeRemoved;       /**< "removed" */
 
     /** An entry of the copy and when it was written */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SFile
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SFile
     {
+        public:
+
         ASSETSTORE::CAssetRevisionEntry entry;
         Int64 modifiedMs;
 
@@ -87,8 +89,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetWorkingCopy : public CORE::CIDataNodeSe
     typedef GUCEF::vector< SFile > TFileVector;
 
     /** An entry that differs from the base */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SChange
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SChange
     {
+        public:
+
         CORE::CString entryKey;
         CORE::CString kind;
         CORE::CString tier;

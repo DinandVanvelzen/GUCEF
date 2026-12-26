@@ -619,9 +619,9 @@ PerformCookerParticlesTests( void )
         ASSERT_TRUE( effect.Deserialize( document, CORE::CDataNodeSerializableSettings() ) );
         CORE::CString problem;
         ASSERT_TRUE( effect.Validate( problem ) );
-        ASSERT_TRUE( !effect.id.IsNULLOrEmpty() && effect.id.HasSubstr( "campfire" ) >= 0 );
+        ASSERT_TRUE( !effect.m_id.IsNULLOrEmpty() && effect.m_id.HasSubstr( "campfire" ) >= 0 );
         // the flames loop: the effect plays until stopped; the ash is a sub-emitter and no layer
-        ASSERT_TRUE( effect.duration <= 0.0f && 2 == effect.layers.size() );
+        ASSERT_TRUE( effect.m_duration <= 0.0f && 2 == effect.m_layers.size() );
         const SFX::SEffectLayer* flames = effect.FindLayer( "Flames" );
         const SFX::SEffectLayer* sparks = effect.FindLayer( "Sparks" );
         ASSERT_TRUE( GUCEF_NULL != flames && GUCEF_NULL != sparks && GUCEF_NULL == effect.FindLayer( "Ash" ) );
@@ -802,7 +802,7 @@ PerformCookerParticlesTests( void )
             // the keys between their values
             const float keys[] = { 0.0f, 1.0f, 1.0f, 0.0f };
             float value = 0.0f;
-            PLUGINGLUE::OGRE::CParticleAffectorUtils::Evaluate( std::vector< float >( keys, keys + 4 ), 1, 0.25f, &value );
+            PLUGINGLUE::OGRE::CParticleAffectorUtils::Evaluate( GUCEF::vector< float >( keys, keys + 4 ), 1, 0.25f, &value );
             ASSERT_TRUE( Near( value, 0.75f ) );
 
             // the strip that is drawn: the particle, then its kept positions from the newest
@@ -1183,7 +1183,7 @@ PerformCookerParticlesTests( void )
         ASSERT_TRUE( effect.Deserialize( document, CORE::CDataNodeSerializableSettings() ) );
         CORE::CString problem;
         ASSERT_TRUE( effect.Validate( problem ) );
-        ASSERT_TRUE( 2 == effect.layers.size() );
+        ASSERT_TRUE( 2 == effect.m_layers.size() );
         const SFX::SEffectLayer* light = effect.FindLayer( "Lamp" );
         const SFX::SEffectLayer* ground = effect.FindLayer( "Ring" );
         ASSERT_TRUE( GUCEF_NULL != light && GUCEF_NULL != ground );
@@ -1401,7 +1401,7 @@ PerformCookerParticlesTests( void )
         ASSERT_TRUE( effect.Deserialize( document, CORE::CDataNodeSerializableSettings() ) );
         CORE::CString problem;
         ASSERT_TRUE( effect.Validate( problem ) );
-        ASSERT_TRUE( 2 == effect.layers.size() );
+        ASSERT_TRUE( 2 == effect.m_layers.size() );
         const SFX::SEffectLayer* particleLayer = effect.FindLayer( "Sparks" );
         const SFX::SEffectLayer* gasLayer = effect.FindLayer( "Smoke" );
         ASSERT_TRUE( GUCEF_NULL != particleLayer && GUCEF_NULL != gasLayer );
@@ -1410,19 +1410,19 @@ PerformCookerParticlesTests( void )
             ASSERT_TRUE( SFX::EFFECTLAYERKIND_GAS == gasLayer->kind && SFX::EFFECTATTACH_SOCKET == gasLayer->attach );
             ASSERT_TRUE( Near( gasLayer->offset.y, 1.5f ) && gasLayer->duration <= 0.0f );
             const SFX::CGasDefinition& def = gasLayer->gas;
-            ASSERT_TRUE( Near( def.extents[ 0 ], 3.0f ) && Near( def.extents[ 1 ], 4.0f ) && Near( def.pivot[ 1 ], 2.0f ) && 256 == def.resolutionMaxAxis );
-            ASSERT_TRUE( 8 == def.pressureIterations && Near( def.pressureRelaxation, 0.9f ) );
-            ASSERT_TRUE( Near( def.temperatureBuoyancy, 0.3f ) && Near( def.densityBuoyancy, -2.0f ) );
-            ASSERT_TRUE( Near( def.densityDissipation, 5.0f ) && Near( def.temperatureDissipation, 5.0f ) && Near( def.velocityDissipation, 1.0f ) );
-            ASSERT_TRUE( SFX::GASDISSIPATION_RECIPROCAL == def.dissipationModel && def.openBoundary[ 3 ] && !def.openBoundary[ 2 ] );
-            ASSERT_TRUE( def.turbulence[ 0 ].enabled && Near( def.turbulence[ 0 ].frequency, 2.5f ) );
-            ASSERT_TRUE( def.lights[ 0 ].enabled && Near( def.lights[ 0 ].direction[ 1 ], 1.0f ) && 2 == def.temperatureRamp.size() );
+            ASSERT_TRUE( Near( def.m_extents[ 0 ], 3.0f ) && Near( def.m_extents[ 1 ], 4.0f ) && Near( def.m_pivot[ 1 ], 2.0f ) && 256 == def.m_resolutionMaxAxis );
+            ASSERT_TRUE( 8 == def.m_pressureIterations && Near( def.m_pressureRelaxation, 0.9f ) );
+            ASSERT_TRUE( Near( def.m_temperatureBuoyancy, 0.3f ) && Near( def.m_densityBuoyancy, -2.0f ) );
+            ASSERT_TRUE( Near( def.m_densityDissipation, 5.0f ) && Near( def.m_temperatureDissipation, 5.0f ) && Near( def.m_velocityDissipation, 1.0f ) );
+            ASSERT_TRUE( SFX::GASDISSIPATION_RECIPROCAL == def.m_dissipationModel && def.m_openBoundary[ 3 ] && !def.m_openBoundary[ 2 ] );
+            ASSERT_TRUE( def.m_turbulence[ 0 ].enabled && Near( def.m_turbulence[ 0 ].frequency, 2.5f ) );
+            ASSERT_TRUE( def.m_lights[ 0 ].enabled && Near( def.m_lights[ 0 ].direction[ 1 ], 1.0f ) && 2 == def.m_temperatureRamp.size() );
             // the source of the particle system names its layer; the sphere has none; the source of the missing system is dropped
-            ASSERT_TRUE( 2 == def.sources.size() );
-            if ( 2 == def.sources.size() )
+            ASSERT_TRUE( 2 == def.m_sources.size() );
+            if ( 2 == def.m_sources.size() )
             {
-                ASSERT_TRUE( def.sources[ 0 ].particleLayer == "Sparks" && Near( def.sources[ 0 ].density, 3.0f ) && Near( def.sources[ 0 ].velocityMult, 0.1f ) );
-                ASSERT_TRUE( def.sources[ 1 ].particleLayer.IsNULLOrEmpty() && Near( def.sources[ 1 ].radius, 0.5f ) && Near( def.sources[ 1 ].density, 10.0f ) );
+                ASSERT_TRUE( def.m_sources[ 0 ].particleLayer == "Sparks" && Near( def.m_sources[ 0 ].density, 3.0f ) && Near( def.m_sources[ 0 ].velocityMult, 0.1f ) );
+                ASSERT_TRUE( def.m_sources[ 1 ].particleLayer.IsNULLOrEmpty() && Near( def.m_sources[ 1 ].radius, 0.5f ) && Near( def.m_sources[ 1 ].density, 10.0f ) );
             }
         }
         ASSERT_TRUE( ReportHas( gasReport, REPORTITEM_APPROXIMATION, "gas simulated on the CPU at 64 cells per axis by default" ) );

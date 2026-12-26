@@ -281,13 +281,6 @@ typedef GUCEF::map< CORE::CString, const CPackProjectItem* > TItemMap;
 
 /*-------------------------------------------------------------------------*/
 
-VFS::CVFS&
-GetVfs( void )
-{GUCEF_TRACE;
-
-    return VFS::CVfsGlobal::Instance()->GetVfs();
-}
-
 /*-------------------------------------------------------------------------*/
 
 void
@@ -936,7 +929,7 @@ CBuildRunner::Verify( size_t step )
             FailStep( step, problems, CORE::CString::Empty );
             return false;
         }
-        result.SetSizeInBytes( isFolder ? content.GetSizeInBytes() : (UInt64) GetVfs().GetFileSize( path ) );
+        result.SetSizeInBytes( isFolder ? content.GetSizeInBytes() : (UInt64) VFS::CVfsGlobal::Instance()->GetVfs().GetFileSize( path ) );
         m_isVerified[ step ] = true;
         return true;
     }
@@ -1004,7 +997,7 @@ CBuildRunner::EstimateMemory( const CPackBuildStep& step, const CPackBuildStepCo
     UInt32 depth = 0;
     if ( CPackIndexImageProbe::Probe( context.GetInputPaths().front(), CVfsPaths::ExtensionOf( context.GetInputPaths().front() ), width, height, channels, depth ) )
         return (UInt64) width * height * BytesPerImageTexel;
-    return (UInt64) GetVfs().GetFileSize( context.GetInputPaths().front() ) * BytesPerImageTexel;
+    return (UInt64) VFS::CVfsGlobal::Instance()->GetVfs().GetFileSize( context.GetInputPaths().front() ) * BytesPerImageTexel;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1380,7 +1373,7 @@ CBuildRunner::StageOutput( const CPackBuildPlanOutput& output, CPackBuildStagedC
             CPackBuildStagedFile add;
             add.SetPackPath( places[ p ].GetPackPath() );
             add.SetVfsPath( CVfsPaths::Join( result.GetVfsFolder(), file ) );
-            add.SetSize( (UInt64) GetVfs().GetFileSize( add.GetVfsPath() ) );
+            add.SetSize( (UInt64) VFS::CVfsGlobal::Instance()->GetVfs().GetFileSize( add.GetVfsPath() ) );
             add.SetSha256( CPackProject::ReadText( result.GetFiles(), file ) );
             add.SetContentClass( 0 == p ? result.GetResult().GetContentClass() : CORE::CString( "data" ) );
             const CORE::CString kind = CAssetKindRegistry::GetKindId( CAssetConverterGlobal::Instance()->GetPluginRegistry().GetKinds().GetKindOfPath( add.GetPackPath() ) );
@@ -1521,7 +1514,7 @@ CBuildRunner::CheckReferences( const CPackBuildPlanOutput& output, const CPackBu
             if ( GUCEF_NULL == file )
                 continue;
             CORE::CDynamicBuffer bytes;
-            if ( !GetVfs().LoadFile( bytes, file->GetVfsPath(), "rb" ) )
+            if ( !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( bytes, file->GetVfsPath(), "rb" ) )
             {
                 AddError( problems, CPackProjectProblem::CodeUnreadable, "The finished index cannot be read", index.GetItemId(), output.GetVariant() );
                 isWhole = false;
@@ -1582,7 +1575,7 @@ CBuildRunner::MakeOutput( size_t outputIndex )
         request.SetObserver( &m_observer );
         request.SetOutputVfsPath( outputPath );
         request.SetMaxThreads( m_request->GetOptions().GetMaxThreads() );
-        GetVfs().CreateDir( m_request->GetOptions().GetOutputVfsFolder() );
+        VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( m_request->GetOptions().GetOutputVfsFolder() );
         isMade = writer->Write( request, record.GetOutput() );
         GUCEF_DELETE writer;
         problems.insert( problems.end(), record.GetOutput().GetProblems().begin(), record.GetOutput().GetProblems().end() );
@@ -1840,7 +1833,7 @@ CPackBuildRun::Verify( const CPackBuildRunRequest& request, const CORE::CString&
     if ( !readBack.empty() )
     {
         VFS::CVFS::TStringVector others;
-        GetVfs().GetFileList( others, folder, false, false, CORE::CString( "*" ) + RecordEnding );
+        VFS::CVfsGlobal::Instance()->GetVfs().GetFileList( others, folder, false, false, CORE::CString( "*" ) + RecordEnding );
         for ( size_t o=0; o<others.size(); ++o )
         {
             CPackBuildRecord other;

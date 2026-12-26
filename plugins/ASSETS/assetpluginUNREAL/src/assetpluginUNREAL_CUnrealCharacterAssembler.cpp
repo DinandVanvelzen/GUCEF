@@ -232,8 +232,8 @@ CUnrealCharacterAssembler::MoveIntoSharedBindPose( const CUnrealReferenceSkeleto
             rebind[ jointMap[ b ] ] = scene.GetWorldMatrix( result.jointNodes[ jointMap[ b ] ] ) * garmentWorlds[ b ].InverseAffine();
 
     const UInt32 vertexCount = subMesh.GetVertexCount();
-    const UInt32 influences = subMesh.influencesPerVertex;
-    if ( 0 == influences || subMesh.joints.size() != (size_t) vertexCount * influences || subMesh.weights.size() != (size_t) vertexCount * influences )
+    const UInt32 influences = subMesh.m_influencesPerVertex;
+    if ( 0 == influences || subMesh.m_joints.size() != (size_t) vertexCount * influences || subMesh.m_weights.size() != (size_t) vertexCount * influences )
         return 0;
     const bool normals = subMesh.HasNormals();
     const bool tangents = subMesh.HasTangents();
@@ -245,8 +245,8 @@ CUnrealCharacterAssembler::MoveIntoSharedBindPose( const CUnrealReferenceSkeleto
         Float32 total = 0.0f;
         for ( UInt32 k=0; k<influences; ++k )
         {
-            const Float32 w = subMesh.weights[ (size_t) v * influences + k ];
-            const UInt32 joint = subMesh.joints[ (size_t) v * influences + k ];
+            const Float32 w = subMesh.m_weights[ (size_t) v * influences + k ];
+            const UInt32 joint = subMesh.m_joints[ (size_t) v * influences + k ];
             if ( w <= 0.0f || joint >= rebind.size() )
                 continue;
             for ( UInt32 r=0; r<3; ++r )
@@ -256,7 +256,7 @@ CUnrealCharacterAssembler::MoveIntoSharedBindPose( const CUnrealReferenceSkeleto
         }
         if ( total <= 0.0f )
             continue;
-        Float32* p = &subMesh.positions[ (size_t) v * 3 ];
+        Float32* p = &subMesh.m_positions[ (size_t) v * 3 ];
         Float32 out[ 3 ];
         for ( UInt32 r=0; r<3; ++r )
             out[ r ] = ( m[ r ][ 0 ] * p[ 0 ] + m[ r ][ 1 ] * p[ 1 ] + m[ r ][ 2 ] * p[ 2 ] + m[ r ][ 3 ] ) / total;
@@ -272,7 +272,7 @@ CUnrealCharacterAssembler::MoveIntoSharedBindPose( const CUnrealReferenceSkeleto
         {
             if ( ( 0 == d && !normals ) || ( 1 == d && !tangents ) )
                 continue;
-            Float32* n = 0 == d ? &subMesh.normals[ (size_t) v * 3 ] : &subMesh.tangents[ (size_t) v * 4 ];
+            Float32* n = 0 == d ? &subMesh.m_normals[ (size_t) v * 3 ] : &subMesh.m_tangents[ (size_t) v * 4 ];
             Float32 turned[ 3 ];
             for ( UInt32 r=0; r<3; ++r )
                 turned[ r ] = m[ r ][ 0 ] * n[ 0 ] + m[ r ][ 1 ] * n[ 1 ] + m[ r ][ 2 ] * n[ 2 ];
@@ -316,8 +316,8 @@ CUnrealCharacterAssembler::Assemble( const CORE::CString& characterName       ,
         jointByName[ bodyBones[ b ].name.Lowercase() ] = (UInt32) b;
 
     result.bodyHolderNode = scene.AddNode( body.mesh->GetName(), (Int32) result.rootNode );
-    scene.nodes[ result.bodyHolderNode ].extras.SetAttribute( ASSETCONVERTER::CLayerPenetrationValidator::PartAttribute, ASSETCONVERTER::CLayerPenetrationValidator::BodyPart );
-    result.bodyMeshFirst = (UInt32) scene.meshes.size();
+    scene.m_nodes[ result.bodyHolderNode ].extras.SetAttribute( ASSETCONVERTER::CLayerPenetrationValidator::PartAttribute, ASSETCONVERTER::CLayerPenetrationValidator::BodyPart );
+    result.bodyMeshFirst = (UInt32) scene.m_meshes.size();
     CUnrealSkeletalMeshConverter::AddMeshNodes( *body.mesh, *body.slotMaterials, GUCEF_NULL, (Int32) skinIndex, result.bodyHolderNode, scene, report );
 
     for ( size_t g=0; g<garments.size(); ++g )
@@ -359,8 +359,8 @@ CUnrealCharacterAssembler::Assemble( const CORE::CString& characterName       ,
             }
             const UInt32 parentJoint = bones[ b ].parent >= 0 && (size_t) bones[ b ].parent < b ? jointMap[ (size_t) bones[ b ].parent ] : 0;
             const UInt32 node = scene.AddNode( bones[ b ].name, (Int32) result.jointNodes[ parentJoint ] );
-            CUnrealSkeletalMeshConverter::SetBindPose( scene.nodes[ node ], bones[ b ] );
-            ASSETCONVERTER::CAssetSkin& skin = scene.skins[ skinIndex ];
+            CUnrealSkeletalMeshConverter::SetBindPose( scene.m_nodes[ node ], bones[ b ] );
+            ASSETCONVERTER::CAssetSkin& skin = scene.m_skins[ skinIndex ];
             skin.joints.push_back( node );
             skin.inverseBindMatrices.push_back( scene.GetWorldMatrix( node ).InverseAffine() );
             result.jointNodes.push_back( node );
@@ -371,9 +371,9 @@ CUnrealCharacterAssembler::Assemble( const CORE::CString& characterName       ,
         result.extraJoints += added;
 
         const UInt32 holder = scene.AddNode( garment.GetName(), (Int32) result.rootNode );
-        scene.nodes[ holder ].extras.SetAttribute( ASSETCONVERTER::CLayerPenetrationValidator::PartAttribute, ASSETCONVERTER::CLayerPenetrationValidator::GarmentPart );
+        scene.m_nodes[ holder ].extras.SetAttribute( ASSETCONVERTER::CLayerPenetrationValidator::PartAttribute, ASSETCONVERTER::CLayerPenetrationValidator::GarmentPart );
         result.garmentHolderNodes.push_back( holder );
-        result.garmentMeshFirst.push_back( (UInt32) scene.meshes.size() );
+        result.garmentMeshFirst.push_back( (UInt32) scene.m_meshes.size() );
         CUnrealSkeletalMeshConverter::AddMeshNodes( garment, *garments[ g ].slotMaterials, &jointMap, (Int32) skinIndex, holder, scene, report );
 
         // a garment whose bind pose differs from the body follows the pose of the body with its own reference pose in the engine:
@@ -383,9 +383,9 @@ CUnrealCharacterAssembler::Assemble( const CORE::CString& characterName       ,
         {
             UInt32 moved = 0;
             Float32 largestMove = 0.0f;
-            for ( size_t m=result.garmentMeshFirst.back(); m<scene.meshes.size(); ++m )
-                for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
-                    moved += MoveIntoSharedBindPose( garment.GetSkeleton(), jointMap, result, scene, scene.meshes[ m ].subMeshes[ s ], largestMove );
+            for ( size_t m=result.garmentMeshFirst.back(); m<scene.m_meshes.size(); ++m )
+                for ( size_t s=0; s<scene.m_meshes[ m ].subMeshes.size(); ++s )
+                    moved += MoveIntoSharedBindPose( garment.GetSkeleton(), jointMap, result, scene, scene.m_meshes[ m ].subMeshes[ s ], largestMove );
             if ( moved > 0 )
             {
                 report.AddInfo( SourceName, garment.GetName(), CORE::UInt32ToString( moved ) + " vertices moved from the bind pose of the garment into that of the body (up to " + CORE::ToString( largestMove ) + " cm), as the engine places a garment that follows the pose of the body" );

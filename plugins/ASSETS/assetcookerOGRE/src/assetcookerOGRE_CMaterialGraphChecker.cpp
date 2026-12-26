@@ -145,14 +145,14 @@ CMaterialGraphChecker::NeedsTemplate( const ASSETCONVERTER::CAssetMaterial& mate
     typedef OGRECOMMON::CMaterialGraphCook TCook;
 
     // the blend is that of a pass, whatever lights the surface
-    const CORE::CDataNode* blend = material.extensions.FindChild( "GUCEF_materials_blend" );
+    const CORE::CDataNode* blend = material.m_extensions.FindChild( "GUCEF_materials_blend" );
     if ( GUCEF_NULL != blend )
     {
         const CORE::CString mode = blend->GetAttributeValueOrChildValueByName( "mode" ).AsString();
         if ( "additive" == mode || "modulate" == mode || "alphaComposite" == mode || "alphaHoldout" == mode )
             return true;
     }
-    if ( material.unlit )
+    if ( material.m_unlit )
         return false;
     // a cut out surface without a shine (leaves) is drawn by the metal roughness stage: as cheap as other cut outs and lit like its impostor
     const bool isMatte = CMaterialScriptWriter::IsMatteCutOut( material );

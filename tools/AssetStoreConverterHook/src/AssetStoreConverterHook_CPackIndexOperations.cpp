@@ -16,7 +16,6 @@
  *  limitations under the License.
  */
 
-
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      INCLUDES                                                           //
@@ -231,12 +230,6 @@ MakeFolders( const CORE::CString& folder )
     return true;
 }
 
-Int64
-NowMs( void )
-{
-    return (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
-}
-
 }
 
 /*-------------------------------------------------------------------------//
@@ -250,12 +243,12 @@ CPackIndexOperations::Build( const CPipelineConverterHook& hook, const ASSETSTOR
 {GUCEF_TRACE;
 
     outcome = ASSETSTORE::CAssetPackIndexOutcome();
-    outcome.packId = request.pack.packId;
+    outcome.packId = request.pack.m_packId;
     if ( request.derive )
         return Derive( request, outcome );
 
     const CConverterHookSettings settings = hook.GetSettings();
-    const Int64 startedMs = NowMs();
+    const Int64 startedMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     const CORE::CString intermediate = ASSETCONVERTER::CVfsPaths::Normalize( request.intermediateVfsFolder );
     if ( intermediate.IsNULLOrEmpty() || request.sourceVfsPath.IsNULLOrEmpty() )
     {
@@ -320,7 +313,7 @@ CPackIndexOperations::Build( const CPipelineConverterHook& hook, const ASSETSTOR
     }
     catch ( ... )
     {
-        report.AddError( "AssetStoreConverterHook", request.pack.packId, "an exception ended the indexing" );
+        report.AddError( "AssetStoreConverterHook", request.pack.m_packId, "an exception ended the indexing" );
         clean = false;
     }
     const ASSETCONVERTER::CPackIndexRunResult& result = pipeline.GetLastIndexResult();
@@ -328,7 +321,7 @@ CPackIndexOperations::Build( const CPipelineConverterHook& hook, const ASSETSTOR
     outcome.reused = result.reused;
     outcome.built = result.written;
     outcome.locked = result.locked;
-    outcome.durationMs = (UInt32) ( NowMs() - startedMs );
+    outcome.durationMs = (UInt32) ( (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() - startedMs );
     if ( report.IsCancelled() || result.cancelled )
     {
         outcome.status = ASSETSTORE::ASSETSTORE_STATUS_CANCELLED;
@@ -343,7 +336,7 @@ CPackIndexOperations::Build( const CPipelineConverterHook& hook, const ASSETSTOR
     }
     outcome.status = ASSETSTORE::ASSETSTORE_STATUS_OK;
     outcome.message = result.ToSummaryText();
-    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetStoreConverterHook: Pack " << request.pack.packId << " index: " << outcome.message );
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetStoreConverterHook: Pack " << request.pack.m_packId << " index: " << outcome.message );
     return outcome.status;
 }
 
@@ -353,9 +346,9 @@ ASSETSTORE::TAssetStoreStatus
 CPackIndexOperations::Derive( const ASSETSTORE::CAssetPackIndexRequest& request, ASSETSTORE::CAssetPackIndexOutcome& outcome )
 {GUCEF_TRACE;
 
-    outcome.packId = request.pack.packId;
+    outcome.packId = request.pack.m_packId;
     outcome.derived = true;
-    const Int64 startedMs = NowMs();
+    const Int64 startedMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     const CORE::CString indexFolder = ASSETCONVERTER::CVfsPaths::Normalize( request.intermediateVfsFolder );
     if ( indexFolder.IsNULLOrEmpty() )
     {
@@ -372,33 +365,33 @@ CPackIndexOperations::Derive( const ASSETSTORE::CAssetPackIndexRequest& request,
 
     // the listing is made from the paths and the sizes of the assets: no file of the pack is read
     ASSETCONVERTER::CAssetPackListing listing;
-    listing.SetPackName( request.pack.packId );
+    listing.SetPackName( request.pack.m_packId );
     ASSETCONVERTER::CPackIndexBuilder builder( ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry().GetKinds() );
     GUCEF::map< CORE::CString, size_t > assetOfPath;
     for ( size_t a=0; a<request.assets.size(); ++a )
     {
         const ASSETSTORE::CAssetRecord& asset = request.assets[ a ];
-        CORE::CString path = asset.originalPath;
+        CORE::CString path = asset.m_originalPath;
         if ( !request.sourcePrefix.IsNULLOrEmpty() && 0 == path.HasSubstr( request.sourcePrefix, true ) )
             path = path.CutChars( request.sourcePrefix.Length(), true );
         if ( path.IsNULLOrEmpty() || assetOfPath.end() != assetOfPath.find( path ) )
             continue;
         assetOfPath[ path ] = a;
         listing.AddFile( path );
-        builder.SetFileSize( path, (UInt64) asset.sizeBytes );
+        builder.SetFileSize( path, (UInt64) asset.m_sizeBytes );
     }
     ASSETCONVERTER::CAssetPackProfile profile;
     ASSETCONVERTER::CPackIndexBuildOptions options;
-    options.packName = request.pack.packId;
-    options.packTitle = request.pack.title;
-    options.storePackId = request.pack.packId;
+    options.packName = request.pack.m_packId;
+    options.packTitle = request.pack.m_title;
+    options.storePackId = request.pack.m_packId;
     options.tool = "AssetConverterLib";
     options.toolVersion = CORE::UInt32ToString( ASSETCONVERTER::CAssetConverterGlobal::GetConverterVersion() );
     options.outputRoot = "pack";
     options.useFileSystemSizes = false;
-    for ( CORE::CString::StringSet::const_iterator r = request.pack.licence.restrictions.begin(); r != request.pack.licence.restrictions.end(); ++r )
+    for ( CORE::CString::StringSet::const_iterator r = request.pack.m_licence.m_restrictions.begin(); r != request.pack.m_licence.m_restrictions.end(); ++r )
         options.licence.restrictions.push_back( *r );
-    options.licence.recordId = request.pack.licence.licenceId;
+    options.licence.recordId = request.pack.m_licence.m_licenceId;
     ASSETCONVERTER::CPackIndexDocument document;
     if ( !builder.BuildStructure( listing, profile, options, document, GUCEF_NULL ) )
     {
@@ -415,56 +408,56 @@ CPackIndexOperations::Derive( const ASSETSTORE::CAssetPackIndexRequest& request,
         if ( found == assetOfPath.end() )
             continue;
         const ASSETSTORE::CAssetRecord& asset = request.assets[ (*found).second ];
-        resource.digest = asset.digest;
-        if ( asset.model.isSet )
+        resource.digest = asset.m_digest;
+        if ( asset.m_model.isSet )
         {
-            resource.SetStat( "triangles", (UInt64) asset.model.triangles );
-            resource.SetStat( "vertices", (UInt64) asset.model.vertices );
-            resource.SetStat( "subMeshes", (UInt64) asset.model.subMeshes );
-            resource.SetStat( "bones", (UInt64) asset.model.bones );
-            resource.SetStat( "lods", (UInt64) asset.model.lods );
-            resource.SetStat( "animations", (UInt64) asset.model.animations );
+            resource.SetStat( "triangles", (UInt64) asset.m_model.triangles );
+            resource.SetStat( "vertices", (UInt64) asset.m_model.vertices );
+            resource.SetStat( "subMeshes", (UInt64) asset.m_model.subMeshes );
+            resource.SetStat( "bones", (UInt64) asset.m_model.bones );
+            resource.SetStat( "lods", (UInt64) asset.m_model.lods );
+            resource.SetStat( "animations", (UInt64) asset.m_model.animations );
         }
-        if ( asset.texture.isSet )
+        if ( asset.m_texture.isSet )
         {
-            resource.SetStat( "width", (UInt64) asset.texture.width );
-            resource.SetStat( "height", (UInt64) asset.texture.height );
-            if ( asset.texture.channels > 0 )
-                resource.SetStat( "channels", (UInt64) asset.texture.channels );
-            if ( asset.texture.bitDepth > 0 )
-                resource.SetStat( "bitDepth", (UInt64) asset.texture.bitDepth );
+            resource.SetStat( "width", (UInt64) asset.m_texture.width );
+            resource.SetStat( "height", (UInt64) asset.m_texture.height );
+            if ( asset.m_texture.channels > 0 )
+                resource.SetStat( "channels", (UInt64) asset.m_texture.channels );
+            if ( asset.m_texture.bitDepth > 0 )
+                resource.SetStat( "bitDepth", (UInt64) asset.m_texture.bitDepth );
         }
-        if ( asset.animation.isSet )
+        if ( asset.m_animation.isSet )
         {
-            resource.stats[ "lengthS" ] = CORE::CVariant( asset.animation.lengthSeconds );
-            resource.stats[ "frameRate" ] = CORE::CVariant( asset.animation.frameRate );
+            resource.stats[ "lengthS" ] = CORE::CVariant( asset.m_animation.lengthSeconds );
+            resource.stats[ "frameRate" ] = CORE::CVariant( asset.m_animation.frameRate );
         }
-        if ( asset.audio.isSet )
+        if ( asset.m_audio.isSet )
         {
-            resource.stats[ "lengthS" ] = CORE::CVariant( asset.audio.lengthSeconds );
-            if ( asset.audio.channels > 0 )
-                resource.SetStat( "channels", (UInt64) asset.audio.channels );
-            if ( asset.audio.sampleRate > 0 )
-                resource.SetStat( "sampleRate", (UInt64) asset.audio.sampleRate );
+            resource.stats[ "lengthS" ] = CORE::CVariant( asset.m_audio.lengthSeconds );
+            if ( asset.m_audio.channels > 0 )
+                resource.SetStat( "channels", (UInt64) asset.m_audio.channels );
+            if ( asset.m_audio.sampleRate > 0 )
+                resource.SetStat( "sampleRate", (UInt64) asset.m_audio.sampleRate );
         }
-        const bool converted = !asset.convertedPath.IsNULLOrEmpty();
+        const bool converted = !asset.m_convertedPath.IsNULLOrEmpty();
         if ( converted )
         {
-            resource.outputs.intermediate.path = asset.convertedPath;
+            resource.outputs.intermediate.path = asset.m_convertedPath;
             resource.status.state = ASSETCONVERTER::CPackIndexStatus::Converted;
             resource.status.SetStep( ASSETCONVERTER::CPackIndexStatus::StepConvert, ASSETCONVERTER::CPackIndexStepStatus( ASSETCONVERTER::CPackIndexStepStatus::Fresh ) );
         }
         else
-        if ( asset.analysed )
+        if ( asset.m_analysed )
             resource.status.state = ASSETCONVERTER::CPackIndexStatus::Analysed;
-        if ( asset.analysed )
+        if ( asset.m_analysed )
             resource.status.SetStep( ASSETCONVERTER::CPackIndexStatus::StepAnalyse, ASSETCONVERTER::CPackIndexStepStatus( ASSETCONVERTER::CPackIndexStepStatus::Fresh ) );
     }
     // the references: the relations of the catalogue, replaced per resource by the normalized relations of its sidecar where the
     // intermediate folder has one; no file of the pack is read
     GUCEF::map< CORE::CString, CORE::CString > pathOfAsset;
     for ( GUCEF::map< CORE::CString, size_t >::const_iterator p = assetOfPath.begin(); p != assetOfPath.end(); ++p )
-        pathOfAsset[ request.assets[ (*p).second ].assetId ] = (*p).first;
+        pathOfAsset[ request.assets[ (*p).second ].m_assetId ] = (*p).first;
     GUCEF::map< CORE::CString, size_t > resourceOfPath;
     for ( size_t r=0; r<document.resources.size(); ++r )
         resourceOfPath[ document.resources[ r ].path ] = r;
@@ -481,7 +474,7 @@ CPackIndexOperations::Derive( const ASSETSTORE::CAssetPackIndexRequest& request,
         ASSETCONVERTER::CPackIndexReference ref;
         ref.kind = relation.kind;
         ref.path = (*to).second;
-        ref.to = ASSETCONVERTER::CPackIndexResource::MakeId( request.pack.packId, ref.path );
+        ref.to = ASSETCONVERTER::CPackIndexResource::MakeId( request.pack.m_packId, ref.path );
         document.resources[ (*resource).second ].refs.push_back( ref );
     }
     UInt32 fromSidecars = 0;
@@ -490,17 +483,17 @@ CPackIndexOperations::Derive( const ASSETSTORE::CAssetPackIndexRequest& request,
     for ( size_t r=0; r<document.resources.size(); ++r )
     {
         ASSETCONVERTER::CPackIndexResource& resource = document.resources[ r ];
-        if ( ASSETCONVERTER::CPackIndexUpdater::ReadSidecarRelations( indexFolder, request.pack.packId, resource ) )
+        if ( ASSETCONVERTER::CPackIndexUpdater::ReadSidecarRelations( indexFolder, request.pack.m_packId, resource ) )
             ++fromSidecars;
         std::sort( resource.refs.begin(), resource.refs.end() );
         const CORE::CString sidecarPath = ASSETCONVERTER::CConversionSidecar::GetPath( indexFolder, resource.path );
         CORE::CDataNode sidecar;
         if ( VFS::CVfsGlobal::Instance()->GetVfs().FileExists( sidecarPath ) && ASSETCONVERTER::CCanonicalJson::Load( sidecarPath, sidecar ) )
-            ASSETCONVERTER::CPackIndexClipRecords::FromSidecar( sidecar, resource, indexFolder, request.pack.packId, clips );
+            ASSETCONVERTER::CPackIndexClipRecords::FromSidecar( sidecar, resource, indexFolder, request.pack.m_packId, clips );
     }
     ASSETCONVERTER::CPackIndexClipRecords::Replace( document, CORE::CString::StringSet(), clips );
     if ( fromSidecars > 0 )
-        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetStoreConverterHook: Pack " << request.pack.packId << ": the relations of " << fromSidecars << " resource(s) come from their sidecars" );
+        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetStoreConverterHook: Pack " << request.pack.m_packId << ": the relations of " << fromSidecars << " resource(s) come from their sidecars" );
 
     document.producer.derivedFromCatalogue = true;
     document.producer.outputRoot = "pack";
@@ -510,10 +503,10 @@ CPackIndexOperations::Derive( const ASSETSTORE::CAssetPackIndexRequest& request,
     document.UpdateSummaries();
 
     // the document says what the pack is as the catalogue has it
-    document.identity.fileCount = (UInt64) request.pack.fileCount;
-    document.identity.totalBytes = (UInt64) request.pack.sizeBytes;
+    document.identity.fileCount = (UInt64) request.pack.m_fileCount;
+    document.identity.totalBytes = (UInt64) request.pack.m_sizeBytes;
     document.producedUtc = CORE::CDateTime::NowUTCDateTime().ToIso8601DateTimeString( true, true );
-    document.producedDurationMs = (UInt64) ( NowMs() - startedMs );
+    document.producedDurationMs = (UInt64) ( (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() - startedMs );
 
     ASSETCONVERTER::CIntermediateLock lock( ASSETCONVERTER::CPackIndexLocator::GetShardFolder( indexFolder ) );
     if ( !lock.IsHeld() )
@@ -535,10 +528,10 @@ CPackIndexOperations::Derive( const ASSETSTORE::CAssetPackIndexRequest& request,
     outcome.indexKey = document.producer.indexKey;
     outcome.documentHash = document.documentHash;
     outcome.resourceCount = (UInt32) document.resources.size();
-    outcome.durationMs = (UInt32) ( NowMs() - startedMs );
+    outcome.durationMs = (UInt32) ( (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() - startedMs );
     outcome.status = ASSETSTORE::ASSETSTORE_STATUS_OK;
     outcome.message = "derived from the catalogue: " + CORE::ToString( outcome.resourceCount ) + " resource(s)";
-    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetStoreConverterHook: Pack " << request.pack.packId << " index " << outcome.message );
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetStoreConverterHook: Pack " << request.pack.m_packId << " index " << outcome.message );
     return outcome.status;
 }
 

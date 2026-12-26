@@ -235,7 +235,7 @@ CSkeletonCooker::Build( UInt32 skinIndex, const CORE::CString& resourceName )
     }
     catch ( const Ogre::Exception& e )
     {
-        m_report.AddError( COgreNextCooker::TargetName, m_scene.skins[ skinIndex ].name, "the skeleton cannot be built: " + CORE::CString( e.getDescription() ) );
+        m_report.AddError( COgreNextCooker::TargetName, m_scene.m_skins[ skinIndex ].name, "the skeleton cannot be built: " + CORE::CString( e.getDescription() ) );
         Destroy();
         return false;
     }

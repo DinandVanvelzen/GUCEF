@@ -86,14 +86,25 @@ class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CEffectNodeSocketSource : public SFX:
 
     private:
 
-    struct SSocket
+    class SSocket
     {
+        public:
+
         CORE::CString name;
         Ogre::Node* node;               /**< NULL for a bone socket */
         Ogre::Bone* bone;               /**< NULL for a node socket */
         TEffectEntity* entity;          /**< for a bone socket: the entity whose parent node the bone is relative to */
         Ogre::Vector3 offsetPosition;
         Ogre::Quaternion offsetOrientation;
+
+        SSocket( void )
+            : name()
+            , node( GUCEF_NULL )
+            , bone( GUCEF_NULL )
+            , entity( GUCEF_NULL )
+            , offsetPosition()
+            , offsetOrientation()
+        {}
     };
     typedef GUCEF::vector< SSocket > TSocketVector;
     TSocketVector m_sockets;

@@ -126,13 +126,6 @@ ReleaseFactory( void )
     }
 }
 
-UInt64
-NowMs( void )
-{
-    const UInt64 resolution = MT::PrecisionTimerResolution();
-    return 0 == resolution ? 0 : MT::PrecisionTickCount() * 1000 / resolution;
-}
-
 const CPhotoboothTaskData*
 GetOutcome( const CORE::CFutureResult& future )
 {GUCEF_TRACE;
@@ -870,11 +863,11 @@ CPhotoboothJob::RunAnimation( const CPhotoboothSettings& settings, const CORE::C
             ok = false;
             break;
         }
-        const UInt64 start = NowMs();
+        const UInt64 start = (UInt64) MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() );
         UInt32 glow = 0;
         ok = picture->ProcessTile( tileIndex, *overBlack, overWhite.GetPointerAlways(), glow, shot->result.problem );
         shot->result.glowPixels += glow;
-        shot->result.processMs += (UInt32) ( NowMs() - start );
+        shot->result.processMs += (UInt32) ( (UInt64) MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() ) - start );
     }
     EndRendering();
     ok = ok && shot->Finish( GUCEF_NULL, GUCEF_NULL );

@@ -219,21 +219,27 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreLibraryFileSystemAccess : public CO
     typedef CORE::CTEventHandlerFunctor< CAssetStoreLibraryFileSystemAccess > TEventCallback;
 
     /** A folder or a file of the cache */
-    struct SEntry
+    class SEntry
     {
+        public:
+
         CORE::CString name;
         CORE::CString path;
         bool isDirectory;
         UInt64 size;
         Int32 itemIndex;                    /**< the index in the items of the cache, -1 for a folder */
+    
+        SEntry( void ) : name(), path(), isDirectory( false ), size( 0 ), itemIndex( -1 ) {}
     };
     typedef GUCEF::vector< SEntry > TEntryVector;
     typedef GUCEF::map< CORE::CString, UInt32 > TIndexMap;
     typedef GUCEF::map< CORE::CString, TIndexMap > TChildMap;
 
     /** What the listing functions answer from: replaced as a whole when a refresh completes */
-    struct SCache
+    class SCache
     {
+        public:
+
         TAssetStoreItemVector items;
         TEntryVector entries;               /**< the root is the first entry */
         TIndexMap entryByPath;

@@ -131,8 +131,8 @@ GetPlainLook( void )
 {GUCEF_TRACE;
 
     MATERIAL::CSceneLookDefinition definition;
-    definition.look.overrides = MATERIAL::CLookSettings::OVERRIDE_EXPOSURE;
-    definition.look.exposureEv100 = -log2f( 1.2f );
+    definition.look.m_overrides = MATERIAL::CLookSettings::OVERRIDE_EXPOSURE;
+    definition.look.m_exposureEv100 = -log2f( 1.2f );
     return definition;
 }
 

@@ -128,18 +128,18 @@ CAssetToolJobResultBuilder::MakePackSummary( CAssetToolContext& context, const C
     summary.Clear();
     summary.SetName( "summary" );
     summary.SetNodeType( GUCEF_DATATYPE_OBJECT );
-    summary.SetAttribute( "storePackId", pack.packId );
-    summary.SetAttribute( "state", CORE::CString( AssetPackStateToString( pack.state ) ) );
-    summary.SetAttribute( "assetCount", pack.assetCount );
-    summary.SetAttribute( "fileCount", pack.fileCount );
-    summary.SetAttribute( "sizeBytes", pack.sizeBytes );
-    summary.SetAttribute( "licenceClass", pack.licence.licenceClass );
-    if ( pack.conversion.IsSet() )
+    summary.SetAttribute( "storePackId", pack.m_packId );
+    summary.SetAttribute( "state", CORE::CString( AssetPackStateToString( pack.m_state ) ) );
+    summary.SetAttribute( "assetCount", pack.m_assetCount );
+    summary.SetAttribute( "fileCount", pack.m_fileCount );
+    summary.SetAttribute( "sizeBytes", pack.m_sizeBytes );
+    summary.SetAttribute( "licenceClass", pack.m_licence.m_licenceClass );
+    if ( pack.m_conversion.IsSet() )
     {
-        summary.SetAttribute( "conversion", pack.conversion.outcome );
-        summary.SetAttribute( "converted", pack.conversion.convertedCount );
-        summary.SetAttribute( "approximated", pack.conversion.approximatedCount );
-        summary.SetAttribute( "failed", pack.conversion.failedCount );
+        summary.SetAttribute( "conversion", pack.m_conversion.outcome );
+        summary.SetAttribute( "converted", pack.m_conversion.convertedCount );
+        summary.SetAttribute( "approximated", pack.m_conversion.approximatedCount );
+        summary.SetAttribute( "failed", pack.m_conversion.failedCount );
     }
     return true;
 }

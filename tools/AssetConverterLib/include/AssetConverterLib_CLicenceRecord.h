@@ -72,22 +72,22 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CLicenceRecord
 {
     public:
 
-    CORE::CString id;
-    CORE::CString store;
-    CORE::CString product;
-    CORE::CString orderReference;
-    CORE::CString purchaser;
-    CORE::CString licenceName;
-    CORE::CString licenceUrl;
-    CORE::CString checked;
-    UInt32 seats;
-    bool ueOnly;
-    bool referenceOnly;
-    bool restrictedOrNonStandard;
-    bool humbleOneSeat;
-    bool reviewed;
-    CORE::CString notes;
-    CORE::CString::StringSet restrictions;
+    CORE::CString m_id;
+    CORE::CString m_store;
+    CORE::CString m_product;
+    CORE::CString m_orderReference;
+    CORE::CString m_purchaser;
+    CORE::CString m_licenceName;
+    CORE::CString m_licenceUrl;
+    CORE::CString m_checked;
+    UInt32 m_seats;
+    bool m_ueOnly;
+    bool m_referenceOnly;
+    bool m_restrictedOrNonStandard;
+    bool m_humbleOneSeat;
+    bool m_reviewed;
+    CORE::CString m_notes;
+    CORE::CString::StringSet m_restrictions;
 
     static const CORE::CString NoMachineLearning;       /**< "noMachineLearning" */
     static const CORE::CString AttributionRequired;     /**< "attributionRequired" */

@@ -86,13 +86,6 @@ namespace ASSETSTORE {
 
 namespace {
 
-inline UInt32
-ByteLengthOf( const CORE::CString& text )
-{
-    const UInt32 size = text.ByteSize();
-    return size > 0 ? size - 1 : 0;
-}
-
 CORE::CString
 Join( const CORE::CString& a, const CORE::CString& b )
 {
@@ -117,7 +110,7 @@ FolderOf( const CORE::CString& path )
 bool
 IsRevisionFileName( const CORE::CString& name )
 {
-    const UInt32 length = ByteLengthOf( name );
+    const UInt32 length = CAssetStoreSafeNames::ByteLengthOf( name );
     const char* chars = name.C_String();
     if ( length < 10 || 'r' != chars[ 0 ] || !name.EndsWith( ".json" ) )
         return false;
@@ -184,7 +177,7 @@ bool
 CAssetRevisionStore::IsValidDigest( const CORE::CString& sha256 )
 {GUCEF_TRACE;
 
-    if ( 64 != ByteLengthOf( sha256 ) )
+    if ( 64 != CAssetStoreSafeNames::ByteLengthOf( sha256 ) )
         return false;
     const char* chars = sha256.C_String();
     for ( UInt32 i=0; i<64; ++i )
@@ -203,7 +196,7 @@ CAssetRevisionStore::MakeRevisionFileName( Int64 revision )
 {GUCEF_TRACE;
 
     CORE::CString digits = CORE::ToString( revision < 0 ? (Int64) 0 : revision );
-    while ( ByteLengthOf( digits ) < 4 )
+    while ( CAssetStoreSafeNames::ByteLengthOf( digits ) < 4 )
         digits = "0" + digits;
     return "r" + digits + ".json";
 }
@@ -279,7 +272,7 @@ CAssetRevisionStore::StoreDocument( const CORE::CString& vfsPath, const CORE::CD
     if ( vfsPath.IsNULLOrEmpty() || !CAssetStoreJson::ToText( document, text ) )
         return false;
     CORE::CDynamicBuffer bytes;
-    bytes.Append( text.C_String(), ByteLengthOf( text ) );
+    bytes.Append( text.C_String(), CAssetStoreSafeNames::ByteLengthOf( text ) );
     if ( GUCEF_NULL != digest )
         *digest = DigestOfBytes( bytes );
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();

@@ -79,8 +79,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigTemplateHarvest : public CORE::CObserving
 
     static void RegisterEvents( void );
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP STemplate
+    class ASSETWORKBENCHLIB_PUBLIC_CPP STemplate
     {
+        public:
+
         CORE::CString id;
         CORE::CString profile;
         Float32 profileFit;
@@ -98,8 +100,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigTemplateHarvest : public CORE::CObserving
     };
     typedef GUCEF::vector< STemplate > TTemplateVector;
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SSource
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SSource
     {
+        public:
+
         CORE::CString packTitle;
         CORE::CString resource;
         CORE::CString clip;                     /**< the VFS path of the clip file (of the service) */
@@ -111,8 +115,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigTemplateHarvest : public CORE::CObserving
     };
     typedef GUCEF::vector< SSource > TSourceVector;
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SCandidate
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SCandidate
     {
+        public:
+
         CORE::CString id;
         CORE::CString name;
         Float32 duration;

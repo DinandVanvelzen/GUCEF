@@ -304,28 +304,28 @@ CPackBuildFolderTextures::Make( const CORE::CDataNode& settings, const CORE::CSt
         use = USE_ALPHA;
 
     CTextureEncodeSettings encode;
-    encode.container = "dds";
-    if ( !ReadFormat( settings, UseNames[ use - USE_COLOUR ], encode.format, problem ) )
+    encode.m_container = "dds";
+    if ( !ReadFormat( settings, UseNames[ use - USE_COLOUR ], encode.m_format, problem ) )
         return false;
-    if ( encode.format.IsNULLOrEmpty() )
+    if ( encode.m_format.IsNULLOrEmpty() )
     {
         switch ( source.GetFormat() )
         {
             case IMAGE::CDdsFile::FORMAT_BC1:
-            case IMAGE::CDdsFile::FORMAT_BC1_SRGB: encode.format = isOpaque ? "BC1" : "BC3"; break;
+            case IMAGE::CDdsFile::FORMAT_BC1_SRGB: encode.m_format = isOpaque ? "BC1" : "BC3"; break;
             case IMAGE::CDdsFile::FORMAT_BC3:
-            case IMAGE::CDdsFile::FORMAT_BC3_SRGB: encode.format = "BC3"; break;
-            case IMAGE::CDdsFile::FORMAT_BC4:      encode.format = "BC4"; break;
-            case IMAGE::CDdsFile::FORMAT_BC5:      encode.format = "BC5"; break;
-            default:                               encode.format = "BC7"; break;
+            case IMAGE::CDdsFile::FORMAT_BC3_SRGB: encode.m_format = "BC3"; break;
+            case IMAGE::CDdsFile::FORMAT_BC4:      encode.m_format = "BC4"; break;
+            case IMAGE::CDdsFile::FORMAT_BC5:      encode.m_format = "BC5"; break;
+            default:                               encode.m_format = "BC7"; break;
         }
     }
     const CORE::CVariant quality = settings.GetAttributeValueOrChildValueByName( "quality" );
-    encode.quality = quality.IsInitialized() && !quality.IsNULL() ? quality.AsFloat32( encode.quality ) : encode.quality;
-    encode.colourSpace = isLinear ? IMAGE::COLOURSPACE_LINEAR : IMAGE::COLOURSPACE_SRGB;
-    encode.content = USE_NORMAL == use ? IMAGE::IMAGECONTENT_NORMALMAP : ( isLinear ? IMAGE::IMAGECONTENT_DATA : IMAGE::IMAGECONTENT_COLOUR );
-    encode.isAlphaOpacity = USE_ALPHA == use;
-    encode.isNormalInAlpha = USE_NORMAL == use && CTextureEncoder::HasAlphaBlocks( encode.format );
+    encode.m_quality = quality.IsInitialized() && !quality.IsNULL() ? quality.AsFloat32( encode.m_quality ) : encode.m_quality;
+    encode.m_colourSpace = isLinear ? IMAGE::COLOURSPACE_LINEAR : IMAGE::COLOURSPACE_SRGB;
+    encode.m_content = USE_NORMAL == use ? IMAGE::IMAGECONTENT_NORMALMAP : ( isLinear ? IMAGE::IMAGECONTENT_DATA : IMAGE::IMAGECONTENT_COLOUR );
+    encode.m_isAlphaOpacity = USE_ALPHA == use;
+    encode.m_isNormalInAlpha = USE_NORMAL == use && CTextureEncoder::HasAlphaBlocks( encode.m_format );
 
     UInt32 maxSize = (UInt32) CPackProject::ReadNumber( settings, "maxSize", 0 );
     if ( CPackProject::ReadFlag( settings, "shrinkFlat", true ) && IsFlat( *picture ) )
@@ -335,7 +335,7 @@ CPackBuildFolderTextures::Make( const CORE::CDataNode& settings, const CORE::CSt
     const UInt32 largest = sourceWidth > sourceHeight ? sourceWidth : sourceHeight;
     // BC3 keeps an alpha that BC1 has not, so the format of the blocks counts and not what could serve in its place
     const CORE::CString copyFormat = CTextureEncoder::GetCopyFormat( source, encode, maxSize, isOpaque );
-    if ( copyFormat == encode.format )
+    if ( copyFormat == encode.m_format )
     {
         if ( 0 == maxSize || largest <= maxSize )
             return true;

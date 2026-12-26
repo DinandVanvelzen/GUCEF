@@ -87,16 +87,16 @@ bool
 CGodotBehaviorConverter::ImportTreeResource( const CORE::CString& assetPath, ASSETCONVERTER::CAssetPackContext& context, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
 
-    scene.provenance.sourceEngine = "godot";
+    scene.m_provenance.sourceEngine = "godot";
     CGodotDocument document;
     if ( !document.Load( context, assetPath ) || GUCEF_NULL == document.GetMainResource() )
     {
         report.AddError( CGodotBehaviorReader::SourceName, assetPath, document.GetProblem().IsNULLOrEmpty() ? CORE::CString( "the file has no resource" ) : document.GetProblem() );
         return false;
     }
-    scene.provenance.sourceFormatVersion = "format " + CORE::Int32ToString( document.GetFormat() );
+    scene.m_provenance.sourceFormatVersion = "format " + CORE::Int32ToString( document.GetFormat() );
     if ( !document.GetUid().IsNULLOrEmpty() )
-        scene.provenance.sourceId = document.GetUid();
+        scene.m_provenance.sourceId = document.GetUid();
     CGodotBehaviorReader::CWork work( document, context, scene, report );
     return CGodotLimboReader::Import( work, *document.GetMainResource(), ASSETCONVERTER::CVfsPaths::StemOf( assetPath ) );
 }

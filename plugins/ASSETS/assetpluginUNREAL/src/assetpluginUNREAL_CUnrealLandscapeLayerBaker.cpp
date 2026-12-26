@@ -104,11 +104,11 @@ AddPicture( const GUCEF::vector< UInt8 >& bytes, UInt32 size, const CORE::CStrin
     }
     report.AddOutputFile( file, CORE::CString::StringVector() );
     ASSETCONVERTER::CAssetTexture texture;
-    texture.name = name;
-    texture.sources.push_back( file );
-    texture.usage = usage;
-    scene.textures.push_back( texture );
-    return (Int32) scene.textures.size() - 1;
+    texture.m_name = name;
+    texture.m_sources.push_back( file );
+    texture.m_usage = usage;
+    scene.m_textures.push_back( texture );
+    return (Int32) scene.m_textures.size() - 1;
 }
 
 }

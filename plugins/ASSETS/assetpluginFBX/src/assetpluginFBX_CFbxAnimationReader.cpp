@@ -210,7 +210,7 @@ CFbxAnimationReader::ReadStack( const ufbx_anim_stack& stack )
     if ( animation.channels.empty() )
         m_report.AddInfo( SourceName, animation.name, "the take animates nothing: no clip" );
     else
-        m_scene.animations.push_back( animation );
+        m_scene.m_animations.push_back( animation );
     ufbx_free_baked_anim( baked );
 }
 
@@ -225,7 +225,7 @@ CFbxAnimationReader::ReadWeights( const ufbx_anim_stack& stack, const ufbx_baked
         const ufbx_node& node = *m_fbx.nodes.data[ n ];
         if ( GUCEF_NULL == node.mesh || m_nodeMap[ n ] < 0 )
             continue;
-        const Int32 meshIndex = m_scene.nodes[ m_nodeMap[ n ] ].mesh;
+        const Int32 meshIndex = m_scene.m_nodes[ m_nodeMap[ n ] ].mesh;
         if ( meshIndex < 0 )
             continue;
         GUCEF::vector< const ufbx_blend_channel* > channels;
@@ -233,7 +233,7 @@ CFbxAnimationReader::ReadWeights( const ufbx_anim_stack& stack, const ufbx_baked
         size_t targetCount = 0;
         for ( size_t c=0; c<channels.size(); ++c )
             targetCount += channels[ c ]->keyframes.count;
-        if ( channels.empty() || m_scene.meshes[ meshIndex ].subMeshes.empty() || m_scene.meshes[ meshIndex ].subMeshes[ 0 ].morphTargets.size() != targetCount )
+        if ( channels.empty() || m_scene.m_meshes[ meshIndex ].subMeshes.empty() || m_scene.m_meshes[ meshIndex ].subMeshes[ 0 ].m_morphTargets.size() != targetCount )
             continue;
 
         // the times of the keys of the animated channels

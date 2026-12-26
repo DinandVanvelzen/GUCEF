@@ -74,16 +74,16 @@ CUsdGeomReader::GetMaterialIndex( const CORE::CString& materialPath, bool double
     if ( index < 0 || !doubleSided )
         return index;
     ASSETCONVERTER::CAssetScene& scene = m_context->GetScene();
-    if ( scene.materials[ (size_t) index ].doubleSided )
+    if ( scene.m_materials[ (size_t) index ].m_doubleSided )
         return index;
     const CORE::CString key = materialPath + "|doubleSided";
     const Int32 known = m_context->Lookup( CUsdImportContext::CACHE_MATERIAL, key );
     if ( known >= 0 )
         return known;
-    ASSETCONVERTER::CAssetMaterial copy = scene.materials[ (size_t) index ];
-    copy.doubleSided = true;
-    scene.materials.push_back( copy );
-    const Int32 added = (Int32) scene.materials.size() - 1;
+    ASSETCONVERTER::CAssetMaterial copy = scene.m_materials[ (size_t) index ];
+    copy.m_doubleSided = true;
+    scene.m_materials.push_back( copy );
+    const Int32 added = (Int32) scene.m_materials.size() - 1;
     m_context->Remember( CUsdImportContext::CACHE_MATERIAL, key, added );
     return added;
 }
@@ -306,7 +306,7 @@ CUsdGeomReader::ReadMesh( const CUsdPrim& prim, ASSETCONVERTER::CAssetMesh& mesh
         CUsdVertexWelder welder( tupleSize );
         const bool useColours = groups[ g ].IsNULLOrEmpty() && ( hasColours || hasOpacities );
         // the display color is the colour of a surface without a material
-        sub.coloursAreBaseColour = useColours;
+        sub.m_coloursAreBaseColour = useColours;
         if ( !groups[ g ].IsNULLOrEmpty() && hasColours )
             colourIgnored = true;
         for ( size_t f=0; f<counts.size(); ++f )
@@ -339,9 +339,9 @@ CUsdGeomReader::ReadMesh( const CUsdPrim& prim, ASSETCONVERTER::CAssetMesh& mesh
                     continue;
 
                 source.push_back( point );
-                sub.positions.push_back( (Float32) points[ (size_t) point * 3 ] );
-                sub.positions.push_back( (Float32) points[ (size_t) point * 3 + 1 ] );
-                sub.positions.push_back( (Float32) points[ (size_t) point * 3 + 2 ] );
+                sub.m_positions.push_back( (Float32) points[ (size_t) point * 3 ] );
+                sub.m_positions.push_back( (Float32) points[ (size_t) point * 3 + 1 ] );
+                sub.m_positions.push_back( (Float32) points[ (size_t) point * 3 + 2 ] );
                 Float64 normal[ 3 ] = { 0.0, 1.0, 0.0 };
                 if ( hasNormals )
                 {
@@ -356,32 +356,32 @@ CUsdGeomReader::ReadMesh( const CUsdPrim& prim, ASSETCONVERTER::CAssetMesh& mesh
                 }
                 const Float64 length = sqrt( normal[ 0 ] * normal[ 0 ] + normal[ 1 ] * normal[ 1 ] + normal[ 2 ] * normal[ 2 ] );
                 for ( UInt32 c=0; c<3; ++c )
-                    sub.normals.push_back( length > 0.0 ? (Float32) ( normal[ c ] / length ) : (Float32) normal[ c ] );
+                    sub.m_normals.push_back( length > 0.0 ? (Float32) ( normal[ c ] / length ) : (Float32) normal[ c ] );
                 for ( UInt32 s=0; s<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++s )
                 {
                     if ( !uvs[ s ].IsValid() )
                         continue;
                     const bool has = tuple[ 2 + s ] != NoElement;
-                    sub.uvSets[ s ].push_back( has ? (Float32) uvs[ s ].GetNumber( tuple[ 2 + s ], 0 ) : 0.0f );
-                    sub.uvSets[ s ].push_back( has ? (Float32) ( 1.0 - uvs[ s ].GetNumber( tuple[ 2 + s ], 1 ) ) : 0.0f );
+                    sub.m_uvSets[ s ].push_back( has ? (Float32) uvs[ s ].GetNumber( tuple[ 2 + s ], 0 ) : 0.0f );
+                    sub.m_uvSets[ s ].push_back( has ? (Float32) ( 1.0 - uvs[ s ].GetNumber( tuple[ 2 + s ], 1 ) ) : 0.0f );
                 }
                 if ( useColours )
                 {
                     for ( UInt32 c=0; c<3; ++c )
-                        sub.colours.push_back( NoElement != tuple[ 6 ] ? (Float32) colours.GetNumber( tuple[ 6 ], c ) : 1.0f );
-                    sub.colours.push_back( NoElement != tuple[ 7 ] ? (Float32) opacities.GetNumber( tuple[ 7 ], 0 ) : 1.0f );
+                        sub.m_colours.push_back( NoElement != tuple[ 6 ] ? (Float32) colours.GetNumber( tuple[ 6 ], c ) : 1.0f );
+                    sub.m_colours.push_back( NoElement != tuple[ 7 ] ? (Float32) opacities.GetNumber( tuple[ 7 ], 0 ) : 1.0f );
                 }
             }
             for ( UInt32 k=1; k+1<n; ++k )
             {
-                sub.indices.push_back( vertices[ 0 ] );
-                sub.indices.push_back( vertices[ leftHanded ? k + 1 : k ] );
-                sub.indices.push_back( vertices[ leftHanded ? k : k + 1 ] );
+                sub.m_indices.push_back( vertices[ 0 ] );
+                sub.m_indices.push_back( vertices[ leftHanded ? k + 1 : k ] );
+                sub.m_indices.push_back( vertices[ leftHanded ? k : k + 1 ] );
             }
         }
-        if ( sub.indices.empty() )
+        if ( sub.m_indices.empty() )
             continue;
-        sub.materialIndex = GetMaterialIndex( groups[ g ], doubleSided );
+        sub.m_materialIndex = GetMaterialIndex( groups[ g ], doubleSided );
         mesh.subMeshes.push_back( sub );
         pointIndices.push_back( source );
     }

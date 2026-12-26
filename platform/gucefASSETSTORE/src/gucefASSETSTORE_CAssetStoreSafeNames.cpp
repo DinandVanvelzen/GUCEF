@@ -40,14 +40,6 @@ namespace ASSETSTORE {
 
 namespace {
 
-/** The bytes of the text without the terminating zero, for every string format of CString */
-inline UInt32
-ByteLengthOf( const CORE::CString& text )
-{
-    const UInt32 size = text.ByteSize();
-    return size > 0 ? size - 1 : 0;
-}
-
 }
 
 /*-------------------------------------------------------------------------//
@@ -96,7 +88,7 @@ bool
 CAssetStoreSafeNames::IsSafeRelativeName( const CORE::CString& name, CORE::CString& reason )
 {GUCEF_TRACE;
 
-    const UInt32 length = ByteLengthOf( name );
+    const UInt32 length = CAssetStoreSafeNames::ByteLengthOf( name );
     if ( 0 == length )
     {
         reason = "the name is empty";
@@ -138,7 +130,7 @@ CAssetStoreSafeNames::IsSafeRelativeName( const CORE::CString& name, CORE::CStri
     for ( size_t p=0; p<parts.size(); ++p )
     {
         const CORE::CString& part = parts[ p ];
-        const UInt32 partLength = ByteLengthOf( part );
+        const UInt32 partLength = CAssetStoreSafeNames::ByteLengthOf( part );
         if ( 0 == partLength )
         {
             reason = "the name has an empty part";
@@ -177,7 +169,7 @@ CAssetStoreSafeNames::MakeSafePart( const CORE::CString& text, UInt32 maxLength 
 
     GUCEF::vector< char > bytes;
     const char* chars = text.C_String();
-    const UInt32 length = ByteLengthOf( text );
+    const UInt32 length = CAssetStoreSafeNames::ByteLengthOf( text );
     bool lastWasBlank = true;
     for ( UInt32 i=0; i<length; ++i )
     {

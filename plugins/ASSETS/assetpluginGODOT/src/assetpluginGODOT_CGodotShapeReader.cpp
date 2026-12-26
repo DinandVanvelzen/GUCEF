@@ -82,18 +82,18 @@ AddHullMesh( ASSETCONVERTER::CAssetScene& scene, const CORE::CString& name, cons
         const GEOMETRY::CTConvexHull3D< Float32 >& hull = quickHull.GetHull();
         for ( UInt32 v=0; v<hull.GetVertexCount(); ++v )
         {
-            subMesh.positions.push_back( hull.GetVertex( v ).x );
-            subMesh.positions.push_back( hull.GetVertex( v ).y );
-            subMesh.positions.push_back( hull.GetVertex( v ).z );
+            subMesh.m_positions.push_back( hull.GetVertex( v ).x );
+            subMesh.m_positions.push_back( hull.GetVertex( v ).y );
+            subMesh.m_positions.push_back( hull.GetVertex( v ).z );
         }
         for ( UInt32 f=0; f<hull.GetFaceCount(); ++f )
         {
             const UInt32 corners = hull.GetFaceVertexCount( f );
             for ( UInt32 c=1; c+1<corners; ++c )
             {
-                subMesh.indices.push_back( hull.GetFaceVertexIndex( f, 0 ) );
-                subMesh.indices.push_back( hull.GetFaceVertexIndex( f, c ) );
-                subMesh.indices.push_back( hull.GetFaceVertexIndex( f, c+1 ) );
+                subMesh.m_indices.push_back( hull.GetFaceVertexIndex( f, 0 ) );
+                subMesh.m_indices.push_back( hull.GetFaceVertexIndex( f, c ) );
+                subMesh.m_indices.push_back( hull.GetFaceVertexIndex( f, c+1 ) );
             }
         }
         hullMade = true;
@@ -102,20 +102,20 @@ AddHullMesh( ASSETCONVERTER::CAssetScene& scene, const CORE::CString& name, cons
     {
         for ( size_t i=0; i<points.size(); ++i )
         {
-            subMesh.positions.push_back( points[ i ].x );
-            subMesh.positions.push_back( points[ i ].y );
-            subMesh.positions.push_back( points[ i ].z );
+            subMesh.m_positions.push_back( points[ i ].x );
+            subMesh.m_positions.push_back( points[ i ].y );
+            subMesh.m_positions.push_back( points[ i ].z );
         }
         for ( size_t i=0; i+2<points.size(); i+=3 )
         {
-            subMesh.indices.push_back( (UInt32) i );
-            subMesh.indices.push_back( (UInt32) i + 1 );
-            subMesh.indices.push_back( (UInt32) i + 2 );
+            subMesh.m_indices.push_back( (UInt32) i );
+            subMesh.m_indices.push_back( (UInt32) i + 1 );
+            subMesh.m_indices.push_back( (UInt32) i + 2 );
         }
     }
     mesh.subMeshes.push_back( subMesh );
-    scene.meshes.push_back( mesh );
-    return (Int32) scene.meshes.size() - 1;
+    scene.m_meshes.push_back( mesh );
+    return (Int32) scene.m_meshes.size() - 1;
 }
 
 /*-------------------------------------------------------------------------//
@@ -209,20 +209,20 @@ CGodotShapeReader::Read( const CORE::CString& type, const CORE::CDataNode& secti
             ASSETCONVERTER::CAssetSubMesh subMesh;
             for ( size_t i=0; i<points.size(); ++i )
             {
-                subMesh.positions.push_back( points[ i ].x );
-                subMesh.positions.push_back( points[ i ].y );
-                subMesh.positions.push_back( points[ i ].z );
+                subMesh.m_positions.push_back( points[ i ].x );
+                subMesh.m_positions.push_back( points[ i ].y );
+                subMesh.m_positions.push_back( points[ i ].z );
             }
             for ( size_t i=0; i+2<points.size(); i+=3 )
             {
-                subMesh.indices.push_back( (UInt32) i );
-                subMesh.indices.push_back( (UInt32) i + 2 );
-                subMesh.indices.push_back( (UInt32) i + 1 );
+                subMesh.m_indices.push_back( (UInt32) i );
+                subMesh.m_indices.push_back( (UInt32) i + 2 );
+                subMesh.m_indices.push_back( (UInt32) i + 1 );
             }
             mesh.subMeshes.push_back( subMesh );
-            scene.meshes.push_back( mesh );
+            scene.m_meshes.push_back( mesh );
             collider.shape = ASSETCONVERTER::COLLIDERSHAPE_TRIMESH;
-            collider.meshIndex = (Int32) scene.meshes.size() - 1;
+            collider.meshIndex = (Int32) scene.m_meshes.size() - 1;
         }
         return true;
     }

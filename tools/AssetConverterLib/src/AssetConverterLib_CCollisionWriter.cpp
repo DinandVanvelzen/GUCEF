@@ -46,10 +46,10 @@ NodePath( const CAssetScene& scene, Int32 node )
 {
     CORE::CString path;
     UInt32 guard = 0;
-    while ( node >= 0 && (size_t) node < scene.nodes.size() && guard++ < scene.nodes.size() )
+    while ( node >= 0 && (size_t) node < scene.m_nodes.size() && guard++ < scene.m_nodes.size() )
     {
-        path = path.IsNULLOrEmpty() ? scene.nodes[ node ].name : scene.nodes[ node ].name + "/" + path;
-        node = scene.nodes[ node ].parent;
+        path = path.IsNULLOrEmpty() ? scene.m_nodes[ node ].name : scene.m_nodes[ node ].name + "/" + path;
+        node = scene.m_nodes[ node ].parent;
     }
     return path;
 }
@@ -126,8 +126,8 @@ CCollisionWriter::CountColliders( const CAssetScene& scene )
 {GUCEF_TRACE;
 
     UInt32 count = 0;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
-        count += (UInt32) scene.nodes[ n ].colliders.size();
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
+        count += (UInt32) scene.m_nodes[ n ].colliders.size();
     return count;
 }
 
@@ -155,21 +155,21 @@ CCollisionWriter::Build( const CAssetScene& scene                      ,
     CORE::CDataNode* colliders = document.AddChild( "colliders", GUCEF_DATATYPE_ARRAY );
 
     // the physical materials that the colliders name by index
-    if ( !scene.physicalMaterials.empty() )
+    if ( !scene.m_physicalMaterials.empty() )
     {
         CORE::CDataNode* materials = document.AddChild( "physicalMaterials", GUCEF_DATATYPE_ARRAY );
-        for ( size_t p=0; p<scene.physicalMaterials.size(); ++p )
-            scene.physicalMaterials[ p ].Serialize( *materials->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+        for ( size_t p=0; p<scene.m_physicalMaterials.size(); ++p )
+            scene.m_physicalMaterials[ p ].Serialize( *materials->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
     }
     UInt32 count = 0;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        for ( size_t c=0; c<scene.nodes[ n ].colliders.size(); ++c )
+        for ( size_t c=0; c<scene.m_nodes[ n ].colliders.size(); ++c )
         {
-            const CAssetCollider& collider = scene.nodes[ n ].colliders[ c ];
+            const CAssetCollider& collider = scene.m_nodes[ n ].colliders[ c ];
             CORE::CDataNode* entry = colliders->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
             TNameMap::const_iterator name = nodeNames.find( (UInt32) n );
-            entry->SetAttribute( "node", name != nodeNames.end() ? (*name).second : scene.nodes[ n ].name );
+            entry->SetAttribute( "node", name != nodeNames.end() ? (*name).second : scene.m_nodes[ n ].name );
             entry->SetAttribute( "nodePath", NodePath( scene, (Int32) n ) );
             collider.Serialize( *entry );
             CORE::CDataNode::TVariantVector scale;
@@ -181,7 +181,7 @@ CCollisionWriter::Build( const CAssetScene& scene                      ,
             if ( collider.IsMeshShape() )
             {
                 Int32 record = -1;
-                if ( collider.meshIndex >= 0 && (size_t) collider.meshIndex < scene.meshes.size() )
+                if ( collider.meshIndex >= 0 && (size_t) collider.meshIndex < scene.m_meshes.size() )
                 {
                     TMeshIndexMap::iterator known = meshRecords.find( collider.meshIndex );
                     if ( known != meshRecords.end() )
@@ -201,7 +201,7 @@ CCollisionWriter::Build( const CAssetScene& scene                      ,
 
                         // the positions of the submeshes joined, a position that repeats (a split for normals or
                         // texture coordinates) welded to its first vertex: a shape needs only the positions
-                        const CAssetMesh& source = scene.meshes[ collider.meshIndex ];
+                        const CAssetMesh& source = scene.m_meshes[ collider.meshIndex ];
                         typedef GUCEF::map< CPositionKey, UInt32 > TPositionMap;
                         TPositionMap welded;
                         GUCEF::vector< Float32 > positions;
@@ -213,7 +213,7 @@ CCollisionWriter::Build( const CAssetScene& scene                      ,
                             GUCEF::vector< UInt32 > remap( vertexCount, 0 );
                             for ( UInt32 v=0; v<vertexCount; ++v )
                             {
-                                const CPositionKey key( &subMesh.positions[ (size_t) v * 3 ] );
+                                const CPositionKey key( &subMesh.m_positions[ (size_t) v * 3 ] );
                                 TPositionMap::iterator known = welded.find( key );
                                 if ( known != welded.end() )
                                 {
@@ -225,11 +225,11 @@ CCollisionWriter::Build( const CAssetScene& scene                      ,
                                     welded[ key ] = index;
                                     remap[ v ] = index;
                                     for ( UInt32 a=0; a<3; ++a )
-                                        positions.push_back( subMesh.positions[ 3 * v + a ] );
+                                        positions.push_back( subMesh.m_positions[ 3 * v + a ] );
                                 }
                             }
-                            for ( size_t i=0; i<subMesh.indices.size(); ++i )
-                                indices.push_back( subMesh.indices[ i ] < vertexCount ? remap[ subMesh.indices[ i ] ] : 0 );
+                            for ( size_t i=0; i<subMesh.m_indices.size(); ++i )
+                                indices.push_back( subMesh.m_indices[ i ] < vertexCount ? remap[ subMesh.m_indices[ i ] ] : 0 );
                         }
                         const UInt32 vertexCount = (UInt32) ( positions.size() / 3 );
                         const UInt32 indexCount = (UInt32) indices.size();

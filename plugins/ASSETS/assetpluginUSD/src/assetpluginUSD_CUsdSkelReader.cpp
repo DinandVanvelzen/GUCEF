@@ -151,7 +151,7 @@ CUsdSkelReader::ReadSkeleton( const CUsdPrim& skeleton, UInt32 skeletonNode )
         const UInt32 node = scene.AddNode( name, parent >= 0 ? (Int32) nodes[ (size_t) parent ] : (Int32) skeletonNode );
         MATH::TFloat32Transform3D transform;
         CUsdXformReader::ToTransform( restLocal[ j ], transform );
-        scene.nodes[ node ].transform = transform;
+        scene.m_nodes[ node ].transform = transform;
         nodes.push_back( node );
         skin.joints.push_back( node );
         MATH::TFloat64Matrix4D inverse;
@@ -159,8 +159,8 @@ CUsdSkelReader::ReadSkeleton( const CUsdPrim& skeleton, UInt32 skeletonNode )
             inverse = MATH::TFloat64Matrix4D::Identity();
         skin.inverseBindMatrices.push_back( MATH::TFloat32Matrix4D( inverse ) );
     }
-    scene.skins.push_back( skin );
-    const Int32 index = (Int32) scene.skins.size() - 1;
+    scene.m_skins.push_back( skin );
+    const Int32 index = (Int32) scene.m_skins.size() - 1;
     m_context->Remember( CUsdImportContext::CACHE_SKIN, key, index );
     return index;
 }
@@ -231,14 +231,14 @@ CUsdSkelReader::SkinMesh( const CUsdPrim& meshPrim, const CUsdPrim& skeleton, In
     {
         ASSETCONVERTER::CAssetSubMesh& sub = mesh.subMeshes[ s ];
         const GUCEF::vector< UInt32 >& source = pointIndices[ s ];
-        sub.influencesPerVertex = stride;
-        sub.joints.clear();
-        sub.weights.clear();
+        sub.m_influencesPerVertex = stride;
+        sub.m_joints.clear();
+        sub.m_weights.clear();
         for ( size_t v=0; v<source.size(); ++v )
         {
             const size_t base = ( constant ? 0 : (size_t) source[ v ] ) * stride;
             Float64 sum = 0.0;
-            const size_t first = sub.weights.size();
+            const size_t first = sub.m_weights.size();
             for ( UInt32 k=0; k<stride; ++k )
             {
                 UInt32 joint = 0;
@@ -248,26 +248,26 @@ CUsdSkelReader::SkinMesh( const CUsdPrim& meshPrim, const CUsdPrim& skeleton, In
                     joint = (UInt32) jointMap[ (size_t) indices[ base + k ] ];
                     weight = weights[ base + k ];
                 }
-                sub.joints.push_back( joint );
-                sub.weights.push_back( (Float32) weight );
+                sub.m_joints.push_back( joint );
+                sub.m_weights.push_back( (Float32) weight );
                 sum += weight;
             }
             if ( sum > 0.0 )
                 for ( UInt32 k=0; k<stride; ++k )
-                    sub.weights[ first + k ] = (Float32) ( sub.weights[ first + k ] / sum );
+                    sub.m_weights[ first + k ] = (Float32) ( sub.m_weights[ first + k ] / sum );
         }
         if ( hasBind )
         {
-            for ( size_t v=0; v+2<sub.positions.size(); v+=3 )
+            for ( size_t v=0; v+2<sub.m_positions.size(); v+=3 )
             {
-                Float32* p = &sub.positions[ v ];
+                Float32* p = &sub.m_positions[ v ];
                 const Float64 x = p[ 0 ], y = p[ 1 ], z = p[ 2 ];
                 for ( UInt32 r=0; r<3; ++r )
                     p[ r ] = (Float32) ( bind( r, 0 ) * x + bind( r, 1 ) * y + bind( r, 2 ) * z + bind( r, 3 ) );
             }
-            for ( size_t v=0; v+2<sub.normals.size(); v+=3 )
+            for ( size_t v=0; v+2<sub.m_normals.size(); v+=3 )
             {
-                Float32* n = &sub.normals[ v ];
+                Float32* n = &sub.m_normals[ v ];
                 const Float64 x = n[ 0 ], y = n[ 1 ], z = n[ 2 ];
                 Float64 out[ 3 ];
                 for ( UInt32 r=0; r<3; ++r )
@@ -363,7 +363,7 @@ CUsdSkelReader::ReadBlendShapes( const CUsdPrim& meshPrim, ASSETCONVERTER::CAsse
                         deltas[ v * 3 + c ] = (Float32) value[ c ];
                 }
             }
-            mesh.subMeshes[ s ].morphTargets.push_back( target );
+            mesh.subMeshes[ s ].m_morphTargets.push_back( target );
         }
         ++added;
     }
@@ -457,7 +457,7 @@ CUsdSkelReader::ReadAnimation( const CUsdPrim& skeleton, Int32 skin, const GUCEF
     m_context->Remember( CUsdImportContext::CACHE_NODE, key, 1 );
 
     ASSETCONVERTER::CAssetScene& scene = m_context->GetScene();
-    const ASSETCONVERTER::CAssetSkin& skinData = scene.skins[ (size_t) skin ];
+    const ASSETCONVERTER::CAssetSkin& skinData = scene.m_skins[ (size_t) skin ];
     CORE::CString::StringVector skeletonJoints;
     CUsdAttributeReader::GetTexts( skeleton, "joints", skeletonJoints );
     CORE::CString::StringVector animationJoints;
@@ -526,7 +526,7 @@ CUsdSkelReader::ReadAnimation( const CUsdPrim& skeleton, Int32 skin, const GUCEF
     result.frameRate = (Float32) rate;
     result.sampled = false;
     result.loop = false;
-    scene.animations.push_back( result );
+    scene.m_animations.push_back( result );
 }
 
 /*-------------------------------------------------------------------------//

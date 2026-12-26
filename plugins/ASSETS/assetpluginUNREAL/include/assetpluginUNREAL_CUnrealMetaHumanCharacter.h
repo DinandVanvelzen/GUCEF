@@ -75,8 +75,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMetaHumanCharacter
     public:
 
     /** One texture of the character: what the property maps say and where its payload is */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP STexture
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP STexture
     {
+        public:
+
         CORE::CString group;            /**< "face" or "body" */
         CORE::CString type;             /**< the enumerator without its type, for example "Basecolor" or "Body_Normal" */
         UInt32 width;                   /**< the sizes of the texture information */
@@ -109,8 +111,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMetaHumanCharacter
     typedef GUCEF::vector< STextureOverride > TTextureOverrideVector;
 
     /** One editor bulk data record behind the properties, with what the payload header says */
-    struct SRecord
+    class SRecord
     {
+        public:
+
         CUnrealPayloadReference payload;
         Int32 method;                   /**< -1 when the payload could not be opened */
         bool isPng;

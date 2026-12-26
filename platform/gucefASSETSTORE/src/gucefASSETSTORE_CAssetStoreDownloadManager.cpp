@@ -161,21 +161,6 @@ const CORE::CEvent CAssetStoreDownloadManager::JobRemovedEvent = "GUCEF::ASSETST
 
 namespace {
 
-/** The bytes of the text without the terminating zero, for every string format of CString */
-inline UInt32
-ByteLengthOf( const CORE::CString& text )
-{
-    const UInt32 size = text.ByteSize();
-    return size > 0 ? size - 1 : 0;
-}
-
-Int64
-NowUtcMs( void )
-{GUCEF_TRACE;
-
-    return (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
-}
-
 /** The value of a response header, the name compared without regard for case */
 CORE::CString
 FindResponseHeader( const WEB::CHttpResponseData& response, const CORE::CString& name )
@@ -200,7 +185,7 @@ ParseRetryAfterInMs( const WEB::CHttpResponseData& response )
     if ( value.IsNULLOrEmpty() )
         return 0;
     const char* text = value.C_String();
-    for ( UInt32 i=0; i<ByteLengthOf( value ); ++i )
+    for ( UInt32 i=0; i<CAssetStoreSafeNames::ByteLengthOf( value ); ++i )
         if ( text[ i ] < '0' || text[ i ] > '9' )
             return 0;
     const UInt64 seconds = CORE::StringToUInt64( value );
@@ -515,7 +500,7 @@ CAssetStoreDownloadManager::MarkJobLaunching( SJobEntry& entry )
     entry.job.state = ASSETDOWNLOAD_STATE_PLANNING;
     entry.job.status = ASSETSTORE_STATUS_OK;
     entry.job.message.Clear();
-    entry.job.updatedAtMs = NowUtcMs();
+    entry.job.updatedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     ++m_activeTasks;
 }
 
@@ -618,7 +603,7 @@ CAssetStoreDownloadManager::Enqueue( const CAssetStoreDownloadJob& request, CORE
     job.syncJobId = request.syncJobId;
     job.machineCaller = request.machineCaller;
     job.state = ASSETDOWNLOAD_STATE_QUEUED;
-    job.createdAtMs = NowUtcMs();
+    job.createdAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     job.updatedAtMs = job.createdAtMs;
     {
         MT::CScopeMutex lock( m_lock );
@@ -660,7 +645,7 @@ CAssetStoreDownloadManager::Pause( const CORE::CString& jobId )
         if ( ASSETDOWNLOAD_STATE_PAUSED == entry.job.state )
             return ASSETSTORE_STATUS_OK;
         entry.job.state = ASSETDOWNLOAD_STATE_PAUSED;
-        entry.job.updatedAtMs = NowUtcMs();
+        entry.job.updatedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
         snapshot = entry.job;
     }
     NotifyJobEvent( JobStateChangedEvent, snapshot );
@@ -689,7 +674,7 @@ CAssetStoreDownloadManager::Resume( const CORE::CString& jobId )
         if ( ASSETDOWNLOAD_STATE_PAUSED != entry.job.state )
             return ASSETSTORE_STATUS_INVALID_ARGUMENT;
         entry.job.state = ASSETDOWNLOAD_STATE_QUEUED;
-        entry.job.updatedAtMs = NowUtcMs();
+        entry.job.updatedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
         snapshot = entry.job;
     }
     NotifyJobEvent( JobStateChangedEvent, snapshot );
@@ -720,7 +705,7 @@ CAssetStoreDownloadManager::Cancel( const CORE::CString& jobId )
         }
         entry.job.state = ASSETDOWNLOAD_STATE_CANCELLED;
         entry.job.status = ASSETSTORE_STATUS_CANCELLED;
-        entry.job.updatedAtMs = NowUtcMs();
+        entry.job.updatedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
         snapshot = entry.job;
     }
     RemovePartFiles( snapshot );
@@ -748,7 +733,7 @@ CAssetStoreDownloadManager::Retry( const CORE::CString& jobId )
         entry.job.status = ASSETSTORE_STATUS_OK;
         entry.job.message.Clear();
         entry.job.attempts = 0;
-        entry.job.updatedAtMs = NowUtcMs();
+        entry.job.updatedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
         snapshot = entry.job;
     }
     NotifyJobEvent( JobStateChangedEvent, snapshot );
@@ -1030,7 +1015,7 @@ CAssetStoreDownloadManager::SetJobState( const CORE::CString& jobId, TAssetDownl
         if ( i == m_jobs.end() || state == (*i).second->job.state )
             return;
         (*i).second->job.state = state;
-        (*i).second->job.updatedAtMs = NowUtcMs();
+        (*i).second->job.updatedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
         snapshot = (*i).second->job;
     }
     NotifyJobEvent( JobStateChangedEvent, snapshot );
@@ -1052,7 +1037,7 @@ CAssetStoreDownloadManager::EndJob( const CORE::CString& jobId, TAssetDownloadJo
         entry.job.state = state;
         entry.job.status = status;
         entry.job.message = message;
-        entry.job.updatedAtMs = NowUtcMs();
+        entry.job.updatedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
         entry.cancelRequested = false;
         entry.pauseRequested = false;
         entry.lastProgressTicks = 0;
@@ -1337,7 +1322,7 @@ CAssetStoreDownloadManager::RunFile( SJobRun& run, UInt32 fileIndex, CORE::CStri
 
         // an address that expired before it was used
         TAssetStoreStatus status = ASSETSTORE_STATUS_OK;
-        if ( transfer.IsExpired( NowUtcMs() ) )
+        if ( transfer.IsExpired( (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() ) )
         {
             status = ASSETSTORE_STATUS_URL_EXPIRED;
         }

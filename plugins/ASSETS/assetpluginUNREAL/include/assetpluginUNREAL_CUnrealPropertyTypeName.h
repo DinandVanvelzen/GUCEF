@@ -56,8 +56,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealPropertyTypeName
 {
     public:
 
-    struct SNode
+    class SNode
     {
+        public:
+
         CORE::CString name;
         UInt32 innerCount;
 

@@ -480,9 +480,9 @@ CUnrealLandscapeAssembler::Assemble( const GUCEF::vector< CUnrealLandscapeSectio
                 return false;
             }
             report.AddOutputFile( path, CORE::CString::StringVector() );
-            result.holes.name = name + "_holes";
-            result.holes.sources.push_back( path );
-            result.holes.usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
+            result.holes.m_name = name + "_holes";
+            result.holes.m_sources.push_back( path );
+            result.holes.m_usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
         }
     }
 
@@ -512,9 +512,9 @@ CUnrealLandscapeAssembler::Assemble( const GUCEF::vector< CUnrealLandscapeSectio
         ASSETCONVERTER::CAssetTerrainLayer out;
         out.name = layer.name;
         out.noWeightBlend = layer.noWeightBlend;
-        out.weights.name = name + "_" + layer.name + "_weight";
-        out.weights.sources.push_back( path );
-        out.weights.usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
+        out.weights.m_name = name + "_" + layer.name + "_weight";
+        out.weights.m_sources.push_back( path );
+        out.weights.m_usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
         out.extras.SetAttribute( "layerInfo", layer.path );
         if ( !layer.physicalMaterial.IsNULLOrEmpty() && layer.physicalMaterial != "None" )
             out.extras.SetAttribute( "physicalMaterial", layer.physicalMaterial );

@@ -143,7 +143,7 @@ PerformAssetEnvironmentTests( void )
         scene.AddNode( "Sky", 0 );
         scene.AddNode( "Other", 0 );
         scene.AddNode( "Sun", 0 );
-        scene.environment = MakeEnvironment();
+        scene.m_environment = MakeEnvironment();
         CConversionReportEntry entry;
         CAssetPackContext context;
         CORE::CDataNode sidecar;
@@ -180,15 +180,15 @@ PerformAssetEnvironmentTests( void )
         const UInt32 first = scene.AddNode( "A", 0 );
         scene.AddNode( "B", 0 );
         const UInt32 sun = scene.AddNode( "Sun", 0 );
-        scene.environment.sunNode = (Int32) sun;
+        scene.m_environment.sunNode = (Int32) sun;
         CAssetScene::TUInt32Set remove;
         remove.insert( first );
         ASSERT_TRUE( 1 == scene.RemoveNodes( remove ) );
-        ASSERT_TRUE( (Int32) sun - 1 == scene.environment.sunNode && "Sun" == scene.nodes[ scene.environment.sunNode ].name );
+        ASSERT_TRUE( (Int32) sun - 1 == scene.m_environment.sunNode && "Sun" == scene.m_nodes[ scene.m_environment.sunNode ].name );
         CAssetScene::TUInt32Set removeSun;
-        removeSun.insert( (UInt32) scene.environment.sunNode );
+        removeSun.insert( (UInt32) scene.m_environment.sunNode );
         ASSERT_TRUE( 1 == scene.RemoveNodes( removeSun ) );
-        ASSERT_TRUE( -1 == scene.environment.sunNode );
+        ASSERT_TRUE( -1 == scene.m_environment.sunNode );
 
         // no sun: stays none
         CAssetScene plain;
@@ -197,7 +197,7 @@ PerformAssetEnvironmentTests( void )
         CAssetScene::TUInt32Set removeA;
         removeA.insert( 1 );
         plain.RemoveNodes( removeA );
-        ASSERT_TRUE( -1 == plain.environment.sunNode );
+        ASSERT_TRUE( -1 == plain.m_environment.sunNode );
     }
     catch ( ... )
     {
@@ -246,10 +246,10 @@ PerformAssetEnvironmentTests( void )
         light.type = LIGHTTYPE_RECT;
         light.sourceWidth = 64.0f;
         light.sourceHeight = 32.0f;
-        scene.lights.push_back( light );
+        scene.m_lights.push_back( light );
         CAssetLight point;
         point.name = "Bulb";
-        scene.lights.push_back( point );
+        scene.m_lights.push_back( point );
         CConversionReportEntry entry;
         CAssetPackContext context;
         CORE::CDataNode sidecar;
@@ -271,21 +271,21 @@ PerformAssetEnvironmentTests( void )
     try
     {
         CAssetScene scene;
-        scene.coordinateSystem = MakeStaticMeshSystem();
+        scene.m_coordinateSystem = MakeStaticMeshSystem();
         CAssetLight light;
         light.type = LIGHTTYPE_RECT;
         light.range = 1000.0f;
         light.sourceWidth = 64.0f;
         light.sourceHeight = 32.0f;
         light.sourceRadius = 8.0f;
-        scene.lights.push_back( light );
+        scene.m_lights.push_back( light );
         scene.AddNode( "Root" );
         CConversionReport report;
         report.SelectAsset( "light.stub" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
-        ASSERT_TRUE( Near( 10.0f, scene.lights[ 0 ].range ) && Near( 0.64f, scene.lights[ 0 ].sourceWidth ) );
-        ASSERT_TRUE( Near( 0.32f, scene.lights[ 0 ].sourceHeight ) && Near( 0.08f, scene.lights[ 0 ].sourceRadius ) );
-        ASSERT_TRUE( LIGHTTYPE_RECT == scene.lights[ 0 ].type );
+        ASSERT_TRUE( Near( 10.0f, scene.m_lights[ 0 ].range ) && Near( 0.64f, scene.m_lights[ 0 ].sourceWidth ) );
+        ASSERT_TRUE( Near( 0.32f, scene.m_lights[ 0 ].sourceHeight ) && Near( 0.08f, scene.m_lights[ 0 ].sourceRadius ) );
+        ASSERT_TRUE( LIGHTTYPE_RECT == scene.m_lights[ 0 ].type );
     }
     catch ( ... )
     {

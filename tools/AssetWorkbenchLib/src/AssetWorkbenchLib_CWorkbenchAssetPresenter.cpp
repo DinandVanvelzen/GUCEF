@@ -2009,7 +2009,7 @@ CWorkbenchAssetPresenter::ConvertForOgre( const CORE::CString& cookTarget )
         CORE::CString packId = GUCEF_NULL != m_shell.m_sources ? m_shell.m_sources->GetSelectedPackId() : CORE::CString::Empty;
         ASSETSTORE::CAssetPackRecord pack;
         if ( GUCEF_NULL == service || GUCEF_NULL == m_shell.m_bulkController || packId.IsNULLOrEmpty() ||
-             ASSETSTORE::ASSETSTORE_STATUS_OK != service->GetPack( packId, pack ) || ASSETSTORE::CPackStorageLayout( pack.rootPath ).GetPackFolder() != packFolder )
+             ASSETSTORE::ASSETSTORE_STATUS_OK != service->GetPack( packId, pack ) || ASSETSTORE::CPackStorageLayout( pack.m_rootPath ).GetPackFolder() != packFolder )
         {
             m_shell.m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, target, command + ": the pack is not known", "Select the pack in the Sources tab: the conversion is a job of the asset store service" );
             return false;

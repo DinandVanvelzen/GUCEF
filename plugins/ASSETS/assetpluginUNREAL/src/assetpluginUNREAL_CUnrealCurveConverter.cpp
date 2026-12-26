@@ -314,8 +314,8 @@ Int32
 CUnrealCurveConverter::FindCurve( const ASSETCONVERTER::CAssetScene& scene, const CORE::CString& objectPath )
 {GUCEF_TRACE;
 
-    for ( size_t c=0; c<scene.curves.size(); ++c )
-        if ( scene.curves[ c ].name == objectPath )
+    for ( size_t c=0; c<scene.m_curves.size(); ++c )
+        if ( scene.m_curves[ c ].name == objectPath )
             return (Int32) c;
     return -1;
 }
@@ -348,8 +348,8 @@ CUnrealCurveConverter::AddToScene( CUnrealPackage& package                     ,
     UInt32 keys = 0;
     for ( size_t c=0; c<curve.channels.size(); ++c )
         keys += (UInt32) curve.channels[ c ].keys.size();
-    scene.curves.push_back( curve );
-    curveIndex = (Int32) scene.curves.size() - 1;
+    scene.m_curves.push_back( curve );
+    curveIndex = (Int32) scene.m_curves.size() - 1;
     report.AddInfo( "unreal", objectPath, "Curve: " + CORE::UInt32ToString( (UInt32) curve.channels.size() ) + " channel(s), " + CORE::UInt32ToString( keys ) + " key(s)" );
     return true;
 }

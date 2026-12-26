@@ -957,11 +957,11 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
             {
                 Float32 boundsMin[ 3 ], boundsMax[ 3 ];
                 CInstanceCellPartition::ComputeCellBounds( batch, indices, centre, entities[ e ].mesh->getBoundingSphereRadius(), entities[ e ].rows, boundsMin, boundsMax );
-                CInstancedCellRenderable* object = GUCEF_NEW CInstancedCellRenderable( ( "GucefInstancedCell/" + CORE::UInt32ToString( m_serial++ ) ).STL_String() );
+                CInstancedCellRenderable* object = OGRE_NEW CInstancedCellRenderable( ( "GucefInstancedCell/" + CORE::UInt32ToString( m_serial++ ) ).STL_String() );
                 if ( !object->Initialize( entities[ e ].mesh, materialsOfEntity[ e ], levelMaterialsOfEntity[ e ], shadowLevelOfEntity[ e ], entities[ e ].rows, &rows[ 0 ], (UInt32) indices.size(),
                                           boundsMin, boundsMax, batch.visibleFrom, batch.visibleTo, problem ) )
                 {
-                    delete object;
+                    OGRE_DELETE object;
                     m_cells.push_back( made );
                     ForgetCells( firstCell );
                     return false;
@@ -1124,7 +1124,7 @@ CInstanceBatchBuilder::BuildFromSceneNodes( Ogre::SceneManager& scene, Ogre::Sce
         }
     }
     for ( size_t f=0; f<files.size(); ++f )
-        delete files[ f ];
+        GUCEF_DELETE files[ f ];
     return built;
 }
 
@@ -1332,7 +1332,7 @@ CInstanceBatchBuilder::DestroyCell( SCell& cell )
     for ( size_t o=0; o<cell.objects.size(); ++o )
     {
         cell.node->detachObject( cell.objects[ o ] );
-        delete cell.objects[ o ];
+        OGRE_DELETE cell.objects[ o ];
     }
     m_scene->destroySceneNode( cell.node );
 }

@@ -85,15 +85,15 @@ CUnrealSoundConcurrencyConverter::AddToScene( CUnrealPackage& package           
         report.AddInfo( "unreal", name, notes[ n ] );
 
     ASSETCONVERTER::CAssetDataObject object( name, ASSETCONVERTER::CAssetDataObject::KindSoundConcurrency );
-    object.className = "SoundConcurrency";
-    object.sourcePath = sourcePath;
-    object.payload.SetAttribute( "id", group.id );
-    object.payload.SetAttribute( "maxInstances", group.maxInstances );
-    object.payload.SetAttribute( "resolution", CORE::CString( AUDIO::CAudioFxDefinition::ResolutionToString( group.resolution ) ) );
-    object.payload.SetAttribute( "volumeScale", group.volumeScale );
-    object.payload.SetAttribute( "retriggerTime", group.retriggerTime );
-    object.payload.SetAttribute( "perOwner", group.perOwner );
-    scene.dataObjects.push_back( object );
+    object.m_className = "SoundConcurrency";
+    object.m_sourcePath = sourcePath;
+    object.m_payload.SetAttribute( "id", group.id );
+    object.m_payload.SetAttribute( "maxInstances", group.maxInstances );
+    object.m_payload.SetAttribute( "resolution", CORE::CString( AUDIO::CAudioFxDefinition::ResolutionToString( group.resolution ) ) );
+    object.m_payload.SetAttribute( "volumeScale", group.volumeScale );
+    object.m_payload.SetAttribute( "retriggerTime", group.retriggerTime );
+    object.m_payload.SetAttribute( "perOwner", group.perOwner );
+    scene.m_dataObjects.push_back( object );
     report.AddInfo( "unreal", name, "Sound concurrency: at most " + CORE::UInt32ToString( group.maxInstances ) + " plays, " + AUDIO::CAudioFxDefinition::ResolutionToString( group.resolution ) +
                     ( group.perOwner ? ", counted per owner" : ", counted over all owners" ) );
     return true;
@@ -105,17 +105,17 @@ void
 CUnrealSoundConcurrencyConverter::ReportUsage( const ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
 
-    for ( size_t o=0; o<scene.dataObjects.size(); ++o )
+    for ( size_t o=0; o<scene.m_dataObjects.size(); ++o )
     {
-        const ASSETCONVERTER::CAssetDataObject& object = scene.dataObjects[ o ];
-        if ( ASSETCONVERTER::CAssetDataObject::KindSoundConcurrency != object.kind )
+        const ASSETCONVERTER::CAssetDataObject& object = scene.m_dataObjects[ o ];
+        if ( ASSETCONVERTER::CAssetDataObject::KindSoundConcurrency != object.m_kind )
             continue;
-        const CORE::CString id = object.payload.GetAttributeValueOrChildValueByName( "id" ).AsString( CORE::CString::Empty );
+        const CORE::CString id = object.m_payload.GetAttributeValueOrChildValueByName( "id" ).AsString( CORE::CString::Empty );
         UInt32 users = 0;
-        for ( size_t e=0; e<scene.audioEffects.size(); ++e )
+        for ( size_t e=0; e<scene.m_audioEffects.size(); ++e )
         {
             AUDIO::CAudioFxDefinition::TConcurrencyGroupVector groups;
-            scene.audioEffects[ e ].definition.GetConcurrencyGroups( groups );
+            scene.m_audioEffects[ e ].definition.GetConcurrencyGroups( groups );
             for ( size_t g=0; g<groups.size(); ++g )
                 if ( groups[ g ].id == id )
                 {
@@ -123,7 +123,7 @@ CUnrealSoundConcurrencyConverter::ReportUsage( const ASSETCONVERTER::CAssetScene
                     break;
                 }
         }
-        report.AddInfo( "unreal", object.name, "The sound concurrency is used by " + CORE::UInt32ToString( users ) + " sound(s) of this import" );
+        report.AddInfo( "unreal", object.m_name, "The sound concurrency is used by " + CORE::UInt32ToString( users ) + " sound(s) of this import" );
     }
 }
 

@@ -187,13 +187,6 @@ namespace ASSETSTORE {
 
 namespace {
 
-Int64
-NowUtcMs( void )
-{GUCEF_TRACE;
-
-    return (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
-}
-
 bool
 IsSessionStatus( TAssetStoreStatus status )
 {GUCEF_TRACE;
@@ -324,7 +317,7 @@ CAssetPackReprocessJob::MakeMade( const CORE::CString& step ) const
     made.SetAttribute( "jobId", m_jobId );
     made.SetAttribute( "caller", m_request.caller );
     made.SetAttribute( "machine", m_request.machine );
-    made.SetAttribute( "atMs", NowUtcMs() );
+    made.SetAttribute( "atMs", (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() );
     made.SetAttribute( "arguments", m_request.DescribeForAudit() );
     return made;
 }
@@ -342,14 +335,14 @@ CAssetPackReprocessJob::WriteHistory( const CORE::CString& packId, const CORE::C
     store->GetPack( packId, pack );
     CAssetCatalogue::TRowVector rows( 1 );
     CAssetCatalogue::TRow& row = rows[ 0 ];
-    row[ "entry_id" ] = CORE::CVariant( "ih" + CORE::UInt64ToLowerHexString( (UInt64) NowUtcMs(), 11 ) + CORE::UInt64ToLowerHexString( CORE::CRandom::GetRandomUInt32(), 8 ) );
+    row[ "entry_id" ] = CORE::CVariant( "ih" + CORE::UInt64ToLowerHexString( (UInt64) (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), 11 ) + CORE::UInt64ToLowerHexString( CORE::CRandom::GetRandomUInt32(), 8 ) );
     row[ "ingest_id" ] = CORE::CVariant( m_jobId );
     row[ "pack_id" ] = CORE::CVariant( packId );
-    row[ "source_id" ] = CORE::CVariant( pack.sourceId );
+    row[ "source_id" ] = CORE::CVariant( pack.m_sourceId );
     row[ "origin" ] = CORE::CVariant( "reprocess:" + step );
     row[ "policy" ] = CORE::CVariant( m_request.DescribeForAudit() );
     row[ "started_ms" ] = CORE::CVariant( startedAtMs );
-    row[ "duration_ms" ] = CORE::CVariant( NowUtcMs() - startedAtMs );
+    row[ "duration_ms" ] = CORE::CVariant( (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() - startedAtMs );
     row[ "outcome" ] = CORE::CVariant( outcome );
     row[ "step" ] = CORE::CVariant( step );
     row[ "problems" ] = CORE::CVariant( problems );
@@ -439,7 +432,7 @@ CAssetPackReprocessJob::ResolveScope( const CORE::CString& packId, CORE::CString
         message = "there is no pack " + packId + " in the catalogue";
         return ASSETSTORE_STATUS_NOT_FOUND;
     }
-    const CPackStorageLayout layout( pack.rootPath );
+    const CPackStorageLayout layout( pack.m_rootPath );
     const CORE::CString prefix = layout.GetOriginalPrefix() + "/";
 
     // the paths and globs named, and the assets named by id
@@ -447,20 +440,20 @@ CAssetPackReprocessJob::ResolveScope( const CORE::CString& packId, CORE::CString
     for ( size_t i=0; i<m_request.storeAssetIds.size(); ++i )
     {
         CAssetRecord asset;
-        if ( ASSETSTORE_STATUS_OK != m_service.GetAsset( m_request.storeAssetIds[ i ], asset ) || asset.packId != packId )
+        if ( ASSETSTORE_STATUS_OK != m_service.GetAsset( m_request.storeAssetIds[ i ], asset ) || asset.m_packId != packId )
         {
             message = "the asset " + m_request.storeAssetIds[ i ] + " is not an asset of pack " + packId;
             return ASSETSTORE_STATUS_NOT_FOUND;
         }
-        if ( CAssetClipRecords::IsClipKind( asset.kind ) )
+        if ( CAssetClipRecords::IsClipKind( asset.m_kind ) )
         {
             // a clip is made by the conversion of another asset: it is not regenerated on its own
             message = "the asset " + m_request.storeAssetIds[ i ] + " is an animation clip: regenerate the asset it was converted from";
-            if ( !asset.animation.sourceAssetId.IsNULLOrEmpty() )
-                message += " (" + asset.animation.sourceAssetId + ")";
+            if ( !asset.m_animation.sourceAssetId.IsNULLOrEmpty() )
+                message += " (" + asset.m_animation.sourceAssetId + ")";
             return ASSETSTORE_STATUS_INVALID_ARGUMENT;
         }
-        CORE::CString path = asset.originalPath;
+        CORE::CString path = asset.m_originalPath;
         if ( 0 == path.HasSubstr( prefix, true ) )
             path = path.CutChars( prefix.Length(), true );
         named.push_back( path );
@@ -473,7 +466,7 @@ CAssetPackReprocessJob::ResolveScope( const CORE::CString& packId, CORE::CString
     {
         filtered = true;
         CAssetConversionReportSummary report;
-        const CORE::CString reportPath = CPackStorageLayout::Join( layout.GetIntermediateFolder( store->GetLocationRoot( pack.locationId ), CORE::CString::Empty ), "report.json" );
+        const CORE::CString reportPath = CPackStorageLayout::Join( layout.GetIntermediateFolder( store->GetLocationRoot( pack.m_locationId ), CORE::CString::Empty ), "report.json" );
         report.Load( reportPath );
         report.GetAssetsWithStatus( m_request.onlyStatuses, candidates );
         scope.SetAttribute( "report", reportPath );
@@ -485,9 +478,9 @@ CAssetPackReprocessJob::ResolveScope( const CORE::CString& packId, CORE::CString
         CORE::CString::StringVector ofKinds;
         for ( size_t a=0; a<assets.size(); ++a )
         {
-            if ( m_request.kinds.end() == m_request.kinds.find( assets[ a ].kind.Lowercase() ) )
+            if ( m_request.kinds.end() == m_request.kinds.find( assets[ a ].m_kind.Lowercase() ) )
                 continue;
-            CORE::CString path = assets[ a ].originalPath;
+            CORE::CString path = assets[ a ].m_originalPath;
             if ( 0 == path.HasSubstr( prefix, true ) )
                 path = path.CutChars( prefix.Length(), true );
             if ( !filtered || candidates.end() != std::find( candidates.begin(), candidates.end(), path ) )
@@ -534,14 +527,14 @@ CAssetPackReprocessJob::FindStoreSource( const CAssetPackRecord& pack, CORE::CSt
                                          CORE::CString& outcome, CORE::CString& message )
 {GUCEF_TRACE;
 
-    storeId = pack.sourceId.Lowercase();
-    itemId = pack.sourceItemId;
+    storeId = pack.m_sourceId.Lowercase();
+    itemId = pack.m_sourceItemId;
     formatId.Clear();
     CPrimaryAssetStore* store = m_service.GetPrimaryStore();
     if ( GUCEF_NULL != store && store->GetSyncStore().IsAvailable() )
     {
         CAssetPackSourceRecord facts;
-        if ( ASSETSTORE_STATUS_OK == store->GetSyncStore().GetPackSource( pack.packId, facts ) )
+        if ( ASSETSTORE_STATUS_OK == store->GetSyncStore().GetPackSource( pack.m_packId, facts ) )
         {
             if ( !facts.IsCurrent() )
             {
@@ -576,7 +569,7 @@ CAssetPackReprocessJob::ReadFreeBytes( const CAssetPackRecord& pack, bool& known
     const CPrimaryAssetStoreSettings settings = store->GetSettings();
     for ( size_t l=0; l<settings.locations.size(); ++l )
     {
-        if ( settings.locations[ l ].locationId != pack.locationId || settings.locations[ l ].fileSystemPath.IsNULLOrEmpty() )
+        if ( settings.locations[ l ].locationId != pack.m_locationId || settings.locations[ l ].fileSystemPath.IsNULLOrEmpty() )
             continue;
         CORE::CStorageVolumeInformation info;
         if ( CORE::GetFileSystemStorageVolumeInformationByDirPath( info, CORE::RelativePath( settings.locations[ l ].fileSystemPath ) ) && info.hasFreeBytesAvailableToCaller )
@@ -596,7 +589,7 @@ CAssetPackReprocessJob::Redownload( const CAssetPackRecord& pack, CORE::CDataNod
 
     newPackId.Clear();
     converted = false;
-    const Int64 startedAtMs = NowUtcMs();
+    const Int64 startedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     CPrimaryAssetStore* store = m_service.GetPrimaryStore();
     CAssetStoreDownloadManager* manager = m_service.GetDownloadManager();
     CORE::CString storeId;
@@ -695,34 +688,34 @@ CAssetPackReprocessJob::Redownload( const CAssetPackRecord& pack, CORE::CDataNod
         admission.SetLedger( m_service.GetSyncLedger( storeId ) );
         const CPrimaryAssetStoreSettings storeSettings = store->GetSettings();
         for ( size_t l=0; l<storeSettings.locations.size(); ++l )
-            if ( storeSettings.locations[ l ].locationId == pack.locationId && !storeSettings.locations[ l ].fileSystemPath.IsNULLOrEmpty() )
+            if ( storeSettings.locations[ l ].locationId == pack.m_locationId && !storeSettings.locations[ l ].fileSystemPath.IsNULLOrEmpty() )
                 admission.SetVolumePath( CORE::RelativePath( storeSettings.locations[ l ].fileSystemPath ) );
         CORE::CString reason;
         bool waiting = false;
         bool refused = false;
-        if ( !admission.Admit( bytes, CAssetLibrarySyncAdmission::SLoad(), NowUtcMs(), reason, waiting, refused ) )
+        if ( !admission.Admit( bytes, CAssetLibrarySyncAdmission::SLoad(), (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), reason, waiting, refused ) )
         {
             status = refused ? ASSETSTORE_STATUS_IO_ERROR : ASSETSTORE_STATUS_RATE_LIMITED;
             outcome = "refused-by-limits";
             message = "the download is not admitted by the limits of the store " + storeId + ": " + reason;
             break;
         }
-        if ( !m_service.m_reprocessGuard.AdmitRedownload( m_request.machine, NowUtcMs(), reason ) )
+        if ( !m_service.m_reprocessGuard.AdmitRedownload( m_request.machine, (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), reason ) )
         {
             status = ASSETSTORE_STATUS_RATE_LIMITED;
             outcome = "rate-limited";
             message = reason;
             break;
         }
-        admission.NoteQueued( NowUtcMs(), bytes );
+        admission.NoteQueued( (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), bytes );
         m_service.NoteSyncLedger( storeId, admission.GetLedger() );
         if ( m_request.allowLarge )
             provider->AllowLargeDownload( itemId );
 
         // the download, to a staging folder of the location of the pack
         VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-        destination = CPackStorageLayout::Join( CPackStorageLayout::Join( store->GetLocationRoot( pack.locationId ), CPackStorageLayout::StagingArea ),
-                                                "redownload-" + pack.packId + "-" + CORE::UInt64ToLowerHexString( (UInt64) NowUtcMs(), 11 ) );
+        destination = CPackStorageLayout::Join( CPackStorageLayout::Join( store->GetLocationRoot( pack.m_locationId ), CPackStorageLayout::StagingArea ),
+                                                "redownload-" + pack.m_packId + "-" + CORE::UInt64ToLowerHexString( (UInt64) (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), 11 ) );
         if ( !vfs.CreateDir( destination ) )
         {
             status = ASSETSTORE_STATUS_IO_ERROR;
@@ -737,14 +730,14 @@ CAssetPackReprocessJob::Redownload( const CAssetPackRecord& pack, CORE::CDataNod
             message = "the download cannot be queued";
             break;
         }
-        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackReprocessJob: " << m_jobId << " downloads the original of pack " << pack.packId << " again: item " << itemId << " (" << formatId << ") of store " << storeId << " as " << downloadJobId );
+        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackReprocessJob: " << m_jobId << " downloads the original of pack " << pack.m_packId << " again: item " << itemId << " (" << formatId << ") of store " << storeId << " as " << downloadJobId );
         node.SetAttribute( "downloadJobId", downloadJobId );
         const UInt32 timeoutMinutes = m_service.m_reprocessGuard.GetSettings().downloadTimeoutMinutes;
-        const Int64 deadline = NowUtcMs() + (Int64) timeoutMinutes * 60000;
+        const Int64 deadline = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() + (Int64) timeoutMinutes * 60000;
         CAssetStoreDownloadJob job;
         while ( true )
         {
-            if ( IsCancelled() || ( timeoutMinutes > 0 && NowUtcMs() > deadline ) )
+            if ( IsCancelled() || ( timeoutMinutes > 0 && (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() > deadline ) )
             {
                 const bool cancelled = IsCancelled();
                 manager->Cancel( downloadJobId );
@@ -787,19 +780,19 @@ CAssetPackReprocessJob::Redownload( const CAssetPackRecord& pack, CORE::CDataNod
         ingest.itemId = itemId;
         ingest.item = item;
         ingest.contentPath = destination;
-        ingest.keep = m_request.thenConvert ? CORE::CString( AssetKeepPolicyToString( pack.keep ) ) : CORE::CString( AssetKeepPolicyToString( ASSETKEEP_ORIGINAL ) );
-        ingest.locationId = pack.locationId;
+        ingest.keep = m_request.thenConvert ? CORE::CString( AssetKeepPolicyToString( pack.m_keep ) ) : CORE::CString( AssetKeepPolicyToString( ASSETKEEP_ORIGINAL ) );
+        ingest.locationId = pack.m_locationId;
         ingest.duplicatePolicy = AssetDuplicatePolicyToString( ASSETDUPLICATE_SKIP );
         ingest.downloadJobId = downloadJobId;
         ingest.formatId = formatId;
         ingest.expectedRevision = CAssetItemRevision::GetEffectiveRevision( item );
-        ingest.verifyPackId = pack.packId;
+        ingest.verifyPackId = pack.m_packId;
         ingest.repairOriginals = m_request.repairOriginals;
         ingest.conversionThreads = m_threads;
         ingest.conversionThreadPoolName = m_threadPoolName;
         ingest.machineCaller = m_request.machine;
         const TAssetStoreStatus ingestStatus = store->Ingest( ingest, ingested );
-        if ( ASSETSTORE_STATUS_DUPLICATE == ingestStatus && ingested.duplicateOfPackId == pack.packId )
+        if ( ASSETSTORE_STATUS_DUPLICATE == ingestStatus && ingested.duplicateOfPackId == pack.m_packId )
         {
             status = ASSETSTORE_STATUS_OK;
             outcome = "verified-identical";
@@ -817,33 +810,33 @@ CAssetPackReprocessJob::Redownload( const CAssetPackRecord& pack, CORE::CDataNod
         }
         newPackId = ingested.packId;
         outcome = "new-pack";
-        message = "the original in the store differs from the stored one: it is the new pack " + newPackId + "; pack " + pack.packId + " is kept, superseded by it";
+        message = "the original in the store differs from the stored one: it is the new pack " + newPackId + "; pack " + pack.m_packId + " is kept, superseded by it";
         // the old pack is superseded by the new one, also when it had no store facts yet
         CAssetPackSourceRecord facts;
         CAssetSyncMarkStore& syncStore = store->GetSyncStore();
         if ( syncStore.IsAvailable() )
         {
-            if ( ASSETSTORE_STATUS_OK != syncStore.GetPackSource( pack.packId, facts ) )
+            if ( ASSETSTORE_STATUS_OK != syncStore.GetPackSource( pack.m_packId, facts ) )
             {
                 facts = CAssetPackSourceRecord();
-                facts.packId = pack.packId;
+                facts.packId = pack.m_packId;
                 facts.sourceId = storeId;
                 facts.sourceItemId = itemId;
                 facts.sourceFormatId = formatId;
                 facts.revision = "unk:";
-                facts.syncedMs = pack.ingestedAtMs;
+                facts.syncedMs = pack.m_ingestedAtMs;
             }
             if ( facts.IsCurrent() )
             {
                 facts.supersededBy = newPackId;
-                facts.supersededMs = NowUtcMs();
+                facts.supersededMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
                 syncStore.WritePackSource( facts );
             }
         }
         CAssetPackRecord newPack;
         if ( ASSETSTORE_STATUS_OK == store->GetPack( newPackId, newPack ) )
-            converted = CAssetConversionRecord::OutcomeConverted == newPack.conversion.outcome;
-        m_service.RecordChange( ASSETCHANGE_PACK_UPDATED, pack.packId );
+            converted = CAssetConversionRecord::OutcomeConverted == newPack.m_conversion.outcome;
+        m_service.RecordChange( ASSETCHANGE_PACK_UPDATED, pack.m_packId );
         break;
     }
     if ( !destination.IsNULLOrEmpty() && VFS::CVfsGlobal::Instance()->GetVfs().DirExists( destination ) )
@@ -854,12 +847,12 @@ CAssetPackReprocessJob::Redownload( const CAssetPackRecord& pack, CORE::CDataNod
     if ( !newPackId.IsNULLOrEmpty() )
     {
         node.SetAttribute( "newPackId", newPackId );
-        node.SetAttribute( "supersededPackId", pack.packId );
+        node.SetAttribute( "supersededPackId", pack.m_packId );
     }
     if ( !ingested.problems.empty() )
         node.SetValuesOfChildByName( "problems", ingested.problems );
-    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackReprocessJob: " << m_jobId << " redownload of pack " << pack.packId << ": " << outcome << ": " << message );
-    WriteHistory( pack.packId, CAssetReprocessRequest::StepRedownload, outcome, message, startedAtMs );
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackReprocessJob: " << m_jobId << " redownload of pack " << pack.m_packId << ": " << outcome << ": " << message );
+    WriteHistory( pack.m_packId, CAssetReprocessRequest::StepRedownload, outcome, message, startedAtMs );
     return status;
 }
 
@@ -924,7 +917,7 @@ CAssetPackReprocessJob::RollbackOutputs( const CORE::CString& packId, CORE::CDat
     node.SetAttribute( "message", outcome.message );
     if ( ASSETSTORE_STATUS_OK != status )
     {
-        WriteHistory( packId, CAssetReprocessRequest::StepRollback, "failed", outcome.message, NowUtcMs() );
+        WriteHistory( packId, CAssetReprocessRequest::StepRollback, "failed", outcome.message, (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() );
         return status;
     }
     CORE::CString problem;
@@ -963,7 +956,7 @@ CAssetPackReprocessJob::Run( CAssetServiceDocument& result )
     {
         CAssetRecord asset;
         if ( ASSETSTORE_STATUS_OK == m_service.GetAsset( m_request.storeAssetIds[ 0 ], asset ) )
-            packId = asset.packId;
+            packId = asset.m_packId;
     }
     CAssetPackRecord pack;
     if ( GUCEF_NULL == store || ASSETSTORE_STATUS_OK != store->GetPack( packId, pack ) )
@@ -973,18 +966,18 @@ CAssetPackReprocessJob::Run( CAssetServiceDocument& result )
         return ASSETSTORE_STATUS_NOT_FOUND;
     }
     document.SetAttribute( "packId", packId );
-    document.SetAttribute( "packTitle", pack.title );
+    document.SetAttribute( "packTitle", pack.m_title );
 
     // the change sets of revisions that a crash left with a journal marker are finished before the outputs change again
     CORE::CString::StringVector markers;
-    if ( store->IsLocationOnline( pack.locationId ) )
-        CAssetRevisionStore( CPackStorageLayout( pack.rootPath ), store->GetLocationRoot( pack.locationId ) ).ListJournal( markers );
+    if ( store->IsLocationOnline( pack.m_locationId ) )
+        CAssetRevisionStore( CPackStorageLayout( pack.m_rootPath ), store->GetLocationRoot( pack.m_locationId ) ).ListJournal( markers );
     if ( !markers.empty() )
     {
         UInt32 recovered = 0;
         CORE::CString note;
         MT::CScopeMutex indexLock( store->GetIndexLock() );
-        CAssetRevisionRecovery( CPackStorageLayout( pack.rootPath ), store->GetLocationRoot( pack.locationId ) ).Recover( &store->GetCatalogue(), packId, recovered, note );
+        CAssetRevisionRecovery( CPackStorageLayout( pack.m_rootPath ), store->GetLocationRoot( pack.m_locationId ) ).Recover( &store->GetCatalogue(), packId, recovered, note );
         if ( recovered > 0 )
             document.SetAttribute( "revisionsRecovered", note );
     }
@@ -1107,13 +1100,13 @@ CAssetPackReprocessJob::Run( CAssetServiceDocument& result )
         counts->SetAttribute( "failed", GUCEF_NULL != after ? after->GetAttributeValueOrChildValueByName( "failed" ).AsUInt32( 0, true ) : (UInt32) 0 );
         document.SetAttribute( "reportPath", lastRegeneration->GetAttributeValueOrChildValueByName( "reportPath" ).AsString( CORE::CString::Empty, true ) );
     }
-    CAssetPackGenerations generations( CPackStorageLayout( pack.rootPath ), store->GetLocationRoot( pack.locationId ) );
+    CAssetPackGenerations generations( CPackStorageLayout( pack.m_rootPath ), store->GetLocationRoot( pack.m_locationId ) );
     if ( targetPackId == packId )
     {
         document.SetAttribute( "rollbackAvailable", generations.HasPrevious() );
         document.SetAttribute( "previousGeneration", generations.HasPrevious() ? generations.GetPreviousFolder() : CORE::CString::Empty );
     }
-    CORE::CString text = m_request.operation + " of pack " + packId + ( pack.title.IsNULLOrEmpty() ? CORE::CString::Empty : " \"" + pack.title + "\"" ) + ": ";
+    CORE::CString text = m_request.operation + " of pack " + packId + ( pack.m_title.IsNULLOrEmpty() ? CORE::CString::Empty : " \"" + pack.m_title + "\"" ) + ": ";
     for ( size_t i=0; i<summary.size(); ++i )
         text += ( 0 == i ? CORE::CString::Empty : CORE::CString( "; " ) ) + summary[ i ];
     if ( document.GetAttributeValueOrChildValueByName( "rollbackAvailable" ).AsBool( false, true ) && CAssetPipelineOperations::ReprocessRollback != m_request.operation )
@@ -1153,12 +1146,12 @@ CAssetPackReprocessJob::Plan( CAssetServiceDocument& result )
         result.message = "there is no pack " + m_request.packId + " in the catalogue";
         return result.status;
     }
-    document.SetAttribute( "packId", pack.packId );
-    document.SetAttribute( "packTitle", pack.title );
+    document.SetAttribute( "packId", pack.m_packId );
+    document.SetAttribute( "packTitle", pack.m_title );
     CORE::CString::StringVector refusals;
     CORE::CString::StringVector globs;
     CORE::CDataNode* scope = document.AddChild( "scope", GUCEF_DATATYPE_OBJECT );
-    if ( ASSETSTORE_STATUS_OK != ResolveScope( pack.packId, globs, *scope, problem ) )
+    if ( ASSETSTORE_STATUS_OK != ResolveScope( pack.m_packId, globs, *scope, problem ) )
         refusals.push_back( problem );
     else
     if ( m_request.IsPartial() && globs.empty() && !m_request.HasStep( CAssetReprocessRequest::StepRollback ) )
@@ -1174,13 +1167,13 @@ CAssetPackReprocessJob::Plan( CAssetServiceDocument& result )
             if ( CAssetPipelineOperations::IsReprocess( m_service.m_pipelineJobs[ i ].request.operation ) && !AssetJobStateIsFinal( m_service.m_pipelineJobs[ i ].state ) )
             {
                 ++queued;
-                if ( m_service.m_pipelineJobs[ i ].packId == pack.packId )
+                if ( m_service.m_pipelineJobs[ i ].packId == pack.m_packId )
                     ofPack.push_back( CLocalAssetStoreService::PipelineJobPrefix + m_service.m_pipelineJobs[ i ].key );
             }
     }
     // a job of the pack that runs or waits does not stop this one: the jobs of a pack run one at a time, this one waits for them
     document.SetValuesOfChildByName( "waitsForJobs", ofPack );
-    if ( !m_service.m_reprocessGuard.WouldAdmit( pack.packId, m_request.machine, !m_request.machine, queued, NowUtcMs(), reason ) )
+    if ( !m_service.m_reprocessGuard.WouldAdmit( pack.m_packId, m_request.machine, !m_request.machine, queued, (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), reason ) )
         refusals.push_back( reason );
     document.SetAttribute( "queuedJobs", queued );
 
@@ -1190,7 +1183,7 @@ CAssetPackReprocessJob::Plan( CAssetServiceDocument& result )
     if ( m_request.HasStep( CAssetReprocessRequest::StepIntermediate ) || m_request.HasStep( CAssetReprocessRequest::StepTarget ) )
     {
         const bool targetOnly = !m_request.HasStep( CAssetReprocessRequest::StepIntermediate );
-        if ( ASSETSTORE_STATUS_OK != CAssetPackRegeneration::Check( *store, pack.packId, targetOnly ? CAssetPackRegeneration::MODE_TARGET : CAssetPackRegeneration::MODE_INTERMEDIATE,
+        if ( ASSETSTORE_STATUS_OK != CAssetPackRegeneration::Check( *store, pack.m_packId, targetOnly ? CAssetPackRegeneration::MODE_TARGET : CAssetPackRegeneration::MODE_INTERMEDIATE,
                                                                     problem, intermediateBytes, cookedBytes, hasPrevious ) )
             refusals.push_back( problem );
         CORE::CDataNode* outputs = document.AddChild( "outputs", GUCEF_DATATYPE_OBJECT );
@@ -1209,7 +1202,7 @@ CAssetPackReprocessJob::Plan( CAssetServiceDocument& result )
     }
     else
     {
-        CAssetPackRegeneration::Check( *store, pack.packId, CAssetPackRegeneration::MODE_INTERMEDIATE, problem, intermediateBytes, cookedBytes, hasPrevious );
+        CAssetPackRegeneration::Check( *store, pack.m_packId, CAssetPackRegeneration::MODE_INTERMEDIATE, problem, intermediateBytes, cookedBytes, hasPrevious );
     }
     document.SetAttribute( "rollbackAvailable", hasPrevious );
     if ( m_request.HasStep( CAssetReprocessRequest::StepRollback ) && !hasPrevious )
@@ -1267,7 +1260,7 @@ CAssetPackReprocessJob::Plan( CAssetServiceDocument& result )
                     admission.SetLedger( m_service.GetSyncLedger( storeId ) );
                     bool waiting = false;
                     bool refused = false;
-                    if ( !admission.Admit( bytes, CAssetLibrarySyncAdmission::SLoad(), NowUtcMs(), reason, waiting, refused ) )
+                    if ( !admission.Admit( bytes, CAssetLibrarySyncAdmission::SLoad(), (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), reason, waiting, refused ) )
                         refusals.push_back( "the limits of the store refuse the download now: " + reason );
                 }
                 else
@@ -1279,7 +1272,7 @@ CAssetPackReprocessJob::Plan( CAssetServiceDocument& result )
     }
     document.SetValuesOfChildByName( "refusals", refusals );
     document.SetAttribute( "wouldRun", refusals.empty() );
-    CORE::CString text = m_request.operation + " of pack " + pack.packId + ": " + ( refusals.empty() ? ( ofPack.empty() ? CORE::CString( "would run" ) : "would run after the " + CORE::ToString( (UInt32) ofPack.size() ) + " job(s) of the pack that run or wait" ) : "would not run: " + refusals[ 0 ] );
+    CORE::CString text = m_request.operation + " of pack " + pack.m_packId + ": " + ( refusals.empty() ? ( ofPack.empty() ? CORE::CString( "would run" ) : "would run after the " + CORE::ToString( (UInt32) ofPack.size() ) + " job(s) of the pack that run or wait" ) : "would not run: " + refusals[ 0 ] );
     document.SetAttribute( "summary", text );
     result.status = ASSETSTORE_STATUS_OK;
     result.message = text;

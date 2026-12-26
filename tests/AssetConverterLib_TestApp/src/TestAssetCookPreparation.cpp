@@ -104,19 +104,19 @@ MakeQuad( Float32 left, Int32 material )
     static const Float32 corners[ 4 ][ 2 ] = { { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 1.0f } };
     static const UInt32 indices[ 6 ] = { 0, 1, 2, 0, 2, 3 };
     CAssetSubMesh quad;
-    quad.materialIndex = material;
+    quad.m_materialIndex = material;
     for ( UInt32 v=0; v<4; ++v )
     {
-        quad.positions.push_back( left + corners[ v ][ 0 ] );
-        quad.positions.push_back( corners[ v ][ 1 ] );
-        quad.positions.push_back( 0.0f );
-        quad.normals.push_back( 0.0f );
-        quad.normals.push_back( 0.0f );
-        quad.normals.push_back( 1.0f );
-        quad.uvSets[ 0 ].push_back( corners[ v ][ 0 ] );
-        quad.uvSets[ 0 ].push_back( 1.0f - corners[ v ][ 1 ] );
+        quad.m_positions.push_back( left + corners[ v ][ 0 ] );
+        quad.m_positions.push_back( corners[ v ][ 1 ] );
+        quad.m_positions.push_back( 0.0f );
+        quad.m_normals.push_back( 0.0f );
+        quad.m_normals.push_back( 0.0f );
+        quad.m_normals.push_back( 1.0f );
+        quad.m_uvSets[ 0 ].push_back( corners[ v ][ 0 ] );
+        quad.m_uvSets[ 0 ].push_back( 1.0f - corners[ v ][ 1 ] );
     }
-    quad.indices.assign( indices, indices + 6 );
+    quad.m_indices.assign( indices, indices + 6 );
     return quad;
 }
 
@@ -125,13 +125,13 @@ void
 SetInfluences( CAssetSubMesh& subMesh, const UInt32* joints, const Float32* weights, UInt32 count )
 {GUCEF_TRACE;
 
-    subMesh.influencesPerVertex = count;
-    subMesh.joints.clear();
-    subMesh.weights.clear();
+    subMesh.m_influencesPerVertex = count;
+    subMesh.m_joints.clear();
+    subMesh.m_weights.clear();
     for ( UInt32 v=0; v<subMesh.GetVertexCount(); ++v )
     {
-        subMesh.joints.insert( subMesh.joints.end(), joints, joints + count );
-        subMesh.weights.insert( subMesh.weights.end(), weights, weights + count );
+        subMesh.m_joints.insert( subMesh.m_joints.end(), joints, joints + count );
+        subMesh.m_weights.insert( subMesh.m_weights.end(), weights, weights + count );
     }
 }
 
@@ -171,15 +171,15 @@ PerformAssetCookPreparationTests( void )
         mesh.subMeshes.push_back( MakeQuad( 2.0f, 3 ) );
         mesh.subMeshes.push_back( MakeQuad( 4.0f, 1 ) );
         mesh.subMeshes.push_back( MakeQuad( 6.0f, 3 ) );
-        mesh.subMeshes[ 3 ].hiddenBy = 1;
+        mesh.subMeshes[ 3 ].m_hiddenBy = 1;
         mesh.subMeshes.push_back( MakeQuad( 8.0f, 3 ) );
-        mesh.subMeshes[ 4 ].uvSets[ 0 ].clear();
+        mesh.subMeshes[ 4 ].m_uvSets[ 0 ].clear();
         CAssetMesh merged;
         ASSERT_TRUE( 1 == CMeshPreparation::MergeSubMeshesByMaterial( mesh, merged ) );
         ASSERT_TRUE( 4 == merged.subMeshes.size() && merged.name == "mesh" );
         ASSERT_TRUE( 8 == merged.subMeshes[ 0 ].GetVertexCount() && 4 == merged.subMeshes[ 0 ].GetTriangleCount() );
-        ASSERT_TRUE( 4 == merged.subMeshes[ 0 ].indices[ 6 ] && 7 == merged.subMeshes[ 0 ].indices[ 11 ] );
-        ASSERT_TRUE( 2.0f == merged.subMeshes[ 0 ].positions[ 12 ] );
+        ASSERT_TRUE( 4 == merged.subMeshes[ 0 ].m_indices[ 6 ] && 7 == merged.subMeshes[ 0 ].m_indices[ 11 ] );
+        ASSERT_TRUE( 2.0f == merged.subMeshes[ 0 ].m_positions[ 12 ] );
     }
     catch ( ... )
     {
@@ -203,19 +203,19 @@ PerformAssetCookPreparationTests( void )
         CInfluenceReduction reduction;
         CAssetSubMesh same( subMesh );
         CMeshPreparation::ReduceInfluences( same, 6, reduction );
-        ASSERT_TRUE( same.joints == subMesh.joints && same.weights == subMesh.weights && 0 == reduction.GetReducedVertices() && 0.0 == reduction.GetMeanLostWeight() );
+        ASSERT_TRUE( same.m_joints == subMesh.m_joints && same.m_weights == subMesh.m_weights && 0 == reduction.GetReducedVertices() && 0.0 == reduction.GetMeanLostWeight() );
 
         CAssetSubMesh four( subMesh );
         CMeshPreparation::ReduceInfluences( four, 4, reduction );
-        ASSERT_TRUE( 4 == four.influencesPerVertex && 16 == four.joints.size() && 16 == four.weights.size() );
-        ASSERT_TRUE( 4 == four.joints[ 12 ] && 2 == four.joints[ 13 ] && 5 == four.joints[ 14 ] && 7 == four.joints[ 15 ] );
-        ASSERT_TRUE( Near( 0.4f / 0.9f, four.weights[ 12 ] ) && Near( 1.0f, four.weights[ 0 ] + four.weights[ 1 ] + four.weights[ 2 ] + four.weights[ 3 ] ) );
+        ASSERT_TRUE( 4 == four.m_influencesPerVertex && 16 == four.m_joints.size() && 16 == four.m_weights.size() );
+        ASSERT_TRUE( 4 == four.m_joints[ 12 ] && 2 == four.m_joints[ 13 ] && 5 == four.m_joints[ 14 ] && 7 == four.m_joints[ 15 ] );
+        ASSERT_TRUE( Near( 0.4f / 0.9f, four.m_weights[ 12 ] ) && Near( 1.0f, four.m_weights[ 0 ] + four.m_weights[ 1 ] + four.m_weights[ 2 ] + four.m_weights[ 3 ] ) );
         ASSERT_TRUE( 4 == reduction.GetReducedVertices() && 5 == reduction.GetMostInfluences() );
         ASSERT_TRUE( Near( 0.1f, (Float32) reduction.GetMeanLostWeight() ) && Near( 0.1f, reduction.GetMaxLostWeight() ) );
 
         CAssetSubMesh two( subMesh );
         CMeshPreparation::ReduceInfluences( two, 2, reduction );
-        ASSERT_TRUE( 2 == two.influencesPerVertex && 8 == two.joints.size() && 8 == reduction.GetReducedVertices() && Near( 0.3f, reduction.GetMaxLostWeight() ) );
+        ASSERT_TRUE( 2 == two.m_influencesPerVertex && 8 == two.m_joints.size() && 8 == reduction.GetReducedVertices() && Near( 0.3f, reduction.GetMaxLostWeight() ) );
         reduction.Clear();
         ASSERT_TRUE( 0 == reduction.GetReducedVertices() && 0 == reduction.GetMostInfluences() );
     }
@@ -229,33 +229,33 @@ PerformAssetCookPreparationTests( void )
     try
     {
         CAssetScene scene;
-        scene.materials.resize( 1 );
+        scene.m_materials.resize( 1 );
         CAssetSubMesh quad = MakeQuad( 0.0f, 0 );
         UInt32 uvSet = 7;
         ASSERT_FALSE( CMeshPreparation::NeedsTangents( scene, quad, uvSet ) );
-        scene.materials[ 0 ].normalTexture.textureIndex = 0;
+        scene.m_materials[ 0 ].m_normalTexture.textureIndex = 0;
         ASSERT_TRUE( CMeshPreparation::NeedsTangents( scene, quad, uvSet ) && 0 == uvSet );
-        scene.materials[ 0 ].unlit = true;
+        scene.m_materials[ 0 ].m_unlit = true;
         ASSERT_FALSE( CMeshPreparation::NeedsTangents( scene, quad, uvSet ) );
 
-        ASSERT_TRUE( CMeshPreparation::GenerateTangents( quad, 0 ) && 16 == quad.tangents.size() );
+        ASSERT_TRUE( CMeshPreparation::GenerateTangents( quad, 0 ) && 16 == quad.m_tangents.size() );
         for ( UInt32 v=0; v<4; ++v )
-            ASSERT_TRUE( Near( 1.0f, quad.tangents[ v*4 ] ) && Near( 0.0f, quad.tangents[ v*4+1 ] ) && Near( 0.0f, quad.tangents[ v*4+2 ] ) && 1.0f == quad.tangents[ v*4+3 ] );
+            ASSERT_TRUE( Near( 1.0f, quad.m_tangents[ v*4 ] ) && Near( 0.0f, quad.m_tangents[ v*4+1 ] ) && Near( 0.0f, quad.m_tangents[ v*4+2 ] ) && 1.0f == quad.m_tangents[ v*4+3 ] );
 
         CAssetSubMesh mirrored = MakeQuad( 0.0f, 0 );
         for ( UInt32 v=0; v<4; ++v )
-            mirrored.uvSets[ 0 ][ v*2 ] = 1.0f - mirrored.uvSets[ 0 ][ v*2 ];
-        ASSERT_TRUE( CMeshPreparation::GenerateTangents( mirrored, 0 ) && Near( -1.0f, mirrored.tangents[ 0 ] ) && -1.0f == mirrored.tangents[ 3 ] );
+            mirrored.m_uvSets[ 0 ][ v*2 ] = 1.0f - mirrored.m_uvSets[ 0 ][ v*2 ];
+        ASSERT_TRUE( CMeshPreparation::GenerateTangents( mirrored, 0 ) && Near( -1.0f, mirrored.m_tangents[ 0 ] ) && -1.0f == mirrored.m_tangents[ 3 ] );
 
         // without a UV direction: a unit vector perpendicular to the normal
         CAssetSubMesh flat = MakeQuad( 0.0f, 0 );
-        flat.uvSets[ 0 ].assign( 8, 0.5f );
+        flat.m_uvSets[ 0 ].assign( 8, 0.5f );
         ASSERT_TRUE( CMeshPreparation::GenerateTangents( flat, 0 ) );
-        ASSERT_TRUE( Near( 0.0f, flat.tangents[ 2 ] ) && Near( 1.0f, flat.tangents[ 0 ] * flat.tangents[ 0 ] + flat.tangents[ 1 ] * flat.tangents[ 1 ] ) );
+        ASSERT_TRUE( Near( 0.0f, flat.m_tangents[ 2 ] ) && Near( 1.0f, flat.m_tangents[ 0 ] * flat.m_tangents[ 0 ] + flat.m_tangents[ 1 ] * flat.m_tangents[ 1 ] ) );
 
         ASSERT_FALSE( CMeshPreparation::GenerateTangents( quad, 1 ) );
         ASSERT_FALSE( CMeshPreparation::GenerateTangents( quad, CAssetSubMesh::MaxUvSets ) );
-        quad.normals.clear();
+        quad.m_normals.clear();
         ASSERT_FALSE( CMeshPreparation::GenerateTangents( quad, 0 ) );
     }
     catch ( ... )
@@ -273,35 +273,35 @@ PerformAssetCookPreparationTests( void )
         {
             const Float32 x = (Float32) ( v % 3 ), y = (Float32) ( v / 3 );
             const Float32 position[ 3 ] = { x, y, 0.0f }, normal[ 3 ] = { 0.0f, 0.0f, 1.0f };
-            mirrored.positions.insert( mirrored.positions.end(), position, position + 3 );
-            mirrored.normals.insert( mirrored.normals.end(), normal, normal + 3 );
-            mirrored.uvSets[ 0 ].push_back( 1.0f - fabsf( x - 1.0f ) );
-            mirrored.uvSets[ 0 ].push_back( 1.0f - y );
-            mirrored.colours.insert( mirrored.colours.end(), 4, 0.1f * v );
-            mirrored.joints.push_back( v );
-            mirrored.weights.push_back( 1.0f );
+            mirrored.m_positions.insert( mirrored.m_positions.end(), position, position + 3 );
+            mirrored.m_normals.insert( mirrored.m_normals.end(), normal, normal + 3 );
+            mirrored.m_uvSets[ 0 ].push_back( 1.0f - fabsf( x - 1.0f ) );
+            mirrored.m_uvSets[ 0 ].push_back( 1.0f - y );
+            mirrored.m_colours.insert( mirrored.m_colours.end(), 4, 0.1f * v );
+            mirrored.m_joints.push_back( v );
+            mirrored.m_weights.push_back( 1.0f );
         }
-        mirrored.influencesPerVertex = 1;
-        mirrored.morphTargets.resize( 1 );
-        mirrored.morphTargets[ 0 ].positionDeltas = mirrored.positions;
+        mirrored.m_influencesPerVertex = 1;
+        mirrored.m_morphTargets.resize( 1 );
+        mirrored.m_morphTargets[ 0 ].positionDeltas = mirrored.m_positions;
         const UInt32 strip[ 12 ] = { 0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4 };
-        mirrored.indices.assign( strip, strip + 12 );
+        mirrored.m_indices.assign( strip, strip + 12 );
         CAssetSubMesh together( mirrored );
         UInt32 added = 0;
         ASSERT_TRUE( CMeshPreparation::GenerateTangents( mirrored, 0, true, &added ) );
-        ASSERT_TRUE( 2 == added && 8 == mirrored.GetVertexCount() && 32 == mirrored.tangents.size() && 32 == mirrored.colours.size() &&
-                     8 == mirrored.joints.size() && 8 == mirrored.weights.size() && 16 == mirrored.uvSets[ 0 ].size() && 24 == mirrored.morphTargets[ 0 ].positionDeltas.size() );
+        ASSERT_TRUE( 2 == added && 8 == mirrored.GetVertexCount() && 32 == mirrored.m_tangents.size() && 32 == mirrored.m_colours.size() &&
+                     8 == mirrored.m_joints.size() && 8 == mirrored.m_weights.size() && 16 == mirrored.m_uvSets[ 0 ].size() && 24 == mirrored.m_morphTargets[ 0 ].positionDeltas.size() );
         for ( size_t i=0; i<12; ++i )
         {
             // where the corner is stays, u rises to the right on the left quad and to the left on the right one
-            const UInt32 v = mirrored.indices[ i ];
-            ASSERT_TRUE( v < 8 && mirrored.positions[ v*3 ] == (Float32) ( strip[ i ] % 3 ) && mirrored.positions[ v*3+1 ] == (Float32) ( strip[ i ] / 3 ) );
-            ASSERT_TRUE( mirrored.joints[ v ] == strip[ i ] && mirrored.morphTargets[ 0 ].positionDeltas[ v*3 ] == mirrored.positions[ v*3 ] );
+            const UInt32 v = mirrored.m_indices[ i ];
+            ASSERT_TRUE( v < 8 && mirrored.m_positions[ v*3 ] == (Float32) ( strip[ i ] % 3 ) && mirrored.m_positions[ v*3+1 ] == (Float32) ( strip[ i ] / 3 ) );
+            ASSERT_TRUE( mirrored.m_joints[ v ] == strip[ i ] && mirrored.m_morphTargets[ 0 ].positionDeltas[ v*3 ] == mirrored.m_positions[ v*3 ] );
             const Float32 side = i < 6 ? 1.0f : -1.0f;
-            ASSERT_TRUE( Near( side, mirrored.tangents[ v*4 ] ) && Near( 0.0f, mirrored.tangents[ v*4+1 ] ) && side == mirrored.tangents[ v*4+3 ] );
+            ASSERT_TRUE( Near( side, mirrored.m_tangents[ v*4 ] ) && Near( 0.0f, mirrored.m_tangents[ v*4+1 ] ) && side == mirrored.m_tangents[ v*4+3 ] );
         }
         ASSERT_TRUE( CMeshPreparation::GenerateTangents( together, 0, false, &added ) );
-        ASSERT_TRUE( 0 == added && 6 == together.GetVertexCount() && 24 == together.tangents.size() );
+        ASSERT_TRUE( 0 == added && 6 == together.GetVertexCount() && 24 == together.m_tangents.size() );
 
         // the middle of a fan: a large triangle does not count for more than a small one, its angle does
         CAssetSubMesh fan;
@@ -310,43 +310,43 @@ PerformAssetCookPreparationTests( void )
         for ( UInt32 v=0; v<5; ++v )
         {
             const Float32 position[ 3 ] = { points[ v ][ 0 ], points[ v ][ 1 ], 0.0f }, normal[ 3 ] = { 0.0f, 0.0f, 1.0f };
-            fan.positions.insert( fan.positions.end(), position, position + 3 );
-            fan.normals.insert( fan.normals.end(), normal, normal + 3 );
-            fan.uvSets[ 0 ].insert( fan.uvSets[ 0 ].end(), uvs[ v ], uvs[ v ] + 2 );
+            fan.m_positions.insert( fan.m_positions.end(), position, position + 3 );
+            fan.m_normals.insert( fan.m_normals.end(), normal, normal + 3 );
+            fan.m_uvSets[ 0 ].insert( fan.m_uvSets[ 0 ].end(), uvs[ v ], uvs[ v ] + 2 );
         }
         const UInt32 corners[ 9 ] = { 0, 1, 2, 0, 2, 3, 0, 3, 4 };
-        fan.indices.assign( corners, corners + 9 );
+        fan.m_indices.assign( corners, corners + 9 );
         CAssetSubMesh alone( fan );
-        alone.indices.resize( 6 );
+        alone.m_indices.resize( 6 );
         ASSERT_TRUE( CMeshPreparation::GenerateTangents( alone, 0, true, &added ) && 0 == added );
         // u runs along +X in the first triangle; in the second, with u = x and v = -y + x, along ( 1, 1 )
         const Float32 first = 90.0f, second = 45.0f, slant = sqrtf( 0.5f );
         const Float32 x = first + second * slant, y = second * slant, length = sqrtf( x * x + y * y );
-        ASSERT_TRUE( Near( x / length, alone.tangents[ 0 ] ) && Near( y / length, alone.tangents[ 1 ] ) );
+        ASSERT_TRUE( Near( x / length, alone.m_tangents[ 0 ] ) && Near( y / length, alone.m_tangents[ 1 ] ) );
 
         // triangles that touch in a point only do not share its tangent
         CAssetSubMesh apart( fan );
-        apart.uvSets[ 0 ][ 8 ] = 1.0f;
-        apart.uvSets[ 0 ][ 9 ] = 1.0f;
-        apart.indices.erase( apart.indices.begin() + 3, apart.indices.begin() + 6 );
-        apart.positions[ 9 ] = -1.0f; apart.positions[ 10 ] = 1.0f;
-        apart.uvSets[ 0 ][ 6 ] = 0.0f; apart.uvSets[ 0 ][ 7 ] = 1.0f;
+        apart.m_uvSets[ 0 ][ 8 ] = 1.0f;
+        apart.m_uvSets[ 0 ][ 9 ] = 1.0f;
+        apart.m_indices.erase( apart.m_indices.begin() + 3, apart.m_indices.begin() + 6 );
+        apart.m_positions[ 9 ] = -1.0f; apart.m_positions[ 10 ] = 1.0f;
+        apart.m_uvSets[ 0 ][ 6 ] = 0.0f; apart.m_uvSets[ 0 ][ 7 ] = 1.0f;
         ASSERT_TRUE( CMeshPreparation::GenerateTangents( apart, 0, true, &added ) && 1 == added && 6 == apart.GetVertexCount() );
 
         // vertices that are apart in the source and equal have the tangent of all their triangles
         CAssetSubMesh loose;
         for ( size_t i=0; i<6; ++i )
         {
-            const UInt32 v = alone.indices[ i ];
-            loose.positions.insert( loose.positions.end(), alone.positions.begin() + v*3, alone.positions.begin() + v*3 + 3 );
-            loose.normals.insert( loose.normals.end(), alone.normals.begin() + v*3, alone.normals.begin() + v*3 + 3 );
-            loose.uvSets[ 0 ].insert( loose.uvSets[ 0 ].end(), alone.uvSets[ 0 ].begin() + v*2, alone.uvSets[ 0 ].begin() + v*2 + 2 );
-            loose.indices.push_back( (UInt32) i );
+            const UInt32 v = alone.m_indices[ i ];
+            loose.m_positions.insert( loose.m_positions.end(), alone.m_positions.begin() + v*3, alone.m_positions.begin() + v*3 + 3 );
+            loose.m_normals.insert( loose.m_normals.end(), alone.m_normals.begin() + v*3, alone.m_normals.begin() + v*3 + 3 );
+            loose.m_uvSets[ 0 ].insert( loose.m_uvSets[ 0 ].end(), alone.m_uvSets[ 0 ].begin() + v*2, alone.m_uvSets[ 0 ].begin() + v*2 + 2 );
+            loose.m_indices.push_back( (UInt32) i );
         }
         ASSERT_TRUE( CMeshPreparation::GenerateTangents( loose, 0, true, &added ) && 0 == added );
         for ( size_t i=0; i<6; ++i )
             for ( UInt32 c=0; c<4; ++c )
-                ASSERT_TRUE( loose.tangents[ i*4+c ] == alone.tangents[ alone.indices[ i ]*4+c ] );
+                ASSERT_TRUE( loose.m_tangents[ i*4+c ] == alone.m_tangents[ alone.m_indices[ i ]*4+c ] );
     }
     catch ( ... )
     {
@@ -361,26 +361,26 @@ PerformAssetCookPreparationTests( void )
         static const Float32 x[ 8 ] = { 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 4.0f, 1.0f, 4.0f };
         static const Float32 u[ 8 ] = { 0.0f, 0.1f, 0.0f, 0.1f, 0.9f, 0.6f, 0.9f, 0.6f };
         CAssetSubMesh quads;
-        quads.influencesPerVertex = 1;
+        quads.m_influencesPerVertex = 1;
         for ( UInt32 v=0; v<8; ++v )
         {
             const Float32 y = 0 == ( v & 2 ) ? 0.0f : 1.0f;
             const Float32 side = v < 4 ? 1.0f : -1.0f;
             const Float32 position[ 3 ] = { x[ v ], y, 0.0f }, normal[ 3 ] = { 0.0f, 0.0f, 1.0f }, tangent[ 4 ] = { side, 0.0f, 0.0f, side };
-            quads.positions.insert( quads.positions.end(), position, position + 3 );
-            quads.normals.insert( quads.normals.end(), normal, normal + 3 );
-            quads.tangents.insert( quads.tangents.end(), tangent, tangent + 4 );
-            quads.uvSets[ 0 ].push_back( u[ v ] );
-            quads.uvSets[ 0 ].push_back( y * 0.1f );
-            quads.uvSets[ 1 ].push_back( 10.0f + (Float32) ( v / 4 ) );
-            quads.uvSets[ 1 ].push_back( y );
+            quads.m_positions.insert( quads.m_positions.end(), position, position + 3 );
+            quads.m_normals.insert( quads.m_normals.end(), normal, normal + 3 );
+            quads.m_tangents.insert( quads.m_tangents.end(), tangent, tangent + 4 );
+            quads.m_uvSets[ 0 ].push_back( u[ v ] );
+            quads.m_uvSets[ 0 ].push_back( y * 0.1f );
+            quads.m_uvSets[ 1 ].push_back( 10.0f + (Float32) ( v / 4 ) );
+            quads.m_uvSets[ 1 ].push_back( y );
             for ( UInt32 c=0; c<4; ++c )
-                quads.colours.push_back( 0.1f * (Float32) v );
-            quads.joints.push_back( v );
-            quads.weights.push_back( 1.0f );
+                quads.m_colours.push_back( 0.1f * (Float32) v );
+            quads.m_joints.push_back( v );
+            quads.m_weights.push_back( 1.0f );
         }
         static const UInt32 corners[ 12 ] = { 0, 1, 2, 2, 1, 3, 4, 5, 6, 6, 5, 7 };
-        quads.indices.assign( corners, corners + 12 );
+        quads.m_indices.assign( corners, corners + 12 );
         const CAssetSubMesh whole( quads );
 
         CLevelTextureFitter fitter( quads );
@@ -392,21 +392,21 @@ PerformAssetCookPreparationTests( void )
         ASSERT_TRUE( 2 == fitter.FitLevel( level ) );
         ASSERT_TRUE( 8 == level[ 0 ] && 5 == level[ 1 ] && 7 == level[ 2 ] && 8 == level[ 3 ] && 7 == level[ 4 ] && 9 == level[ 5 ] );
         ASSERT_TRUE( 2 == fitter.Apply() && 10 == quads.GetVertexCount() );
-        ASSERT_TRUE( whole.indices == quads.indices && std::equal( whole.uvSets[ 0 ].begin(), whole.uvSets[ 0 ].end(), quads.uvSets[ 0 ].begin() ) );
+        ASSERT_TRUE( whole.m_indices == quads.m_indices && std::equal( whole.m_uvSets[ 0 ].begin(), whole.m_uvSets[ 0 ].end(), quads.m_uvSets[ 0 ].begin() ) );
         if ( 10 == quads.GetVertexCount() )
         {
-            ASSERT_TRUE( 0.0f == quads.positions[ 24 ] && 0.0f == quads.positions[ 25 ] && 0.0f == quads.positions[ 27 ] && 1.0f == quads.positions[ 28 ] );
-            ASSERT_TRUE( 1.0f == quads.normals[ 26 ] && 0.0f == quads.colours[ 32 ] && Near( quads.colours[ 36 ], 0.2f ) );
-            ASSERT_TRUE( 0 == quads.joints[ 8 ] && 2 == quads.joints[ 9 ] && 1.0f == quads.weights[ 9 ] );
-            ASSERT_TRUE( Near( quads.uvSets[ 0 ][ 16 ], 0.9f ) && Near( quads.uvSets[ 0 ][ 17 ], 0.0f ) && Near( quads.uvSets[ 0 ][ 18 ], 0.9f ) && Near( quads.uvSets[ 0 ][ 19 ], 0.1f ) );
-            ASSERT_TRUE( Near( quads.uvSets[ 1 ][ 16 ], 11.0f ) && Near( quads.uvSets[ 1 ][ 19 ], 1.0f ) );
-            ASSERT_TRUE( Near( quads.tangents[ 32 ], -1.0f ) && -1.0f == quads.tangents[ 35 ] );
+            ASSERT_TRUE( 0.0f == quads.m_positions[ 24 ] && 0.0f == quads.m_positions[ 25 ] && 0.0f == quads.m_positions[ 27 ] && 1.0f == quads.m_positions[ 28 ] );
+            ASSERT_TRUE( 1.0f == quads.m_normals[ 26 ] && 0.0f == quads.m_colours[ 32 ] && Near( quads.m_colours[ 36 ], 0.2f ) );
+            ASSERT_TRUE( 0 == quads.m_joints[ 8 ] && 2 == quads.m_joints[ 9 ] && 1.0f == quads.m_weights[ 9 ] );
+            ASSERT_TRUE( Near( quads.m_uvSets[ 0 ][ 16 ], 0.9f ) && Near( quads.m_uvSets[ 0 ][ 17 ], 0.0f ) && Near( quads.m_uvSets[ 0 ][ 18 ], 0.9f ) && Near( quads.m_uvSets[ 0 ][ 19 ], 0.1f ) );
+            ASSERT_TRUE( Near( quads.m_uvSets[ 1 ][ 16 ], 11.0f ) && Near( quads.m_uvSets[ 1 ][ 19 ], 1.0f ) );
+            ASSERT_TRUE( Near( quads.m_tangents[ 32 ], -1.0f ) && -1.0f == quads.m_tangents[ 35 ] );
         }
 
         // without texture coordinates there is nothing to fit
         CAssetSubMesh plain( whole );
-        plain.uvSets[ 0 ].clear();
-        plain.uvSets[ 1 ].clear();
+        plain.m_uvSets[ 0 ].clear();
+        plain.m_uvSets[ 1 ].clear();
         CLevelTextureFitter none( plain );
         CLevelTextureFitter::TUInt32Vector unchanged( across, across + 6 );
         ASSERT_TRUE( 0 == none.FitLevel( unchanged ) && 0 == none.Apply() && 0 == unchanged[ 0 ] && 8 == plain.GetVertexCount() );
@@ -421,7 +421,7 @@ PerformAssetCookPreparationTests( void )
     try
     {
         CAssetScene scene;
-        scene.nodes.resize( 3 );
+        scene.m_nodes.resize( 3 );
         CAssetMesh mesh;
         mesh.subMeshes.push_back( MakeQuad( 0.0f, 0 ) );
         CAssetMorphTarget target;
@@ -429,38 +429,38 @@ PerformAssetCookPreparationTests( void )
         target.positionDeltas.assign( 12, 0.0f );
         for ( UInt32 v=0; v<4; ++v )
             target.positionDeltas[ v*3+2 ] = 2.0f;
-        mesh.subMeshes[ 0 ].morphTargets.push_back( target );
+        mesh.subMeshes[ 0 ].m_morphTargets.push_back( target );
         CMeshPreparation::TUInt32Vector nodes;
         nodes.push_back( 0 );
         nodes.push_back( 1 );
 
         CAssetMesh baked( mesh );
-        ASSERT_TRUE( CMeshPreparation::RESTWEIGHTS_NONE == CMeshPreparation::BakeRestWeights( scene, nodes, baked ) && 0.0f == baked.subMeshes[ 0 ].positions[ 2 ] );
+        ASSERT_TRUE( CMeshPreparation::RESTWEIGHTS_NONE == CMeshPreparation::BakeRestWeights( scene, nodes, baked ) && 0.0f == baked.subMeshes[ 0 ].m_positions[ 2 ] );
 
-        scene.nodes[ 0 ].morphWeights.push_back( 0.5f );
-        ASSERT_TRUE( CMeshPreparation::RESTWEIGHTS_NOT_BAKED == CMeshPreparation::BakeRestWeights( scene, nodes, baked ) && 0.0f == baked.subMeshes[ 0 ].positions[ 2 ] );
+        scene.m_nodes[ 0 ].morphWeights.push_back( 0.5f );
+        ASSERT_TRUE( CMeshPreparation::RESTWEIGHTS_NOT_BAKED == CMeshPreparation::BakeRestWeights( scene, nodes, baked ) && 0.0f == baked.subMeshes[ 0 ].m_positions[ 2 ] );
 
-        scene.nodes[ 1 ].morphWeights.push_back( 0.5f );
-        ASSERT_TRUE( CMeshPreparation::RESTWEIGHTS_BAKED == CMeshPreparation::BakeRestWeights( scene, nodes, baked ) && Near( 1.0f, baked.subMeshes[ 0 ].positions[ 2 ] ) );
+        scene.m_nodes[ 1 ].morphWeights.push_back( 0.5f );
+        ASSERT_TRUE( CMeshPreparation::RESTWEIGHTS_BAKED == CMeshPreparation::BakeRestWeights( scene, nodes, baked ) && Near( 1.0f, baked.subMeshes[ 0 ].m_positions[ 2 ] ) );
 
         CAssetAnimation clip;
         clip.channels.push_back( MakeWeightsChannel( 2, 1.0f ) );
-        scene.animations.push_back( clip );
+        scene.m_animations.push_back( clip );
         baked = mesh;
         ASSERT_TRUE( CMeshPreparation::RESTWEIGHTS_BAKED == CMeshPreparation::BakeRestWeights( scene, nodes, baked ) );
-        ASSERT_TRUE( GUCEF_NULL == CMeshPreparation::FindWeightsChannel( scene.animations[ 0 ], nodes ) );
-        scene.animations[ 0 ].channels.push_back( MakeWeightsChannel( 1, 1.0f ) );
+        ASSERT_TRUE( GUCEF_NULL == CMeshPreparation::FindWeightsChannel( scene.m_animations[ 0 ], nodes ) );
+        scene.m_animations[ 0 ].channels.push_back( MakeWeightsChannel( 1, 1.0f ) );
         baked = mesh;
-        ASSERT_TRUE( CMeshPreparation::RESTWEIGHTS_NOT_BAKED == CMeshPreparation::BakeRestWeights( scene, nodes, baked ) && 0.0f == baked.subMeshes[ 0 ].positions[ 2 ] );
+        ASSERT_TRUE( CMeshPreparation::RESTWEIGHTS_NOT_BAKED == CMeshPreparation::BakeRestWeights( scene, nodes, baked ) && 0.0f == baked.subMeshes[ 0 ].m_positions[ 2 ] );
 
-        const CAssetAnimationChannel* channel = CMeshPreparation::FindWeightsChannel( scene.animations[ 0 ], nodes );
-        ASSERT_TRUE( &scene.animations[ 0 ].channels[ 1 ] == channel );
-        ASSERT_FALSE( CMeshPreparation::HasDifferentWeightsChannel( scene.animations[ 0 ], nodes, *channel ) );
-        scene.animations[ 0 ].channels.push_back( MakeWeightsChannel( 0, 1.0f ) );
-        channel = CMeshPreparation::FindWeightsChannel( scene.animations[ 0 ], nodes );
-        ASSERT_FALSE( CMeshPreparation::HasDifferentWeightsChannel( scene.animations[ 0 ], nodes, *channel ) );
-        scene.animations[ 0 ].channels[ 2 ].values[ 0 ] = 0.25f;
-        ASSERT_TRUE( CMeshPreparation::HasDifferentWeightsChannel( scene.animations[ 0 ], nodes, *channel ) );
+        const CAssetAnimationChannel* channel = CMeshPreparation::FindWeightsChannel( scene.m_animations[ 0 ], nodes );
+        ASSERT_TRUE( &scene.m_animations[ 0 ].channels[ 1 ] == channel );
+        ASSERT_FALSE( CMeshPreparation::HasDifferentWeightsChannel( scene.m_animations[ 0 ], nodes, *channel ) );
+        scene.m_animations[ 0 ].channels.push_back( MakeWeightsChannel( 0, 1.0f ) );
+        channel = CMeshPreparation::FindWeightsChannel( scene.m_animations[ 0 ], nodes );
+        ASSERT_FALSE( CMeshPreparation::HasDifferentWeightsChannel( scene.m_animations[ 0 ], nodes, *channel ) );
+        scene.m_animations[ 0 ].channels[ 2 ].values[ 0 ] = 0.25f;
+        ASSERT_TRUE( CMeshPreparation::HasDifferentWeightsChannel( scene.m_animations[ 0 ], nodes, *channel ) );
     }
     catch ( ... )
     {
@@ -474,17 +474,17 @@ PerformAssetCookPreparationTests( void )
         CAssetMesh mesh;
         mesh.subMeshes.resize( 1 );
         CAssetSubMesh& subMesh = mesh.subMeshes[ 0 ];
-        subMesh.influencesPerVertex = 1;
+        subMesh.m_influencesPerVertex = 1;
         const UInt32 bones = 300;
         for ( UInt32 t=0; t<bones; ++t )
             for ( UInt32 c=0; c<3; ++c )
             {
-                subMesh.positions.push_back( (Float32) t );
-                subMesh.positions.push_back( (Float32) c );
-                subMesh.positions.push_back( 0.0f );
-                subMesh.joints.push_back( bones - 1 - t );
-                subMesh.weights.push_back( 1.0f );
-                subMesh.indices.push_back( t * 3 + c );
+                subMesh.m_positions.push_back( (Float32) t );
+                subMesh.m_positions.push_back( (Float32) c );
+                subMesh.m_positions.push_back( 0.0f );
+                subMesh.m_joints.push_back( bones - 1 - t );
+                subMesh.m_weights.push_back( 1.0f );
+                subMesh.m_indices.push_back( t * 3 + c );
             }
         static const UInt32 limits[ 2 ] = { 255, 256 };
         for ( UInt32 l=0; l<2; ++l )
@@ -498,14 +498,14 @@ PerformAssetCookPreparationTests( void )
             {
                 const CAssetSubMesh& part = split.subMeshes[ s ];
                 triangles += part.GetTriangleCount();
-                for ( size_t i=0; i<part.indices.size(); ++i )
-                    ASSERT_TRUE( (Float32) ( bones - 1 - part.joints[ part.indices[ i ] ] ) == part.positions[ part.indices[ i ] * 3 ] );
+                for ( size_t i=0; i<part.m_indices.size(); ++i )
+                    ASSERT_TRUE( (Float32) ( bones - 1 - part.m_joints[ part.m_indices[ i ] ] ) == part.m_positions[ part.m_indices[ i ] * 3 ] );
             }
             ASSERT_TRUE( bones == triangles );
         }
         CAssetMesh whole;
         UInt32 extra = 5;
-        ASSERT_TRUE( 0 == CBoneSubsetSplitter::Split( mesh, bones, whole, extra ) && 0 == extra && 1 == whole.subMeshes.size() && whole.subMeshes[ 0 ].indices == subMesh.indices );
+        ASSERT_TRUE( 0 == CBoneSubsetSplitter::Split( mesh, bones, whole, extra ) && 0 == extra && 1 == whole.subMeshes.size() && whole.subMeshes[ 0 ].m_indices == subMesh.m_indices );
     }
     catch ( ... )
     {
@@ -517,8 +517,8 @@ PerformAssetCookPreparationTests( void )
     try
     {
         CAssetScene scene;
-        scene.nodes.resize( 1 );
-        scene.nodes[ 0 ].name = "body";
+        scene.m_nodes.resize( 1 );
+        scene.m_nodes[ 0 ].name = "body";
         CORE::CDataNode document( "collision", GUCEF_DATATYPE_OBJECT );
         CORE::CDynamicBuffer data;
         CCollisionWriter::TNameMap names;
@@ -527,20 +527,20 @@ PerformAssetCookPreparationTests( void )
 
         CAssetCollider box;
         box.shape = COLLIDERSHAPE_BOX;
-        scene.nodes[ 0 ].colliders.push_back( box );
+        scene.m_nodes[ 0 ].colliders.push_back( box );
         ASSERT_TRUE( 1 == CCollisionWriter::CountColliders( scene ) );
         ASSERT_TRUE( CCollisionWriter::Build( scene, "a/body.glb", "a/body.scene", "a/body.collision.bin", names, document, data ) && 0 == data.GetDataSize() );
 
         // two quads that share an edge, the shared positions of the second with negative zeros
-        scene.meshes.resize( 1 );
-        scene.meshes[ 0 ].subMeshes.push_back( MakeQuad( 0.0f, 0 ) );
-        scene.meshes[ 0 ].subMeshes.push_back( MakeQuad( 1.0f, 1 ) );
+        scene.m_meshes.resize( 1 );
+        scene.m_meshes[ 0 ].subMeshes.push_back( MakeQuad( 0.0f, 0 ) );
+        scene.m_meshes[ 0 ].subMeshes.push_back( MakeQuad( 1.0f, 1 ) );
         for ( UInt32 v=0; v<4; ++v )
-            scene.meshes[ 0 ].subMeshes[ 1 ].positions[ v*3+2 ] = -0.0f;
+            scene.m_meshes[ 0 ].subMeshes[ 1 ].m_positions[ v*3+2 ] = -0.0f;
         CAssetCollider mesh;
         mesh.shape = COLLIDERSHAPE_TRIMESH;
         mesh.meshIndex = 0;
-        scene.nodes[ 0 ].colliders.push_back( mesh );
+        scene.m_nodes[ 0 ].colliders.push_back( mesh );
         CORE::CDataNode both( "collision", GUCEF_DATATYPE_OBJECT );
         ASSERT_TRUE( CCollisionWriter::Build( scene, "a/body.glb", "a/body.scene", "a/body.collision.bin", names, both, data ) );
         ASSERT_TRUE( data.GetDataSize() >= 6 * 12 + 12 * 4 + 8 && data.GetDataSize() < 8 * 12 + 12 * 4 + 8 );
@@ -576,16 +576,16 @@ PerformAssetCookPreparationTests( void )
         CConversionReport report;
         report.SelectAsset( "asset" );
         CAssetTexture texture;
-        texture.name = "a";
-        texture.sources.push_back( "work/texturecooker/src/skin/a.png" );
+        texture.m_name = "a";
+        texture.m_sources.push_back( "work/texturecooker/src/skin/a.png" );
         CORE::CString name;
         ASSERT_TRUE( cooker.Cook( texture, name, report ) && name == "site/pack/skin/a.png" );
         ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().FileExists( "work/texturecooker/out/skin/a.png" ) && cooker.ToVfsPath( name ) == "work/texturecooker/out/skin/a.png" );
         ASSERT_TRUE( cooker.Cook( texture, name, report ) && 1 == cooker.GetWrittenCount() && cooker.HasOpaqueAlpha( texture ) );
 
         CAssetTexture missing;
-        missing.name = "missing";
-        missing.sources.push_back( "work/texturecooker/src/none.png" );
+        missing.m_name = "missing";
+        missing.m_sources.push_back( "work/texturecooker/src/none.png" );
         ASSERT_FALSE( cooker.Cook( missing, name, report ) );
         bool found = false;
         for ( size_t e=0; e<report.GetEntries().size(); ++e )

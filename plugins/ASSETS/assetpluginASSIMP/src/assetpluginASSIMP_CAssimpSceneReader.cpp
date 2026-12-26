@@ -200,8 +200,8 @@ CAssimpSceneReader::Read( void )
         m_scene.AddReference( ASSETCONVERTER::CAssetReference::KindDependsOn, opened[ f ], CORE::CString::Empty );
     }
 
-    m_report.AddInfo( SourceName, m_vfsPath, "read " + CORE::UInt32ToString( (UInt32) m_scene.nodes.size() ) + " nodes, " + CORE::UInt32ToString( (UInt32) m_scene.meshes.size() ) + " meshes, " +
-                      CORE::UInt32ToString( (UInt32) m_scene.materials.size() ) + " materials, " + CORE::UInt32ToString( (UInt32) m_scene.animations.size() ) + " animations" );
+    m_report.AddInfo( SourceName, m_vfsPath, "read " + CORE::UInt32ToString( (UInt32) m_scene.m_nodes.size() ) + " nodes, " + CORE::UInt32ToString( (UInt32) m_scene.m_meshes.size() ) + " meshes, " +
+                      CORE::UInt32ToString( (UInt32) m_scene.m_materials.size() ) + " materials, " + CORE::UInt32ToString( (UInt32) m_scene.m_animations.size() ) + " animations" );
     return true;
 }
 
@@ -211,16 +211,16 @@ void
 CAssimpSceneReader::ReadFacts( const aiScene& source, const CORE::CString& importerName )
 {GUCEF_TRACE;
 
-    if ( m_scene.provenance.sourceFormat.IsNULLOrEmpty() )
-        m_scene.provenance.sourceFormat = ASSETCONVERTER::CVfsPaths::ExtensionOf( m_vfsPath );
-    m_scene.name = source.mName.length > 0 ? CAssimpConversions::ToString( source.mName ) : ASSETCONVERTER::CVfsPaths::StemOf( m_vfsPath );
-    m_scene.normalMapConvention = ASSETCONVERTER::NORMALMAPCONVENTION_OPENGL;
+    if ( m_scene.m_provenance.sourceFormat.IsNULLOrEmpty() )
+        m_scene.m_provenance.sourceFormat = ASSETCONVERTER::CVfsPaths::ExtensionOf( m_vfsPath );
+    m_scene.m_name = source.mName.length > 0 ? CAssimpConversions::ToString( source.mName ) : ASSETCONVERTER::CVfsPaths::StemOf( m_vfsPath );
+    m_scene.m_normalMapConvention = ASSETCONVERTER::NORMALMAPCONVENTION_OPENGL;
 
     // Y up, right handed, metres: what glTF has
-    m_scene.coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Y, MATH::SIGNEDAXIS_NEGATIVE_Z, 1.0 );
+    m_scene.m_coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Y, MATH::SIGNEDAXIS_NEGATIVE_Z, 1.0 );
     m_report.AddInfo( SourceName, m_vfsPath, "the format does not state its axes and unit: Y up, right handed, metres is assumed" );
 
-    CORE::CDataNode* facts = m_scene.extras.AddChild( "assimp", GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* facts = m_scene.m_extras.AddChild( "assimp", GUCEF_DATATYPE_OBJECT );
     facts->SetAttribute( "version", CORE::UInt32ToString( aiGetVersionMajor() ) + "." + CORE::UInt32ToString( aiGetVersionMinor() ) + "." + CORE::UInt32ToString( aiGetVersionPatch() ) );
     facts->SetAttribute( "importer", importerName );
     if ( GUCEF_NULL != source.mMetaData )
@@ -276,12 +276,12 @@ CAssimpSceneReader::ReadNode( const aiNode& node, Int32 parent )
 
     MATH::TFloat32Transform3D transform;
     if ( MATH::TFloat32Transform3D::FromMatrix( CAssimpConversions::ToMatrix( node.mTransformation ), transform ) )
-        m_scene.nodes[ index ].transform = transform;
+        m_scene.m_nodes[ index ].transform = transform;
     else
         m_report.AddWarning( SourceName, CAssimpConversions::ToString( node.mName ), "the transform of the node is not a transform of position, rotation and scale: the node stays at the origin" );
 
     if ( GUCEF_NULL != node.mMetaData )
-        ReadMetaData( *node.mMetaData, *m_scene.nodes[ index ].extras.AddChild( "assimp", GUCEF_DATATYPE_OBJECT ) );
+        ReadMetaData( *node.mMetaData, *m_scene.m_nodes[ index ].extras.AddChild( "assimp", GUCEF_DATATYPE_OBJECT ) );
 
     for ( unsigned int c=0; c<node.mNumChildren; ++c )
         ReadNode( *node.mChildren[ c ], (Int32) index );
@@ -300,8 +300,8 @@ CAssimpSceneReader::ReadMeshes( const aiNode& node, CAssimpMeshReader& meshes )
         Int32 skin = -1;
         if ( meshes.ReadNodeMeshes( node, mesh, skin ) )
         {
-            m_scene.nodes[ index ].mesh = mesh;
-            m_scene.nodes[ index ].skin = skin;
+            m_scene.m_nodes[ index ].mesh = mesh;
+            m_scene.m_nodes[ index ].skin = skin;
         }
     }
     for ( unsigned int c=0; c<node.mNumChildren; ++c )
@@ -315,16 +315,16 @@ CAssimpSceneReader::AddHolder( Int32 node, const CORE::CString& name, const aiVe
 {GUCEF_TRACE;
 
     MATH::TFloat32Quaternion turn;
-    const bool turned = useDirection && TurnTo( m_scene.coordinateSystem, direction, up, turn );
+    const bool turned = useDirection && TurnTo( m_scene.m_coordinateSystem, direction, up, turn );
     const bool moved = position.SquareLength() > 1e-12f;
     if ( !turned && !moved )
         return node;
 
     const UInt32 holder = m_scene.AddNode( name, node );
     if ( turned )
-        m_scene.nodes[ holder ].transform.rotation = turn;
+        m_scene.m_nodes[ holder ].transform.rotation = turn;
     if ( moved )
-        m_scene.nodes[ holder ].transform.position = MATH::TFloat32Transform3D::TPositionVector( (Float32) position.x, (Float32) position.y, (Float32) position.z );
+        m_scene.m_nodes[ holder ].transform.position = MATH::TFloat32Transform3D::TPositionVector( (Float32) position.x, (Float32) position.y, (Float32) position.z );
     return (Int32) holder;
 }
 
@@ -408,13 +408,13 @@ CAssimpSceneReader::ReadLights( const aiScene& source )
             if ( result.range > 0.0f )
                 m_report.AddApproximation( SourceName, name, "the range of the light is the distance at which its attenuation reaches 1/256" );
         }
-        m_scene.lights.push_back( result );
+        m_scene.m_lights.push_back( result );
 
         // the light shines along the forward axis of the scene from its node
         const bool directed = aiLightSource_POINT != light.mType;
         const bool placed = aiLightSource_DIRECTIONAL != light.mType;
         const Int32 holder = AddHolder( node, name + "_light", placed ? light.mPosition : aiVector3D(), light.mDirection, light.mUp, directed );
-        m_scene.nodes[ holder ].light = (Int32) m_scene.lights.size() - 1;
+        m_scene.m_nodes[ holder ].light = (Int32) m_scene.m_lights.size() - 1;
     }
 }
 
@@ -454,11 +454,11 @@ CAssimpSceneReader::ReadCameras( const aiScene& source )
             // MD5, IRR, OpenGEX and Blender) give the whole horizontal angle, which is what the model has
             result.horizontalFov = camera.mHorizontalFOV;
         }
-        m_scene.cameras.push_back( result );
+        m_scene.m_cameras.push_back( result );
 
         // the camera looks along the forward axis of the scene with the up axis up
         const Int32 holder = AddHolder( node, name + "_camera", camera.mPosition, camera.mLookAt, camera.mUp, true );
-        m_scene.nodes[ holder ].camera = (Int32) m_scene.cameras.size() - 1;
+        m_scene.m_nodes[ holder ].camera = (Int32) m_scene.m_cameras.size() - 1;
     }
 }
 

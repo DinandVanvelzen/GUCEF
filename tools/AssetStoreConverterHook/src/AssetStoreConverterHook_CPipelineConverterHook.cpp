@@ -472,7 +472,7 @@ CPipelineConverterHook::GetProfileName( void ) const
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_lock );
-    return m_settings.cookProfile.name;
+    return m_settings.cookProfile.m_name;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -482,11 +482,11 @@ CPipelineConverterHook::CanConvert( const ASSETSTORE::CAssetRecord& asset ) cons
 {GUCEF_TRACE;
 
     const CConverterHookSettings settings = GetSettings();
-    if ( settings.convertibleKinds.end() == settings.convertibleKinds.find( asset.kind ) )
+    if ( settings.convertibleKinds.end() == settings.convertibleKinds.find( asset.m_kind ) )
     {
         // a package of an engine (an Unreal .uasset or .umap: the store has no kind of its own for it) that an importer declares
         // as a package: that importer reads the package into the intermediate
-        if ( asset.originalPath.IsNULLOrEmpty() || ASSETCONVERTER::ASSETKIND_PACKAGE != Plugins().GetKinds().GetKindOfPath( asset.originalPath ) )
+        if ( asset.m_originalPath.IsNULLOrEmpty() || ASSETCONVERTER::ASSETKIND_PACKAGE != Plugins().GetKinds().GetKindOfPath( asset.m_originalPath ) )
             return false;
     }
 
@@ -510,7 +510,7 @@ CPipelineConverterHook::GetCookedResourcePath( const ASSETSTORE::CAssetConversio
     CORE::CString area = ASSETSTORE::CPackStorageLayout::GetTargetArea( entry.targetId );
     if ( area.IsNULLOrEmpty() )
         area = ASSETSTORE::CAssetTargetTable::DefaultTargetId == entry.targetId ? ASSETSTORE::CPackStorageLayout::CookedArea : entry.cookedPathPrefix;
-    const ASSETSTORE::CPackStorageLayout layout( request.pack.rootPath );
+    const ASSETSTORE::CPackStorageLayout layout( request.pack.m_rootPath );
     const CORE::CString cookedFolder = ASSETCONVERTER::CVfsPaths::Normalize( entry.cookedVfsFolder );
     if ( layout.IsAreaLayout() && !layout.GetPackFolder().IsNULLOrEmpty() && !area.IsNULLOrEmpty() &&
          cookedFolder.EndsWith( "/" + area + "/" + layout.GetPackFolder() ) )
@@ -532,14 +532,14 @@ CPipelineConverterHook::BuildManifest( const ASSETSTORE::CAssetConversionRequest
         return false;
     }
     manifest = ASSETCONVERTER::CAssetPackManifest();
-    manifest.id = request.pack.packId;
-    manifest.title = request.pack.title;
-    manifest.store = request.pack.sourceId;
-    manifest.licenceRecord = CLicenceRecordBuilder::GetRecordId( request.pack );
-    manifest.licenceFolder = AbsoluteVfsPath( ASSETCONVERTER::CVfsPaths::Join( convertedFolder, "licence" ) );
-    manifest.source = AbsoluteVfsPath( request.sourceVfsPath );
-    manifest.importer = settings.importer.IsNULLOrEmpty() ? ASSETCONVERTER::CAssetPackManifest::AutoImporter : settings.importer;
-    manifest.exporter = settings.exporter;
+    manifest.m_id = request.pack.m_packId;
+    manifest.m_title = request.pack.m_title;
+    manifest.m_store = request.pack.m_sourceId;
+    manifest.m_licenceRecord = CLicenceRecordBuilder::GetRecordId( request.pack );
+    manifest.m_licenceFolder = AbsoluteVfsPath( ASSETCONVERTER::CVfsPaths::Join( convertedFolder, "licence" ) );
+    manifest.m_source = AbsoluteVfsPath( request.sourceVfsPath );
+    manifest.m_importer = settings.importer.IsNULLOrEmpty() ? ASSETCONVERTER::CAssetPackManifest::AutoImporter : settings.importer;
+    manifest.m_exporter = settings.exporter;
     CORE::CString::StringVector runTargets;
     GetCookTargetsOfRun( settings, runTargets );
     ASSETSTORE::TAssetConversionTargetEntryVector entries;
@@ -553,9 +553,9 @@ CPipelineConverterHook::BuildManifest( const ASSETSTORE::CAssetConversionRequest
     if ( cookedApart )
     {
         // the intermediate files are the folder of the conversion, the cooked files of each profile a folder of the cooked area
-        manifest.intermediate = AbsoluteVfsPath( convertedFolder );
-        manifest.output = AbsoluteVfsPath( entries[ defaultEntry ].cookedVfsFolder );
-        manifest.outputResourcePath = GetCookedResourcePath( request, entries[ defaultEntry ] );
+        manifest.m_intermediate = AbsoluteVfsPath( convertedFolder );
+        manifest.m_output = AbsoluteVfsPath( entries[ defaultEntry ].cookedVfsFolder );
+        manifest.m_outputResourcePath = GetCookedResourcePath( request, entries[ defaultEntry ] );
         if ( !request.targetEntries.empty() )
         {
             for ( size_t t=0; t<runTargets.size(); ++t )
@@ -564,7 +564,7 @@ CPipelineConverterHook::BuildManifest( const ASSETSTORE::CAssetConversionRequest
                 {
                     if ( entries[ e ].targetId == runTargets[ t ] && !entries[ e ].cookedVfsFolder.IsNULLOrEmpty() )
                     {
-                        manifest.targetOutputs.push_back( ASSETCONVERTER::CAssetPackTargetOutput( runTargets[ t ], AbsoluteVfsPath( entries[ e ].cookedVfsFolder ), GetCookedResourcePath( request, entries[ e ] ) ) );
+                        manifest.m_targetOutputs.push_back( ASSETCONVERTER::CAssetPackTargetOutput( runTargets[ t ], AbsoluteVfsPath( entries[ e ].cookedVfsFolder ), GetCookedResourcePath( request, entries[ e ] ) ) );
                         break;
                     }
                 }
@@ -573,16 +573,16 @@ CPipelineConverterHook::BuildManifest( const ASSETSTORE::CAssetConversionRequest
     }
     else
     {
-        manifest.intermediate = AbsoluteVfsPath( ASSETCONVERTER::CVfsPaths::Join( convertedFolder, "intermediate" ) );
+        manifest.m_intermediate = AbsoluteVfsPath( ASSETCONVERTER::CVfsPaths::Join( convertedFolder, "intermediate" ) );
 
         // the cooked files of the profile go into the folder of the conversion itself when it is the folder of the profile
         // ("converted/<profile>"), else into the folder of the profile below it; one profile has no folder of its own below the output
-        const bool profileFolder = ASSETCONVERTER::CVfsPaths::NameOf( convertedFolder ) == settings.cookProfile.name;
-        manifest.output = AbsoluteVfsPath( profileFolder ? convertedFolder : ASSETCONVERTER::CVfsPaths::Join( convertedFolder, settings.cookProfile.name ) );
+        const bool profileFolder = ASSETCONVERTER::CVfsPaths::NameOf( convertedFolder ) == settings.cookProfile.m_name;
+        manifest.m_output = AbsoluteVfsPath( profileFolder ? convertedFolder : ASSETCONVERTER::CVfsPaths::Join( convertedFolder, settings.cookProfile.m_name ) );
     }
-    manifest.manifestFolder = convertedFolder;
-    manifest.cookTargets = runTargets;
-    manifest.cookProfiles.push_back( settings.cookProfile );
+    manifest.m_manifestFolder = convertedFolder;
+    manifest.m_cookTargets = runTargets;
+    manifest.m_cookProfiles.push_back( settings.cookProfile );
     return true;
 }
 
@@ -627,9 +627,9 @@ CPipelineConverterHook::ConvertPack( const ASSETSTORE::CAssetConversionRequest& 
 {GUCEF_TRACE;
 
     const CConverterHookSettings settings = GetSettings();
-    outcome.packId = request.pack.packId;
+    outcome.packId = request.pack.m_packId;
     outcome.record = ASSETSTORE::CAssetConversionRecord();
-    outcome.record.profile = settings.cookProfile.name;
+    outcome.record.profile = settings.cookProfile.m_name;
     const CORE::CString convertedFolder = ASSETCONVERTER::CVfsPaths::Normalize( request.convertedVfsFolder );
 
     // the licence decides first: nothing is written for a pack that is refused
@@ -644,7 +644,7 @@ CPipelineConverterHook::ConvertPack( const ASSETSTORE::CAssetConversionRequest& 
             outcome.status = ASSETSTORE::ASSETSTORE_STATUS_REFUSED;
             outcome.message = reason;
             outcome.record.reason = reason;
-            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetStoreConverterHook: Pack " << request.pack.packId << " is not converted: " << reason );
+            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetStoreConverterHook: Pack " << request.pack.m_packId << " is not converted: " << reason );
             return outcome.status;
         }
         // the owner takes the responsibility: the record says what the licence says, and no record is made up for a pack that
@@ -652,7 +652,7 @@ CPipelineConverterHook::ConvertPack( const ASSETSTORE::CAssetConversionRequest& 
         outcome.licenceBypass = ASSETSTORE::CAssetLicenceSettings::MakeBypassNote( reason );
         outcome.record.reason = outcome.licenceBypass;
         outcome.problems.push_back( outcome.licenceBypass );
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetStoreConverterHook: Pack " << request.pack.packId << ": " << outcome.licenceBypass );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetStoreConverterHook: Pack " << request.pack.m_packId << ": " << outcome.licenceBypass );
     }
 
     // the folders, the licence record and the manifest
@@ -730,7 +730,7 @@ CPipelineConverterHook::ConvertPack( const ASSETSTORE::CAssetConversionRequest& 
     }
     catch ( ... )
     {
-        report.AddError( "AssetStoreConverterHook", request.pack.packId, "an exception ended the conversion" );
+        report.AddError( "AssetStoreConverterHook", request.pack.m_packId, "an exception ended the conversion" );
         clean = false;
     }
 
@@ -777,7 +777,7 @@ CPipelineConverterHook::ConvertPack( const ASSETSTORE::CAssetConversionRequest& 
         // not a failed conversion of the pack: its record and its outputs stay as they are
         outcome.status = anyMissing ? ASSETSTORE::ASSETSTORE_STATUS_NOT_FOUND : ASSETSTORE::ASSETSTORE_STATUS_UNSUPPORTED;
         outcome.message = "nothing was converted: " + unmatchedText;
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetStoreConverterHook: Pack " << request.pack.packId << ": " << outcome.message );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetStoreConverterHook: Pack " << request.pack.m_packId << ": " << outcome.message );
         return outcome.status;
     }
     bool failedRun = false;
@@ -805,7 +805,7 @@ CPipelineConverterHook::ConvertPack( const ASSETSTORE::CAssetConversionRequest& 
             // the caller takes what converted: the assets are mapped below, nothing is taken away
         }
         else
-        if ( ASSETSTORE::CAssetConversionRecord::OutcomeConverted != request.pack.conversion.outcome )
+        if ( ASSETSTORE::CAssetConversionRecord::OutcomeConverted != request.pack.m_conversion.outcome )
         {
             // the cooked files of the run are those its report lists (they are below the folders of the assets and the texture folders
             // of the pack), with the documents of the profile folder beside them
@@ -837,8 +837,8 @@ CPipelineConverterHook::ConvertPack( const ASSETSTORE::CAssetConversionRequest& 
     UInt32 mapped = 0;
     for ( size_t a=0; a<assets.size(); ++a )
     {
-        assets[ a ].convertedPath.Clear();
-        assets[ a ].convertedFormat.Clear();
+        assets[ a ].m_convertedPath.Clear();
+        assets[ a ].m_convertedFormat.Clear();
         const CORE::CString sourcePath = request.GetSourceRelativePath( assets[ a ] );
         if ( sourcePath.IsNULLOrEmpty() )
             continue;
@@ -852,8 +852,8 @@ CPipelineConverterHook::ConvertPack( const ASSETSTORE::CAssetConversionRequest& 
         bool inCookedFolder = false;
         if ( !PickMainFile( *entry, settings, convertedFolder, cookedFolder, relative, inCookedFolder ) )
             continue;
-        assets[ a ].convertedPath = ( inCookedFolder ? request.cookedPathPrefix : request.convertedPathPrefix ) + "/" + relative;
-        assets[ a ].convertedFormat = ASSETSTORE::CAssetNameHints::FormatFromExtension( ASSETCONVERTER::CVfsPaths::ExtensionOf( relative ) );
+        assets[ a ].m_convertedPath = ( inCookedFolder ? request.cookedPathPrefix : request.convertedPathPrefix ) + "/" + relative;
+        assets[ a ].m_convertedFormat = ASSETSTORE::CAssetNameHints::FormatFromExtension( ASSETCONVERTER::CVfsPaths::ExtensionOf( relative ) );
         ++mapped;
     }
     if ( outcome.record.approximatedCount > 0 )
@@ -868,7 +868,7 @@ CPipelineConverterHook::ConvertPack( const ASSETSTORE::CAssetConversionRequest& 
     }
     outcome.status = ASSETSTORE::ASSETSTORE_STATUS_OK;
     outcome.message = CORE::ToString( mapped ) + " asset(s) converted";
-    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetStoreConverterHook: Pack " << request.pack.packId << ": " << outcome.message );
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetStoreConverterHook: Pack " << request.pack.m_packId << ": " << outcome.message );
     return outcome.status;
 }
 

@@ -100,27 +100,27 @@ ReadNumbers( const CORE::CDataNode& node, const CORE::CString& name, CSurfaceCom
 //-------------------------------------------------------------------------*/
 
 CSurfaceTransferSettings::CSurfaceTransferSettings( void )
-    : method( METHOD_AUTO )
-    , textureSize( 0 )
-    , quality( 1.5f )
-    , samplesPerSide( 4 )
-    , maxDistance( 0.03f )
-    , lowestElevation( 15.0f )
-    , lowestLight( 15.0f )
-    , removesHidden( true )
-    , keepsOutlines( true )
-    , maps( MAP_ALL )
-    , masks()
-    , colourOcclusion( 0.35f )
-    , heightGradient( 0.1f )
-    , curvature( 0.1f )
-    , tangentFrame( TANGENTFRAME_AUTO )
-    , pixelSizeAtNearest( 0.0f )
-    , compares( true )
-    , comparison()
+    : m_method( METHOD_AUTO )
+    , m_textureSize( 0 )
+    , m_quality( 1.5f )
+    , m_samplesPerSide( 4 )
+    , m_maxDistance( 0.03f )
+    , m_lowestElevation( 15.0f )
+    , m_lowestLight( 15.0f )
+    , m_removesHidden( true )
+    , m_keepsOutlines( true )
+    , m_maps( MAP_ALL )
+    , m_masks()
+    , m_colourOcclusion( 0.35f )
+    , m_heightGradient( 0.1f )
+    , m_curvature( 0.1f )
+    , m_tangentFrame( TANGENTFRAME_AUTO )
+    , m_pixelSizeAtNearest( 0.0f )
+    , m_compares( true )
+    , m_comparison()
 {GUCEF_TRACE;
 
-    comparison.maxPictureSide = 512;
+    m_comparison.maxPictureSide = 512;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -136,7 +136,7 @@ bool
 CSurfaceTransferSettings::HasMap( EMap map ) const
 {GUCEF_TRACE;
 
-    return 0 != ( maps & (UInt32) map );
+    return 0 != ( m_maps & (UInt32) map );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -145,7 +145,7 @@ Float32
 CSurfaceTransferSettings::GetLowestView( void ) const
 {GUCEF_TRACE;
 
-    return lowestLight < lowestElevation ? lowestLight : lowestElevation;
+    return m_lowestLight < m_lowestElevation ? m_lowestLight : m_lowestElevation;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -154,34 +154,34 @@ void
 CSurfaceTransferSettings::Serialize( CORE::CDataNode& node ) const
 {GUCEF_TRACE;
 
-    node.SetAttribute( "method", MethodToString( method ) );
-    node.SetAttribute( "textureSize", textureSize );
-    node.SetAttribute( "quality", quality );
-    node.SetAttribute( "samplesPerSide", samplesPerSide );
-    node.SetAttribute( "maxDistance", maxDistance );
+    node.SetAttribute( "method", MethodToString( m_method ) );
+    node.SetAttribute( "textureSize", m_textureSize );
+    node.SetAttribute( "quality", m_quality );
+    node.SetAttribute( "samplesPerSide", m_samplesPerSide );
+    node.SetAttribute( "maxDistance", m_maxDistance );
     CORE::CDataNode* const seenFrom = node.AddChild( "seenFrom", GUCEF_DATATYPE_OBJECT );
-    seenFrom->SetAttribute( "lowestElevation", lowestElevation );
-    seenFrom->SetAttribute( "lowestLight", lowestLight );
-    seenFrom->SetAttribute( "removeHidden", removesHidden );
-    seenFrom->SetAttribute( "keepOutlines", keepsOutlines );
+    seenFrom->SetAttribute( "lowestElevation", m_lowestElevation );
+    seenFrom->SetAttribute( "lowestLight", m_lowestLight );
+    seenFrom->SetAttribute( "removeHidden", m_removesHidden );
+    seenFrom->SetAttribute( "keepOutlines", m_keepsOutlines );
     CORE::CString::StringVector names;
     for ( size_t m=0; m<MapCount; ++m )
         if ( HasMap( Maps[ m ].map ) )
             names.push_back( Maps[ m ].name );
     node.SetValuesOfChildByName( "maps", names );
-    node.SetValuesOfChildByName( "masks", masks );
-    node.SetAttribute( "colourOcclusion", colourOcclusion );
-    node.SetAttribute( "heightGradient", heightGradient );
-    node.SetAttribute( "curvature", curvature );
-    node.SetAttribute( "tangentFrame", TangentFrameToString( tangentFrame ) );
-    node.SetAttribute( "pixelSizeAtNearest", pixelSizeAtNearest );
+    node.SetValuesOfChildByName( "masks", m_masks );
+    node.SetAttribute( "colourOcclusion", m_colourOcclusion );
+    node.SetAttribute( "heightGradient", m_heightGradient );
+    node.SetAttribute( "curvature", m_curvature );
+    node.SetAttribute( "tangentFrame", TangentFrameToString( m_tangentFrame ) );
+    node.SetAttribute( "pixelSizeAtNearest", m_pixelSizeAtNearest );
     CORE::CDataNode* const compare = node.AddChild( "comparison", GUCEF_DATATYPE_OBJECT );
-    compare->SetAttribute( "enabled", compares );
-    WriteNumbers( *compare, "distances", comparison.distances );
-    WriteNumbers( *compare, "elevations", comparison.elevations );
-    compare->SetAttribute( "maxDifference", comparison.maxDifference );
-    compare->SetAttribute( "maxLocalDifference", comparison.maxLocalDifference );
-    compare->SetAttribute( "maxAddedFlicker", comparison.maxAddedFlicker );
+    compare->SetAttribute( "enabled", m_compares );
+    WriteNumbers( *compare, "distances", m_comparison.distances );
+    WriteNumbers( *compare, "elevations", m_comparison.elevations );
+    compare->SetAttribute( "maxDifference", m_comparison.maxDifference );
+    compare->SetAttribute( "maxLocalDifference", m_comparison.maxLocalDifference );
+    compare->SetAttribute( "maxAddedFlicker", m_comparison.maxAddedFlicker );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -191,52 +191,52 @@ CSurfaceTransferSettings::Deserialize( const CORE::CDataNode& node, CORE::CStrin
 {GUCEF_TRACE;
 
     bool valid = true;
-    const CORE::CString methodName = node.GetAttributeValueOrChildValueByName( "method" ).AsString( MethodToString( method ), true );
-    if ( !StringToMethod( methodName, method ) )
+    const CORE::CString methodName = node.GetAttributeValueOrChildValueByName( "method" ).AsString( MethodToString( m_method ), true );
+    if ( !StringToMethod( methodName, m_method ) )
     {
         problem = "method is " + methodName + ", it has to be auto, leave, keep, rebake, pack or newLayout";
         valid = false;
     }
-    const CORE::CString frameName = node.GetAttributeValueOrChildValueByName( "tangentFrame" ).AsString( TangentFrameToString( tangentFrame ), true );
-    if ( !StringToTangentFrame( frameName, tangentFrame ) )
+    const CORE::CString frameName = node.GetAttributeValueOrChildValueByName( "tangentFrame" ).AsString( TangentFrameToString( m_tangentFrame ), true );
+    if ( !StringToTangentFrame( frameName, m_tangentFrame ) )
     {
         problem = "tangentFrame is " + frameName + ", it has to be auto, interpolated or normalised";
         valid = false;
     }
-    const UInt32 size = node.GetAttributeValueOrChildValueByName( "textureSize" ).AsUInt32( textureSize, true );
+    const UInt32 size = node.GetAttributeValueOrChildValueByName( "textureSize" ).AsUInt32( m_textureSize, true );
     if ( 0 != size && ( size < 16 || size > 4096 || 0 != ( size & ( size - 1 ) ) ) )
     {
         problem = "textureSize is " + CORE::UInt32ToString( size ) + ", it has to be 0 or a power of two from 16 to 4096";
         valid = false;
     }
     else
-        textureSize = size;
-    const UInt32 samples = node.GetAttributeValueOrChildValueByName( "samplesPerSide" ).AsUInt32( samplesPerSide, true );
+        m_textureSize = size;
+    const UInt32 samples = node.GetAttributeValueOrChildValueByName( "samplesPerSide" ).AsUInt32( m_samplesPerSide, true );
     if ( samples < 1 || samples > 16 )
     {
         problem = "samplesPerSide is " + CORE::UInt32ToString( samples ) + ", it has to be from 1 to 16";
         valid = false;
     }
     else
-        samplesPerSide = samples;
-    valid = CMeshSimplifyWeights::ReadNumber( node, "quality", 0.01f, 100.0f, quality, problem ) && valid;
-    valid = CMeshSimplifyWeights::ReadNumber( node, "maxDistance", 0.002f, 1.0f, maxDistance, problem ) && valid;
-    valid = CMeshSimplifyWeights::ReadNumber( node, "colourOcclusion", 0.0f, 1.0f, colourOcclusion, problem ) && valid;
-    valid = CMeshSimplifyWeights::ReadNumber( node, "heightGradient", 0.0f, 1.0f, heightGradient, problem ) && valid;
-    valid = CMeshSimplifyWeights::ReadNumber( node, "curvature", 0.0f, 1.0f, curvature, problem ) && valid;
-    valid = CMeshSimplifyWeights::ReadNumber( node, "pixelSizeAtNearest", 0.0f, 1.0e6f, pixelSizeAtNearest, problem ) && valid;
+        m_samplesPerSide = samples;
+    valid = CMeshSimplifyWeights::ReadNumber( node, "quality", 0.01f, 100.0f, m_quality, problem ) && valid;
+    valid = CMeshSimplifyWeights::ReadNumber( node, "maxDistance", 0.002f, 1.0f, m_maxDistance, problem ) && valid;
+    valid = CMeshSimplifyWeights::ReadNumber( node, "colourOcclusion", 0.0f, 1.0f, m_colourOcclusion, problem ) && valid;
+    valid = CMeshSimplifyWeights::ReadNumber( node, "heightGradient", 0.0f, 1.0f, m_heightGradient, problem ) && valid;
+    valid = CMeshSimplifyWeights::ReadNumber( node, "curvature", 0.0f, 1.0f, m_curvature, problem ) && valid;
+    valid = CMeshSimplifyWeights::ReadNumber( node, "pixelSizeAtNearest", 0.0f, 1.0e6f, m_pixelSizeAtNearest, problem ) && valid;
     const CORE::CDataNode* const seenFrom = node.FindChild( "seenFrom" );
     if ( GUCEF_NULL != seenFrom )
     {
-        valid = CMeshSimplifyWeights::ReadNumber( *seenFrom, "lowestElevation", -90.0f, 90.0f, lowestElevation, problem ) && valid;
-        valid = CMeshSimplifyWeights::ReadNumber( *seenFrom, "lowestLight", -90.0f, 90.0f, lowestLight, problem ) && valid;
-        removesHidden = seenFrom->GetAttributeValueOrChildValueByName( "removeHidden" ).AsBool( removesHidden, true );
-        keepsOutlines = seenFrom->GetAttributeValueOrChildValueByName( "keepOutlines" ).AsBool( keepsOutlines, true );
+        valid = CMeshSimplifyWeights::ReadNumber( *seenFrom, "lowestElevation", -90.0f, 90.0f, m_lowestElevation, problem ) && valid;
+        valid = CMeshSimplifyWeights::ReadNumber( *seenFrom, "lowestLight", -90.0f, 90.0f, m_lowestLight, problem ) && valid;
+        m_removesHidden = seenFrom->GetAttributeValueOrChildValueByName( "removeHidden" ).AsBool( m_removesHidden, true );
+        m_keepsOutlines = seenFrom->GetAttributeValueOrChildValueByName( "keepOutlines" ).AsBool( m_keepsOutlines, true );
     }
     if ( GUCEF_NULL != node.FindChild( "masks" ) )
     {
-        masks.clear();
-        node.GetValuesOfChildByName( "masks", masks );
+        m_masks.clear();
+        node.GetValuesOfChildByName( "masks", m_masks );
     }
     if ( GUCEF_NULL != node.FindChild( "maps" ) )
     {
@@ -256,19 +256,19 @@ CSurfaceTransferSettings::Deserialize( const CORE::CDataNode& node, CORE::CStrin
             else
                 wanted |= (UInt32) Maps[ m ].map;
         }
-        maps = wanted;
+        m_maps = wanted;
     }
     const CORE::CDataNode* const compare = node.FindChild( "comparison" );
     if ( GUCEF_NULL != compare )
     {
         CORE::CString compareProblem;
-        compares = compare->GetAttributeValueOrChildValueByName( "enabled" ).AsBool( compares, true );
-        ReadNumbers( *compare, "distances", comparison.distances );
-        ReadNumbers( *compare, "elevations", comparison.elevations );
-        bool isAllowed = CMeshSimplifyWeights::ReadNumber( *compare, "maxDifference", 0.0f, 1.0f, comparison.maxDifference, compareProblem );
-        isAllowed = CMeshSimplifyWeights::ReadNumber( *compare, "maxLocalDifference", 0.0f, 1.0f, comparison.maxLocalDifference, compareProblem ) && isAllowed;
-        isAllowed = CMeshSimplifyWeights::ReadNumber( *compare, "maxAddedFlicker", 0.0f, 1.0f, comparison.maxAddedFlicker, compareProblem ) && isAllowed;
-        if ( !isAllowed || !comparison.IsValid( compareProblem ) )
+        m_compares = compare->GetAttributeValueOrChildValueByName( "enabled" ).AsBool( m_compares, true );
+        ReadNumbers( *compare, "distances", m_comparison.distances );
+        ReadNumbers( *compare, "elevations", m_comparison.elevations );
+        bool isAllowed = CMeshSimplifyWeights::ReadNumber( *compare, "maxDifference", 0.0f, 1.0f, m_comparison.maxDifference, compareProblem );
+        isAllowed = CMeshSimplifyWeights::ReadNumber( *compare, "maxLocalDifference", 0.0f, 1.0f, m_comparison.maxLocalDifference, compareProblem ) && isAllowed;
+        isAllowed = CMeshSimplifyWeights::ReadNumber( *compare, "maxAddedFlicker", 0.0f, 1.0f, m_comparison.maxAddedFlicker, compareProblem ) && isAllowed;
+        if ( !isAllowed || !m_comparison.IsValid( compareProblem ) )
         {
             problem = "comparison: " + compareProblem;
             valid = false;

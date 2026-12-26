@@ -123,14 +123,14 @@ CLightProfileCook::Cook( const CORE::CString& sceneStem, CIScenePropertySink& sc
     m_files.clear();
 
     // the profiles: those of the scene, else those of the sidecar
-    GUCEF::vector< ASSETCONVERTER::CAssetLightProfile > profiles( m_scene.lightProfiles );
+    GUCEF::vector< ASSETCONVERTER::CAssetLightProfile > profiles( m_scene.m_lightProfiles );
     if ( profiles.empty() && GUCEF_NULL != m_sidecar && !ASSETCONVERTER::CConversionSidecar::ReadLightProfiles( *m_sidecar, profiles ) )
         m_report.AddWarning( m_sourceName, sceneStem, "a light profile of the sidecar cannot be read" );
     if ( profiles.empty() )
         return true;
 
     // the lights as the scene file is written from them
-    GUCEF::vector< ASSETCONVERTER::CAssetLight > lights( m_scene.lights );
+    GUCEF::vector< ASSETCONVERTER::CAssetLight > lights( m_scene.m_lights );
     GUCEF::vector< ASSETCONVERTER::CAssetLight > sidecarLights;
     if ( GUCEF_NULL != m_sidecar && ASSETCONVERTER::CConversionSidecar::ReadLights( *m_sidecar, sidecarLights ) && sidecarLights.size() == lights.size() )
         lights = sidecarLights;

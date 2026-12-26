@@ -128,12 +128,12 @@ bool
 CClothConverter::ToDefinition( const CAssetScene& scene, UInt32 index, ANIMATION::CClothDefinition& definition, CConversionReport& report, const CORE::CString& source )
 {GUCEF_TRACE;
 
-    if ( (size_t) index >= scene.cloths.size() )
+    if ( (size_t) index >= scene.m_cloths.size() )
     {
-        report.AddError( source, "cloths", "cloth " + CORE::UInt32ToString( index ) + " is not in the scene: it has " + CORE::UInt64ToString( scene.cloths.size() ) );
+        report.AddError( source, "cloths", "cloth " + CORE::UInt32ToString( index ) + " is not in the scene: it has " + CORE::UInt64ToString( scene.m_cloths.size() ) );
         return false;
     }
-    return ToDefinition( scene.cloths[ index ], &scene, definition, report, source );
+    return ToDefinition( scene.m_cloths[ index ], &scene, definition, report, source );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -156,12 +156,12 @@ CClothConverter::ToDefinition( const CAssetCloth& cloth, const CAssetScene* scen
     // the render mesh
     if ( cloth.mesh >= 0 )
     {
-        if ( GUCEF_NULL == scene || (size_t) cloth.mesh >= scene->meshes.size() )
+        if ( GUCEF_NULL == scene || (size_t) cloth.mesh >= scene->m_meshes.size() )
         {
             report.AddError( source, subject, "the render mesh " + CORE::Int32ToString( cloth.mesh ) + " of the cloth is not in the scene: the cloth is not converted" );
             return false;
         }
-        const CAssetMesh& mesh = scene->meshes[ cloth.mesh ];
+        const CAssetMesh& mesh = scene->m_meshes[ cloth.mesh ];
         for ( size_t s=0; s<cloth.subMeshes.size(); ++s )
         {
             if ( (size_t) cloth.subMeshes[ s ] >= mesh.subMeshes.size() )
@@ -185,7 +185,7 @@ CClothConverter::ToDefinition( const CAssetCloth& cloth, const CAssetScene* scen
     c.influences = cloth.simInfluencesPerVertex;
     if ( cloth.simInfluencesPerVertex > 0 )
     {
-        const CAssetSkin* skin = ( GUCEF_NULL != scene && cloth.skin >= 0 && (size_t) cloth.skin < scene->skins.size() ) ? &scene->skins[ cloth.skin ] : GUCEF_NULL;
+        const CAssetSkin* skin = ( GUCEF_NULL != scene && cloth.skin >= 0 && (size_t) cloth.skin < scene->m_skins.size() ) ? &scene->m_skins[ cloth.skin ] : GUCEF_NULL;
         if ( GUCEF_NULL == skin )
         {
             report.AddError( source, subject, "the simulation vertices are skinned to the skin " + CORE::Int32ToString( cloth.skin ) + ", which the scene does not have: the cloth is not converted" );
@@ -196,7 +196,7 @@ CClothConverter::ToDefinition( const CAssetCloth& cloth, const CAssetScene* scen
         for ( size_t i=0; i<cloth.simJoints.size(); ++i )
         {
             const UInt32 joint = cloth.simJoints[ i ];
-            if ( (size_t) joint >= skin->joints.size() || (size_t) skin->joints[ joint ] >= scene->nodes.size() )
+            if ( (size_t) joint >= skin->joints.size() || (size_t) skin->joints[ joint ] >= scene->m_nodes.size() )
             {
                 report.AddError( source, subject, "a simulation vertex uses joint " + CORE::UInt32ToString( joint ) + " of the skin " + CORE::Int32ToString( cloth.skin ) + ", which the scene does not have: the cloth is not converted" );
                 return false;
@@ -204,7 +204,7 @@ CClothConverter::ToDefinition( const CAssetCloth& cloth, const CAssetScene* scen
             if ( ANIMATION::CClothDefinition::InvalidIndex == boneOfJoint[ joint ] )
             {
                 boneOfJoint[ joint ] = (UInt32) c.boneNames.size();
-                c.boneNames.push_back( scene->nodes[ skin->joints[ joint ] ].name );
+                c.boneNames.push_back( scene->m_nodes[ skin->joints[ joint ] ].name );
             }
             c.simBones[ i ] = boneOfJoint[ joint ];
         }
@@ -247,12 +247,12 @@ CClothConverter::ToDefinition( const CAssetCloth& cloth, const CAssetScene* scen
     // the colliders of the collider nodes
     for ( size_t n=0; n<cloth.colliderNodes.size(); ++n )
     {
-        if ( GUCEF_NULL == scene || (size_t) cloth.colliderNodes[ n ] >= scene->nodes.size() )
+        if ( GUCEF_NULL == scene || (size_t) cloth.colliderNodes[ n ] >= scene->m_nodes.size() )
         {
             report.AddError( source, subject, "the collider node " + CORE::UInt32ToString( cloth.colliderNodes[ n ] ) + " of the cloth is not in the scene: the cloth is not converted" );
             return false;
         }
-        AddColliders( scene->nodes[ cloth.colliderNodes[ n ] ], c, report, source, subject );
+        AddColliders( scene->m_nodes[ cloth.colliderNodes[ n ] ], c, report, source, subject );
     }
 
     ANIMATION::CClothDefinition converted;

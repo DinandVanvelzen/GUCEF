@@ -68,13 +68,6 @@ namespace {
 
 const UInt32 TokenBytes = 16;
 
-UInt64
-NowMs( void )
-{GUCEF_TRACE;
-
-    return MT::PrecisionTickCount() * 1000 / MT::PrecisionTimerResolution();
-}
-
 }
 
 /*-------------------------------------------------------------------------//
@@ -110,7 +103,7 @@ CPendingChangeStore::Add( CPendingChange& change, UInt32 ttlMs, UInt32 maxPerPri
     UInt8 bytes[ TokenBytes ];
     if ( !CORE::CRandom::GetRandomBytes( bytes, TokenBytes ) || !CORE::Base64UrlEncode( bytes, TokenBytes, change.token, false ) )
         return false;
-    const UInt64 now = NowMs();
+    const UInt64 now = (UInt64) MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() );
     change.expiresAtMs = now + ttlMs;
     change.expiresUtcMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() + (Int64) ttlMs;
 
@@ -143,7 +136,7 @@ CPendingChangeStore::Take( const CORE::CString& token, const CORE::CString& prin
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_lock );
-    ExpireLocked( NowMs() );
+    ExpireLocked( (UInt64) MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() ) );
     for ( size_t i=0; i<m_changes.size(); ++i )
     {
         if ( m_changes[ i ].token != token )
@@ -164,7 +157,7 @@ CPendingChangeStore::GetCount( void ) const
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_lock );
-    ExpireLocked( NowMs() );
+    ExpireLocked( (UInt64) MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() ) );
     return (UInt32) m_changes.size();
 }
 

@@ -65,8 +65,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSoundWaveReader
 {
     public:
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SSoundSource
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SSoundSource
     {
+        public:
+
         CORE::CString name;                     /**< the object name of the export */
         bool looping;                           /**< bLooping */
         Float32 volume;                         /**< Volume, linear */

@@ -89,19 +89,19 @@ const ASSETCONVERTER::CAssetPrefab*
 CPrefabReader::FindWholeAsset( const ASSETCONVERTER::CAssetScene& scene, const TPrefabVector& prefabs )
 {GUCEF_TRACE;
 
-    if ( 1 == prefabs.size() && 1 == scene.rootNodes.size() && prefabs[ 0 ].rootNode == scene.rootNodes[ 0 ] )
+    if ( 1 == prefabs.size() && 1 == scene.m_rootNodes.size() && prefabs[ 0 ].rootNode == scene.m_rootNodes[ 0 ] )
         return &prefabs[ 0 ];
 
     // a level with templates (embedded meshes, baked spline meshes): the asset is the one root that is no template root
     Int32 assetRoot = -1;
     UInt32 assetRoots = 0;
-    for ( size_t r=0; r<scene.rootNodes.size(); ++r )
-        if ( !scene.nodes[ scene.rootNodes[ r ] ].extras.IsAttribute( "gucefTemplates" ) )
+    for ( size_t r=0; r<scene.m_rootNodes.size(); ++r )
+        if ( !scene.m_nodes[ scene.m_rootNodes[ r ] ].extras.IsAttribute( "gucefTemplates" ) )
         {
-            assetRoot = (Int32) scene.rootNodes[ r ];
+            assetRoot = (Int32) scene.m_rootNodes[ r ];
             ++assetRoots;
         }
-    if ( 1 == assetRoots && (size_t) assetRoots != scene.rootNodes.size() )
+    if ( 1 == assetRoots && (size_t) assetRoots != scene.m_rootNodes.size() )
         for ( size_t p=0; p<prefabs.size(); ++p )
             if ( (Int32) prefabs[ p ].rootNode == assetRoot )
                 return &prefabs[ p ];

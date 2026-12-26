@@ -121,8 +121,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetCurve
         EXTRAPOLATION_COUNT
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SKey
+    class ASSETCONVERTERLIB_PUBLIC_CPP SKey
     {
+        public:
+
         Float32 time;
         Float32 value;
         EInterpolation interpolation;
@@ -137,8 +139,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetCurve
         SKey( Float32 keyTime, Float32 keyValue );
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SChannel
+    class ASSETCONVERTERLIB_PUBLIC_CPP SChannel
     {
+        public:
+
         GUCEF::vector< SKey > keys;     /**< ascending in time */
         EExtrapolation preInfinity;
         EExtrapolation postInfinity;
@@ -151,8 +155,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetCurve
     };
 
     /** The adjustments of a curve of colours, applied by EvaluateColour() */
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SColourAdjust
+    class ASSETCONVERTERLIB_PUBLIC_CPP SColourAdjust
     {
+        public:
+
         Float32 hue;                    /**< degrees */
         Float32 saturation;
         Float32 brightness;

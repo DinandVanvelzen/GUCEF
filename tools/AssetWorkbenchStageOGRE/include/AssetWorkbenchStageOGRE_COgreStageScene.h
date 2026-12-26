@@ -52,6 +52,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CSCENELOADERHOOKS_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CSCENELOADERHOOKS_H ? */
 
+#ifndef GUCEF_SCENEBRIDGEOGRE_COGRESCENEBRIDGE_H
+#include "scenebridgeOGRE_COgreSceneBridge.h"
+#define GUCEF_SCENEBRIDGEOGRE_COGRESCENEBRIDGE_H
+#endif /* GUCEF_SCENEBRIDGEOGRE_COGRESCENEBRIDGE_H ? */
+
 #ifndef ASSETWORKBENCHSTAGEOGRE_MACROS_H
 #include "AssetWorkbenchStageOGRE_macros.h"
 #define ASSETWORKBENCHSTAGEOGRE_MACROS_H
@@ -169,6 +174,9 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageScene : public ASSETWORKBENCH
     PLUGINGLUE::OGRE::CSceneLoaderHooks& GetHooks( void );
     const PLUGINGLUE::OGRE::CSceneLoaderHooks& GetHooks( void ) const;
 
+    /** The gucefSCENE world backing the loaded .gupscene / .gupscene.json, or NULL when a legacy .scene is loaded */
+    const SCENE::CSceneWorld* GetSceneWorld( void ) const { return m_hasGupScene ? &m_sceneWorld : GUCEF_NULL; }
+
     /** Advances what moves with time and what follows the camera of the stage (grass, mesh terrain levels of detail, virtual texture clipmaps) */
     virtual void Update( Float32 deltaSeconds ) GUCEF_VIRTUAL_OVERRIDE;
 
@@ -254,6 +262,9 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageScene : public ASSETWORKBENCH
     CORE::CString::StringVector m_terrainProblems;
     PLUGINGLUE::OGRE::CInstanceBatchBuilder m_instances;    /**< the instance batches that nodes of the scene name, drawn as instanced cells */
     PLUGINGLUE::OGRE::CSceneLoaderHooks m_hooks;            /**< what the cooked data of the scene starts: wind, sequences, grass, ... */
+    SCENE::OGRE::COgreSceneRenderBridge m_renderBridge;     /**< declared before m_sceneWorld so it outlives world destruction */
+    SCENE::CSceneWorld m_sceneWorld;
+    bool m_hasGupScene;
     bool m_visible;
 };
 

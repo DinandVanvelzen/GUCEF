@@ -567,7 +567,7 @@ GUCEF_OSMAIN_BEGIN
         ASSETSTORE::CAssetStoreServiceConfig serviceConfig;
         const CORE::CDataNode* serviceNode = settings.FindChild( "AssetStoreService" );
         COM::CMcpServerSettings serverSettings;
-        serverSettings.serverName = "gucef-asset-tools";
+        serverSettings.m_serverName = "gucef-asset-tools";
         const CORE::CDataNode* serverNode = settings.FindChild( "McpServer" );
         const bool remote = !options.remote.IsNULLOrEmpty();
         ASSETSTORE::CRemoteAssetStoreServiceSettings remoteSettings;
@@ -669,12 +669,12 @@ GUCEF_OSMAIN_BEGIN
                 GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetToolsMcp: no image codec plugin: a sheet above the size of an image is rendered again with smaller tiles" );
 
             // this device: paired once with a code of the owner, then known by the credentials in the data folder (the key of the service pinned in them)
-            CORE::CreateDirs( remoteSettings.credentialsDirectory );
-            credentialStore = GUCEF_NEW AUTH::CFileCredentialStore( remoteSettings.credentialsDirectory );
-            if ( !remoteSettings.credentialsKeyFile.IsNULLOrEmpty() )
-                credentialStore->SetKeyFile( remoteSettings.credentialsKeyFile );
+            CORE::CreateDirs( remoteSettings.m_credentialsDirectory );
+            credentialStore = GUCEF_NEW AUTH::CFileCredentialStore( remoteSettings.m_credentialsDirectory );
+            if ( !remoteSettings.m_credentialsKeyFile.IsNULLOrEmpty() )
+                credentialStore->SetKeyFile( remoteSettings.m_credentialsKeyFile );
             CORE::CString deviceId;
-            const bool paired = ASSETSTORE::CRemoteAssetStoreService::HasDeviceCredentials( *credentialStore, remoteSettings.credentialsSlot, deviceId );
+            const bool paired = ASSETSTORE::CRemoteAssetStoreService::HasDeviceCredentials( *credentialStore, remoteSettings.m_credentialsSlot, deviceId );
             if ( options.pairOnly || ( !paired && !options.pairCode.IsEmpty() ) )
             {
                 CORE::CString pairingEndpoint;
@@ -698,8 +698,8 @@ GUCEF_OSMAIN_BEGIN
                 CORE::CString fingerprint;
                 CORE::CString pairingError;
                 const bool pairedNow = ASSETSTORE::CRemoteAssetStoreService::PairDevice( pairingEndpoint, options.pairCode, DefaultServiceName, DefaultSessionName,
-                                                                                        deviceName, remoteSettings.clientKind, remoteSettings.lanDiscovery,
-                                                                                        remoteSettings.lanServiceType, *credentialStore, remoteSettings.credentialsSlot,
+                                                                                        deviceName, remoteSettings.m_clientKind, remoteSettings.m_lanDiscovery,
+                                                                                        remoteSettings.m_lanServiceType, *credentialStore, remoteSettings.m_credentialsSlot,
                                                                                         fingerprint, pairingError );
                 options.pairCode.Clear();
                 if ( pairedNow )
@@ -793,7 +793,7 @@ GUCEF_OSMAIN_BEGIN
             COM::CMcpServer server;
             server.SetSettings( serverSettings );
             COM::CMcpImplementationInfo info;
-            info.name = serverSettings.serverName;
+            info.name = serverSettings.m_serverName;
             info.title = "GUCEF asset tools";
             info.version = "0.1.0";
             server.SetServerInfo( info );
@@ -827,7 +827,7 @@ GUCEF_OSMAIN_BEGIN
                         GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetToolsMcp: The audit file cannot be opened; the requests are not audited" );
                 }
                 // the remote service is kept usable without a person: opened again while it is not, with a backoff
-                ASSETSTORE::CAssetStoreServiceKeeper keeper( service, server.GetPulseGenerator(), remoteSettings.reconnectBaseMs, remoteSettings.reconnectMaxMs );
+                ASSETSTORE::CAssetStoreServiceKeeper keeper( service, server.GetPulseGenerator(), remoteSettings.m_reconnectBaseMs, remoteSettings.m_reconnectMaxMs );
                 if ( remote )
                     keeper.Start();
                 CShutdownListener shutdownListener( server, keeper, toolSet, *service, renderHook );

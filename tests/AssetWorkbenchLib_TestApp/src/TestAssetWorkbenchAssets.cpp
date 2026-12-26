@@ -496,8 +496,8 @@ BuildTestTubeScene( GUCEF::ASSETCONVERTER::CAssetScene& scene, bool skinned )
 {
     using namespace GUCEF;
     scene = ASSETCONVERTER::CAssetScene();
-    scene.name = "tube";
-    scene.coordinateSystem = MATH::CCoordinateSystem::GucefDefault();
+    scene.m_name = "tube";
+    scene.m_coordinateSystem = MATH::CCoordinateSystem::GucefDefault();
     const UInt32 sides = 24, rings = 30;
     const Float32 radius = 0.25f, length = 3.0f;
     ASSETCONVERTER::CAssetMesh mesh;
@@ -509,12 +509,12 @@ BuildTestTubeScene( GUCEF::ASSETCONVERTER::CAssetScene& scene, bool skinned )
         for ( UInt32 s=0; s<sides; ++s )
         {
             const Float32 a = 6.2831853f * (Float32) s / (Float32) sides;
-            subMesh.positions.push_back( radius * cosf( a ) );
-            subMesh.positions.push_back( y );
-            subMesh.positions.push_back( radius * sinf( a ) );
-            subMesh.normals.push_back( cosf( a ) );
-            subMesh.normals.push_back( 0.0f );
-            subMesh.normals.push_back( sinf( a ) );
+            subMesh.m_positions.push_back( radius * cosf( a ) );
+            subMesh.m_positions.push_back( y );
+            subMesh.m_positions.push_back( radius * sinf( a ) );
+            subMesh.m_normals.push_back( cosf( a ) );
+            subMesh.m_normals.push_back( 0.0f );
+            subMesh.m_normals.push_back( sinf( a ) );
         }
     }
     // the caps: a centre vertex at each end
@@ -522,12 +522,12 @@ BuildTestTubeScene( GUCEF::ASSETCONVERTER::CAssetScene& scene, bool skinned )
     const Float32 caps[ 2 ] = { 0.0f, length };
     for ( UInt32 c=0; c<2; ++c )
     {
-        subMesh.positions.push_back( 0.0f );
-        subMesh.positions.push_back( caps[ c ] );
-        subMesh.positions.push_back( 0.0f );
-        subMesh.normals.push_back( 0.0f );
-        subMesh.normals.push_back( 0 == c ? -1.0f : 1.0f );
-        subMesh.normals.push_back( 0.0f );
+        subMesh.m_positions.push_back( 0.0f );
+        subMesh.m_positions.push_back( caps[ c ] );
+        subMesh.m_positions.push_back( 0.0f );
+        subMesh.m_normals.push_back( 0.0f );
+        subMesh.m_normals.push_back( 0 == c ? -1.0f : 1.0f );
+        subMesh.m_normals.push_back( 0.0f );
     }
     // counter-clockwise seen from outside
     for ( UInt32 r=0; r<rings; ++r )
@@ -535,28 +535,28 @@ BuildTestTubeScene( GUCEF::ASSETCONVERTER::CAssetScene& scene, bool skinned )
         for ( UInt32 s=0; s<sides; ++s )
         {
             const UInt32 a = r * sides + s, b = r * sides + ( s + 1 ) % sides, c = a + sides, d = b + sides;
-            subMesh.indices.push_back( a ); subMesh.indices.push_back( c ); subMesh.indices.push_back( b );
-            subMesh.indices.push_back( b ); subMesh.indices.push_back( c ); subMesh.indices.push_back( d );
+            subMesh.m_indices.push_back( a ); subMesh.m_indices.push_back( c ); subMesh.m_indices.push_back( b );
+            subMesh.m_indices.push_back( b ); subMesh.m_indices.push_back( c ); subMesh.m_indices.push_back( d );
         }
     }
     for ( UInt32 s=0; s<sides; ++s )
     {
-        subMesh.indices.push_back( bottom ); subMesh.indices.push_back( s ); subMesh.indices.push_back( ( s + 1 ) % sides );
-        subMesh.indices.push_back( top ); subMesh.indices.push_back( rings * sides + ( s + 1 ) % sides ); subMesh.indices.push_back( rings * sides + s );
+        subMesh.m_indices.push_back( bottom ); subMesh.m_indices.push_back( s ); subMesh.m_indices.push_back( ( s + 1 ) % sides );
+        subMesh.m_indices.push_back( top ); subMesh.m_indices.push_back( rings * sides + ( s + 1 ) % sides ); subMesh.m_indices.push_back( rings * sides + s );
     }
-    const UInt32 vertexCount = (UInt32) subMesh.positions.size() / 3;
+    const UInt32 vertexCount = (UInt32) subMesh.m_positions.size() / 3;
     if ( skinned )
     {
-        subMesh.influencesPerVertex = 1;
+        subMesh.m_influencesPerVertex = 1;
         for ( UInt32 v=0; v<vertexCount; ++v )
         {
-            const Float32 y = subMesh.positions[ (size_t) v * 3 + 1 ];
-            subMesh.joints.push_back( y < 1.0f ? 0 : ( y < 2.0f ? 1 : 2 ) );
-            subMesh.weights.push_back( 1.0f );
+            const Float32 y = subMesh.m_positions[ (size_t) v * 3 + 1 ];
+            subMesh.m_joints.push_back( y < 1.0f ? 0 : ( y < 2.0f ? 1 : 2 ) );
+            subMesh.m_weights.push_back( 1.0f );
         }
     }
     mesh.subMeshes.push_back( subMesh );
-    scene.meshes.push_back( mesh );
+    scene.m_meshes.push_back( mesh );
 
     ASSETCONVERTER::CAssetNode meshNode;
     meshNode.name = "TubeMesh";
@@ -564,8 +564,8 @@ BuildTestTubeScene( GUCEF::ASSETCONVERTER::CAssetScene& scene, bool skinned )
     meshNode.mesh = 0;
     if ( !skinned )
     {
-        scene.nodes.push_back( meshNode );
-        scene.rootNodes.push_back( 0 );
+        scene.m_nodes.push_back( meshNode );
+        scene.m_rootNodes.push_back( 0 );
         return;
     }
     const char* names[] = { "Armature", "Bone0", "Bone1", "Bone2" };
@@ -578,12 +578,12 @@ BuildTestTubeScene( GUCEF::ASSETCONVERTER::CAssetScene& scene, bool skinned )
         node.transform = MATH::TFloat32Transform3D( MATH::TFloat32Transform3D::TPositionVector( 0.0f, heights[ i ], 0.0f ), MATH::CTQuaternion< Float32 >(), MATH::TFloat32Transform3D::TVector::One() );
         if ( i < 3 )
             node.children.push_back( i + 1 );
-        scene.nodes.push_back( node );
+        scene.m_nodes.push_back( node );
     }
     meshNode.skin = 0;
-    scene.nodes.push_back( meshNode );
-    scene.rootNodes.push_back( 0 );
-    scene.rootNodes.push_back( 4 );
+    scene.m_nodes.push_back( meshNode );
+    scene.m_rootNodes.push_back( 0 );
+    scene.m_rootNodes.push_back( 4 );
     ASSETCONVERTER::CAssetSkin skin;
     skin.name = "Armature";
     skin.skeletonRoot = 1;
@@ -592,7 +592,7 @@ BuildTestTubeScene( GUCEF::ASSETCONVERTER::CAssetScene& scene, bool skinned )
         skin.joints.push_back( j );
         skin.inverseBindMatrices.push_back( scene.GetWorldMatrix( j ).Inverse() );
     }
-    scene.skins.push_back( skin );
+    scene.m_skins.push_back( skin );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -602,8 +602,8 @@ BuildTestRigScene( GUCEF::ASSETCONVERTER::CAssetScene& scene )
 {
     using namespace GUCEF;
     scene = ASSETCONVERTER::CAssetScene();
-    scene.name = "rigtest";
-    scene.coordinateSystem = MATH::CCoordinateSystem::GucefDefault();
+    scene.m_name = "rigtest";
+    scene.m_coordinateSystem = MATH::CCoordinateSystem::GucefDefault();
     const char* names[] = { "Armature", "Bone0", "Bone1", "Bone2" };
     const Float32 heights[] = { 0.0f, 0.0f, 1.0f, 1.0f };
     for ( UInt32 i=0; i<4; ++i )
@@ -614,9 +614,9 @@ BuildTestRigScene( GUCEF::ASSETCONVERTER::CAssetScene& scene )
         node.transform = MATH::TFloat32Transform3D( MATH::TFloat32Transform3D::TPositionVector( 0.0f, heights[ i ], 0.0f ), MATH::CTQuaternion< Float32 >(), MATH::TFloat32Transform3D::TVector::One() );
         if ( i < 3 )
             node.children.push_back( i + 1 );
-        scene.nodes.push_back( node );
+        scene.m_nodes.push_back( node );
     }
-    scene.rootNodes.push_back( 0 );
+    scene.m_rootNodes.push_back( 0 );
     ASSETCONVERTER::CAssetSkin skin;
     skin.name = "Armature";
     skin.skeletonRoot = 1;
@@ -625,7 +625,7 @@ BuildTestRigScene( GUCEF::ASSETCONVERTER::CAssetScene& scene )
         skin.joints.push_back( j );
         skin.inverseBindMatrices.push_back( scene.GetWorldMatrix( j ).Inverse() );
     }
-    scene.skins.push_back( skin );
+    scene.m_skins.push_back( skin );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -584,7 +584,7 @@ class CLevelBuilder
         , m_editorOnlyActors( 0 )
         , m_absoluteTransforms( 0 )
         , m_skyMeshes( 0 )
-        , m_embedMeshes( scene.settings.GetAttributeValueOrChildValueByName( "levelMeshes" ).AsString( "referenced" ).Equals( "embedded", false ) )
+        , m_embedMeshes( scene.m_settings.GetAttributeValueOrChildValueByName( "levelMeshes" ).AsString( "referenced" ).Equals( "embedded", false ) )
         , m_embeddedPlaced( 0 )
         , m_embeddedBatches( 0 )
         , m_notEmbedded( 0 )
@@ -662,14 +662,14 @@ class CLevelBuilder
         ASSETCONVERTER::CAssetPrefab prefab;
         prefab.name = world->level.name;
         prefab.rootNode = 0;
-        m_scene->prefabs.push_back( prefab );
-        m_prefab = (Int32) m_scene->prefabs.size() - 1;
+        m_scene->m_prefabs.push_back( prefab );
+        m_prefab = (Int32) m_scene->m_prefabs.size() - 1;
 
         m_chain.push_back( packageName );
         const STrs identity;
         const Int32 node = AddLevel( *world, -1, identity, identity, 0, world->level.name, CORE::CString(), CORE::CString() );
         m_chain.pop_back();
-        m_scene->prefabs[ (size_t) m_prefab ].rootNode = (UInt32) node;
+        m_scene->m_prefabs[ (size_t) m_prefab ].rootNode = (UInt32) node;
         return node;
     }
 
@@ -766,13 +766,13 @@ class CLevelBuilder
     Int32 FindLightBelow( Int32 node ) const
     {GUCEF_TRACE;
 
-        if ( node < 0 || (size_t) node >= m_scene->nodes.size() )
+        if ( node < 0 || (size_t) node >= m_scene->m_nodes.size() )
             return -1;
-        const Int32 light = m_scene->nodes[ (size_t) node ].light;
-        if ( light >= 0 && (size_t) light < m_scene->lights.size() && ASSETCONVERTER::LIGHTTYPE_DIRECTIONAL == m_scene->lights[ (size_t) light ].type )
+        const Int32 light = m_scene->m_nodes[ (size_t) node ].light;
+        if ( light >= 0 && (size_t) light < m_scene->m_lights.size() && ASSETCONVERTER::LIGHTTYPE_DIRECTIONAL == m_scene->m_lights[ (size_t) light ].type )
             return node;
-        for ( size_t i=0; i<m_scene->nodes.size(); ++i )
-            if ( m_scene->nodes[ i ].parent == node )
+        for ( size_t i=0; i<m_scene->m_nodes.size(); ++i )
+            if ( m_scene->m_nodes[ i ].parent == node )
             {
                 const Int32 found = FindLightBelow( (Int32) i );
                 if ( found >= 0 )
@@ -790,7 +790,7 @@ class CLevelBuilder
     bool AttachToSocket( const CORE::CString& socketName, Int32 targetNode, Int32& hangNode, STrs& parentWorld, STrs& socketLocal )
     {GUCEF_TRACE;
 
-        if ( targetNode < 0 || (size_t) targetNode >= m_scene->nodes.size() )
+        if ( targetNode < 0 || (size_t) targetNode >= m_scene->m_nodes.size() )
             return false;
         ASSETCONVERTER::CAssetSocket socket;
         bool onBone = false;
@@ -802,7 +802,7 @@ class CLevelBuilder
         }
         else
         {
-            const CORE::CString meshPath = m_scene->nodes[ (size_t) targetNode ].extras.GetAttributeValue( "staticMesh" ).AsString();
+            const CORE::CString meshPath = m_scene->m_nodes[ (size_t) targetNode ].extras.GetAttributeValue( "staticMesh" ).AsString();
             if ( meshPath.IsNULLOrEmpty() )
                 return false;
             TSocketMap::iterator known = m_staticSockets.find( meshPath );
@@ -843,26 +843,26 @@ class CLevelBuilder
     void FinishEnvironment( void )
     {GUCEF_TRACE;
 
-        ASSETCONVERTER::CAssetEnvironment& env = m_scene->environment;
+        ASSETCONVERTER::CAssetEnvironment& env = m_scene->m_environment;
         if ( !m_skySphereSun.IsNULLOrEmpty() && env.sunNode < 0 )
         {
             // the reference is an object path: the actor is the part after the last '.'
             const CORE::CString::StringVector parts = m_skySphereSun.ParseElements( '.', false );
             const CORE::CString actorName = parts.empty() ? m_skySphereSun : parts.back();
-            for ( size_t i=0; i<m_scene->nodes.size() && env.sunNode < 0; ++i )
-                if ( actorName == m_scene->nodes[ i ].extras.GetAttributeValue( "unrealName" ).AsString() )
+            for ( size_t i=0; i<m_scene->m_nodes.size() && env.sunNode < 0; ++i )
+                if ( actorName == m_scene->m_nodes[ i ].extras.GetAttributeValue( "unrealName" ).AsString() )
                     env.sunNode = FindLightBelow( (Int32) i );
             if ( env.sunNode < 0 )
                 m_report->AddWarning( SourceName, m_levelName, "The sky sphere names the directional light " + actorName + " which is not in the level: the sun is the light with the sun flag or the brightest directional light" );
         }
         CUnrealEnvironmentConverter::Finish( *m_scene );
-        if ( env.lightingUnits.IsNULLOrEmpty() && ( !m_scene->lights.empty() || !m_scene->lookVolumes.empty() || !env.IsEmpty() ) )
+        if ( env.lightingUnits.IsNULLOrEmpty() && ( !m_scene->m_lights.empty() || !m_scene->m_lookVolumes.empty() || !env.IsEmpty() ) )
             env.lightingUnits = "physical";
 
         if ( m_decals > 0 )
             m_report->AddInfo( SourceName, m_levelName, CORE::UInt32ToString( m_decals ) + " decals are converted into projected decals" );
-        if ( !m_scene->lookVolumes.empty() )
-            m_report->AddInfo( SourceName, m_levelName, CORE::UInt64ToString( m_scene->lookVolumes.size() ) + " post process volumes are converted into look volumes" );
+        if ( !m_scene->m_lookVolumes.empty() )
+            m_report->AddInfo( SourceName, m_levelName, CORE::UInt64ToString( m_scene->m_lookVolumes.size() ) + " post process volumes are converted into look volumes" );
         if ( !env.look.IsEmpty() )
             m_report->AddInfo( SourceName, m_levelName, "The look of the level: exposure " + CORE::CString( ASSETCONVERTER::CAssetLookSettings::EXPOSUREMODE_FIXED == env.look.exposureMode ? "fixed" : "automatic" ) +
                                ", sky " + ( env.skyKind.IsNULLOrEmpty() ? CORE::CString( "none" ) : env.skyKind ) );
@@ -1018,11 +1018,11 @@ class CLevelBuilder
         SLevelState state;
         state.world = &world;
         state.levelNode = (Int32) m_scene->AddNode( nodeName, parentNode );
-        CUnrealTransformMath::SetNodeTransform( m_scene->nodes[ (size_t) state.levelNode ], local.t, local.q, local.s );
+        CUnrealTransformMath::SetNodeTransform( m_scene->m_nodes[ (size_t) state.levelNode ], local.t, local.q, local.s );
         state.levelWorld = Compose( parentWorld, local );
         m_binder.AddWorld( level.packageName.IsNULLOrEmpty() ? level.name : level.packageName );
 
-        CORE::CDataNode& extras = m_scene->nodes[ (size_t) state.levelNode ].extras;
+        CORE::CDataNode& extras = m_scene->m_nodes[ (size_t) state.levelNode ].extras;
         SetString( extras, "unrealPath", level.packageName );
         extras.SetAttribute( "worldPartition", level.partitioned );
         extras.SetAttribute( "worldToMeters", (Float32) CUnrealObjectProperties( level.worldSettings ).GetDouble( "WorldToMeters", 100.0 ) );
@@ -1045,10 +1045,10 @@ class CLevelBuilder
                 if ( level.actors[ a ].components[ c ] < level.components.size() )
                     state.ownerOfComponent[ level.actors[ a ].components[ c ] ] = (Int32) a;
 
-        state.firstVolume = (UInt32) m_scene->runtimeVirtualTextureVolumes.size();
+        state.firstVolume = (UInt32) m_scene->m_runtimeVirtualTextureVolumes.size();
         for ( size_t a=0; a<level.actors.size(); ++a )
             BuildActor( state, (UInt32) a );
-        state.endVolume = (UInt32) m_scene->runtimeVirtualTextureVolumes.size();
+        state.endVolume = (UInt32) m_scene->m_runtimeVirtualTextureVolumes.size();
         AddLandscapes( state );
         AddBsp( state );
 
@@ -1145,11 +1145,11 @@ class CLevelBuilder
             return;
         }
         ++m_foliageActors;
-        const size_t before = m_scene->instanceBatches.size();
+        const size_t before = m_scene->m_instanceBatches.size();
         CUnrealFoliageConverter::AddFoliageActor( *packages[ (size_t) actor.packageSlot ], (UInt32) actor.exportIndex, *m_resolver, m_properties, (UInt32) state.levelNode, *m_scene, *m_report );
-        for ( size_t b=before; b<m_scene->instanceBatches.size(); ++b )
+        for ( size_t b=before; b<m_scene->m_instanceBatches.size(); ++b )
         {
-            state.counts.instances += m_scene->instanceBatches[ b ].GetInstanceCount();
+            state.counts.instances += m_scene->m_instanceBatches[ b ].GetInstanceCount();
             ++state.counts.batches;
             ++m_foliageBatches;
         }
@@ -1299,11 +1299,11 @@ class CLevelBuilder
                 placedBlueprint = PlaceBlueprint( (UInt32) templateRoot, parentNode, node );
         }
         if ( placedBlueprint )
-            m_scene->nodes[ node ].name = nodeName;
+            m_scene->m_nodes[ node ].name = nodeName;
         else
             node = m_scene->AddNode( nodeName, parentNode );
-        CUnrealTransformMath::SetNodeTransform( m_scene->nodes[ node ], nodeLocal.t, nodeLocal.q, nodeLocal.s );
-        CORE::CDataNode& extras = m_scene->nodes[ node ].extras;
+        CUnrealTransformMath::SetNodeTransform( m_scene->m_nodes[ node ], nodeLocal.t, nodeLocal.q, nodeLocal.s );
+        CORE::CDataNode& extras = m_scene->m_nodes[ node ].extras;
         SetString( extras, "unrealName", actor.name );
         if ( rootComponent >= 0 && (size_t) rootComponent < level.components.size() && !level.components[ (size_t) rootComponent ].attachSocket.IsNULLOrEmpty() )
         {
@@ -1454,13 +1454,13 @@ class CLevelBuilder
         if ( socketed )
             nodeLocal = Compose( socketLocal, local );
         const UInt32 node = m_scene->AddNode( component.name, parentNode );
-        CUnrealTransformMath::SetNodeTransform( m_scene->nodes[ node ], nodeLocal.t, nodeLocal.q, nodeLocal.s );
+        CUnrealTransformMath::SetNodeTransform( m_scene->m_nodes[ node ], nodeLocal.t, nodeLocal.q, nodeLocal.s );
         state.componentNode[ componentIndex ] = (Int32) node;
         state.componentWorld[ componentIndex ] = Compose( parentWorld, local );
         if ( state.actorNode[ actorIndex ] >= 0 )
             m_binder.AddComponent( (UInt32) state.actorNode[ actorIndex ], component.name, node );
 
-        CORE::CDataNode& extras = m_scene->nodes[ node ].extras;
+        CORE::CDataNode& extras = m_scene->m_nodes[ node ].extras;
         SetString( extras, "unrealClass", component.className );
         if ( !component.attachSocket.IsNULLOrEmpty() )
         {
@@ -1536,23 +1536,23 @@ class CLevelBuilder
     {GUCEF_TRACE;
 
         GUCEF::vector< size_t > sizes;
-        sizes.reserve( m_scene->prefabs.size() );
-        for ( size_t p=0; p<m_scene->prefabs.size(); ++p )
-            sizes.push_back( m_scene->prefabs[ p ].instances.size() );
+        sizes.reserve( m_scene->m_prefabs.size() );
+        for ( size_t p=0; p<m_scene->m_prefabs.size(); ++p )
+            sizes.push_back( m_scene->m_prefabs[ p ].instances.size() );
         if ( !m_cache.Place( templateRoot, (UInt32) parentNode, node ) )
             return false;
 
         ASSETCONVERTER::CAssetPrefab::TInstanceVector moved;
         for ( size_t p=0; p<sizes.size(); ++p )
         {
-            ASSETCONVERTER::CAssetPrefab::TInstanceVector& instances = m_scene->prefabs[ p ].instances;
+            ASSETCONVERTER::CAssetPrefab::TInstanceVector& instances = m_scene->m_prefabs[ p ].instances;
             if ( (Int32) p == m_prefab || instances.size() <= sizes[ p ] )
                 continue;
             for ( size_t i=sizes[ p ]; i<instances.size(); ++i )
                 moved.push_back( instances[ i ] );
             instances.erase( instances.begin() + sizes[ p ], instances.end() );
         }
-        ASSETCONVERTER::CAssetPrefab::TInstanceVector& levelInstances = m_scene->prefabs[ (size_t) m_prefab ].instances;
+        ASSETCONVERTER::CAssetPrefab::TInstanceVector& levelInstances = m_scene->m_prefabs[ (size_t) m_prefab ].instances;
         levelInstances.insert( levelInstances.end(), moved.begin(), moved.end() );
         return true;
     }
@@ -1585,12 +1585,12 @@ class CLevelBuilder
     Int32 FindLightNode( UInt32 node, const CORE::CString& componentName ) const
     {GUCEF_TRACE;
 
-        if ( m_scene->nodes[ node ].light >= 0 )
+        if ( m_scene->m_nodes[ node ].light >= 0 )
             return (Int32) node;
         const CORE::CString lightName = componentName + ".light";
-        const ASSETCONVERTER::CAssetNode::TUInt32Vector& children = m_scene->nodes[ node ].children;
+        const ASSETCONVERTER::CAssetNode::TUInt32Vector& children = m_scene->m_nodes[ node ].children;
         for ( size_t c=0; c<children.size(); ++c )
-            if ( m_scene->nodes[ children[ c ] ].light >= 0 && m_scene->nodes[ children[ c ] ].name == lightName )
+            if ( m_scene->m_nodes[ children[ c ] ].light >= 0 && m_scene->m_nodes[ children[ c ] ].name == lightName )
                 return (Int32) children[ c ];
         return -1;
     }
@@ -1617,21 +1617,21 @@ class CLevelBuilder
         scratch.AddNode( component.name );
         const Int32 made = CUnrealLightConverter::AddLight( props, component.className, m_ue5, 0, scratch, m_lightCounts );
         Int32 target = FindLightNode( node, component.name );
-        if ( made < 0 || scratch.nodes[ (size_t) made ].light < 0 )
+        if ( made < 0 || scratch.m_nodes[ (size_t) made ].light < 0 )
         {
             if ( target >= 0 )
-                m_scene->nodes[ (size_t) target ].light = -1;
+                m_scene->m_nodes[ (size_t) target ].light = -1;
             return;
         }
-        ASSETCONVERTER::CAssetLight light = scratch.lights[ (size_t) scratch.nodes[ (size_t) made ].light ];
+        ASSETCONVERTER::CAssetLight light = scratch.m_lights[ (size_t) scratch.m_nodes[ (size_t) made ].light ];
         light.name = component.name + ".light";
-        m_scene->lights.push_back( light );
+        m_scene->m_lights.push_back( light );
         if ( target < 0 )
         {
             target = (Int32) m_scene->AddNode( light.name, (Int32) node );
-            m_scene->nodes[ (size_t) target ].transform = scratch.nodes[ (size_t) made ].transform;
+            m_scene->m_nodes[ (size_t) target ].transform = scratch.m_nodes[ (size_t) made ].transform;
         }
-        m_scene->nodes[ (size_t) target ].light = (Int32) m_scene->lights.size() - 1;
+        m_scene->m_nodes[ (size_t) target ].light = (Int32) m_scene->m_lights.size() - 1;
     }
 
     /** The instances of an instanced component of a placed Blueprint: those of the level when it saved them, else those of the template */
@@ -1672,7 +1672,7 @@ class CLevelBuilder
             customDataFloats = component.customDataFloats;
             found = true;
         }
-        CORE::CDataNode& extras = m_scene->nodes[ node ].extras;
+        CORE::CDataNode& extras = m_scene->m_nodes[ node ].extras;
         if ( !found )
         {
             extras.SetAttribute( "instancesFromArchetype", true );
@@ -1716,7 +1716,7 @@ class CLevelBuilder
         {
             const CUnrealSceneAssetCache::SBlueprintComponent& component = blueprint.components[ i ];
             const UInt32 node = newRoot + component.orderIndex;
-            if ( (size_t) node >= m_scene->nodes.size() )
+            if ( (size_t) node >= m_scene->m_nodes.size() )
                 continue;
             const STrs& parentWorld = component.parentIndex >= 0 && (size_t) component.parentIndex < i ? worlds[ (size_t) component.parentIndex ] : state.actorWorld[ actorIndex ];
 
@@ -1740,7 +1740,7 @@ class CLevelBuilder
             STrs local;
             if ( !isRoot )
                 local = ReadLocal( props, parentWorld );
-            CUnrealTransformMath::SetNodeTransform( m_scene->nodes[ node ], local.t, local.q, local.s );
+            CUnrealTransformMath::SetNodeTransform( m_scene->m_nodes[ node ], local.t, local.q, local.s );
             worlds[ i ] = Compose( parentWorld, local );
             if ( GUCEF_NULL != saved )
             {
@@ -1749,7 +1749,7 @@ class CLevelBuilder
                 state.componentState[ savedIndex ] = 2;
                 if ( saved->properties.HasChildren() )
                 {
-                    CORE::CDataNode& extras = m_scene->nodes[ node ].extras;
+                    CORE::CDataNode& extras = m_scene->m_nodes[ node ].extras;
                     if ( props.Has( "bVisible" ) )
                         extras.SetAttribute( "visible", props.GetBool( "bVisible", true ) );
                     if ( props.Has( "bHiddenInGame" ) )
@@ -1777,13 +1777,13 @@ class CLevelBuilder
                     vfsPath.Clear();
                     if ( !meshPath.IsNULLOrEmpty() )
                         ResolveMesh( meshPath, vfsPath );
-                    ASSETCONVERTER::CAssetNode& meshNode = m_scene->nodes[ node ];
+                    ASSETCONVERTER::CAssetNode& meshNode = m_scene->m_nodes[ node ];
                     meshNode.prefabInstance = vfsPath;
                     if ( !meshPath.IsNULLOrEmpty() )
                         SetString( meshNode.extras, "staticMesh", meshPath );
 
                     // the prefab instance of the template for this node gives way to the one of the saved materials
-                    ASSETCONVERTER::CAssetPrefab::TInstanceVector& levelInstances = m_scene->prefabs[ (size_t) m_prefab ].instances;
+                    ASSETCONVERTER::CAssetPrefab::TInstanceVector& levelInstances = m_scene->m_prefabs[ (size_t) m_prefab ].instances;
                     for ( size_t n=levelInstances.size(); n>0; --n )
                         if ( levelInstances[ n-1 ].node == node )
                         {
@@ -1842,7 +1842,7 @@ class CLevelBuilder
     void AddSplineMesh( SLevelState& state, UInt32 actorIndex, const CUnrealLevel::SComponent& component, const CUnrealObjectProperties& props, UInt32 node )
     {GUCEF_TRACE;
 
-        CORE::CDataNode& extras = m_scene->nodes[ node ].extras;
+        CORE::CDataNode& extras = m_scene->m_nodes[ node ].extras;
         extras.SetAttribute( "splineMesh", true );
         const CORE::CString meshPath = props.GetString( "StaticMesh" );
         const CUnrealLevel::SActor& actor = state.world->level.actors[ actorIndex ];
@@ -1929,7 +1929,7 @@ class CLevelBuilder
             CountSkip( m_skippedComponents, className, "the component names no particle system" );
             return;
         }
-        CORE::CDataNode& extras = m_scene->nodes[ node ].extras;
+        CORE::CDataNode& extras = m_scene->m_nodes[ node ].extras;
         SetString( extras, "particleSystem", systemPath );
         if ( props.Has( "bAutoActivate" ) && !props.GetBool( "bAutoActivate", true ) )
             extras.SetAttribute( "autoActivate", false );
@@ -1952,7 +1952,7 @@ class CLevelBuilder
             CountSkip( m_skippedComponents, "AudioComponent", "the component names no sound" );
             return;
         }
-        CORE::CDataNode& extras = m_scene->nodes[ node ].extras;
+        CORE::CDataNode& extras = m_scene->m_nodes[ node ].extras;
         SetString( extras, "sound", soundPath );
         if ( props.Has( "bAutoActivate" ) && !props.GetBool( "bAutoActivate", true ) )
             extras.SetAttribute( "autoActivate", false );
@@ -1964,7 +1964,7 @@ class CLevelBuilder
         }
 
         ASSETCONVERTER::CAssetSoundEmitter emitter;
-        emitter.name = m_scene->nodes[ node ].name + ".sound." + CORE::UInt32ToString( node );
+        emitter.name = m_scene->m_nodes[ node ].name + ".sound." + CORE::UInt32ToString( node );
         emitter.node = (Int32) node;
         emitter.audioEffect = (UInt32) effect;
         emitter.trigger = ASSETCONVERTER::SOUNDEMITTERTRIGGER_START;
@@ -1992,7 +1992,7 @@ class CLevelBuilder
         }
         for ( size_t n=0; n<notes.size(); ++n )
             ++m_notes[ "AudioComponent: " + notes[ n ] ];
-        m_scene->soundEmitters.push_back( emitter );
+        m_scene->m_soundEmitters.push_back( emitter );
         ++state.counts.sounds;
     }
 
@@ -2007,7 +2007,7 @@ class CLevelBuilder
             CountSkip( m_skippedComponents, "SkeletalMeshComponent", "the component names no skeletal mesh" );
             return;
         }
-        CORE::CDataNode& extras = m_scene->nodes[ node ].extras;
+        CORE::CDataNode& extras = m_scene->m_nodes[ node ].extras;
         SetString( extras, "skeletalMesh", meshPath );
         const CORE::CString animation = props.GetString( "AnimationData/AnimToPlay" );
         if ( !animation.IsNULLOrEmpty() && "None" != animation )
@@ -2039,7 +2039,7 @@ class CLevelBuilder
         const CORE::CString materialPath = props.GetString( "DecalMaterial" );
         if ( !materialPath.IsNULLOrEmpty() && "None" != materialPath )
         {
-            SetString( m_scene->nodes[ node ].extras, "decalMaterial", materialPath );
+            SetString( m_scene->m_nodes[ node ].extras, "decalMaterial", materialPath );
             RecordRelation( ASSETCONVERTER::CAssetReference::KindUsesMaterial, materialPath );
             material = m_cache.GetMaterial( materialPath );
         }
@@ -2052,8 +2052,8 @@ class CLevelBuilder
 
         ++state.counts.others;
         CUnrealCameraConverter::AddCamera( props, className, m_ue5, m_ue4, node, *m_scene );
-        const ASSETCONVERTER::CAssetCamera& made = m_scene->cameras.back();
-        CORE::CDataNode* camera = m_scene->nodes[ node ].extras.FindOrAddChild( "camera" );
+        const ASSETCONVERTER::CAssetCamera& made = m_scene->m_cameras.back();
+        CORE::CDataNode* camera = m_scene->m_nodes[ node ].extras.FindOrAddChild( "camera" );
         if ( GUCEF_NULL == camera )
             return;
         const bool cine = "CineCameraComponent" == className;
@@ -2082,7 +2082,7 @@ class CLevelBuilder
     {GUCEF_TRACE;
 
         ++state.counts.others;
-        CORE::CDataNode* sources = m_scene->extras.FindOrAddChild( "wind" );
+        CORE::CDataNode* sources = m_scene->m_extras.FindOrAddChild( "wind" );
         if ( GUCEF_NULL == sources )
             return;
         CORE::CDataNode source( "source" );
@@ -2104,7 +2104,7 @@ class CLevelBuilder
     {GUCEF_TRACE;
 
         ++state.counts.others;
-        CORE::CDataNode* text = m_scene->nodes[ node ].extras.FindOrAddChild( "text" );
+        CORE::CDataNode* text = m_scene->m_nodes[ node ].extras.FindOrAddChild( "text" );
         if ( GUCEF_NULL == text )
             return;
         SetString( *text, "text", props.GetString( "Text" ) );
@@ -2118,7 +2118,7 @@ class CLevelBuilder
     {GUCEF_TRACE;
 
         ++state.counts.others;
-        CORE::CDataNode* capture = m_scene->nodes[ node ].extras.FindOrAddChild( "reflectionCapture" );
+        CORE::CDataNode* capture = m_scene->m_nodes[ node ].extras.FindOrAddChild( "reflectionCapture" );
         if ( GUCEF_NULL == capture )
             return;
         SetString( *capture, "unrealClass", className );
@@ -2137,7 +2137,7 @@ class CLevelBuilder
             path = props.GetString( "LevelSequence" );
         if ( path.IsNULLOrEmpty() || "None" == path )
             return;
-        SetString( m_scene->nodes[ node ].extras, "levelSequence", path );
+        SetString( m_scene->m_nodes[ node ].extras, "levelSequence", path );
         RecordRelation( ASSETCONVERTER::CAssetReference::KindDependsOn, path );
 
         // the sequence is converted once every level is built: the binder knows all actors by then
@@ -2174,17 +2174,17 @@ class CLevelBuilder
                         m_binder.ReadBindingOverrides( *overrides, *pending.package );
                 }
             }
-            const size_t before = m_scene->sequences.size();
+            const size_t before = m_scene->m_sequences.size();
             const Int32 index = CUnrealLevelSequenceConverter::AddAssetToLevel( pending.path, *m_resolver, m_binder, pending.node, pending.properties, *m_scene, *m_report, m_provider, &m_cache );
             if ( index < 0 )
                 continue;
-            for ( size_t q=before; q<m_scene->sequences.size(); ++q )
+            for ( size_t q=before; q<m_scene->m_sequences.size(); ++q )
             {
                 ++m_sequences;
-                m_sequencesBound += m_scene->sequences[ q ].extras.GetAttributeValue( "boundBindings" ).AsUInt32();
-                m_sequencesUnbound += m_scene->sequences[ q ].extras.GetAttributeValue( "unresolvedBindings" ).AsUInt32();
+                m_sequencesBound += m_scene->m_sequences[ q ].m_extras.GetAttributeValue( "boundBindings" ).AsUInt32();
+                m_sequencesUnbound += m_scene->m_sequences[ q ].m_extras.GetAttributeValue( "unresolvedBindings" ).AsUInt32();
             }
-            SetString( m_scene->nodes[ pending.node ].extras, "sequence", m_scene->sequences[ (size_t) index ].name );
+            SetString( m_scene->m_nodes[ pending.node ].extras, "sequence", m_scene->m_sequences[ (size_t) index ].m_name );
         }
         if ( m_sequences > 0 )
             m_report->AddInfo( SourceName, m_levelName, CORE::UInt32ToString( m_sequences ) + " sequences, " + CORE::UInt32ToString( m_sequencesBound ) + " bound, " + CORE::UInt32ToString( m_sequencesUnbound ) + " unresolved bindings" );
@@ -2226,7 +2226,7 @@ class CLevelBuilder
         const CUnrealLevel& level = state.world->level;
         const CUnrealLevel::SActor& actor = level.actors[ actorIndex ];
         ++state.counts.others;
-        SetString( m_scene->nodes[ node ].extras, "volume", actor.className );
+        SetString( m_scene->m_nodes[ node ].extras, "volume", actor.className );
         for ( size_t c=0; c<actor.components.size(); ++c )
         {
             if ( actor.components[ c ] >= level.components.size() )
@@ -2248,7 +2248,7 @@ class CLevelBuilder
     {GUCEF_TRACE;
 
         ++state.counts.others;
-        SetString( m_scene->nodes[ node ].extras, "volume", actor.className );
+        SetString( m_scene->m_nodes[ node ].extras, "volume", actor.className );
         if ( "BlockingVolume" != actor.className )
         {
             ++m_volumes[ actor.className ];
@@ -2261,11 +2261,11 @@ class CLevelBuilder
             return;
         }
         ASSETCONVERTER::CAssetCollider collider;
-        collider.name = m_scene->nodes[ node ].name + ".collider";
+        collider.name = m_scene->m_nodes[ node ].name + ".collider";
         collider.shape = ASSETCONVERTER::COLLIDERSHAPE_BOX;
         for ( UInt32 a=0; a<3; ++a )
             collider.halfExtents[ a ] = (Float32) ( size[ a ] * 0.5 );
-        m_scene->nodes[ node ].colliders.push_back( collider );
+        m_scene->m_nodes[ node ].colliders.push_back( collider );
         ++m_boxedVolumes;
     }
 
@@ -2316,8 +2316,8 @@ class CLevelBuilder
         if ( !m_cache.GetMeshBounds( meshPath, origin, extent ) )
             return;
         Float64 worldScale = 1.0;
-        for ( Int32 n = (Int32) node; n >= 0 && (size_t) n < m_scene->nodes.size(); n = m_scene->nodes[ (size_t) n ].parent )
-            worldScale *= (Float64) m_scene->nodes[ (size_t) n ].transform.scale.GetChebyshevLength();
+        for ( Int32 n = (Int32) node; n >= 0 && (size_t) n < m_scene->m_nodes.size(); n = m_scene->m_nodes[ (size_t) n ].parent )
+            worldScale *= (Float64) m_scene->m_nodes[ (size_t) n ].transform.scale.GetChebyshevLength();
         if ( !CUnrealSkyConverter::IsSkyMesh( extent, worldScale, true ) )
             return;
 
@@ -2330,11 +2330,11 @@ class CLevelBuilder
         {
             const CORE::CString& path = s < overrides.size() && !overrides[ s ].IsNULLOrEmpty() ? overrides[ s ] : defaults[ s ];
             const Int32 material = m_cache.GetMaterial( path );
-            allUnlit = material >= 0 && (size_t) material < m_scene->materials.size() && m_scene->materials[ (size_t) material ].unlit;
+            allUnlit = material >= 0 && (size_t) material < m_scene->m_materials.size() && m_scene->m_materials[ (size_t) material ].m_unlit;
         }
         if ( !CUnrealSkyConverter::IsSkyMesh( extent, worldScale, allUnlit ) )
             return;
-        m_scene->nodes[ node ].extras.SetAttribute( "skyMesh", true );
+        m_scene->m_nodes[ node ].extras.SetAttribute( "skyMesh", true );
         ++m_skyMeshes;
     }
 
@@ -2346,9 +2346,9 @@ class CLevelBuilder
         open.push_back( root );
         for ( size_t o=0; o<open.size() && o<1000000; ++o )
         {
-            if ( open[ o ] >= m_scene->nodes.size() )
+            if ( open[ o ] >= m_scene->m_nodes.size() )
                 continue;
-            const ASSETCONVERTER::CAssetNode& current = m_scene->nodes[ open[ o ] ];
+            const ASSETCONVERTER::CAssetNode& current = m_scene->m_nodes[ open[ o ] ];
             if ( current.mesh >= 0 )
                 nodes.push_back( open[ o ] );
             for ( size_t c=0; c<current.children.size(); ++c )
@@ -2363,7 +2363,7 @@ class CLevelBuilder
         GUCEF::vector< UInt32 > nodes;
         CollectMeshNodes( root, nodes );
         for ( size_t n=0; n<nodes.size(); ++n )
-            m_scene->nodes[ nodes[ n ] ].extras.SetAttribute( attribute, true );
+            m_scene->m_nodes[ nodes[ n ] ].extras.SetAttribute( attribute, true );
     }
 
     /**
@@ -2383,7 +2383,7 @@ class CLevelBuilder
             return false;
         }
         ++m_embeddedPlaced;
-        SetString( m_scene->nodes[ cloneRoot ].extras, "embeddedMesh", prefabName );
+        SetString( m_scene->m_nodes[ cloneRoot ].extras, "embeddedMesh", prefabName );
         if ( !overrides.empty() )
         {
             CORE::CString::StringVector names;
@@ -2395,7 +2395,7 @@ class CLevelBuilder
                 ASSETCONVERTER::CAssetPrefabInstance instance;
                 instance.node = meshNodes[ n ];
                 instance.overrides.SetValuesOfChildByName( "materials", names );
-                m_scene->prefabs[ (size_t) m_prefab ].instances.push_back( instance );
+                m_scene->m_prefabs[ (size_t) m_prefab ].instances.push_back( instance );
             }
         }
         return true;
@@ -2411,7 +2411,7 @@ class CLevelBuilder
 
         CORE::CString vfsPath;
         const bool resolved = ResolveMesh( meshPath, vfsPath );
-        CORE::CDataNode& extras = m_scene->nodes[ node ].extras;
+        CORE::CDataNode& extras = m_scene->m_nodes[ node ].extras;
         SetString( extras, "staticMesh", meshPath );
         if ( !props.GetBool( "bReceivesDecals", true ) )
             extras.SetAttribute( "receivesDecals", false );
@@ -2419,12 +2419,12 @@ class CLevelBuilder
         UInt32 embeddedRoot = 0;
         const bool embedded = resolved && m_embedMeshes && PlaceEmbeddedMesh( meshPath, overrides, node, embeddedRoot );
         if ( resolved && !embedded )
-            m_scene->nodes[ node ].prefabInstance = vfsPath;
+            m_scene->m_nodes[ node ].prefabInstance = vfsPath;
         state.counts.meshes.insert( resolved ? vfsPath : meshPath );
         if ( resolved )
         {
             MarkSkyMesh( meshPath, props, node );
-            if ( embedded && m_scene->nodes[ node ].extras.IsAttribute( "skyMesh" ) )
+            if ( embedded && m_scene->m_nodes[ node ].extras.IsAttribute( "skyMesh" ) )
                 MarkMeshNodes( embeddedRoot, "skyMesh" );
         }
         if ( embedded || overrides.empty() )
@@ -2435,7 +2435,7 @@ class CLevelBuilder
         instance.node = node;
         instance.sourcePrefab = resolved ? vfsPath : meshPath;
         instance.overrides.SetValuesOfChildByName( "materials", names );
-        m_scene->prefabs[ (size_t) m_prefab ].instances.push_back( instance );
+        m_scene->m_prefabs[ (size_t) m_prefab ].instances.push_back( instance );
     }
 
     void AddInstanceBatch( SLevelState& state, const CUnrealLevel::SComponent& component, const CUnrealObjectProperties& props, UInt32 node )
@@ -2458,7 +2458,7 @@ class CLevelBuilder
                 m_report->AddWarning( SourceName, component.name, "The instances cannot be read: " + error );
             return;
         }
-        CORE::CDataNode& extras = m_scene->nodes[ node ].extras;
+        CORE::CDataNode& extras = m_scene->m_nodes[ node ].extras;
         if ( !hasData )
         {
             extras.SetAttribute( "instancesFromArchetype", true );
@@ -2528,7 +2528,7 @@ class CLevelBuilder
             batch.extras.SetAttribute( "customDataFloats", customDataFloats );
         state.counts.instances += batch.GetInstanceCount();
         ++state.counts.batches;
-        m_scene->instanceBatches.push_back( batch );
+        m_scene->m_instanceBatches.push_back( batch );
     }
 
     private:
@@ -2620,7 +2620,7 @@ CUnrealLevelConverter::AddToScene( CUnrealPackage& worldPackage, UInt32 worldExp
 {GUCEF_TRACE;
 
     rootNode = 0;
-    const bool emptyScene = scene.nodes.empty();
+    const bool emptyScene = scene.m_nodes.empty();
     CLevelBuilder builder( resolver, provider, textureFolder, scene, report );
     const Int32 node = builder.AddTopLevel( worldPackage, worldExport );
     if ( node < 0 )
@@ -2628,7 +2628,7 @@ CUnrealLevelConverter::AddToScene( CUnrealPackage& worldPackage, UInt32 worldExp
     builder.ConvertSequences();
     builder.Finish();
     if ( emptyScene )
-        scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+        scene.m_coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
     rootNode = (UInt32) node;
     return true;
 }

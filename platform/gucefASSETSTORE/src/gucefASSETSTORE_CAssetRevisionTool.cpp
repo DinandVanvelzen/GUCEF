@@ -242,8 +242,8 @@ CAssetRevisionTool::BuildPublishRequest( const CORE::CDataNode& arguments    ,
 {GUCEF_TRACE;
 
     request.Clear();
-    request.packId = GetStringArgument( arguments, "storePackId" );
-    request.notes = GetStringArgument( arguments, "notes" );
+    request.m_packId = GetStringArgument( arguments, "storePackId" );
+    request.m_notes = GetStringArgument( arguments, "notes" );
 
     CAssetRootedPath rooted;
     const CAssetToolRoot* root = GUCEF_NULL;
@@ -333,7 +333,7 @@ CAssetRevisionTool::BuildPublishRequest( const CORE::CDataNode& arguments    ,
                 ++f;
             }
         }
-        request.assets.push_back( item );
+        request.m_assets.push_back( item );
         ++a;
     }
     return true;
@@ -366,13 +366,13 @@ CAssetRevisionTool::BuildMakeCurrentRequest( const CORE::CDataNode& arguments, C
         }
         base = revisions.document.GetAttributeValueOrChildValueByName( "currentRevision" ).AsInt64( 0, true );
     }
-    request.packId = asset.packId;
-    request.notes = GetStringArgument( arguments, "notes" );
+    request.m_packId = asset.m_packId;
+    request.m_notes = GetStringArgument( arguments, "notes" );
     CAssetRevision item;
     item.assetId = assetId;
     item.parentRevision = base;
     item.revertsTo = GetInt64Argument( arguments, "revision", 0 );
-    request.assets.push_back( item );
+    request.m_assets.push_back( item );
     return true;
 }
 
@@ -402,23 +402,23 @@ CAssetRevisionTool::RunWrite( COM::CMcpRequestContext& context      ,
     if ( publish ? !BuildPublishRequest( arguments, CORE::CString::Empty, request, stageRoot, result ) : !BuildMakeCurrentRequest( arguments, request, result ) )
         return COM::MCP_EXECUTE_COMPLETE;
     // who asks is the host's to say: the agent of this session
-    request.caller = "mcp:" + principal.subject;
-    request.machine = true;
-    request.authorClient = clientName;
+    request.m_caller = "mcp:" + principal.subject;
+    request.m_machine = true;
+    request.m_authorClient = clientName;
 
     CORE::CString assetIds;
     UInt64 contentBytes = 0;
-    for ( size_t i=0; i<request.assets.size(); ++i )
+    for ( size_t i=0; i<request.m_assets.size(); ++i )
     {
         if ( i > 0 )
             assetIds += ",";
-        assetIds += request.assets[ i ].assetId;
-        contentBytes += request.assets[ i ].GetTotalBytes();
+        assetIds += request.m_assets[ i ].assetId;
+        contentBytes += request.m_assets[ i ].GetTotalBytes();
     }
 
     if ( !apply )
     {
-        request.mode = CAssetRevisionRequest::ModePreview;
+        request.m_mode = CAssetRevisionRequest::ModePreview;
         CAssetServiceDocument answer;
         const TAssetStoreStatus status = publish ? m_context.GetService().PublishRevision( CORE::CString::Empty, request, answer ) :
                                                    m_context.GetService().SetCurrentRevision( CORE::CString::Empty, request, answer );
@@ -461,7 +461,7 @@ CAssetRevisionTool::RunWrite( COM::CMcpRequestContext& context      ,
         document.SetAttribute( "expiresUtc", COM::CMcpJobInfo::UnixEpochUtcMsToText( expires ) );
         document.SetAttribute( "written", false );
         SetNull( document, "target" );
-        const bool unattended = m_context.GetExposure().unattendedPublish;
+        const bool unattended = m_context.GetExposure().m_unattendedPublish;
         document.SetAttribute( "confirmation", unattended ? "change-token" : "form" );
         document.SetAttribute( "hint", "Nothing is published yet. Show the plan and the notes to the owner; apply with apply true and this changeToken, "
                                        "with the same arguments; the owner confirms the publication." );
@@ -503,7 +503,7 @@ CAssetRevisionTool::RunWrite( COM::CMcpRequestContext& context      ,
             return COM::MCP_EXECUTE_COMPLETE;
         }
         CAssetRevisionRequest check( request );
-        check.mode = CAssetRevisionRequest::ModePreview;
+        check.m_mode = CAssetRevisionRequest::ModePreview;
         CAssetServiceDocument checked;
         const TAssetStoreStatus checkStatus = publish ? m_context.GetService().PublishRevision( CORE::CString::Empty, check, checked ) :
                                                         m_context.GetService().SetCurrentRevision( CORE::CString::Empty, check, checked );
@@ -525,19 +525,19 @@ CAssetRevisionTool::RunWrite( COM::CMcpRequestContext& context      ,
     if ( publish )
     {
         CORE::CString named;
-        for ( size_t i=0; i<request.assets.size() && i<5; ++i )
-            named += ( 0 == i ? CORE::CString::Empty : CORE::CString( ", " ) ) + m_context.DescribeAssetForPerson( request.assets[ i ].assetId );
-        if ( request.assets.size() > 5 )
-            named += " and " + CORE::ToString( (UInt32) request.assets.size() - 5 ) + " more";
+        for ( size_t i=0; i<request.m_assets.size() && i<5; ++i )
+            named += ( 0 == i ? CORE::CString::Empty : CORE::CString( ", " ) ) + m_context.DescribeAssetForPerson( request.m_assets[ i ].assetId );
+        if ( request.m_assets.size() > 5 )
+            named += " and " + CORE::ToString( (UInt32) request.m_assets.size() - 5 ) + " more";
         what = "Publish new revisions of the assets " + named + " (" + CORE::ToString( contentBytes ) + " bytes of files)?";
     }
     else
-        what = "Make revision " + CORE::ToString( request.assets[ 0 ].revertsTo ) + " of asset " + m_context.DescribeAssetForPerson( request.assets[ 0 ].assetId ) +
+        what = "Make revision " + CORE::ToString( request.m_assets[ 0 ].revertsTo ) + " of asset " + m_context.DescribeAssetForPerson( request.m_assets[ 0 ].assetId ) +
                " current again (as a new revision)?";
-    what += " Notes: " + request.notes.SubstrToIndex( 300, true );
+    what += " Notes: " + request.m_notes.SubstrToIndex( 300, true );
     bool confirmed = false;
     CORE::CString outcome;
-    const COM::EMcpExecuteResult confirmation = CAssetPipelineChangeTool::ConfirmAlways( m_context, context, m_name, what, m_context.GetExposure().unattendedPublish,
+    const COM::EMcpExecuteResult confirmation = CAssetPipelineChangeTool::ConfirmAlways( m_context, context, m_name, what, m_context.GetExposure().m_unattendedPublish,
                                                                                          result, inputRequired, confirmed, outcome );
     m_context.AddAuditNote( context, "elicitationOutcome", outcome );
     if ( !confirmed )
@@ -568,13 +568,13 @@ CAssetRevisionTool::RunWrite( COM::CMcpRequestContext& context      ,
             vfs.DeleteDir( stageFolder, true );
             return COM::MCP_EXECUTE_COMPLETE;
         }
-        request.sourceVfsFolder = stageFolder;
-        request.caller = "mcp:" + principal.subject;
-        request.machine = true;
-        request.authorClient = clientName;
+        request.m_sourceVfsFolder = stageFolder;
+        request.m_caller = "mcp:" + principal.subject;
+        request.m_machine = true;
+        request.m_authorClient = clientName;
     }
-    request.mode = CAssetRevisionRequest::ModeApply;
-    request.previewDigest = payload.GetAttributeValueOrChildValueByName( "previewDigest" ).AsString( CORE::CString::Empty, true );
+    request.m_mode = CAssetRevisionRequest::ModeApply;
+    request.m_previewDigest = payload.GetAttributeValueOrChildValueByName( "previewDigest" ).AsString( CORE::CString::Empty, true );
     const CORE::CString commandId = CAssetToolContext::MakeCommandId( principal.subject, m_name, requestKey );
     CAssetServiceDocument answer;
     const TAssetStoreStatus status = publish ? m_context.GetService().PublishRevision( commandId, request, answer ) :
@@ -582,7 +582,7 @@ CAssetRevisionTool::RunWrite( COM::CMcpRequestContext& context      ,
     if ( !stageFolder.IsNULLOrEmpty() )
         vfs.DeleteDir( stageFolder, true );
 
-    m_context.AddAuditNote( context, "packIds", request.packId );
+    m_context.AddAuditNote( context, "packIds", request.m_packId );
     m_context.AddAuditNote( context, "storeAssetIds", assetIds );
     m_context.AddAuditNote( context, "changeTokenDigest", CAssetToolContext::Sha256Hex( token ).SubstrToIndex( 16, true ) );
     m_context.AddAuditNote( context, "authorKind", CAssetRevisionSet::AuthorAgent );
@@ -599,10 +599,10 @@ CAssetRevisionTool::RunWrite( COM::CMcpRequestContext& context      ,
     CORE::CDataNode document( GUCEF_DATATYPE_OBJECT );
     document.SetAttribute( "written", true );
     SetNull( document, "changeToken" );
-    SetTextOrNull( document, "target", request.packId );
+    SetTextOrNull( document, "target", request.m_packId );
     document.SetAttribute( "setId", setId );
     SetTextOrNull( document, "serviceJobId", answer.jobId );
-    document.SetAttribute( "storePackId", request.packId );
+    document.SetAttribute( "storePackId", request.m_packId );
     document.SetAttribute( "authorKind", CAssetRevisionSet::AuthorAgent );
     SetTextOrNull( document, "authorClient", clientName );
     document.SetAttribute( "hint", "The change set is queued on the pack; asset_history shows the new revision and its state once the job of the set ended." );

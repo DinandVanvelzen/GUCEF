@@ -25,7 +25,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <sstream>
+#include <stdlib.h>
+#include <ctype.h>
 
 #include "OgreStringConverter.h"
 #include "OgreStringInterface.h"
@@ -124,13 +125,38 @@ class CTMeshParticleParameters
 
     private:
 
+    /** Advances past ASCII whitespace and returns the start/end of the next token; false when none remains */
+    static bool NextToken( const char*& cursor, const char*& tokenStart, const char*& tokenEnd )
+    {
+        while ( '\0' != *cursor && isspace( (unsigned char) *cursor ) )
+            ++cursor;
+        if ( '\0' == *cursor )
+            return false;
+        tokenStart = cursor;
+        while ( '\0' != *cursor && !isspace( (unsigned char) *cursor ) )
+            ++cursor;
+        tokenEnd = cursor;
+        return true;
+    }
+
     /** Reads up to 'count' numbers from the start of 'text'; returns how many were read */
     static size_t ReadNumbers( const Ogre::String& text, float* values, size_t count )
     {
-        std::istringstream in( text );
+        const char* cursor = text.c_str();
         size_t n = 0;
-        while ( n < count && ( in >> values[ n ] ) )
-            ++n;
+        while ( n < count )
+        {
+            while ( '\0' != *cursor && isspace( (unsigned char) *cursor ) )
+                ++cursor;
+            if ( '\0' == *cursor )
+                break;
+            char* end = GUCEF_NULL;
+            const float parsed = strtof( cursor, &end );
+            if ( end == cursor )
+                break;
+            values[ n++ ] = parsed;
+            cursor = end;
+        }
         return n;
     }
 
@@ -186,10 +212,17 @@ class CTMeshParticleParameters
     static void SetMaterialPerSubmesh( T& r, const Ogre::String& v )
     {
         r.GetSettings().overrideMaterials.clear();
-        std::istringstream in( v );
-        Ogre::String name;
-        while ( in >> name )
-            r.GetSettings().overrideMaterials.push_back( "-" == name ? Ogre::String() : name );
+        const char* cursor = v.c_str();
+        const char* tokenStart = GUCEF_NULL;
+        const char* tokenEnd = GUCEF_NULL;
+        while ( NextToken( cursor, tokenStart, tokenEnd ) )
+        {
+            const size_t len = (size_t) ( tokenEnd - tokenStart );
+            if ( 1 == len && '-' == *tokenStart )
+                r.GetSettings().overrideMaterials.push_back( Ogre::String() );
+            else
+                r.GetSettings().overrideMaterials.push_back( Ogre::String( tokenStart, len ) );
+        }
     }
     static Ogre::String GetFacing( const T& r ) { return GetFacingNames()[ r.GetSettings().facing ]; }
     static void SetFacing( T& r, const Ogre::String& v ) { ParseName( v, GetFacingNames(), 4, r.GetSettings().facing ); }
@@ -200,14 +233,23 @@ class CTMeshParticleParameters
     static Ogre::String GetLockedAxis( const T& r ) { return r.GetSettings().lockedAxisEnabled ? ToText( r.GetSettings().lockedAxis ) + ( r.GetSettings().lockedAxisWorld ? " world" : " local" ) : Ogre::String(); }
     static void SetLockedAxis( T& r, const Ogre::String& v )
     {
-        std::istringstream in( v );
+        const char* cursor = v.c_str();
         float values[ 3 ] = { 0.0f, 0.0f, 0.0f };
-        Ogre::String space = "local";
-        if ( !( in >> values[ 0 ] >> values[ 1 ] >> values[ 2 ] ) )
-            return;
-        in >> space;
+        for ( size_t i=0; i<3; ++i )
+        {
+            while ( '\0' != *cursor && isspace( (unsigned char) *cursor ) )
+                ++cursor;
+            char* end = GUCEF_NULL;
+            values[ i ] = strtof( cursor, &end );
+            if ( end == cursor )
+                return;
+            cursor = end;
+        }
+        const char* tokenStart = GUCEF_NULL;
+        const char* tokenEnd = GUCEF_NULL;
+        const bool isWorld = NextToken( cursor, tokenStart, tokenEnd ) && 5 == ( tokenEnd - tokenStart ) && 0 == memcmp( tokenStart, "world", 5 );
         r.GetSettings().lockedAxis = Ogre::Vector3( values[ 0 ], values[ 1 ], values[ 2 ] );
-        r.GetSettings().lockedAxisWorld = ( "world" == space );
+        r.GetSettings().lockedAxisWorld = isWorld;
         r.GetSettings().lockedAxisEnabled = r.GetSettings().lockedAxis.squaredLength() > 0.0f;
     }
     static Ogre::String GetScaleMin( const T& r ) { return ToText( r.GetSettings().scaleMin ); }
@@ -232,15 +274,30 @@ class CTMeshParticleParameters
     }
     static void SetSubUv( T& r, const Ogre::String& v )
     {
-        std::istringstream in( v );
-        unsigned int columns = 1, rows = 1;
-        Ogre::String blend;
-        if ( !( in >> columns >> rows ) || 0 == columns || 0 == rows )
+        const char* cursor = v.c_str();
+        char* end = GUCEF_NULL;
+        while ( '\0' != *cursor && isspace( (unsigned char) *cursor ) )
+            ++cursor;
+        if ( '-' == *cursor )
             return;
-        in >> blend;
-        r.GetSettings().subUvColumns = columns;
-        r.GetSettings().subUvRows = rows;
-        r.GetSettings().subUvBlend = ( "blend" == blend );
+        const unsigned long columns = strtoul( cursor, &end, 10 );
+        if ( end == cursor || 0 == columns )
+            return;
+        cursor = end;
+        while ( '\0' != *cursor && isspace( (unsigned char) *cursor ) )
+            ++cursor;
+        if ( '-' == *cursor )
+            return;
+        const unsigned long rows = strtoul( cursor, &end, 10 );
+        if ( end == cursor || 0 == rows )
+            return;
+        cursor = end;
+        const char* tokenStart = GUCEF_NULL;
+        const char* tokenEnd = GUCEF_NULL;
+        const bool isBlend = NextToken( cursor, tokenStart, tokenEnd ) && 5 == ( tokenEnd - tokenStart ) && 0 == memcmp( tokenStart, "blend", 5 );
+        r.GetSettings().subUvColumns = (unsigned int) columns;
+        r.GetSettings().subUvRows = (unsigned int) rows;
+        r.GetSettings().subUvBlend = isBlend;
     }
     static Ogre::String GetSubUvFrames( const T& r ) { return Ogre::StringConverter::toString( r.GetSettings().subUvFramesPerLife ); }
     static void SetSubUvFrames( T& r, const Ogre::String& v ) { r.GetSettings().subUvFramesPerLife = Ogre::StringConverter::parseReal( v, 0.0f ); }

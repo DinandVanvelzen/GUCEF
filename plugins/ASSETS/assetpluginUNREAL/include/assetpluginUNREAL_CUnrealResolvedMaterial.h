@@ -67,8 +67,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealResolvedMaterial
 {
     public:
 
-    struct SColour
+    class SColour
     {
+        public:
+
         Float64 r;
         Float64 g;
         Float64 b;
@@ -84,14 +86,22 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealResolvedMaterial
      *  object paths; blends[ i - 1 ] blends layer i over the stack below it. 'visible' tells per layer whether it is part of
      *  the stack (the first layer always is); layers without a state are visible.
      */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SLayerStack
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SLayerStack
     {
+        public:
+
         CORE::CString::StringVector layers;
         CORE::CString::StringVector blends;
         GUCEF::vector< bool > visible;
 
         bool IsEmpty( void ) const;
         bool IsVisible( UInt32 layer ) const;
+
+        SLayerStack( void )
+            : layers()
+            , blends()
+            , visible()
+        {}
     };
 
     CUnrealResolvedMaterial( void );

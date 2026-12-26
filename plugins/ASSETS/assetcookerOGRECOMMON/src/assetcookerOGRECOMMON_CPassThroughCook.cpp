@@ -88,16 +88,16 @@ CPassThroughCook::Cook( const ASSETCONVERTER::CCookSettings& settings         ,
     CORE::CString namePath = asset.GetOutputPath();
     if ( !isEffect && namePath.Lowercase().EndsWith( ".sockets.json" ) )
         namePath = namePath.SubstrFromRange( 0, namePath.Length() - 13 ) + ".json";
-    COutputNames names( settings.resourcePath, settings.variantFolder, namePath, &materialNames );
+    COutputNames names( settings.m_resourcePath, settings.m_variantFolder, namePath, &materialNames );
     const CORE::CString name = names.MakeFileName( names.GetAssetStem(), isEffect ? "gupvfx" : "sockets.json", "asset" );
-    const CORE::CString outPath = ASSETCONVERTER::CVfsPaths::Join( outFolder, COutputNames::ToOutputPath( name, settings.resourcePath ) );
+    const CORE::CString outPath = ASSETCONVERTER::CVfsPaths::Join( outFolder, COutputNames::ToOutputPath( name, settings.m_resourcePath ) );
     vfs.CreateDir( ASSETCONVERTER::CVfsPaths::FolderOf( outPath ) );
     if ( !vfs.StoreAsFile( outPath, bytes, 0, true ) )
     {
         report.AddError( reportSource, outPath, "the file cannot be written" );
         return false;
     }
-    report.AddOutputFile( outPath, CORE::CString::StringVector(), settings.profile.name );
+    report.AddOutputFile( outPath, CORE::CString::StringVector(), settings.m_profile.m_name );
 
     if ( isEffect )
     {

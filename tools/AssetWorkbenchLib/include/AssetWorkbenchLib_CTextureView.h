@@ -83,8 +83,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CTextureView
 {
     public:
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SInfo
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SInfo
     {
+        public:
+
         CORE::CString path;
         CORE::CString formatName;       /**< the pixel format as the codec has it ("PF_R8G8B8A8", "PF_DXT1") */
         UInt32 width;

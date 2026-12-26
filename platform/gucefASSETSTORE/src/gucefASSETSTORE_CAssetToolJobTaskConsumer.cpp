@@ -110,12 +110,6 @@ namespace {
 const UInt32 CycleDelayInMs = 10;
 const UInt32 ReportedPaths = 10;
 
-Int64
-NowMs( void )
-{
-    return CAssetToolContext::NowUtcMs();
-}
-
 /** The path below the folder, or the path itself when it is not below it */
 CORE::CString
 RelativeTo( const CORE::CString& folder, const CORE::CString& path )
@@ -502,8 +496,8 @@ CAssetToolJobTaskConsumer::CycleImport( CORE::CTaskPtr task )
         return false;
     }
     if ( 0 == m_doneSinceMs )
-        m_doneSinceMs = NowMs();
-    if ( NowMs() - m_doneSinceMs > (Int64) FollowWaitMs )
+        m_doneSinceMs = CAssetToolContext::NowUtcMs();
+    if ( CAssetToolContext::NowUtcMs() - m_doneSinceMs > (Int64) FollowWaitMs )
     {
         FailRun( task, ASSETSTORE_STATUS_FAILED, "the download is done but no ingest took its files over: see transfer_queue" );
         return true;

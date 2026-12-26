@@ -47,6 +47,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_MATH_SCALARFUNCTIONS_H
+#include "gucefMATH_ScalarFunctions.h"
+#define GUCEF_MATH_SCALARFUNCTIONS_H
+#endif /* GUCEF_MATH_SCALARFUNCTIONS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -62,7 +67,6 @@ namespace OGRECOMMON {
 //      GLOBAL VARS                                                        //
 //                                                                         //
 //-------------------------------------------------------------------------*/
-
 
 typedef MATERIAL::CLookSettings TRuntimeLook;
 typedef MATERIAL::CSceneLookDefinition TDefinition;
@@ -82,12 +86,6 @@ CopyFloats( Float32* target, const Float32* source, UInt32 count )
 }
 
 /*-------------------------------------------------------------------------*/
-
-static Float32
-Clamp01( Float32 value )
-{
-    return value < 0.0f ? 0.0f : ( value > 1.0f ? 1.0f : value );
-}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -188,66 +186,66 @@ CSceneLookCook::MapLook( const ASSETCONVERTER::CAssetLookSettings& source, const
 {GUCEF_TRACE;
 
     out = TRuntimeLook();
-    out.overrides = source.overrides;
+    out.m_overrides = source.overrides;
 
-    out.exposureMode = (TRuntimeLook::EExposureMode) source.exposureMode;
-    out.exposureEv100 = source.exposureEv100;
-    out.exposureMinEv100 = source.exposureMinEv100;
-    out.exposureMaxEv100 = source.exposureMaxEv100;
-    out.exposureCompensation = source.exposureCompensation;
-    out.adaptationSpeedUp = source.adaptationSpeedUp;
-    out.adaptationSpeedDown = source.adaptationSpeedDown;
-    out.histogramLowPercent = source.histogramLowPercent;
-    out.histogramHighPercent = source.histogramHighPercent;
-    out.centreWeighted = source.centreWeighted;
+    out.m_exposureMode = (TRuntimeLook::EExposureMode) source.exposureMode;
+    out.m_exposureEv100 = source.exposureEv100;
+    out.m_exposureMinEv100 = source.exposureMinEv100;
+    out.m_exposureMaxEv100 = source.exposureMaxEv100;
+    out.m_exposureCompensation = source.exposureCompensation;
+    out.m_adaptationSpeedUp = source.adaptationSpeedUp;
+    out.m_adaptationSpeedDown = source.adaptationSpeedDown;
+    out.m_histogramLowPercent = source.histogramLowPercent;
+    out.m_histogramHighPercent = source.histogramHighPercent;
+    out.m_centreWeighted = source.centreWeighted;
 
-    out.tonemapper = (TRuntimeLook::ETonemapper) source.tonemapper;
-    out.filmSlope = source.filmSlope;
-    out.filmToe = source.filmToe;
-    out.filmShoulder = source.filmShoulder;
-    out.filmBlackClip = source.filmBlackClip;
-    out.filmWhiteClip = source.filmWhiteClip;
-    out.customCurveGamma = source.customCurveGamma;
-    out.blueCorrection = source.blueCorrection;
-    out.expandGamut = source.expandGamut;
+    out.m_tonemapper = (TRuntimeLook::ETonemapper) source.tonemapper;
+    out.m_filmSlope = source.filmSlope;
+    out.m_filmToe = source.filmToe;
+    out.m_filmShoulder = source.filmShoulder;
+    out.m_filmBlackClip = source.filmBlackClip;
+    out.m_filmWhiteClip = source.filmWhiteClip;
+    out.m_customCurveGamma = source.customCurveGamma;
+    out.m_blueCorrection = source.blueCorrection;
+    out.m_expandGamut = source.expandGamut;
 
-    out.whiteBalanceModel = (TRuntimeLook::EWhiteBalanceModel) source.whiteBalanceModel;
-    out.whiteTemperature = source.whiteTemperature;
-    out.whiteTint = source.whiteTint;
-    CopyFloats( out.saturation, source.saturation, 4 );
-    CopyFloats( out.contrast, source.contrast, 4 );
-    CopyFloats( out.gamma, source.gamma, 4 );
-    CopyFloats( out.gain, source.gain, 4 );
-    CopyFloats( out.offset, source.offset, 4 );
+    out.m_whiteBalanceModel = (TRuntimeLook::EWhiteBalanceModel) source.whiteBalanceModel;
+    out.m_whiteTemperature = source.whiteTemperature;
+    out.m_whiteTint = source.whiteTint;
+    CopyFloats( out.m_saturation, source.saturation, 4 );
+    CopyFloats( out.m_contrast, source.contrast, 4 );
+    CopyFloats( out.m_gamma, source.gamma, 4 );
+    CopyFloats( out.m_gain, source.gain, 4 );
+    CopyFloats( out.m_offset, source.offset, 4 );
     for ( UInt32 v=0; v<TRuntimeLook::RANGEVALUE_COUNT; ++v )
     {
-        CopyFloats( out.shadows[ v ], source.shadows[ v ], 4 );
-        CopyFloats( out.midtones[ v ], source.midtones[ v ], 4 );
-        CopyFloats( out.highlights[ v ], source.highlights[ v ], 4 );
+        CopyFloats( out.m_shadows[ v ], source.shadows[ v ], 4 );
+        CopyFloats( out.m_midtones[ v ], source.midtones[ v ], 4 );
+        CopyFloats( out.m_highlights[ v ], source.highlights[ v ], 4 );
     }
-    out.shadowsMax = source.shadowsMax;
-    out.highlightsMin = source.highlightsMin;
-    out.highlightsMax = source.highlightsMax;
-    CopyFloats( out.colourFilter, source.colourFilter, 3 );
-    out.hueShift = source.hueShift;
-    out.gradingLutTexture = gradingLutTexture;
-    out.gradingLutIntensity = source.gradingLutIntensity;
+    out.m_shadowsMax = source.shadowsMax;
+    out.m_highlightsMin = source.highlightsMin;
+    out.m_highlightsMax = source.highlightsMax;
+    CopyFloats( out.m_colourFilter, source.colourFilter, 3 );
+    out.m_hueShift = source.hueShift;
+    out.m_gradingLutTexture = gradingLutTexture;
+    out.m_gradingLutIntensity = source.gradingLutIntensity;
 
-    out.bloomIntensity = source.bloomIntensity;
-    out.bloomThreshold = source.bloomThreshold;
-    out.bloomScatter = source.bloomScatter;
-    CopyFloats( out.bloomTint, source.bloomTint, 3 );
-    out.bloomKernel = source.bloomKernel;
+    out.m_bloomIntensity = source.bloomIntensity;
+    out.m_bloomThreshold = source.bloomThreshold;
+    out.m_bloomScatter = source.bloomScatter;
+    CopyFloats( out.m_bloomTint, source.bloomTint, 3 );
+    out.m_bloomKernel = source.bloomKernel;
 
-    out.vignetteIntensity = source.vignetteIntensity;
-    out.vignetteSmoothness = source.vignetteSmoothness;
-    CopyFloats( out.vignetteColour, source.vignetteColour, 3 );
+    out.m_vignetteIntensity = source.vignetteIntensity;
+    out.m_vignetteSmoothness = source.vignetteSmoothness;
+    CopyFloats( out.m_vignetteColour, source.vignetteColour, 3 );
 
-    CopyFloats( out.indirectDiffuseColour, source.indirectDiffuseColour, 3 );
-    out.indirectDiffuseIntensity = source.indirectDiffuseIntensity;
-    out.reflectionIntensity = source.reflectionIntensity;
+    CopyFloats( out.m_indirectDiffuseColour, source.indirectDiffuseColour, 3 );
+    out.m_indirectDiffuseIntensity = source.indirectDiffuseIntensity;
+    out.m_reflectionIntensity = source.reflectionIntensity;
 
-    out.notConverted = source.notConverted;
+    out.m_notConverted = source.notConverted;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -280,18 +278,18 @@ CSceneLookCook::MapClouds( const ASSETCONVERTER::CAssetCloudLayer& source, MATER
 {GUCEF_TRACE;
 
     out = TDefinition::SCloudLayer();
-    out.kind = (TDefinition::ECloudKind) source.kind;
-    out.bottomAltitude = source.bottomAltitude;
-    out.thickness = source.thickness;
-    out.coverage = source.coverage;
-    out.density = source.density;
-    out.shapeScale = source.shapeScale;
-    out.erosion = source.erosion;
-    CopyFloats( out.windDirection, source.windDirection, 2 );
-    out.windSpeed = source.windSpeed;
-    CopyFloats( out.albedo, source.albedo, 3 );
-    out.opacity = source.opacity;
-    out.castsShadows = source.castsShadows;
+    out.kind = (TDefinition::ECloudKind) source.m_kind;
+    out.bottomAltitude = source.m_bottomAltitude;
+    out.thickness = source.m_thickness;
+    out.coverage = source.m_coverage;
+    out.density = source.m_density;
+    out.shapeScale = source.m_shapeScale;
+    out.erosion = source.m_erosion;
+    CopyFloats( out.windDirection, source.m_windDirection, 2 );
+    out.windSpeed = source.m_windSpeed;
+    CopyFloats( out.albedo, source.m_albedo, 3 );
+    out.opacity = source.m_opacity;
+    out.castsShadows = source.m_castsShadows;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -306,48 +304,48 @@ CSceneLookCook::MapSky( const ASSETCONVERTER::CAssetEnvironment& environment, co
     out.kind = environment.skyKind;
     out.texture = texture;
     out.intensity = environment.skyIntensity;
-    out.groundSphereRadius = source.groundSphereRadius;
-    out.atmosphereHeight = source.atmosphereHeight;
-    CopyFloats( out.rayleighScattering, source.rayleighScattering, 3 );
-    out.rayleighScaleHeight = source.rayleighScaleHeight;
-    CopyFloats( out.mieScattering, source.mieScattering, 3 );
-    CopyFloats( out.mieAbsorption, source.mieAbsorption, 3 );
-    out.mieScaleHeight = source.mieScaleHeight;
-    out.mieAnisotropy = source.mieAnisotropy;
-    CopyFloats( out.ozoneAbsorption, source.ozoneAbsorption, 3 );
-    out.ozoneTipAltitude = source.ozoneTipAltitude;
-    out.ozoneWidth = source.ozoneWidth;
-    CopyFloats( out.groundAlbedo, source.groundAlbedo, 3 );
-    out.multiScattering = source.multiScattering;
-    CopyFloats( out.skyLuminanceFactor, source.skyLuminanceFactor, 3 );
-    out.aerialPerspectiveScale = source.aerialPerspectiveScale;
-    out.aerialPerspectiveStart = source.aerialPerspectiveStart;
-    out.heightFogContribution = source.heightFogContribution;
-    out.groundSphereTopAtOrigin = source.groundSphereTopAtOrigin;
-    out.sunDiscAngle = source.sunDiscAngle;
-    out.sunDiscLuminanceScale = source.sunDiscLuminanceScale;
-    CopyFloats( out.zenithColour, source.zenithColour, 3 );
-    CopyFloats( out.horizonColour, source.horizonColour, 3 );
-    CopyFloats( out.groundColour, source.groundColour, 3 );
-    out.horizonFalloff = source.horizonFalloff;
-    out.coloursFromSun = source.coloursFromSun;
-    out.starsBrightness = source.starsBrightness;
-    out.textureRotation = source.textureRotation;
-    out.textureIntensity = source.textureIntensity;
-    CopyFloats( out.unityProcedural, source.unityProcedural, 6 );
-    CopyFloats( out.unitySkyTint, source.unitySkyTint, 3 );
-    CopyFloats( out.unityGroundColour, source.unityGroundColour, 3 );
-    out.sunElevation = source.sunElevation;
-    out.sunAzimuth = source.sunAzimuth;
-    MapClouds( source.clouds, out.clouds );
-    out.ambientFromSky = source.ambientFromSky;
-    CopyFloats( out.lowerHemisphereColour, source.lowerHemisphereColour, 3 );
-    out.lowerHemisphereBlack = source.lowerHemisphereBlack;
+    out.groundSphereRadius = source.m_groundSphereRadius;
+    out.atmosphereHeight = source.m_atmosphereHeight;
+    CopyFloats( out.rayleighScattering, source.m_rayleighScattering, 3 );
+    out.rayleighScaleHeight = source.m_rayleighScaleHeight;
+    CopyFloats( out.mieScattering, source.m_mieScattering, 3 );
+    CopyFloats( out.mieAbsorption, source.m_mieAbsorption, 3 );
+    out.mieScaleHeight = source.m_mieScaleHeight;
+    out.mieAnisotropy = source.m_mieAnisotropy;
+    CopyFloats( out.ozoneAbsorption, source.m_ozoneAbsorption, 3 );
+    out.ozoneTipAltitude = source.m_ozoneTipAltitude;
+    out.ozoneWidth = source.m_ozoneWidth;
+    CopyFloats( out.groundAlbedo, source.m_groundAlbedo, 3 );
+    out.multiScattering = source.m_multiScattering;
+    CopyFloats( out.skyLuminanceFactor, source.m_skyLuminanceFactor, 3 );
+    out.aerialPerspectiveScale = source.m_aerialPerspectiveScale;
+    out.aerialPerspectiveStart = source.m_aerialPerspectiveStart;
+    out.heightFogContribution = source.m_heightFogContribution;
+    out.groundSphereTopAtOrigin = source.m_groundSphereTopAtOrigin;
+    out.sunDiscAngle = source.m_sunDiscAngle;
+    out.sunDiscLuminanceScale = source.m_sunDiscLuminanceScale;
+    CopyFloats( out.zenithColour, source.m_zenithColour, 3 );
+    CopyFloats( out.horizonColour, source.m_horizonColour, 3 );
+    CopyFloats( out.groundColour, source.m_groundColour, 3 );
+    out.horizonFalloff = source.m_horizonFalloff;
+    out.coloursFromSun = source.m_coloursFromSun;
+    out.starsBrightness = source.m_starsBrightness;
+    out.textureRotation = source.m_textureRotation;
+    out.textureIntensity = source.m_textureIntensity;
+    CopyFloats( out.unityProcedural, source.m_unityProcedural, 6 );
+    CopyFloats( out.unitySkyTint, source.m_unitySkyTint, 3 );
+    CopyFloats( out.unityGroundColour, source.m_unityGroundColour, 3 );
+    out.sunElevation = source.m_sunElevation;
+    out.sunAzimuth = source.m_sunAzimuth;
+    MapClouds( source.m_clouds, out.clouds );
+    out.ambientFromSky = source.m_ambientFromSky;
+    CopyFloats( out.lowerHemisphereColour, source.m_lowerHemisphereColour, 3 );
+    out.lowerHemisphereBlack = source.m_lowerHemisphereBlack;
     out.skyLightCubemap = skyLightCubemap;
-    out.skyLightCubemapAngle = source.skyLightCubemapAngle;
-    out.skyLightIntensity = source.skyLightIntensity;
-    out.skyLightRecaptureAngle = source.skyLightRecaptureAngle;
-    out.skyLightRecaptureInterval = source.skyLightRecaptureInterval;
+    out.skyLightCubemapAngle = source.m_skyLightCubemapAngle;
+    out.skyLightIntensity = source.m_skyLightIntensity;
+    out.skyLightRecaptureAngle = source.m_skyLightRecaptureAngle;
+    out.skyLightRecaptureInterval = source.m_skyLightRecaptureInterval;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -361,7 +359,7 @@ CSceneLookCook::MapVolume( const ASSETCONVERTER::CAssetLookVolume& source, MATER
     out.blendDistance = source.blendDistance;
     out.falloff = (TDefinition::SVolume::EFalloff) source.falloff;
     out.priority = source.priority;
-    out.weight = Clamp01( source.weight );
+    out.weight = MATH::Clamp01( source.weight );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -373,12 +371,12 @@ CSceneLookCook::CookTexture( Int32 index, bool alreadyRegistered, CORE::CString&
     name.Clear();
     if ( index < 0 )
         return;
-    if ( (size_t) index >= m_scene.textures.size() )
+    if ( (size_t) index >= m_scene.m_textures.size() )
     {
         m_report.AddWarning( m_sourceName, m_names.GetAssetStem(), "the look names the texture " + CORE::Int32ToString( index ) + ", which the scene does not have" );
         return;
     }
-    const ASSETCONVERTER::CAssetTexture& texture = m_scene.textures[ (size_t) index ];
+    const ASSETCONVERTER::CAssetTexture& texture = m_scene.m_textures[ (size_t) index ];
     if ( !m_textures.Cook( texture, name, m_report ) )
     {
         name.Clear();
@@ -441,7 +439,7 @@ CSceneLookCook::Cook( const CORE::CString& sceneStem, CIScenePropertySink& scene
     m_textureFiles.clear();
 
     // the volumes: those of the scene, else those of the sidecar
-    ASSETCONVERTER::CAssetLookVolume::TLookVolumeVector volumes( m_scene.lookVolumes );
+    ASSETCONVERTER::CAssetLookVolume::TLookVolumeVector volumes( m_scene.m_lookVolumes );
     CORE::CString::StringVector volumeNodeNames( volumes.size() );
     if ( volumes.empty() )
         ReadSidecarVolumes( volumes, volumeNodeNames );
@@ -470,12 +468,12 @@ CSceneLookCook::Cook( const CORE::CString& sceneStem, CIScenePropertySink& scene
         CORE::CString skyTexture;
         CORE::CString skyLightCube;
         CookTexture( environment.skyTexture, m_skyTextureRegistered, skyTexture, addReference, context );
-        CookTexture( environment.sky.skyLightCubemap, false, skyLightCube, addReference, context );
+        CookTexture( environment.sky.m_skyLightCubemap, false, skyLightCube, addReference, context );
         MapSky( environment, skyTexture, skyLightCube, definition.sky );
 
         definition.ambient.hasAmbient = environment.hasAmbient;
         CopyFloats( definition.ambient.colour, environment.ambientColour, 3 );
-        definition.ambient.fromSky = environment.sky.ambientFromSky;
+        definition.ambient.fromSky = environment.sky.m_ambientFromSky;
     }
 
     // the volumes by the written name of their node; one that the definition refuses is left out

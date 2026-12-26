@@ -198,25 +198,25 @@ ReadSurface( const CORE::CDataNode& surface, ASSETCONVERTER::CAssetSubMesh& subM
     // the vertices
     const UInt8* vertices = vertexData.empty() ? GUCEF_NULL : &vertexData[ 0 ];
     const UInt8* normals = vertices + (size_t) vertexCount * positionStride;
-    subMesh.positions.resize( (size_t) vertexCount * 3 );
+    subMesh.m_positions.resize( (size_t) vertexCount * 3 );
     if ( hasNormal )
-        subMesh.normals.resize( (size_t) vertexCount * 3 );
+        subMesh.m_normals.resize( (size_t) vertexCount * 3 );
     if ( hasTangent )
-        subMesh.tangents.resize( (size_t) vertexCount * 4 );
+        subMesh.m_tangents.resize( (size_t) vertexCount * 4 );
     for ( UInt32 v=0; v<vertexCount; ++v )
     {
         const UInt8* position = vertices + (size_t) v * positionStride;
-        subMesh.positions[ v * 3 ] = ReadFloat( position );
-        subMesh.positions[ v * 3 + 1 ] = ReadFloat( position + 4 );
-        subMesh.positions[ v * 3 + 2 ] = positionStride >= 12 ? ReadFloat( position + 8 ) : 0.0f;
+        subMesh.m_positions[ v * 3 ] = ReadFloat( position );
+        subMesh.m_positions[ v * 3 + 1 ] = ReadFloat( position + 4 );
+        subMesh.m_positions[ v * 3 + 2 ] = positionStride >= 12 ? ReadFloat( position + 8 ) : 0.0f;
         const UInt8* packed = normals + (size_t) v * normalStride;
         if ( hasNormal )
         {
             Float32 n[ 3 ];
             CGodotMeshReader::DecodeOctahedron( ReadU16( packed ) / 65535.0f, ReadU16( packed + 2 ) / 65535.0f, n );
-            subMesh.normals[ v * 3 ] = n[ 0 ];
-            subMesh.normals[ v * 3 + 1 ] = n[ 1 ];
-            subMesh.normals[ v * 3 + 2 ] = n[ 2 ];
+            subMesh.m_normals[ v * 3 ] = n[ 0 ];
+            subMesh.m_normals[ v * 3 + 1 ] = n[ 1 ];
+            subMesh.m_normals[ v * 3 + 2 ] = n[ 2 ];
             packed += 4;
         }
         if ( hasTangent )
@@ -224,10 +224,10 @@ ReadSurface( const CORE::CDataNode& surface, ASSETCONVERTER::CAssetSubMesh& subM
             Float32 t[ 3 ];
             Float32 sign = 1.0f;
             CGodotMeshReader::DecodeTangent( ReadU16( packed ) / 65535.0f, ReadU16( packed + 2 ) / 65535.0f, t, sign );
-            subMesh.tangents[ v * 4 ] = t[ 0 ];
-            subMesh.tangents[ v * 4 + 1 ] = t[ 1 ];
-            subMesh.tangents[ v * 4 + 2 ] = t[ 2 ];
-            subMesh.tangents[ v * 4 + 3 ] = sign;
+            subMesh.m_tangents[ v * 4 ] = t[ 0 ];
+            subMesh.m_tangents[ v * 4 + 1 ] = t[ 1 ];
+            subMesh.m_tangents[ v * 4 + 2 ] = t[ 2 ];
+            subMesh.m_tangents[ v * 4 + 3 ] = sign;
         }
     }
 
@@ -235,30 +235,30 @@ ReadSurface( const CORE::CDataNode& surface, ASSETCONVERTER::CAssetSubMesh& subM
     if ( attributeStride > 0 )
     {
         if ( hasColour )
-            subMesh.colours.resize( (size_t) vertexCount * 4 );
+            subMesh.m_colours.resize( (size_t) vertexCount * 4 );
         if ( hasUv )
-            subMesh.uvSets[ 0 ].resize( (size_t) vertexCount * 2 );
+            subMesh.m_uvSets[ 0 ].resize( (size_t) vertexCount * 2 );
         if ( hasUv2 )
-            subMesh.uvSets[ 1 ].resize( (size_t) vertexCount * 2 );
+            subMesh.m_uvSets[ 1 ].resize( (size_t) vertexCount * 2 );
         for ( UInt32 v=0; v<vertexCount; ++v )
         {
             const UInt8* attribute = &attributeData[ (size_t) v * attributeStride ];
             if ( hasColour )
             {
                 for ( UInt32 c=0; c<4; ++c )
-                    subMesh.colours[ v * 4 + c ] = attribute[ c ] / 255.0f;
+                    subMesh.m_colours[ v * 4 + c ] = attribute[ c ] / 255.0f;
                 attribute += 4;
             }
             if ( hasUv )
             {
-                subMesh.uvSets[ 0 ][ v * 2 ] = ReadFloat( attribute );
-                subMesh.uvSets[ 0 ][ v * 2 + 1 ] = ReadFloat( attribute + 4 );
+                subMesh.m_uvSets[ 0 ][ v * 2 ] = ReadFloat( attribute );
+                subMesh.m_uvSets[ 0 ][ v * 2 + 1 ] = ReadFloat( attribute + 4 );
                 attribute += 8;
             }
             if ( hasUv2 )
             {
-                subMesh.uvSets[ 1 ][ v * 2 ] = ReadFloat( attribute );
-                subMesh.uvSets[ 1 ][ v * 2 + 1 ] = ReadFloat( attribute + 4 );
+                subMesh.m_uvSets[ 1 ][ v * 2 ] = ReadFloat( attribute );
+                subMesh.m_uvSets[ 1 ][ v * 2 + 1 ] = ReadFloat( attribute + 4 );
             }
         }
     }
@@ -272,46 +272,46 @@ ReadSurface( const CORE::CDataNode& surface, ASSETCONVERTER::CAssetSubMesh& subM
             report.AddSkipped( SourceName, where, "the index data does not have the size its format gives: the surface is not carried" );
             return false;
         }
-        subMesh.indices.resize( indexCount );
+        subMesh.m_indices.resize( indexCount );
         for ( UInt32 i=0; i<indexCount; ++i )
         {
             const UInt8* index = &indexData[ (size_t) i * indexSize ];
-            subMesh.indices[ i ] = 2 == indexSize ? ReadU16( index ) : ( ReadU16( index ) | ( ReadU16( index + 2 ) << 16 ) );
-            if ( subMesh.indices[ i ] >= vertexCount )
+            subMesh.m_indices[ i ] = 2 == indexSize ? ReadU16( index ) : ( ReadU16( index ) | ( ReadU16( index + 2 ) << 16 ) );
+            if ( subMesh.m_indices[ i ] >= vertexCount )
             {
                 report.AddSkipped( SourceName, where, "an index points past the vertices: the surface is not carried" );
-                subMesh.indices.clear();
+                subMesh.m_indices.clear();
                 return false;
             }
         }
     }
     else
     {
-        subMesh.indices.resize( vertexCount );
+        subMesh.m_indices.resize( vertexCount );
         for ( UInt32 i=0; i<vertexCount; ++i )
-            subMesh.indices[ i ] = i;
+            subMesh.m_indices[ i ] = i;
     }
 
     // a strip becomes a list of triangles; a list must be whole triangles
     if ( 4 == primitive )
     {
         ASSETCONVERTER::CAssetSubMesh::TUInt32Vector list;
-        for ( size_t i=2; i<subMesh.indices.size(); ++i )
+        for ( size_t i=2; i<subMesh.m_indices.size(); ++i )
         {
-            const UInt32 a = subMesh.indices[ i - 2 ];
-            const UInt32 b = subMesh.indices[ i - 1 ];
-            const UInt32 c = subMesh.indices[ i ];
+            const UInt32 a = subMesh.m_indices[ i - 2 ];
+            const UInt32 b = subMesh.m_indices[ i - 1 ];
+            const UInt32 c = subMesh.m_indices[ i ];
             if ( a == b || b == c || a == c )
                 continue;
             list.push_back( 0 == ( i & 1 ) ? a : b );
             list.push_back( 0 == ( i & 1 ) ? b : a );
             list.push_back( c );
         }
-        subMesh.indices = list;
+        subMesh.m_indices = list;
     }
     else
-    if ( 0 != subMesh.indices.size() % 3 )
-        subMesh.indices.resize( subMesh.indices.size() - subMesh.indices.size() % 3 );
+    if ( 0 != subMesh.m_indices.size() % 3 )
+        subMesh.m_indices.resize( subMesh.m_indices.size() - subMesh.m_indices.size() % 3 );
 
     // clockwise front faces become counter clockwise ones
     subMesh.ReverseWinding();
@@ -333,7 +333,7 @@ CGodotMeshReader::ReadSurfaces( const CORE::CDataNode& surfaces, ASSETCONVERTER:
             continue;
         any = true;
         ASSETCONVERTER::CAssetSubMesh subMesh;
-        subMesh.materialIndex = -1;
+        subMesh.m_materialIndex = -1;
         if ( !ReadSurface( *surface, subMesh, report, subject, surfaceIndex ) )
             subMesh = ASSETCONVERTER::CAssetSubMesh();
         mesh.subMeshes.push_back( subMesh );

@@ -67,9 +67,9 @@ CAssetDataObject
 MakeEnum( void )
 {
     CAssetDataObject object( "E_MoveState", CAssetDataObject::KindEnum );
-    object.className = "UserDefinedEnum";
-    object.sourcePath = "Content/Data/E_MoveState.uasset";
-    CORE::CDataNode* entries = object.payload.AddChild( "entries", GUCEF_DATATYPE_ARRAY );
+    object.m_className = "UserDefinedEnum";
+    object.m_sourcePath = "Content/Data/E_MoveState.uasset";
+    CORE::CDataNode* entries = object.m_payload.AddChild( "entries", GUCEF_DATATYPE_ARRAY );
     const char* const names[ 3 ] = { "Idle", "Walk", "Run" };
     for ( UInt32 i=0; i<3; ++i )
     {
@@ -86,9 +86,9 @@ CAssetDataObject
 MakeStruct( void )
 {
     CAssetDataObject object( "S_Waypoint", CAssetDataObject::KindStruct );
-    object.className = "UserDefinedStruct";
-    object.sourcePath = "Content/Data/S_Waypoint.uasset";
-    CORE::CDataNode* fields = object.payload.AddChild( "fields", GUCEF_DATATYPE_ARRAY );
+    object.m_className = "UserDefinedStruct";
+    object.m_sourcePath = "Content/Data/S_Waypoint.uasset";
+    CORE::CDataNode* fields = object.m_payload.AddChild( "fields", GUCEF_DATATYPE_ARRAY );
     CORE::CDataNode* wait = AddProperty( *fields, "bWait", "bool" );
     wait->SetAttribute( "default", true );
     CORE::CDataNode* radius = AddProperty( *fields, "Radius", "float" );
@@ -107,10 +107,10 @@ CAssetDataObject
 MakeObject( void )
 {
     CAssetDataObject object( "DA_Patrol", CAssetDataObject::KindObject );
-    object.className = "BP_Patrol_C";
-    object.classPath = "Content/Blueprints/BP_Patrol";
-    object.sourcePath = "Content/Data/DA_Patrol.uasset";
-    CORE::CDataNode* properties = object.payload.AddChild( "properties", GUCEF_DATATYPE_ARRAY );
+    object.m_className = "BP_Patrol_C";
+    object.m_classPath = "Content/Blueprints/BP_Patrol";
+    object.m_sourcePath = "Content/Data/DA_Patrol.uasset";
+    CORE::CDataNode* properties = object.m_payload.AddChild( "properties", GUCEF_DATATYPE_ARRAY );
 
     CORE::CDataNode* speed = AddProperty( *properties, "Speed", "float" );
     speed->SetAttribute( "value", 3.25f );
@@ -147,8 +147,8 @@ MakeObject( void )
     dataRef->SetAttribute( "path", CORE::CString( "Content/Data/E_MoveState.uasset" ) );
     dataRef->SetAttribute( "object", CORE::CString( "E_MoveState" ) );
 
-    object.references.push_back( CAssetReference( CAssetReference::KindUsesMesh, "/src/Content/Meshes/SM_Marker.uasset", "SM_Marker", false ) );
-    object.references.push_back( CAssetReference( CAssetReference::KindDependsOn, "/src/Content/Data/E_MoveState.uasset", "E_MoveState", false ) );
+    object.m_references.push_back( CAssetReference( CAssetReference::KindUsesMesh, "/src/Content/Meshes/SM_Marker.uasset", "SM_Marker", false ) );
+    object.m_references.push_back( CAssetReference( CAssetReference::KindDependsOn, "/src/Content/Data/E_MoveState.uasset", "E_MoveState", false ) );
     return object;
 }
 
@@ -207,9 +207,9 @@ PerformAssetDataObjectTests( void )
             ASSERT_TRUE( CCanonicalJson::Parse( first, parsed ) );
             CAssetDataObject read;
             ASSERT_TRUE( read.Deserialize( parsed ) );
-            ASSERT_TRUE( read.name == objects[ i ].name && read.kind == objects[ i ].kind && read.className == objects[ i ].className );
-            ASSERT_TRUE( read.classPath == objects[ i ].classPath && read.sourcePath == objects[ i ].sourcePath );
-            ASSERT_TRUE( read.references.size() == objects[ i ].references.size() );
+            ASSERT_TRUE( read.m_name == objects[ i ].m_name && read.m_kind == objects[ i ].m_kind && read.m_className == objects[ i ].m_className );
+            ASSERT_TRUE( read.m_classPath == objects[ i ].m_classPath && read.m_sourcePath == objects[ i ].m_sourcePath );
+            ASSERT_TRUE( read.m_references.size() == objects[ i ].m_references.size() );
             ASSERT_TRUE( first == TextOf( read ) );
         }
 
@@ -220,7 +220,7 @@ PerformAssetDataObjectTests( void )
         ASSERT_TRUE( CCanonicalJson::Parse( CCanonicalJson::ToJson( node ), parsed ) );
         CAssetDataObject read;
         ASSERT_TRUE( read.Deserialize( parsed ) );
-        const CORE::CDataNode* properties = read.payload.FindChild( "properties" );
+        const CORE::CDataNode* properties = read.m_payload.FindChild( "properties" );
         ASSERT_TRUE( GUCEF_NULL != properties && 5 == properties->GetNrOfDirectChildNodes() );
         const CORE::CDataNode* waypoints = properties->GetChildAtIndex( 2 );
         ASSERT_TRUE( GUCEF_NULL != waypoints && "Waypoints" == waypoints->GetAttributeValue( "name" ).AsString() );
@@ -239,7 +239,7 @@ PerformAssetDataObjectTests( void )
         bad.SetAttribute( "name", CORE::CString( "X" ) );
         CAssetDataObject keep = MakeEnum();
         ASSERT_FALSE( keep.Deserialize( bad ) );
-        ASSERT_TRUE( "E_MoveState" == keep.name );
+        ASSERT_TRUE( "E_MoveState" == keep.m_name );
     }
     catch ( ... )
     {
@@ -251,8 +251,8 @@ PerformAssetDataObjectTests( void )
     try
     {
         CAssetScene scene;
-        scene.name = "Data";
-        scene.dataObjects = MakeObjects();
+        scene.m_name = "Data";
+        scene.m_dataObjects = MakeObjects();
 
         CConversionReportEntry entry;
         CAssetPackContext context;
@@ -267,14 +267,14 @@ PerformAssetDataObjectTests( void )
         CAssetDataObject::TDataObjectVector objects;
         ASSERT_TRUE( CConversionSidecar::ReadDataObjects( parsed, objects ) );
         ASSERT_TRUE( 3 == objects.size() );
-        ASSERT_TRUE( "E_MoveState" == objects[ 0 ].name && "S_Waypoint" == objects[ 1 ].name && "DA_Patrol" == objects[ 2 ].name );
-        ASSERT_TRUE( CAssetDataObject::KindEnum == objects[ 0 ].kind && CAssetDataObject::KindStruct == objects[ 1 ].kind && CAssetDataObject::KindObject == objects[ 2 ].kind );
-        ASSERT_TRUE( 2 == objects[ 2 ].references.size() );
+        ASSERT_TRUE( "E_MoveState" == objects[ 0 ].m_name && "S_Waypoint" == objects[ 1 ].m_name && "DA_Patrol" == objects[ 2 ].m_name );
+        ASSERT_TRUE( CAssetDataObject::KindEnum == objects[ 0 ].m_kind && CAssetDataObject::KindStruct == objects[ 1 ].m_kind && CAssetDataObject::KindObject == objects[ 2 ].m_kind );
+        ASSERT_TRUE( 2 == objects[ 2 ].m_references.size() );
 
         // what is written again from what is read is the same text
         CAssetScene again;
-        again.name = "Data";
-        again.dataObjects = objects;
+        again.m_name = "Data";
+        again.m_dataObjects = objects;
         CORE::CDataNode sidecarAgain;
         CConversionSidecar::Build( again, entry, CORE::CString::StringVector(), "licence", context, "intermediate", sidecarAgain );
         ASSERT_TRUE( text == CCanonicalJson::ToJson( sidecarAgain ) );
@@ -306,19 +306,19 @@ PerformAssetDataObjectTests( void )
     {
         MakeWorkFolder( "dataobjectrelations" );
         CAssetPackManifest manifest;
-        manifest.id = "pack";
-        manifest.source = "/work/dataobjectrelations";
-        manifest.intermediate = "/work/dataobjectrelations/inter";
+        manifest.m_id = "pack";
+        manifest.m_source = "/work/dataobjectrelations";
+        manifest.m_intermediate = "/work/dataobjectrelations/inter";
         CAssetPackContext context;
         ASSERT_TRUE( context.Open( manifest ) );
 
         CAssetScene scene;
         CAssetDataObject object( "DA_Rel", CAssetDataObject::KindObject );
-        object.references.push_back( CAssetReference( CAssetReference::KindUsesMesh, "/work/dataobjectrelations/Content/Meshes/SM_Rock.uasset", "SM_Rock", false ) );
-        object.references.push_back( CAssetReference( CAssetReference::KindDependsOn, "/work/dataobjectrelations/Content/Data/DA_Rel.uasset", "self", false ) );
-        object.references.push_back( CAssetReference( CAssetReference::KindDependsOn, "/elsewhere/Other.uasset", "other", false ) );
-        object.references.push_back( CAssetReference( CAssetReference::KindUsesTexture, CORE::CString::Empty, "/Engine/Tex", true ) );
-        scene.dataObjects.push_back( object );
+        object.m_references.push_back( CAssetReference( CAssetReference::KindUsesMesh, "/work/dataobjectrelations/Content/Meshes/SM_Rock.uasset", "SM_Rock", false ) );
+        object.m_references.push_back( CAssetReference( CAssetReference::KindDependsOn, "/work/dataobjectrelations/Content/Data/DA_Rel.uasset", "self", false ) );
+        object.m_references.push_back( CAssetReference( CAssetReference::KindDependsOn, "/elsewhere/Other.uasset", "other", false ) );
+        object.m_references.push_back( CAssetReference( CAssetReference::KindUsesTexture, CORE::CString::Empty, "/Engine/Tex", true ) );
+        scene.m_dataObjects.push_back( object );
 
         CAssetReference::TReferenceVector relations;
         CConversionSidecar::BuildRelations( scene, context, "Content/Data/DA_Rel.uasset", relations );
@@ -349,8 +349,8 @@ PerformAssetDataObjectTests( void )
         ASSERT_TRUE( empty.Serialize( emptyNode ) );
         ASSERT_FALSE( emptyNode.IsAttribute( "dataObjects" ) || GUCEF_NULL != emptyNode.FindChild( "dataObjectKinds" ) );
 
-        scene.dataObjects = MakeObjects();
-        scene.dataObjects.push_back( MakeEnum() );
+        scene.m_dataObjects = MakeObjects();
+        scene.m_dataObjects.push_back( MakeEnum() );
         CAssetSceneSummary summary;
         summary.Compute( scene );
         ASSERT_TRUE( 4 == summary.dataObjectCount && 2 == summary.dataObjectKinds[ "enum" ] && 1 == summary.dataObjectKinds[ "struct" ] && 1 == summary.dataObjectKinds[ "object" ] );
@@ -365,14 +365,14 @@ PerformAssetDataObjectTests( void )
     try
     {
         CAssetScene scene;
-        scene.coordinateSystem = MakeStaticMeshSystem();
-        scene.dataObjects = MakeObjects();
-        const CORE::CString before = TextOf( scene.dataObjects[ 2 ] );
+        scene.m_coordinateSystem = MakeStaticMeshSystem();
+        scene.m_dataObjects = MakeObjects();
+        const CORE::CString before = TextOf( scene.m_dataObjects[ 2 ] );
         CConversionReport report;
         report.SelectAsset( "data.stub" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
-        ASSERT_TRUE( 3 == scene.dataObjects.size() && 0 == scene.nodes.size() && 0 == scene.meshes.size() );
-        ASSERT_TRUE( before == TextOf( scene.dataObjects[ 2 ] ) );
+        ASSERT_TRUE( 3 == scene.m_dataObjects.size() && 0 == scene.m_nodes.size() && 0 == scene.m_meshes.size() );
+        ASSERT_TRUE( before == TextOf( scene.m_dataObjects[ 2 ] ) );
     }
     catch ( ... )
     {
@@ -393,8 +393,8 @@ PerformAssetDataObjectTests( void )
 
         CAssetDataObject read;
         ASSERT_TRUE( read.ParseDocument( document ) );
-        ASSERT_TRUE( read.name == object.name && read.kind == object.kind && read.className == object.className && read.sourcePath == object.sourcePath );
-        ASSERT_TRUE( CCanonicalJson::ToJson( read.payload ) == CCanonicalJson::ToJson( object.payload ) );
+        ASSERT_TRUE( read.m_name == object.m_name && read.m_kind == object.m_kind && read.m_className == object.m_className && read.m_sourcePath == object.m_sourcePath );
+        ASSERT_TRUE( CCanonicalJson::ToJson( read.m_payload ) == CCanonicalJson::ToJson( object.m_payload ) );
 
         // another format or version is not read
         CORE::CDataNode other( document );
@@ -476,8 +476,8 @@ PerformAssetDataObjectTests( void )
             ASSERT_TRUE( CDataFileCodec::FromBuffer( first, files[ f ], loaded ) );
             CAssetDataObject read;
             ASSERT_TRUE( read.ParseDocument( loaded ) );
-            ASSERT_TRUE( read.name == object.name && read.kind == object.kind );
-            ASSERT_TRUE( CCanonicalJson::ToJson( read.payload ) == CCanonicalJson::ToJson( object.payload ) );
+            ASSERT_TRUE( read.m_name == object.m_name && read.m_kind == object.m_kind );
+            ASSERT_TRUE( CCanonicalJson::ToJson( read.m_payload ) == CCanonicalJson::ToJson( object.m_payload ) );
 
             // the bytes of the tree that was read are those of the tree that was written
             CORE::CDynamicBuffer second;
@@ -499,7 +499,7 @@ PerformAssetDataObjectTests( void )
         ASSERT_TRUE( CDataFileCodec::Load( "work/datafilecodec/sub/o.gupassetdata.json", fromText ) );
         CAssetDataObject binaryObject, textObject;
         ASSERT_TRUE( binaryObject.ParseDocument( fromBinary ) && textObject.ParseDocument( fromText ) );
-        ASSERT_TRUE( CCanonicalJson::ToJson( binaryObject.payload ) == CCanonicalJson::ToJson( textObject.payload ) );
+        ASSERT_TRUE( CCanonicalJson::ToJson( binaryObject.m_payload ) == CCanonicalJson::ToJson( textObject.m_payload ) );
         ASSERT_FALSE( CDataFileCodec::Load( "work/datafilecodec/sub/missing.gupassetdata.json", fromText ) );
     }
     catch ( ... )

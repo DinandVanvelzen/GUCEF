@@ -159,8 +159,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPrimaryStoreSearchModel : public GUI::CISear
 
     private:
 
-    struct SPending
+    class SPending
     {
+        public:
+
         UInt32 requestId;
         CORE::CFutureResult future;
 
@@ -169,8 +171,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPrimaryStoreSearchModel : public GUI::CISear
     typedef GUCEF::vector< SPending > TPendingVector;
     typedef GUCEF::map< CORE::CString, ASSETSTORE::CAssetSearchHit > THitMap;
 
-    struct SSuggestRequest
+    class SSuggestRequest
     {
+        public:
+
         CORE::CString prefix;
         CORE::CFutureResult future;
 

@@ -71,8 +71,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackPresentationResolver
     public:
 
     /** What the workbench can do, as far as it matters for the choice */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SCapabilities
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SCapabilities
     {
+        public:
+
         bool fourViews;             /**< the four view layout exists */
         bool unityConverter;        /**< the importer of the Unity plugin */
         bool godotConverter;
@@ -89,8 +91,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackPresentationResolver
         bool HasCooker( void ) const;
     };
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SOptions
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SOptions
     {
+        public:
+
         UInt32 maxAssets;           /**< how many models or pictures are loaded: 48 */
         CORE::CString requestedId;  /**< the kind the user chose (CPackPresentation::GetKindId()); empty for the default */
         CPackPresentation::EKind failedKind;    /**< a kind that was tried and failed while it was loaded (a conversion that did not work) */
@@ -101,8 +105,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackPresentationResolver
     };
 
     /** What the files of the pack are, by the kinds of the registry; the lists are in the order of the listing */
-    struct SInventory
+    class SInventory
     {
+        public:
+
         CORE::CString::StringVector models;         /**< models the views read as they are */
         CORE::CString::StringVector effects;        /**< particle scripts, and prefabs and scenes that are effects by their names */
         CORE::CString::StringVector animations;

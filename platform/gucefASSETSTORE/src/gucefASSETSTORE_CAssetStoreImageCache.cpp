@@ -102,6 +102,11 @@
 #define GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
 #endif /* GUCEF_IMAGE_CPIXELMAPRESAMPLER_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
+#include "gucefASSETSTORE_CAssetStoreSafeNames.h"
+#define GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETDIGEST_H
 #include "gucefASSETSTORE_CAssetDigest.h"
 #define GUCEF_ASSETSTORE_CASSETDIGEST_H
@@ -280,21 +285,13 @@ ReleaseTaskType( void )
     }
 }
 
-/** The bytes of the text without the terminating zero, for every string format of CString */
-inline UInt32
-ByteLengthOf( const CORE::CString& text )
-{
-    const UInt32 size = text.ByteSize();
-    return size > 0 ? size - 1 : 0;
-}
-
 /** The extension of the file name in the path of an address, lower case and without the dot; empty when there is none */
 CORE::CString
 ExtensionOfUrl( const CORE::CString& url )
 {GUCEF_TRACE;
 
     const char* chars = url.C_String();
-    const UInt32 length = ByteLengthOf( url );
+    const UInt32 length = CAssetStoreSafeNames::ByteLengthOf( url );
     UInt32 pathStart = 0;
     for ( UInt32 i=0; i+2<length; ++i )
     {
@@ -652,7 +649,7 @@ CAssetStoreImageCache::MakeCacheFileName( const CORE::CString& url )
 {GUCEF_TRACE;
 
     CAssetDigest digest( CAssetDigest::Sha256 );
-    digest.Update( url.C_String(), ByteLengthOf( url ) );
+    digest.Update( url.C_String(), CAssetStoreSafeNames::ByteLengthOf( url ) );
     const CORE::CString extension = ExtensionOfUrl( url );
     return digest.FinalHex() + "." + ( extension.IsNULLOrEmpty() ? CORE::CString( "bin" ) : extension );
 }

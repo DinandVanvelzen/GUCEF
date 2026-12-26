@@ -57,6 +57,11 @@
 #define GUCEF_ASSETCOOKER_OGRECOMMON_COUTPUTNAMES_H
 #endif /* GUCEF_ASSETCOOKER_OGRECOMMON_COUTPUTNAMES_H ? */
 
+#ifndef GUCEF_MATH_SCALARFUNCTIONS_H
+#include "gucefMATH_ScalarFunctions.h"
+#define GUCEF_MATH_SCALARFUNCTIONS_H
+#endif /* GUCEF_MATH_SCALARFUNCTIONS_H ? */
+
 #include "assetcookerOGRE_CDotSceneWriter.h"
 
 /*-------------------------------------------------------------------------//
@@ -263,7 +268,7 @@ CDotSceneWriter::GetAnimationName( UInt32 clip, const CORE::CString& nodeName ) 
 {GUCEF_TRACE;
 
     GUCEF::map< UInt32, CORE::CString >::const_iterator prefix = m_animationPrefixes.find( clip );
-    return MakeAnimationName( prefix == m_animationPrefixes.end() ? CORE::CString::Empty : (*prefix).second, m_scene.animations[ clip ], clip, nodeName );
+    return MakeAnimationName( prefix == m_animationPrefixes.end() ? CORE::CString::Empty : (*prefix).second, m_scene.m_animations[ clip ], clip, nodeName );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -305,9 +310,9 @@ CORE::CString
 CDotSceneWriter::GetReferencedMeshAsset( UInt32 node ) const
 {GUCEF_TRACE;
 
-    if ( !m_referencedMeshes || node >= m_scene.nodes.size() )
+    if ( !m_referencedMeshes || node >= m_scene.m_nodes.size() )
         return CORE::CString::Empty;
-    const ASSETCONVERTER::CAssetNode& source = m_scene.nodes[ node ];
+    const ASSETCONVERTER::CAssetNode& source = m_scene.m_nodes[ node ];
     if ( source.prefabInstance.IsNULLOrEmpty() || source.mesh >= 0 || m_entities.find( node ) != m_entities.end() )
         return CORE::CString::Empty;
     for ( size_t i=0; i<m_notMeshAssets.size(); ++i )
@@ -378,7 +383,7 @@ CORE::CString
 CDotSceneWriter::GetEntityFlags( UInt32 node ) const
 {GUCEF_TRACE;
 
-    const CORE::CDataNode& extras = m_scene.nodes[ node ].extras;
+    const CORE::CDataNode& extras = m_scene.m_nodes[ node ].extras;
     CORE::CString flags;
     if ( extras.IsAttribute( "castShadows" ) )
         flags += Attribute( "castShadows", extras.GetAttributeValue( "castShadows" ).AsBool( true ) ? "true" : "false" );
@@ -447,7 +452,7 @@ CDotSceneWriter::GetName( UInt32 node )
     TNameMap::const_iterator known = m_names.find( node );
     if ( known != m_names.end() )
         return (*known).second;
-    const CORE::CString base = m_scene.nodes[ node ].name.IsNULLOrEmpty() ? "node" + CORE::UInt32ToString( node ) : m_scene.nodes[ node ].name;
+    const CORE::CString base = m_scene.m_nodes[ node ].name.IsNULLOrEmpty() ? "node" + CORE::UInt32ToString( node ) : m_scene.m_nodes[ node ].name;
     const CORE::CString name = OGRECOMMON::COutputNames::MakeUnique( base, CORE::CString::Empty, m_usedNames );
     m_names[ node ] = name;
     return name;
@@ -473,10 +478,10 @@ void
 CDotSceneWriter::WriteLight( UInt32 node, UInt32 depth )
 {GUCEF_TRACE;
 
-    const Int32 index = m_scene.nodes[ node ].light;
-    if ( index < 0 || (size_t) index >= m_scene.lights.size() )
+    const Int32 index = m_scene.m_nodes[ node ].light;
+    if ( index < 0 || (size_t) index >= m_scene.m_lights.size() )
         return;
-    const ASSETCONVERTER::CAssetLight& light = m_lights.size() == m_scene.lights.size() ? m_lights[ index ] : m_scene.lights[ index ];
+    const ASSETCONVERTER::CAssetLight& light = m_lights.size() == m_scene.m_lights.size() ? m_lights[ index ] : m_scene.m_lights[ index ];
     const char* type = "point";
     if ( ASSETCONVERTER::LIGHTTYPE_DIRECTIONAL == light.type )
         type = "directional";
@@ -522,10 +527,10 @@ void
 CDotSceneWriter::WriteCamera( UInt32 node, UInt32 depth )
 {GUCEF_TRACE;
 
-    const Int32 index = m_scene.nodes[ node ].camera;
-    if ( index < 0 || (size_t) index >= m_scene.cameras.size() )
+    const Int32 index = m_scene.m_nodes[ node ].camera;
+    if ( index < 0 || (size_t) index >= m_scene.m_cameras.size() )
         return;
-    const ASSETCONVERTER::CAssetCamera& camera = m_cameras.size() == m_scene.cameras.size() ? m_cameras[ index ] : m_scene.cameras[ index ];
+    const ASSETCONVERTER::CAssetCamera& camera = m_cameras.size() == m_scene.m_cameras.size() ? m_cameras[ index ] : m_scene.m_cameras[ index ];
     const bool orthographic = ASSETCONVERTER::CAssetCamera::PROJECTION_ORTHOGRAPHIC == camera.projection;
     const Float32 aspect = camera.constrainAspectRatio && camera.aspectRatio > 0.0f ? camera.aspectRatio : DefaultCameraAspect;
     Line( depth, "<camera" + Attribute( "name", GetName( node ) ) + Attribute( "projectionType", orthographic ? "orthographic" : "perspective" ) +
@@ -555,12 +560,6 @@ CDotSceneWriter::WriteCamera( UInt32 node, UInt32 depth )
 
 /*-------------------------------------------------------------------------*/
 
-static Float32
-Clamp01( Float32 value )
-{
-    return value < 0.0f ? 0.0f : ( value > 1.0f ? 1.0f : value );
-}
-
 /*-------------------------------------------------------------------------*/
 
 void
@@ -580,13 +579,13 @@ CDotSceneWriter::WriteEnvironment( UInt32 depth, CORE::CString::StringVector& us
             mode = "exp2";
         Line( depth+1, "<fog" + Attribute( "mode", mode ) + Attribute( "density", Number( env.fogDensity ) ) +
                        Attribute( "start", Number( env.fogStart ) ) + Attribute( "end", Number( env.fogEnd ) ) + ">" );
-        Line( depth+2, "<colour r=\"" + Number( Clamp01( env.fogColour[ 0 ] ) ) + "\" g=\"" + Number( Clamp01( env.fogColour[ 1 ] ) ) + "\" b=\"" + Number( Clamp01( env.fogColour[ 2 ] ) ) + "\" />" );
+        Line( depth+2, "<colour r=\"" + Number( MATH::Clamp01( env.fogColour[ 0 ] ) ) + "\" g=\"" + Number( MATH::Clamp01( env.fogColour[ 1 ] ) ) + "\" b=\"" + Number( MATH::Clamp01( env.fogColour[ 2 ] ) ) + "\" />" );
         Line( depth+1, "</fog>" );
     }
     if ( env.hasAmbient )
-        Line( depth+1, "<colourAmbient r=\"" + Number( Clamp01( env.ambientColour[ 0 ] ) ) + "\" g=\"" + Number( Clamp01( env.ambientColour[ 1 ] ) ) + "\" b=\"" + Number( Clamp01( env.ambientColour[ 2 ] ) ) + "\" />" );
+        Line( depth+1, "<colourAmbient r=\"" + Number( MATH::Clamp01( env.ambientColour[ 0 ] ) ) + "\" g=\"" + Number( MATH::Clamp01( env.ambientColour[ 1 ] ) ) + "\" b=\"" + Number( MATH::Clamp01( env.ambientColour[ 2 ] ) ) + "\" />" );
     if ( env.hasBackground )
-        Line( depth+1, "<colourBackground r=\"" + Number( Clamp01( env.backgroundColour[ 0 ] ) ) + "\" g=\"" + Number( Clamp01( env.backgroundColour[ 1 ] ) ) + "\" b=\"" + Number( Clamp01( env.backgroundColour[ 2 ] ) ) + "\" />" );
+        Line( depth+1, "<colourBackground r=\"" + Number( MATH::Clamp01( env.backgroundColour[ 0 ] ) ) + "\" g=\"" + Number( MATH::Clamp01( env.backgroundColour[ 1 ] ) ) + "\" b=\"" + Number( MATH::Clamp01( env.backgroundColour[ 2 ] ) ) + "\" />" );
     Line( depth, "</environment>" );
 
     // what the element cannot hold: the height fog, the sky and the sun
@@ -657,13 +656,13 @@ void
 CDotSceneWriter::GetDecalProperties( UInt32 node, CORE::CString::StringVector& lines ) const
 {GUCEF_TRACE;
 
-    const Int32 index = m_scene.nodes[ node ].decal;
+    const Int32 index = m_scene.m_nodes[ node ].decal;
     if ( index < 0 || (size_t) index >= m_decals.size() )
         return;
     const ASSETCONVERTER::CAssetDecal& decal = m_decals[ (size_t) index ];
     if ( decal.material < 0 || (size_t) decal.material >= m_materialNames.size() )
     {
-        m_report.AddWarning( SourceName, m_scene.nodes[ node ].name, "the decal has no material: the node is written without decal user data" );
+        m_report.AddWarning( SourceName, m_scene.m_nodes[ node ].name, "the decal has no material: the node is written without decal user data" );
         return;
     }
     lines.push_back( "<property type=\"str\" name=\"decalMaterial\"" + Attribute( "data", m_materialNames[ (size_t) decal.material ] ) + " />" );
@@ -687,7 +686,7 @@ void
 CDotSceneWriter::WriteUserData( UInt32 node, UInt32 depth )
 {GUCEF_TRACE;
 
-    const ASSETCONVERTER::CAssetNode& source = m_scene.nodes[ node ];
+    const ASSETCONVERTER::CAssetNode& source = m_scene.m_nodes[ node ];
     CORE::CString::StringVector lines;
     CORE::CString instance = source.prefabInstance;
     if ( instance.IsNULLOrEmpty() && GUCEF_NULL != m_prefab )
@@ -751,12 +750,12 @@ CDotSceneWriter::WriteAnimations( UInt32 node, UInt32 depth )
     if ( m_scene.IsJoint( node ) )
         return;
     CORE::CString::StringVector parts;
-    const MATH::TFloat32Transform3D& rest = m_scene.nodes[ node ].transform;
+    const MATH::TFloat32Transform3D& rest = m_scene.m_nodes[ node ].transform;
     bool stepKeys = false;
     UInt32 curveKeys = 0;
-    for ( size_t c=0; c<m_scene.animations.size(); ++c )
+    for ( size_t c=0; c<m_scene.m_animations.size(); ++c )
     {
-        const ASSETCONVERTER::CAssetAnimation& clip = m_scene.animations[ c ];
+        const ASSETCONVERTER::CAssetAnimation& clip = m_scene.m_animations[ c ];
         ASSETCONVERTER::CNodeAnimationSampler sampler( m_scene, clip, node );
         if ( !sampler.IsAnimated() )
             continue;
@@ -783,9 +782,9 @@ CDotSceneWriter::WriteAnimations( UInt32 node, UInt32 depth )
     if ( m_isPreview )
         return;
     if ( stepKeys )
-        m_report.AddApproximation( SourceName, m_scene.nodes[ node ].name, "step keys of the node are played back linearly between their values" );
+        m_report.AddApproximation( SourceName, m_scene.m_nodes[ node ].name, "step keys of the node are played back linearly between their values" );
     if ( curveKeys > 0 )
-        m_report.AddInfo( SourceName, m_scene.nodes[ node ].name, CORE::UInt32ToString( curveKeys ) + " key(s) added along the cubic splines of the node: Ogre plays keys linearly" );
+        m_report.AddInfo( SourceName, m_scene.m_nodes[ node ].name, CORE::UInt32ToString( curveKeys ) + " key(s) added along the cubic splines of the node: Ogre plays keys linearly" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -794,11 +793,11 @@ void
 CDotSceneWriter::WriteNode( UInt32 node, UInt32 depth )
 {GUCEF_TRACE;
 
-    if ( node >= m_scene.nodes.size() || m_excluded.find( node ) != m_excluded.end() )
+    if ( node >= m_scene.m_nodes.size() || m_excluded.find( node ) != m_excluded.end() )
         return;
     if ( m_writingScene && m_sceneExcluded.find( node ) != m_sceneExcluded.end() )
         return;
-    const ASSETCONVERTER::CAssetNode& source = m_scene.nodes[ node ];
+    const ASSETCONVERTER::CAssetNode& source = m_scene.m_nodes[ node ];
     const CORE::CString name = GetName( node );
     Line( depth, "<node" + Attribute( "name", name ) + ">" );
     WriteTransform( source.transform, depth+1, false );
@@ -840,8 +839,8 @@ CDotSceneWriter::WriteNode( UInt32 node, UInt32 depth )
                 for ( size_t n=0; n<names.size(); ++n )
                 {
                     CORE::CString ogreName = names[ n ];
-                    for ( size_t m=0; m<m_scene.materials.size() && m<m_materialNames.size(); ++m )
-                        if ( m_scene.materials[ m ].name == names[ n ] )
+                    for ( size_t m=0; m<m_scene.m_materials.size() && m<m_materialNames.size(); ++m )
+                        if ( m_scene.m_materials[ m ].m_name == names[ n ] )
                             ogreName = m_materialNames[ m ];
                     overrides.push_back( ogreName );
                 }
@@ -918,8 +917,8 @@ CDotSceneWriter::Write( const TUInt32Vector& roots, const ASSETCONVERTER::CAsset
 
     // skinned meshes are drawn in the space of the scene: their entities hang below a node that undoes the space of the root
     MATH::TFloat32Matrix4D space;
-    if ( spaceRoot >= 0 && (size_t) spaceRoot < m_scene.nodes.size() )
-        space = ASSETCONVERTER::CSceneMath::Inverse( ASSETCONVERTER::CSceneMath::GetWorld( m_scene, m_scene.nodes[ spaceRoot ].parent ) );
+    if ( spaceRoot >= 0 && (size_t) spaceRoot < m_scene.m_nodes.size() )
+        space = ASSETCONVERTER::CSceneMath::Inverse( ASSETCONVERTER::CSceneMath::GetWorld( m_scene, m_scene.m_nodes[ spaceRoot ].parent ) );
     const MATH::TFloat32Transform3D spaceTransform = ASSETCONVERTER::CSceneMath::Decompose( space );
     TEntityMap::const_iterator e = m_entities.begin();
     while ( e != m_entities.end() )

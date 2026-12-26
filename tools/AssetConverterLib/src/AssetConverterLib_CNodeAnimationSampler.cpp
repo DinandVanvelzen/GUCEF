@@ -147,8 +147,8 @@ CNodeAnimationSampler::CNodeAnimationSampler( const CAssetScene& scene, const CA
 {GUCEF_TRACE;
 
     m_channels[ 0 ] = m_channels[ 1 ] = m_channels[ 2 ] = GUCEF_NULL;
-    if ( node < scene.nodes.size() )
-        m_rest = scene.nodes[ node ].transform;
+    if ( node < scene.m_nodes.size() )
+        m_rest = scene.m_nodes[ node ].transform;
     for ( size_t c=0; c<animation.channels.size(); ++c )
     {
         const CAssetAnimationChannel& channel = animation.channels[ c ];

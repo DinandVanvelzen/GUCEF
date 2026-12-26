@@ -209,7 +209,7 @@ CAssetToolResourceTemplate::ReadUri( CAssetToolContext& context              ,
         pipeline.arguments.SetNodeType( GUCEF_DATATYPE_OBJECT );
         pipeline.arguments.SetAttribute( "uri", uri );
         pipeline.arguments.SetAttribute( "principal", request.GetPrincipal().subject );
-        pipeline.arguments.SetAttribute( "exposePurchaseDetails", context.GetExposure().exposePurchaseDetails );
+        pipeline.arguments.SetAttribute( "exposePurchaseDetails", context.GetExposure().m_exposePurchaseDetails );
         pipeline.arguments.SetAttribute( "maxResourceBytes", context.GetSettings().maxResourceBytes );
         CAssetServiceDocument answer;
         const TAssetStoreStatus status = service.RunPipelineQuery( pipeline, answer );
@@ -330,7 +330,7 @@ CAssetToolResourceTemplate::ReadUri( CAssetToolContext& context              ,
         const TAssetStoreStatus status = service.GetLicence( id, licence );
         if ( ASSETSTORE_STATUS_OK != status )
             return FailService( context, request, status, "there is no licence " + id, GUCEF_NULL );
-        const CORE::CString text = context.GetRedaction().ForResult( licence.text );
+        const CORE::CString text = context.GetRedaction().ForResult( licence.m_text );
         if ( text.ByteSize() - 1 > context.GetSettings().maxResourceBytes )
             return Fail( request, context, COM::MCP_ERROR_INTERNAL, "too-large: the licence text is larger than the limit of a resource read" );
         contents.AddText( uri, "text/plain", text );

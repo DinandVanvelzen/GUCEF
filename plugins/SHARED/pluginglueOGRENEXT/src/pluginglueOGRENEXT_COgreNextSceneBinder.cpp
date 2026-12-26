@@ -561,9 +561,9 @@ COgreNextSceneBinder::ReadSubSequences( const SFX::CLevelSequenceDefinition& def
 {GUCEF_TRACE;
 
     bool isComplete = true;
-    for ( size_t s=0; s<definition.subSequences.size(); ++s )
+    for ( size_t s=0; s<definition.m_subSequences.size(); ++s )
     {
-        const CORE::CString& file = definition.subSequences[ s ].file;
+        const CORE::CString& file = definition.m_subSequences[ s ].file;
         bool isKnown = false;
         for ( size_t k=0; k<known.size() && !isKnown; ++k )
             isKnown = known[ k ] == file;
@@ -614,7 +614,7 @@ COgreNextSceneBinder::ApplySequences( Ogre::SceneManager& sceneManager, const CO
         for ( size_t u=0; u<player->GetUnresolvedNames().size(); ++u )
             AddProblem( "The sequence " + names[ f ] + " names what the scene does not have: " + player->GetUnresolvedNames()[ u ] );
         m_sequences.push_back( player );
-        if ( definition.autoPlay )
+        if ( definition.m_autoPlay )
             player->Play();
     }
 }

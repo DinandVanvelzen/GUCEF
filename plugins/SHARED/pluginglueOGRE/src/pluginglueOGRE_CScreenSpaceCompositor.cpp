@@ -507,39 +507,39 @@ CScreenSpaceCompositor::notifyMaterialRender( Ogre::uint32 passId, Ogre::Materia
         {
             case PassAmbientOcclusion:
             {
-                parameters->setNamedConstant( "effect0", Ogre::Vector4( s.aoRadius, s.aoFalloffRange, (Ogre::Real) s.aoSliceCount, (Ogre::Real) s.aoStepCount ) );
-                parameters->setNamedConstant( "effect1", Ogre::Vector4( s.aoFinalPower, 0.0f, 0.0f, 0.0f ) );
+                parameters->setNamedConstant( "effect0", Ogre::Vector4( s.m_aoRadius, s.m_aoFalloffRange, (Ogre::Real) s.m_aoSliceCount, (Ogre::Real) s.m_aoStepCount ) );
+                parameters->setNamedConstant( "effect1", Ogre::Vector4( s.m_aoFinalPower, 0.0f, 0.0f, 0.0f ) );
                 break;
             }
             case PassAmbientOcclusionBlur:
             {
                 // a neighbour within half the radius of the effect in depth belongs to the same surface
-                parameters->setNamedConstant( "effect0", Ogre::Vector4( 0.0f, 0.5f * s.aoRadius, 0.0f, 0.0f ) );
+                parameters->setNamedConstant( "effect0", Ogre::Vector4( 0.0f, 0.5f * s.m_aoRadius, 0.0f, 0.0f ) );
                 break;
             }
             case PassAmbientOcclusionApply:
             {
-                parameters->setNamedConstant( "effect0", Ogre::Vector4( s.aoIntensity, 0.0f, 0.0f, 0.0f ) );
+                parameters->setNamedConstant( "effect0", Ogre::Vector4( s.m_aoIntensity, 0.0f, 0.0f, 0.0f ) );
                 break;
             }
             case PassReflections:
             {
-                parameters->setNamedConstant( "effect0", Ogre::Vector4( s.ssrIntensity, s.ssrReflectance, s.ssrMaxDistance, s.ssrThickness ) );
-                parameters->setNamedConstant( "effect1", Ogre::Vector4( (Ogre::Real) s.ssrStepCount, 0.0f, 0.0f, 0.0f ) );
+                parameters->setNamedConstant( "effect0", Ogre::Vector4( s.m_ssrIntensity, s.m_ssrReflectance, s.m_ssrMaxDistance, s.m_ssrThickness ) );
+                parameters->setNamedConstant( "effect1", Ogre::Vector4( (Ogre::Real) s.m_ssrStepCount, 0.0f, 0.0f, 0.0f ) );
                 break;
             }
             case PassDepthOfField:
             {
                 const Ogre::Real width = (Ogre::Real) m_viewport->getActualWidth();
-                const Ogre::Real pixelsPerMillimetre = s.dofSensorWidth > 0.0f ? width / s.dofSensorWidth : width * projectionX / ( 2.0f * s.dofFocalLength );
-                parameters->setNamedConstant( "effect0", Ogre::Vector4( s.dofFocalLength, s.dofFStop, s.dofFocusDistance * 1000.0f, pixelsPerMillimetre ) );
-                parameters->setNamedConstant( "effect1", Ogre::Vector4( s.dofMaxBlurRadius, (Ogre::Real) s.dofTapCount, 0.0f, 0.0f ) );
+                const Ogre::Real pixelsPerMillimetre = s.m_dofSensorWidth > 0.0f ? width / s.m_dofSensorWidth : width * projectionX / ( 2.0f * s.m_dofFocalLength );
+                parameters->setNamedConstant( "effect0", Ogre::Vector4( s.m_dofFocalLength, s.m_dofFStop, s.m_dofFocusDistance * 1000.0f, pixelsPerMillimetre ) );
+                parameters->setNamedConstant( "effect1", Ogre::Vector4( s.m_dofMaxBlurRadius, (Ogre::Real) s.m_dofTapCount, 0.0f, 0.0f ) );
                 break;
             }
             case PassMotionBlur:
             {
                 parameters->setNamedConstant( "reproject", m_previousViewProjection * m_viewProjection.inverse() );
-                parameters->setNamedConstant( "effect0", Ogre::Vector4( s.motionBlurShutter, (Ogre::Real) s.motionBlurSampleCount, s.motionBlurMaxPixels, 0.0f ) );
+                parameters->setNamedConstant( "effect0", Ogre::Vector4( s.m_motionBlurShutter, (Ogre::Real) s.m_motionBlurSampleCount, s.m_motionBlurMaxPixels, 0.0f ) );
                 break;
             }
             default:

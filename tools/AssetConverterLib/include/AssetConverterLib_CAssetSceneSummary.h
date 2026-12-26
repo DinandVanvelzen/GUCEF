@@ -59,13 +59,17 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSceneSummary
 {
     public:
 
-    struct SClip
+    class SClip
     {
+        public:
+
         CORE::CString name;
         Float32 duration;
         bool loop;
         UInt32 eventCount;
         UInt32 syncMarkerCount;
+    
+        SClip( void ) : name(), duration( 0.0f ), loop( false ), eventCount( 0 ), syncMarkerCount( 0 ) {}
     };
     typedef GUCEF::vector< SClip > TClipVector;
     typedef GUCEF::map< CORE::CString, UInt32 > TKindCountMap;

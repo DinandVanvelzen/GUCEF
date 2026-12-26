@@ -49,7 +49,7 @@ extern "C" GUCEF_OGRENEXTPLUGIN_GUCEFTERRAIN_EXPORT_C void
 dllStartPlugin( const Ogre::NameValuePairList* options )
 {GUCEF_TRACE;
 
-    g_plugin = new GUCEF::PLUGINGLUE::OGRENEXT::COgreNextGucefTerrainPlugin();
+    g_plugin = OGRE_NEW GUCEF::PLUGINGLUE::OGRENEXT::COgreNextGucefTerrainPlugin();
     Ogre::Root::getSingleton().installPlugin( g_plugin, options );
 }
 
@@ -60,7 +60,7 @@ dllStopPlugin( void )
 {GUCEF_TRACE;
 
     Ogre::Root::getSingleton().uninstallPlugin( g_plugin );
-    delete g_plugin;
+    OGRE_DELETE g_plugin;
     g_plugin = GUCEF_NULL;
 }
 

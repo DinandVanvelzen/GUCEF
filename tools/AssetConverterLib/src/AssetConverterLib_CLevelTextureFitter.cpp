@@ -96,15 +96,15 @@ CLevelTextureFitter::CLevelTextureFitter( CAssetSubMesh& subMesh )
     , m_copies()
 {GUCEF_TRACE;
 
-    while ( m_uvSet < CAssetSubMesh::MaxUvSets && subMesh.uvSets[ m_uvSet ].empty() )
+    while ( m_uvSet < CAssetSubMesh::MaxUvSets && subMesh.m_uvSets[ m_uvSet ].empty() )
         ++m_uvSet;
     if ( CAssetSubMesh::MaxUvSets == m_uvSet || !CIndexOrderOptimiser::IsComplete( subMesh ) )
         return;
     const UInt32 vertexCount = subMesh.GetVertexCount();
     m_mesh.Reserve( vertexCount, subMesh.GetTriangleCount() );
     for ( size_t v=0; v<vertexCount; ++v )
-        m_mesh.AddVertex( TPoint( subMesh.positions[ v*3 ], subMesh.positions[ v*3+1 ], subMesh.positions[ v*3+2 ] ) );
-    m_mesh.indices = subMesh.indices;
+        m_mesh.AddVertex( TPoint( subMesh.m_positions[ v*3 ], subMesh.m_positions[ v*3+1 ], subMesh.m_positions[ v*3+2 ] ) );
+    m_mesh.indices = subMesh.m_indices;
     m_isUsable = m_bvh.Build( m_mesh );
     if ( m_isUsable )
         FindPoints();
@@ -125,7 +125,7 @@ CLevelTextureFitter::IsSamePoint( UInt32 a, UInt32 b ) const
 
     for ( UInt32 u=0; u<CAssetSubMesh::MaxUvSets; ++u )
     {
-        const CAssetSubMesh::TFloatVector& uvs = m_subMesh.uvSets[ u ];
+        const CAssetSubMesh::TFloatVector& uvs = m_subMesh.m_uvSets[ u ];
         if ( !uvs.empty() && ( fabsf( uvs[ (size_t) a*2 ] - uvs[ (size_t) b*2 ] ) > SameUv || fabsf( uvs[ (size_t) a*2+1 ] - uvs[ (size_t) b*2+1 ] ) > SameUv ) )
             return false;
     }
@@ -288,7 +288,7 @@ CLevelTextureFitter::TPoint
 CLevelTextureFitter::GetUv( UInt32 vertex ) const
 {GUCEF_TRACE;
 
-    const CAssetSubMesh::TFloatVector& uvs = m_subMesh.uvSets[ m_uvSet ];
+    const CAssetSubMesh::TFloatVector& uvs = m_subMesh.m_uvSets[ m_uvSet ];
     return TPoint( uvs[ (size_t) vertex*2 ], uvs[ (size_t) vertex*2+1 ], 0.0 );
 }
 
@@ -405,14 +405,14 @@ CLevelTextureFitter::GetVertex( UInt32 corner, const CPlace& place )
     {
         for ( UInt32 c=0; c<3; ++c )
         {
-            const Float32* n = &m_subMesh.normals[ (size_t) shown[ c ]*3 ];
+            const Float32* n = &m_subMesh.m_normals[ (size_t) shown[ c ]*3 ];
             normal = normal + TVector( n[ 0 ], n[ 1 ], n[ 2 ] ) * weights[ c ];
         }
-        const Float32* own = &m_subMesh.normals[ (size_t) corner*3 ];
+        const Float32* own = &m_subMesh.m_normals[ (size_t) corner*3 ];
         Float64 most = normal.Dot( TVector( own[ 0 ], own[ 1 ], own[ 2 ] ) );
         for ( UInt32 other=m_places[ corner ]; NoIndex != other; other=m_nextAtPlace[ other ] )
         {
-            const Float32* n = &m_subMesh.normals[ (size_t) other*3 ];
+            const Float32* n = &m_subMesh.m_normals[ (size_t) other*3 ];
             const Float64 facing = normal.Dot( TVector( n[ 0 ], n[ 1 ], n[ 2 ] ) );
             if ( facing > most + 1.0e-4 )
             {
@@ -420,17 +420,17 @@ CLevelTextureFitter::GetVertex( UInt32 corner, const CPlace& place )
                 source = other;
             }
         }
-        const Float32* n = &m_subMesh.normals[ (size_t) source*3 ];
+        const Float32* n = &m_subMesh.m_normals[ (size_t) source*3 ];
         normal = TVector( n[ 0 ], n[ 1 ], n[ 2 ] );
     }
 
     Float32 uvs[ CAssetSubMesh::MaxUvSets ][ 2 ];
     for ( UInt32 u=0; u<CAssetSubMesh::MaxUvSets; ++u )
-        for ( UInt32 k=0; k<2 && !m_subMesh.uvSets[ u ].empty(); ++k )
+        for ( UInt32 k=0; k<2 && !m_subMesh.m_uvSets[ u ].empty(); ++k )
         {
             Float64 value = 0.0;
             for ( UInt32 c=0; c<3; ++c )
-                value += weights[ c ] * m_subMesh.uvSets[ u ][ (size_t) shown[ c ]*2+k ];
+                value += weights[ c ] * m_subMesh.m_uvSets[ u ][ (size_t) shown[ c ]*2+k ];
             uvs[ u ][ k ] = (Float32) value;
         }
 
@@ -440,18 +440,18 @@ CLevelTextureFitter::GetVertex( UInt32 corner, const CPlace& place )
         TVector sum;
         for ( UInt32 c=0; c<3; ++c )
         {
-            const Float32* t = &m_subMesh.tangents[ (size_t) shown[ c ]*4 ];
+            const Float32* t = &m_subMesh.m_tangents[ (size_t) shown[ c ]*4 ];
             sum = sum + TVector( t[ 0 ], t[ 1 ], t[ 2 ] ) * weights[ c ];
         }
         TVector direction = sum - normal * normal.Dot( sum );
-        const Float32* own = &m_subMesh.tangents[ (size_t) source*4 ];
+        const Float32* own = &m_subMesh.m_tangents[ (size_t) source*4 ];
         if ( !direction.TryNormalize( direction, 1.0e-6 ) )
             direction = TVector( own[ 0 ], own[ 1 ], own[ 2 ] );
         tangent[ 0 ] = (Float32) direction.x;
         tangent[ 1 ] = (Float32) direction.y;
         tangent[ 2 ] = (Float32) direction.z;
         // the sides of a triangle of the full detail are not mirrored against each other
-        tangent[ 3 ] = m_subMesh.tangents[ (size_t) shown[ 0 ]*4+3 ];
+        tangent[ 3 ] = m_subMesh.m_tangents[ (size_t) shown[ 0 ]*4+3 ];
     }
 
     const UInt32 vertexCount = m_mesh.GetVertexCount();
@@ -460,7 +460,7 @@ CLevelTextureFitter::GetVertex( UInt32 corner, const CPlace& place )
     {
         bool isSame = true;
         for ( UInt32 u=0; u<CAssetSubMesh::MaxUvSets; ++u )
-            for ( UInt32 k=0; k<2 && isSame && !m_subMesh.uvSets[ u ].empty(); ++k )
+            for ( UInt32 k=0; k<2 && isSame && !m_subMesh.m_uvSets[ u ].empty(); ++k )
                 isSame = fabsf( m_addedUvs[ u ][ (size_t) copies[ i ]*2+k ] - uvs[ u ][ k ] ) < 1.0e-6f;
         const Float32* other = &m_addedTangents[ (size_t) copies[ i ]*4 ];
         if ( isSame && other[ 3 ] == tangent[ 3 ] && other[ 0 ] * tangent[ 0 ] + other[ 1 ] * tangent[ 1 ] + other[ 2 ] * tangent[ 2 ] > 0.999f )
@@ -470,7 +470,7 @@ CLevelTextureFitter::GetVertex( UInt32 corner, const CPlace& place )
     copies.push_back( added );
     m_sources.push_back( source );
     for ( UInt32 u=0; u<CAssetSubMesh::MaxUvSets; ++u )
-        if ( !m_subMesh.uvSets[ u ].empty() )
+        if ( !m_subMesh.m_uvSets[ u ].empty() )
             m_addedUvs[ u ].insert( m_addedUvs[ u ].end(), uvs[ u ], uvs[ u ] + 2 );
     m_addedTangents.insert( m_addedTangents.end(), tangent, tangent + 4 );
     return vertexCount + added;
@@ -594,9 +594,9 @@ CLevelTextureFitter::Apply( void )
     const size_t vertexCount = m_subMesh.GetVertexCount();
     CMeshPreparation::AppendVertexCopies( m_subMesh, m_sources );
     for ( UInt32 u=0; u<CAssetSubMesh::MaxUvSets; ++u )
-        std::copy( m_addedUvs[ u ].begin(), m_addedUvs[ u ].end(), m_subMesh.uvSets[ u ].begin() + ( m_addedUvs[ u ].empty() ? 0 : vertexCount * 2 ) );
+        std::copy( m_addedUvs[ u ].begin(), m_addedUvs[ u ].end(), m_subMesh.m_uvSets[ u ].begin() + ( m_addedUvs[ u ].empty() ? 0 : vertexCount * 2 ) );
     if ( hasTangents )
-        std::copy( m_addedTangents.begin(), m_addedTangents.end(), m_subMesh.tangents.begin() + vertexCount * 4 );
+        std::copy( m_addedTangents.begin(), m_addedTangents.end(), m_subMesh.m_tangents.begin() + vertexCount * 4 );
     return added;
 }
 

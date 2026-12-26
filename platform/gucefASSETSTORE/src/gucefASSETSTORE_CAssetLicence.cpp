@@ -27,6 +27,11 @@
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
+#include "gucefASSETSTORE_CAssetStoreSafeNames.h"
+#define GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETDIGEST_H
 #include "gucefASSETSTORE_CAssetDigest.h"
 #define GUCEF_ASSETSTORE_CASSETDIGEST_H
@@ -57,14 +62,6 @@ const CORE::CString CAssetLicence::EditorialOnly = "editorialOnly";
 
 namespace {
 
-/** The bytes of the text without the terminating zero, for every string format of CString */
-inline UInt32
-ByteLengthOf( const CORE::CString& text )
-{
-    const UInt32 size = text.ByteSize();
-    return size > 0 ? size - 1 : 0;
-}
-
 }
 
 /*-------------------------------------------------------------------------//
@@ -75,12 +72,12 @@ ByteLengthOf( const CORE::CString& text )
 
 CAssetLicence::CAssetLicence( void )
     : CORE::CIDataNodeSerializable()
-    , licenceId()
-    , licenceClass( "unknown" )
-    , name()
-    , url()
-    , text()
-    , restrictions()
+    , m_licenceId()
+    , m_licenceClass( "unknown" )
+    , m_name()
+    , m_url()
+    , m_text()
+    , m_restrictions()
 {GUCEF_TRACE;
 
 }
@@ -98,7 +95,7 @@ bool
 CAssetLicence::HasRestriction( const CORE::CString& flag ) const
 {GUCEF_TRACE;
 
-    return restrictions.end() != restrictions.find( flag );
+    return m_restrictions.end() != m_restrictions.find( flag );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -117,8 +114,8 @@ CAssetLicence::MakeLicenceId( void ) const
 {GUCEF_TRACE;
 
     CAssetDigest digest( CAssetDigest::Sha256 );
-    const CORE::CString key = name.Lowercase() + "\n" + url + "\n" + text;
-    digest.Update( key.C_String(), ByteLengthOf( key ) );
+    const CORE::CString key = m_name.Lowercase() + "\n" + m_url + "\n" + m_text;
+    digest.Update( key.C_String(), CAssetStoreSafeNames::ByteLengthOf( key ) );
     return "lic-" + digest.FinalHex().SubstrToIndex( 16, true );
 }
 
@@ -139,12 +136,12 @@ CAssetLicence::Serialize( CORE::CDataNode& domRootNode                        ,
 {GUCEF_TRACE;
 
     bool success = true;
-    success = domRootNode.SetAttribute( "licenceId", licenceId ) && success;
-    success = domRootNode.SetAttribute( "licenceClass", licenceClass ) && success;
-    success = domRootNode.SetAttribute( "name", name ) && success;
-    success = domRootNode.SetAttribute( "url", url ) && success;
-    success = domRootNode.SetAttribute( "text", text ) && success;
-    success = domRootNode.SetValuesOfChildByName( "restrictions", restrictions ) && success;
+    success = domRootNode.SetAttribute( "licenceId", m_licenceId ) && success;
+    success = domRootNode.SetAttribute( "licenceClass", m_licenceClass ) && success;
+    success = domRootNode.SetAttribute( "name", m_name ) && success;
+    success = domRootNode.SetAttribute( "url", m_url ) && success;
+    success = domRootNode.SetAttribute( "text", m_text ) && success;
+    success = domRootNode.SetValuesOfChildByName( "restrictions", m_restrictions ) && success;
     return success;
 }
 
@@ -156,13 +153,13 @@ CAssetLicence::Deserialize( const CORE::CDataNode& domRootNode                  
 {GUCEF_TRACE;
 
     CAssetLicence defaults;
-    licenceId = domRootNode.GetAttributeValueOrChildValueByName( "licenceId" ).AsString( defaults.licenceId );
-    licenceClass = domRootNode.GetAttributeValueOrChildValueByName( "licenceClass" ).AsString( defaults.licenceClass );
-    name = domRootNode.GetAttributeValueOrChildValueByName( "name" ).AsString( defaults.name );
-    url = domRootNode.GetAttributeValueOrChildValueByName( "url" ).AsString( defaults.url );
-    text = domRootNode.GetAttributeValueOrChildValueByName( "text" ).AsString( defaults.text );
-    restrictions.clear();
-    domRootNode.GetValuesOfChildByName( "restrictions", restrictions );
+    m_licenceId = domRootNode.GetAttributeValueOrChildValueByName( "licenceId" ).AsString( defaults.m_licenceId );
+    m_licenceClass = domRootNode.GetAttributeValueOrChildValueByName( "licenceClass" ).AsString( defaults.m_licenceClass );
+    m_name = domRootNode.GetAttributeValueOrChildValueByName( "name" ).AsString( defaults.m_name );
+    m_url = domRootNode.GetAttributeValueOrChildValueByName( "url" ).AsString( defaults.m_url );
+    m_text = domRootNode.GetAttributeValueOrChildValueByName( "text" ).AsString( defaults.m_text );
+    m_restrictions.clear();
+    domRootNode.GetValuesOfChildByName( "restrictions", m_restrictions );
     return true;
 }
 

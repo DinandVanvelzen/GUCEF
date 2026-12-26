@@ -285,9 +285,9 @@ bool
 CMaterialSurfaceSampler::CCorners::GetUv( UInt32 set, Float32& u, Float32& v ) const
 {GUCEF_TRACE;
 
-    if ( set >= CAssetSubMesh::MaxUvSets || subMesh->uvSets[ set ].size() < (size_t) vertexCount * 2 )
+    if ( set >= CAssetSubMesh::MaxUvSets || subMesh->m_uvSets[ set ].size() < (size_t) vertexCount * 2 )
         return false;
-    const CAssetSubMesh::TFloatVector& uvs = subMesh->uvSets[ set ];
+    const CAssetSubMesh::TFloatVector& uvs = subMesh->m_uvSets[ set ];
     const size_t a = (size_t) vertex[ 0 ] * 2, b = (size_t) vertex[ 1 ] * 2, c = (size_t) vertex[ 2 ] * 2;
     u = weight[ 0 ] * uvs[ a ] + weight[ 1 ] * uvs[ b ] + weight[ 2 ] * uvs[ c ];
     v = weight[ 0 ] * uvs[ a+1 ] + weight[ 1 ] * uvs[ b+1 ] + weight[ 2 ] * uvs[ c+1 ];
@@ -352,17 +352,17 @@ bool
 CMaterialSurfaceSampler::LoadMap( const CAssetScene& scene, const CORE::CString& materialName, const CAssetTextureReference& reference, bool isWanted, CMap& map, CConversionReport& report, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    if ( !isWanted || !reference.IsUsed() || reference.textureIndex < 0 || (size_t) reference.textureIndex >= scene.textures.size() )
+    if ( !isWanted || !reference.IsUsed() || reference.textureIndex < 0 || (size_t) reference.textureIndex >= scene.m_textures.size() )
         return true;
-    const CAssetTexture& texture = scene.textures[ reference.textureIndex ];
+    const CAssetTexture& texture = scene.m_textures[ reference.textureIndex ];
     if ( texture.IsCube() )
     {
-        problem = "the material " + materialName + " uses the cube texture " + texture.name + ", which has no texture coordinates to read";
+        problem = "the material " + materialName + " uses the cube texture " + texture.m_name + ", which has no texture coordinates to read";
         return false;
     }
     if ( reference.texCoord >= CAssetSubMesh::MaxUvSets )
     {
-        problem = "the material " + materialName + " reads " + texture.name + " with the UV set " + CORE::UInt32ToString( reference.texCoord ) + ", which a mesh does not have";
+        problem = "the material " + materialName + " reads " + texture.m_name + " with the UV set " + CORE::UInt32ToString( reference.texCoord ) + ", which a mesh does not have";
         return false;
     }
     map.uvSet = reference.texCoord;
@@ -373,16 +373,16 @@ CMaterialSurfaceSampler::LoadMap( const CAssetScene& scene, const CORE::CString&
         map.tiling[ c ] = reference.tiling[ c ];
     }
     map.rotation = reference.rotation;
-    map.wrapS = texture.wrapS;
-    map.wrapT = texture.wrapT;
-    if ( texture.missing || texture.sources.empty() || texture.sources[ 0 ].IsNULLOrEmpty() )
+    map.wrapS = texture.m_wrapS;
+    map.wrapT = texture.m_wrapT;
+    if ( texture.m_missing || texture.m_sources.empty() || texture.m_sources[ 0 ].IsNULLOrEmpty() )
         return true;
 
     const bool hasOperations = texture.HasTexelOperations();
-    const size_t sourceCount = hasOperations ? texture.sources.size() : 1;
+    const size_t sourceCount = hasOperations ? texture.m_sources.size() : 1;
     CORE::CString key = texture.GetChainKeyText();
     for ( size_t i=0; i<sourceCount; ++i )
-        key += "|" + CVfsPaths::Normalize( texture.sources[ i ] );
+        key += "|" + CVfsPaths::Normalize( texture.m_sources[ i ] );
     TPictureIndexMap::const_iterator known = m_readPictures.find( key );
     if ( known != m_readPictures.end() )
     {
@@ -397,7 +397,7 @@ CMaterialSurfaceSampler::LoadMap( const CAssetScene& scene, const CORE::CString&
     for ( size_t i=0; i<sourceCount && isRead; ++i )
     {
         IMAGE::TPixelMapPtr source;
-        isRead = CTextureBaker::LoadPicture( CVfsPaths::Normalize( texture.sources[ i ] ), source, why ) && !source.IsNULL();
+        isRead = CTextureBaker::LoadPicture( CVfsPaths::Normalize( texture.m_sources[ i ] ), source, why ) && !source.IsNULL();
         sources.push_back( source );
     }
     if ( isRead && hasOperations )
@@ -418,7 +418,7 @@ CMaterialSurfaceSampler::LoadMap( const CAssetScene& scene, const CORE::CString&
     if ( isRead )
         m_readPictures[ key ] = map.picture;
     else
-        report.AddWarning( ReportSource, texture.name, "the picture cannot be read (" + why + "): the surface of " + materialName + " is without it" );
+        report.AddWarning( ReportSource, texture.m_name, "the picture cannot be read (" + why + "): the surface of " + materialName + " is without it" );
     return true;
 }
 
@@ -429,42 +429,42 @@ CMaterialSurfaceSampler::LoadSurface( const CAssetScene& scene, const CAssetSubM
 {GUCEF_TRACE;
 
     const UInt32 vertexCount = subMesh.GetVertexCount();
-    surface.useVertexColours = subMesh.HasBaseColourTint() && vertexCount > 0 && subMesh.colours.size() >= (size_t) vertexCount * 3;
-    if ( subMesh.materialIndex < 0 || (size_t) subMesh.materialIndex >= scene.materials.size() )
+    surface.useVertexColours = subMesh.HasBaseColourTint() && vertexCount > 0 && subMesh.m_colours.size() >= (size_t) vertexCount * 3;
+    if ( subMesh.m_materialIndex < 0 || (size_t) subMesh.m_materialIndex >= scene.m_materials.size() )
         return true;
-    const CAssetMaterial& material = scene.materials[ subMesh.materialIndex ];
-    if ( GUCEF_NULL != material.extensions.FindChild( "GUCEF_material_graph" ) )
+    const CAssetMaterial& material = scene.m_materials[ subMesh.m_materialIndex ];
+    if ( GUCEF_NULL != material.m_extensions.FindChild( "GUCEF_material_graph" ) )
     {
-        problem = "the material " + material.name + " of sub mesh " + CORE::UInt32ToString( index ) + " is a material graph, which has no fixed surface";
+        problem = "the material " + material.m_name + " of sub mesh " + CORE::UInt32ToString( index ) + " is a material graph, which has no fixed surface";
         return false;
     }
-    if ( CAssetMaterial::DOMAIN_SURFACE != material.domain )
+    if ( CAssetMaterial::DOMAIN_SURFACE != material.m_domain )
     {
-        problem = "the material " + material.name + " of sub mesh " + CORE::UInt32ToString( index ) + " is not a surface material";
+        problem = "the material " + material.m_name + " of sub mesh " + CORE::UInt32ToString( index ) + " is not a surface material";
         return false;
     }
     for ( UInt32 c=0; c<4; ++c )
-        surface.baseColourFactor[ c ] = material.baseColorFactor[ c ];
-    surface.alphaMode = material.alphaMode;
-    surface.alphaCutoff = material.alphaCutoff;
-    surface.doubleSided = material.doubleSided;
-    if ( !LoadMap( scene, material.name, material.baseColorTexture, 0 != ( maps & MAP_COLOUR ), surface.baseColour, report, problem ) )
+        surface.baseColourFactor[ c ] = material.m_baseColorFactor[ c ];
+    surface.alphaMode = material.m_alphaMode;
+    surface.alphaCutoff = material.m_alphaCutoff;
+    surface.doubleSided = material.m_doubleSided;
+    if ( !LoadMap( scene, material.m_name, material.m_baseColorTexture, 0 != ( maps & MAP_COLOUR ), surface.baseColour, report, problem ) )
         return false;
-    if ( material.unlit )
+    if ( material.m_unlit )
     {
         surface.metalnessFactor = 0.0f;
         return true;
     }
-    surface.roughnessFactor = material.roughnessFactor;
-    surface.metalnessFactor = material.metallicFactor;
-    surface.normalScale = material.normalTexture.scale;
-    surface.occlusionStrength = material.occlusionTexture.scale;
+    surface.roughnessFactor = material.m_roughnessFactor;
+    surface.metalnessFactor = material.m_metallicFactor;
+    surface.normalScale = material.m_normalTexture.scale;
+    surface.occlusionStrength = material.m_occlusionTexture.scale;
     for ( UInt32 c=0; c<3; ++c )
-        surface.emissionFactor[ c ] = material.emissiveFactor[ c ] * material.emissiveStrength;
-    return LoadMap( scene, material.name, material.normalTexture, 0 != ( maps & MAP_NORMAL ), surface.normal, report, problem ) &&
-           LoadMap( scene, material.name, material.metallicRoughnessTexture, 0 != ( maps & MAP_ROUGHNESS_METALNESS ), surface.metallicRoughness, report, problem ) &&
-           LoadMap( scene, material.name, material.occlusionTexture, 0 != ( maps & MAP_OCCLUSION ), surface.occlusion, report, problem ) &&
-           LoadMap( scene, material.name, material.emissiveTexture, 0 != ( maps & MAP_EMISSION ), surface.emission, report, problem );
+        surface.emissionFactor[ c ] = material.m_emissiveFactor[ c ] * material.m_emissiveStrength;
+    return LoadMap( scene, material.m_name, material.m_normalTexture, 0 != ( maps & MAP_NORMAL ), surface.normal, report, problem ) &&
+           LoadMap( scene, material.m_name, material.m_metallicRoughnessTexture, 0 != ( maps & MAP_ROUGHNESS_METALNESS ), surface.metallicRoughness, report, problem ) &&
+           LoadMap( scene, material.m_name, material.m_occlusionTexture, 0 != ( maps & MAP_OCCLUSION ), surface.occlusion, report, problem ) &&
+           LoadMap( scene, material.m_name, material.m_emissiveTexture, 0 != ( maps & MAP_EMISSION ), surface.emission, report, problem );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -630,18 +630,18 @@ CMaterialSurfaceSampler::GetCorners( UInt32 subMesh, UInt32 triangle, CCorners& 
         return false;
     const CAssetSubMesh& source = m_mesh->subMeshes[ subMesh ];
     const size_t first = (size_t) triangle * 3;
-    if ( first + 2 >= source.indices.size() )
+    if ( first + 2 >= source.m_indices.size() )
         return false;
     corners.subMesh = &source;
-    corners.vertexCount = (UInt32) ( source.positions.size() / 3 );
+    corners.vertexCount = (UInt32) ( source.m_positions.size() / 3 );
     TVector3 position[ 3 ];
     for ( UInt32 k=0; k<3; ++k )
     {
-        const UInt32 vertex = source.indices[ first + k ];
+        const UInt32 vertex = source.m_indices[ first + k ];
         if ( vertex >= corners.vertexCount )
             return false;
         corners.vertex[ k ] = vertex;
-        const Float32* const p = &source.positions[ (size_t) vertex * 3 ];
+        const Float32* const p = &source.m_positions[ (size_t) vertex * 3 ];
         position[ k ] = TVector3( p[ 0 ], p[ 1 ], p[ 2 ] );
     }
     corners.edge1 = position[ 1 ] - position[ 0 ];
@@ -709,7 +709,7 @@ CMaterialSurfaceSampler::ReadMap( const CMap& map, EUse use, const CCorners& cor
     Float32 depth = 0.0f;
     if ( footprint > 0.0f && !mipmaps.empty() )
     {
-        const CAssetSubMesh::TFloatVector& uvs = corners.subMesh->uvSets[ map.uvSet ];
+        const CAssetSubMesh::TFloatVector& uvs = corners.subMesh->m_uvSets[ map.uvSet ];
         const size_t a = (size_t) corners.vertex[ 0 ] * 2, b = (size_t) corners.vertex[ 1 ] * 2, c = (size_t) corners.vertex[ 2 ] * 2;
         Float32 inPicture = fabsf( ( uvs[ b ] - uvs[ a ] ) * ( uvs[ c+1 ] - uvs[ a+1 ] ) - ( uvs[ c ] - uvs[ a ] ) * ( uvs[ b+1 ] - uvs[ a+1 ] ) ) * (Float32) picture.largest.width * (Float32) picture.largest.height;
         if ( map.hasTransform )
@@ -752,7 +752,7 @@ CMaterialSurfaceSampler::ReadColour( const CSurface& surface, const CCorners& co
     ReadMap( surface.baseColour, ALPHAMODE_OPAQUE == surface.alphaMode ? USE_COLOUR : USE_COLOUR_WITH_OPACITY, corners, footprint, colour );
     for ( UInt32 c=0; c<4; ++c )
         colour[ c ] *= surface.baseColourFactor[ c ];
-    const CAssetSubMesh::TFloatVector& colours = corners.subMesh->colours;
+    const CAssetSubMesh::TFloatVector& colours = corners.subMesh->m_colours;
     const UInt32 components = (UInt32) ( colours.size() / corners.vertexCount );
     if ( surface.useVertexColours && components >= 3 )
     {
@@ -774,22 +774,22 @@ CMaterialSurfaceSampler::ReadNormal( const CSurface& surface, const CCorners& co
 
     const CAssetSubMesh& subMesh = *corners.subMesh;
     normal = corners.GetFaceNormal();
-    if ( subMesh.normals.size() >= (size_t) corners.vertexCount * 3 )
-        normal = NormalizedOr( BlendVectors( subMesh.normals, 3, corners.vertex, corners.weight ), normal );
+    if ( subMesh.m_normals.size() >= (size_t) corners.vertexCount * 3 )
+        normal = NormalizedOr( BlendVectors( subMesh.m_normals, 3, corners.vertex, corners.weight ), normal );
     Float32 texel[ 4 ];
     if ( !ReadMap( surface.normal, USE_NORMAL, corners, footprint, texel ) )
         return;
 
     TVector3 tangent( 0.0f, 0.0f, 0.0f );
     Float32 handedness = 1.0f;
-    if ( subMesh.tangents.size() >= (size_t) corners.vertexCount * 4 )
+    if ( subMesh.m_tangents.size() >= (size_t) corners.vertexCount * 4 )
     {
-        tangent = BlendVectors( subMesh.tangents, 4, corners.vertex, corners.weight );
-        handedness = subMesh.tangents[ (size_t) corners.vertex[ 0 ] * 4 + 3 ] < 0.0f ? -1.0f : 1.0f;
+        tangent = BlendVectors( subMesh.m_tangents, 4, corners.vertex, corners.weight );
+        handedness = subMesh.m_tangents[ (size_t) corners.vertex[ 0 ] * 4 + 3 ] < 0.0f ? -1.0f : 1.0f;
     }
     else
     {
-        const CAssetSubMesh::TFloatVector& uvs = subMesh.uvSets[ surface.normal.uvSet ];
+        const CAssetSubMesh::TFloatVector& uvs = subMesh.m_uvSets[ surface.normal.uvSet ];
         const size_t a = (size_t) corners.vertex[ 0 ] * 2, b = (size_t) corners.vertex[ 1 ] * 2, c = (size_t) corners.vertex[ 2 ] * 2;
         const Float32 du1 = uvs[ b ] - uvs[ a ], dv1 = uvs[ b+1 ] - uvs[ a+1 ];
         const Float32 du2 = uvs[ c ] - uvs[ a ], dv2 = uvs[ c+1 ] - uvs[ a+1 ];

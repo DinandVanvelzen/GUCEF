@@ -1336,7 +1336,7 @@ AddFactorTrack( SFX::CLevelSequenceDefinition& sequence, const char* material, c
     track.keys[ 0 ].value = from;
     track.keys[ 1 ].time = 2.0f;
     track.keys[ 1 ].value = to;
-    sequence.materials.push_back( track );
+    sequence.m_materials.push_back( track );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1384,8 +1384,8 @@ TestPlainValueTracks( const char* renderer )
                 scene.AddItem( names[ 1 ], Ogre::Vector3( -1.0f, -1.0f, 0.0f ), 1.0f );
                 scene.AddItem( wanted[ 1 ], Ogre::Vector3( 1.0f, -1.0f, 0.0f ), 1.0f );
                 SFX::CLevelSequenceDefinition sequence;
-                sequence.end = 2.0f;
-                sequence.restoreState = true;
+                sequence.m_end = 2.0f;
+                sequence.m_restoreState = true;
                 for ( UInt32 m=0; m<3; ++m )
                 {
                     AddFactorTrack( sequence, names[ m ], "baseColorFactor", 0, 1.0f, 0.2f );
@@ -1490,21 +1490,21 @@ TestMaterialFile( const char* renderer )
 
                 // a level sequence moves the red of the tint and the entry of the collection, and puts both back
                 SFX::CLevelSequenceDefinition sequence;
-                sequence.end = 2.0f;
-                sequence.restoreState = true;
+                sequence.m_end = 2.0f;
+                sequence.m_restoreState = true;
                 SFX::CLevelSequenceDefinition::SMaterialTrack track;
                 track.keys.resize( 2 );
                 track.material = "FromFile";
                 track.parameter = "Tint";
                 track.keys[ 0 ].value = 1.0f;
                 track.keys[ 1 ].time = 2.0f;
-                sequence.materials.push_back( track );
+                sequence.m_materials.push_back( track );
                 track.material.Clear();
                 track.collection = "world.gupmpc";
                 track.parameter = "Level";
-                sequence.materials.push_back( track );
+                sequence.m_materials.push_back( track );
                 track.parameter = "None";
-                sequence.materials.push_back( track );
+                sequence.m_materials.push_back( track );
                 PLUGINGLUE::OGRENEXT::CLevelSequencePlayer player;
                 ASSERT_TRUE( player.Bind( *scene.GetSceneManager(), sequence, "" ) && 2 == player.GetResolvedCount() && 1 == player.GetUnresolvedNames().size() );
                 ASSERT_TRUE( player.Play() && player.Update( 1.0f ) );

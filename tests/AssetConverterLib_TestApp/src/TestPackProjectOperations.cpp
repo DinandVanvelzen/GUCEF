@@ -102,11 +102,11 @@ WriteTestDds( const CORE::CString& path, UInt32 size, const CORE::CString& forma
             texels[ 3 ] = 255;
         }
     CTextureEncodeSettings encode;
-    encode.container = "dds";
-    encode.format = format;
-    encode.quality = 0.2f;
-    encode.colourSpace = isColour ? IMAGE::COLOURSPACE_SRGB : IMAGE::COLOURSPACE_LINEAR;
-    encode.content = isColour ? IMAGE::IMAGECONTENT_COLOUR : IMAGE::IMAGECONTENT_DATA;
+    encode.m_container = "dds";
+    encode.m_format = format;
+    encode.m_quality = 0.2f;
+    encode.m_colourSpace = isColour ? IMAGE::COLOURSPACE_SRGB : IMAGE::COLOURSPACE_LINEAR;
+    encode.m_content = isColour ? IMAGE::IMAGECONTENT_COLOUR : IMAGE::IMAGECONTENT_DATA;
     CORE::CDynamicBuffer file;
     CORE::CString problem;
     return CTextureEncoder::Encode( picture, encode, file, problem ) && VFS::CVfsGlobal::Instance()->GetVfs().StoreAsFile( path, file, 0, true );

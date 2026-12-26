@@ -205,12 +205,12 @@ TestLookOnRenderer( const char* renderer )
                 // three tone mappers with some grading, then the picture without the table
                 TDefinition definition;
                 definition.lightingUnits = "physical";
-                definition.look.overrides = TSettings::OVERRIDE_EXPOSURE | TSettings::OVERRIDE_TONEMAP | TSettings::OVERRIDE_GRADING;
-                definition.look.exposureEv100 = 8.0f;
-                definition.look.exposureCompensation = 0.5f;
-                definition.look.tonemapper = 1 == i % 3 ? TSettings::TONEMAPPER_UNREAL_FILMIC : ( 0 == i % 3 ? TSettings::TONEMAPPER_ACES : TSettings::TONEMAPPER_NEUTRAL );
-                definition.look.saturation[ 3 ] = 1.2f;
-                definition.look.contrast[ 3 ] = 1.1f;
+                definition.look.m_overrides = TSettings::OVERRIDE_EXPOSURE | TSettings::OVERRIDE_TONEMAP | TSettings::OVERRIDE_GRADING;
+                definition.look.m_exposureEv100 = 8.0f;
+                definition.look.m_exposureCompensation = 0.5f;
+                definition.look.m_tonemapper = 1 == i % 3 ? TSettings::TONEMAPPER_UNREAL_FILMIC : ( 0 == i % 3 ? TSettings::TONEMAPPER_ACES : TSettings::TONEMAPPER_NEUTRAL );
+                definition.look.m_saturation[ 3 ] = 1.2f;
+                definition.look.m_contrast[ 3 ] = 1.1f;
                 CLookTestScene test( i >= 3 );
                 for ( UInt32 l=0; l<6; ++l )
                     test.AddLamp( lights[ l ], -1.5f + 1.5f * (Ogre::Real) ( l % 3 ), -0.8f + 1.6f * (Ogre::Real) ( l / 3 ), 1.0f );
@@ -245,19 +245,19 @@ TestLookOnRenderer( const char* renderer )
         {
             TDefinition definition;
             definition.lightingUnits = "physical";
-            definition.look.overrides = TSettings::OVERRIDE_EXPOSURE;
-            definition.look.exposureMode = TSettings::EXPOSUREMODE_AUTO_AVERAGE;
-            definition.look.exposureEv100 = 6.0f;
-            definition.look.exposureMinEv100 = -2.0f;
-            definition.look.exposureMaxEv100 = 12.0f;
-            definition.look.exposureCompensation = -1.0f;
-            definition.look.adaptationSpeedUp = 3.0f;
-            definition.look.adaptationSpeedDown = 1.0f;
+            definition.look.m_overrides = TSettings::OVERRIDE_EXPOSURE;
+            definition.look.m_exposureMode = TSettings::EXPOSUREMODE_AUTO_AVERAGE;
+            definition.look.m_exposureEv100 = 6.0f;
+            definition.look.m_exposureMinEv100 = -2.0f;
+            definition.look.m_exposureMaxEv100 = 12.0f;
+            definition.look.m_exposureCompensation = -1.0f;
+            definition.look.m_adaptationSpeedUp = 3.0f;
+            definition.look.m_adaptationSpeedDown = 1.0f;
             for ( UInt32 i=0; i<4; ++i )
             {
                 // a bright and a dark scene, one beyond the limit, and one that is weighted at the centre
                 const Float32 luminance = 1 == i ? 2.0f : ( 2 == i ? 60000.0f : 400.0f );
-                definition.look.centreWeighted = 3 == i;
+                definition.look.m_centreWeighted = 3 == i;
                 CLookTestScene test;
                 test.look.SetBackground( Ogre::ColourValue( luminance, luminance, luminance, 1.0f ) );
                 ASSERT_TRUE( test.Create( definition ) );
@@ -290,12 +290,12 @@ TestLookOnRenderer( const char* renderer )
             }
 
             // a quarter of the picture is bright: the percentiles leave it out or take it alone
-            definition.look.exposureMode = TSettings::EXPOSUREMODE_AUTO_HISTOGRAM;
-            definition.look.adaptationSpeedUp = definition.look.adaptationSpeedDown = 0.0f;
+            definition.look.m_exposureMode = TSettings::EXPOSUREMODE_AUTO_HISTOGRAM;
+            definition.look.m_adaptationSpeedUp = definition.look.m_adaptationSpeedDown = 0.0f;
             for ( UInt32 i=0; i<2; ++i )
             {
-                definition.look.histogramLowPercent = 0 == i ? 5.0f : 80.0f;
-                definition.look.histogramHighPercent = 0 == i ? 70.0f : 95.0f;
+                definition.look.m_histogramLowPercent = 0 == i ? 5.0f : 80.0f;
+                definition.look.m_histogramHighPercent = 0 == i ? 70.0f : 95.0f;
                 CLookTestScene test;
                 test.look.SetBackground( Ogre::ColourValue( 16.0f, 16.0f, 16.0f, 1.0f ) );
                 test.AddLamp( TVector( 512.0f, 512.0f, 512.0f ), 0.0f, 0.0f, 6.0f * 0.414213562f );
@@ -316,11 +316,11 @@ TestLookOnRenderer( const char* renderer )
         {
             TDefinition definition;
             definition.lightingUnits = "physical";
-            definition.look.overrides = TSettings::OVERRIDE_EXPOSURE | TSettings::OVERRIDE_BLOOM | TSettings::OVERRIDE_VIGNETTE;
-            definition.look.exposureMode = TSettings::EXPOSUREMODE_AUTO_AVERAGE;
-            definition.look.adaptationSpeedUp = definition.look.adaptationSpeedDown = 0.0f;
-            definition.look.bloomIntensity = 0.5f;
-            definition.look.bloomThreshold = -1.0f;
+            definition.look.m_overrides = TSettings::OVERRIDE_EXPOSURE | TSettings::OVERRIDE_BLOOM | TSettings::OVERRIDE_VIGNETTE;
+            definition.look.m_exposureMode = TSettings::EXPOSUREMODE_AUTO_AVERAGE;
+            definition.look.m_adaptationSpeedUp = definition.look.m_adaptationSpeedDown = 0.0f;
+            definition.look.m_bloomIntensity = 0.5f;
+            definition.look.m_bloomThreshold = -1.0f;
             CLookTestScene test;
             test.look.SetBackground( Ogre::ColourValue( 10.0f, 10.0f, 10.0f, 1.0f ) );
             test.AddLamp( TVector( 2000.0f, 500.0f, 100.0f ), 0.0f, 0.0f, 0.6f );
@@ -363,16 +363,16 @@ TestLookOnRenderer( const char* renderer )
         try
         {
             TDefinition definition;                 // relative units: the compensation is the exposure
-            definition.look.overrides = TSettings::OVERRIDE_VIGNETTE;
-            definition.look.vignetteIntensity = 0.3f;
+            definition.look.m_overrides = TSettings::OVERRIDE_VIGNETTE;
+            definition.look.m_vignetteIntensity = 0.3f;
             definition.ambient.hasAmbient = true;
             definition.ambient.colour[ 0 ] = definition.ambient.colour[ 1 ] = definition.ambient.colour[ 2 ] = 0.25f;
             TDefinition::SVolume volume;
             volume.node = "lookvolume";
             volume.extents[ 0 ] = volume.extents[ 1 ] = volume.extents[ 2 ] = 2.0f;
             volume.weight = 1.0f;
-            volume.look.overrides = TSettings::OVERRIDE_EXPOSURE;
-            volume.look.exposureCompensation = 1.0f;
+            volume.look.m_overrides = TSettings::OVERRIDE_EXPOSURE;
+            volume.look.m_exposureCompensation = 1.0f;
             definition.volumes.push_back( volume );
 
             CLookTestScene test;
@@ -417,7 +417,7 @@ TestLookOnRenderer( const char* renderer )
             test.look.Destroy();
             ASSERT_TRUE( previous == test.scene.GetSceneManager()->getAmbientLightUpperHemisphere() && GUCEF_NULL == test.look.GetWorkspace() );
 
-            definition.look.exposureCompensation = -1.0f;
+            definition.look.m_exposureCompensation = -1.0f;
             definition.volumes[ 0 ].weight = 2.0f;
             CORE::CString problem;
             ASSERT_TRUE( !test.look.Create( test.scene.GetSceneManager(), GUCEF_NULL, test.scene.GetCamera(), definition, "General", problem ) && !problem.IsNULLOrEmpty() );

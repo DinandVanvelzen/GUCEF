@@ -40,6 +40,10 @@
 #include "OgreNextTest_CGuiPassDef.h"
 #include "OgreNextTest_CGuiPassProvider.h"
 
+#ifdef CreateWindow
+#undef CreateWindow
+#endif
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      UTILITIES                                                          //

@@ -5215,13 +5215,13 @@ MakeStageEffect( void )
 {GUCEF_TRACE;
 
     SFX::CEffectDefinition definition;
-    definition.id = "test.fountain";
-    definition.duration = 2.0f;
+    definition.m_id = "test.fountain";
+    definition.m_duration = 2.0f;
     SFX::SEffectLayer sparks;
     sparks.name = "sparks";
     sparks.kind = SFX::EFFECTLAYERKIND_PARTICLE;
     sparks.particleTemplate = "fx/Fountain";
-    definition.layers.push_back( sparks );
+    definition.m_layers.push_back( sparks );
     return definition;
 }
 

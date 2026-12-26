@@ -564,9 +564,9 @@ TestRemoteStoreConnection( void )
         ASSETSTORE::TAssetStoreServicePtr service = connection.GetService();
         ASSERT_TRUE( !service.IsNULL() && !service->IsInProcess() && "remote" == service->GetType() );
         ASSETSTORE::CAssetSearchQuery query;
-        query.text = "sword";
+        query.m_text = "sword";
         ASSETSTORE::CAssetSearchResultPage page;
-        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == service->Search( query, page ) && 2 == page.total );
+        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == service->Search( query, page ) && 2 == page.m_total );
 
         // the link drops: offline while it is down, then connected again by itself, with the same service
         DRNUTILS::CRemoteServiceConnection* link = static_cast< ASSETSTORE::CRemoteAssetStoreService* >( service.GetPointerAlways() )->GetConnection();
@@ -577,7 +577,7 @@ TestRemoteStoreConnection( void )
         ASSERT_TRUE( service.GetPointerAlways() == connection.GetService().GetPointerAlways() && 1 == recorder.ready );
         ASSERT_TRUE( link->GetReconnectAttemptCount() >= 1 );
         page = ASSETSTORE::CAssetSearchResultPage();
-        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == service->Search( query, page ) && 2 == page.total );
+        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == service->Search( query, page ) && 2 == page.m_total );
         service.Unlink();
 
         // disconnect: the application is told while the service is still there, then it is gone; the pairing is kept
@@ -1352,13 +1352,13 @@ TestRemoteFilesReferenced( void )
 
         // a picture that is in the folders of the pack on the server and that the model names (the model of the test names "checker.png"), but that no asset of the catalogue holds
         ASSETSTORE::CAssetSearchQuery query;
-        query.text = "sword";
+        query.m_text = "sword";
         ASSETSTORE::CAssetSearchResultPage page;
         ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->Search( query, page ) );
         CORE::CString sourceVfs;
-        for ( size_t i=0; i<page.hits.size(); ++i )
-            if ( "sword_model" == page.hits[ i ].name )
-                sourceVfs = page.hits[ i ].vfsPath;
+        for ( size_t i=0; i<page.m_hits.size(); ++i )
+            if ( "sword_model" == page.m_hits[ i ].m_name )
+                sourceVfs = page.m_hits[ i ].m_vfsPath;
         ASSERT_TRUE( !sourceVfs.IsNULLOrEmpty() );
         const Int32 at = sourceVfs.HasSubstr( "/original/", false );
         ASSERT_TRUE( at > 0 );
@@ -1413,13 +1413,13 @@ TestRemoteFilesCooked( void )
         // the cooked output on the server: the cooked mesh in the cooked area of the pack and the cache entry of the converter in its intermediate area
         CORE::CString modelId;
         ASSETSTORE::CAssetSearchQuery query;
-        query.text = "sword";
+        query.m_text = "sword";
         ASSETSTORE::CAssetSearchResultPage page;
         ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->Search( query, page ) );
         CORE::CString sourceVfs;
-        for ( size_t i=0; i<page.hits.size(); ++i )
-            if ( "sword_model" == page.hits[ i ].name )
-                sourceVfs = page.hits[ i ].vfsPath;
+        for ( size_t i=0; i<page.m_hits.size(); ++i )
+            if ( "sword_model" == page.m_hits[ i ].m_name )
+                sourceVfs = page.m_hits[ i ].m_vfsPath;
         ASSERT_TRUE( !sourceVfs.IsNULLOrEmpty() );
         const CORE::CString root = "avstore/remote_wbcooked";
         const Int32 at = sourceVfs.HasSubstr( "/original/", false );
@@ -1428,18 +1428,18 @@ TestRemoteFilesCooked( void )
         const CORE::CString cookedVfs = root + "/gucef-ogre3d/" + packFolder + "/desktop/" + packFolder + "/sword_model.mesh";
         ASSERT_TRUE( WriteCookedQuadFile( OgreStageOf( *fixture.shell ), world.directory + "/store/gucef-ogre3d/" + packFolder + "/desktop/" + packFolder + "/sword_model.mesh" ) );
         ASSETCONVERTER::CAssetCacheEntry entry;
-        entry.assetPath = "sword_model.gltf";
-        entry.sourceHash = ASSETCONVERTER::CContentHash::HashFile( sourceVfs );
-        entry.settingsHash = "settings";
+        entry.m_assetPath = "sword_model.gltf";
+        entry.m_sourceHash = ASSETCONVERTER::CContentHash::HashFile( sourceVfs );
+        entry.m_settingsHash = "settings";
         // the converter of the server is of another version than the one of this process: the server judges its own output, the workbench does not call it stale
-        entry.plugins[ "converter:AssetConverterLib" ] = ASSETCONVERTER::CAssetConverterGlobal::GetConverterVersion() - 1;
+        entry.m_plugins[ "converter:AssetConverterLib" ] = ASSETCONVERTER::CAssetConverterGlobal::GetConverterVersion() - 1;
         ASSETCONVERTER::CConversionReportFile intermediate;
         intermediate.path = root + "/intermediate/" + packFolder + "/sword_model.glb";
-        entry.files.push_back( intermediate );
+        entry.m_files.push_back( intermediate );
         ASSETCONVERTER::CConversionReportFile cooked;
         cooked.path = cookedVfs;
         cooked.profile = "desktop";
-        entry.files.push_back( cooked );
+        entry.m_files.push_back( cooked );
         entry.ComputeKey();
         ASSERT_TRUE( entry.Save( ASSETCONVERTER::CAssetCacheEntry::GetEntryPath( root + "/intermediate/" + packFolder, "sword_model.gltf" ) ) );
 
@@ -1526,7 +1526,7 @@ TestRemoteFilesDownload( void )
         ASSERT_TRUE( pane.DownloadPack( packId, packTarget, message ) );
         ASSERT_TRUE( fixture.WaitFor( [&]() { return 0 == pane.GetFetchJobs()->GetActiveCount(); } ) );
         ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == pane.GetFetchJobs()->GetLastEnded().status );
-        ASSERT_TRUE( CORE::DirExists( packTarget ) && CORE::FileExists( packTarget + "/" + ASSETSTORE::CPackStorageLayout( pack0.rootPath ).GetPackFolder() + "/sword_model.gltf" ) );
+        ASSERT_TRUE( CORE::DirExists( packTarget ) && CORE::FileExists( packTarget + "/" + ASSETSTORE::CPackStorageLayout( pack0.m_rootPath ).GetPackFolder() + "/sword_model.gltf" ) );
 
         // keep offline of the selected result (an asset: its file set with its companion files), then of its whole pack, then the service goes:
         // the files of the pack are read from the cache, anything else says why not
@@ -1543,7 +1543,7 @@ TestRemoteFilesDownload( void )
         ASSERT_TRUE( statistics.pinnedEntries >= 2 && statistics.pinnedBytes > 0 );
         ASSETSTORE::CAssetPackRecord pack;
         ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == pane.GetService()->GetPack( packId, pack ) );
-        const CORE::CString original = "client/avstore/remote_wbdownload/original/" + ASSETSTORE::CPackStorageLayout( pack.rootPath ).GetPackFolder() + "/sword_model.gltf";
+        const CORE::CString original = "client/avstore/remote_wbdownload/original/" + ASSETSTORE::CPackStorageLayout( pack.m_rootPath ).GetPackFolder() + "/sword_model.gltf";
         world.StopServer();
         fixture.Frames( 10 );
         CORE::CDynamicBuffer offline;
@@ -1571,16 +1571,16 @@ TestRemoteFilesCompanions( void )
         CORE::CString error;
         ASSERT_TRUE( world.StartServer( error ) && world.AddPack( "Sword Pack" ) );
         ASSETSTORE::CAssetSearchQuery query;
-        query.text = "sword";
+        query.m_text = "sword";
         ASSETSTORE::CAssetSearchResultPage page;
         ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->Search( query, page ) );
         CORE::CString modelId, packId, sourceVfs;
-        for ( size_t i=0; i<page.hits.size(); ++i )
-            if ( "sword_model" == page.hits[ i ].name )
+        for ( size_t i=0; i<page.m_hits.size(); ++i )
+            if ( "sword_model" == page.m_hits[ i ].m_name )
             {
-                modelId = page.hits[ i ].assetId;
-                packId = page.hits[ i ].packId;
-                sourceVfs = page.hits[ i ].vfsPath;
+                modelId = page.m_hits[ i ].m_assetId;
+                packId = page.m_hits[ i ].m_packId;
+                sourceVfs = page.m_hits[ i ].m_vfsPath;
             }
         ASSERT_TRUE( !modelId.IsNULLOrEmpty() && !packId.IsNULLOrEmpty() );
         const Int32 at = sourceVfs.HasSubstr( "/original/", false );
@@ -1678,13 +1678,13 @@ TestRemoteFilesThumbnails( void )
         form->Search();
         ASSERT_TRUE( fixture.WaitFor( [&]() { return !form->IsSearching() && 2 == form->GetPage().total; } ) );
         ASSETSTORE::CAssetSearchQuery query;
-        query.text = "sword";
+        query.m_text = "sword";
         ASSETSTORE::CAssetSearchResultPage page;
-        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->Search( query, page ) && 2 == page.hits.size() );
+        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->Search( query, page ) && 2 == page.m_hits.size() );
         CORE::CString textureId;
-        for ( size_t i=0; i<page.hits.size(); ++i )
-            if ( "sword_d" == page.hits[ i ].name )
-                textureId = page.hits[ i ].assetId;
+        for ( size_t i=0; i<page.m_hits.size(); ++i )
+            if ( "sword_d" == page.m_hits[ i ].m_name )
+                textureId = page.m_hits[ i ].m_assetId;
         ASSERT_TRUE( !textureId.IsNULLOrEmpty() );
         CORE::CDynamicBuffer png;
         {
@@ -1913,11 +1913,11 @@ AddStoreItemPack( WBREMOTETEST::CRemoteWorld& world, SOURCESTEST::CFakeSourcePro
     {
         world.Pump( 10 );
         ASSETSTORE::CAssetSearchQuery query;
-        query.resultKind = "packs";
-        query.sources.insert( SOURCESTEST::CFakeSourceProvider::ProviderIdText );
-        query.sourceItemIds.insert( itemId );
+        query.m_resultKind = "packs";
+        query.m_sources.insert( SOURCESTEST::CFakeSourceProvider::ProviderIdText );
+        query.m_sourceItemIds.insert( itemId );
         ASSETSTORE::CAssetSearchResultPage page;
-        if ( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->Search( query, page ) && page.total >= 1 )
+        if ( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->Search( query, page ) && page.m_total >= 1 )
             return true;
     }
     return false;
@@ -1978,7 +1978,7 @@ TestRemoteOpenStoreItem( void )
         ASSERT_TRUE( pane.SelectItem( "fakesrc", "sword-1" ) && SelectedIndex( *browser ) >= 0 );
         ASSERT_TRUE( browser->ActivateItem( (UInt32) SelectedIndex( *browser ) ) );
         ASSERT_TRUE( fixture.WaitFor( [&]() { return CStoreItemOpenLookup::STATE_FOUND == pane.GetItemOpenLookup().GetState(); } ) );
-        ASSERT_TRUE( "sword-1" == pane.GetItemOpenLookup().GetPack().sourceItemId && "sword_model" == pane.GetItemOpenLookup().GetAsset().name );
+        ASSERT_TRUE( "sword-1" == pane.GetItemOpenLookup().GetPack().m_sourceItemId && "sword_model" == pane.GetItemOpenLookup().GetAsset().m_name );
         // the pack in the content browser, its model in the views: fetched from the service into the cache of this computer
         ASSERT_TRUE( fixture.WaitFor( [&]() { return 1 == folders.count; } ) );
         ASSERT_TRUE( folders.last.HasSubstr( "client/avstore/remote_wbitemopen/" ) == 0 );
@@ -2056,7 +2056,7 @@ TestRemoteOpenLibraryPack( void )
         {
             ASSETSTORE::CAssetSearchHit hit;
             if ( pane.GetSearchModel()->FindHit( form->GetShownRow( i ).key, hit ) && packId.IsNULLOrEmpty() )
-                packId = hit.packId;
+                packId = hit.m_packId;
         }
         ASSERT_TRUE( !packId.IsNULLOrEmpty() );
         CPathRecorder opened( &pane, CAssetSourcesPane::AssetOpenRequestedEvent );
@@ -2161,13 +2161,13 @@ TestRemoteFilesNeverWait( void )
         ASSERT_TRUE( world.StartServer( error ) && world.AddPack( "Sword Pack" ) );
         // a file of the pack that nothing of the workbench looks at: the paths of the store that were never looked at
         ASSETSTORE::CAssetSearchQuery query;
-        query.text = "sword";
+        query.m_text = "sword";
         ASSETSTORE::CAssetSearchResultPage page;
-        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->Search( query, page ) && !page.hits.empty() );
+        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->Search( query, page ) && !page.m_hits.empty() );
         CORE::CString sourceVfs;
-        for ( size_t i=0; i<page.hits.size(); ++i )
-            if ( "sword_model" == page.hits[ i ].name )
-                sourceVfs = page.hits[ i ].vfsPath;
+        for ( size_t i=0; i<page.m_hits.size(); ++i )
+            if ( "sword_model" == page.m_hits[ i ].m_name )
+                sourceVfs = page.m_hits[ i ].m_vfsPath;
         const Int32 at = sourceVfs.HasSubstr( "/original/", false );
         ASSERT_TRUE( at > 0 );
         const CORE::CString packFolderName = PackFolderOfVfs( sourceVfs );
@@ -2611,7 +2611,7 @@ class CModelConverterHook : public ASSETSTORE::CIAssetConverterHook
 
     virtual CORE::CString GetName( void ) const GUCEF_VIRTUAL_OVERRIDE { return "model converter of the tests"; }
     virtual CORE::CString GetProfileName( void ) const GUCEF_VIRTUAL_OVERRIDE { return "desktop"; }
-    virtual bool CanConvert( const ASSETSTORE::CAssetRecord& asset ) const GUCEF_VIRTUAL_OVERRIDE { return "static-model" == asset.kind || "skeletal-model" == asset.kind; }
+    virtual bool CanConvert( const ASSETSTORE::CAssetRecord& asset ) const GUCEF_VIRTUAL_OVERRIDE { return "static-model" == asset.m_kind || "skeletal-model" == asset.m_kind; }
     virtual bool IsConversionStale( const ASSETSTORE::CAssetConversionRecord& recorded, CORE::CString& reason ) const GUCEF_VIRTUAL_OVERRIDE { return false; }
 
     virtual ASSETSTORE::TAssetStoreStatus ConvertPack( const ASSETSTORE::CAssetConversionRequest& request, ASSETSTORE::TAssetRecordVector& assets, ASSETSTORE::CAssetConversionOutcome& outcome ) GUCEF_VIRTUAL_OVERRIDE
@@ -2672,17 +2672,17 @@ class CModelConverterHook : public ASSETSTORE::CIAssetConverterHook
                 return outcome.status;
             }
             ASSETCONVERTER::CAssetCacheEntry entry;
-            entry.assetPath = relative;
-            entry.sourceHash = digest;
-            entry.settingsHash = "settings";
-            entry.plugins[ "converter:AssetConverterLib" ] = ASSETCONVERTER::CAssetConverterGlobal::GetConverterVersion();
+            entry.m_assetPath = relative;
+            entry.m_sourceHash = digest;
+            entry.m_settingsHash = "settings";
+            entry.m_plugins[ "converter:AssetConverterLib" ] = ASSETCONVERTER::CAssetConverterGlobal::GetConverterVersion();
             ASSETCONVERTER::CConversionReportFile intermediateFile;
             intermediateFile.path = intermediate;
-            entry.files.push_back( intermediateFile );
+            entry.m_files.push_back( intermediateFile );
             ASSETCONVERTER::CConversionReportFile cookedFile;
             cookedFile.path = cooked;
             cookedFile.profile = "desktop";
-            entry.files.push_back( cookedFile );
+            entry.m_files.push_back( cookedFile );
             entry.ComputeKey();
             const CORE::CString entryPath = ASSETCONVERTER::CAssetCacheEntry::GetEntryPath( request.convertedVfsFolder, relative );
             EnsureVfsFolders( vfs, entryPath );
@@ -3178,7 +3178,7 @@ TestRemoteModels( void )
         ASSERT_TRUE( ASSETSTORE::CIAssetStoreService::TryGetFutureResult( ingesting, ingested ) && !ingested.packId.IsNULLOrEmpty() );
         ASSETSTORE::CAssetPackRecord pack;
         ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->GetPack( ingested.packId, pack ) );
-        const CORE::CString packFolder = ASSETSTORE::CPackStorageLayout( pack.rootPath ).GetPackFolder();
+        const CORE::CString packFolder = ASSETSTORE::CPackStorageLayout( pack.m_rootPath ).GetPackFolder();
         const CORE::CString serverOriginal = "avstore/remote_wbmodels/original/" + packFolder;
         ASSERT_TRUE( !packFolder.IsNULLOrEmpty() && CORE::FileExists( world.directory + "/store/original/" + packFolder + "/Species/Critter.zip" ) );
 
@@ -3561,8 +3561,8 @@ TestRemoteStorageScan( void )
 
         // registered in place: nothing below original differs, nothing was converted by the scan
         ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->FindPackOfPath( serverZip + "/SM_Tree_01.fbx", pack ) );
-        ASSERT_TRUE( CORE::CString( "VanvelzenSoftware/OwnContent" ) == ASSETSTORE::CPackStorageLayout( pack.rootPath ).GetPackFolder() );
-        ASSERT_TRUE( CORE::CString( "owned" ) == pack.licence.licenceClass );
+        ASSERT_TRUE( CORE::CString( "VanvelzenSoftware/OwnContent" ) == ASSETSTORE::CPackStorageLayout( pack.m_rootPath ).GetPackFolder() );
+        ASSERT_TRUE( CORE::CString( "owned" ) == pack.m_licence.m_licenceClass );
         GUCEF::map< CORE::CString, CORE::CString > after;
         CollectFileFacts( serverOriginal, CORE::CString::Empty, after );
         ASSERT_TRUE( before == after );

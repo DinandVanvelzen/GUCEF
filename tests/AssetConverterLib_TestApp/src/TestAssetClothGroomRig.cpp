@@ -395,10 +395,10 @@ CAssetSubMesh
 MakeTriangleSubMesh( void )
 {
     CAssetSubMesh subMesh;
-    subMesh.positions.push_back( 0.0f ); subMesh.positions.push_back( 0.0f ); subMesh.positions.push_back( 0.0f );
-    subMesh.positions.push_back( 100.0f ); subMesh.positions.push_back( 0.0f ); subMesh.positions.push_back( 0.0f );
-    subMesh.positions.push_back( 0.0f ); subMesh.positions.push_back( 100.0f ); subMesh.positions.push_back( 0.0f );
-    subMesh.indices.push_back( 0 ); subMesh.indices.push_back( 1 ); subMesh.indices.push_back( 2 );
+    subMesh.m_positions.push_back( 0.0f ); subMesh.m_positions.push_back( 0.0f ); subMesh.m_positions.push_back( 0.0f );
+    subMesh.m_positions.push_back( 100.0f ); subMesh.m_positions.push_back( 0.0f ); subMesh.m_positions.push_back( 0.0f );
+    subMesh.m_positions.push_back( 0.0f ); subMesh.m_positions.push_back( 100.0f ); subMesh.m_positions.push_back( 0.0f );
+    subMesh.m_indices.push_back( 0 ); subMesh.m_indices.push_back( 1 ); subMesh.m_indices.push_back( 2 );
     return subMesh;
 }
 
@@ -902,10 +902,10 @@ PerformAssetClothGroomRigTests( void )
         ASSERT_TRUE( none.Serialize( noneNode ) );
         ASSERT_FALSE( noneNode.IsAttribute( "cloths" ) || noneNode.IsAttribute( "grooms" ) || noneNode.IsAttribute( "groomStrands" ) || noneNode.IsAttribute( "rigLogics" ) );
 
-        scene.cloths.push_back( MakeDirectCloth() );
-        scene.grooms.push_back( MakeGroom() );
-        scene.grooms.push_back( MakeGroom() );
-        scene.rigLogics.push_back( MakeRigLogic() );
+        scene.m_cloths.push_back( MakeDirectCloth() );
+        scene.m_grooms.push_back( MakeGroom() );
+        scene.m_grooms.push_back( MakeGroom() );
+        scene.m_rigLogics.push_back( MakeRigLogic() );
         CAssetSceneSummary summary;
         summary.Compute( scene );
         ASSERT_TRUE( 1 == summary.clothCount && 2 == summary.groomCount && 10 == summary.groomStrandCount && 1 == summary.rigLogicCount );
@@ -924,26 +924,26 @@ PerformAssetClothGroomRigTests( void )
     try
     {
         CAssetScene scene;
-        scene.coordinateSystem = MakeRotatedSystem();
+        scene.m_coordinateSystem = MakeRotatedSystem();
         scene.AddNode( "Root" );
         CAssetMesh mesh;
         mesh.subMeshes.push_back( MakeTriangleSubMesh() );
-        scene.meshes.push_back( mesh );
-        scene.cloths.push_back( MakeProxyCloth() );
-        scene.grooms.push_back( MakeGroom() );
-        scene.rigLogics.push_back( MakeRigLogic() );
+        scene.m_meshes.push_back( mesh );
+        scene.m_cloths.push_back( MakeProxyCloth() );
+        scene.m_grooms.push_back( MakeGroom() );
+        scene.m_rigLogics.push_back( MakeRigLogic() );
         CConversionReport report;
         report.SelectAsset( "cloth.stub" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
 
         // x stays, y goes to -z, z goes to y: (100, 200, 300) cm is (1, 3, -2) m; the mesh triangle keeps its winding
-        const CAssetCloth& cloth = scene.cloths[ 0 ];
+        const CAssetCloth& cloth = scene.m_cloths[ 0 ];
         ASSERT_TRUE( Near( 1.0f, cloth.simPositions[ 3 ] ) && Near( 0.0f, cloth.simPositions[ 4 ] ) && Near( 0.0f, cloth.simPositions[ 5 ] ) );
         ASSERT_TRUE( Near( 1.0f, cloth.simPositions[ 6 ] ) && Near( 0.0f, cloth.simPositions[ 7 ] ) && Near( -2.0f, cloth.simPositions[ 8 ] ) );
         ASSERT_TRUE( Near( 0.0f, cloth.simPositions[ 9 ] ) && Near( 3.0f, cloth.simPositions[ 10 ] ) && Near( -2.0f, cloth.simPositions[ 11 ] ) );
         ASSERT_TRUE( Near( 0.0f, cloth.simNormals[ 0 ] ) && Near( 1.0f, cloth.simNormals[ 1 ] ) && Near( 0.0f, cloth.simNormals[ 2 ] ) );
         ASSERT_TRUE( 0 == cloth.simTriangles[ 0 ] && 1 == cloth.simTriangles[ 1 ] && 2 == cloth.simTriangles[ 2 ] && 2 == cloth.simTriangles[ 4 ] && 3 == cloth.simTriangles[ 5 ] );
-        ASSERT_TRUE( 1 == scene.meshes[ 0 ].subMeshes[ 0 ].indices[ 1 ] && 2 == scene.meshes[ 0 ].subMeshes[ 0 ].indices[ 2 ] );
+        ASSERT_TRUE( 1 == scene.m_meshes[ 0 ].subMeshes[ 0 ].m_indices[ 1 ] && 2 == scene.m_meshes[ 0 ].subMeshes[ 0 ].m_indices[ 2 ] );
         ASSERT_TRUE( Near( 1.0f, cloth.simPatternPositions[ 2 ] ) && Near( 2.0f, cloth.simPatternPositions[ 5 ] ) );
         ASSERT_TRUE( Near( 2.236f, cloth.tetherLengths[ 0 ] ) && Near( 3.605f, cloth.tetherLengths[ 1 ] ) );
         ASSERT_TRUE( Near( 0.015f, cloth.proxyData[ 3 ], 1e-5f ) && Near( 0.3f, cloth.proxyData[ 1 ] ) && Near( 0.5f, cloth.proxyData[ 2 ] ) && Near( 0.5f, cloth.proxyData[ 4 ] ) );
@@ -951,21 +951,21 @@ PerformAssetClothGroomRigTests( void )
         ASSERT_TRUE( Near( 0.75f, cloth.simWeights[ 0 ] ) && Near( 1.0f, cloth.weightMaps[ 0 ].values[ 2 ] ) );
 
         // hair: the points and widths scale and swizzle, the root UVs and the barycentrics stay
-        const CAssetGroomGroup& group = scene.grooms[ 0 ].groups[ 0 ];
+        const CAssetGroomGroup& group = scene.m_grooms[ 0 ].groups[ 0 ];
         ASSERT_TRUE( Near( 0.0f, group.points[ 3 ] ) && Near( 0.01f, group.points[ 4 ], 1e-6f ) && Near( -0.01f, group.points[ 5 ], 1e-6f ) );
         ASSERT_TRUE( Near( 0.00001f, group.widths[ 0 ], 1e-9f ) && Near( 0.00000125f, group.width, 1e-10f ) );
         ASSERT_TRUE( Near( 0.1f, group.rootUVs[ 2 ] ) && Near( 0.2f, group.rootUVs[ 3 ] ) && Near( 0.3f, group.bindBarycentrics[ 1 ] ) && Near( 0.6f, group.bindWeights[ 0 ] ) );
         ASSERT_TRUE( Near( 0.8f, group.rootScale ) && Near( 0.5f, group.shadowDensity ) );
 
         // the rig: the neutral translations scale and swizzle, the Euler rotations stay in the axes of the DNA and make the quaternion of the new axes
-        const CAssetRigLogic& rig = scene.rigLogics[ 0 ];
+        const CAssetRigLogic& rig = scene.m_rigLogics[ 0 ];
         ASSERT_TRUE( Near( 1.0f, rig.neutralTranslations[ 3 ] ) && Near( 3.0f, rig.neutralTranslations[ 4 ] ) && Near( -2.0f, rig.neutralTranslations[ 5 ] ) );
         ASSERT_TRUE( !rig.neutralRotationsAreQuaternions && 9 == rig.neutralRotations.size() && 9 == rig.quaternionSpace.size() && Near( 1.0f, rig.quaternionSpaceDeterminant ) );
         Float32 neutral[ 4 ];
         ASSERT_TRUE( rig.GetNeutralRotation( 1, neutral ) );
         ASSERT_TRUE( Near( 0.0f, neutral[ 0 ] ) && Near( 0.70710678f, neutral[ 1 ] ) && Near( 0.0f, neutral[ 2 ] ) && Near( 0.70710678f, neutral[ 3 ] ) );
         CORE::CString problem;
-        ASSERT_TRUE( rig.IsValid( problem ) && scene.cloths[ 0 ].IsValid( problem ) && scene.grooms[ 0 ].IsValid( problem ) );
+        ASSERT_TRUE( rig.IsValid( problem ) && scene.m_cloths[ 0 ].IsValid( problem ) && scene.m_grooms[ 0 ].IsValid( problem ) );
 
         // the second joint group holds the translation x of joint 1 alone: the axes move, so it could not be recombined
         ASSERT_TRUE( rig.extras.GetAttributeValueOrChildValueByName( "spaceConversionIncomplete" ).AsBool( false ) );
@@ -980,17 +980,17 @@ PerformAssetClothGroomRigTests( void )
     try
     {
         CAssetScene scene;
-        scene.coordinateSystem = MakeMirroredSystem();
+        scene.m_coordinateSystem = MakeMirroredSystem();
         scene.AddNode( "Root" );
         CAssetMesh mesh;
         mesh.subMeshes.push_back( MakeTriangleSubMesh() );
-        scene.meshes.push_back( mesh );
-        scene.cloths.push_back( MakeProxyCloth() );
+        scene.m_meshes.push_back( mesh );
+        scene.m_cloths.push_back( MakeProxyCloth() );
         CConversionReport report;
         report.SelectAsset( "cloth.stub" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
-        ASSERT_TRUE( 2 == scene.meshes[ 0 ].subMeshes[ 0 ].indices[ 1 ] && 1 == scene.meshes[ 0 ].subMeshes[ 0 ].indices[ 2 ] );
-        const CAssetCloth& cloth = scene.cloths[ 0 ];
+        ASSERT_TRUE( 2 == scene.m_meshes[ 0 ].subMeshes[ 0 ].m_indices[ 1 ] && 1 == scene.m_meshes[ 0 ].subMeshes[ 0 ].m_indices[ 2 ] );
+        const CAssetCloth& cloth = scene.m_cloths[ 0 ];
         ASSERT_TRUE( 0 == cloth.simTriangles[ 0 ] && 2 == cloth.simTriangles[ 1 ] && 1 == cloth.simTriangles[ 2 ] && 0 == cloth.simTriangles[ 3 ] && 3 == cloth.simTriangles[ 4 ] && 2 == cloth.simTriangles[ 5 ] );
         ASSERT_TRUE( 2 == cloth.simPatternTriangles[ 1 ] && 1 == cloth.simPatternTriangles[ 2 ] );
         ASSERT_TRUE( Near( 0.2f, cloth.proxyData[ 0 ] ) && Near( 0.5f, cloth.proxyData[ 1 ] ) && Near( 0.3f, cloth.proxyData[ 2 ] ) );
@@ -1072,10 +1072,10 @@ PerformAssetClothGroomRigTests( void )
         scene.AddNode( "Empty", (Int32) root );
         const UInt32 collider = scene.AddNode( "Collider", (Int32) root );
         for ( UInt32 m=0; m<5; ++m )
-            scene.meshes.push_back( CAssetMesh() );
-        scene.materials.push_back( CAssetMaterial() );
-        scene.materials.push_back( CAssetMaterial() );
-        scene.materials.push_back( CAssetMaterial() );
+            scene.m_meshes.push_back( CAssetMesh() );
+        scene.m_materials.push_back( CAssetMaterial() );
+        scene.m_materials.push_back( CAssetMaterial() );
+        scene.m_materials.push_back( CAssetMaterial() );
 
         CAssetGroom groom = MakeGroom();
         groom.node = (Int32) head;
@@ -1083,42 +1083,42 @@ PerformAssetClothGroomRigTests( void )
         groom.lods[ 1 ].groupMeshes[ 0 ] = 1;
         groom.lods[ 1 ].groupMeshes[ 1 ] = 2;
         groom.groups[ 0 ].material = 2;
-        scene.grooms.push_back( groom );
+        scene.m_grooms.push_back( groom );
         CAssetCloth cloth = MakeDirectCloth();
         cloth.mesh = 4;
         cloth.colliderNodes.clear();
         cloth.colliderNodes.push_back( collider );
-        scene.cloths.push_back( cloth );
+        scene.m_cloths.push_back( cloth );
 
         CPruneEmptyNodesPostProcessor prune;
         CConversionReport report;
         report.SelectAsset( "hair.stub" );
         ASSERT_TRUE( prune.Process( scene, CORE::CDataNode(), report ) );
         ASSERT_TRUE( scene.FindNode( "Head" ) >= 0 && scene.FindNode( "Collider" ) >= 0 && scene.FindNode( "Empty" ) < 0 );
-        ASSERT_TRUE( (Int32) scene.grooms[ 0 ].node == scene.FindNode( "Head" ) && scene.IsGroomNode( (UInt32) scene.FindNode( "Head" ) ) );
-        ASSERT_TRUE( 1 == scene.cloths[ 0 ].colliderNodes.size() && (Int32) scene.cloths[ 0 ].colliderNodes[ 0 ] == scene.FindNode( "Collider" ) );
+        ASSERT_TRUE( (Int32) scene.m_grooms[ 0 ].node == scene.FindNode( "Head" ) && scene.IsGroomNode( (UInt32) scene.FindNode( "Head" ) ) );
+        ASSERT_TRUE( 1 == scene.m_cloths[ 0 ].colliderNodes.size() && (Int32) scene.m_cloths[ 0 ].colliderNodes[ 0 ] == scene.FindNode( "Collider" ) );
 
         // meshes 1 2 3 4 are used (cards, binding target, cloth), mesh 0 is not
-        ASSERT_TRUE( 1 == scene.RemoveUnusedMeshes() && 4 == scene.meshes.size() );
-        ASSERT_TRUE( 0 == scene.grooms[ 0 ].lods[ 1 ].groupMeshes[ 0 ] && 1 == scene.grooms[ 0 ].lods[ 1 ].groupMeshes[ 1 ] && -1 == scene.grooms[ 0 ].lods[ 0 ].groupMeshes[ 0 ] );
-        ASSERT_TRUE( 2 == scene.grooms[ 0 ].bindMesh && 3 == scene.cloths[ 0 ].mesh );
+        ASSERT_TRUE( 1 == scene.RemoveUnusedMeshes() && 4 == scene.m_meshes.size() );
+        ASSERT_TRUE( 0 == scene.m_grooms[ 0 ].lods[ 1 ].groupMeshes[ 0 ] && 1 == scene.m_grooms[ 0 ].lods[ 1 ].groupMeshes[ 1 ] && -1 == scene.m_grooms[ 0 ].lods[ 0 ].groupMeshes[ 0 ] );
+        ASSERT_TRUE( 2 == scene.m_grooms[ 0 ].bindMesh && 3 == scene.m_cloths[ 0 ].mesh );
 
         // materials: the one of the groom stays and its index follows
-        ASSERT_TRUE( 2 == scene.RemoveUnusedMaterials() && 1 == scene.materials.size() && 0 == scene.grooms[ 0 ].groups[ 0 ].material );
+        ASSERT_TRUE( 2 == scene.RemoveUnusedMaterials() && 1 == scene.m_materials.size() && 0 == scene.m_grooms[ 0 ].groups[ 0 ].material );
 
         // removing the cloth mesh removes the cloth; removing the binding target unbinds the groom; removing cards leaves none
         CAssetScene::TUInt32Set meshesToRemove;
         meshesToRemove.insert( 3 );
-        ASSERT_TRUE( 1 == scene.RemoveMeshes( meshesToRemove ) && scene.cloths.empty() );
+        ASSERT_TRUE( 1 == scene.RemoveMeshes( meshesToRemove ) && scene.m_cloths.empty() );
         meshesToRemove.clear();
         meshesToRemove.insert( 2 );
         ASSERT_TRUE( 1 == scene.RemoveMeshes( meshesToRemove ) );
-        ASSERT_TRUE( -1 == scene.grooms[ 0 ].bindMesh && -1 == scene.grooms[ 0 ].bindSubMesh && scene.grooms[ 0 ].groups[ 0 ].bindTriangles.empty() && 0 == scene.grooms[ 0 ].groups[ 0 ].bindInfluences );
+        ASSERT_TRUE( -1 == scene.m_grooms[ 0 ].bindMesh && -1 == scene.m_grooms[ 0 ].bindSubMesh && scene.m_grooms[ 0 ].groups[ 0 ].bindTriangles.empty() && 0 == scene.m_grooms[ 0 ].groups[ 0 ].bindInfluences );
         meshesToRemove.clear();
         meshesToRemove.insert( 1 );
-        ASSERT_TRUE( 1 == scene.RemoveMeshes( meshesToRemove ) && 0 == scene.grooms[ 0 ].lods[ 1 ].groupMeshes[ 0 ] && -1 == scene.grooms[ 0 ].lods[ 1 ].groupMeshes[ 1 ] );
+        ASSERT_TRUE( 1 == scene.RemoveMeshes( meshesToRemove ) && 0 == scene.m_grooms[ 0 ].lods[ 1 ].groupMeshes[ 0 ] && -1 == scene.m_grooms[ 0 ].lods[ 1 ].groupMeshes[ 1 ] );
         CORE::CString problem;
-        ASSERT_TRUE( scene.grooms[ 0 ].IsValid( problem ) );
+        ASSERT_TRUE( scene.m_grooms[ 0 ].IsValid( problem ) );
     }
     catch ( ... )
     {
@@ -1140,8 +1140,8 @@ PerformAssetClothGroomRigTests( void )
         skin.joints.push_back( j0 ); skin.joints.push_back( j1 ); skin.joints.push_back( j2 );
         for ( UInt32 j=0; j<3; ++j )
             skin.inverseBindMatrices.push_back( MATH::TFloat32Matrix4D::Identity() );
-        scene.skins.push_back( skin );
-        scene.meshes.push_back( CAssetMesh() );
+        scene.m_skins.push_back( skin );
+        scene.m_meshes.push_back( CAssetMesh() );
 
         // joint 1 of the skin goes: joints 0 1 2 become 0 -> 0, 1 -> removed, 2 -> 1
         CAssetCloth cloth = MakeDirectCloth();
@@ -1156,20 +1156,20 @@ PerformAssetClothGroomRigTests( void )
         cloth.colliderNodes.clear();
         cloth.colliderNodes.push_back( j1 );
         cloth.colliderNodes.push_back( j2 );
-        scene.cloths.push_back( cloth );
+        scene.m_cloths.push_back( cloth );
 
         CAssetGroom groom = MakeGroom();
         groom.node = (Int32) hair;
         groom.skin = 0;
-        scene.grooms.push_back( groom );
+        scene.m_grooms.push_back( groom );
         CAssetGroom other = MakeGroom();
         other.node = (Int32) j2;
-        scene.grooms.push_back( other );
+        scene.m_grooms.push_back( other );
 
         CAssetRigLogic rig = MakeRigLogic();
         rig.jointOfOutput.clear();
         rig.jointOfOutput.push_back( 0 ); rig.jointOfOutput.push_back( 1 ); rig.jointOfOutput.push_back( 2 );
-        scene.rigLogics.push_back( rig );
+        scene.m_rigLogics.push_back( rig );
 
         CAssetScene::TUInt32Set remove;
         remove.insert( j1 );
@@ -1177,17 +1177,17 @@ PerformAssetClothGroomRigTests( void )
         ASSERT_TRUE( 3 == scene.RemoveNodes( remove ) );
 
         // the simulation joints: the weight of the removed joint is gone and the rest is 1
-        const CAssetCloth& kept = scene.cloths[ 0 ];
+        const CAssetCloth& kept = scene.m_cloths[ 0 ];
         ASSERT_TRUE( 0 == kept.simJoints[ 0 ] && Near( 0.0f, kept.simWeights[ 0 ] ) && 1 == kept.simJoints[ 1 ] && Near( 1.0f, kept.simWeights[ 1 ] ) );
         ASSERT_TRUE( 1 == kept.colliderNodes.size() && (Int32) kept.colliderNodes[ 0 ] == scene.FindNode( "J2" ) );
 
         // the groom of the removed node goes, the other follows the node and its binding joints
-        ASSERT_TRUE( 1 == scene.grooms.size() && scene.grooms[ 0 ].node == scene.FindNode( "J2" ) );
-        const CAssetGroomGroup& group = scene.grooms[ 0 ].groups[ 0 ];
+        ASSERT_TRUE( 1 == scene.m_grooms.size() && scene.m_grooms[ 0 ].node == scene.FindNode( "J2" ) );
+        const CAssetGroomGroup& group = scene.m_grooms[ 0 ].groups[ 0 ];
         ASSERT_TRUE( 0 == group.bindJoints[ 0 ] && Near( 0.0f, group.bindWeights[ 0 ] ) && 1 == group.bindJoints[ 1 ] && Near( 1.0f, group.bindWeights[ 1 ] ) );
 
         // the rig: the joint of the removed skin joint has none, the last follows
-        const CAssetRigLogic& keptRig = scene.rigLogics[ 0 ];
+        const CAssetRigLogic& keptRig = scene.m_rigLogics[ 0 ];
         ASSERT_TRUE( 0 == keptRig.jointOfOutput[ 0 ] && CAssetRigLogic::NoJoint == keptRig.jointOfOutput[ 1 ] && 1 == keptRig.jointOfOutput[ 2 ] );
     }
     catch ( ... )
@@ -1210,20 +1210,20 @@ PerformAssetClothGroomRigTests( void )
         const CORE::CString plainJson = CCanonicalJson::ToJson( plain );
 
         // a scene with only a cloth lists only the cloth, and the rest of the sidecar is what it was
-        scene.cloths.push_back( MakeDirectCloth() );
+        scene.m_cloths.push_back( MakeDirectCloth() );
         CORE::CDataNode withCloth;
         CConversionSidecar::Build( scene, entry, CORE::CString::StringVector(), "licence", context, "intermediate", withCloth );
         ASSERT_TRUE( GUCEF_NULL != withCloth.FindChild( "cloths" ) && GUCEF_NULL == withCloth.FindChild( "grooms" ) && GUCEF_NULL == withCloth.FindChild( "rigLogics" ) );
         ASSERT_TRUE( GUCEF_NULL != withCloth.FindChild( "cloths" )->GetFirstChild() );
 
-        scene.cloths.clear();
+        scene.m_cloths.clear();
         CORE::CDataNode cleared;
         CConversionSidecar::Build( scene, entry, CORE::CString::StringVector(), "licence", context, "intermediate", cleared );
         ASSERT_TRUE( plainJson == CCanonicalJson::ToJson( cleared ) );
 
-        scene.cloths.push_back( MakeDirectCloth() );
-        scene.grooms.push_back( MakeGroom() );
-        scene.rigLogics.push_back( MakeRigLogic() );
+        scene.m_cloths.push_back( MakeDirectCloth() );
+        scene.m_grooms.push_back( MakeGroom() );
+        scene.m_rigLogics.push_back( MakeRigLogic() );
         CORE::CDataNode all;
         CConversionSidecar::Build( scene, entry, CORE::CString::StringVector(), "licence", context, "intermediate", all );
         CORE::CDataNode parsed;
@@ -1235,11 +1235,11 @@ PerformAssetClothGroomRigTests( void )
 
         // the entries read back into the classes with the facts they were written with
         CAssetCloth cloth;
-        ASSERT_TRUE( GUCEF_NULL != cloths->GetFirstChild() && cloth.Deserialize( *cloths->GetFirstChild() ) && cloth.name == scene.cloths[ 0 ].name );
+        ASSERT_TRUE( GUCEF_NULL != cloths->GetFirstChild() && cloth.Deserialize( *cloths->GetFirstChild() ) && cloth.name == scene.m_cloths[ 0 ].name );
         CAssetGroom groom;
-        ASSERT_TRUE( GUCEF_NULL != grooms->GetFirstChild() && groom.Deserialize( *grooms->GetFirstChild() ) && groom.name == scene.grooms[ 0 ].name );
+        ASSERT_TRUE( GUCEF_NULL != grooms->GetFirstChild() && groom.Deserialize( *grooms->GetFirstChild() ) && groom.name == scene.m_grooms[ 0 ].name );
         CAssetRigLogic rig;
-        ASSERT_TRUE( GUCEF_NULL != rigLogics->GetFirstChild() && rig.Deserialize( *rigLogics->GetFirstChild() ) && rig.name == scene.rigLogics[ 0 ].name );
+        ASSERT_TRUE( GUCEF_NULL != rigLogics->GetFirstChild() && rig.Deserialize( *rigLogics->GetFirstChild() ) && rig.name == scene.m_rigLogics[ 0 ].name );
     }
     catch ( ... )
     {
@@ -1253,10 +1253,10 @@ PerformAssetClothGroomRigTests( void )
         CConversionReportEntry entry;
         CAssetPackContext context;
         CAssetScene scene;
-        scene.cloths.push_back( MakeDirectCloth() );
-        scene.cloths.push_back( MakeProxyCloth() );
-        scene.grooms.push_back( MakeGroom() );
-        scene.rigLogics.push_back( MakeRigLogic() );
+        scene.m_cloths.push_back( MakeDirectCloth() );
+        scene.m_cloths.push_back( MakeProxyCloth() );
+        scene.m_grooms.push_back( MakeGroom() );
+        scene.m_rigLogics.push_back( MakeRigLogic() );
         CORE::CDataNode sidecar;
         CConversionSidecar::Build( scene, entry, CORE::CString::StringVector(), "licence", context, "intermediate", sidecar );
         const CORE::CString text = CCanonicalJson::ToJson( sidecar );

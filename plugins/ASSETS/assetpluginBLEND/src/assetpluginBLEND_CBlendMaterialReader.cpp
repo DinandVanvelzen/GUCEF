@@ -316,14 +316,14 @@ CBlendMaterialReader::MakeTexture( const CBlendNodeValue* channels[ 4 ], ASSETCO
     else
     {
         ASSETCONVERTER::CAssetTexture texture;
-        texture.name = suffix.IsNULLOrEmpty() ? ASSETCONVERTER::CVfsPaths::NameOf( sources[ 0 ] ) : ASSETCONVERTER::CVfsPaths::StemOf( sources[ 0 ] ) + "_" + suffix;
-        texture.sources = sources;
-        texture.operations = operations;
-        texture.usage = usage;
-        texture.wrapS = wrap;
-        texture.wrapT = wrap;
-        m_scene.textures.push_back( texture );
-        textureIndex = (Int32) m_scene.textures.size() - 1;
+        texture.m_name = suffix.IsNULLOrEmpty() ? ASSETCONVERTER::CVfsPaths::NameOf( sources[ 0 ] ) : ASSETCONVERTER::CVfsPaths::StemOf( sources[ 0 ] ) + "_" + suffix;
+        texture.m_sources = sources;
+        texture.m_operations = operations;
+        texture.m_usage = usage;
+        texture.m_wrapS = wrap;
+        texture.m_wrapT = wrap;
+        m_scene.m_textures.push_back( texture );
+        textureIndex = (Int32) m_scene.m_textures.size() - 1;
         m_textures[ key ] = textureIndex;
     }
     reference = ASSETCONVERTER::CAssetTextureReference( textureIndex, 0 );
@@ -363,7 +363,7 @@ CBlendMaterialReader::ReadDisplacement( const CBlendNodeGraph& graph, const CBle
     const CORE::CString type = source.GetNode().GetString( "idname" );
     if ( "ShaderNodeDisplacement" != type )
     {
-        m_report.AddSkipped( SourceName, result.name, "the displacement of the material comes from " + type + ": only the Displacement node is carried over" );
+        m_report.AddSkipped( SourceName, result.m_name, "the displacement of the material comes from " + type + ": only the Displacement node is carried over" );
         return;
     }
     const CBlendNodeValue height = ScalarOf( evaluator.Evaluate( source.GetNode(), "Height", source.GetGroups() ) );
@@ -372,15 +372,15 @@ CBlendMaterialReader::ReadDisplacement( const CBlendNodeGraph& graph, const CBle
     if ( !height.IsImage() )
     {
         if ( height.IsUnsupported() )
-            m_report.AddSkipped( SourceName, result.name, "the displacement height comes from " + height.GetUnsupportedNode() + ": it is not carried over" );
+            m_report.AddSkipped( SourceName, result.m_name, "the displacement height comes from " + height.GetUnsupportedNode() + ": it is not carried over" );
         return;
     }
     const CBlendNodeValue* channels[ 4 ] = { &height, GUCEF_NULL, GUCEF_NULL, GUCEF_NULL };
     ASSETCONVERTER::CAssetTextureReference reference;
-    const Int32 texture = MakeTexture( channels, ASSETCONVERTER::TEXTUREUSAGE_MASK, "", reference, result.name );
+    const Int32 texture = MakeTexture( channels, ASSETCONVERTER::TEXTUREUSAGE_MASK, "", reference, result.m_name );
     if ( texture < 0 )
         return;
-    CORE::CDataNode* extension = result.extensions.AddChild( "GUCEF_displacement", GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* extension = result.m_extensions.AddChild( "GUCEF_displacement", GUCEF_DATATYPE_OBJECT );
     extension->SetAttribute( "texture", texture );
     extension->SetAttribute( "texCoord", (Int32) reference.texCoord );
     extension->SetAttribute( "channel", (Int32) ( height.GetImageChannel() < 0 ? 0 : height.GetImageChannel() ) );
@@ -394,17 +394,17 @@ void
 CBlendMaterialReader::ApplyAlphaMode( const CBlendStructView& material, bool isAlphaUsed, ASSETCONVERTER::CAssetMaterial& result )
 {GUCEF_TRACE;
 
-    result.alphaMode = ASSETCONVERTER::ALPHAMODE_OPAQUE;
-    result.alphaCutoff = 0.5f;
+    result.m_alphaMode = ASSETCONVERTER::ALPHAMODE_OPAQUE;
+    result.m_alphaCutoff = 0.5f;
     if ( !isAlphaUsed )
         return;
     const CBlendFile* file = material.GetFile();
     const bool hasRenderMethod = file->GetVersion() >= VersionWithRenderMethod && material.Has( "surface_render_method" );
     if ( hasRenderMethod )
     {
-        result.alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
+        result.m_alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
         if ( 0 == material.GetInt( "surface_render_method" ) )
-            m_report.AddApproximation( SourceName, result.name, "the material uses dithered transparency: it is carried over as alpha blending" );
+            m_report.AddApproximation( SourceName, result.m_name, "the material uses dithered transparency: it is carried over as alpha blending" );
         return;
     }
     const Int64 method = material.GetInt( "blend_method", BlendMethodOpaque );
@@ -412,13 +412,13 @@ CBlendMaterialReader::ApplyAlphaMode( const CBlendStructView& material, bool isA
         return;
     if ( BlendMethodClip == method )
     {
-        result.alphaMode = ASSETCONVERTER::ALPHAMODE_MASK;
-        result.alphaCutoff = (Float32) material.GetFloat( "alpha_threshold", 0.5 );
+        result.m_alphaMode = ASSETCONVERTER::ALPHAMODE_MASK;
+        result.m_alphaCutoff = (Float32) material.GetFloat( "alpha_threshold", 0.5 );
         return;
     }
-    result.alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
+    result.m_alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
     if ( BlendMethodHashed == method )
-        m_report.AddApproximation( SourceName, result.name, "the material uses alpha hashed transparency: it is carried over as alpha blending" );
+        m_report.AddApproximation( SourceName, result.m_name, "the material uses alpha hashed transparency: it is carried over as alpha blending" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -436,39 +436,39 @@ CBlendMaterialReader::ApplyEmission( const CBlendShaderResult& shader, ASSETCONV
         strength = strengthValue.GetConstant( 0 );
     else
     if ( strengthValue.IsImage() )
-        m_report.AddApproximation( SourceName, result.name, "the emission strength is driven by an image: a strength of 1 is used" );
+        m_report.AddApproximation( SourceName, result.m_name, "the emission strength is driven by an image: a strength of 1 is used" );
 
     if ( colour.IsConstant() )
     {
         for ( UInt32 c=0; c<3; ++c )
-            result.emissiveFactor[ c ] = colour.GetConstant( c );
+            result.m_emissiveFactor[ c ] = colour.GetConstant( c );
     }
     else
     if ( colour.IsImage() )
     {
         const CBlendNodeValue* channels[ 4 ] = { &colour, &colour, &colour, GUCEF_NULL };
         ASSETCONVERTER::CAssetTextureReference reference;
-        if ( MakeTexture( channels, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, "emissive", reference, result.name ) >= 0 )
-            result.emissiveTexture = reference;
+        if ( MakeTexture( channels, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, "emissive", reference, result.m_name ) >= 0 )
+            result.m_emissiveTexture = reference;
         for ( UInt32 c=0; c<3; ++c )
-            result.emissiveFactor[ c ] = colour.GetTint( c );
+            result.m_emissiveFactor[ c ] = colour.GetTint( c );
     }
     // a strength below 1 darkens the colour, one above it is the strength of the extension
     if ( strength <= 0.0f )
     {
-        result.emissiveFactor[ 0 ] = result.emissiveFactor[ 1 ] = result.emissiveFactor[ 2 ] = 0.0f;
-        result.emissiveTexture = ASSETCONVERTER::CAssetTextureReference();
-        result.emissiveStrength = 1.0f;
+        result.m_emissiveFactor[ 0 ] = result.m_emissiveFactor[ 1 ] = result.m_emissiveFactor[ 2 ] = 0.0f;
+        result.m_emissiveTexture = ASSETCONVERTER::CAssetTextureReference();
+        result.m_emissiveStrength = 1.0f;
     }
     else
     if ( strength < 1.0f )
     {
         for ( UInt32 c=0; c<3; ++c )
-            result.emissiveFactor[ c ] *= strength;
-        result.emissiveStrength = 1.0f;
+            result.m_emissiveFactor[ c ] *= strength;
+        result.m_emissiveStrength = 1.0f;
     }
     else
-        result.emissiveStrength = strength;
+        result.m_emissiveStrength = strength;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -485,11 +485,11 @@ CBlendMaterialReader::ApplyLayers( const CBlendShaderResult& shader, ASSETCONVER
     };
     for ( size_t d=0; d<sizeof( driven ) / sizeof( driven[ 0 ] ); ++d )
         if ( shader.GetSlot( driven[ d ] ).IsImage() )
-            m_report.AddApproximation( SourceName, result.name, "a texture drives a layer of the shader (" + CORE::CString( CBlendShaderRules::GetSocketName( driven[ d ], true ) ) + "): the texture is not carried over" );
+            m_report.AddApproximation( SourceName, result.m_name, "a texture drives a layer of the shader (" + CORE::CString( CBlendShaderRules::GetSocketName( driven[ d ], true ) ) + "): the texture is not carried over" );
 
     const Float32 ior = NumberOf( shader, CBlendShaderResult::SLOT_IOR, 1.5f );
     if ( shader.HasSlot( CBlendShaderResult::SLOT_IOR ) && fabsf( ior - 1.5f ) > 1.0e-3f )
-        result.extensions.AddChild( "KHR_materials_ior", GUCEF_DATATYPE_OBJECT )->SetAttribute( "ior", ior );
+        result.m_extensions.AddChild( "KHR_materials_ior", GUCEF_DATATYPE_OBJECT )->SetAttribute( "ior", ior );
 
     // the specular level of Blender has its neutral value at 0.5, glTF at 1
     const Float32 specular = NumberOf( shader, CBlendShaderResult::SLOT_SPECULAR, 0.5f ) * 2.0f;
@@ -497,7 +497,7 @@ CBlendMaterialReader::ApplyLayers( const CBlendShaderResult& shader, ASSETCONVER
     const bool hasTint = tint.IsConstant() && 3 <= tint.GetConstantCount() && ( 1.0f != tint.GetConstant( 0 ) || 1.0f != tint.GetConstant( 1 ) || 1.0f != tint.GetConstant( 2 ) );
     if ( shader.HasSlot( CBlendShaderResult::SLOT_SPECULAR ) && ( fabsf( specular - 1.0f ) > 1.0e-3f || hasTint ) )
     {
-        CORE::CDataNode* node = result.extensions.AddChild( "KHR_materials_specular", GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* node = result.m_extensions.AddChild( "KHR_materials_specular", GUCEF_DATATYPE_OBJECT );
         node->SetAttribute( "specularFactor", specular );
         if ( hasTint )
         {
@@ -509,12 +509,12 @@ CBlendMaterialReader::ApplyLayers( const CBlendShaderResult& shader, ASSETCONVER
 
     const Float32 transmission = NumberOf( shader, CBlendShaderResult::SLOT_TRANSMISSION, 0.0f );
     if ( transmission > 0.0f )
-        result.extensions.AddChild( "KHR_materials_transmission", GUCEF_DATATYPE_OBJECT )->SetAttribute( "transmissionFactor", transmission );
+        result.m_extensions.AddChild( "KHR_materials_transmission", GUCEF_DATATYPE_OBJECT )->SetAttribute( "transmissionFactor", transmission );
 
     const Float32 coat = NumberOf( shader, CBlendShaderResult::SLOT_COAT, 0.0f );
     if ( coat > 0.0f )
     {
-        CORE::CDataNode* node = result.extensions.AddChild( "KHR_materials_clearcoat", GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* node = result.m_extensions.AddChild( "KHR_materials_clearcoat", GUCEF_DATATYPE_OBJECT );
         node->SetAttribute( "clearcoatFactor", coat );
         node->SetAttribute( "clearcoatRoughnessFactor", NumberOf( shader, CBlendShaderResult::SLOT_COATROUGHNESS, 0.03f ) );
     }
@@ -522,7 +522,7 @@ CBlendMaterialReader::ApplyLayers( const CBlendShaderResult& shader, ASSETCONVER
     const Float32 sheen = NumberOf( shader, CBlendShaderResult::SLOT_SHEEN, 0.0f );
     if ( sheen > 0.0f )
     {
-        CORE::CDataNode* node = result.extensions.AddChild( "KHR_materials_sheen", GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* node = result.m_extensions.AddChild( "KHR_materials_sheen", GUCEF_DATATYPE_OBJECT );
         const CBlendNodeValue& sheenTint = shader.GetSlot( CBlendShaderResult::SLOT_SHEENTINT );
         CORE::CDataNode* colour = node->AddChild( "sheenColorFactor", GUCEF_DATATYPE_ARRAY );
         for ( UInt32 c=0; c<3; ++c )
@@ -533,7 +533,7 @@ CBlendMaterialReader::ApplyLayers( const CBlendShaderResult& shader, ASSETCONVER
                 component = sheenTint.GetConstant( c );
             else
             if ( sheenTint.IsConstant() )
-                component = MATH::Lerp< Float32 >( 1.0f, result.baseColorFactor[ c ], sheenTint.GetConstant( 0 ) );
+                component = MATH::Lerp< Float32 >( 1.0f, result.m_baseColorFactor[ c ], sheenTint.GetConstant( 0 ) );
             colour->AddValueAsChild( CORE::CVariant( component * sheen ) );
         }
         node->SetAttribute( "sheenRoughnessFactor", NumberOf( shader, CBlendShaderResult::SLOT_SHEENROUGHNESS, 0.5f ) );
@@ -542,13 +542,13 @@ CBlendMaterialReader::ApplyLayers( const CBlendShaderResult& shader, ASSETCONVER
     const Float32 anisotropy = NumberOf( shader, CBlendShaderResult::SLOT_ANISOTROPIC, 0.0f );
     if ( anisotropy > 0.0f )
     {
-        CORE::CDataNode* node = result.extensions.AddChild( "KHR_materials_anisotropy", GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* node = result.m_extensions.AddChild( "KHR_materials_anisotropy", GUCEF_DATATYPE_OBJECT );
         node->SetAttribute( "anisotropyStrength", anisotropy );
         node->SetAttribute( "anisotropyRotation", NumberOf( shader, CBlendShaderResult::SLOT_ANISOTROPICROTATION, 0.0f ) * MATH::CTMathConstants< Float32 >::TwoPi() );
     }
 
     if ( NumberOf( shader, CBlendShaderResult::SLOT_SUBSURFACE, 0.0f ) > 0.0f )
-        m_report.AddSkipped( SourceName, result.name, "subsurface scattering of the shader is not carried over" );
+        m_report.AddSkipped( SourceName, result.m_name, "subsurface scattering of the shader is not carried over" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -563,9 +563,9 @@ CBlendMaterialReader::ApplyShader( const CBlendStructView& material, const CBlen
         alpha.SetHasOtherCoordinates( false );
     const bool isAlphaUsed = !alpha.IsNone() && !alpha.IsUnsupported() && !( alpha.IsConstant() && alpha.GetConstant( 0 ) >= 1.0f );
     ApplyAlphaMode( material, isAlphaUsed, result );
-    const bool hasAlpha = isAlphaUsed && ASSETCONVERTER::ALPHAMODE_OPAQUE != result.alphaMode;
+    const bool hasAlpha = isAlphaUsed && ASSETCONVERTER::ALPHAMODE_OPAQUE != result.m_alphaMode;
     if ( hasAlpha && alpha.IsConstant() )
-        result.baseColorFactor[ 3 ] = alpha.GetConstant( 0 );
+        result.m_baseColorFactor[ 3 ] = alpha.GetConstant( 0 );
 
     // base colour, with the alpha of an image in its alpha channel
     const CBlendNodeValue& base = shader.GetSlot( CBlendShaderResult::SLOT_BASECOLOR );
@@ -573,7 +573,7 @@ CBlendMaterialReader::ApplyShader( const CBlendStructView& material, const CBlen
     white.SetConstant( 1.0f );
     if ( base.IsConstant() )
         for ( UInt32 c=0; c<3; ++c )
-            result.baseColorFactor[ c ] = base.GetConstant( c );
+            result.m_baseColorFactor[ c ] = base.GetConstant( c );
     const bool isAlphaImage = hasAlpha && alpha.IsImage();
     if ( base.IsImage() || isAlphaImage )
     {
@@ -581,32 +581,32 @@ CBlendMaterialReader::ApplyShader( const CBlendStructView& material, const CBlen
         channels[ 0 ] = channels[ 1 ] = channels[ 2 ] = base.IsImage() ? &base : &white;
         channels[ 3 ] = isAlphaImage ? &alpha : GUCEF_NULL;
         ASSETCONVERTER::CAssetTextureReference reference;
-        if ( MakeTexture( channels, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, "", reference, result.name ) >= 0 )
+        if ( MakeTexture( channels, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, "", reference, result.m_name ) >= 0 )
         {
-            result.baseColorTexture = reference;
+            result.m_baseColorTexture = reference;
             if ( base.IsImage() )
                 for ( UInt32 c=0; c<3; ++c )
-                    result.baseColorFactor[ c ] = base.GetTint( c );
+                    result.m_baseColorFactor[ c ] = base.GetTint( c );
         }
     }
 
     // metallic and roughness: factors, or one texture with roughness in G and metallic in B
     const CBlendNodeValue metallic = ScalarOf( shader.GetSlot( CBlendShaderResult::SLOT_METALLIC ) );
     const CBlendNodeValue roughness = ScalarOf( shader.GetSlot( CBlendShaderResult::SLOT_ROUGHNESS ) );
-    result.metallicFactor = metallic.IsConstant() ? metallic.GetConstant( 0 ) : ( metallic.IsImage() ? 1.0f : 0.0f );
-    result.roughnessFactor = roughness.IsConstant() ? roughness.GetConstant( 0 ) : ( roughness.IsImage() ? 1.0f : 0.5f );
+    result.m_metallicFactor = metallic.IsConstant() ? metallic.GetConstant( 0 ) : ( metallic.IsImage() ? 1.0f : 0.0f );
+    result.m_roughnessFactor = roughness.IsConstant() ? roughness.GetConstant( 0 ) : ( roughness.IsImage() ? 1.0f : 0.5f );
     if ( metallic.IsImage() || roughness.IsImage() )
     {
         CBlendNodeValue one;
         one.SetConstant( 1.0f );
         const CBlendNodeValue* channels[ 4 ] = { GUCEF_NULL, roughness.IsImage() ? &roughness : &one, metallic.IsImage() ? &metallic : &one, GUCEF_NULL };
         ASSETCONVERTER::CAssetTextureReference reference;
-        if ( MakeTexture( channels, ASSETCONVERTER::TEXTUREUSAGE_MASK, "metallicRoughness", reference, result.name ) >= 0 )
-            result.metallicRoughnessTexture = reference;
+        if ( MakeTexture( channels, ASSETCONVERTER::TEXTUREUSAGE_MASK, "metallicRoughness", reference, result.m_name ) >= 0 )
+            result.m_metallicRoughnessTexture = reference;
         else
         {
-            result.metallicFactor = metallic.IsConstant() ? metallic.GetConstant( 0 ) : 0.0f;
-            result.roughnessFactor = roughness.IsConstant() ? roughness.GetConstant( 0 ) : 0.5f;
+            result.m_metallicFactor = metallic.IsConstant() ? metallic.GetConstant( 0 ) : 0.0f;
+            result.m_roughnessFactor = roughness.IsConstant() ? roughness.GetConstant( 0 ) : 0.5f;
         }
     }
 
@@ -615,15 +615,15 @@ CBlendMaterialReader::ApplyShader( const CBlendStructView& material, const CBlen
     if ( normal.IsImage() )
     {
         if ( 0 != shader.GetNormalSpace() )
-            m_report.AddSkipped( SourceName, result.name, "the normal map is not in tangent space (object or world space): it is not carried over" );
+            m_report.AddSkipped( SourceName, result.m_name, "the normal map is not in tangent space (object or world space): it is not carried over" );
         else
         {
             const CBlendNodeValue* channels[ 4 ] = { &normal, &normal, &normal, GUCEF_NULL };
             ASSETCONVERTER::CAssetTextureReference reference;
-            if ( MakeTexture( channels, ASSETCONVERTER::TEXTUREUSAGE_NORMAL, "", reference, result.name ) >= 0 )
+            if ( MakeTexture( channels, ASSETCONVERTER::TEXTUREUSAGE_NORMAL, "", reference, result.m_name ) >= 0 )
             {
                 reference.scale = NumberOf( shader, CBlendShaderResult::SLOT_NORMALSTRENGTH, 1.0f );
-                result.normalTexture = reference;
+                result.m_normalTexture = reference;
             }
         }
     }
@@ -634,8 +634,8 @@ CBlendMaterialReader::ApplyShader( const CBlendStructView& material, const CBlen
     {
         const CBlendNodeValue* channels[ 4 ] = { &occlusion, GUCEF_NULL, GUCEF_NULL, GUCEF_NULL };
         ASSETCONVERTER::CAssetTextureReference reference;
-        if ( MakeTexture( channels, ASSETCONVERTER::TEXTUREUSAGE_MASK, "occlusion", reference, result.name ) >= 0 )
-            result.occlusionTexture = reference;
+        if ( MakeTexture( channels, ASSETCONVERTER::TEXTUREUSAGE_MASK, "occlusion", reference, result.m_name ) >= 0 )
+            result.m_occlusionTexture = reference;
     }
 
     ApplyEmission( shader, result );
@@ -678,23 +678,23 @@ CBlendMaterialReader::ReadNodeTree( const CBlendStructView& material, const CBle
     {
         ReadDisplacement( graph, evaluator, output, result );
         if ( graph.Trace( output, "Volume", CBlendNodeGraph::TViewVector() ).IsLinked() )
-            m_report.AddSkipped( SourceName, result.name, "the volume shader of the material is not carried over" );
+            m_report.AddSkipped( SourceName, result.m_name, "the volume shader of the material is not carried over" );
     }
 
-    result.source.shaderName = "Blender/" + shader.GetShaderName();
-    result.source.properties.SetAttribute( "shader", shader.GetShaderName() );
+    result.m_source.shaderName = "Blender/" + shader.GetShaderName();
+    result.m_source.properties.SetAttribute( "shader", shader.GetShaderName() );
     const CORE::CString::StringVector& unsupported = shader.GetUnsupported();
     if ( !unsupported.empty() )
     {
-        CORE::CDataNode* list = result.source.properties.AddChild( "unsupportedNodes", GUCEF_DATATYPE_ARRAY );
+        CORE::CDataNode* list = result.m_source.properties.AddChild( "unsupportedNodes", GUCEF_DATATYPE_ARRAY );
         for ( size_t u=0; u<unsupported.size(); ++u )
         {
             list->AddValueAsChild( CORE::CVariant( unsupported[ u ] ) );
-            m_report.AddSkipped( SourceName, result.name, "the node " + unsupported[ u ] + " is not carried over: the value of the socket it feeds is used" );
+            m_report.AddSkipped( SourceName, result.m_name, "the node " + unsupported[ u ] + " is not carried over: the value of the socket it feeds is used" );
         }
     }
     for ( size_t a=0; a<shader.GetApproximations().size(); ++a )
-        m_report.AddApproximation( SourceName, result.name, shader.GetApproximations()[ a ] );
+        m_report.AddApproximation( SourceName, result.m_name, shader.GetApproximations()[ a ] );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -730,26 +730,26 @@ CBlendMaterialReader::Read( const CBlendStructView& material )
         return (*known).second;
 
     ASSETCONVERTER::CAssetMaterial result;
-    result.name = material.GetIdName();
-    result.metallicFactor = 0.0f;
-    result.roughnessFactor = 0.5f;
-    result.baseColorFactor[ 0 ] = (Float32) material.GetFloat( "r", 0.8 );
-    result.baseColorFactor[ 1 ] = (Float32) material.GetFloat( "g", 0.8 );
-    result.baseColorFactor[ 2 ] = (Float32) material.GetFloat( "b", 0.8 );
-    result.baseColorFactor[ 3 ] = 1.0f;
-    result.doubleSided = 0 == ( material.GetInt( "blend_flag", 0 ) & BlendFlagCullBackface );
-    result.source.shaderName = "Blender/viewport";
+    result.m_name = material.GetIdName();
+    result.m_metallicFactor = 0.0f;
+    result.m_roughnessFactor = 0.5f;
+    result.m_baseColorFactor[ 0 ] = (Float32) material.GetFloat( "r", 0.8 );
+    result.m_baseColorFactor[ 1 ] = (Float32) material.GetFloat( "g", 0.8 );
+    result.m_baseColorFactor[ 2 ] = (Float32) material.GetFloat( "b", 0.8 );
+    result.m_baseColorFactor[ 3 ] = 1.0f;
+    result.m_doubleSided = 0 == ( material.GetInt( "blend_flag", 0 ) & BlendFlagCullBackface );
+    result.m_source.shaderName = "Blender/viewport";
 
     const CBlendStructView tree = material.Deref( "nodetree" );
     if ( tree.IsValid() && material.GetInt( "use_nodes", 1 ) )
         ReadNodeTree( material, tree, result );
     else
     if ( material.GetFile()->GetVersion() < VersionWithCollections )
-        ReportInternalSettings( material, result.name );
+        ReportInternalSettings( material, result.m_name );
 
-    m_scene.materials.push_back( result );
-    m_materials[ key ] = (Int32) m_scene.materials.size() - 1;
-    return (Int32) m_scene.materials.size() - 1;
+    m_scene.m_materials.push_back( result );
+    m_materials[ key ] = (Int32) m_scene.m_materials.size() - 1;
+    return (Int32) m_scene.m_materials.size() - 1;
 }
 
 /*-------------------------------------------------------------------------//

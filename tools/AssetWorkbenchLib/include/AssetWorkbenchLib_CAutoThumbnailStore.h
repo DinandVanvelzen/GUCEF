@@ -75,8 +75,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAutoThumbnailStore
     };
 
     /** What the check of a picture found, for the log and the tests */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SQuality
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SQuality
     {
+        public:
+
         Float32 deviation;      /**< the standard deviation of the brightness, 0 to 255 */
         Float32 coverage;       /**< the part of the picture that differs from the colour of the background, 0 to 1 */
         Float32 maximum;        /**< the brightest value of any channel */

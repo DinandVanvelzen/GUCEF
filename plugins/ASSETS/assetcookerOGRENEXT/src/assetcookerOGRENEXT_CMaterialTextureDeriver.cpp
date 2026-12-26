@@ -76,10 +76,10 @@ CMaterialTextureDeriver::AdaptFormats( ASSETCONVERTER::CCookProfile& profile )
 {GUCEF_TRACE;
 
     // the PBS takes the x of a BC3 normal from the alpha channel
-    CORE::CString& normals = profile.textureFormats[ ASSETCONVERTER::TEXTUREUSAGE_NORMAL ];
+    CORE::CString& normals = profile.m_textureFormats[ ASSETCONVERTER::TEXTUREUSAGE_NORMAL ];
     if ( normals == "BC1" || normals == "BC3" )
         normals = "BC5";
-    CORE::CString& masks = profile.textureFormats[ ASSETCONVERTER::TEXTUREUSAGE_MASK ];
+    CORE::CString& masks = profile.m_textureFormats[ ASSETCONVERTER::TEXTUREUSAGE_MASK ];
     if ( masks == "BC1" )
         masks = "BC4";
 }
@@ -90,9 +90,9 @@ bool
 CMaterialTextureDeriver::Cook( const ASSETCONVERTER::CAssetTextureReference& reference, ASSETCONVERTER::CTextureCooker::TReader reader, CORE::CString& name, Float32 alphaCutoff )
 {GUCEF_TRACE;
 
-    if ( !reference.IsUsed() || reference.textureIndex < 0 || (size_t) reference.textureIndex >= m_scene.textures.size() )
+    if ( !reference.IsUsed() || reference.textureIndex < 0 || (size_t) reference.textureIndex >= m_scene.m_textures.size() )
         return false;
-    const ASSETCONVERTER::CAssetTexture& texture = m_scene.textures[ reference.textureIndex ];
+    const ASSETCONVERTER::CAssetTexture& texture = m_scene.m_textures[ reference.textureIndex ];
     if ( !m_textures.Cook( texture, name, m_report, reader, alphaCutoff ) )
         return false;
     if ( !texture.IsCube() )
@@ -113,15 +113,15 @@ ASSETCONVERTER::CAssetTexture
 CMaterialTextureDeriver::MakeDerived( const ASSETCONVERTER::CAssetTextureReference& reference, const CORE::CString& suffix, ASSETCONVERTER::TTextureUsage usage ) const
 {GUCEF_TRACE;
 
-    const ASSETCONVERTER::CAssetTexture& source = m_scene.textures[ reference.textureIndex ];
+    const ASSETCONVERTER::CAssetTexture& source = m_scene.m_textures[ reference.textureIndex ];
     ASSETCONVERTER::CAssetTexture derived;
-    derived.name = source.name + "_" + suffix;
-    derived.usage = usage;
-    derived.wrapS = source.wrapS;
-    derived.wrapT = source.wrapT;
-    derived.maxSize = source.maxSize;
-    if ( !source.sources.empty() )
-        derived.sources.push_back( source.sources[ 0 ] );
+    derived.m_name = source.m_name + "_" + suffix;
+    derived.m_usage = usage;
+    derived.m_wrapS = source.m_wrapS;
+    derived.m_wrapT = source.m_wrapT;
+    derived.m_maxSize = source.m_maxSize;
+    if ( !source.m_sources.empty() )
+        derived.m_sources.push_back( source.m_sources[ 0 ] );
     return derived;
 }
 
@@ -131,7 +131,7 @@ bool
 CMaterialTextureDeriver::CookDerived( const ASSETCONVERTER::CAssetTexture& derived, ASSETCONVERTER::CTextureCooker::TReader reader, CORE::CString& name )
 {GUCEF_TRACE;
 
-    if ( derived.sources.empty() || !m_textures.CookDerived( derived, name, m_report, reader ) )
+    if ( derived.m_sources.empty() || !m_textures.CookDerived( derived, name, m_report, reader ) )
         return false;
     AddReference( name );
     return true;
@@ -146,8 +146,8 @@ CMaterialTextureDeriver::CookChannel( const ASSETCONVERTER::CAssetTextureReferen
     if ( !CMaterialPlan::IsPicture( m_scene, reference ) )
         return false;
     ASSETCONVERTER::CAssetTexture derived = MakeDerived( reference, suffix, ASSETCONVERTER::TEXTUREUSAGE_MASK );
-    derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ExtractChannel( (UInt32) channel ) );
-    derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
+    derived.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ExtractChannel( (UInt32) channel ) );
+    derived.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
     return CookDerived( derived, reader, name );
 }
 
@@ -159,19 +159,19 @@ CMaterialTextureDeriver::CookRoughness( const ASSETCONVERTER::CAssetTextureRefer
 
     if ( !CMaterialPlan::IsPicture( m_scene, normal ) )
         return false;
-    const ASSETCONVERTER::CAssetTexture& normals = m_scene.textures[ normal.textureIndex ];
+    const ASSETCONVERTER::CAssetTexture& normals = m_scene.m_textures[ normal.textureIndex ];
     const bool isPicture = CMaterialPlan::IsPicture( m_scene, metalRoughness );
     const Float32 flatValues[ 4 ] = { factor, factor, factor, 1.0f };
     ASSETCONVERTER::CAssetTexture surface = MakeDerived( isPicture ? metalRoughness : normal, "roughness", ASSETCONVERTER::TEXTUREUSAGE_MASK );
     if ( isPicture )
     {
-        surface.operations.push_back( ASSETCONVERTER::CTextureOperation::ExtractChannel( (UInt32) CHANNEL_GREEN ) );
+        surface.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ExtractChannel( (UInt32) CHANNEL_GREEN ) );
         if ( 1.0f != factor )
-            surface.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x1, factor, 0.0f ) );
+            surface.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x1, factor, 0.0f ) );
     }
     else
-        surface.sources.clear();
-    surface.operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
+        surface.m_sources.clear();
+    surface.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
     if ( !m_textures.CookRoughness( surface, isPicture ? GUCEF_NULL : flatValues, 0, normals, normal.scale, ASSETCONVERTER::CTextureCooker::READER_ROUGHNESS, name, m_report ) )
         return false;
     AddReference( name );
@@ -184,7 +184,7 @@ bool
 CMaterialTextureDeriver::IsFlatChannel( const ASSETCONVERTER::CAssetTextureReference& reference, TChannel channel, Float32& value )
 {GUCEF_TRACE;
 
-    return CMaterialPlan::IsPicture( m_scene, reference ) && m_textures.IsFlatChannel( m_scene.textures[ reference.textureIndex ], (UInt32) channel, value );
+    return CMaterialPlan::IsPicture( m_scene, reference ) && m_textures.IsFlatChannel( m_scene.m_textures[ reference.textureIndex ], (UInt32) channel, value );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -198,8 +198,8 @@ CMaterialTextureDeriver::CookPremultiplied( const ASSETCONVERTER::CAssetTextureR
     if ( HasOpaqueAlpha( reference ) )
         return Cook( reference, ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS, name );
     ASSETCONVERTER::CAssetTexture derived = MakeDerived( reference, "premultiplied", ASSETCONVERTER::TEXTUREUSAGE_COLOUR );
-    derived.operations.push_back( ASSETCONVERTER::CTextureOperation::PremultiplyAlpha( IMAGE::COLOURSPACE_SRGB ) );
-    derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_SRGB ) );
+    derived.m_operations.push_back( ASSETCONVERTER::CTextureOperation::PremultiplyAlpha( IMAGE::COLOURSPACE_SRGB ) );
+    derived.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_SRGB ) );
     return CookDerived( derived, ASSETCONVERTER::CTextureCooker::READER_OPACITY, name );
 }
 
@@ -214,8 +214,8 @@ CMaterialTextureDeriver::CookMask( const ASSETCONVERTER::CAssetTextureReference&
     ASSETCONVERTER::CAssetTexture derived = MakeDerived( reference, "mask", ASSETCONVERTER::TEXTUREUSAGE_COLOUR );
     const Int32 sources[ 4 ] = { 0, 0, 0, 0 };
     const UInt32 channels[ 4 ] = { 0, 0, 0, 0 };     // grey masks: also those with a single channel
-    derived.operations.push_back( ASSETCONVERTER::CTextureOperation::Pack( sources, channels ) );
-    derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_SRGB ) );
+    derived.m_operations.push_back( ASSETCONVERTER::CTextureOperation::Pack( sources, channels ) );
+    derived.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_SRGB ) );
     return CookDerived( derived, ASSETCONVERTER::CTextureCooker::READER_OPACITY, name );
 }
 
@@ -237,7 +237,7 @@ bool
 CMaterialTextureDeriver::HasOpaqueAlpha( const ASSETCONVERTER::CAssetTextureReference& reference )
 {GUCEF_TRACE;
 
-    return !CMaterialPlan::IsPicture( m_scene, reference ) || m_textures.HasOpaqueAlpha( m_scene.textures[ reference.textureIndex ] );
+    return !CMaterialPlan::IsPicture( m_scene, reference ) || m_textures.HasOpaqueAlpha( m_scene.m_textures[ reference.textureIndex ] );
 }
 
 /*-------------------------------------------------------------------------*/

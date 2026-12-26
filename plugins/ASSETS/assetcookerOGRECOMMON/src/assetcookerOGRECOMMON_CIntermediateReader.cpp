@@ -108,9 +108,9 @@ CIntermediateReader::Open( const CORE::CString& intermediateDir                 
 
     // the intermediate as a pack of its own, which is what the importer reads from
     ASSETCONVERTER::CAssetPackManifest manifest;
-    manifest.id = packId;
-    manifest.source = "/" + ASSETCONVERTER::CVfsPaths::Normalize( intermediateDir );
-    manifest.intermediate = manifest.source;
+    manifest.m_id = packId;
+    manifest.m_source = "/" + ASSETCONVERTER::CVfsPaths::Normalize( intermediateDir );
+    manifest.m_intermediate = manifest.m_source;
     if ( !m_context.Open( manifest ) )
     {
         report.SelectAsset( CORE::CString::Empty );
@@ -187,12 +187,12 @@ CIntermediateReader::AddAuthoredClips( const CORE::CString& asset               
 {GUCEF_TRACE;
 
     ASSETCONVERTER::CAuthoredClips::TBoneNameMap boneNames;
-    for ( size_t s=0; s<scene.skins.size(); ++s )
+    for ( size_t s=0; s<scene.m_skins.size(); ++s )
     {
         CORE::CString::StringVector names;
         CSkeletonPlan::GetBoneNames( scene, (UInt32) s, names );
         for ( size_t j=0; j<names.size(); ++j )
-            boneNames[ names[ j ] ] = scene.skins[ s ].joints[ j ];
+            boneNames[ names[ j ] ] = scene.m_skins[ s ].joints[ j ];
     }
     ASSETCONVERTER::CAuthoredClips::AddToScene( scene, m_intermediateDir, asset, &boneNames, report );
 }
@@ -203,18 +203,18 @@ void
 CIntermediateReader::AddMissingNormals( ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report ) const
 {GUCEF_TRACE;
 
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
     {
         bool generated = false;
-        for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
+        for ( size_t s=0; s<scene.m_meshes[ m ].subMeshes.size(); ++s )
         {
-            if ( scene.meshes[ m ].subMeshes[ s ].HasNormals() )
+            if ( scene.m_meshes[ m ].subMeshes[ s ].HasNormals() )
                 continue;
-            scene.meshes[ m ].subMeshes[ s ].GenerateFlatNormals();
+            scene.m_meshes[ m ].subMeshes[ s ].GenerateFlatNormals();
             generated = true;
         }
         if ( generated )
-            report.AddInfo( m_reportSource, scene.meshes[ m ].name, "no normals in the source: the cooked mesh has those of its faces" );
+            report.AddInfo( m_reportSource, scene.m_meshes[ m ].name, "no normals in the source: the cooked mesh has those of its faces" );
     }
 }
 

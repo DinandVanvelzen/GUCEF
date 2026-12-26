@@ -60,15 +60,15 @@ struct SBuilder
 
     UInt32 Add( Float32 x, Float32 y, Float32 z, Float32 nx, Float32 ny, Float32 nz, Float32 u, Float32 v )
     {
-        subMesh.positions.push_back( x ); subMesh.positions.push_back( y ); subMesh.positions.push_back( z );
-        subMesh.normals.push_back( nx ); subMesh.normals.push_back( ny ); subMesh.normals.push_back( nz );
-        subMesh.uvSets[ 0 ].push_back( u ); subMesh.uvSets[ 0 ].push_back( v );
-        return (UInt32) ( subMesh.positions.size() / 3 ) - 1;
+        subMesh.m_positions.push_back( x ); subMesh.m_positions.push_back( y ); subMesh.m_positions.push_back( z );
+        subMesh.m_normals.push_back( nx ); subMesh.m_normals.push_back( ny ); subMesh.m_normals.push_back( nz );
+        subMesh.m_uvSets[ 0 ].push_back( u ); subMesh.m_uvSets[ 0 ].push_back( v );
+        return (UInt32) ( subMesh.m_positions.size() / 3 ) - 1;
     }
 
     void Triangle( UInt32 a, UInt32 b, UInt32 c )
     {
-        subMesh.indices.push_back( a ); subMesh.indices.push_back( b ); subMesh.indices.push_back( c );
+        subMesh.m_indices.push_back( a ); subMesh.m_indices.push_back( b ); subMesh.m_indices.push_back( c );
     }
 
     void Quad( UInt32 a, UInt32 b, UInt32 c, UInt32 d )
@@ -81,15 +81,15 @@ struct SBuilder
     void FixWinding( void )
     {
         Int32 agree = 0;
-        for ( size_t i=0; i+2<subMesh.indices.size(); i+=3 )
+        for ( size_t i=0; i+2<subMesh.m_indices.size(); i+=3 )
         {
-            const Float32* a = &subMesh.positions[ subMesh.indices[ i ] * 3 ];
-            const Float32* b = &subMesh.positions[ subMesh.indices[ i + 1 ] * 3 ];
-            const Float32* c = &subMesh.positions[ subMesh.indices[ i + 2 ] * 3 ];
+            const Float32* a = &subMesh.m_positions[ subMesh.m_indices[ i ] * 3 ];
+            const Float32* b = &subMesh.m_positions[ subMesh.m_indices[ i + 1 ] * 3 ];
+            const Float32* c = &subMesh.m_positions[ subMesh.m_indices[ i + 2 ] * 3 ];
             const Float32 e1[ 3 ] = { b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ], b[ 2 ] - a[ 2 ] };
             const Float32 e2[ 3 ] = { c[ 0 ] - a[ 0 ], c[ 1 ] - a[ 1 ], c[ 2 ] - a[ 2 ] };
             const Float32 n[ 3 ] = { e1[ 1 ] * e2[ 2 ] - e1[ 2 ] * e2[ 1 ], e1[ 2 ] * e2[ 0 ] - e1[ 0 ] * e2[ 2 ], e1[ 0 ] * e2[ 1 ] - e1[ 1 ] * e2[ 0 ] };
-            const Float32* vn = &subMesh.normals[ subMesh.indices[ i ] * 3 ];
+            const Float32* vn = &subMesh.m_normals[ subMesh.m_indices[ i ] * 3 ];
             const Float32 dot = n[ 0 ] * vn[ 0 ] + n[ 1 ] * vn[ 1 ] + n[ 2 ] * vn[ 2 ];
             if ( dot > 1e-12f ) ++agree; else if ( dot < -1e-12f ) --agree;
         }
@@ -128,7 +128,7 @@ Revolve( const TOutline& outline, UInt32 segments, ASSETCONVERTER::CAssetSubMesh
     GUCEF::vector< UInt32 > rowStart;
     for ( size_t p=0; p<outline.size(); ++p )
     {
-        rowStart.push_back( (UInt32) ( subMesh.positions.size() / 3 ) );
+        rowStart.push_back( (UInt32) ( subMesh.m_positions.size() / 3 ) );
         for ( UInt32 s=0; s<=segments; ++s )
         {
             const Float64 angle = 2.0 * Pi * s / segments;
@@ -362,7 +362,7 @@ CGodotPrimitiveMeshes::Build( const CORE::CString& type, const CORE::CDataNode& 
 {GUCEF_TRACE;
 
     ASSETCONVERTER::CAssetSubMesh subMesh;
-    subMesh.materialIndex = -1;
+    subMesh.m_materialIndex = -1;
     bool hemisphere = false;
     if ( "BoxMesh" == type )
         BuildBox( section, subMesh );

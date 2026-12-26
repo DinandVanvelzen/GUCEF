@@ -440,9 +440,9 @@ CBakedLightingCook::CookPageFile( const CORE::CString& path, const CORE::CString
             return false;
         }
         ASSETCONVERTER::CAssetTexture texture;
-        texture.name = label;
-        texture.sources.push_back( source );
-        texture.usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
+        texture.m_name = label;
+        texture.m_sources.push_back( source );
+        texture.m_usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
         if ( !m_textures.Cook( texture, name, m_report ) )
         {
             name.Clear();
@@ -549,7 +549,7 @@ CBakedLightingCook::Cook( const CORE::CString& sceneStem, CIScenePropertySink& s
         m_report.AddWarning( m_sourceName, sceneStem, "an entry of the baked lighting of the sidecar cannot be read: the entries that can be read are used" );
     if ( baked.IsEmpty() )
         return true;
-    const ASSETCONVERTER::CAssetBakedLighting& arrays = m_scene.bakedLighting;
+    const ASSETCONVERTER::CAssetBakedLighting& arrays = m_scene.m_bakedLighting;
     for ( size_t b=0; b<baked.bindings.size() && b<arrays.bindings.size(); ++b )
     {
         baked.bindings[ b ].instanceBiases = arrays.bindings[ b ].instanceBiases;
@@ -587,10 +587,10 @@ CBakedLightingCook::Cook( const CORE::CString& sceneStem, CIScenePropertySink& s
     definition.reflectionIntensity = baked.reflectionIntensity;
 
     // the node that holds each light, and the name of a node
-    GUCEF::vector< Int32 > nodeOfLight( m_scene.lights.size(), -1 );
-    for ( size_t n=0; n<m_scene.nodes.size(); ++n )
+    GUCEF::vector< Int32 > nodeOfLight( m_scene.m_lights.size(), -1 );
+    for ( size_t n=0; n<m_scene.m_nodes.size(); ++n )
     {
-        const Int32 light = m_scene.nodes[ n ].light;
+        const Int32 light = m_scene.m_nodes[ n ].light;
         if ( light >= 0 && (size_t) light < nodeOfLight.size() && nodeOfLight[ light ] < 0 )
             nodeOfLight[ light ] = (Int32) n;
     }
@@ -603,37 +603,37 @@ CBakedLightingCook::Cook( const CORE::CString& sceneStem, CIScenePropertySink& s
         const ASSETCONVERTER::CAssetLightmapPage& source = baked.pages[ p ];
         const CORE::CString label = "lightmap page " + CORE::UInt32ToString( (UInt32) p );
         TDefinition::CPage page;
-        page.encoding = MapEncoding( source.encoding );
+        page.encoding = MapEncoding( source.m_encoding );
         if ( GUCEF_NULL != m_pageCook )
         {
             CIBakedLightingPageCook::SPageFiles files;
-            files.light = source.file.IsNULLOrEmpty() ? CORE::CString::Empty : ResolveFile( source.file );
+            files.light = source.m_file.IsNULLOrEmpty() ? CORE::CString::Empty : ResolveFile( source.m_file );
             if ( files.light.IsNULLOrEmpty() || !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( files.light ) )
             {
                 m_report.AddWarning( m_sourceName, label, "the texture of the page cannot be cooked: the page and the bindings that sample it are left out" );
                 continue;
             }
-            if ( !source.directionFile.IsNULLOrEmpty() )
-                files.direction = ResolveFile( source.directionFile );
-            if ( !source.skyOcclusionFile.IsNULLOrEmpty() )
-                files.skyOcclusion = ResolveFile( source.skyOcclusionFile );
-            if ( !source.aoMaskFile.IsNULLOrEmpty() )
-                files.aoMask = ResolveFile( source.aoMaskFile );
+            if ( !source.m_directionFile.IsNULLOrEmpty() )
+                files.direction = ResolveFile( source.m_directionFile );
+            if ( !source.m_skyOcclusionFile.IsNULLOrEmpty() )
+                files.skyOcclusion = ResolveFile( source.m_skyOcclusionFile );
+            if ( !source.m_aoMaskFile.IsNULLOrEmpty() )
+                files.aoMask = ResolveFile( source.m_aoMaskFile );
             pageFiles.push_back( files );
             pageOf[ p ] = (Int32) definition.pages.size();
             definition.pages.push_back( page );
             continue;
         }
-        if ( source.file.IsNULLOrEmpty() || !CookPageFile( source.file, label, page.texture, page.width, page.height, addReference, context,
+        if ( source.m_file.IsNULLOrEmpty() || !CookPageFile( source.m_file, label, page.texture, page.width, page.height, addReference, context,
                                                                         TDefinition::LIGHTMAPENCODING_LINEAR == page.encoding || TDefinition::LIGHTMAPENCODING_LINEAR_DIRECTIONAL == page.encoding ) )
         {
             m_report.AddWarning( m_sourceName, label, "the texture of the page cannot be cooked: the page and the bindings that sample it are left out" );
             continue;
         }
-        if ( !source.directionFile.IsNULLOrEmpty() )
+        if ( !source.m_directionFile.IsNULLOrEmpty() )
         {
             UInt32 width = 0, height = 0;
-            if ( CookPageFile( source.directionFile, label + " direction map", page.direction, width, height, addReference, context ) )
+            if ( CookPageFile( source.m_directionFile, label + " direction map", page.direction, width, height, addReference, context ) )
             {
                 if ( width != page.width || height != page.height )
                     m_report.AddApproximation( m_sourceName, label, "the direction map is " + CORE::UInt32ToString( width ) + "x" + CORE::UInt32ToString( height ) + " texels, the lightmap " +
@@ -646,16 +646,16 @@ CBakedLightingCook::Cook( const CORE::CString& sceneStem, CIScenePropertySink& s
                 m_report.AddApproximation( m_sourceName, label, "the direction map of the page cannot be cooked: the page is lit without direction" );
             }
         }
-        if ( !source.skyOcclusionFile.IsNULLOrEmpty() )
+        if ( !source.m_skyOcclusionFile.IsNULLOrEmpty() )
         {
             UInt32 width = 0, height = 0;
-            if ( !CookPageFile( source.skyOcclusionFile, label + " sky occlusion", page.skyOcclusion, width, height, addReference, context ) )
+            if ( !CookPageFile( source.m_skyOcclusionFile, label + " sky occlusion", page.skyOcclusion, width, height, addReference, context ) )
                 m_report.AddApproximation( m_sourceName, label, "the sky occlusion map of the page cannot be cooked: the page has no sky light along its bent normal" );
         }
-        if ( !source.aoMaskFile.IsNULLOrEmpty() )
+        if ( !source.m_aoMaskFile.IsNULLOrEmpty() )
         {
             UInt32 width = 0, height = 0;
-            if ( !CookPageFile( source.aoMaskFile, label + " ambient occlusion mask", page.aoMask, width, height, addReference, context ) )
+            if ( !CookPageFile( source.m_aoMaskFile, label + " ambient occlusion mask", page.aoMask, width, height, addReference, context ) )
                 m_report.AddApproximation( m_sourceName, label, "the ambient occlusion mask of the page cannot be cooked: the page has no ambient occlusion mask" );
         }
         pageOf[ p ] = (Int32) definition.pages.size();
@@ -663,7 +663,7 @@ CBakedLightingCook::Cook( const CORE::CString& sceneStem, CIScenePropertySink& s
     }
 
     // the bake mode and shadow mask channel of the lights, by the name of their node
-    GUCEF::vector< ASSETCONVERTER::CAssetLight > lights( m_scene.lights );
+    GUCEF::vector< ASSETCONVERTER::CAssetLight > lights( m_scene.m_lights );
     {
         GUCEF::vector< ASSETCONVERTER::CAssetLight > sidecarLights;
         if ( ASSETCONVERTER::CConversionSidecar::ReadLights( *m_sidecar, sidecarLights ) && sidecarLights.size() == lights.size() )
@@ -708,11 +708,11 @@ CBakedLightingCook::Cook( const CORE::CString& sceneStem, CIScenePropertySink& s
             binding.node = (*name).second;
         }
         else
-        if ( source.instanceBatch >= 0 && (size_t) source.instanceBatch < m_scene.instanceBatches.size() )
+        if ( source.instanceBatch >= 0 && (size_t) source.instanceBatch < m_scene.m_instanceBatches.size() )
         {
-            const ASSETCONVERTER::CAssetInstanceBatch& own = m_scene.instanceBatches[ source.instanceBatch ];
+            const ASSETCONVERTER::CAssetInstanceBatch& own = m_scene.m_instanceBatches[ source.instanceBatch ];
             const ASSETCONVERTER::CAssetInstanceBatch& metadata = (size_t) source.instanceBatch < batchMetadata.size() ? batchMetadata[ source.instanceBatch ] : own;
-            binding.batch = metadata.name.IsNULLOrEmpty() ? ( own.node < m_scene.nodes.size() ? m_scene.nodes[ own.node ].name : CORE::CString::Empty ) : metadata.name;
+            binding.batch = metadata.name.IsNULLOrEmpty() ? ( own.node < m_scene.m_nodes.size() ? m_scene.m_nodes[ own.node ].name : CORE::CString::Empty ) : metadata.name;
             if ( binding.batch.IsNULLOrEmpty() )
             {
                 m_report.AddWarning( m_sourceName, label, "the instance batch of the binding has no name: the binding is left out" );

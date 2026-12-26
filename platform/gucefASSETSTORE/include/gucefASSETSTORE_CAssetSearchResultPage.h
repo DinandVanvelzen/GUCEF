@@ -65,15 +65,15 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetSearchResultPage : public CORE::CIDataNo
     typedef GUCEF::map< CORE::CString, UInt64 > TValueCountMap;
     typedef GUCEF::map< CORE::CString, TValueCountMap > TFacetMap;
 
-    TAssetSearchHitVector hits;
-    TAssetSearchFileHitVector files;
-    CORE::CString resultKind;                    /**< what the page holds; empty from a service that does not say */
-    UInt64 total;
-    bool totalIsLowerBound;                      /**< there are at least total results, not every one was counted */
-    UInt64 pageIndex;
-    UInt64 pageSize;
-    UInt64 revision;                             /**< the catalogue revision the page was read at (CIAssetStoreService), 0 when not known */
-    TFacetMap facets;
+    TAssetSearchHitVector m_hits;
+    TAssetSearchFileHitVector m_files;
+    CORE::CString m_resultKind;                  /**< what the page holds; empty from a service that does not say */
+    UInt64 m_total;
+    bool m_totalIsLowerBound;                    /**< there are at least total results, not every one was counted */
+    UInt64 m_pageIndex;
+    UInt64 m_pageSize;
+    UInt64 m_revision;                           /**< the catalogue revision the page was read at (CIAssetStoreService), 0 when not known */
+    TFacetMap m_facets;
 
     CAssetSearchResultPage( void );
     virtual ~CAssetSearchResultPage() GUCEF_VIRTUAL_OVERRIDE;

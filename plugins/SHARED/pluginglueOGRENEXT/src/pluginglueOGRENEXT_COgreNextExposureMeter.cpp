@@ -256,20 +256,20 @@ COgreNextExposureMeter::Update( const MATERIAL::CLookSettings& settings, Float32
         m_isTicketPending = false;
     }
 
-    const Float32 lowest = settings.exposureMinEv100;
-    const Float32 highest = settings.exposureMaxEv100 < lowest ? lowest : settings.exposureMaxEv100;
-    const Float32 start = settings.exposureEv100 < lowest ? lowest : ( settings.exposureEv100 > highest ? highest : settings.exposureEv100 );
-    const bool histogram = MATERIAL::CLookSettings::EXPOSUREMODE_AUTO_HISTOGRAM == settings.exposureMode;
+    const Float32 lowest = settings.m_exposureMinEv100;
+    const Float32 highest = settings.m_exposureMaxEv100 < lowest ? lowest : settings.m_exposureMaxEv100;
+    const Float32 start = settings.m_exposureEv100 < lowest ? lowest : ( settings.m_exposureEv100 > highest ? highest : settings.m_exposureEv100 );
+    const bool histogram = MATERIAL::CLookSettings::EXPOSUREMODE_AUTO_HISTOGRAM == settings.m_exposureMode;
     // the part of the way to the target of this frame, for a brighter and for a darker picture (MATERIAL::CExposureMath::AdaptEv100())
     const Float32 delta = deltaSeconds > 0.0f ? deltaSeconds : 0.0f;
-    const Float32 up = settings.adaptationSpeedUp > 0.0f ? 1.0f - expf( -delta * settings.adaptationSpeedUp ) : 1.0f;
-    const Float32 down = settings.adaptationSpeedDown > 0.0f ? 1.0f - expf( -delta * settings.adaptationSpeedDown ) : 1.0f;
-    const Float32 low = settings.histogramLowPercent < 0.0f ? 0.0f : ( settings.histogramLowPercent > 100.0f ? 100.0f : settings.histogramLowPercent );
-    const Float32 high = settings.histogramHighPercent < low ? low : ( settings.histogramHighPercent > 100.0f ? 100.0f : settings.histogramHighPercent );
+    const Float32 up = settings.m_adaptationSpeedUp > 0.0f ? 1.0f - expf( -delta * settings.m_adaptationSpeedUp ) : 1.0f;
+    const Float32 down = settings.m_adaptationSpeedDown > 0.0f ? 1.0f - expf( -delta * settings.m_adaptationSpeedDown ) : 1.0f;
+    const Float32 low = settings.m_histogramLowPercent < 0.0f ? 0.0f : ( settings.m_histogramLowPercent > 100.0f ? 100.0f : settings.m_histogramLowPercent );
+    const Float32 high = settings.m_histogramHighPercent < low ? low : ( settings.m_histogramHighPercent > 100.0f ? 100.0f : settings.m_histogramHighPercent );
     for ( Int32 p=0; p<(Int32) PASS_COUNT; ++p )
     {
         Ogre::GpuProgramParametersSharedPtr parameters = COgreNextQuadPass::GetParameters( m_materials[ p ] );
-        parameters->setNamedConstant( "meterParams", Ogre::Vector4( (Ogre::Real) p, settings.centreWeighted && !histogram ? 1.0f : 0.0f, histogram ? 1.0f : 0.0f, m_isReset ? 1.0f : 0.0f ) );
+        parameters->setNamedConstant( "meterParams", Ogre::Vector4( (Ogre::Real) p, settings.m_centreWeighted && !histogram ? 1.0f : 0.0f, histogram ? 1.0f : 0.0f, m_isReset ? 1.0f : 0.0f ) );
         parameters->setNamedConstant( "adaptParams", Ogre::Vector4( lowest, highest, up, down ) );
         parameters->setNamedConstant( "histogramParams", Ogre::Vector4( low * 0.01f, high * 0.01f, start, 0.0f ) );
     }

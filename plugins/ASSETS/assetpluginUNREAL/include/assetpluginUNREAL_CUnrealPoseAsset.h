@@ -60,8 +60,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealPoseAsset
 {
     public:
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SBoneTransform
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SBoneTransform
     {
+        public:
+
         Float64 rotation[ 4 ];              /**< x, y, z, w */
         Float64 translation[ 3 ];
         Float64 scale[ 3 ];
@@ -70,8 +72,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealPoseAsset
         SBoneTransform( void );
     };
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SPose
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SPose
     {
+        public:
+
         GUCEF::vector< SBoneTransform > tracks;     /**< one per track of the asset */
         GUCEF::vector< Float32 > curves;            /**< one per curve of the asset */
 

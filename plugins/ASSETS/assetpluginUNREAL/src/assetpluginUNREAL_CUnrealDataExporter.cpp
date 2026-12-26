@@ -495,19 +495,19 @@ CUnrealDataExporter::ResolveEnumDisplays( ASSETCONVERTER::CAssetDataObject::TDat
     TEnumTable table;
     for ( size_t o=0; o<objects.size(); ++o )
     {
-        if ( ASSETCONVERTER::CAssetDataObject::KindEnum != objects[ o ].kind )
+        if ( ASSETCONVERTER::CAssetDataObject::KindEnum != objects[ o ].m_kind )
             continue;
-        const CORE::CDataNode* entries = objects[ o ].payload.FindChild( "entries" );
+        const CORE::CDataNode* entries = objects[ o ].m_payload.FindChild( "entries" );
         if ( GUCEF_NULL == entries )
             continue;
         for ( const CORE::CDataNode* entry = entries->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
-            table[ objects[ o ].name ][ entry->GetAttributeValue( "name" ).AsString() ] = entry->GetAttributeValue( "display" ).AsString();
+            table[ objects[ o ].m_name ][ entry->GetAttributeValue( "name" ).AsString() ] = entry->GetAttributeValue( "display" ).AsString();
     }
     if ( table.empty() )
         return 0;
     UInt32 completed = 0;
     for ( size_t o=0; o<objects.size(); ++o )
-        completed += CompleteEnumValues( objects[ o ].payload, table );
+        completed += CompleteEnumValues( objects[ o ].m_payload, table );
     return completed;
 }
 
@@ -1087,14 +1087,14 @@ CUnrealDataExporter::ExportObject( UInt32 exportIndex, ASSETCONVERTER::CAssetDat
     for ( size_t u=0; u<properties.GetUnknownProperties().size(); ++u )
         AddNote( "The property " + properties.GetUnknownProperties()[ u ] + " has a type that is not known and is not exported" );
 
-    out.name = object.objectName;
-    out.kind = ASSETCONVERTER::CAssetDataObject::KindObject;
-    out.className = className;
+    out.m_name = object.objectName;
+    out.m_kind = ASSETCONVERTER::CAssetDataObject::KindObject;
+    out.m_className = className;
     if ( object.classIndex.IsImport() && object.classIndex.ToImportIndex() < m_package->GetImports().size() )
-        out.classPath = m_package->GetImportPath( object.classIndex.ToImportIndex() );
-    CORE::CDataNode* list = out.payload.AddChild( "properties", GUCEF_DATATYPE_ARRAY );
+        out.m_classPath = m_package->GetImportPath( object.classIndex.ToImportIndex() );
+    CORE::CDataNode* list = out.m_payload.AddChild( "properties", GUCEF_DATATYPE_ARRAY );
     const bool ok = ExportProperties( root, *list );
-    out.references = m_references;
+    out.m_references = m_references;
     return ok;
 }
 

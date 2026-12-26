@@ -495,7 +495,24 @@ MakeEntrySettings( const CPackBuildConfiguration& configuration, const CPackBuil
         reason = "\"" + codec + "\" is not a compression of a pack";
         return false;
     }
-    settings.SetScope( PACKLIB::GUPPACK_SCOPE_BLOCK );
+    const CORE::CString scope = ( GUCEF_NULL != rule && !rule->GetScope().IsNULLOrEmpty() )
+        ? rule->GetScope().Lowercase()
+        : configuration.GetDefaultScope().Lowercase();
+    if ( scope.IsNULLOrEmpty() || "block" == scope )
+    {
+        settings.SetScope( PACKLIB::GUPPACK_SCOPE_BLOCK );
+    }
+    else
+    if ( "stream" == scope )
+    {
+        settings.SetScope( PACKLIB::GUPPACK_SCOPE_STREAM );
+        settings.SetAllowSolid( false );
+    }
+    else
+    {
+        reason = "\"" + scope + "\" is not a compression scope of a pack (use block or stream)";
+        return false;
+    }
     settings.SetCodecType( type );
     if ( level > maxLevel )
         level = maxLevel;

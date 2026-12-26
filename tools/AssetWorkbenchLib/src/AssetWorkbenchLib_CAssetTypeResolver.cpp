@@ -153,11 +153,43 @@ CAssetTypeResolver::GetTypeName( const CORE::CString& path, bool isDirectory )
 /*-------------------------------------------------------------------------*/
 
 bool
+CAssetTypeResolver::IsGupScene( const CORE::CString& path )
+{GUCEF_TRACE;
+
+    const CORE::CString lower = path.Lowercase();
+    return lower.EndsWith( ".gupscene" ) || lower.EndsWith( ".gupscene.json" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CAssetTypeResolver::IsCookedScene( const CORE::CString& path )
 {GUCEF_TRACE;
 
     const CORE::CString lower = path.Lowercase();
-    return lower.EndsWith( ".scene" ) || lower.EndsWith( ".scene.json" );
+    return IsGupScene( lower ) || lower.EndsWith( ".scene" ) || lower.EndsWith( ".scene.json" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetTypeResolver::IsPreferredCookedScene( const CORE::CString& candidate, const CORE::CString& current )
+{GUCEF_TRACE;
+
+    if ( !IsCookedScene( candidate ) )
+        return false;
+    if ( current.IsNULLOrEmpty() || !IsCookedScene( current ) )
+        return true;
+
+    const CORE::CString candLower = candidate.Lowercase();
+    const CORE::CString currLower = current.Lowercase();
+    const int candRank = candLower.EndsWith( ".gupscene.json" ) ? 4 :
+                         ( candLower.EndsWith( ".gupscene" ) ? 3 :
+                         ( candLower.EndsWith( ".scene.json" ) ? 2 : 1 ) );
+    const int currRank = currLower.EndsWith( ".gupscene.json" ) ? 4 :
+                         ( currLower.EndsWith( ".gupscene" ) ? 3 :
+                         ( currLower.EndsWith( ".scene.json" ) ? 2 : 1 ) );
+    return candRank > currRank;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -180,7 +212,11 @@ CAssetTypeResolver::HasViewForExtension( EAssetKind kind, const CORE::CString& e
         // the views read the scripts of Ogre: the .material of a material kind, the cooked scene of a scene kind. A Wavefront
         // material library (.mtl) is shown through the material script it is translated to
         case ASSETKIND_MATERIAL:    return "material" == extension.Lowercase() || "mtl" == extension.Lowercase();
-        case ASSETKIND_SCENE:       return "scene" == extension.Lowercase() || "scene.json" == extension.Lowercase();
+        case ASSETKIND_SCENE:
+        {
+            const CORE::CString ext = extension.Lowercase();
+            return "gupscene" == ext || "gupscene.json" == ext || "scene" == ext || "scene.json" == ext;
+        }
         default:                    return false;
     }
 }

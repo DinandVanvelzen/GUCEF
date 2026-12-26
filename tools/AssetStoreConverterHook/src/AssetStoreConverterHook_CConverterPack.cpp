@@ -144,28 +144,28 @@ bool
 CConverterPack::CheckManifestPaths( const ASSETSTORE::TAssetToolRootVector& roots, const ASSETCONVERTER::CAssetPackManifest& pack, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    if ( pack.source.IsNULLOrEmpty() )
+    if ( pack.m_source.IsNULLOrEmpty() )
     {
         problem = "the manifest names no source";
         return false;
     }
-    if ( !CheckFolder( roots, "source", pack.source, pack.GetSourcePath(), "source|staging", problem ) )
+    if ( !CheckFolder( roots, "source", pack.m_source, pack.GetSourcePath(), "source|staging", problem ) )
         return false;
-    if ( pack.intermediate.IsNULLOrEmpty() )
+    if ( pack.m_intermediate.IsNULLOrEmpty() )
     {
         problem = "the manifest names no intermediate folder";
         return false;
     }
-    if ( !CheckFolder( roots, "intermediate", pack.intermediate, pack.GetIntermediatePath(), "intermediate", problem ) )
+    if ( !CheckFolder( roots, "intermediate", pack.m_intermediate, pack.GetIntermediatePath(), "intermediate", problem ) )
         return false;
-    if ( !pack.output.IsNULLOrEmpty() && !CheckFolder( roots, "output", pack.output, pack.GetOutputPath(), "output", problem ) )
+    if ( !pack.m_output.IsNULLOrEmpty() && !CheckFolder( roots, "output", pack.m_output, pack.GetOutputPath(), "output", problem ) )
         return false;
-    if ( !pack.overrides.IsNULLOrEmpty() && !CheckFolder( roots, "overrides", pack.overrides, pack.GetOverridesPath(), "overrides", problem ) )
+    if ( !pack.m_overrides.IsNULLOrEmpty() && !CheckFolder( roots, "overrides", pack.m_overrides, pack.GetOverridesPath(), "overrides", problem ) )
         return false;
-    if ( !pack.licenceRecord.IsNULLOrEmpty() )
+    if ( !pack.m_licenceRecord.IsNULLOrEmpty() )
     {
         const CORE::CString recordFolder = ASSETCONVERTER::CVfsPaths::FolderOf( pack.GetLicenceRecordPath() );
-        if ( !CheckFolder( roots, "licenceFolder", pack.licenceFolder, recordFolder, "licences", problem ) )
+        if ( !CheckFolder( roots, "licenceFolder", pack.m_licenceFolder, recordFolder, "licences", problem ) )
             return false;
     }
     return true;
@@ -201,12 +201,12 @@ CConverterPack::Discover( const ASSETSTORE::TAssetToolRootVector& roots, TPackVe
                 continue;
             }
             CConverterPack pack;
-            if ( !pack.manifest.Load( vfsPath ) || pack.manifest.id.IsNULLOrEmpty() )
+            if ( !pack.manifest.Load( vfsPath ) || pack.manifest.m_id.IsNULLOrEmpty() )
             {
                 GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CConverterPack: The manifest " << rooted.ToString() << " cannot be read" );
                 continue;
             }
-            pack.packId = pack.manifest.id;
+            pack.packId = pack.manifest.m_id;
             pack.manifestVfsPath = vfsPath;
             pack.manifestRooted = rooted.ToString();
             pack.runnable = CheckManifestPaths( roots, pack.manifest, pack.runnableReason );
@@ -279,12 +279,12 @@ CConverterPack::FindProfileFolder( const CORE::CString& profile, const CORE::CSt
     const CORE::CString output = manifest.GetOutputPath();
     if ( output.IsNULLOrEmpty() || profile.IsNULLOrEmpty() )
         return CORE::CString::Empty;
-    bool soleProfile = manifest.cookProfiles.empty() ? ASSETCONVERTER::CCookProfile().name == profile : false;
-    if ( 1 == manifest.cookProfiles.size() )
-        soleProfile = manifest.cookProfiles[ 0 ].name == profile;
+    bool soleProfile = manifest.m_cookProfiles.empty() ? ASSETCONVERTER::CCookProfile().m_name == profile : false;
+    if ( 1 == manifest.m_cookProfiles.size() )
+        soleProfile = manifest.m_cookProfiles[ 0 ].m_name == profile;
 
     // the only target of a pack has no folder of its own
-    if ( !target.IsNULLOrEmpty() && 1 == manifest.cookTargets.size() && manifest.cookTargets[ 0 ] == target && GUCEF_NULL == manifest.FindTargetOutput( target ) )
+    if ( !target.IsNULLOrEmpty() && 1 == manifest.m_cookTargets.size() && manifest.m_cookTargets[ 0 ] == target && GUCEF_NULL == manifest.FindTargetOutput( target ) )
         return FindProfileFolder( profile );
 
     // the folder of the profile holds the reference graph of the profile. A target with an output of its own writes into that
@@ -303,16 +303,16 @@ CConverterPack::FindProfileFolder( const CORE::CString& profile, const CORE::CSt
     const CORE::CString direct = ASSETCONVERTER::CVfsPaths::Join( output, profile );
     if ( target.IsNULLOrEmpty() )
     {
-        if ( soleProfile && manifest.cookTargets.size() <= 1 && vfs.FileExists( ASSETCONVERTER::CVfsPaths::Join( output, "references.json" ) ) )
+        if ( soleProfile && manifest.m_cookTargets.size() <= 1 && vfs.FileExists( ASSETCONVERTER::CVfsPaths::Join( output, "references.json" ) ) )
             return output;
         if ( vfs.FileExists( ASSETCONVERTER::CVfsPaths::Join( direct, "references.json" ) ) )
             return direct;
     }
-    for ( size_t t=0; t<manifest.cookTargets.size(); ++t )
+    for ( size_t t=0; t<manifest.m_cookTargets.size(); ++t )
     {
-        if ( !target.IsNULLOrEmpty() && manifest.cookTargets[ t ] != target )
+        if ( !target.IsNULLOrEmpty() && manifest.m_cookTargets[ t ] != target )
             continue;
-        const CORE::CString own = ASSETCONVERTER::CVfsPaths::Join( output, manifest.cookTargets[ t ] );
+        const CORE::CString own = ASSETCONVERTER::CVfsPaths::Join( output, manifest.m_cookTargets[ t ] );
         if ( soleProfile && vfs.FileExists( ASSETCONVERTER::CVfsPaths::Join( own, "references.json" ) ) )
             return own;
         const CORE::CString below = ASSETCONVERTER::CVfsPaths::Join( own, profile );
@@ -322,11 +322,11 @@ CConverterPack::FindProfileFolder( const CORE::CString& profile, const CORE::CSt
     if ( target.IsNULLOrEmpty() )
     {
         // the targets with an output of their own, in the order of the cook
-        for ( size_t t=0; t<manifest.cookTargets.size(); ++t )
+        for ( size_t t=0; t<manifest.m_cookTargets.size(); ++t )
         {
-            if ( GUCEF_NULL == manifest.FindTargetOutput( manifest.cookTargets[ t ] ) )
+            if ( GUCEF_NULL == manifest.FindTargetOutput( manifest.m_cookTargets[ t ] ) )
                 continue;
-            const CORE::CString found = FindProfileFolder( profile, manifest.cookTargets[ t ] );
+            const CORE::CString found = FindProfileFolder( profile, manifest.m_cookTargets[ t ] );
             if ( !found.IsNULLOrEmpty() )
                 return found;
         }

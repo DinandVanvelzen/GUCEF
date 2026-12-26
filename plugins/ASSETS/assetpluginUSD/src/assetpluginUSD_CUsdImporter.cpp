@@ -147,8 +147,8 @@ bool
 CUsdImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPackContext& /* context */, ASSETCONVERTER::CAssetScene& out, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
 
-    out.provenance.importerName = GetName();
-    out.provenance.importerVersion = GetVersion();
+    out.m_provenance.importerName = GetName();
+    out.m_provenance.importerVersion = GetVersion();
 
     CUsdStage stage;
     CORE::CString error;

@@ -95,14 +95,14 @@ static bool
 HangsBelowJoint( const CAssetScene& scene, UInt32 node )
 {GUCEF_TRACE;
 
-    Int32 current = node < scene.nodes.size() ? (Int32) node : -1;
-    for ( size_t guard=0; current >= 0 && guard <= scene.nodes.size(); ++guard )
+    Int32 current = node < scene.m_nodes.size() ? (Int32) node : -1;
+    for ( size_t guard=0; current >= 0 && guard <= scene.m_nodes.size(); ++guard )
     {
-        for ( size_t s=0; s<scene.skins.size(); ++s )
-            for ( size_t j=0; j<scene.skins[ s ].joints.size(); ++j )
-                if ( scene.skins[ s ].joints[ j ] == (UInt32) current )
+        for ( size_t s=0; s<scene.m_skins.size(); ++s )
+            for ( size_t j=0; j<scene.m_skins[ s ].joints.size(); ++j )
+                if ( scene.m_skins[ s ].joints[ j ] == (UInt32) current )
                     return true;
-        current = scene.nodes[ current ].parent;
+        current = scene.m_nodes[ current ].parent;
     }
     return false;
 }
@@ -118,8 +118,8 @@ CAssetSocketExporter::CountOriginSockets( const CAssetScene& scene )
 {GUCEF_TRACE;
 
     UInt32 count = 0;
-    for ( size_t s=0; s<scene.sockets.size(); ++s )
-        if ( !HangsBelowJoint( scene, scene.sockets[ s ].node ) )
+    for ( size_t s=0; s<scene.m_sockets.size(); ++s )
+        if ( !HangsBelowJoint( scene, scene.m_sockets[ s ].node ) )
             ++count;
     return count;
 }
@@ -172,12 +172,12 @@ CAssetSocketExporter::Export( const CAssetScene& scene, const CORE::CString& int
     }
 
     UInt32 added = 0;
-    for ( size_t s=0; s<scene.sockets.size(); ++s )
+    for ( size_t s=0; s<scene.m_sockets.size(); ++s )
     {
-        const CAssetSocket& source = scene.sockets[ s ];
+        const CAssetSocket& source = scene.m_sockets[ s ];
         if ( HangsBelowJoint( scene, source.node ) )
             continue;
-        if ( source.node >= scene.nodes.size() )
+        if ( source.node >= scene.m_nodes.size() )
         {
             report.AddWarning( ExporterSource, source.name, "the socket hangs below a node that the scene does not have: left out" );
             continue;
@@ -185,10 +185,10 @@ CAssetSocketExporter::Export( const CAssetScene& scene, const CORE::CString& int
         // the world transform of the socket: the nodes above it, up to the root
         MATH::TFloat32Transform3D offset = source.GetTransform();
         Int32 node = (Int32) source.node;
-        for ( size_t guard=0; node >= 0 && guard <= scene.nodes.size(); ++guard )
+        for ( size_t guard=0; node >= 0 && guard <= scene.m_nodes.size(); ++guard )
         {
-            offset = MATH::TFloat32Transform3D::Combine( scene.nodes[ node ].transform, offset );
-            node = scene.nodes[ node ].parent;
+            offset = MATH::TFloat32Transform3D::Combine( scene.m_nodes[ node ].transform, offset );
+            node = scene.m_nodes[ node ].parent;
         }
         ANIMATION::CSocketSet::SSocket socket;
         socket.name = source.name;

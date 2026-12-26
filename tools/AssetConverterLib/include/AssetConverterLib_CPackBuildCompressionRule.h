@@ -92,6 +92,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackBuildCompressionRule
     bool IsSolid( void ) const { return m_solid; }
     void SetIsSolid( bool value ) { m_solid = value; }
 
+    /** Compression scope override: empty inherits configuration default, "block", or "stream" */
+    const CORE::CString& GetScope( void ) const { return m_scope; }
+    void SetScope( const CORE::CString& value ) { m_scope = value; }
+
     bool Serialize( CORE::CDataNode& node ) const;
 
     bool Deserialize( const CORE::CDataNode& node );
@@ -103,6 +107,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackBuildCompressionRule
     CORE::CString m_codec;
     Int32 m_level;
     bool m_solid;
+    CORE::CString m_scope;
 };
 
 /*-------------------------------------------------------------------------*/

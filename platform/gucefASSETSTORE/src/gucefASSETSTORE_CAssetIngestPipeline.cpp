@@ -168,27 +168,13 @@ namespace ASSETSTORE {
 
 namespace {
 
-/** The bytes of the text without the terminating zero, for every string format of CString */
-inline UInt32
-ByteLengthOf( const CORE::CString& text )
-{
-    const UInt32 size = text.ByteSize();
-    return size > 0 ? size - 1 : 0;
-}
-
-Int64
-NowUtcMs( void )
-{
-    return (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
-}
-
 CORE::CString
 NormalizeVfsPath( const CORE::CString& path )
 {
     CORE::CString normalized = path.ReplaceChar( '\\', '/' );
-    while ( ByteLengthOf( normalized ) > 0 && '/' == normalized.C_String()[ 0 ] )
+    while ( CAssetStoreSafeNames::ByteLengthOf( normalized ) > 0 && '/' == normalized.C_String()[ 0 ] )
         normalized = normalized.CutChars( 1, true );
-    while ( ByteLengthOf( normalized ) > 0 && '/' == normalized.C_String()[ ByteLengthOf( normalized )-1 ] )
+    while ( CAssetStoreSafeNames::ByteLengthOf( normalized ) > 0 && '/' == normalized.C_String()[ CAssetStoreSafeNames::ByteLengthOf( normalized )-1 ] )
         normalized = normalized.CutChars( 1, false );
     return normalized;
 }
@@ -350,7 +336,7 @@ bool
 CAssetIngestPipeline::IsInsideArchive( const CAssetIngestJob& job, const CAssetRecord& asset ) const
 {GUCEF_TRACE;
 
-    CORE::CString relative = asset.originalPath;
+    CORE::CString relative = asset.m_originalPath;
     if ( !job.contentPrefix.IsNULLOrEmpty() && 0 == relative.HasSubstr( job.contentPrefix, true ) )
         relative = relative.CutChars( job.contentPrefix.Length(), true );
     for ( size_t a=0; a<job.archives.size(); ++a )
@@ -365,7 +351,7 @@ CORE::CString
 CAssetIngestPipeline::MakeId( const CORE::CString& prefix )
 {GUCEF_TRACE;
 
-    return prefix + CORE::UInt64ToLowerHexString( (UInt64) NowUtcMs(), 11 ) + CORE::UInt64ToLowerHexString( CORE::CRandom::GetRandomUInt32(), 8 );
+    return prefix + CORE::UInt64ToLowerHexString( (UInt64) (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), 11 ) + CORE::UInt64ToLowerHexString( CORE::CRandom::GetRandomUInt32(), 8 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -451,7 +437,7 @@ CORE::CString
 CAssetIngestPipeline::ResolveAssetPath( const CAssetIngestJob& job, const CAssetRecord& asset ) const
 {GUCEF_TRACE;
 
-    CORE::CString relative = asset.originalPath;
+    CORE::CString relative = asset.m_originalPath;
     if ( !job.contentPrefix.IsNULLOrEmpty() && 0 == relative.HasSubstr( job.contentPrefix, true ) )
         relative = relative.CutChars( job.contentPrefix.Length(), true );
 
@@ -589,7 +575,7 @@ CAssetIngestPipeline::Start( const CAssetIngestRequest& request, CAssetIngestRes
     job.ingestId = MakeId( "ig" );
     job.request = request;
     job.request.sourceId = request.sourceId.IsNULLOrEmpty() ? CPrimaryAssetStoreSettings::DiskSourceId : request.sourceId.Lowercase();
-    job.startedAtMs = NowUtcMs();
+    job.startedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
 
     const CAssetSourcePolicy policy = settings.GetPolicy( job.request.sourceId );
     job.locationId = !request.locationId.IsNULLOrEmpty() ? request.locationId : ( !policy.locationId.IsNULLOrEmpty() ? policy.locationId : settings.defaultLocationId );
@@ -600,15 +586,15 @@ CAssetIngestPipeline::Start( const CAssetIngestRequest& request, CAssetIngestRes
         if ( !location.IsNULLOrEmpty() )
             job.locationId = location;
     }
-    job.pack.packId = MakeId( "pk" );
-    job.pack.sourceId = job.request.sourceId;
-    job.pack.locationId = job.locationId;
-    job.pack.keep = request.keep.IsNULLOrEmpty() ? policy.keep : AssetKeepPolicyFromString( request.keep, policy.keep );
-    job.pack.state = ASSETPACK_STATE_STAGED;
+    job.pack.m_packId = MakeId( "pk" );
+    job.pack.m_sourceId = job.request.sourceId;
+    job.pack.m_locationId = job.locationId;
+    job.pack.m_keep = request.keep.IsNULLOrEmpty() ? policy.keep : AssetKeepPolicyFromString( request.keep, policy.keep );
+    job.pack.m_state = ASSETPACK_STATE_STAGED;
 
     result = CAssetIngestResult();
     result.ingestId = job.ingestId;
-    result.packId = job.pack.packId;
+    result.packId = job.pack.m_packId;
 
     const CORE::CString locationRoot = m_store.GetLocationRoot( job.locationId );
     if ( locationRoot.IsNULLOrEmpty() )
@@ -652,7 +638,7 @@ CAssetIngestPipeline::Resume( const CORE::CString& ingestId, CAssetIngestResult&
         result.message = "the manifest " + manifestPath + " cannot be read";
         return result.status;
     }
-    result.packId = job.pack.packId;
+    result.packId = job.pack.m_packId;
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: Resuming ingest " << ingestId << " after step " << AssetIngestStepToString( job.lastStep ) );
     job.failedStep = ASSETINGEST_STEP_NONE;
     job.failureStatus = ASSETSTORE_STATUS_OK;
@@ -718,7 +704,7 @@ CAssetIngestPipeline::Run( CAssetIngestJob& job, CAssetIngestResult& result )
             // not ingested again: the duplicate is recorded and the staged ingest goes
             UnmountArchives();
             CORE::CString recordMessage;
-            m_store.RemovePackRows( job.pack.packId );
+            m_store.RemovePackRows( job.pack.m_packId );
             job.problems.push_back( "a duplicate of pack " + result.duplicateOfPackId );
             Record( job, "duplicate", step, recordMessage );
             RevalidateDuplicate( job, result.duplicateOfPackId );
@@ -729,7 +715,7 @@ CAssetIngestPipeline::Run( CAssetIngestJob& job, CAssetIngestResult& result )
             result.problems = job.problems;
             GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: Ingest " << job.ingestId << " of " << job.request.contentPath << " " << message );
             // the job names the pack that holds the files
-            m_store.NotifyIngestEvent( CPrimaryAssetStore::IngestFinishedEvent, job.ingestId, result.duplicateOfPackId.IsNULLOrEmpty() ? job.pack.packId : result.duplicateOfPackId,
+            m_store.NotifyIngestEvent( CPrimaryAssetStore::IngestFinishedEvent, job.ingestId, result.duplicateOfPackId.IsNULLOrEmpty() ? job.pack.m_packId : result.duplicateOfPackId,
                                        step, status, message, job.request.downloadJobId );
             return status;
         }
@@ -740,7 +726,7 @@ CAssetIngestPipeline::Run( CAssetIngestJob& job, CAssetIngestResult& result )
             job.failureStatus = status;
             job.failureMessage = message;
             SaveManifest( job );
-            if ( step > ASSETINGEST_STEP_STAGE || !job.pack.title.IsNULLOrEmpty() )
+            if ( step > ASSETINGEST_STEP_STAGE || !job.pack.m_title.IsNULLOrEmpty() )
                 WritePackRow( job, ASSETPACK_STATE_FAILED, "step " + CORE::CString( AssetIngestStepToString( step ) ) + ": " + message );
 
             CORE::CString recordMessage;
@@ -754,22 +740,22 @@ CAssetIngestPipeline::Run( CAssetIngestJob& job, CAssetIngestResult& result )
             result.message = message;
             result.problems = job.problems;
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: Ingest " << job.ingestId << " failed in step " << AssetIngestStepToString( step ) << ": " << message );
-            m_store.NotifyIngestEvent( CPrimaryAssetStore::IngestFailedEvent, job.ingestId, job.pack.packId, step, status, message, job.request.downloadJobId );
+            m_store.NotifyIngestEvent( CPrimaryAssetStore::IngestFailedEvent, job.ingestId, job.pack.m_packId, step, status, message, job.request.downloadJobId );
             return status;
         }
         job.lastStep = step;
         if ( step < ASSETINGEST_STEP_RECORD )
             SaveManifest( job );
-        m_store.NotifyIngestEvent( CPrimaryAssetStore::IngestProgressEvent, job.ingestId, job.pack.packId, step, status, CORE::CString::Empty, job.request.downloadJobId );
+        m_store.NotifyIngestEvent( CPrimaryAssetStore::IngestProgressEvent, job.ingestId, job.pack.m_packId, step, status, CORE::CString::Empty, job.request.downloadJobId );
     }
     UnmountArchives();
 
     result.status = ASSETSTORE_STATUS_OK;
-    result.state = job.pack.state;
+    result.state = job.pack.m_state;
     result.assetCount = (UInt32) job.assets.size();
     result.problems = job.problems;
-    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: Ingested pack " << job.pack.packId << " \"" << job.pack.title << "\" with " << job.assets.size() << " asset(s)" );
-    m_store.NotifyIngestEvent( CPrimaryAssetStore::IngestFinishedEvent, job.ingestId, job.pack.packId, ASSETINGEST_STEP_DONE, ASSETSTORE_STATUS_OK, CORE::CString::Empty, job.request.downloadJobId );
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: Ingested pack " << job.pack.m_packId << " \"" << job.pack.m_title << "\" with " << job.assets.size() << " asset(s)" );
+    m_store.NotifyIngestEvent( CPrimaryAssetStore::IngestFinishedEvent, job.ingestId, job.pack.m_packId, ASSETINGEST_STEP_DONE, ASSETSTORE_STATUS_OK, CORE::CString::Empty, job.request.downloadJobId );
     return ASSETSTORE_STATUS_OK;
 }
 
@@ -846,17 +832,17 @@ CAssetIngestPipeline::Stage( CAssetIngestJob& job, CORE::CString& message )
                 return ASSETSTORE_STATUS_INVALID_ARGUMENT;
             }
             job.locationId = location;
-            job.pack.locationId = location;
+            job.pack.m_locationId = location;
             job.contentRoot = contentPath;
             job.contentInStaging = false;
             job.inPlace = true;
             const CORE::CString root = NormalizeVfsPath( m_store.GetLocationRoot( location ) );
-            job.pack.rootPath = contentPath.Length() > root.Length() ? contentPath.CutChars( root.Length() + 1, true ) : CORE::CString::Empty;
+            job.pack.m_rootPath = contentPath.Length() > root.Length() ? contentPath.CutChars( root.Length() + 1, true ) : CORE::CString::Empty;
         }
     }
     job.contentPrefix.Clear();
-    job.pack.title = item.title.IsNULLOrEmpty() ? CAssetDiskPackNormalizer::TitleFromName( LastPartOf( contentPath ) ) : item.title;
-    job.pack.sourceItemId = item.itemId;
+    job.pack.m_title = item.title.IsNULLOrEmpty() ? CAssetDiskPackNormalizer::TitleFromName( LastPartOf( contentPath ) ) : item.title;
+    job.pack.m_sourceItemId = item.itemId;
     return WritePackRow( job, ASSETPACK_STATE_STAGED, CORE::CString::Empty );
 }
 
@@ -868,22 +854,22 @@ CAssetIngestPipeline::AddAsset( CAssetIngestJob& job, const CORE::CString& relat
 
     CAssetRecord asset;
     CAssetDigest idDigest( CAssetDigest::Sha256 );
-    const CORE::CString key = job.pack.packId + "\n" + relativePath;
-    idDigest.Update( key.C_String(), ByteLengthOf( key ) );
-    asset.assetId = "as" + idDigest.FinalHex().SubstrToIndex( 20, true );
-    asset.packId = job.pack.packId;
-    asset.name = CAssetNameHints::GetBaseName( relativePath );
-    asset.kind = CAssetNameHints::GuessKind( relativePath );
-    asset.sourceFormat = CAssetNameHints::FormatFromExtension( CAssetNameHints::GetExtension( relativePath ) );
-    asset.originalPath = relativePath;
-    asset.sizeBytes = size;
-    asset.digest = digest;
+    const CORE::CString key = job.pack.m_packId + "\n" + relativePath;
+    idDigest.Update( key.C_String(), CAssetStoreSafeNames::ByteLengthOf( key ) );
+    asset.m_assetId = "as" + idDigest.FinalHex().SubstrToIndex( 20, true );
+    asset.m_packId = job.pack.m_packId;
+    asset.m_name = CAssetNameHints::GetBaseName( relativePath );
+    asset.m_kind = CAssetNameHints::GuessKind( relativePath );
+    asset.m_sourceFormat = CAssetNameHints::FormatFromExtension( CAssetNameHints::GetExtension( relativePath ) );
+    asset.m_originalPath = relativePath;
+    asset.m_sizeBytes = size;
+    asset.m_digest = digest;
     CAssetFileRecord file;
     file.path = relativePath;
     file.sizeBytes = size;
     file.digest = digest;
     file.role = "main";
-    asset.files.push_back( file );
+    asset.m_files.push_back( file );
     job.assets.push_back( asset );
 }
 
@@ -896,8 +882,8 @@ CAssetIngestPipeline::Identify( CAssetIngestJob& job, CAssetIngestResult& result
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     job.assets.clear();
     job.archives.clear();
-    job.pack.sizeBytes = 0;
-    job.pack.fileCount = 0;
+    job.pack.m_sizeBytes = 0;
+    job.pack.m_fileCount = 0;
 
     CORE::CString::StringVector files;
     ListFiles( job.contentRoot, files );
@@ -920,8 +906,8 @@ CAssetIngestPipeline::Identify( CAssetIngestJob& job, CAssetIngestResult& result
             return ASSETSTORE_STATUS_IO_ERROR;
         }
         AddAsset( job, relative, path, (Int64) size, digest );
-        job.pack.sizeBytes += (Int64) size;
-        ++job.pack.fileCount;
+        job.pack.m_sizeBytes += (Int64) size;
+        ++job.pack.m_fileCount;
         if ( CAssetNameHints::IsArchiveExtension( CAssetNameHints::GetExtension( relative ) ) )
             job.archives.push_back( relative );
     }
@@ -965,7 +951,7 @@ CAssetIngestPipeline::Identify( CAssetIngestJob& job, CAssetIngestResult& result
         if ( ASSETDUPLICATE_SKIP == policy )
         {
             CAssetPackRecord other;
-            const CORE::CString title = ASSETSTORE_STATUS_OK == m_store.GetPack( duplicateOf, other ) && !other.title.IsNULLOrEmpty() ? " \"" + other.title + "\"" : CORE::CString::Empty;
+            const CORE::CString title = ASSETSTORE_STATUS_OK == m_store.GetPack( duplicateOf, other ) && !other.m_title.IsNULLOrEmpty() ? " \"" + other.m_title + "\"" : CORE::CString::Empty;
             message = "skipped: duplicate of pack " + duplicateOf + title + " (the same files; the duplicate policy is skip)";
             return ASSETSTORE_STATUS_DUPLICATE;
         }
@@ -994,11 +980,11 @@ CAssetIngestPipeline::FindDuplicate( const CAssetIngestJob& job, CORE::CString& 
         CORE::CString::StringVector storedDigests;
         CORE::CString::StringVector newDigests;
         for ( size_t a=0; a<stored.size(); ++a )
-            if ( !stored[ a ].digest.IsNULLOrEmpty() )
-                storedDigests.push_back( stored[ a ].digest.Lowercase() );
+            if ( !stored[ a ].m_digest.IsNULLOrEmpty() )
+                storedDigests.push_back( stored[ a ].m_digest.Lowercase() );
         for ( size_t a=0; a<job.assets.size(); ++a )
-            if ( !job.assets[ a ].digest.IsNULLOrEmpty() )
-                newDigests.push_back( job.assets[ a ].digest.Lowercase() );
+            if ( !job.assets[ a ].m_digest.IsNULLOrEmpty() )
+                newDigests.push_back( job.assets[ a ].m_digest.Lowercase() );
         std::sort( storedDigests.begin(), storedDigests.end() );
         std::sort( newDigests.begin(), newDigests.end() );
         if ( !storedDigests.empty() && storedDigests == newDigests )
@@ -1009,20 +995,20 @@ CAssetIngestPipeline::FindDuplicate( const CAssetIngestJob& job, CORE::CString& 
     // the same item of the same store: with the store facts of the library sync (schema 5) a pack of another format or of
     // another revision of the item is not the same; a download of the sync is the same only as a current pack of its format
     // with the revision it expects (a newer revision is a new version of the item)
-    if ( job.pack.sourceId != CPrimaryAssetStoreSettings::DiskSourceId && !job.request.item.itemId.IsNULLOrEmpty() )
+    if ( job.pack.m_sourceId != CPrimaryAssetStoreSettings::DiskSourceId && !job.request.item.itemId.IsNULLOrEmpty() )
     {
         GUCEF::map< CORE::CString, CAssetPackSourceRecord > factsOfPacks;
         CAssetSyncMarkStore& syncStore = m_store.GetSyncStore();
         if ( syncStore.IsAvailable() )
         {
             TAssetPackSourceRecordVector facts;
-            if ( ASSETSTORE_STATUS_OK == syncStore.GetPackSourcesOfItem( job.pack.sourceId, job.request.item.itemId, facts ) )
+            if ( ASSETSTORE_STATUS_OK == syncStore.GetPackSourcesOfItem( job.pack.m_sourceId, job.request.item.itemId, facts ) )
                 for ( size_t f=0; f<facts.size(); ++f )
                     factsOfPacks[ facts[ f ].packId ] = facts[ f ];
         }
         const bool fromSync = !job.request.expectedRevision.IsNULLOrEmpty();
         CORE::CDataTableQuery query;
-        query.WhereEquals( "source_id", CORE::CVariant( job.pack.sourceId ) );
+        query.WhereEquals( "source_id", CORE::CVariant( job.pack.m_sourceId ) );
         query.WhereEquals( "source_item_id", CORE::CVariant( job.request.item.itemId ) );
         CAssetCatalogue::TRowVector rows;
         const TAssetStoreStatus status = catalogue.Select( "packs", query, rows );
@@ -1033,7 +1019,7 @@ CAssetIngestPipeline::FindDuplicate( const CAssetIngestJob& job, CORE::CString& 
             const CORE::CString packId = CAssetCatalogue::GetText( rows[ r ], "pack_id" );
             const CORE::CString state = CAssetCatalogue::GetText( rows[ r ], "state" );
             const CORE::CString version = CAssetCatalogue::GetText( rows[ r ], "source_version" );
-            if ( packId == job.pack.packId || !AssetPackStateIsIngested( state ) )
+            if ( packId == job.pack.m_packId || !AssetPackStateIsIngested( state ) )
                 continue;
             GUCEF::map< CORE::CString, CAssetPackSourceRecord >::const_iterator fact = factsOfPacks.find( packId );
             const bool hasFact = fact != factsOfPacks.end();
@@ -1061,7 +1047,7 @@ CAssetIngestPipeline::FindDuplicate( const CAssetIngestJob& job, CORE::CString& 
     // the same files
     CORE::CString::StringSet digests;
     for ( size_t a=0; a<job.assets.size(); ++a )
-        digests.insert( job.assets[ a ].digest );
+        digests.insert( job.assets[ a ].m_digest );
     CAssetCatalogue::TRowVector rows;
     const TAssetStoreStatus status = catalogue.SelectIn( "assets", "digest", digests, rows );
     if ( ASSETSTORE_STATUS_OK != status )
@@ -1070,14 +1056,14 @@ CAssetIngestPipeline::FindDuplicate( const CAssetIngestJob& job, CORE::CString& 
     for ( size_t r=0; r<rows.size(); ++r )
     {
         const CORE::CString packId = CAssetCatalogue::GetText( rows[ r ], "pack_id" );
-        if ( packId != job.pack.packId )
+        if ( packId != job.pack.m_packId )
             digestsOfPack[ packId ].insert( CAssetCatalogue::GetText( rows[ r ], "digest" ) );
     }
     // a pack that holds every file of this one is the same pack only when it holds no other files: a pack whose model is also in
     // a bigger pack is a pack of its own
     CORE::CString::StringVector newDigests;
     for ( size_t a=0; a<job.assets.size(); ++a )
-        newDigests.push_back( job.assets[ a ].digest.Lowercase() );
+        newDigests.push_back( job.assets[ a ].m_digest.Lowercase() );
     std::sort( newDigests.begin(), newDigests.end() );
     CORE::CString::StringMapSet::const_iterator p = digestsOfPack.begin();
     while ( p != digestsOfPack.end() )
@@ -1086,18 +1072,18 @@ CAssetIngestPipeline::FindDuplicate( const CAssetIngestJob& job, CORE::CString& 
         {
             CAssetPackRecord other;
             TAssetRecordVector stored;
-            if ( ASSETSTORE_STATUS_OK == m_store.GetPack( (*p).first, other ) && AssetPackStateIsIngested( other.state ) &&
+            if ( ASSETSTORE_STATUS_OK == m_store.GetPack( (*p).first, other ) && AssetPackStateIsIngested( other.m_state ) &&
                  ASSETSTORE_STATUS_OK == m_store.GetAssets( (*p).first, stored ) )
             {
                 // an asset whose files are all gone (MissingRole) is no file the pack holds now
                 CORE::CString::StringVector storedDigests;
                 for ( size_t a=0; a<stored.size(); ++a )
                 {
-                    bool present = stored[ a ].files.empty();
-                    for ( size_t f=0; f<stored[ a ].files.size() && !present; ++f )
-                        present = MissingRole != stored[ a ].files[ f ].role;
+                    bool present = stored[ a ].m_files.empty();
+                    for ( size_t f=0; f<stored[ a ].m_files.size() && !present; ++f )
+                        present = MissingRole != stored[ a ].m_files[ f ].role;
                     if ( present )
-                        storedDigests.push_back( stored[ a ].digest.Lowercase() );
+                        storedDigests.push_back( stored[ a ].m_digest.Lowercase() );
                 }
                 std::sort( storedDigests.begin(), storedDigests.end() );
                 if ( storedDigests == newDigests )
@@ -1122,7 +1108,7 @@ CAssetIngestPipeline::Normalise( CAssetIngestJob& job, CORE::CString& message )
     const CAssetVocabulary& vocabulary = m_store.GetVocabulary();
 
     CAssetNormalizationInput input;
-    input.sourceId = job.pack.sourceId;
+    input.sourceId = job.pack.m_sourceId;
     input.item = job.request.item;
     input.packName = SourceNameOf( job );
     const CORE::CString packJsonPath = JoinVfs( job.contentRoot, "pack.json" );
@@ -1133,40 +1119,40 @@ CAssetIngestPipeline::Normalise( CAssetIngestJob& job, CORE::CString& message )
             job.problems.push_back( "the pack.json of the pack cannot be read" );
     }
     for ( size_t a=0; a<job.assets.size(); ++a )
-        input.fileNames.push_back( job.assets[ a ].originalPath );
+        input.fileNames.push_back( job.assets[ a ].m_originalPath );
 
     // the normaliser of the store, else the generic one
     CAssetStoreItemNormalizer itemNormalizer;
     CAssetDiskPackNormalizer diskNormalizer;
     CIAssetMetadataNormalizer* normalizer = &diskNormalizer;
-    if ( job.pack.sourceId != CPrimaryAssetStoreSettings::DiskSourceId )
+    if ( job.pack.m_sourceId != CPrimaryAssetStoreSettings::DiskSourceId )
     {
         normalizer = &itemNormalizer;
         TAssetStoreProviderPtr provider;
-        if ( CAssetStoreGlobal::Instance()->GetRegistry().TryGetProvider( job.pack.sourceId, provider ) && GUCEF_NULL != provider->GetMetadataNormalizer() )
+        if ( CAssetStoreGlobal::Instance()->GetRegistry().TryGetProvider( job.pack.m_sourceId, provider ) && GUCEF_NULL != provider->GetMetadataNormalizer() )
             normalizer = provider->GetMetadataNormalizer();
     }
 
     // what the pipeline set stays as it is
     CAssetPackRecord pack;
-    pack.packId = job.pack.packId;
-    pack.sourceId = job.pack.sourceId;
-    pack.locationId = job.pack.locationId;
-    pack.rootPath = job.pack.rootPath;
-    pack.keep = job.pack.keep;
-    pack.sizeBytes = job.pack.sizeBytes;
-    pack.fileCount = job.pack.fileCount;
-    pack.state = job.pack.state;
+    pack.m_packId = job.pack.m_packId;
+    pack.m_sourceId = job.pack.m_sourceId;
+    pack.m_locationId = job.pack.m_locationId;
+    pack.m_rootPath = job.pack.m_rootPath;
+    pack.m_keep = job.pack.m_keep;
+    pack.m_sizeBytes = job.pack.m_sizeBytes;
+    pack.m_fileCount = job.pack.m_fileCount;
+    pack.m_state = job.pack.m_state;
     const TAssetStoreStatus status = normalizer->Normalize( input, vocabulary, pack );
     if ( ASSETSTORE_STATUS_OK != status )
     {
         message = "the metadata normaliser " + normalizer->GetName() + " failed";
         return status;
     }
-    if ( pack.title.IsNULLOrEmpty() )
-        pack.title = job.pack.title;
+    if ( pack.m_title.IsNULLOrEmpty() )
+        pack.m_title = job.pack.m_title;
     job.pack = pack;
-    if ( job.pack.sourceId == CPrimaryAssetStoreSettings::DiskSourceId )
+    if ( job.pack.m_sourceId == CPrimaryAssetStoreSettings::DiskSourceId )
         ResolveManualLicence( job );
     if ( !job.request.licenceClass.IsNULLOrEmpty() )
     {
@@ -1178,17 +1164,17 @@ CAssetIngestPipeline::Normalise( CAssetIngestJob& job, CORE::CString& message )
             return ASSETSTORE_STATUS_INVALID_ARGUMENT;
         }
         CAssetLicence licence;
-        licence.licenceClass = job.request.licenceClass;
-        licence.name = job.request.item.licenceName.IsNULLOrEmpty() ? job.request.licenceClass : job.request.item.licenceName;
-        licence.url = job.request.item.licenceUrl;
-        licence.text = job.request.item.licenceText;
-        licence.restrictions = vocabulary.GetClassRestrictions( licence.licenceClass );
-        licence.restrictions.insert( job.request.item.licenceRestrictions.begin(), job.request.item.licenceRestrictions.end() );
-        licence.licenceId = licence.MakeLicenceId();
-        job.pack.licence = licence;
+        licence.m_licenceClass = job.request.licenceClass;
+        licence.m_name = job.request.item.licenceName.IsNULLOrEmpty() ? job.request.licenceClass : job.request.item.licenceName;
+        licence.m_url = job.request.item.licenceUrl;
+        licence.m_text = job.request.item.licenceText;
+        licence.m_restrictions = vocabulary.GetClassRestrictions( licence.m_licenceClass );
+        licence.m_restrictions.insert( job.request.item.licenceRestrictions.begin(), job.request.item.licenceRestrictions.end() );
+        licence.m_licenceId = licence.MakeLicenceId();
+        job.pack.m_licence = licence;
         job.licenceOrigin = "stated";
     }
-    m_store.GetLicenceSettings().ApplyAcquisitionTerms( job.pack.licence, m_store.GetVocabulary() );
+    m_store.GetLicenceSettings().ApplyAcquisitionTerms( job.pack.m_licence, m_store.GetVocabulary() );
     NormaliseAssetNames( job );
     return ASSETSTORE_STATUS_OK;
 }
@@ -1199,7 +1185,7 @@ void
 CAssetIngestPipeline::ResolveManualLicence( CAssetIngestJob& job ) const
 {GUCEF_TRACE;
 
-    const CPackStorageLayout layout( job.pack.rootPath );
+    const CPackStorageLayout layout( job.pack.m_rootPath );
     const CORE::CString vendor = layout.IsAreaLayout() ? layout.GetSiteFolder() : CPrimaryAssetStore::GetSiteFolderOfSource( CPrimaryAssetStoreSettings::DiskSourceId );
     CAssetLicence licence;
     CORE::CString origin;
@@ -1212,7 +1198,7 @@ CAssetIngestPipeline::ResolveManualLicence( CAssetIngestJob& job ) const
         job.licenceOrigin = "stated";
         return;
     }
-    job.pack.licence = licence;
+    job.pack.m_licence = licence;
     job.licenceOrigin = origin;
 }
 
@@ -1226,25 +1212,25 @@ CAssetIngestPipeline::NormaliseAssetNames( CAssetIngestJob& job ) const
 
     // the assets: keywords of their names, their category by the rules on their names, the pack's otherwise
     const CAssetKeywordNormalizer& keywords = vocabulary.GetKeywordNormalizer();
-    const CORE::CString packCategory = job.pack.categories.empty() ? CORE::CString::Empty : *job.pack.categories.begin();
+    const CORE::CString packCategory = job.pack.m_categories.empty() ? CORE::CString::Empty : *job.pack.m_categories.begin();
     for ( size_t a=0; a<job.assets.size(); ++a )
     {
         CAssetRecord& asset = job.assets[ a ];
-        asset.keywords.clear();
-        keywords.Normalize( asset.name, "name", CIAssetMetadataNormalizer::NameWeight, asset.keywords );
-        keywords.Normalize( asset.kind, "derived", CIAssetMetadataNormalizer::DerivedWeight, asset.keywords );
+        asset.m_keywords.clear();
+        keywords.Normalize( asset.m_name, "name", CIAssetMetadataNormalizer::NameWeight, asset.m_keywords );
+        keywords.Normalize( asset.m_kind, "derived", CIAssetMetadataNormalizer::DerivedWeight, asset.m_keywords );
         CORE::CString::StringSet words;
-        for ( size_t k=0; k<asset.keywords.size(); ++k )
-            if ( asset.keywords[ k ].field == "name" )
-                words.insert( asset.keywords[ k ].keyword );
+        for ( size_t k=0; k<asset.m_keywords.size(); ++k )
+            if ( asset.m_keywords[ k ].field == "name" )
+                words.insert( asset.m_keywords[ k ].keyword );
         CORE::CString::StringVector names;
-        names.push_back( asset.name );
+        names.push_back( asset.m_name );
         CAssetClassification classification;
         vocabulary.ApplyRules( words, names, CORE::CString::Empty, classification );
-        asset.categoryId = classification.categories.empty() ? packCategory : *classification.categories.begin();
-        if ( !classification.kind.IsNULLOrEmpty() && asset.kind == "other" )
-            asset.kind = classification.kind;
-        job.pack.kinds.insert( asset.kind );
+        asset.m_categoryId = classification.categories.empty() ? packCategory : *classification.categories.begin();
+        if ( !classification.kind.IsNULLOrEmpty() && asset.m_kind == "other" )
+            asset.m_kind = classification.kind;
+        job.pack.m_kinds.insert( asset.m_kind );
     }
 }
 
@@ -1257,30 +1243,30 @@ CAssetIngestPipeline::DeriveFromContent( CAssetIngestJob& job ) const
     // names of the pack: base model name to its index
     GUCEF::map< CORE::CString, size_t > models;
     for ( size_t a=0; a<job.assets.size(); ++a )
-        if ( CAssetNameHints::IsModelKind( job.assets[ a ].kind ) )
-            models[ job.assets[ a ].name.Lowercase() ] = a;
+        if ( CAssetNameHints::IsModelKind( job.assets[ a ].m_kind ) )
+            models[ job.assets[ a ].m_name.Lowercase() ] = a;
 
     Int64 maxTriangles = -1;
     for ( size_t a=0; a<job.assets.size(); ++a )
     {
         CAssetRecord& asset = job.assets[ a ];
-        if ( asset.texture.isSet && !asset.texture.role.IsNULLOrEmpty() )
+        if ( asset.m_texture.isSet && !asset.m_texture.role.IsNULLOrEmpty() )
         {
-            job.pack.pbrRoles.insert( asset.texture.role );
-            if ( asset.texture.role == "orm" )
+            job.pack.m_pbrRoles.insert( asset.m_texture.role );
+            if ( asset.m_texture.role == "orm" )
             {
-                job.pack.pbrRoles.insert( "ao" );
-                job.pack.pbrRoles.insert( "roughness" );
-                job.pack.pbrRoles.insert( "metallic" );
+                job.pack.m_pbrRoles.insert( "ao" );
+                job.pack.m_pbrRoles.insert( "roughness" );
+                job.pack.m_pbrRoles.insert( "metallic" );
             }
         }
-        if ( !CAssetNameHints::IsModelKind( asset.kind ) || !asset.model.isSet )
+        if ( !CAssetNameHints::IsModelKind( asset.m_kind ) || !asset.m_model.isSet )
             continue;
-        if ( asset.model.triangles > maxTriangles )
-            maxTriangles = asset.model.triangles;
+        if ( asset.m_model.triangles > maxTriangles )
+            maxTriangles = asset.m_model.triangles;
 
         // collision meshes and levels of detail that go with a model by their names
-        const CORE::CString name = asset.name.Lowercase();
+        const CORE::CString name = asset.m_name.Lowercase();
         if ( CAssetNameHints::IsCollisionName( name ) )
             continue;
         CORE::CString base = name;
@@ -1292,15 +1278,15 @@ CAssetIngestPipeline::DeriveFromContent( CAssetIngestJob& job ) const
             if ( other == name )
                 continue;
             if ( CAssetNameHints::IsCollisionName( other ) && other.HasSubstr( base, true ) >= 0 )
-                asset.model.hasCollision = true;
-            if ( 0 == other.HasSubstr( base + "_lod", true ) && CAssetNameHints::GetLodIndex( other ) >= 0 && asset.model.lods < CAssetNameHints::GetLodIndex( other ) + 1 )
-                asset.model.lods = CAssetNameHints::GetLodIndex( other ) + 1;
+                asset.m_model.hasCollision = true;
+            if ( 0 == other.HasSubstr( base + "_lod", true ) && CAssetNameHints::GetLodIndex( other ) >= 0 && asset.m_model.lods < CAssetNameHints::GetLodIndex( other ) + 1 )
+                asset.m_model.lods = CAssetNameHints::GetLodIndex( other ) + 1;
         }
     }
 
     // a pack of light models only is low poly
     if ( maxTriangles >= 0 && maxTriangles <= 3000 )
-        job.pack.artStyles.insert( "low-poly" );
+        job.pack.m_artStyles.insert( "low-poly" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1322,7 +1308,7 @@ CAssetIngestPipeline::Analyse( CAssetIngestJob& job, CORE::CString& message )
         return status;
     }
     for ( size_t a=0; a<job.assets.size(); ++a )
-        job.pack.analyzers.insert( job.assets[ a ].analyzers.begin(), job.assets[ a ].analyzers.end() );
+        job.pack.m_analyzers.insert( job.assets[ a ].m_analyzers.begin(), job.assets[ a ].m_analyzers.end() );
     DeriveFromContent( job );
     return ASSETSTORE_STATUS_OK;
 }
@@ -1333,7 +1319,7 @@ TAssetStoreStatus
 CAssetIngestPipeline::Convert( CAssetIngestJob& job, CORE::CString& message )
 {GUCEF_TRACE;
 
-    if ( ASSETKEEP_ORIGINAL == job.pack.keep )
+    if ( ASSETKEEP_ORIGINAL == job.pack.m_keep )
         return ASSETSTORE_STATUS_OK;
 
     CIAssetConverterHook* hook = m_store.GetConverterHook();
@@ -1343,15 +1329,15 @@ CAssetIngestPipeline::Convert( CAssetIngestJob& job, CORE::CString& message )
     if ( GUCEF_NULL == hook || !convertible )
     {
         // kept as original until a converter can do it: marked for conversion later
-        job.pack.state = ASSETPACK_STATE_CONVERSION_PENDING;
+        job.pack.m_state = ASSETPACK_STATE_CONVERSION_PENDING;
         return ASSETSTORE_STATUS_OK;
     }
     if ( job.inPlace )
     {
         // the converted files would go into the folder of the pack, which the store does not write to
-        job.pack.state = ASSETPACK_STATE_CONVERSION_PENDING;
-        job.pack.stateReason = "the pack is referenced in place: it cannot be converted";
-        job.problems.push_back( job.pack.stateReason );
+        job.pack.m_state = ASSETPACK_STATE_CONVERSION_PENDING;
+        job.pack.m_stateReason = "the pack is referenced in place: it cannot be converted";
+        job.problems.push_back( job.pack.m_stateReason );
         return ASSETSTORE_STATUS_OK;
     }
 
@@ -1379,20 +1365,20 @@ CAssetIngestPipeline::Convert( CAssetIngestJob& job, CORE::CString& message )
         if ( !skippedTargets.empty() )
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: Ingest " << job.ingestId << ": the pack is placed in the earlier storage layout, it has no cooked area for " << CORE::ToString( (UInt32) skippedTargets.size() ) << " other enabled target(s)" );
     }
-    CIngestConversionObserver observer( m_store, job.ingestId, job.pack.packId, m_cancel );
+    CIngestConversionObserver observer( m_store, job.ingestId, job.pack.m_packId, m_cancel );
     request.observer = &observer;
     request.reconvert = false;
     request.maxThreads = job.request.conversionThreads;
     request.threadPoolName = job.request.conversionThreadPoolName;
-    request.bypassLicence = !job.request.machineCaller && m_store.IsLicenceBypassed( job.pack.sourceId );
+    request.bypassLicence = !job.request.machineCaller && m_store.IsLicenceBypassed( job.pack.m_sourceId );
 
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: Ingest " << job.ingestId << " converts the pack with " << hook->GetName() << " for the profile " << profile );
-    m_store.NotifyConversionEvent( CPrimaryAssetStore::ConversionProgressEvent, job.ingestId, job.pack.packId, true, 0, (UInt32) job.assets.size(), CORE::CString::Empty,
+    m_store.NotifyConversionEvent( CPrimaryAssetStore::ConversionProgressEvent, job.ingestId, job.pack.m_packId, true, 0, (UInt32) job.assets.size(), CORE::CString::Empty,
                                    ASSETSTORE_STATUS_OK, "Starting the conversion" );
 
     TAssetRecordVector converted = job.assets;
     CAssetConversionOutcome hookOutcome;
-    hookOutcome.packId = job.pack.packId;
+    hookOutcome.packId = job.pack.m_packId;
     hookOutcome.jobId = job.ingestId;
     TAssetStoreStatus hookStatus = ASSETSTORE_STATUS_FAILED;
     try
@@ -1414,23 +1400,23 @@ CAssetIngestPipeline::ChoosePackLayout( CAssetIngestJob& job )
 {GUCEF_TRACE;
 
     // the folder an earlier step or attempt of this ingest chose (kept in the manifest), else a new one
-    const CPackStorageLayout earlier( job.pack.rootPath );
+    const CPackStorageLayout earlier( job.pack.m_rootPath );
     if ( earlier.IsAreaLayout() )
     {
-        m_store.ReservePackFolder( job.locationId, job.pack.packId, earlier.GetPackFolder() );
+        m_store.ReservePackFolder( job.locationId, job.pack.m_packId, earlier.GetPackFolder() );
         return earlier.GetStoredRootPath();
     }
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     const bool sourceIsFile = vfs.FileExists( job.request.contentPath ) && !vfs.DirExists( job.request.contentPath );
     CORE::CString sourceName = job.request.sourceId == CPrimaryAssetStoreSettings::DiskSourceId || sourceIsFile ?
-                               SourceNameOf( job ) : job.pack.title;
+                               SourceNameOf( job ) : job.pack.m_title;
     // a title is one name whatever it has in it, not a path: "Police / Sheriff" is not the folder "Sheriff"
     sourceName = sourceName.ReplaceChar( '/', '_' ).ReplaceChar( '\\', '_' );
-    const CPackStorageLayout layout( CPackStorageLayout::MakeRootPath( m_store.ChoosePackFolder( job.locationId, job.pack.sourceId, sourceName, job.pack.packId ) ) );
+    const CPackStorageLayout layout( CPackStorageLayout::MakeRootPath( m_store.ChoosePackFolder( job.locationId, job.pack.m_sourceId, sourceName, job.pack.m_packId ) ) );
     // the choice is kept before anything is written for it: a restart places the pack in the same folder, never in a second one
-    job.pack.rootPath = layout.GetStoredRootPath();
+    job.pack.m_rootPath = layout.GetStoredRootPath();
     SaveManifest( job );
-    return job.pack.rootPath;
+    return job.pack.m_rootPath;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1504,7 +1490,7 @@ CAssetIngestPipeline::Place( CAssetIngestJob& job, CORE::CString& message )
     }
 
     job.contentRoot = originalFolder;
-    job.pack.rootPath = layout.GetStoredRootPath();
+    job.pack.m_rootPath = layout.GetStoredRootPath();
     ApplyOriginalPrefix( job );
     MountArchives( job );
     return ASSETSTORE_STATUS_OK;
@@ -1520,11 +1506,11 @@ CAssetIngestPipeline::ApplyOriginalPrefix( CAssetIngestJob& job ) const
     for ( size_t a=0; a<job.assets.size(); ++a )
     {
         CAssetRecord& asset = job.assets[ a ];
-        if ( 0 != asset.originalPath.HasSubstr( job.contentPrefix, true ) )
-            asset.originalPath = job.contentPrefix + asset.originalPath;
-        for ( size_t f=0; f<asset.files.size(); ++f )
-            if ( 0 != asset.files[ f ].path.HasSubstr( job.contentPrefix, true ) )
-                asset.files[ f ].path = job.contentPrefix + asset.files[ f ].path;
+        if ( 0 != asset.m_originalPath.HasSubstr( job.contentPrefix, true ) )
+            asset.m_originalPath = job.contentPrefix + asset.m_originalPath;
+        for ( size_t f=0; f<asset.m_files.size(); ++f )
+            if ( 0 != asset.m_files[ f ].path.HasSubstr( job.contentPrefix, true ) )
+                asset.m_files[ f ].path = job.contentPrefix + asset.m_files[ f ].path;
     }
 }
 
@@ -1535,16 +1521,16 @@ CAssetIngestPipeline::BuildRows( const CAssetIngestJob& job, GUCEF::map< CORE::C
 {GUCEF_TRACE;
 
     const CAssetPackRecord& pack = job.pack;
-    const CORE::CVariant packId( pack.packId );
+    const CORE::CVariant packId( pack.m_packId );
 
     CORE::CString::StringSet formats;
     for ( size_t a=0; a<job.assets.size(); ++a )
     {
         const CAssetRecord& asset = job.assets[ a ];
-        if ( IsHeldFormatKind( asset.kind ) || asset.sourceFormat == "unreal" || asset.sourceFormat == "unity" )
-            formats.insert( asset.sourceFormat );
+        if ( IsHeldFormatKind( asset.m_kind ) || asset.m_sourceFormat == "unreal" || asset.m_sourceFormat == "unity" )
+            formats.insert( asset.m_sourceFormat );
     }
-    for ( CORE::CString::StringSet::const_iterator f=pack.formatsConverted.begin(); f!=pack.formatsConverted.end(); ++f )
+    for ( CORE::CString::StringSet::const_iterator f=pack.m_formatsConverted.begin(); f!=pack.m_formatsConverted.end(); ++f )
         formats.insert( (*f) );
 
     // the assets and what refers to them
@@ -1552,112 +1538,112 @@ CAssetIngestPipeline::BuildRows( const CAssetIngestJob& job, GUCEF::map< CORE::C
     for ( size_t a=0; a<job.assets.size(); ++a )
     {
         const CAssetRecord& asset = job.assets[ a ];
-        const CORE::CVariant assetId( asset.assetId );
+        const CORE::CVariant assetId( asset.m_assetId );
         CAssetCatalogue::TRow row;
         row[ "asset_id" ] = assetId;
         row[ "pack_id" ] = packId;
-        row[ "kind" ] = CORE::CVariant( asset.kind );
-        row[ "name" ] = CORE::CVariant( asset.name );
-        row[ "original_path" ] = CORE::CVariant( asset.originalPath );
-        row[ "converted_path" ] = CORE::CVariant( asset.convertedPath );
-        row[ "source_format" ] = CORE::CVariant( asset.sourceFormat );
-        row[ "converted_format" ] = CORE::CVariant( asset.convertedFormat );
-        row[ "size_bytes" ] = CORE::CVariant( asset.sizeBytes );
-        row[ "digest" ] = CORE::CVariant( asset.digest );
-        row[ "category_id" ] = CORE::CVariant( asset.categoryId );
+        row[ "kind" ] = CORE::CVariant( asset.m_kind );
+        row[ "name" ] = CORE::CVariant( asset.m_name );
+        row[ "original_path" ] = CORE::CVariant( asset.m_originalPath );
+        row[ "converted_path" ] = CORE::CVariant( asset.m_convertedPath );
+        row[ "source_format" ] = CORE::CVariant( asset.m_sourceFormat );
+        row[ "converted_format" ] = CORE::CVariant( asset.m_convertedFormat );
+        row[ "size_bytes" ] = CORE::CVariant( asset.m_sizeBytes );
+        row[ "digest" ] = CORE::CVariant( asset.m_digest );
+        row[ "category_id" ] = CORE::CVariant( asset.m_categoryId );
         rows[ "assets" ].push_back( row );
 
-        if ( asset.model.isSet )
+        if ( asset.m_model.isSet )
         {
             CAssetCatalogue::TRow props;
             props[ "asset_id" ] = assetId;
             props[ "pack_id" ] = packId;
-            props[ "triangles" ] = CORE::CVariant( asset.model.triangles );
-            props[ "vertices" ] = CORE::CVariant( asset.model.vertices );
-            props[ "sub_meshes" ] = CORE::CVariant( asset.model.subMeshes );
-            props[ "bones" ] = CORE::CVariant( asset.model.bones );
-            props[ "animations" ] = CORE::CVariant( asset.model.animations );
-            props[ "lods" ] = CORE::CVariant( asset.model.lods );
-            props[ "bounds_x" ] = CORE::CVariant( asset.model.boundsX );
-            props[ "bounds_y" ] = CORE::CVariant( asset.model.boundsY );
-            props[ "bounds_z" ] = CORE::CVariant( asset.model.boundsZ );
-            props[ "up_axis" ] = CORE::CVariant( asset.model.upAxis );
-            props[ "unit" ] = CORE::CVariant( asset.model.unit );
-            props[ "rigged" ] = CORE::CVariant( asset.model.rigged );
-            props[ "animated" ] = CORE::CVariant( asset.model.animated );
-            props[ "has_collision" ] = CORE::CVariant( asset.model.hasCollision );
+            props[ "triangles" ] = CORE::CVariant( asset.m_model.triangles );
+            props[ "vertices" ] = CORE::CVariant( asset.m_model.vertices );
+            props[ "sub_meshes" ] = CORE::CVariant( asset.m_model.subMeshes );
+            props[ "bones" ] = CORE::CVariant( asset.m_model.bones );
+            props[ "animations" ] = CORE::CVariant( asset.m_model.animations );
+            props[ "lods" ] = CORE::CVariant( asset.m_model.lods );
+            props[ "bounds_x" ] = CORE::CVariant( asset.m_model.boundsX );
+            props[ "bounds_y" ] = CORE::CVariant( asset.m_model.boundsY );
+            props[ "bounds_z" ] = CORE::CVariant( asset.m_model.boundsZ );
+            props[ "up_axis" ] = CORE::CVariant( asset.m_model.upAxis );
+            props[ "unit" ] = CORE::CVariant( asset.m_model.unit );
+            props[ "rigged" ] = CORE::CVariant( asset.m_model.rigged );
+            props[ "animated" ] = CORE::CVariant( asset.m_model.animated );
+            props[ "has_collision" ] = CORE::CVariant( asset.m_model.hasCollision );
             rows[ "asset_model_props" ].push_back( props );
         }
-        if ( asset.texture.isSet )
+        if ( asset.m_texture.isSet )
         {
             CAssetCatalogue::TRow props;
             props[ "asset_id" ] = assetId;
             props[ "pack_id" ] = packId;
-            props[ "width" ] = CORE::CVariant( asset.texture.width );
-            props[ "height" ] = CORE::CVariant( asset.texture.height );
-            props[ "resolution" ] = CORE::CVariant( asset.texture.width > asset.texture.height ? asset.texture.width : asset.texture.height );
-            props[ "channels" ] = CORE::CVariant( asset.texture.channels );
-            props[ "bit_depth" ] = CORE::CVariant( asset.texture.bitDepth );
-            props[ "colour_space" ] = CORE::CVariant( asset.texture.colourSpace );
-            props[ "compression" ] = CORE::CVariant( asset.texture.compression );
-            props[ "role" ] = CORE::CVariant( asset.texture.role );
+            props[ "width" ] = CORE::CVariant( asset.m_texture.width );
+            props[ "height" ] = CORE::CVariant( asset.m_texture.height );
+            props[ "resolution" ] = CORE::CVariant( asset.m_texture.width > asset.m_texture.height ? asset.m_texture.width : asset.m_texture.height );
+            props[ "channels" ] = CORE::CVariant( asset.m_texture.channels );
+            props[ "bit_depth" ] = CORE::CVariant( asset.m_texture.bitDepth );
+            props[ "colour_space" ] = CORE::CVariant( asset.m_texture.colourSpace );
+            props[ "compression" ] = CORE::CVariant( asset.m_texture.compression );
+            props[ "role" ] = CORE::CVariant( asset.m_texture.role );
             rows[ "asset_texture_props" ].push_back( props );
         }
-        if ( asset.material.isSet )
+        if ( asset.m_material.isSet )
         {
             CAssetCatalogue::TRow props;
             props[ "asset_id" ] = assetId;
             props[ "pack_id" ] = packId;
-            props[ "shading_model" ] = CORE::CVariant( asset.material.shadingModel );
-            props[ "texture_count" ] = CORE::CVariant( asset.material.textureCount );
-            props[ "pbr_roles" ] = CORE::CVariant( CAssetCatalogue::JoinSet( asset.material.pbrRoles ) );
+            props[ "shading_model" ] = CORE::CVariant( asset.m_material.shadingModel );
+            props[ "texture_count" ] = CORE::CVariant( asset.m_material.textureCount );
+            props[ "pbr_roles" ] = CORE::CVariant( CAssetCatalogue::JoinSet( asset.m_material.pbrRoles ) );
             rows[ "asset_material_props" ].push_back( props );
         }
-        if ( asset.animation.isSet )
+        if ( asset.m_animation.isSet )
         {
             CAssetCatalogue::TRow props;
             props[ "asset_id" ] = assetId;
             props[ "pack_id" ] = packId;
-            props[ "length_s" ] = CORE::CVariant( asset.animation.lengthSeconds );
-            props[ "frame_rate" ] = CORE::CVariant( asset.animation.frameRate );
-            props[ "skeleton" ] = CORE::CVariant( asset.animation.skeleton );
+            props[ "length_s" ] = CORE::CVariant( asset.m_animation.lengthSeconds );
+            props[ "frame_rate" ] = CORE::CVariant( asset.m_animation.frameRate );
+            props[ "skeleton" ] = CORE::CVariant( asset.m_animation.skeleton );
             rows[ "asset_animation_props" ].push_back( props );
         }
-        if ( asset.audio.isSet )
+        if ( asset.m_audio.isSet )
         {
             CAssetCatalogue::TRow props;
             props[ "asset_id" ] = assetId;
             props[ "pack_id" ] = packId;
-            props[ "length_s" ] = CORE::CVariant( asset.audio.lengthSeconds );
-            props[ "channels" ] = CORE::CVariant( asset.audio.channels );
-            props[ "sample_rate" ] = CORE::CVariant( asset.audio.sampleRate );
+            props[ "length_s" ] = CORE::CVariant( asset.m_audio.lengthSeconds );
+            props[ "channels" ] = CORE::CVariant( asset.m_audio.channels );
+            props[ "sample_rate" ] = CORE::CVariant( asset.m_audio.sampleRate );
             rows[ "asset_audio_props" ].push_back( props );
         }
-        for ( size_t f=0; f<asset.files.size(); ++f )
+        for ( size_t f=0; f<asset.m_files.size(); ++f )
         {
             CAssetCatalogue::TRow file;
             file[ "asset_id" ] = assetId;
-            file[ "path" ] = CORE::CVariant( asset.files[ f ].path );
+            file[ "path" ] = CORE::CVariant( asset.m_files[ f ].path );
             file[ "pack_id" ] = packId;
-            file[ "size_bytes" ] = CORE::CVariant( asset.files[ f ].sizeBytes );
-            file[ "digest" ] = CORE::CVariant( asset.files[ f ].digest );
-            file[ "role" ] = CORE::CVariant( asset.files[ f ].role );
+            file[ "size_bytes" ] = CORE::CVariant( asset.m_files[ f ].sizeBytes );
+            file[ "digest" ] = CORE::CVariant( asset.m_files[ f ].digest );
+            file[ "role" ] = CORE::CVariant( asset.m_files[ f ].role );
             rows[ "asset_files" ].push_back( file );
         }
-        for ( size_t k=0; k<asset.keywords.size(); ++k )
+        for ( size_t k=0; k<asset.m_keywords.size(); ++k )
         {
-            const CORE::CString key = asset.keywords[ k ].keyword + "\n" + asset.assetId;
+            const CORE::CString key = asset.m_keywords[ k ].keyword + "\n" + asset.m_assetId;
             GUCEF::map< CORE::CString, CAssetCatalogue::TRow >::iterator existing = keywordRows.find( key );
-            if ( existing != keywordRows.end() && CAssetCatalogue::GetInt( (*existing).second, "weight" ) >= asset.keywords[ k ].weight )
+            if ( existing != keywordRows.end() && CAssetCatalogue::GetInt( (*existing).second, "weight" ) >= asset.m_keywords[ k ].weight )
                 continue;
             CAssetCatalogue::TRow keyword;
-            keyword[ "keyword" ] = CORE::CVariant( asset.keywords[ k ].keyword );
+            keyword[ "keyword" ] = CORE::CVariant( asset.m_keywords[ k ].keyword );
             keyword[ "object_id" ] = assetId;
             keyword[ "object_type" ] = CORE::CVariant( CORE::CString( "asset" ) );
             keyword[ "pack_id" ] = packId;
-            keyword[ "field" ] = CORE::CVariant( asset.keywords[ k ].field );
-            keyword[ "weight" ] = CORE::CVariant( asset.keywords[ k ].weight );
-            keyword[ "original" ] = CORE::CVariant( asset.keywords[ k ].original );
+            keyword[ "field" ] = CORE::CVariant( asset.m_keywords[ k ].field );
+            keyword[ "weight" ] = CORE::CVariant( asset.m_keywords[ k ].weight );
+            keyword[ "original" ] = CORE::CVariant( asset.m_keywords[ k ].original );
             keywordRows[ key ] = keyword;
         }
     }
@@ -1675,8 +1661,8 @@ CAssetIngestPipeline::BuildRows( const CAssetIngestJob& job, GUCEF::map< CORE::C
     struct SFacet { const char* name; const CORE::CString::StringSet* values; };
     const SFacet facets[] =
     {
-        { "theme", &pack.themes }, { "artStyle", &pack.artStyles }, { "pbrRole", &pack.pbrRoles },
-        { "licenceRestriction", &pack.licence.restrictions }, { "format", &formats }
+        { "theme", &pack.m_themes }, { "artStyle", &pack.m_artStyles }, { "pbrRole", &pack.m_pbrRoles },
+        { "licenceRestriction", &pack.m_licence.m_restrictions }, { "format", &formats }
     };
     for ( UInt32 f=0; f<sizeof( facets ) / sizeof( facets[ 0 ] ); ++f )
     {
@@ -1693,41 +1679,41 @@ CAssetIngestPipeline::BuildRows( const CAssetIngestJob& job, GUCEF::map< CORE::C
     }
 
     // the keywords of the pack
-    for ( size_t k=0; k<pack.keywords.size(); ++k )
+    for ( size_t k=0; k<pack.m_keywords.size(); ++k )
     {
-        const CORE::CString key = pack.keywords[ k ].keyword + "\n" + pack.packId;
+        const CORE::CString key = pack.m_keywords[ k ].keyword + "\n" + pack.m_packId;
         GUCEF::map< CORE::CString, CAssetCatalogue::TRow >::iterator existing = keywordRows.find( key );
-        if ( existing != keywordRows.end() && CAssetCatalogue::GetInt( (*existing).second, "weight" ) >= pack.keywords[ k ].weight )
+        if ( existing != keywordRows.end() && CAssetCatalogue::GetInt( (*existing).second, "weight" ) >= pack.m_keywords[ k ].weight )
             continue;
         CAssetCatalogue::TRow keyword;
-        keyword[ "keyword" ] = CORE::CVariant( pack.keywords[ k ].keyword );
+        keyword[ "keyword" ] = CORE::CVariant( pack.m_keywords[ k ].keyword );
         keyword[ "object_id" ] = packId;
         keyword[ "object_type" ] = CORE::CVariant( CORE::CString( "pack" ) );
         keyword[ "pack_id" ] = packId;
-        keyword[ "field" ] = CORE::CVariant( pack.keywords[ k ].field );
-        keyword[ "weight" ] = CORE::CVariant( pack.keywords[ k ].weight );
-        keyword[ "original" ] = CORE::CVariant( pack.keywords[ k ].original );
+        keyword[ "field" ] = CORE::CVariant( pack.m_keywords[ k ].field );
+        keyword[ "weight" ] = CORE::CVariant( pack.m_keywords[ k ].weight );
+        keyword[ "original" ] = CORE::CVariant( pack.m_keywords[ k ].original );
         keywordRows[ key ] = keyword;
     }
     for ( GUCEF::map< CORE::CString, CAssetCatalogue::TRow >::const_iterator k=keywordRows.begin(); k!=keywordRows.end(); ++k )
         rows[ "keywords" ].push_back( (*k).second );
 
     // what the conversion did
-    if ( pack.conversion.IsSet() )
+    if ( pack.m_conversion.IsSet() )
     {
         CAssetCatalogue::TRow conversion;
-        CAssetCatalogue::MakeConversionRow( pack.packId, pack.conversion, conversion );
+        CAssetCatalogue::MakeConversionRow( pack.m_packId, pack.m_conversion, conversion );
         rows[ "pack_conversions" ].push_back( conversion );
     }
 
     // the licence
     CAssetCatalogue::TRow licence;
-    licence[ "licence_id" ] = CORE::CVariant( pack.licence.licenceId.IsNULLOrEmpty() ? pack.licence.MakeLicenceId() : pack.licence.licenceId );
-    licence[ "licence_class" ] = CORE::CVariant( pack.licence.licenceClass );
-    licence[ "name" ] = CORE::CVariant( pack.licence.name );
-    licence[ "url" ] = CORE::CVariant( pack.licence.url );
-    licence[ "text" ] = CORE::CVariant( pack.licence.text );
-    licence[ "restrictions" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.licence.restrictions ) );
+    licence[ "licence_id" ] = CORE::CVariant( pack.m_licence.m_licenceId.IsNULLOrEmpty() ? pack.m_licence.MakeLicenceId() : pack.m_licence.m_licenceId );
+    licence[ "licence_class" ] = CORE::CVariant( pack.m_licence.m_licenceClass );
+    licence[ "name" ] = CORE::CVariant( pack.m_licence.m_name );
+    licence[ "url" ] = CORE::CVariant( pack.m_licence.m_url );
+    licence[ "text" ] = CORE::CVariant( pack.m_licence.m_text );
+    licence[ "restrictions" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.m_licence.m_restrictions ) );
     rows[ "licences" ].push_back( licence );
 }
 
@@ -1740,41 +1726,41 @@ CAssetIngestPipeline::WritePackRow( const CAssetIngestJob& job, TAssetPackState 
     const CAssetPackRecord& pack = job.pack;
     CORE::CString::StringSet formats;
     for ( size_t a=0; a<job.assets.size(); ++a )
-        if ( IsHeldFormatKind( job.assets[ a ].kind ) || job.assets[ a ].sourceFormat == "unreal" || job.assets[ a ].sourceFormat == "unity" )
-            formats.insert( job.assets[ a ].sourceFormat );
+        if ( IsHeldFormatKind( job.assets[ a ].m_kind ) || job.assets[ a ].m_sourceFormat == "unreal" || job.assets[ a ].m_sourceFormat == "unity" )
+            formats.insert( job.assets[ a ].m_sourceFormat );
 
     CAssetCatalogue::TRowVector rows( 1 );
     CAssetCatalogue::TRow& row = rows[ 0 ];
-    row[ "pack_id" ] = CORE::CVariant( pack.packId );
-    row[ "source_id" ] = CORE::CVariant( pack.sourceId );
-    row[ "source_item_id" ] = CORE::CVariant( pack.sourceItemId );
-    row[ "source_version" ] = CORE::CVariant( pack.sourceVersion );
-    row[ "source_url" ] = CORE::CVariant( pack.sourceUrl );
-    row[ "title" ] = CORE::CVariant( pack.title );
-    row[ "seller" ] = CORE::CVariant( pack.seller );
-    row[ "description" ] = CORE::CVariant( pack.description );
-    row[ "source_categories" ] = CORE::CVariant( CAssetCatalogue::JoinLines( pack.sourceCategories ) );
-    row[ "source_tags" ] = CORE::CVariant( CAssetCatalogue::JoinLines( pack.sourceTags ) );
-    row[ "categories" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.categories ) );
-    row[ "unmapped_categories" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.unmappedCategories ) );
-    row[ "kinds" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.kinds ) );
-    row[ "themes" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.themes ) );
-    row[ "art_styles" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.artStyles ) );
-    row[ "pbr_roles" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.pbrRoles ) );
-    row[ "licence_id" ] = CORE::CVariant( pack.licence.licenceId );
-    row[ "licence_class" ] = CORE::CVariant( pack.licence.licenceClass );
-    row[ "licence_restrictions" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.licence.restrictions ) );
+    row[ "pack_id" ] = CORE::CVariant( pack.m_packId );
+    row[ "source_id" ] = CORE::CVariant( pack.m_sourceId );
+    row[ "source_item_id" ] = CORE::CVariant( pack.m_sourceItemId );
+    row[ "source_version" ] = CORE::CVariant( pack.m_sourceVersion );
+    row[ "source_url" ] = CORE::CVariant( pack.m_sourceUrl );
+    row[ "title" ] = CORE::CVariant( pack.m_title );
+    row[ "seller" ] = CORE::CVariant( pack.m_seller );
+    row[ "description" ] = CORE::CVariant( pack.m_description );
+    row[ "source_categories" ] = CORE::CVariant( CAssetCatalogue::JoinLines( pack.m_sourceCategories ) );
+    row[ "source_tags" ] = CORE::CVariant( CAssetCatalogue::JoinLines( pack.m_sourceTags ) );
+    row[ "categories" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.m_categories ) );
+    row[ "unmapped_categories" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.m_unmappedCategories ) );
+    row[ "kinds" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.m_kinds ) );
+    row[ "themes" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.m_themes ) );
+    row[ "art_styles" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.m_artStyles ) );
+    row[ "pbr_roles" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.m_pbrRoles ) );
+    row[ "licence_id" ] = CORE::CVariant( pack.m_licence.m_licenceId );
+    row[ "licence_class" ] = CORE::CVariant( pack.m_licence.m_licenceClass );
+    row[ "licence_restrictions" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.m_licence.m_restrictions ) );
     row[ "formats_original" ] = CORE::CVariant( CAssetCatalogue::JoinSet( formats ) );
-    row[ "formats_converted" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.formatsConverted ) );
-    row[ "keep" ] = CORE::CVariant( CORE::CString( AssetKeepPolicyToString( pack.keep ) ) );
-    row[ "location_id" ] = CORE::CVariant( pack.locationId );
-    row[ "root_path" ] = CORE::CVariant( pack.rootPath );
-    row[ "size_bytes" ] = CORE::CVariant( pack.sizeBytes );
-    row[ "file_count" ] = CORE::CVariant( pack.fileCount );
+    row[ "formats_converted" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.m_formatsConverted ) );
+    row[ "keep" ] = CORE::CVariant( CORE::CString( AssetKeepPolicyToString( pack.m_keep ) ) );
+    row[ "location_id" ] = CORE::CVariant( pack.m_locationId );
+    row[ "root_path" ] = CORE::CVariant( pack.m_rootPath );
+    row[ "size_bytes" ] = CORE::CVariant( pack.m_sizeBytes );
+    row[ "file_count" ] = CORE::CVariant( pack.m_fileCount );
     row[ "asset_count" ] = CORE::CVariant( (Int64) job.assets.size() );
-    row[ "ingested_ms" ] = CORE::CVariant( pack.ingestedAtMs );
-    row[ "normalizer" ] = CORE::CVariant( pack.normalizer );
-    row[ "analyzers" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.analyzers ) );
+    row[ "ingested_ms" ] = CORE::CVariant( pack.m_ingestedAtMs );
+    row[ "normalizer" ] = CORE::CVariant( pack.m_normalizer );
+    row[ "analyzers" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.m_analyzers ) );
     row[ "state" ] = CORE::CVariant( CORE::CString( AssetPackStateToString( state ) ) );
     row[ "state_reason" ] = CORE::CVariant( reason );
     return m_store.GetCatalogue().Write( "packs", rows );
@@ -1786,26 +1772,26 @@ TAssetStoreStatus
 CAssetIngestPipeline::Index( CAssetIngestJob& job, CORE::CString& message )
 {GUCEF_TRACE;
 
-    if ( ASSETPACK_STATE_CONVERSION_PENDING != job.pack.state && ASSETPACK_STATE_CONVERSION_REFUSED != job.pack.state )
-        job.pack.state = ASSETPACK_STATE_INGESTED;
-    job.pack.ingestedAtMs = NowUtcMs();
-    job.pack.assetCount = (Int64) job.assets.size();
+    if ( ASSETPACK_STATE_CONVERSION_PENDING != job.pack.m_state && ASSETPACK_STATE_CONVERSION_REFUSED != job.pack.m_state )
+        job.pack.m_state = ASSETPACK_STATE_INGESTED;
+    job.pack.m_ingestedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
+    job.pack.m_assetCount = (Int64) job.assets.size();
 
     // a keep policy of "converted" lets the originals of the assets that converted go, once the conversion ended without
     // errors: they are not in the rows, and their files go after the rows are written (the job keeps them until then)
     CAssetIngestJob rowsJob( job );
     CORE::CString::StringVector removals;
-    if ( ASSETKEEP_CONVERTED == job.pack.keep && CAssetConversionRecord::OutcomeConverted == job.pack.conversion.outcome && !job.inPlace )
+    if ( ASSETKEEP_CONVERTED == job.pack.m_keep && CAssetConversionRecord::OutcomeConverted == job.pack.m_conversion.outcome && !job.inPlace )
     {
-        const CPackStorageLayout layout( job.pack.rootPath );
+        const CPackStorageLayout layout( job.pack.m_rootPath );
         const CORE::CString locationRoot = m_store.GetLocationRoot( job.locationId );
         for ( size_t a=0; a<job.assets.size(); ++a )
         {
-            if ( job.assets[ a ].convertedPath.IsNULLOrEmpty() || job.assets[ a ].files.empty() || IsInsideArchive( job, job.assets[ a ] ) )
+            if ( job.assets[ a ].m_convertedPath.IsNULLOrEmpty() || job.assets[ a ].m_files.empty() || IsInsideArchive( job, job.assets[ a ] ) )
                 continue;
-            for ( size_t f=0; f<job.assets[ a ].files.size(); ++f )
-                removals.push_back( layout.Resolve( locationRoot, job.assets[ a ].files[ f ].path ) );
-            rowsJob.assets[ a ].files.clear();
+            for ( size_t f=0; f<job.assets[ a ].m_files.size(); ++f )
+                removals.push_back( layout.Resolve( locationRoot, job.assets[ a ].m_files[ f ].path ) );
+            rowsJob.assets[ a ].m_files.clear();
         }
     }
 
@@ -1813,7 +1799,7 @@ CAssetIngestPipeline::Index( CAssetIngestJob& job, CORE::CString& message )
     if ( ASSETSTORE_STATUS_OK == status )
     {
         WriteScanRow( job );
-        m_store.ReleasePackFolder( job.pack.packId );
+        m_store.ReleasePackFolder( job.pack.m_packId );
     }
     if ( ASSETSTORE_STATUS_OK == status )
     {
@@ -1823,16 +1809,16 @@ CAssetIngestPipeline::Index( CAssetIngestJob& job, CORE::CString& message )
         indexOptions.notify = false;
         indexOptions.allowBuild = false;
         CAssetPackIndexOutcome indexOutcome;
-        TAssetStoreStatus indexStatus = m_store.RunIndexPack( job.pack.packId, indexOptions, indexOutcome, m_cancel );
+        TAssetStoreStatus indexStatus = m_store.RunIndexPack( job.pack.m_packId, indexOptions, indexOutcome, m_cancel );
         if ( ASSETSTORE_STATUS_UNSUPPORTED == indexStatus && m_store.GetSettings().indexAfterIngest )
         {
             // the conversion wrote no document (the pack was not converted, or the converter makes none): the converter hook builds
             // the index now, as the job index-pack would; without a hook the pack stays without one
             indexOptions.allowBuild = true;
             indexOptions.notify = true;
-            indexStatus = m_store.RunIndexPack( job.pack.packId, indexOptions, indexOutcome, m_cancel );
+            indexStatus = m_store.RunIndexPack( job.pack.m_packId, indexOptions, indexOutcome, m_cancel );
             if ( ASSETSTORE_STATUS_OK == indexStatus )
-                GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: Ingest " << job.ingestId << " made the pack index of pack " << job.pack.packId << ": " << indexOutcome.resourceCount << " resource(s)" );
+                GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: Ingest " << job.ingestId << " made the pack index of pack " << job.pack.m_packId << ": " << indexOutcome.resourceCount << " resource(s)" );
         }
         if ( ASSETSTORE_STATUS_OK != indexStatus && ASSETSTORE_STATUS_UNSUPPORTED != indexStatus )
             job.problems.push_back( "the pack index could not be made: " + indexOutcome.message );
@@ -1878,7 +1864,7 @@ CAssetIngestPipeline::IndexRows( CAssetIngestJob& job, const CAssetIngestJob& ro
         }
         for ( size_t t=0; t<childTables.size(); ++t )
         {
-            TAssetStoreStatus status = catalogue.DeleteWhereEquals( childTables[ t ], "pack_id", CORE::CVariant( job.pack.packId ) );
+            TAssetStoreStatus status = catalogue.DeleteWhereEquals( childTables[ t ], "pack_id", CORE::CVariant( job.pack.m_packId ) );
             if ( ASSETSTORE_STATUS_OK == status )
                 status = catalogue.Write( childTables[ t ], rows[ childTables[ t ] ] );
             if ( ASSETSTORE_STATUS_OK != status )
@@ -1889,7 +1875,7 @@ CAssetIngestPipeline::IndexRows( CAssetIngestJob& job, const CAssetIngestJob& ro
         }
         TAssetStoreStatus status = catalogue.Write( "licences", rows[ "licences" ] );
         if ( ASSETSTORE_STATUS_OK == status )
-            status = WritePackRow( job, job.pack.state, job.pack.stateReason );
+            status = WritePackRow( job, job.pack.m_state, job.pack.m_stateReason );
         if ( ASSETSTORE_STATUS_OK != status )
         {
             message = "writing the pack failed: " + catalogue.GetLastErrorMessage();
@@ -1907,7 +1893,7 @@ CAssetIngestPipeline::IndexRows( CAssetIngestJob& job, const CAssetIngestJob& ro
     TAssetStoreStatus status = WritePackRow( job, ASSETPACK_STATE_INDEXING, CORE::CString::Empty );
     for ( size_t t=0; ASSETSTORE_STATUS_OK == status && t<childTables.size(); ++t )
     {
-        status = catalogue.DeleteWhereEquals( childTables[ t ], "pack_id", CORE::CVariant( job.pack.packId ) );
+        status = catalogue.DeleteWhereEquals( childTables[ t ], "pack_id", CORE::CVariant( job.pack.m_packId ) );
         if ( ASSETSTORE_STATUS_OK == status )
             status = catalogue.Write( childTables[ t ], rows[ childTables[ t ] ] );
         if ( ASSETSTORE_STATUS_OK != status )
@@ -1916,11 +1902,11 @@ CAssetIngestPipeline::IndexRows( CAssetIngestJob& job, const CAssetIngestJob& ro
     if ( ASSETSTORE_STATUS_OK == status )
         status = catalogue.Write( "licences", rows[ "licences" ] );
     if ( ASSETSTORE_STATUS_OK == status )
-        status = WritePackRow( job, job.pack.state, job.pack.stateReason );
+        status = WritePackRow( job, job.pack.m_state, job.pack.m_stateReason );
     if ( ASSETSTORE_STATUS_OK != status && message.IsNULLOrEmpty() )
         message = "writing the pack failed: " + catalogue.GetLastErrorMessage();
     if ( ASSETSTORE_STATUS_OK != status )
-        m_store.RemovePackRows( job.pack.packId );
+        m_store.RemovePackRows( job.pack.m_packId );
     return status;
 }
 
@@ -1934,12 +1920,12 @@ CAssetIngestPipeline::Record( CAssetIngestJob& job, const CORE::CString& outcome
     CAssetCatalogue::TRow& row = rows[ 0 ];
     row[ "entry_id" ] = CORE::CVariant( MakeId( "ih" ) );
     row[ "ingest_id" ] = CORE::CVariant( job.ingestId );
-    row[ "pack_id" ] = CORE::CVariant( job.pack.packId );
-    row[ "source_id" ] = CORE::CVariant( job.pack.sourceId );
+    row[ "pack_id" ] = CORE::CVariant( job.pack.m_packId );
+    row[ "source_id" ] = CORE::CVariant( job.pack.m_sourceId );
     row[ "origin" ] = CORE::CVariant( job.request.downloadJobId.IsNULLOrEmpty() ? job.request.contentPath : "download " + job.request.downloadJobId );
-    row[ "policy" ] = CORE::CVariant( "keep=" + CORE::CString( AssetKeepPolicyToString( job.pack.keep ) ) + ";location=" + job.locationId + ( job.inPlace ? ";inPlace" : "" ) );
+    row[ "policy" ] = CORE::CVariant( "keep=" + CORE::CString( AssetKeepPolicyToString( job.pack.m_keep ) ) + ";location=" + job.locationId + ( job.inPlace ? ";inPlace" : "" ) );
     row[ "started_ms" ] = CORE::CVariant( job.startedAtMs );
-    row[ "duration_ms" ] = CORE::CVariant( NowUtcMs() - job.startedAtMs );
+    row[ "duration_ms" ] = CORE::CVariant( (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() - job.startedAtMs );
     row[ "outcome" ] = CORE::CVariant( outcome );
     row[ "step" ] = CORE::CVariant( CORE::CString( AssetIngestStepToString( step ) ) );
     row[ "problems" ] = CORE::CVariant( CAssetCatalogue::JoinLines( job.problems ) );
@@ -1978,49 +1964,49 @@ CAssetIngestPipeline::RecordSourceFacts( CAssetIngestJob& job )
 
     const CAssetStoreItem& item = job.request.item;
     CAssetSyncMarkStore& syncStore = m_store.GetSyncStore();
-    if ( job.pack.sourceId == CPrimaryAssetStoreSettings::DiskSourceId || item.itemId.IsNULLOrEmpty() || !syncStore.IsAvailable() )
+    if ( job.pack.m_sourceId == CPrimaryAssetStoreSettings::DiskSourceId || item.itemId.IsNULLOrEmpty() || !syncStore.IsAvailable() )
         return;
 
     CAssetPackSourceRecord facts;
-    facts.packId = job.pack.packId;
-    facts.sourceId = job.pack.sourceId.Lowercase();
+    facts.packId = job.pack.m_packId;
+    facts.sourceId = job.pack.m_sourceId.Lowercase();
     facts.sourceItemId = item.itemId;
     facts.sourceFormatId = job.request.formatId;
     facts.revision = job.request.expectedRevision.IsNULLOrEmpty() ? CAssetItemRevision::GetEffectiveRevision( item ) : job.request.expectedRevision;
     facts.changedMs = item.changedAtMs > 0 ? item.changedAtMs : CAssetItemRevision::GetChangedMs( facts.revision );
-    facts.syncedMs = NowUtcMs();
+    facts.syncedMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     facts.syncJobId = job.request.syncJobId;
 
     // the content: the SHA-256 over the sorted digests of the original files, newline joined
     CORE::CString::StringVector digests;
     for ( size_t a=0; a<job.assets.size(); ++a )
-        if ( !job.assets[ a ].digest.IsNULLOrEmpty() )
-            digests.push_back( job.assets[ a ].digest.Lowercase() );
+        if ( !job.assets[ a ].m_digest.IsNULLOrEmpty() )
+            digests.push_back( job.assets[ a ].m_digest.Lowercase() );
     std::sort( digests.begin(), digests.end() );
     CORE::CString joined;
     for ( size_t d=0; d<digests.size(); ++d )
         joined += digests[ d ] + "\n";
     CAssetDigest contentDigest( CAssetDigest::Sha256 );
-    contentDigest.Update( joined.C_String(), ByteLengthOf( joined ) );
+    contentDigest.Update( joined.C_String(), CAssetStoreSafeNames::ByteLengthOf( joined ) );
     facts.contentDigest = contentDigest.FinalHex();
 
     TAssetStoreStatus status = syncStore.WritePackSource( facts );
     if ( ASSETSTORE_STATUS_OK != status )
     {
         job.problems.push_back( "the store facts of the pack could not be written" );
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: The store facts of pack " << job.pack.packId << " could not be written: " << m_store.GetCatalogue().GetLastErrorMessage() );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: The store facts of pack " << job.pack.m_packId << " could not be written: " << m_store.GetCatalogue().GetLastErrorMessage() );
         return;
     }
     UInt32 superseded = 0;
     status = syncStore.SupersedeOlderPacks( facts, facts.syncedMs, superseded );
     if ( ASSETSTORE_STATUS_OK != status )
     {
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: The older packs of item " << item.itemId << " could not be marked as superseded by pack " << job.pack.packId );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: The older packs of item " << item.itemId << " could not be marked as superseded by pack " << job.pack.m_packId );
     }
     else
     if ( superseded > 0 )
     {
-        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: Pack " << job.pack.packId << " supersedes " << superseded << " older pack(s) of item " << item.itemId << " of store " << facts.sourceId );
+        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: Pack " << job.pack.m_packId << " supersedes " << superseded << " older pack(s) of item " << item.itemId << " of store " << facts.sourceId );
     }
 }
 
@@ -2037,18 +2023,18 @@ CAssetIngestPipeline::RepairOriginals( CAssetIngestJob& job, const CORE::CString
     TAssetRecordVector stored;
     if ( ASSETSTORE_STATUS_OK != m_store.GetPack( packId, pack ) || ASSETSTORE_STATUS_OK != m_store.GetAssets( packId, stored ) )
         return;
-    const CPackStorageLayout layout( pack.rootPath );
-    const CORE::CString locationRoot = m_store.GetLocationRoot( pack.locationId );
+    const CPackStorageLayout layout( pack.m_rootPath );
+    const CORE::CString locationRoot = m_store.GetLocationRoot( pack.m_locationId );
     const CORE::CString prefix = layout.GetOriginalPrefix() + "/";
     GUCEF::map< CORE::CString, const CAssetRecord* > downloaded;
     for ( size_t a=0; a<job.assets.size(); ++a )
-        downloaded[ job.assets[ a ].digest.Lowercase() ] = &job.assets[ a ];
+        downloaded[ job.assets[ a ].m_digest.Lowercase() ] = &job.assets[ a ];
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     for ( size_t a=0; a<stored.size(); ++a )
     {
-        for ( size_t f=0; f<stored[ a ].files.size(); ++f )
+        for ( size_t f=0; f<stored[ a ].m_files.size(); ++f )
         {
-            const CAssetFileRecord& file = stored[ a ].files[ f ];
+            const CAssetFileRecord& file = stored[ a ].m_files[ f ];
             if ( file.digest.IsNULLOrEmpty() || 0 != file.path.HasSubstr( prefix, true ) )
                 continue;
             const CORE::CString target = layout.Resolve( locationRoot, file.path );
@@ -2061,13 +2047,13 @@ CAssetIngestPipeline::RepairOriginals( CAssetIngestJob& job, const CORE::CString
             if ( intact )
                 continue;
             GUCEF::map< CORE::CString, const CAssetRecord* >::const_iterator source = downloaded.find( file.digest.Lowercase() );
-            if ( source == downloaded.end() || (*source).second->files.empty() )
+            if ( source == downloaded.end() || (*source).second->m_files.empty() )
             {
                 job.problems.push_back( "the original file " + file.path + " is damaged and the download has no file with its digest" );
                 continue;
             }
             // a file of a staged archive cannot be put back on its own
-            const CORE::CString from = JoinVfs( job.contentRoot, (*source).second->files[ 0 ].path );
+            const CORE::CString from = JoinVfs( job.contentRoot, (*source).second->m_files[ 0 ].path );
             if ( !vfs.FileExists( from ) )
             {
                 job.problems.push_back( "the original file " + file.path + " is damaged; its copy in the download is inside an archive and is not put back on its own" );
@@ -2103,7 +2089,7 @@ CAssetIngestPipeline::RevalidateDuplicate( CAssetIngestJob& job, const CORE::CSt
     if ( ASSETSTORE_STATUS_OK == found )
     {
         // only a pack of the same item stands for the item; the same files under another item stay that item's
-        if ( facts.sourceId != job.pack.sourceId.Lowercase() || facts.sourceItemId != item.itemId )
+        if ( facts.sourceId != job.pack.m_sourceId.Lowercase() || facts.sourceItemId != item.itemId )
             return;
         if ( !facts.MatchesFormat( job.request.formatId ) )
             return;
@@ -2116,15 +2102,15 @@ CAssetIngestPipeline::RevalidateDuplicate( CAssetIngestJob& job, const CORE::CSt
 
     // a pack from before the facts were kept: when it is a pack of the item it gets its facts now (adoption)
     CAssetPackRecord pack;
-    if ( ASSETSTORE_STATUS_OK != m_store.GetPack( duplicateOfPackId, pack ) || pack.sourceId.Lowercase() != job.pack.sourceId.Lowercase() || pack.sourceItemId != item.itemId )
+    if ( ASSETSTORE_STATUS_OK != m_store.GetPack( duplicateOfPackId, pack ) || pack.m_sourceId.Lowercase() != job.pack.m_sourceId.Lowercase() || pack.m_sourceItemId != item.itemId )
         return;
     facts.packId = duplicateOfPackId;
-    facts.sourceId = job.pack.sourceId.Lowercase();
+    facts.sourceId = job.pack.m_sourceId.Lowercase();
     facts.sourceItemId = item.itemId;
     facts.sourceFormatId = job.request.formatId;
     facts.revision = job.request.expectedRevision;
     facts.changedMs = item.changedAtMs;
-    facts.syncedMs = NowUtcMs();
+    facts.syncedMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     facts.syncJobId = job.request.syncJobId;
     syncStore.WritePackSource( facts );
 }
@@ -2154,7 +2140,7 @@ CAssetIngestPipeline::MarkAdopting( const CORE::CString& packId, CORE::CString& 
     rows[ 0 ][ "pack_id" ] = CORE::CVariant( packId );
     rows[ 0 ][ "adopting" ] = CORE::CVariant( true );
     rows[ 0 ][ "baseline" ] = CORE::CVariant( false );
-    rows[ 0 ][ "scanned_ms" ] = CORE::CVariant( NowUtcMs() );
+    rows[ 0 ][ "scanned_ms" ] = CORE::CVariant( (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() );
     MT::CScopeMutex indexLock( m_store.GetIndexLock() );
     const TAssetStoreStatus status = catalogue.Write( "pack_scans", rows );
     if ( ASSETSTORE_STATUS_OK != status )
@@ -2168,15 +2154,15 @@ void
 CAssetIngestPipeline::WriteScanFiles( const CAssetIngestJob& job )
 {GUCEF_TRACE;
 
-    const CPackStorageLayout layout( job.pack.rootPath );
+    const CPackStorageLayout layout( job.pack.m_rootPath );
     CAssetCatalogue& catalogue = m_store.GetCatalogue();
     if ( !layout.IsAreaLayout() || catalogue.GetSchemaVersion() < 7 )
         return;
     const CORE::CString prefix = layout.GetOriginalPrefix() + "/";
     GUCEF::map< CORE::CString, size_t > assets;
     for ( size_t a=0; a<job.assets.size(); ++a )
-        if ( !job.assets[ a ].files.empty() && 0 == job.assets[ a ].originalPath.HasSubstr( prefix, true ) && !IsInsideArchive( job, job.assets[ a ] ) )
-            assets[ job.assets[ a ].originalPath.CutChars( prefix.Length(), true ) ] = a;
+        if ( !job.assets[ a ].m_files.empty() && 0 == job.assets[ a ].m_originalPath.HasSubstr( prefix, true ) && !IsInsideArchive( job, job.assets[ a ] ) )
+            assets[ job.assets[ a ].m_originalPath.CutChars( prefix.Length(), true ) ] = a;
 
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     const CORE::CString originalFolder = layout.GetOriginalFolder( m_store.GetLocationRoot( job.locationId ) );
@@ -2190,24 +2176,24 @@ CAssetIngestPipeline::WriteScanFiles( const CAssetIngestJob& job )
             continue;
         const CORE::CString path = CPackStorageLayout::Join( originalFolder, names[ n ] );
         const Int64 size = (Int64) vfs.GetFileSize( path );
-        if ( size != job.assets[ (*asset).second ].sizeBytes )
+        if ( size != job.assets[ (*asset).second ].m_sizeBytes )
             continue;       // changed already: the next scan finds it
         CAssetCatalogue::TRow row;
-        row[ "pack_id" ] = CORE::CVariant( job.pack.packId );
+        row[ "pack_id" ] = CORE::CVariant( job.pack.m_packId );
         row[ "path" ] = CORE::CVariant( names[ n ] );
         row[ "size_bytes" ] = CORE::CVariant( size );
         row[ "modified_ms" ] = CORE::CVariant( (Int64) vfs.GetFileModificationTime( path ).ToUnixEpochBasedTicksInMillisecs() );
-        row[ "digest" ] = CORE::CVariant( job.assets[ (*asset).second ].digest );
+        row[ "digest" ] = CORE::CVariant( job.assets[ (*asset).second ].m_digest );
         row[ "missing" ] = CORE::CVariant( false );
         rows.push_back( row );
     }
 
     MT::CScopeMutex indexLock( m_store.GetIndexLock() );
-    TAssetStoreStatus status = catalogue.DeleteWhereEquals( "pack_scan_files", "pack_id", CORE::CVariant( job.pack.packId ) );
+    TAssetStoreStatus status = catalogue.DeleteWhereEquals( "pack_scan_files", "pack_id", CORE::CVariant( job.pack.m_packId ) );
     if ( ASSETSTORE_STATUS_OK == status && !rows.empty() )
         status = catalogue.Write( "pack_scan_files", rows );
     CORE::CDataTableQuery query;
-    query.WhereEquals( "pack_id", CORE::CVariant( job.pack.packId ) );
+    query.WhereEquals( "pack_id", CORE::CVariant( job.pack.m_packId ) );
     CAssetCatalogue::TRowVector scans;
     if ( ASSETSTORE_STATUS_OK == status )
         status = catalogue.Select( "pack_scans", query, scans );
@@ -2216,15 +2202,15 @@ CAssetIngestPipeline::WriteScanFiles( const CAssetIngestJob& job )
         if ( scans.empty() )
         {
             scans.resize( 1 );
-            scans[ 0 ][ "pack_id" ] = CORE::CVariant( job.pack.packId );
+            scans[ 0 ][ "pack_id" ] = CORE::CVariant( job.pack.m_packId );
             scans[ 0 ][ "adopting" ] = CORE::CVariant( false );
         }
         scans[ 0 ][ "baseline" ] = CORE::CVariant( true );
-        scans[ 0 ][ "scanned_ms" ] = CORE::CVariant( NowUtcMs() );
+        scans[ 0 ][ "scanned_ms" ] = CORE::CVariant( (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() );
         status = catalogue.Write( "pack_scans", scans );
     }
     if ( ASSETSTORE_STATUS_OK != status )
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: The files of pack " << job.pack.packId << " cannot be recorded for the storage scan: " << catalogue.GetLastErrorMessage() );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: The files of pack " << job.pack.m_packId << " cannot be recorded for the storage scan: " << catalogue.GetLastErrorMessage() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2233,24 +2219,24 @@ void
 CAssetIngestPipeline::WriteScanRow( const CAssetIngestJob& job )
 {GUCEF_TRACE;
 
-    const CPackStorageLayout layout( job.pack.rootPath );
+    const CPackStorageLayout layout( job.pack.m_rootPath );
     CAssetCatalogue& catalogue = m_store.GetCatalogue();
     if ( job.licenceOrigin.IsNULLOrEmpty() || !layout.IsAreaLayout() || catalogue.GetSchemaVersion() < 7 )
         return;
     const bool bySettings = "documents" != job.licenceOrigin && "stated" != job.licenceOrigin;
     CAssetCatalogue::TRowVector rows( 1 );
     CAssetCatalogue::TRow& row = rows[ 0 ];
-    row[ "pack_id" ] = CORE::CVariant( job.pack.packId );
+    row[ "pack_id" ] = CORE::CVariant( job.pack.m_packId );
     row[ "licence_origin" ] = CORE::CVariant( job.licenceOrigin );
     row[ "licence_files" ] = CORE::CVariant( CAssetManualLicenceResolver::MakeFileBasis( layout.GetOriginalFolder( m_store.GetLocationRoot( job.locationId ) ) ) );
     row[ "licence_settings" ] = CORE::CVariant( bySettings ? CAssetManualLicenceResolver::MakeSettingsBasis( layout.GetSiteFolder(), m_store.GetLicenceSettings(), m_store.GetStorageScanSettings() ) : CORE::CString::Empty );
     row[ "state_before" ] = CORE::CVariant( CORE::CString::Empty );
     row[ "adopting" ] = CORE::CVariant( false );
     row[ "baseline" ] = CORE::CVariant( false );
-    row[ "scanned_ms" ] = CORE::CVariant( NowUtcMs() );
+    row[ "scanned_ms" ] = CORE::CVariant( (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() );
     MT::CScopeMutex indexLock( m_store.GetIndexLock() );
     if ( ASSETSTORE_STATUS_OK != catalogue.Write( "pack_scans", rows ) )
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: The scan facts of pack " << job.pack.packId << " cannot be written: " << catalogue.GetLastErrorMessage() );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: The scan facts of pack " << job.pack.m_packId << " cannot be written: " << catalogue.GetLastErrorMessage() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2272,7 +2258,7 @@ CAssetIngestPipeline::Adopt( const CORE::CString& locationId, const CORE::CStrin
 
     CAssetIngestJob job;
     job.ingestId = MakeId( "ig" );
-    job.startedAtMs = NowUtcMs();
+    job.startedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     job.locationId = locationId;
     job.stagingFolder = JoinVfs( locationRoot, "staging/" + job.ingestId );       // never made: an adoption keeps no manifest
     job.contentRoot = layout.GetOriginalFolder( locationRoot );
@@ -2295,18 +2281,18 @@ CAssetIngestPipeline::Adopt( const CORE::CString& locationId, const CORE::CStrin
         job.request.item.title = documents->title;
     }
 
-    job.pack.packId = packId.IsNULLOrEmpty() ? MakeId( "pk" ) : packId;
-    job.pack.sourceId = sourceId;
-    job.pack.locationId = locationId;
-    job.pack.rootPath = layout.GetStoredRootPath();
-    job.pack.keep = ASSETKEEP_BOTH;            // the originals are where the owner put them: they are never removed
-    job.pack.state = ASSETPACK_STATE_STAGED;
-    job.pack.sourceItemId = job.request.item.itemId;
-    job.pack.title = job.request.item.title.IsNULLOrEmpty() ? CAssetDiskPackNormalizer::TitleFromName( layout.GetPackName() ) : job.request.item.title;
+    job.pack.m_packId = packId.IsNULLOrEmpty() ? MakeId( "pk" ) : packId;
+    job.pack.m_sourceId = sourceId;
+    job.pack.m_locationId = locationId;
+    job.pack.m_rootPath = layout.GetStoredRootPath();
+    job.pack.m_keep = ASSETKEEP_BOTH;            // the originals are where the owner put them: they are never removed
+    job.pack.m_state = ASSETPACK_STATE_STAGED;
+    job.pack.m_sourceItemId = job.request.item.itemId;
+    job.pack.m_title = job.request.item.title.IsNULLOrEmpty() ? CAssetDiskPackNormalizer::TitleFromName( layout.GetPackName() ) : job.request.item.title;
 
     result.ingestId = job.ingestId;
-    result.packId = job.pack.packId;
-    m_store.ReservePackFolder( locationId, job.pack.packId, packFolder );
+    result.packId = job.pack.m_packId;
+    m_store.ReservePackFolder( locationId, job.pack.m_packId, packFolder );
 
     CORE::CString message;
     TAssetStoreStatus status = ASSETSTORE_STATUS_OK;
@@ -2323,15 +2309,15 @@ CAssetIngestPipeline::Adopt( const CORE::CString& locationId, const CORE::CStrin
         {
             if ( GUCEF_NULL != documents && documents->hasLicence )
             {
-                job.pack.licence = documents->licence;
+                job.pack.m_licence = documents->licence;
                 job.licenceOrigin = "documents";
-                m_store.GetLicenceSettings().ApplyAcquisitionTerms( job.pack.licence, m_store.GetVocabulary() );
+                m_store.GetLicenceSettings().ApplyAcquisitionTerms( job.pack.m_licence, m_store.GetVocabulary() );
             }
-            if ( job.pack.seller.IsNULLOrEmpty() && sourceId == CPrimaryAssetStoreSettings::DiskSourceId )
+            if ( job.pack.m_seller.IsNULLOrEmpty() && sourceId == CPrimaryAssetStoreSettings::DiskSourceId )
             {
                 // content placed by hand: the folder it is in names its vendor
-                job.pack.seller = layout.GetSiteFolder();
-                m_store.GetVocabulary().GetKeywordNormalizer().Normalize( job.pack.seller, "seller", CIAssetMetadataNormalizer::SellerWeight, job.pack.keywords );
+                job.pack.m_seller = layout.GetSiteFolder();
+                m_store.GetVocabulary().GetKeywordNormalizer().Normalize( job.pack.m_seller, "seller", CIAssetMetadataNormalizer::SellerWeight, job.pack.m_keywords );
             }
             step = ASSETINGEST_STEP_ANALYSE;
             status = IsCancelRequested() ? ASSETSTORE_STATUS_CANCELLED : Analyse( job, message );
@@ -2339,9 +2325,9 @@ CAssetIngestPipeline::Adopt( const CORE::CString& locationId, const CORE::CStrin
         if ( ASSETSTORE_STATUS_OK == status )
         {
             ApplyOriginalPrefix( job );
-            job.pack.state = ASSETPACK_STATE_CONVERSION_PENDING;
+            job.pack.m_state = ASSETPACK_STATE_CONVERSION_PENDING;
             step = ASSETINGEST_STEP_INDEX;
-            status = IsCancelRequested() ? ASSETSTORE_STATUS_CANCELLED : MarkAdopting( job.pack.packId, message );
+            status = IsCancelRequested() ? ASSETSTORE_STATUS_CANCELLED : MarkAdopting( job.pack.m_packId, message );
             if ( ASSETSTORE_STATUS_OK == status )
                 status = Index( job, message );
         }
@@ -2358,9 +2344,9 @@ CAssetIngestPipeline::Adopt( const CORE::CString& locationId, const CORE::CStrin
         UnmountArchives();
         {
             MT::CScopeMutex indexLock( m_store.GetIndexLock() );
-            m_store.RemovePackRows( job.pack.packId );
+            m_store.RemovePackRows( job.pack.m_packId );
         }
-        m_store.ReleasePackFolder( job.pack.packId );
+        m_store.ReleasePackFolder( job.pack.m_packId );
         result.status = status;
         result.failedStep = step;
         result.message = ASSETSTORE_STATUS_CANCELLED == status ? CORE::CString( "cancelled" ) : "step " + CORE::CString( AssetIngestStepToString( step ) ) + ": " + message;
@@ -2370,11 +2356,11 @@ CAssetIngestPipeline::Adopt( const CORE::CString& locationId, const CORE::CStrin
 
     // the pack index: the document that is there is loaded already, else the converter hook builds it
     CAssetPackIndexInfo indexInfo;
-    if ( ASSETSTORE_STATUS_OK != m_store.GetPackIndexInfo( job.pack.packId, false, indexInfo ) || indexInfo.documentPath.IsNULLOrEmpty() )
+    if ( ASSETSTORE_STATUS_OK != m_store.GetPackIndexInfo( job.pack.m_packId, false, indexInfo ) || indexInfo.documentPath.IsNULLOrEmpty() )
     {
         CAssetPackIndexOptions indexOptions;
         CAssetPackIndexOutcome indexOutcome;
-        const TAssetStoreStatus indexed = m_store.RunIndexPack( job.pack.packId, indexOptions, indexOutcome, m_cancel );
+        const TAssetStoreStatus indexed = m_store.RunIndexPack( job.pack.m_packId, indexOptions, indexOutcome, m_cancel );
         if ( ASSETSTORE_STATUS_OK != indexed && ASSETSTORE_STATUS_UNSUPPORTED != indexed )
             job.problems.push_back( "the pack index could not be made: " + indexOutcome.message );
     }
@@ -2383,10 +2369,10 @@ CAssetIngestPipeline::Adopt( const CORE::CString& locationId, const CORE::CStrin
     Record( job, "adopted", ASSETINGEST_STEP_RECORD, recordMessage );
 
     result.status = ASSETSTORE_STATUS_OK;
-    result.state = job.pack.state;
+    result.state = job.pack.m_state;
     result.assetCount = (UInt32) job.assets.size();
     result.problems = job.problems;
-    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: Adopted the folder " << packFolder << " of location " << locationId << " as pack " << job.pack.packId << " with " << job.assets.size() << " asset(s)" );
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: Adopted the folder " << packFolder << " of location " << locationId << " as pack " << job.pack.m_packId << " with " << job.assets.size() << " asset(s)" );
     return ASSETSTORE_STATUS_OK;
 }
 
@@ -2398,9 +2384,9 @@ CAssetIngestPipeline::AddMissingArchiveMembers( const CAssetPackRecord& pack, UI
 
     added = 0;
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-    const CPackStorageLayout layout( pack.rootPath );
+    const CPackStorageLayout layout( pack.m_rootPath );
     TAssetRecordVector stored;
-    const TAssetStoreStatus status = m_store.GetAssets( pack.packId, stored );
+    const TAssetStoreStatus status = m_store.GetAssets( pack.m_packId, stored );
     if ( ASSETSTORE_STATUS_OK != status )
     {
         message = "the assets of the pack cannot be read";
@@ -2409,21 +2395,21 @@ CAssetIngestPipeline::AddMissingArchiveMembers( const CAssetPackRecord& pack, UI
     const CORE::CString prefix = layout.GetOriginalPrefix() + "/";
     GUCEF::map< CORE::CString, size_t > storedByPath;
     for ( size_t a=0; a<stored.size(); ++a )
-        if ( 0 == stored[ a ].originalPath.HasSubstr( prefix, true ) )
-            storedByPath[ stored[ a ].originalPath.CutChars( prefix.Length(), true ) ] = a;
+        if ( 0 == stored[ a ].m_originalPath.HasSubstr( prefix, true ) )
+            storedByPath[ stored[ a ].m_originalPath.CutChars( prefix.Length(), true ) ] = a;
 
     // the files of the folder as the catalogue has them; the archive files among them that are there are looked into
-    const CORE::CString originalFolder = layout.GetOriginalFolder( m_store.GetLocationRoot( pack.locationId ) );
+    const CORE::CString originalFolder = layout.GetOriginalFolder( m_store.GetLocationRoot( pack.m_locationId ) );
     TFileMap files;
     CORE::CString::StringSet archives;
     for ( GUCEF::map< CORE::CString, size_t >::const_iterator s=storedByPath.begin(); s!=storedByPath.end(); ++s )
     {
         const CAssetRecord& asset = stored[ (*s).second ];
-        if ( asset.files.empty() || asset.files[ 0 ].role == MissingRole || IsBelowFile( storedByPath, (*s).first ) )
+        if ( asset.m_files.empty() || asset.m_files[ 0 ].role == MissingRole || IsBelowFile( storedByPath, (*s).first ) )
             continue;
-        CAssetFileRecord record = asset.files[ 0 ];
-        record.digest = asset.digest;
-        record.sizeBytes = asset.sizeBytes;
+        CAssetFileRecord record = asset.m_files[ 0 ];
+        record.digest = asset.m_digest;
+        record.sizeBytes = asset.m_sizeBytes;
         files[ (*s).first ] = record;
         if ( CAssetNameHints::IsArchiveExtension( CAssetNameHints::GetExtension( (*s).first ) ) && vfs.FileExists( JoinVfs( originalFolder, (*s).first ) ) )
             archives.insert( (*s).first );
@@ -2457,11 +2443,11 @@ CAssetIngestPipeline::Refresh( const CAssetPackRecord& pack, const TFileMap& fil
 
     added = updated = vanished = returned = hashed = 0;
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-    const CPackStorageLayout layout( pack.rootPath );
-    const CORE::CString locationRoot = m_store.GetLocationRoot( pack.locationId );
+    const CPackStorageLayout layout( pack.m_rootPath );
+    const CORE::CString locationRoot = m_store.GetLocationRoot( pack.m_locationId );
 
     TAssetRecordVector stored;
-    TAssetStoreStatus status = m_store.GetAssets( pack.packId, stored );
+    TAssetStoreStatus status = m_store.GetAssets( pack.m_packId, stored );
     if ( ASSETSTORE_STATUS_OK != status )
     {
         message = "the assets of the pack cannot be read";
@@ -2470,13 +2456,13 @@ CAssetIngestPipeline::Refresh( const CAssetPackRecord& pack, const TFileMap& fil
     const CORE::CString prefix = layout.GetOriginalPrefix() + "/";
     GUCEF::map< CORE::CString, size_t > storedByPath;
     for ( size_t a=0; a<stored.size(); ++a )
-        if ( 0 == stored[ a ].originalPath.HasSubstr( prefix, true ) )
-            storedByPath[ stored[ a ].originalPath.CutChars( prefix.Length(), true ) ] = a;
+        if ( 0 == stored[ a ].m_originalPath.HasSubstr( prefix, true ) )
+            storedByPath[ stored[ a ].m_originalPath.CutChars( prefix.Length(), true ) ] = a;
 
     CAssetIngestJob job;
     job.ingestId = MakeId( "ig" );
     job.pack = pack;
-    job.locationId = pack.locationId;
+    job.locationId = pack.m_locationId;
     job.contentRoot = layout.GetOriginalFolder( locationRoot );
     job.inPlace = true;
 
@@ -2496,11 +2482,11 @@ CAssetIngestPipeline::Refresh( const CAssetPackRecord& pack, const TFileMap& fil
         for ( GUCEF::map< CORE::CString, size_t >::const_iterator s=storedByPath.lower_bound( inside ); s!=storedByPath.end() && 0 == (*s).first.HasSubstr( inside, true ); ++s )
         {
             const CAssetRecord& member = stored[ (*s).second ];
-            if ( member.files.empty() || member.files[ 0 ].role == MissingRole )
+            if ( member.m_files.empty() || member.m_files[ 0 ].role == MissingRole )
                 continue;
-            CAssetFileRecord record = member.files[ 0 ];
-            record.digest = member.digest;
-            record.sizeBytes = member.sizeBytes;
+            CAssetFileRecord record = member.m_files[ 0 ];
+            record.digest = member.m_digest;
+            record.sizeBytes = member.m_sizeBytes;
             present[ (*s).first ] = record;
         }
     }
@@ -2509,7 +2495,7 @@ CAssetIngestPipeline::Refresh( const CAssetPackRecord& pack, const TFileMap& fil
     CORE::CString::StringVector memberProblems;
     ListArchiveMembers( job, members, memberPaths, memberProblems );
     for ( size_t i=0; i<memberProblems.size(); ++i )
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: Pack " << pack.packId << ": " << memberProblems[ i ] );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetIngestPipeline: Pack " << pack.m_packId << ": " << memberProblems[ i ] );
     for ( size_t i=0; i<members.size(); ++i )
     {
         CAssetFileRecord record;
@@ -2535,7 +2521,7 @@ CAssetIngestPipeline::Refresh( const CAssetPackRecord& pack, const TFileMap& fil
         const bool known = s != storedByPath.end();
         if ( !IsInScope( scope, (*f).first ) )
         {
-            if ( known && !stored[ (*s).second ].files.empty() && stored[ (*s).second ].files[ 0 ].role == MissingRole )
+            if ( known && !stored[ (*s).second ].m_files.empty() && stored[ (*s).second ].m_files[ 0 ].role == MissingRole )
                 ++missingAfter;
             continue;
         }
@@ -2544,11 +2530,11 @@ CAssetIngestPipeline::Refresh( const CAssetPackRecord& pack, const TFileMap& fil
         if ( known )
         {
             const CAssetRecord& before = stored[ (*s).second ];
-            const bool wasMissing = !before.files.empty() && before.files[ 0 ].role == MissingRole;
-            if ( before.digest == (*f).second.digest && before.sizeBytes == (*f).second.sizeBytes )
+            const bool wasMissing = !before.m_files.empty() && before.m_files[ 0 ].role == MissingRole;
+            if ( before.m_digest == (*f).second.digest && before.m_sizeBytes == (*f).second.sizeBytes )
             {
                 if ( wasMissing )
-                    returnedIds.insert( before.assetId );
+                    returnedIds.insert( before.m_assetId );
                 continue;
             }
         }
@@ -2556,26 +2542,26 @@ CAssetIngestPipeline::Refresh( const CAssetPackRecord& pack, const TFileMap& fil
         CAssetRecord& asset = delta.assets.back();
         if ( known )
         {
-            asset.assetId = stored[ (*s).second ].assetId;
-            asset.kind = stored[ (*s).second ].kind;
-            asset.categoryId = stored[ (*s).second ].categoryId;
-            changedIds.insert( asset.assetId );
+            asset.m_assetId = stored[ (*s).second ].m_assetId;
+            asset.m_kind = stored[ (*s).second ].m_kind;
+            asset.m_categoryId = stored[ (*s).second ].m_categoryId;
+            changedIds.insert( asset.m_assetId );
         }
         else
-            newIds.insert( asset.assetId );
+            newIds.insert( asset.m_assetId );
     }
     for ( GUCEF::map< CORE::CString, size_t >::const_iterator s=storedByPath.begin(); !addOnly && s!=storedByPath.end(); ++s )
     {
         if ( present.end() != present.find( (*s).first ) )
             continue;
         const CAssetRecord& before = stored[ (*s).second ];
-        if ( !before.files.empty() && before.files[ 0 ].role == MissingRole )
+        if ( !before.m_files.empty() && before.m_files[ 0 ].role == MissingRole )
             ++missingAfter;
         else
-        if ( !before.files.empty() && IsInScope( scope, (*s).first ) )
+        if ( !before.m_files.empty() && IsInScope( scope, (*s).first ) )
         {
             ++missingAfter;
-            vanishedIds.insert( before.assetId );
+            vanishedIds.insert( before.m_assetId );
         }
     }
     added = (UInt32) newIds.size();
@@ -2592,7 +2578,7 @@ CAssetIngestPipeline::Refresh( const CAssetPackRecord& pack, const TFileMap& fil
     CAssetIngestJob named( delta );
     NormaliseAssetNames( named );
     for ( size_t a=0; a<delta.assets.size() && a<named.assets.size(); ++a )
-        if ( newIds.end() != newIds.find( delta.assets[ a ].assetId ) )
+        if ( newIds.end() != newIds.find( delta.assets[ a ].m_assetId ) )
             delta.assets[ a ] = named.assets[ a ];
     if ( !delta.assets.empty() )
     {
@@ -2645,7 +2631,7 @@ CAssetIngestPipeline::Refresh( const CAssetPackRecord& pack, const TFileMap& fil
     if ( ASSETSTORE_STATUS_OK == status )
     {
         CORE::CDataTableQuery query;
-        query.WhereEquals( "pack_id", CORE::CVariant( pack.packId ) );
+        query.WhereEquals( "pack_id", CORE::CVariant( pack.m_packId ) );
         CAssetCatalogue::TRowVector packRows;
         status = catalogue.Select( "packs", query, packRows );
         if ( ASSETSTORE_STATUS_OK == status && !packRows.empty() )
@@ -2656,9 +2642,9 @@ CAssetIngestPipeline::Refresh( const CAssetPackRecord& pack, const TFileMap& fil
             for ( GUCEF::map< CORE::CString, size_t >::const_iterator s=storedByPath.begin(); s!=storedByPath.end(); ++s )
             {
                 const CAssetRecord& before = stored[ (*s).second ];
-                if ( before.files.empty() || before.files[ 0 ].role == MissingRole || vanishedIds.end() != vanishedIds.find( before.assetId ) || IsBelowFile( storedByPath, (*s).first ) )
+                if ( before.m_files.empty() || before.m_files[ 0 ].role == MissingRole || vanishedIds.end() != vanishedIds.find( before.m_assetId ) || IsBelowFile( storedByPath, (*s).first ) )
                     continue;
-                held[ (*s).first ] = before.sizeBytes;
+                held[ (*s).first ] = before.m_sizeBytes;
             }
             for ( TFileMap::const_iterator f=files.begin(); f!=files.end(); ++f )
                 if ( IsInScope( scope, (*f).first ) )
@@ -2675,15 +2661,15 @@ CAssetIngestPipeline::Refresh( const CAssetPackRecord& pack, const TFileMap& fil
             for ( size_t a=0; a<delta.assets.size(); ++a )
             {
                 const CAssetRecord& asset = delta.assets[ a ];
-                kinds.insert( asset.kind );
-                if ( ( !IsHeldFormatKind( asset.kind ) && asset.sourceFormat != "unreal" && asset.sourceFormat != "unity" ) || !formats.insert( asset.sourceFormat ).second )
+                kinds.insert( asset.m_kind );
+                if ( ( !IsHeldFormatKind( asset.m_kind ) && asset.m_sourceFormat != "unreal" && asset.m_sourceFormat != "unity" ) || !formats.insert( asset.m_sourceFormat ).second )
                     continue;
                 CAssetCatalogue::TRow facet;
-                facet[ "object_id" ] = CORE::CVariant( pack.packId );
+                facet[ "object_id" ] = CORE::CVariant( pack.m_packId );
                 facet[ "facet" ] = CORE::CVariant( CORE::CString( "format" ) );
-                facet[ "value" ] = CORE::CVariant( asset.sourceFormat );
+                facet[ "value" ] = CORE::CVariant( asset.m_sourceFormat );
                 facet[ "object_type" ] = CORE::CVariant( CORE::CString( "pack" ) );
-                facet[ "pack_id" ] = CORE::CVariant( pack.packId );
+                facet[ "pack_id" ] = CORE::CVariant( pack.m_packId );
                 facets.push_back( facet );
             }
             row[ "kinds" ] = CORE::CVariant( CAssetCatalogue::JoinSet( kinds ) );
@@ -2693,7 +2679,7 @@ CAssetIngestPipeline::Refresh( const CAssetPackRecord& pack, const TFileMap& fil
             CORE::CString reason = CAssetCatalogue::GetText( row, "state_reason" );
             static const CORE::CString changedReason = "the files changed since the pack was converted";
             if ( !addOnly && ( added > 0 || updated > 0 ) && ASSETPACK_STATE_INGESTED == state &&
-                 ( CAssetConversionRecord::OutcomeConverted == pack.conversion.outcome || CAssetConversionRecord::OutcomeNothingConverted == pack.conversion.outcome ) )
+                 ( CAssetConversionRecord::OutcomeConverted == pack.m_conversion.outcome || CAssetConversionRecord::OutcomeNothingConverted == pack.m_conversion.outcome ) )
             {
                 state = ASSETPACK_STATE_CONVERSION_PENDING;
                 reason = changedReason;

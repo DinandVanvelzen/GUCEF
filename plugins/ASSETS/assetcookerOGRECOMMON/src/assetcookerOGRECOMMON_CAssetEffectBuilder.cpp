@@ -283,31 +283,31 @@ CAssetEffectBuilder::MakeGasLayer( UInt32 node                                  
     SFX::CGasDefinition& out = layer.gas;
     for ( UInt32 i=0; i<3; ++i )
     {
-        out.extents[ i ] = gas.extents[ i ];
-        out.pivot[ i ] = gas.pivot[ i ];
-        out.gravity[ i ] = gas.gravity[ i ];
+        out.m_extents[ i ] = gas.extents[ i ];
+        out.m_pivot[ i ] = gas.pivot[ i ];
+        out.m_gravity[ i ] = gas.gravity[ i ];
     }
-    out.resolutionMaxAxis = gas.resolutionMaxAxis;
-    out.lightingResMult = gas.lightingResMult;
-    out.deltaTimeScale = gas.deltaTimeScale;
-    out.overrideDeltaTime = gas.overrideDeltaTime;
-    out.staticDeltaTime = gas.staticDeltaTime;
-    out.densityBuoyancy = gas.densityBuoyancy;
-    out.temperatureBuoyancy = gas.temperatureBuoyancy;
-    out.vorticityConfinement = gas.vorticityConfinement;
-    out.velocityDissipation = gas.velocityDissipation;
-    out.densityDissipation = gas.densityDissipation;
-    out.temperatureDissipation = gas.temperatureDissipation;
-    if ( !SFX::CGasDefinition::StringToDissipationModel( gas.dissipationModel, out.dissipationModel ) )
+    out.m_resolutionMaxAxis = gas.resolutionMaxAxis;
+    out.m_lightingResMult = gas.lightingResMult;
+    out.m_deltaTimeScale = gas.deltaTimeScale;
+    out.m_overrideDeltaTime = gas.overrideDeltaTime;
+    out.m_staticDeltaTime = gas.staticDeltaTime;
+    out.m_densityBuoyancy = gas.densityBuoyancy;
+    out.m_temperatureBuoyancy = gas.temperatureBuoyancy;
+    out.m_vorticityConfinement = gas.vorticityConfinement;
+    out.m_velocityDissipation = gas.velocityDissipation;
+    out.m_densityDissipation = gas.densityDissipation;
+    out.m_temperatureDissipation = gas.temperatureDissipation;
+    if ( !SFX::CGasDefinition::StringToDissipationModel( gas.dissipationModel, out.m_dissipationModel ) )
         m_report.AddWarning( m_reportSource, gas.name, "the dissipation model \"" + gas.dissipationModel + "\" is not one of the runtime: the exponential model is used" );
-    out.pressureIterations = gas.pressureIterations;
-    out.pressureRelaxation = gas.pressureRelaxation;
+    out.m_pressureIterations = gas.pressureIterations;
+    out.m_pressureRelaxation = gas.pressureRelaxation;
     for ( UInt32 i=0; i<6; ++i )
-        out.openBoundary[ i ] = gas.openBoundary[ i ];
+        out.m_openBoundary[ i ] = gas.openBoundary[ i ];
     for ( UInt32 t=0; t<2; ++t )
     {
         const ASSETCONVERTER::CAssetGasSimulation::STurbulence& from = gas.turbulence[ t ];
-        SFX::CGasDefinition::STurbulence& to = out.turbulence[ t ];
+        SFX::CGasDefinition::STurbulence& to = out.m_turbulence[ t ];
         to.enabled = from.enabled;
         to.frequency = from.frequency;
         to.speed = from.speed;
@@ -357,28 +357,28 @@ CAssetEffectBuilder::MakeGasLayer( UInt32 node                                  
         }
         to.startTime = from.startTime;
         to.duration = from.duration;
-        out.sources.push_back( to );
+        out.m_sources.push_back( to );
     }
     for ( UInt32 i=0; i<2; ++i )
     {
-        out.densityRange[ i ] = gas.densityRange[ i ];
-        out.temperatureRange[ i ] = gas.temperatureRange[ i ];
+        out.m_densityRange[ i ] = gas.densityRange[ i ];
+        out.m_temperatureRange[ i ] = gas.temperatureRange[ i ];
     }
-    out.densityGain = gas.densityGain;
-    out.densityAlbedo = gas.densityAlbedo;
-    out.temperatureColourGain = gas.temperatureColourGain;
-    out.temperatureOpacityGain = gas.temperatureOpacityGain;
-    out.stepSizeMult = gas.stepSizeMult;
-    out.temperatureRamp.clear();
+    out.m_densityGain = gas.densityGain;
+    out.m_densityAlbedo = gas.densityAlbedo;
+    out.m_temperatureColourGain = gas.temperatureColourGain;
+    out.m_temperatureOpacityGain = gas.temperatureOpacityGain;
+    out.m_stepSizeMult = gas.stepSizeMult;
+    out.m_temperatureRamp.clear();
     for ( size_t k=0; k<gas.temperatureRamp.size(); ++k )
-        out.temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( gas.temperatureRamp[ k ].t, gas.temperatureRamp[ k ].colour[ 0 ],
+        out.m_temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( gas.temperatureRamp[ k ].t, gas.temperatureRamp[ k ].colour[ 0 ],
                                                                                      gas.temperatureRamp[ k ].colour[ 1 ], gas.temperatureRamp[ k ].colour[ 2 ] ) );
     for ( UInt32 i=0; i<4; ++i )
-        out.colourTint[ i ] = gas.colourTint[ i ];
+        out.m_colourTint[ i ] = gas.colourTint[ i ];
     for ( UInt32 l=0; l<2; ++l )
     {
         const ASSETCONVERTER::CAssetGasSimulation::SLight& from = gas.lights[ l ];
-        SFX::CGasDefinition::SLight& to = out.lights[ l ];
+        SFX::CGasDefinition::SLight& to = out.m_lights[ l ];
         to.enabled = from.enabled;
         to.fromScene = from.fromScene;
         for ( UInt32 i=0; i<3; ++i )
@@ -438,7 +438,7 @@ CAssetEffectBuilder::AddParticleSystem( UInt32 node                             
     m_loops = m_loops || source.looping;
     if ( layer.startTime + layer.duration > m_length )
         m_length = layer.startTime + layer.duration;
-    m_effect.layers.push_back( layer );
+    m_effect.m_layers.push_back( layer );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -449,7 +449,7 @@ CAssetEffectBuilder::AddGasSimulation( UInt32 node, const ASSETCONVERTER::CAsset
 
     SFX::SEffectLayer layer = MakeGasLayer( node, simulation );
     layer.name = MakeLayerName( simulation.name.IsNULLOrEmpty() ? CORE::CString( "gas" ) : simulation.name );
-    m_effect.layers.push_back( layer );
+    m_effect.m_layers.push_back( layer );
     m_hasGas = true;
 }
 
@@ -459,7 +459,7 @@ bool
 CAssetEffectBuilder::HasLayers( void ) const
 {GUCEF_TRACE;
 
-    return !m_effect.layers.empty();
+    return !m_effect.m_layers.empty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -495,9 +495,9 @@ bool
 CAssetEffectBuilder::Serialize( const CORE::CString& id, CORE::CDataNode& document, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    m_effect.id = id;
-    m_effect.duration = GetDuration();
-    m_effect.looping = false;
+    m_effect.m_id = id;
+    m_effect.m_duration = GetDuration();
+    m_effect.m_looping = false;
     return m_effect.Validate( problem ) && m_effect.Serialize( document, CORE::CDataNodeSerializableSettings() );
 }
 

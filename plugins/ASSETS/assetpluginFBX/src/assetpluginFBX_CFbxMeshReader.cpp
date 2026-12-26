@@ -211,7 +211,7 @@ CFbxMeshReader::ReadSkin( const ufbx_skin_deformer& deformer, GUCEF::vector< Int
     UInt32 roots = 0;
     for ( size_t j=0; j<skin.joints.size(); ++j )
     {
-        const Int32 parent = m_scene.nodes[ skin.joints[ j ] ].parent;
+        const Int32 parent = m_scene.m_nodes[ skin.joints[ j ] ].parent;
         if ( parent < 0 || joints.find( (UInt32) parent ) == joints.end() )
         {
             root = (Int32) skin.joints[ j ];
@@ -219,9 +219,9 @@ CFbxMeshReader::ReadSkin( const ufbx_skin_deformer& deformer, GUCEF::vector< Int
         }
     }
     skin.skeletonRoot = 1 == roots ? root : -1;
-    m_scene.skins.push_back( skin );
-    m_skins[ deformer.typed_id ] = (Int32) m_scene.skins.size() - 1;
-    return (Int32) m_scene.skins.size() - 1;
+    m_scene.m_skins.push_back( skin );
+    m_skins[ deformer.typed_id ] = (Int32) m_scene.m_skins.size() - 1;
+    return (Int32) m_scene.m_skins.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -261,26 +261,26 @@ CFbxMeshReader::BuildSubMesh( const ufbx_mesh& mesh, const SPart& part, const uf
             GUCEF::map< SCorner, UInt32 >::const_iterator found = unique.find( key );
             if ( found != unique.end() )
             {
-                subMesh.indices.push_back( (*found).second );
+                subMesh.m_indices.push_back( (*found).second );
                 continue;
             }
 
             const UInt32 vertex = (UInt32) sourceVertex.size();
             unique[ key ] = vertex;
             sourceVertex.push_back( key.index[ 0 ] );
-            subMesh.indices.push_back( vertex );
+            subMesh.m_indices.push_back( vertex );
 
             const ufbx_vec3 position = mesh.vertices.data[ key.index[ 0 ] ];
-            subMesh.positions.push_back( (Float32) position.x );
-            subMesh.positions.push_back( (Float32) position.y );
-            subMesh.positions.push_back( (Float32) position.z );
+            subMesh.m_positions.push_back( (Float32) position.x );
+            subMesh.m_positions.push_back( (Float32) position.y );
+            subMesh.m_positions.push_back( (Float32) position.z );
             ufbx_vec3 normal = { { { 0.0, 1.0, 0.0 } } };
             if ( hasNormals )
             {
                 normal = mesh.vertex_normal.values.data[ key.index[ 1 ] ];
-                subMesh.normals.push_back( (Float32) normal.x );
-                subMesh.normals.push_back( (Float32) normal.y );
-                subMesh.normals.push_back( (Float32) normal.z );
+                subMesh.m_normals.push_back( (Float32) normal.x );
+                subMesh.m_normals.push_back( (Float32) normal.y );
+                subMesh.m_normals.push_back( (Float32) normal.z );
             }
             if ( GUCEF_NULL != tangentSet )
             {
@@ -289,32 +289,32 @@ CFbxMeshReader::BuildSubMesh( const ufbx_mesh& mesh, const SPart& part, const uf
                 const double cx = normal.y * tangent.z - normal.z * tangent.y;
                 const double cy = normal.z * tangent.x - normal.x * tangent.z;
                 const double cz = normal.x * tangent.y - normal.y * tangent.x;
-                subMesh.tangents.push_back( (Float32) tangent.x );
-                subMesh.tangents.push_back( (Float32) tangent.y );
-                subMesh.tangents.push_back( (Float32) tangent.z );
-                subMesh.tangents.push_back( cx * bitangent.x + cy * bitangent.y + cz * bitangent.z < 0.0 ? -1.0f : 1.0f );
+                subMesh.m_tangents.push_back( (Float32) tangent.x );
+                subMesh.m_tangents.push_back( (Float32) tangent.y );
+                subMesh.m_tangents.push_back( (Float32) tangent.z );
+                subMesh.m_tangents.push_back( cx * bitangent.x + cy * bitangent.y + cz * bitangent.z < 0.0 ? -1.0f : 1.0f );
             }
             for ( UInt32 uv=0; uv<uvSets; ++uv )
             {
                 if ( !mesh.uv_sets.data[ uv ].vertex_uv.exists )
                     continue;
                 const ufbx_vec2 value = mesh.uv_sets.data[ uv ].vertex_uv.values.data[ key.index[ 3 + uv ] ];
-                subMesh.uvSets[ uv ].push_back( (Float32) value.x );
-                subMesh.uvSets[ uv ].push_back( 1.0f - (Float32) value.y );
+                subMesh.m_uvSets[ uv ].push_back( (Float32) value.x );
+                subMesh.m_uvSets[ uv ].push_back( 1.0f - (Float32) value.y );
             }
             if ( GUCEF_NULL != colourSet )
             {
                 const ufbx_vec4 colour = colourSet->vertex_color.values.data[ key.index[ 7 ] ];
-                subMesh.colours.push_back( (Float32) colour.x );
-                subMesh.colours.push_back( (Float32) colour.y );
-                subMesh.colours.push_back( (Float32) colour.z );
-                subMesh.colours.push_back( (Float32) colour.w );
+                subMesh.m_colours.push_back( (Float32) colour.x );
+                subMesh.m_colours.push_back( (Float32) colour.y );
+                subMesh.m_colours.push_back( (Float32) colour.z );
+                subMesh.m_colours.push_back( (Float32) colour.w );
             }
         }
     }
     if ( sourceVertex.empty() )
         return false;
-    subMesh.materialIndex = materialIndex;
+    subMesh.m_materialIndex = materialIndex;
 
     // the influences: all of them, strongest first, normalised
     if ( GUCEF_NULL != deformer )
@@ -351,9 +351,9 @@ CFbxMeshReader::BuildSubMesh( const ufbx_mesh& mesh, const SPart& part, const uf
         {
             if ( unbound )
                 m_report.AddApproximation( SourceName, ToString( mesh.name ), "vertices without a skin weight are bound to the first joint" );
-            subMesh.influencesPerVertex = most;
-            subMesh.joints.assign( sourceVertex.size() * most, 0 );
-            subMesh.weights.assign( sourceVertex.size() * most, 0.0f );
+            subMesh.m_influencesPerVertex = most;
+            subMesh.m_joints.assign( sourceVertex.size() * most, 0 );
+            subMesh.m_weights.assign( sourceVertex.size() * most, 0.0f );
             for ( size_t v=0; v<sourceVertex.size(); ++v )
             {
                 Float32 sum = 0.0f;
@@ -361,13 +361,13 @@ CFbxMeshReader::BuildSubMesh( const ufbx_mesh& mesh, const SPart& part, const uf
                     sum += influences[ v ][ i ].weight;
                 if ( influences[ v ].empty() )
                 {
-                    subMesh.weights[ v * most ] = 1.0f;
+                    subMesh.m_weights[ v * most ] = 1.0f;
                     continue;
                 }
                 for ( size_t i=0; i<influences[ v ].size(); ++i )
                 {
-                    subMesh.joints[ v * most + i ] = influences[ v ][ i ].joint;
-                    subMesh.weights[ v * most + i ] = influences[ v ][ i ].weight / sum;
+                    subMesh.m_joints[ v * most + i ] = influences[ v ][ i ].joint;
+                    subMesh.m_weights[ v * most + i ] = influences[ v ][ i ].weight / sum;
                 }
             }
         }
@@ -399,7 +399,7 @@ CFbxMeshReader::BuildSubMesh( const ufbx_mesh& mesh, const SPart& part, const uf
                 for ( UInt32 a=0; a<3; ++a )
                     target.normalDeltas[ v * 3 + a ] = normalDeltas[ c ][ (size_t) sourceVertex[ v ] * 3 + a ];
         }
-        subMesh.morphTargets.push_back( target );
+        subMesh.m_morphTargets.push_back( target );
     }
     return true;
 }
@@ -454,7 +454,7 @@ CFbxMeshReader::ReadNodeMesh( const ufbx_node& node, Int32& meshIndex, Int32& sk
         else
         if ( parts[ p ].slot < mesh->materials.count )
             material = mesh->materials.data[ parts[ p ].slot ];
-        const Int32 index = GUCEF_NULL != material && material->typed_id < m_scene.materials.size() ? (Int32) material->typed_id : -1;
+        const Int32 index = GUCEF_NULL != material && material->typed_id < m_scene.m_materials.size() ? (Int32) material->typed_id : -1;
         partMaterials.push_back( index );
         key += "|" + CORE::Int32ToString( index );
     }
@@ -524,8 +524,8 @@ CFbxMeshReader::ReadNodeMesh( const ufbx_node& node, Int32& meshIndex, Int32& sk
         skinIndex = -1;
         return false;
     }
-    m_scene.meshes.push_back( result );
-    meshIndex = (Int32) m_scene.meshes.size() - 1;
+    m_scene.m_meshes.push_back( result );
+    meshIndex = (Int32) m_scene.m_meshes.size() - 1;
     m_meshes[ key ] = meshIndex;
     return true;
 }

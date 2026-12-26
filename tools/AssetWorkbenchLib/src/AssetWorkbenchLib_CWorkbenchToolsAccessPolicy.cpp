@@ -102,7 +102,7 @@ bool
 CWorkbenchToolsAccessPolicy::IsWorkbenchToolVisible( const ASSETSTORE::CAssetToolsExposure& exposure, const CWorkbenchToolRuntime& runtime, const CORE::CString& name )
 {GUCEF_TRACE;
 
-    return ASSETSTORE::CAssetToolsProfile::Contains( exposure.profile, name ) && IsWorkbenchToolEnabled( exposure, runtime, name );
+    return ASSETSTORE::CAssetToolsProfile::Contains( exposure.m_profile, name ) && IsWorkbenchToolEnabled( exposure, runtime, name );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -111,7 +111,7 @@ bool
 CWorkbenchToolsAccessPolicy::IsWorkbenchToolEnabled( const ASSETSTORE::CAssetToolsExposure& exposure, const CWorkbenchToolRuntime& runtime, const CORE::CString& name )
 {GUCEF_TRACE;
 
-    if ( !exposure.mcpEnabled || exposure.IsDenied( name ) )
+    if ( !exposure.m_mcpEnabled || exposure.IsDenied( name ) )
         return false;
     const CORE::CString group = CWorkbenchToolCatalogue::GetGroup( name );
     return CWorkbenchToolCatalogue::GroupRead == group || runtime.IsGroupEnabled( group ) || exposure.IsGroupEnabled( group ) ||
@@ -130,7 +130,7 @@ CWorkbenchToolsAccessPolicy::IsHostPublicationTool( const CORE::CString& name ) 
         return false;
     const ASSETSTORE::CAssetToolsExposure exposure = GetExposureContext().GetExposure();
     CORE::CString refusal;
-    return exposure.mcpEnabled && !exposure.IsDenied( name ) && ASSETSTORE::CAssetToolsProfile::Contains( exposure.profile, name ) &&
+    return exposure.m_mcpEnabled && !exposure.IsDenied( name ) && ASSETSTORE::CAssetToolsProfile::Contains( exposure.m_profile, name ) &&
            !m_assetContext->IsToolUnavailable( name, refusal );
 }
 
@@ -141,7 +141,7 @@ CWorkbenchToolsAccessPolicy::IsSessionJobCancelVisible( void ) const
 {GUCEF_TRACE;
 
     const ASSETSTORE::CAssetToolsExposure exposure = GetExposureContext().GetExposure();
-    return ASSETSTORE::CAssetToolsProfile::Contains( exposure.profile, "job_cancel" ) && IsSessionJobCancelEnabled( exposure );
+    return ASSETSTORE::CAssetToolsProfile::Contains( exposure.m_profile, "job_cancel" ) && IsSessionJobCancelEnabled( exposure );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -150,7 +150,7 @@ bool
 CWorkbenchToolsAccessPolicy::IsSessionJobCancelEnabled( const ASSETSTORE::CAssetToolsExposure& exposure ) const
 {GUCEF_TRACE;
 
-    if ( !exposure.mcpEnabled || exposure.IsDenied( "job_cancel" ) )
+    if ( !exposure.m_mcpEnabled || exposure.IsDenied( "job_cancel" ) )
         return false;
     const CORE::CString* const groups[ 3 ] = { &CWorkbenchToolCatalogue::GroupSession, &CWorkbenchToolCatalogue::GroupRig, &CWorkbenchToolCatalogue::GroupAnim };
     for ( UInt32 i=0; i<3; ++i )
@@ -165,7 +165,7 @@ bool
 CWorkbenchToolsAccessPolicy::IsToolListCompact( const COM::CMcpPrincipal& principal ) const
 {GUCEF_TRACE;
 
-    return ASSETSTORE::CAssetToolsProfile::IsLocal( GetExposureContext().GetExposure().profile );
+    return ASSETSTORE::CAssetToolsProfile::IsLocal( GetExposureContext().GetExposure().m_profile );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -239,15 +239,15 @@ CWorkbenchToolsAccessPolicy::GetHiddenToolReason( const COM::CMcpPrincipal& prin
     const ASSETSTORE::CAssetToolsExposure exposure = GetExposureContext().GetExposure();
     if ( GUCEF_NULL != CWorkbenchToolCatalogue::Find( name ) )
     {
-        if ( !ASSETSTORE::CAssetToolsProfile::Contains( exposure.profile, name ) && IsWorkbenchToolEnabled( exposure, *m_runtime, name ) )
-            return ASSETSTORE::CAssetToolsProfile::GetNotInProfileReason( exposure.profile, name );
+        if ( !ASSETSTORE::CAssetToolsProfile::Contains( exposure.m_profile, name ) && IsWorkbenchToolEnabled( exposure, *m_runtime, name ) )
+            return ASSETSTORE::CAssetToolsProfile::GetNotInProfileReason( exposure.m_profile, name );
         return CORE::CString::Empty;
     }
-    if ( "job_cancel" == name && !ASSETSTORE::CAssetToolsProfile::Contains( exposure.profile, name ) && IsSessionJobCancelEnabled( exposure ) )
-        return ASSETSTORE::CAssetToolsProfile::GetNotInProfileReason( exposure.profile, name );
-    if ( GUCEF_NULL != m_assetContext && !ASSETSTORE::CAssetToolsProfile::Contains( exposure.profile, name ) && exposure.mcpEnabled && !exposure.IsDenied( name ) &&
+    if ( "job_cancel" == name && !ASSETSTORE::CAssetToolsProfile::Contains( exposure.m_profile, name ) && IsSessionJobCancelEnabled( exposure ) )
+        return ASSETSTORE::CAssetToolsProfile::GetNotInProfileReason( exposure.m_profile, name );
+    if ( GUCEF_NULL != m_assetContext && !ASSETSTORE::CAssetToolsProfile::Contains( exposure.m_profile, name ) && exposure.m_mcpEnabled && !exposure.IsDenied( name ) &&
          m_runtime->IsGroupEnabled( CWorkbenchToolCatalogue::GroupPublish ) && CWorkbenchToolCatalogue::GroupPublish == ASSETSTORE::CAssetToolCatalogue::GetGroup( name ) )
-        return ASSETSTORE::CAssetToolsProfile::GetNotInProfileReason( exposure.profile, name );
+        return ASSETSTORE::CAssetToolsProfile::GetNotInProfileReason( exposure.m_profile, name );
     return m_assetPolicy->GetHiddenToolReason( principal, tool );
 }
 
@@ -275,7 +275,7 @@ bool
 CWorkbenchToolsAccessPolicy::IsPromptVisible( const COM::CMcpPrincipal& principal, const COM::CMcpPromptEntry& prompt ) const
 {GUCEF_TRACE;
 
-    if ( !GetExposureContext().GetExposure().mcpEnabled )
+    if ( !GetExposureContext().GetExposure().m_mcpEnabled )
         return false;
     // a recipe is offered with the tools it cannot do without, as this policy shows them
     COM::CMcpServer* server = GetExposureContext().GetServer();

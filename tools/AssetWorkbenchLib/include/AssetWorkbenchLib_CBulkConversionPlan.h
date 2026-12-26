@@ -60,8 +60,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CBulkConversionPlan
 {
     public:
 
-    struct SItem
+    class SItem
     {
+        public:
+
         CORE::CString assetPath;
         CORE::CString action;       /**< import, cached, cook, refused, failed, validate, no intermediate */
         CORE::CString reason;

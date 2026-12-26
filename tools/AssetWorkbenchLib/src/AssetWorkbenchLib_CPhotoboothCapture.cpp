@@ -128,13 +128,6 @@ class CCaptureFrameListener : public CIStageFrameCallback
     bool m_rendered;
 };
 
-UInt64
-NowMs( void )
-{
-    const UInt64 resolution = MT::PrecisionTimerResolution();
-    return 0 == resolution ? 0 : MT::PrecisionTickCount() * 1000 / resolution;
-}
-
 /** The background of the photo of these settings; a background picture is read and fitted now */
 bool
 SetUpBackground( const CPhotoboothSettings& settings, CPhotoBackgroundCompositor& background, CORE::CString& problem )
@@ -330,13 +323,13 @@ CPhotoboothCapture::RenderTile( CPhotoboothShot& shot, UInt32 tileIndex, IMAGE::
     target->SetPictureExtents( -m_fullRight, m_fullRight, m_fullTop, -m_fullTop );
     target->SetFrustumExtents( left, right, top, bottom );
 
-    const UInt64 start = NowMs();
+    const UInt64 start = (UInt64) MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() );
     bool ok = false;
     if ( shot.result.matted )
         ok = RenderPass( 0.0f, 0.0f, 0.0f, overBlack ) && RenderPass( 1.0f, 1.0f, 1.0f, overWhite );
     else
         ok = RenderPass( shot.settings.backgroundColour[ 0 ], shot.settings.backgroundColour[ 1 ], shot.settings.backgroundColour[ 2 ], overBlack );
-    shot.result.renderMs += (UInt32) ( NowMs() - start );
+    shot.result.renderMs += (UInt32) ( (UInt64) MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() ) - start );
     if ( !ok )
         shot.result.problem = "Render tile " + CORE::UInt32ToString( tileIndex ) + " cannot be drawn or read back";
     return ok;
@@ -381,11 +374,11 @@ CPhotoboothCapture::Run( const CPhotoboothSettings& settings, CPhotoboothResult&
         ok = RenderTile( shot, t, overBlack, overWhite );
         if ( !ok )
             break;
-        const UInt64 processStart = NowMs();
+        const UInt64 processStart = (UInt64) MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() );
         UInt32 glow = 0;
         ok = shot.ProcessTile( t, *overBlack, overWhite.GetPointerAlways(), glow, shot.result.problem );
         shot.result.glowPixels += glow;
-        shot.result.processMs += (UInt32) ( NowMs() - processStart );
+        shot.result.processMs += (UInt32) ( (UInt64) MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() ) - processStart );
     }
     EndRendering();
     ok = ok && shot.FinishPicture();

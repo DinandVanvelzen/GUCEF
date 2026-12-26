@@ -476,14 +476,14 @@ PerformUnrealSplineMeshTests( void )
         CUnrealSplineMeshParams a;
         a.startPos[ 0 ] = 100.0;
         a.endRoll = 0.5;
-        CUnrealSplineMeshParams near = a;
-        near.startPos[ 0 ] += 0.000004;
-        near.endRoll -= 0.000003;
-        CUnrealSplineMeshParams far = a;
-        far.startPos[ 0 ] += 0.002;
+        CUnrealSplineMeshParams nearParams = a;
+        nearParams.startPos[ 0 ] += 0.000004;
+        nearParams.endRoll -= 0.000003;
+        CUnrealSplineMeshParams farParams = a;
+        farParams.startPos[ 0 ] += 0.002;
         ASSERT_FALSE( a.GetKey().IsNULLOrEmpty() );
-        ASSERT_TRUE( a.GetKey() == near.GetKey() );
-        ASSERT_TRUE( a.GetKey() != far.GetKey() );
+        ASSERT_TRUE( a.GetKey() == nearParams.GetKey() );
+        ASSERT_TRUE( a.GetKey() != farParams.GetKey() );
 
         CUnrealSplineMeshParams axisY = a;
         axisY.forwardAxis = CUnrealSplineMeshParams::AXIS_Y;

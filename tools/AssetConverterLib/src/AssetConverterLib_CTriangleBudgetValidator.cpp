@@ -114,7 +114,7 @@ CTriangleBudgetValidator::Validate( const CAssetScene& scene, const CORE::CDataN
     while ( b != budgets->ConstEnd() && !found )
     {
         const CORE::CString match = (*b)->GetAttributeValueOrChildValueByName( "match" ).AsString( "**" );
-        if ( CORE::CGlobPattern::IsMatch( match, scene.provenance.assetPath, false ) )
+        if ( CORE::CGlobPattern::IsMatch( match, scene.m_provenance.assetPath, false ) )
         {
             (*b)->GetValuesOfChildByName( "levels", limits );
             found = true;
@@ -126,28 +126,28 @@ CTriangleBudgetValidator::Validate( const CAssetScene& scene, const CORE::CDataN
 
     // the triangles per level
     GUCEF::vector< UInt32 > triangles;
-    GUCEF::vector< bool > inLevel( scene.nodes.size(), false );
-    for ( size_t g=0; g<scene.lodGroups.size(); ++g )
+    GUCEF::vector< bool > inLevel( scene.m_nodes.size(), false );
+    for ( size_t g=0; g<scene.m_lodGroups.size(); ++g )
     {
-        for ( size_t l=0; l<scene.lodGroups[ g ].levels.size(); ++l )
+        for ( size_t l=0; l<scene.m_lodGroups[ g ].m_levels.size(); ++l )
         {
             if ( triangles.size() <= l )
                 triangles.resize( l+1, 0 );
-            for ( size_t n=0; n<scene.nodes.size(); ++n )
+            for ( size_t n=0; n<scene.m_nodes.size(); ++n )
             {
-                if ( !scene.IsInSubtree( (UInt32) n, scene.lodGroups[ g ].levels[ l ].node ) )
+                if ( !scene.IsInSubtree( (UInt32) n, scene.m_lodGroups[ g ].m_levels[ l ].node ) )
                     continue;
                 inLevel[ n ] = true;
-                if ( scene.nodes[ n ].mesh >= 0 && (size_t) scene.nodes[ n ].mesh < scene.meshes.size() )
-                    triangles[ l ] += scene.meshes[ scene.nodes[ n ].mesh ].GetTriangleCount();
+                if ( scene.m_nodes[ n ].mesh >= 0 && (size_t) scene.m_nodes[ n ].mesh < scene.m_meshes.size() )
+                    triangles[ l ] += scene.m_meshes[ scene.m_nodes[ n ].mesh ].GetTriangleCount();
             }
         }
     }
     if ( triangles.empty() )
         triangles.resize( 1, 0 );
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
-        if ( !inLevel[ n ] && scene.nodes[ n ].mesh >= 0 && (size_t) scene.nodes[ n ].mesh < scene.meshes.size() )
-            triangles[ 0 ] += scene.meshes[ scene.nodes[ n ].mesh ].GetTriangleCount();
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
+        if ( !inLevel[ n ] && scene.m_nodes[ n ].mesh >= 0 && (size_t) scene.m_nodes[ n ].mesh < scene.m_meshes.size() )
+            triangles[ 0 ] += scene.m_meshes[ scene.m_nodes[ n ].mesh ].GetTriangleCount();
 
     for ( size_t l=0; l<triangles.size() && l<limits.size(); ++l )
     {

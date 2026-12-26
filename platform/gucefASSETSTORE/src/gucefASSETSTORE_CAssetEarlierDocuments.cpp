@@ -209,30 +209,30 @@ CAssetEarlierDocuments::Read( const CORE::CString& intermediateFolder, const CAs
             sourceId = TextOf( record, "store" );
         if ( title.IsNULLOrEmpty() )
             title = TextOf( record, "product" );
-        licence.licenceId = TextOf( record, "id" );
-        licence.name = TextOf( record, "licence" );
-        licence.url = TextOf( record, "licenceUrl" );
-        record.GetValuesOfChildByName( "restrictions", licence.restrictions );
+        licence.m_licenceId = TextOf( record, "id" );
+        licence.m_name = TextOf( record, "licence" );
+        licence.m_url = TextOf( record, "licenceUrl" );
+        record.GetValuesOfChildByName( "restrictions", licence.m_restrictions );
         static const char* const flags[] = { "ueOnly", "referenceOnly", "restrictedOrNonStandard", "humbleOneSeat", "reviewed" };
         for ( UInt32 f=0; f<sizeof( flags ) / sizeof( flags[ 0 ] ); ++f )
             if ( record.GetAttributeValueOrChildValueByName( flags[ f ] ).AsBool( false, true ) )
-                licence.restrictions.insert( flags[ f ] );
-        licence.licenceClass = !indexClass.IsNULLOrEmpty() ? indexClass : ClassOfNotes( TextOf( record, "notes" ) );
-        if ( licence.licenceClass.IsNULLOrEmpty() && vocabulary.IsLicenceClass( licence.name ) )
-            licence.licenceClass = licence.name;
+                licence.m_restrictions.insert( flags[ f ] );
+        licence.m_licenceClass = !indexClass.IsNULLOrEmpty() ? indexClass : ClassOfNotes( TextOf( record, "notes" ) );
+        if ( licence.m_licenceClass.IsNULLOrEmpty() && vocabulary.IsLicenceClass( licence.m_name ) )
+            licence.m_licenceClass = licence.m_name;
         hasLicence = true;
     }
     else
     if ( !indexClass.IsNULLOrEmpty() || !indexRestrictions.empty() )
     {
-        licence.licenceId = indexLicenceId;
-        licence.licenceClass = indexClass;
-        licence.name = indexClass;
+        licence.m_licenceId = indexLicenceId;
+        licence.m_licenceClass = indexClass;
+        licence.m_name = indexClass;
         hasLicence = true;
     }
     if ( hasLicence )
     {
-        licence.restrictions.insert( indexRestrictions.begin(), indexRestrictions.end() );
+        licence.m_restrictions.insert( indexRestrictions.begin(), indexRestrictions.end() );
         vocabulary.ClassifyLicence( licence );
     }
     return hasIndex || hasRecord;

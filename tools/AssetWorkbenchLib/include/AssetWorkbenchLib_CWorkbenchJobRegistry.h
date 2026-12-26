@@ -145,8 +145,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchJobRegistry : public CORE::CObservi
 
     private:
 
-    struct SJob
+    class SJob
     {
+        public:
+
         UInt32 number;
         UInt32 activityId;
         CORE::CString kind;

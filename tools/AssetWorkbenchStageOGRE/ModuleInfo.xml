@@ -40,6 +40,8 @@
             <Dependency Name="Ogre" />
             <Dependency Name="OgreRTShaderSystem" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefSCENE" />
+            <Dependency Name="scenebridgeOGRE" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -68,6 +70,8 @@
             <Dependency Name="Ogre" />
             <Dependency Name="OgreRTShaderSystem" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefSCENE" />
+            <Dependency Name="scenebridgeOGRE" />
         </Linker>
         <Preprocessor>
             <Define String="ASSETWORKBENCHSTAGEOGRE_BUILD_MODULE" />

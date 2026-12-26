@@ -289,13 +289,6 @@ typedef GUCEF::map< CORE::CString, const CPackProjectItem* > TItemMap;
 
 /*-------------------------------------------------------------------------*/
 
-VFS::CVFS&
-GetVfs( void )
-{GUCEF_TRACE;
-
-    return VFS::CVfsGlobal::Instance()->GetVfs();
-}
-
 /*-------------------------------------------------------------------------*/
 
 /** The part of a format before the ":" */
@@ -1449,7 +1442,7 @@ CPlanBuilder::AddExactSource( const CPackProjectItem& item, const CORE::CString&
     output.GetResult().SetMainFile( CVfsPaths::NameOf( item.GetLink().GetPickedPath() ) );
     output.GetResult().GetFiles().push_back( output.GetResult().GetMainFile() );
     output.GetResult().SetContentClass( "data" );
-    const CORE::CString digest = !path.IsNULLOrEmpty() && GetVfs().FileExists( path ) ? CContentHash::HashFile( path ) : CORE::CString::Empty;
+    const CORE::CString digest = !path.IsNULLOrEmpty() && VFS::CVfsGlobal::Instance()->GetVfs().FileExists( path ) ? CContentHash::HashFile( path ) : CORE::CString::Empty;
     if ( digest.IsNULLOrEmpty() )
     {
         step.SetState( PACKBUILDSTEPSTATE_MISSING_SOURCE );
@@ -1458,7 +1451,7 @@ CPlanBuilder::AddExactSource( const CPackProjectItem& item, const CORE::CString&
     }
     output.SetVfsFolder( CVfsPaths::FolderOf( path ) );
     output.GetResult().SetIsSuccess( true );
-    output.SetSizeInBytes( GetVfs().GetFileSize( path ) );
+    output.SetSizeInBytes( VFS::CVfsGlobal::Instance()->GetVfs().GetFileSize( path ) );
     output.GetFiles().SetNodeType( GUCEF_DATATYPE_OBJECT );
     output.GetFiles().SetAttribute( output.GetResult().GetMainFile(), digest );
     output.GetResult().GetDetails().SetNodeType( GUCEF_DATATYPE_OBJECT );
@@ -1620,9 +1613,9 @@ CPlanBuilder::AddCook( const CPackProjectItem& item, const CPackProjectPlacement
         AddProblem( PACKPROBLEMSEVERITY_ERROR, CPackProjectProblem::CodeProfile, "There is no cook profile \"" + profileName + "\"", item.GetId(), variant );
         return CORE::CString::Empty;
     }
-    profile.name = profileName;
+    profile.m_name = profileName;
     // the view is that of the product; a platform profile and an item can have another one
-    profile.pixelSizeAtNearest = std::max( m_project->GetView().GetAttributeValueOrChildValueByName( "pixelSizeAtNearest" ).AsFloat32( 0.0f ), 0.0f );
+    profile.m_pixelSizeAtNearest = std::max( m_project->GetView().GetAttributeValueOrChildValueByName( "pixelSizeAtNearest" ).AsFloat32( 0.0f ), 0.0f );
     CORE::CDataNode document( "profile", GUCEF_DATATYPE_OBJECT );
     profile.Serialize( document );
     const CORE::CDataNode* changes[] = { values.GetDefaults().FindChild( "cook" ), step.GetSettings().FindChild( "cook" ) };
@@ -2047,7 +2040,7 @@ CPlanBuilder::AddRewrite( const CPackProjectIndex* index, size_t outputIndex, si
     CORE::CDataNode used( "map", GUCEF_DATATYPE_OBJECT );
     const CORE::CString path = GetResultPath( entry.GetStepId() );
     CORE::CDynamicBuffer bytes;
-    if ( path.IsNULLOrEmpty() || !GetVfs().LoadFile( bytes, path, "rb" ) )
+    if ( path.IsNULLOrEmpty() || !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( bytes, path, "rb" ) )
     {
         if ( isReported )
             AddProblem( PACKPROBLEMSEVERITY_WARNING, CPackProjectProblem::CodeReference, "The references of the file can only be checked when it is here", item.GetId(), variant );
@@ -2306,7 +2299,7 @@ CPlanBuilder::Summarise( void )
             const CPackBuildCacheEntry& result = m_outputs[ entry.GetStepId() ];
             if ( PACKBUILDSTEPSTATE_EXISTS == step.GetState() && !result.GetVfsFolder().IsNULLOrEmpty() )
             {
-                entry.SetSize( (UInt64) GetVfs().GetFileSize( CVfsPaths::Join( result.GetVfsFolder(), entry.GetFile().IsNULLOrEmpty() ? result.GetResult().GetMainFile() : entry.GetFile() ) ) );
+                entry.SetSize( (UInt64) VFS::CVfsGlobal::Instance()->GetVfs().GetFileSize( CVfsPaths::Join( result.GetVfsFolder(), entry.GetFile().IsNULLOrEmpty() ? result.GetResult().GetMainFile() : entry.GetFile() ) ) );
                 output.SetKnownSize( output.GetKnownSize() + entry.GetSize() );
             }
             else
@@ -2603,7 +2596,7 @@ CPackBuildPlanner::DescribeFiles( CPackBuildCacheEntry& output )
         if ( digest.IsNULLOrEmpty() )
             return false;
         output.GetFiles().SetAttribute( output.GetResult().GetFiles()[ f ], digest );
-        output.SetSizeInBytes( output.GetSizeInBytes() + ( GetVfs().GetFileSize( path ) ) );
+        output.SetSizeInBytes( output.GetSizeInBytes() + ( VFS::CVfsGlobal::Instance()->GetVfs().GetFileSize( path ) ) );
     }
     return !output.GetResult().GetFiles().empty();
 }
@@ -2630,7 +2623,7 @@ CPackBuildPlanner::MakePathMap( const CPackBuildStep& step, const TPackBuildStep
             const TPackBuildStepOutputMap::const_iterator output = outputs.find( step.GetInputSteps()[ input ] );
             if ( output != outputs.end() && !(*output).second.GetVfsFolder().IsNULLOrEmpty() )
             {
-                entry.SetSize( (UInt64) GetVfs().GetFileSize( CVfsPaths::Join( (*output).second.GetVfsFolder(), (*output).second.GetResult().GetMainFile() ) ) );
+                entry.SetSize( (UInt64) VFS::CVfsGlobal::Instance()->GetVfs().GetFileSize( CVfsPaths::Join( (*output).second.GetVfsFolder(), (*output).second.GetResult().GetMainFile() ) ) );
                 entry.SetSha256( CPackProject::ReadText( (*output).second.GetFiles(), (*output).second.GetResult().GetMainFile() ) );
             }
         }
@@ -2677,7 +2670,7 @@ CPackBuildPlanner::MakeKey( const CPackBuildStepContext& context, const TPackBui
     for ( CORE::CDataNode::TAttributeMap::const_iterator d = recorded->AttributeBegin(); d != recorded->AttributeEnd(); ++d )
     {
         const CORE::CString before = (*d).second.AsString();
-        const CORE::CString digest = GetVfs().FileExists( (*d).first ) ? CContentHash::HashFile( (*d).first ) : before;
+        const CORE::CString digest = VFS::CVfsGlobal::Instance()->GetVfs().FileExists( (*d).first ) ? CContentHash::HashFile( (*d).first ) : before;
         isSame = isSame && digest == before;
         dependencies.SetAttribute( (*d).first, digest );
     }

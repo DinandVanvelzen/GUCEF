@@ -106,23 +106,23 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CMeshSimplifySettings
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
     typedef GUCEF::vector< Float32 > TFloat32Vector;
 
-    UInt32 triangles;           /**< 0: not given */
-    Float32 ratio;              /**< 0: not given */
-    Float32 maxDeviation;       /**< 0: not given */
-    TUInt32Vector levels;       /**< empty: the cooker decides */
-    TFloat32Vector screenSizes; /**< empty: the cooker computes them; else one for each of the levels */
-    Float32 pixelError;         /**< for the screen sizes that the cooker computes */
-    CMeshSimplifyWeights levelWeights;  /**< for the levels, not for the mesh itself */
-    UInt32 minTriangles;
-    Float32 normalWeight;
-    Float32 uvWeight;
-    Float32 colourWeight;
-    Float32 skinWeight;
-    Float32 morphWeight;
-    bool lockBorders;
-    bool removeParts;
-    bool crossSeams;
-    TFoliage foliage;
+    UInt32 m_triangles;           /**< 0: not given */
+    Float32 m_ratio;              /**< 0: not given */
+    Float32 m_maxDeviation;       /**< 0: not given */
+    TUInt32Vector m_levels;       /**< empty: the cooker decides */
+    TFloat32Vector m_screenSizes; /**< empty: the cooker computes them; else one for each of the levels */
+    Float32 m_pixelError;         /**< for the screen sizes that the cooker computes */
+    CMeshSimplifyWeights m_levelWeights;  /**< for the levels, not for the mesh itself */
+    UInt32 m_minTriangles;
+    Float32 m_normalWeight;
+    Float32 m_uvWeight;
+    Float32 m_colourWeight;
+    Float32 m_skinWeight;
+    Float32 m_morphWeight;
+    bool m_lockBorders;
+    bool m_removeParts;
+    bool m_crossSeams;
+    TFoliage m_foliage;
 
     static const Float32 DefaultPixelError;
 

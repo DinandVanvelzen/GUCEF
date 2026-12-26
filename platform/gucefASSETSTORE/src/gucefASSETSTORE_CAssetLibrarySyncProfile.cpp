@@ -70,33 +70,33 @@ const CORE::CString CAssetLibrarySyncProfile::OrderStore = "store";
 
 CAssetLibrarySyncProfile::CAssetLibrarySyncProfile( void )
     : CORE::CIDataNodeSerializable()
-    , enabled( false )
-    , schedule()
-    , formats()
-    , listingTypes()
-    , licenceClasses()
-    , maxItemBytes( 0 )
-    , minItemBytes( 0 )
-    , skipUnknownSize( false )
-    , onStale( OnStaleKeep )
-    , order( OrderNewest )
-    , adoptExisting( true )
-    , maxSyncAttempts( 0 )
-    , retryBackoffMinutes( 15 )
-    , maxInFlightPerStore( 0 )
-    , reservePercent( 0 )
-    , reserveBytes( 0 )
-    , diskFactor( 2.0 )
-    , unknownSizeEstimateBytes( 1024ULL * 1024 * 1024 )
-    , maxItemsPerHour( 0 )
-    , maxItemsPerDay( 0 )
-    , maxBytesPerDay( 0 )
-    , maxStagedBytes( 0 )
-    , maxPendingIngests( 8 )
-    , enrichInFlight( 1 )
-    , indexAfter( true )
-    , planMaxAgeMinutes( 1440 )
-    , detailsMaxAgeDays( 14 )
+    , m_enabled( false )
+    , m_schedule()
+    , m_formats()
+    , m_listingTypes()
+    , m_licenceClasses()
+    , m_maxItemBytes( 0 )
+    , m_minItemBytes( 0 )
+    , m_skipUnknownSize( false )
+    , m_onStale( OnStaleKeep )
+    , m_order( OrderNewest )
+    , m_adoptExisting( true )
+    , m_maxSyncAttempts( 0 )
+    , m_retryBackoffMinutes( 15 )
+    , m_maxInFlightPerStore( 0 )
+    , m_reservePercent( 0 )
+    , m_reserveBytes( 0 )
+    , m_diskFactor( 2.0 )
+    , m_unknownSizeEstimateBytes( 1024ULL * 1024 * 1024 )
+    , m_maxItemsPerHour( 0 )
+    , m_maxItemsPerDay( 0 )
+    , m_maxBytesPerDay( 0 )
+    , m_maxStagedBytes( 0 )
+    , m_maxPendingIngests( 8 )
+    , m_enrichInFlight( 1 )
+    , m_indexAfter( true )
+    , m_planMaxAgeMinutes( 1440 )
+    , m_detailsMaxAgeDays( 14 )
 {GUCEF_TRACE;
 
 }
@@ -116,19 +116,19 @@ CAssetLibrarySyncProfile::IsValid( CORE::CString& reason ) const
 
     reason.Clear();
     CORE::CCronSchedule cron;
-    if ( !schedule.IsNULLOrEmpty() && !cron.FromCronString( schedule ) )
-        reason = "schedule \"" + schedule + "\" is not a cron expression (minute hour day-of-month month day-of-week, UTC)";
+    if ( !m_schedule.IsNULLOrEmpty() && !cron.FromCronString( m_schedule ) )
+        reason = "schedule \"" + m_schedule + "\" is not a cron expression (minute hour day-of-month month day-of-week, UTC)";
     else
-    if ( OnStaleKeep != onStale && OnStaleReport != onStale )
-        reason = "onStale \"" + onStale + "\" is not known: keep or report (replace is not built in this version)";
+    if ( OnStaleKeep != m_onStale && OnStaleReport != m_onStale )
+        reason = "onStale \"" + m_onStale + "\" is not known: keep or report (replace is not built in this version)";
     else
-    if ( OrderNewest != order && OrderOldest != order && OrderSmallest != order && OrderStore != order )
-        reason = "order \"" + order + "\" is not known: newest, oldest, smallest or store";
+    if ( OrderNewest != m_order && OrderOldest != m_order && OrderSmallest != m_order && OrderStore != m_order )
+        reason = "order \"" + m_order + "\" is not known: newest, oldest, smallest or store";
     else
-    if ( diskFactor < 1.0 )
+    if ( m_diskFactor < 1.0 )
         reason = "diskFactor is below 1";
     else
-    if ( reservePercent > 100 )
+    if ( m_reservePercent > 100 )
         reason = "reservePercent is above 100";
     return reason.IsNULLOrEmpty();
 }
@@ -142,17 +142,17 @@ CAssetLibrarySyncProfile::GetPlanFingerprint( void ) const
     // the members that shape a plan, in a fixed order; the sets are ordered already
     CORE::CDataNodeSerializableSettings settings;
     CORE::CDataNode formatsNode( "formats", GUCEF_DATATYPE_OBJECT );
-    formats.Serialize( formatsNode, settings );
+    m_formats.Serialize( formatsNode, settings );
     CORE::CString text;
     CAssetStoreJson::ToText( formatsNode, text );
     text += "\n";
-    for ( CORE::CString::StringSet::const_iterator i = listingTypes.begin(); i != listingTypes.end(); ++i )
+    for ( CORE::CString::StringSet::const_iterator i = m_listingTypes.begin(); i != m_listingTypes.end(); ++i )
         text += (*i) + ",";
     text += "\n";
-    for ( CORE::CString::StringSet::const_iterator i = licenceClasses.begin(); i != licenceClasses.end(); ++i )
+    for ( CORE::CString::StringSet::const_iterator i = m_licenceClasses.begin(); i != m_licenceClasses.end(); ++i )
         text += (*i) + ",";
-    text += "\n" + CORE::ToString( maxItemBytes ) + "\n" + CORE::ToString( minItemBytes ) + "\n" + CORE::ToString( skipUnknownSize ) +
-            "\n" + onStale + "\n" + CORE::ToString( adoptExisting );
+    text += "\n" + CORE::ToString( m_maxItemBytes ) + "\n" + CORE::ToString( m_minItemBytes ) + "\n" + CORE::ToString( m_skipUnknownSize ) +
+            "\n" + m_onStale + "\n" + CORE::ToString( m_adoptExisting );
     CAssetDigest digest( CAssetDigest::Sha256 );
     const UInt32 size = text.ByteSize();
     digest.Update( text.C_String(), size > 0 ? size - 1 : 0 );
@@ -166,35 +166,35 @@ CAssetLibrarySyncProfile::Serialize( CORE::CDataNode& domRootNode               
                                      const CORE::CDataNodeSerializableSettings& settings ) const
 {GUCEF_TRACE;
 
-    bool success = domRootNode.SetAttribute( "enabled", enabled );
-    if ( !schedule.IsNULLOrEmpty() )
-        success = domRootNode.SetAttribute( "schedule", schedule ) && success;
+    bool success = domRootNode.SetAttribute( "enabled", m_enabled );
+    if ( !m_schedule.IsNULLOrEmpty() )
+        success = domRootNode.SetAttribute( "schedule", m_schedule ) && success;
     CORE::CDataNode* formatsNode = domRootNode.AddChild( "formats", GUCEF_DATATYPE_OBJECT );
-    success = GUCEF_NULL != formatsNode && formats.Serialize( *formatsNode, settings ) && success;
-    success = domRootNode.SetValuesOfChildByName( "listingTypes", listingTypes ) && success;
-    success = domRootNode.SetValuesOfChildByName( "licenceClasses", licenceClasses ) && success;
-    success = domRootNode.SetAttribute( "maxItemBytes", maxItemBytes ) && success;
-    success = domRootNode.SetAttribute( "minItemBytes", minItemBytes ) && success;
-    success = domRootNode.SetAttribute( "skipUnknownSize", skipUnknownSize ) && success;
-    success = domRootNode.SetAttribute( "onStale", onStale ) && success;
-    success = domRootNode.SetAttribute( "order", order ) && success;
-    success = domRootNode.SetAttribute( "adoptExisting", adoptExisting ) && success;
-    success = domRootNode.SetAttribute( "maxSyncAttempts", maxSyncAttempts ) && success;
-    success = domRootNode.SetAttribute( "retryBackoffMinutes", retryBackoffMinutes ) && success;
-    success = domRootNode.SetAttribute( "maxInFlightPerStore", maxInFlightPerStore ) && success;
-    success = domRootNode.SetAttribute( "reservePercent", reservePercent ) && success;
-    success = domRootNode.SetAttribute( "reserveBytes", reserveBytes ) && success;
-    success = domRootNode.SetAttribute( "diskFactor", CORE::CVariant( diskFactor ) ) && success;
-    success = domRootNode.SetAttribute( "unknownSizeEstimateBytes", unknownSizeEstimateBytes ) && success;
-    success = domRootNode.SetAttribute( "maxItemsPerHour", maxItemsPerHour ) && success;
-    success = domRootNode.SetAttribute( "maxItemsPerDay", maxItemsPerDay ) && success;
-    success = domRootNode.SetAttribute( "maxBytesPerDay", maxBytesPerDay ) && success;
-    success = domRootNode.SetAttribute( "maxStagedBytes", maxStagedBytes ) && success;
-    success = domRootNode.SetAttribute( "maxPendingIngests", maxPendingIngests ) && success;
-    success = domRootNode.SetAttribute( "enrichInFlight", enrichInFlight ) && success;
-    success = domRootNode.SetAttribute( "indexAfter", indexAfter ) && success;
-    success = domRootNode.SetAttribute( "planMaxAgeMinutes", planMaxAgeMinutes ) && success;
-    success = domRootNode.SetAttribute( "detailsMaxAgeDays", detailsMaxAgeDays ) && success;
+    success = GUCEF_NULL != formatsNode && m_formats.Serialize( *formatsNode, settings ) && success;
+    success = domRootNode.SetValuesOfChildByName( "listingTypes", m_listingTypes ) && success;
+    success = domRootNode.SetValuesOfChildByName( "licenceClasses", m_licenceClasses ) && success;
+    success = domRootNode.SetAttribute( "maxItemBytes", m_maxItemBytes ) && success;
+    success = domRootNode.SetAttribute( "minItemBytes", m_minItemBytes ) && success;
+    success = domRootNode.SetAttribute( "skipUnknownSize", m_skipUnknownSize ) && success;
+    success = domRootNode.SetAttribute( "onStale", m_onStale ) && success;
+    success = domRootNode.SetAttribute( "order", m_order ) && success;
+    success = domRootNode.SetAttribute( "adoptExisting", m_adoptExisting ) && success;
+    success = domRootNode.SetAttribute( "maxSyncAttempts", m_maxSyncAttempts ) && success;
+    success = domRootNode.SetAttribute( "retryBackoffMinutes", m_retryBackoffMinutes ) && success;
+    success = domRootNode.SetAttribute( "maxInFlightPerStore", m_maxInFlightPerStore ) && success;
+    success = domRootNode.SetAttribute( "reservePercent", m_reservePercent ) && success;
+    success = domRootNode.SetAttribute( "reserveBytes", m_reserveBytes ) && success;
+    success = domRootNode.SetAttribute( "diskFactor", CORE::CVariant( m_diskFactor ) ) && success;
+    success = domRootNode.SetAttribute( "unknownSizeEstimateBytes", m_unknownSizeEstimateBytes ) && success;
+    success = domRootNode.SetAttribute( "maxItemsPerHour", m_maxItemsPerHour ) && success;
+    success = domRootNode.SetAttribute( "maxItemsPerDay", m_maxItemsPerDay ) && success;
+    success = domRootNode.SetAttribute( "maxBytesPerDay", m_maxBytesPerDay ) && success;
+    success = domRootNode.SetAttribute( "maxStagedBytes", m_maxStagedBytes ) && success;
+    success = domRootNode.SetAttribute( "maxPendingIngests", m_maxPendingIngests ) && success;
+    success = domRootNode.SetAttribute( "enrichInFlight", m_enrichInFlight ) && success;
+    success = domRootNode.SetAttribute( "indexAfter", m_indexAfter ) && success;
+    success = domRootNode.SetAttribute( "planMaxAgeMinutes", m_planMaxAgeMinutes ) && success;
+    success = domRootNode.SetAttribute( "detailsMaxAgeDays", m_detailsMaxAgeDays ) && success;
     return success;
 }
 
@@ -205,43 +205,43 @@ CAssetLibrarySyncProfile::Deserialize( const CORE::CDataNode& domRootNode       
                                        const CORE::CDataNodeSerializableSettings& settings )
 {GUCEF_TRACE;
 
-    enabled = domRootNode.GetAttributeValueOrChildValueByName( "enabled" ).AsBool( enabled, true );
-    schedule = domRootNode.GetAttributeValueOrChildValueByName( "schedule" ).AsString( schedule, true );
+    m_enabled = domRootNode.GetAttributeValueOrChildValueByName( "enabled" ).AsBool( m_enabled, true );
+    m_schedule = domRootNode.GetAttributeValueOrChildValueByName( "schedule" ).AsString( m_schedule, true );
     const CORE::CDataNode* formatsNode = domRootNode.FindChild( "formats" );
     if ( GUCEF_NULL != formatsNode )
-        formats.Deserialize( *formatsNode, settings );
+        m_formats.Deserialize( *formatsNode, settings );
     if ( GUCEF_NULL != domRootNode.FindChild( "listingTypes" ) )
     {
-        listingTypes.clear();
-        domRootNode.GetValuesOfChildByName( "listingTypes", listingTypes );
+        m_listingTypes.clear();
+        domRootNode.GetValuesOfChildByName( "listingTypes", m_listingTypes );
     }
     if ( GUCEF_NULL != domRootNode.FindChild( "licenceClasses" ) )
     {
-        licenceClasses.clear();
-        domRootNode.GetValuesOfChildByName( "licenceClasses", licenceClasses );
+        m_licenceClasses.clear();
+        domRootNode.GetValuesOfChildByName( "licenceClasses", m_licenceClasses );
     }
-    maxItemBytes = domRootNode.GetAttributeValueOrChildValueByName( "maxItemBytes" ).AsUInt64( maxItemBytes, true );
-    minItemBytes = domRootNode.GetAttributeValueOrChildValueByName( "minItemBytes" ).AsUInt64( minItemBytes, true );
-    skipUnknownSize = domRootNode.GetAttributeValueOrChildValueByName( "skipUnknownSize" ).AsBool( skipUnknownSize, true );
-    onStale = domRootNode.GetAttributeValueOrChildValueByName( "onStale" ).AsString( onStale, true );
-    order = domRootNode.GetAttributeValueOrChildValueByName( "order" ).AsString( order, true );
-    adoptExisting = domRootNode.GetAttributeValueOrChildValueByName( "adoptExisting" ).AsBool( adoptExisting, true );
-    maxSyncAttempts = domRootNode.GetAttributeValueOrChildValueByName( "maxSyncAttempts" ).AsUInt32( maxSyncAttempts, true );
-    retryBackoffMinutes = domRootNode.GetAttributeValueOrChildValueByName( "retryBackoffMinutes" ).AsUInt32( retryBackoffMinutes, true );
-    maxInFlightPerStore = domRootNode.GetAttributeValueOrChildValueByName( "maxInFlightPerStore" ).AsUInt32( maxInFlightPerStore, true );
-    reservePercent = domRootNode.GetAttributeValueOrChildValueByName( "reservePercent" ).AsUInt32( reservePercent, true );
-    reserveBytes = domRootNode.GetAttributeValueOrChildValueByName( "reserveBytes" ).AsUInt64( reserveBytes, true );
-    diskFactor = domRootNode.GetAttributeValueOrChildValueByName( "diskFactor" ).AsFloat64( diskFactor, true );
-    unknownSizeEstimateBytes = domRootNode.GetAttributeValueOrChildValueByName( "unknownSizeEstimateBytes" ).AsUInt64( unknownSizeEstimateBytes, true );
-    maxItemsPerHour = domRootNode.GetAttributeValueOrChildValueByName( "maxItemsPerHour" ).AsUInt32( maxItemsPerHour, true );
-    maxItemsPerDay = domRootNode.GetAttributeValueOrChildValueByName( "maxItemsPerDay" ).AsUInt32( maxItemsPerDay, true );
-    maxBytesPerDay = domRootNode.GetAttributeValueOrChildValueByName( "maxBytesPerDay" ).AsUInt64( maxBytesPerDay, true );
-    maxStagedBytes = domRootNode.GetAttributeValueOrChildValueByName( "maxStagedBytes" ).AsUInt64( maxStagedBytes, true );
-    maxPendingIngests = domRootNode.GetAttributeValueOrChildValueByName( "maxPendingIngests" ).AsUInt32( maxPendingIngests, true );
-    enrichInFlight = domRootNode.GetAttributeValueOrChildValueByName( "enrichInFlight" ).AsUInt32( enrichInFlight, true );
-    indexAfter = domRootNode.GetAttributeValueOrChildValueByName( "indexAfter" ).AsBool( indexAfter, true );
-    planMaxAgeMinutes = domRootNode.GetAttributeValueOrChildValueByName( "planMaxAgeMinutes" ).AsUInt32( planMaxAgeMinutes, true );
-    detailsMaxAgeDays = domRootNode.GetAttributeValueOrChildValueByName( "detailsMaxAgeDays" ).AsUInt32( detailsMaxAgeDays, true );
+    m_maxItemBytes = domRootNode.GetAttributeValueOrChildValueByName( "maxItemBytes" ).AsUInt64( m_maxItemBytes, true );
+    m_minItemBytes = domRootNode.GetAttributeValueOrChildValueByName( "minItemBytes" ).AsUInt64( m_minItemBytes, true );
+    m_skipUnknownSize = domRootNode.GetAttributeValueOrChildValueByName( "skipUnknownSize" ).AsBool( m_skipUnknownSize, true );
+    m_onStale = domRootNode.GetAttributeValueOrChildValueByName( "onStale" ).AsString( m_onStale, true );
+    m_order = domRootNode.GetAttributeValueOrChildValueByName( "order" ).AsString( m_order, true );
+    m_adoptExisting = domRootNode.GetAttributeValueOrChildValueByName( "adoptExisting" ).AsBool( m_adoptExisting, true );
+    m_maxSyncAttempts = domRootNode.GetAttributeValueOrChildValueByName( "maxSyncAttempts" ).AsUInt32( m_maxSyncAttempts, true );
+    m_retryBackoffMinutes = domRootNode.GetAttributeValueOrChildValueByName( "retryBackoffMinutes" ).AsUInt32( m_retryBackoffMinutes, true );
+    m_maxInFlightPerStore = domRootNode.GetAttributeValueOrChildValueByName( "maxInFlightPerStore" ).AsUInt32( m_maxInFlightPerStore, true );
+    m_reservePercent = domRootNode.GetAttributeValueOrChildValueByName( "reservePercent" ).AsUInt32( m_reservePercent, true );
+    m_reserveBytes = domRootNode.GetAttributeValueOrChildValueByName( "reserveBytes" ).AsUInt64( m_reserveBytes, true );
+    m_diskFactor = domRootNode.GetAttributeValueOrChildValueByName( "diskFactor" ).AsFloat64( m_diskFactor, true );
+    m_unknownSizeEstimateBytes = domRootNode.GetAttributeValueOrChildValueByName( "unknownSizeEstimateBytes" ).AsUInt64( m_unknownSizeEstimateBytes, true );
+    m_maxItemsPerHour = domRootNode.GetAttributeValueOrChildValueByName( "maxItemsPerHour" ).AsUInt32( m_maxItemsPerHour, true );
+    m_maxItemsPerDay = domRootNode.GetAttributeValueOrChildValueByName( "maxItemsPerDay" ).AsUInt32( m_maxItemsPerDay, true );
+    m_maxBytesPerDay = domRootNode.GetAttributeValueOrChildValueByName( "maxBytesPerDay" ).AsUInt64( m_maxBytesPerDay, true );
+    m_maxStagedBytes = domRootNode.GetAttributeValueOrChildValueByName( "maxStagedBytes" ).AsUInt64( m_maxStagedBytes, true );
+    m_maxPendingIngests = domRootNode.GetAttributeValueOrChildValueByName( "maxPendingIngests" ).AsUInt32( m_maxPendingIngests, true );
+    m_enrichInFlight = domRootNode.GetAttributeValueOrChildValueByName( "enrichInFlight" ).AsUInt32( m_enrichInFlight, true );
+    m_indexAfter = domRootNode.GetAttributeValueOrChildValueByName( "indexAfter" ).AsBool( m_indexAfter, true );
+    m_planMaxAgeMinutes = domRootNode.GetAttributeValueOrChildValueByName( "planMaxAgeMinutes" ).AsUInt32( m_planMaxAgeMinutes, true );
+    m_detailsMaxAgeDays = domRootNode.GetAttributeValueOrChildValueByName( "detailsMaxAgeDays" ).AsUInt32( m_detailsMaxAgeDays, true );
     return true;
 }
 

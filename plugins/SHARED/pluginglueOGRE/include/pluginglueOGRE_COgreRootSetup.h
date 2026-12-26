@@ -150,12 +150,21 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP COgreRootSetup : public CORE::CGloballyCo
 {
     public:
 
-    struct SResourceGroup
+    class SResourceGroup
     {
+        public:
+
         CORE::CString name;
         CORE::CString path;
         bool recursive;
         CORE::CString archiveType;
+
+        SResourceGroup( void )
+            : name()
+            , path()
+            , recursive( false )
+            , archiveType()
+        {}
     };
     typedef GUCEF::vector< SResourceGroup >     TResourceGroupVector;
 

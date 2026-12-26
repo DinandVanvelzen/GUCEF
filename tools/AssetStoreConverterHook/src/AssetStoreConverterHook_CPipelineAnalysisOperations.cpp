@@ -345,7 +345,7 @@ CPipelineAnalysisOperations::ConvertPlan( CPipelineOperationCall& call, CPipelin
     options.reimport = call.request.reimport;
     options.force = call.request.force;
     call.ApplyRedoArguments( options );
-    options.bypassLicence = !pack.licence.conversionAllowed && call.IsLicenceBypassed( pack.licence, pack.manifest.store );
+    options.bypassLicence = !pack.licence.conversionAllowed && call.IsLicenceBypassed( pack.licence, pack.manifest.m_store );
     ASSETCONVERTER::CAssetPipeline pipeline;
     ASSETCONVERTER::CAssetPackPlan plan;
     if ( !pipeline.PlanPack( pack.manifest, options, plan ) )
@@ -605,7 +605,7 @@ CPipelineAnalysisOperations::MaterialMapSuggest( CPipelineOperationCall& call )
     ASSETCONVERTER::CConversionReport report;
     if ( !pack.LoadReport( report ) )
         return call.Fail( CPipelineOperationCall::ErrorNotFound, "the pack " + pack.packId + " was not converted yet: its sidecars hold the source materials" );
-    const CORE::CDataNode* maps = pack.manifest.rules.FindChild( "shaderPropertyMaps" );
+    const CORE::CDataNode* maps = pack.manifest.m_rules.FindChild( "shaderPropertyMaps" );
 
     TShaderMap shaders;
     const ASSETCONVERTER::CConversionReport::TEntryVector& entries = report.GetEntries();
@@ -765,9 +765,9 @@ CPipelineAnalysisOperations::ManifestPropose( CPipelineOperationCall& call )
 
     // the source as the pipeline sees it: a folder, or an archive mounted read only for the time of the call
     ASSETCONVERTER::CAssetPackManifest probe;
-    probe.id = id;
-    probe.source = "/" + ASSETCONVERTER::CVfsPaths::Normalize( sourceVfs );
-    probe.manifestFolder = ASSETCONVERTER::CVfsPaths::FolderOf( sourceVfs );
+    probe.m_id = id;
+    probe.m_source = "/" + ASSETCONVERTER::CVfsPaths::Normalize( sourceVfs );
+    probe.m_manifestFolder = ASSETCONVERTER::CVfsPaths::FolderOf( sourceVfs );
     ASSETCONVERTER::CAssetPackContext context;
     if ( !context.Open( probe ) )
         return call.Fail( CPipelineOperationCall::ErrorNotFound, "the source " + rooted + " cannot be opened as a folder or an archive" );
@@ -833,15 +833,15 @@ CPipelineAnalysisOperations::ManifestPropose( CPipelineOperationCall& call )
     // the folders below the first roots of their kinds
     CORE::CString::StringVector notes;
     ASSETCONVERTER::CAssetPackManifest proposal;
-    proposal.id = id;
-    proposal.title = title;
-    proposal.store = call.GetArgument( "store" );
-    proposal.source = probe.source;
-    proposal.importer = bestImporter.IsNULLOrEmpty() ? ASSETCONVERTER::CAssetPackManifest::AutoImporter : bestImporter;
+    proposal.m_id = id;
+    proposal.m_title = title;
+    proposal.m_store = call.GetArgument( "store" );
+    proposal.m_source = probe.m_source;
+    proposal.m_importer = bestImporter.IsNULLOrEmpty() ? ASSETCONVERTER::CAssetPackManifest::AutoImporter : bestImporter;
     if ( bestImporter.IsNULLOrEmpty() )
         notes.push_back( "no importer takes a file of the source: the importer is left on auto" );
     const char* kinds[] = { "intermediate", "output", "overrides" };
-    CORE::CString* members[] = { &proposal.intermediate, &proposal.output, &proposal.overrides };
+    CORE::CString* members[] = { &proposal.m_intermediate, &proposal.m_output, &proposal.m_overrides };
     for ( UInt32 k=0; k<3; ++k )
     {
         const ASSETSTORE::CAssetToolRoot* kindRoot = ASSETSTORE::CAssetToolRoot::FindFirstOfKind( call.settings.roots, kinds[ k ] );
@@ -856,16 +856,16 @@ CPipelineAnalysisOperations::ManifestPropose( CPipelineOperationCall& call )
     bool recordFound = false;
     if ( GUCEF_NULL != licences )
     {
-        proposal.licenceFolder = "/" + ASSETCONVERTER::CVfsPaths::Normalize( licences->vfsPath );
+        proposal.m_licenceFolder = "/" + ASSETCONVERTER::CVfsPaths::Normalize( licences->vfsPath );
         recordFound = vfs.FileExists( ASSETCONVERTER::CVfsPaths::Join( licences->vfsPath, id + ".licence.json" ) );
         if ( recordFound )
-            proposal.licenceRecord = id;
+            proposal.m_licenceRecord = id;
         else
             notes.push_back( "there is no licence record " + id + ".licence.json: the owner has to make one (licence_draft_record gives a draft) before the pack can be converted" );
     }
     else
         notes.push_back( "there is no root of the kind licences" );
-    proposal.cookProfiles.push_back( ASSETCONVERTER::CCookProfile( "desktop" ) );
+    proposal.m_cookProfiles.push_back( ASSETCONVERTER::CCookProfile( "desktop" ) );
     CORE::CString::StringVector cookers;
     ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry().GetCookers().GetRegisteredObjNames( cookers );
     if ( !cookers.empty() )
@@ -876,10 +876,10 @@ CPipelineAnalysisOperations::ManifestPropose( CPipelineOperationCall& call )
     manifestNode->SetName( "manifest" );
     CORE::CDataNode* paths = document.AddChild( "paths", GUCEF_DATATYPE_OBJECT );
     paths->SetAttribute( "source", rooted );
-    call.SetRooted( *paths, "intermediate", proposal.intermediate );
-    call.SetRooted( *paths, "output", proposal.output );
-    call.SetRooted( *paths, "overrides", proposal.overrides );
-    call.SetRooted( *paths, "licenceFolder", proposal.licenceFolder );
+    call.SetRooted( *paths, "intermediate", proposal.m_intermediate );
+    call.SetRooted( *paths, "output", proposal.m_output );
+    call.SetRooted( *paths, "overrides", proposal.m_overrides );
+    call.SetRooted( *paths, "licenceFolder", proposal.m_licenceFolder );
     document.SetValuesOfChildByName( "notes", notes );
     document.SetAttribute( "licenceRecordFound", recordFound );
     document.SetAttribute( "licenceRecordRequired", !recordFound );

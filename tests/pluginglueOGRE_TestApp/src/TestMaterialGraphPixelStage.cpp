@@ -1212,8 +1212,8 @@ TestBufferViews( void )
 
             // a level sequence moves the green of the tint, and puts it back
             SFX::CLevelSequenceDefinition sequence;
-            sequence.end = 2.0f;
-            sequence.restoreState = true;
+            sequence.m_end = 2.0f;
+            sequence.m_restoreState = true;
             SFX::CLevelSequenceDefinition::SMaterialTrack track;
             track.material = "PS/Parameter";
             track.parameter = "tint";
@@ -1221,9 +1221,9 @@ TestBufferViews( void )
             track.keys.resize( 2 );
             track.keys[ 1 ].time = 2.0f;
             track.keys[ 1 ].value = 1.0f;
-            sequence.materials.push_back( track );
+            sequence.m_materials.push_back( track );
             track.parameter = "none";
-            sequence.materials.push_back( track );
+            sequence.m_materials.push_back( track );
             PLUGINGLUE::OGRE::CLevelSequencePlayer player;
             ASSERT_TRUE( player.Bind( scene.GetSceneManager(), sequence, "" ) && 1 == player.GetResolvedCount() && 1 == player.GetUnresolvedNames().size() );
             ASSERT_TRUE( player.Play() && player.Update( 1.6f ) );
@@ -1263,7 +1263,7 @@ AddFactorTrack( SFX::CLevelSequenceDefinition& sequence, const char* material, c
     track.keys[ 0 ].value = from;
     track.keys[ 1 ].time = 2.0f;
     track.keys[ 1 ].value = to;
-    sequence.materials.push_back( track );
+    sequence.m_materials.push_back( track );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1473,8 +1473,8 @@ TestPlainValueTracks( void )
             CPixelScene scene( "pluginglueOGRE_TestApp/PlainValueTracks" );
             scene.AddLight( Ogre::Vector3( 0.3f, -0.4f, -1.0f ) );
             SFX::CLevelSequenceDefinition sequence;
-            sequence.end = 2.0f;
-            sequence.restoreState = true;
+            sequence.m_end = 2.0f;
+            sequence.m_restoreState = true;
             Ogre::Vector3 places[ 3 ][ 3 ];
             for ( UInt32 m=0; m<3; ++m )
             {

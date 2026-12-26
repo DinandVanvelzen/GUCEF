@@ -155,10 +155,10 @@ static void
 Reparent( ASSETCONVERTER::CAssetScene& scene, UInt32 node, UInt32 newParent )
 {GUCEF_TRACE;
 
-    const Int32 oldParent = scene.nodes[ node ].parent;
+    const Int32 oldParent = scene.m_nodes[ node ].parent;
     if ( oldParent >= 0 )
     {
-        ASSETCONVERTER::CAssetNode::TUInt32Vector& siblings = scene.nodes[ (size_t) oldParent ].children;
+        ASSETCONVERTER::CAssetNode::TUInt32Vector& siblings = scene.m_nodes[ (size_t) oldParent ].children;
         for ( size_t c=0; c<siblings.size(); ++c )
             if ( siblings[ c ] == node )
             {
@@ -168,15 +168,15 @@ Reparent( ASSETCONVERTER::CAssetScene& scene, UInt32 node, UInt32 newParent )
     }
     else
     {
-        for ( size_t r=0; r<scene.rootNodes.size(); ++r )
-            if ( scene.rootNodes[ r ] == node )
+        for ( size_t r=0; r<scene.m_rootNodes.size(); ++r )
+            if ( scene.m_rootNodes[ r ] == node )
             {
-                scene.rootNodes.erase( scene.rootNodes.begin() + r );
+                scene.m_rootNodes.erase( scene.m_rootNodes.begin() + r );
                 break;
             }
     }
-    scene.nodes[ node ].parent = (Int32) newParent;
-    scene.nodes[ newParent ].children.push_back( node );
+    scene.m_nodes[ node ].parent = (Int32) newParent;
+    scene.m_nodes[ newParent ].children.push_back( node );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -248,7 +248,7 @@ AddTemplateComponents( CUnrealPackage& package, Int32 templateExport, UInt32 bin
 {GUCEF_TRACE;
 
     const CUnrealPackage::TExportVector& exports = package.GetExports();
-    SetString( scene.nodes[ bindingNode ].extras, "unrealClass", package.GetClassName( exports[ (size_t) templateExport ] ) );
+    SetString( scene.m_nodes[ bindingNode ].extras, "unrealClass", package.GetClassName( exports[ (size_t) templateExport ] ) );
 
     CUnrealExportPropertyCache cache;
     CORE::CString others;
@@ -273,8 +273,8 @@ AddTemplateComponents( CUnrealPackage& package, Int32 templateExport, UInt32 bin
             CUnrealTransformMath::ReadVector( props, "RelativeLocation", translation, zero );
             CUnrealTransformMath::ReadVector( props, "RelativeScale3D", scale, one );
             CUnrealTransformMath::ReadRotatorAsQuat( props, "RelativeRotation", rotation );
-            CUnrealTransformMath::SetNodeTransform( scene.nodes[ componentNode ], translation, rotation, scale );
-            SetString( scene.nodes[ componentNode ].extras, "unrealClass", className );
+            CUnrealTransformMath::SetNodeTransform( scene.m_nodes[ componentNode ], translation, rotation, scale );
+            SetString( scene.m_nodes[ componentNode ].extras, "unrealClass", className );
             const CORE::CString meshPath = props.GetString( "StaticMesh" );
             if ( GUCEF_NULL != componentNodes )
                 (*componentNodes)[ exports[ e ].objectName ] = componentNode;
@@ -296,15 +296,15 @@ AddTemplateComponents( CUnrealPackage& package, Int32 templateExport, UInt32 bin
             CUnrealTransformMath::ReadVector( props, "RelativeLocation", translation, zero );
             CUnrealTransformMath::ReadVector( props, "RelativeScale3D", scale, one );
             CUnrealTransformMath::ReadRotatorAsQuat( props, "RelativeRotation", rotation );
-            CUnrealTransformMath::SetNodeTransform( scene.nodes[ componentNode ], translation, rotation, scale );
-            SetString( scene.nodes[ componentNode ].extras, "unrealClass", className );
+            CUnrealTransformMath::SetNodeTransform( scene.m_nodes[ componentNode ], translation, rotation, scale );
+            SetString( scene.m_nodes[ componentNode ].extras, "unrealClass", className );
             CUnrealCameraConverter::AddCamera( props, className, package.GetVersions().GetUe5Version() > 0, package.GetVersions().GetUe4Version(), componentNode, scene );
             (*componentNodes)[ exports[ e ].objectName ] = componentNode;
         }
         else
         if ( className.HasSubstr( "CameraComponent" ) >= 0 )
         {
-            CORE::CDataNode* camera = scene.nodes[ bindingNode ].extras.FindOrAddChild( "camera" );
+            CORE::CDataNode* camera = scene.m_nodes[ bindingNode ].extras.FindOrAddChild( "camera" );
             SetString( *camera, "unrealClass", className );
             static const char* const settings[] = { "FieldOfView", "CurrentFocalLength", "CurrentAperture", "AspectRatio", "OrthoWidth" };
             for ( UInt32 i=0; i<5; ++i )
@@ -475,8 +475,8 @@ SampleTransforms( const CUnrealMovieScene& movieScene, const CUnrealMovieScene::
     Float64 previous[ 4 ] = { 0.0, 0.0, 0.0, 1.0 };
 
     // axes that no section keys keep the value of the node
-    const Float64 axisDefaults[ 9 ] = { scene.nodes[ node ].transform.position.x, scene.nodes[ node ].transform.position.y, scene.nodes[ node ].transform.position.z, 0.0, 0.0, 0.0,
-                                        scene.nodes[ node ].transform.scale.x, scene.nodes[ node ].transform.scale.y, scene.nodes[ node ].transform.scale.z };
+    const Float64 axisDefaults[ 9 ] = { scene.m_nodes[ node ].transform.position.x, scene.m_nodes[ node ].transform.position.y, scene.m_nodes[ node ].transform.position.z, 0.0, 0.0, 0.0,
+                                        scene.m_nodes[ node ].transform.scale.x, scene.m_nodes[ node ].transform.scale.y, scene.m_nodes[ node ].transform.scale.z };
     for ( size_t k=0; k<ticks.size(); ++k )
     {
         const Float64 seconds = ticks[ k ] / sceneTicks;
@@ -515,7 +515,7 @@ SampleTransforms( const CUnrealMovieScene& movieScene, const CUnrealMovieScene::
     // the node stands at the first key
     Float64 rest[ 3 ] = { axisDefaults[ 0 ], axisDefaults[ 1 ], axisDefaults[ 2 ] };
     Float64 restScale[ 3 ] = { axisDefaults[ 6 ], axisDefaults[ 7 ], axisDefaults[ 8 ] };
-    Float64 restQuat[ 4 ] = { scene.nodes[ node ].transform.rotation.x, scene.nodes[ node ].transform.rotation.y, scene.nodes[ node ].transform.rotation.z, scene.nodes[ node ].transform.rotation.w };
+    Float64 restQuat[ 4 ] = { scene.m_nodes[ node ].transform.rotation.x, scene.m_nodes[ node ].transform.rotation.y, scene.m_nodes[ node ].transform.rotation.z, scene.m_nodes[ node ].transform.rotation.w };
     for ( UInt32 a=0; a<3; ++a )
     {
         if ( hasTranslation ) rest[ a ] = translation.values[ a ];
@@ -524,7 +524,7 @@ SampleTransforms( const CUnrealMovieScene& movieScene, const CUnrealMovieScene::
     if ( hasRotation )
         for ( UInt32 q=0; q<4; ++q )
             restQuat[ q ] = rotation.values[ q ];
-    CUnrealTransformMath::SetNodeTransform( scene.nodes[ node ], rest, restQuat, restScale );
+    CUnrealTransformMath::SetNodeTransform( scene.m_nodes[ node ], rest, restQuat, restScale );
 
     if ( hasTranslation ) animation.channels.push_back( translation );
     if ( hasRotation ) animation.channels.push_back( rotation );
@@ -562,7 +562,7 @@ AddPropertyCurves( const CUnrealMovieScene& movieScene, const CUnrealMovieScene:
                 continue;
             const CUnrealMovieSceneChannel& channel = (*found).second;
             if ( GUCEF_NULL == curve )
-                curve = scene.nodes[ node ].extras.FindOrAddChild( "propertyCurves" )->FindOrAddChild( track.propertyName );
+                curve = scene.m_nodes[ node ].extras.FindOrAddChild( "propertyCurves" )->FindOrAddChild( track.propertyName );
             if ( channel.times.empty() )
             {
                 if ( channel.hasDefaultValue )
@@ -628,11 +628,11 @@ FindCameraNode( const ASSETCONVERTER::CAssetScene& scene, UInt32 node )
     open.push_back( node );
     for ( size_t o=0; o<open.size() && o<100000; ++o )
     {
-        if ( open[ o ] >= scene.nodes.size() )
+        if ( open[ o ] >= scene.m_nodes.size() )
             continue;
-        if ( scene.nodes[ open[ o ] ].camera >= 0 )
+        if ( scene.m_nodes[ open[ o ] ].camera >= 0 )
             return (Int32) open[ o ];
-        const ASSETCONVERTER::CAssetNode::TUInt32Vector& children = scene.nodes[ open[ o ] ].children;
+        const ASSETCONVERTER::CAssetNode::TUInt32Vector& children = scene.m_nodes[ open[ o ] ].children;
         for ( size_t c=0; c<children.size(); ++c )
             open.push_back( children[ c ] );
     }
@@ -818,7 +818,7 @@ AddPropertyTrack( ASSETCONVERTER::CAssetSequence& sequence, UInt32 node, const C
     track.node = (Int32) node;
     track.property = property;
     track.keys = keys;
-    sequence.properties.push_back( track );
+    sequence.m_properties.push_back( track );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -892,18 +892,18 @@ ConvertLevelSequence( SLevelSequenceContext& context, CUnrealPackage& package, c
     (void) ue5;
 
     ASSETCONVERTER::CAssetSequence sequence;
-    sequence.name = movieScene.name;
-    sequence.node = (Int32) actorNode;
-    sequence.frameRate = (Float32) ( (Float64) movieScene.displayNumerator / (Float64) movieScene.displayDenominator );
-    sequence.start = TickSeconds( movieScene, movieScene.playbackStart );
-    sequence.end = TickSeconds( movieScene, movieScene.playbackEnd );
+    sequence.m_name = movieScene.name;
+    sequence.m_node = (Int32) actorNode;
+    sequence.m_frameRate = (Float32) ( (Float64) movieScene.displayNumerator / (Float64) movieScene.displayDenominator );
+    sequence.m_start = TickSeconds( movieScene, movieScene.playbackStart );
+    sequence.m_end = TickSeconds( movieScene, movieScene.playbackEnd );
     if ( GUCEF_NULL != actorProperties )
         CUnrealLevelSequenceBinder::ReadPlaybackSettings( *actorProperties, sequence );
 
     ASSETCONVERTER::CAssetAnimation animation;
-    animation.name = scene.nodes[ actorNode ].name + "/" + movieScene.name;
+    animation.name = scene.m_nodes[ actorNode ].name + "/" + movieScene.name;
     animation.sampled = true;
-    animation.frameRate = sequence.frameRate;
+    animation.frameRate = sequence.m_frameRate;
     animation.loop = false;
 
     // the nodes of every binding: spawnables are made below the sequence actor, possessables are looked up through the binder
@@ -926,8 +926,8 @@ ConvertLevelSequence( SLevelSequenceContext& context, CUnrealPackage& package, c
             {
                 resolved[ b ] = 1;
                 const UInt32 node = scene.AddNode( binding.name, (Int32) actorNode );
-                SetString( scene.nodes[ node ].extras, "bindingGuid", binding.guid );
-                SetString( scene.nodes[ node ].extras, "binding", "spawnable" );
+                SetString( scene.m_nodes[ node ].extras, "bindingGuid", binding.guid );
+                SetString( scene.m_nodes[ node ].extras, "binding", "spawnable" );
                 if ( binding.templateExport >= 0 )
                     AddTemplateComponents( package, binding.templateExport, node, *context.resolver, context.provider, scene, report, &spawnedComponents[ b ] );
                 else
@@ -1037,7 +1037,7 @@ ConvertLevelSequence( SLevelSequenceContext& context, CUnrealPackage& package, c
                     ASSETCONVERTER::CAssetSequence::TKeyVector keys;
                     if ( cameraNode >= 0 && ( "CurrentFocalLength" == name || "FieldOfView" == name || "CurrentAperture" == name || "ManualFocusDistance" == name || "AspectRatio" == name ) )
                     {
-                        const ASSETCONVERTER::CAssetCamera& camera = scene.cameras[ (size_t) scene.nodes[ (size_t) cameraNode ].camera ];
+                        const ASSETCONVERTER::CAssetCamera& camera = scene.m_cameras[ (size_t) scene.m_nodes[ (size_t) cameraNode ].camera ];
                         if ( "CurrentFocalLength" == name )
                         {
                             CollectKeys( movieScene, track, name, 1.0, keys );
@@ -1071,7 +1071,7 @@ ConvertLevelSequence( SLevelSequenceContext& context, CUnrealPackage& package, c
                         }
                     }
                     else
-                    if ( scene.nodes[ node ].light >= 0 && "Intensity" == name )
+                    if ( scene.m_nodes[ node ].light >= 0 && "Intensity" == name )
                     {
                         CollectKeys( movieScene, track, name, 1.0, keys );
                         AddPropertyTrack( sequence, node, "lightIntensity", keys );
@@ -1130,7 +1130,7 @@ ConvertLevelSequence( SLevelSequenceContext& context, CUnrealPackage& package, c
                         if ( entry.audioEffect < 0 )
                             report.AddSkipped( SourceName, binding.name, "Audio track: " + ( section.assetPath.IsNULLOrEmpty() ? CORE::CString( "a sound" ) : section.assetPath ) + " is not converted to an audio effect of the scene: the section keeps no sound" );
                         else
-                            sequence.audio.push_back( entry );
+                            sequence.m_audio.push_back( entry );
                     }
                     else
                     if ( skeletal )
@@ -1143,7 +1143,7 @@ ConvertLevelSequence( SLevelSequenceContext& context, CUnrealPackage& package, c
                         clip.reverse = section.reverse;
                         clip.node = (Int32) nodes[ 0 ];
                         clip.clip = section.assetPath;
-                        sequence.clips.push_back( clip );
+                        sequence.m_clips.push_back( clip );
                     }
                     else
                     {
@@ -1156,7 +1156,7 @@ ConvertLevelSequence( SLevelSequenceContext& context, CUnrealPackage& package, c
                             event.node = (Int32) nodes[ 0 ];
                             event.forwards = track.fireEventsForwards;
                             event.backwards = track.fireEventsBackwards;
-                            sequence.events.push_back( event );
+                            sequence.m_events.push_back( event );
                         }
                         if ( section.eventRepeater )
                         {
@@ -1167,7 +1167,7 @@ ConvertLevelSequence( SLevelSequenceContext& context, CUnrealPackage& package, c
                             event.node = (Int32) nodes[ 0 ];
                             event.forwards = track.fireEventsForwards;
                             event.backwards = track.fireEventsBackwards;
-                            sequence.events.push_back( event );
+                            sequence.m_events.push_back( event );
                         }
                     }
                 }
@@ -1209,7 +1209,7 @@ ConvertLevelSequence( SLevelSequenceContext& context, CUnrealPackage& package, c
                     AddPropertyTrack( sequence, actorNode, names[ c ], colour );
                 }
                 if ( sections[ s ].section->fadeAudio )
-                    sequence.extras.SetAttribute( "fadeAudio", true );
+                    sequence.m_extras.SetAttribute( "fadeAudio", true );
             }
         }
         else
@@ -1226,7 +1226,7 @@ ConvertLevelSequence( SLevelSequenceContext& context, CUnrealPackage& package, c
                     event.node = -1;
                     event.forwards = track.fireEventsForwards;
                     event.backwards = track.fireEventsBackwards;
-                    sequence.events.push_back( event );
+                    sequence.m_events.push_back( event );
                 }
                 if ( section.eventRepeater )
                 {
@@ -1237,7 +1237,7 @@ ConvertLevelSequence( SLevelSequenceContext& context, CUnrealPackage& package, c
                     event.node = -1;
                     event.forwards = track.fireEventsForwards;
                     event.backwards = track.fireEventsBackwards;
-                    sequence.events.push_back( event );
+                    sequence.m_events.push_back( event );
                 }
             }
         }
@@ -1257,7 +1257,7 @@ ConvertLevelSequence( SLevelSequenceContext& context, CUnrealPackage& package, c
                     report.AddWarning( SourceName, movieScene.name, "A shot of the sequence plays no sequence" );
                 else
                     entry.sequence = ConvertSubSequence( context, section.assetPath, movieScene.name, actorNode, GUCEF_NULL, depth );
-                sequence.subSequences.push_back( entry );
+                sequence.m_subSequences.push_back( entry );
             }
         }
         else
@@ -1282,7 +1282,7 @@ ConvertLevelSequence( SLevelSequenceContext& context, CUnrealPackage& package, c
                 if ( entry.audioEffect < 0 )
                     report.AddSkipped( SourceName, movieScene.name, "Audio track: " + ( section.assetPath.IsNULLOrEmpty() ? CORE::CString( "a sound" ) : section.assetPath ) + " is not converted to an audio effect of the scene: the section keeps no sound" );
                 else
-                    sequence.audio.push_back( entry );
+                    sequence.m_audio.push_back( entry );
             }
         }
         else
@@ -1306,7 +1306,7 @@ ConvertLevelSequence( SLevelSequenceContext& context, CUnrealPackage& package, c
                     entry.cameraNode = FindCameraNode( scene, targets[ b ][ n ] );
         if ( entry.cameraNode < 0 )
             report.AddWarning( SourceName, movieScene.name, "The camera cut at " + CORE::DoubleToString( (Float64) entry.time ) + " seconds names the binding " + cut.bindingGuid + ", which has no camera in the converted level: the cut shows no camera" );
-        sequence.cameraCuts.push_back( entry );
+        sequence.m_cameraCuts.push_back( entry );
     }
 
     // the animation, the playback range
@@ -1321,30 +1321,30 @@ ConvertLevelSequence( SLevelSequenceContext& context, CUnrealPackage& package, c
         }
         animation.firstFrame = (Float32) floor( (Float64) first * animation.frameRate + 1.0e-4 );
         animation.lastFrame = (Float32) ceil( (Float64) last * animation.frameRate - 1.0e-4 );
-        scene.animations.push_back( animation );
-        sequence.animation = (Int32) scene.animations.size() - 1;
+        scene.m_animations.push_back( animation );
+        sequence.m_animation = (Int32) scene.m_animations.size() - 1;
         if ( movieScene.playbackEnd <= movieScene.playbackStart )
         {
-            sequence.start = first;
-            sequence.end = last;
+            sequence.m_start = first;
+            sequence.m_end = last;
         }
     }
-    if ( movieScene.playbackEnd <= movieScene.playbackStart && sequence.end <= sequence.start )
-        for ( size_t p=0; p<sequence.properties.size(); ++p )
-            for ( size_t k=0; k<sequence.properties[ p ].keys.size(); ++k )
-                if ( sequence.properties[ p ].keys[ k ].time > sequence.end )
-                    sequence.end = sequence.properties[ p ].keys[ k ].time;
+    if ( movieScene.playbackEnd <= movieScene.playbackStart && sequence.m_end <= sequence.m_start )
+        for ( size_t p=0; p<sequence.m_properties.size(); ++p )
+            for ( size_t k=0; k<sequence.m_properties[ p ].keys.size(); ++k )
+                if ( sequence.m_properties[ p ].keys[ k ].time > sequence.m_end )
+                    sequence.m_end = sequence.m_properties[ p ].keys[ k ].time;
 
-    sequence.extras.SetAttribute( "boundBindings", boundBindings );
-    sequence.extras.SetAttribute( "unresolvedBindings", unresolvedBindings );
-    sequence.extras.SetAttribute( "sequenceSource", sequencePath );
-    scene.sequences.push_back( sequence );
-    const Int32 index = (Int32) scene.sequences.size() - 1;
+    sequence.m_extras.SetAttribute( "boundBindings", boundBindings );
+    sequence.m_extras.SetAttribute( "unresolvedBindings", unresolvedBindings );
+    sequence.m_extras.SetAttribute( "sequenceSource", sequencePath );
+    scene.m_sequences.push_back( sequence );
+    const Int32 index = (Int32) scene.m_sequences.size() - 1;
     context.chain.pop_back();
 
     report.AddInfo( SourceName, movieScene.name, "Level sequence of " + CORE::UInt64ToString( movieScene.bindings.size() ) + " binding(s): " + CORE::UInt32ToString( boundBindings ) + " bound, " + CORE::UInt32ToString( unresolvedBindings ) + " not bound, " +
-                    CORE::UInt64ToString( animation.channels.size() ) + " transform channel(s), " + CORE::UInt64ToString( sequence.properties.size() ) + " property track(s), " + CORE::UInt64ToString( movieScene.cameraCuts.size() ) + " camera cut(s), " +
-                    CORE::UInt64ToString( sequence.events.size() ) + " event(s), " + CORE::UInt64ToString( sequence.subSequences.size() ) + " shot(s)" );
+                    CORE::UInt64ToString( animation.channels.size() ) + " transform channel(s), " + CORE::UInt64ToString( sequence.m_properties.size() ) + " property track(s), " + CORE::UInt64ToString( movieScene.cameraCuts.size() ) + " camera cut(s), " +
+                    CORE::UInt64ToString( sequence.m_events.size() ) + " event(s), " + CORE::UInt64ToString( sequence.m_subSequences.size() ) + " shot(s)" );
     return index;
 }
 
@@ -1364,12 +1364,12 @@ CUnrealLevelSequenceConverter::AddToScene( CUnrealPackage& package, const CUnrea
         return false;
     }
 
-    if ( scene.nodes.empty() )
-        scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+    if ( scene.m_nodes.empty() )
+        scene.m_coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
 
     const UInt32 root = scene.AddNode( movieScene.name );
     rootNode = root;
-    SetString( scene.nodes[ root ].extras, "unrealClass", "LevelSequence" );
+    SetString( scene.m_nodes[ root ].extras, "unrealClass", "LevelSequence" );
 
     ASSETCONVERTER::CAssetAnimation animation;
     animation.name = movieScene.name;
@@ -1387,11 +1387,11 @@ CUnrealLevelSequenceConverter::AddToScene( CUnrealPackage& package, const CUnrea
         const CUnrealMovieScene::SBinding& binding = movieScene.bindings[ b ];
         const UInt32 node = scene.AddNode( binding.name, (Int32) root );
         guidToNode[ binding.guid ] = node;
-        SetString( scene.nodes[ node ].extras, "bindingGuid", binding.guid );
+        SetString( scene.m_nodes[ node ].extras, "bindingGuid", binding.guid );
 
         if ( CUnrealMovieScene::BINDING_SPAWNABLE == binding.kind )
         {
-            SetString( scene.nodes[ node ].extras, "binding", "spawnable" );
+            SetString( scene.m_nodes[ node ].extras, "binding", "spawnable" );
             if ( binding.templateExport >= 0 )
                 AddTemplateComponents( package, binding.templateExport, node, resolver, provider, scene, report );
             else
@@ -1400,8 +1400,8 @@ CUnrealLevelSequenceConverter::AddToScene( CUnrealPackage& package, const CUnrea
         else
         {
             ++possessables;
-            SetString( scene.nodes[ node ].extras, "binding", "possessable" );
-            SetString( scene.nodes[ node ].extras, "possessedObject", binding.possessedPath );
+            SetString( scene.m_nodes[ node ].extras, "binding", "possessable" );
+            SetString( scene.m_nodes[ node ].extras, "possessedObject", binding.possessedPath );
             report.AddInfo( SourceName, binding.name, "The possessable is bound to " + ( binding.possessedPath.IsNULLOrEmpty() ? CORE::CString( "an object of a level" ) : binding.possessedPath ) + ", which the sequence package does not hold: its node keeps the animation without the object" );
         }
 
@@ -1445,7 +1445,7 @@ CUnrealLevelSequenceConverter::AddToScene( CUnrealPackage& package, const CUnrea
     if ( !movieScene.cameraCuts.empty() )
     {
         const Float64 sceneTicks = (Float64) movieScene.tickNumerator / (Float64) movieScene.tickDenominator;
-        CORE::CDataNode* cuts = scene.nodes[ root ].extras.FindOrAddChild( "cameraCuts" );
+        CORE::CDataNode* cuts = scene.m_nodes[ root ].extras.FindOrAddChild( "cameraCuts" );
         for ( size_t c=0; c<movieScene.cameraCuts.size(); ++c )
         {
             const CUnrealMovieScene::SCameraCut& cut = movieScene.cameraCuts[ c ];
@@ -1454,7 +1454,7 @@ CUnrealLevelSequenceConverter::AddToScene( CUnrealPackage& package, const CUnrea
             SetString( *entry, "binding", cut.bindingGuid );
             GUCEF::map< CORE::CString, UInt32 >::const_iterator target = guidToNode.find( cut.bindingGuid );
             if ( target != guidToNode.end() )
-                SetString( *entry, "node", scene.nodes[ (*target).second ].name );
+                SetString( *entry, "node", scene.m_nodes[ (*target).second ].name );
             else
                 report.AddWarning( SourceName, movieScene.name, "A camera cut refers to the binding " + cut.bindingGuid + ", which the movie scene does not hold" );
         }
@@ -1473,7 +1473,7 @@ CUnrealLevelSequenceConverter::AddToScene( CUnrealPackage& package, const CUnrea
         }
         animation.firstFrame = (Float32) floor( (Float64) first * animation.frameRate + 1.0e-4 );
         animation.lastFrame = (Float32) ceil( (Float64) last * animation.frameRate - 1.0e-4 );
-        scene.animations.push_back( animation );
+        scene.m_animations.push_back( animation );
     }
     report.AddInfo( SourceName, movieScene.name, "Level sequence of " + CORE::UInt64ToString( movieScene.bindings.size() ) + " binding(s) (" + CORE::UInt32ToString( possessables ) + " possessable), " + CORE::UInt64ToString( animation.channels.size() ) + " animation channel(s), " + CORE::UInt64ToString( movieScene.cameraCuts.size() ) + " camera cut(s)" );
     return true;
@@ -1485,7 +1485,7 @@ Int32
 CUnrealLevelSequenceConverter::AddToLevel( CUnrealPackage& sequencePackage, const CORE::CString& sequencePath, const CUnrealMovieScene& movieScene, const CUnrealObjectPathResolver& resolver, CIUnrealSequenceBinder& binder, UInt32 actorNode, const CORE::CDataNode& actorProperties, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, CIUnrealOodleProvider* provider, CUnrealSceneAssetCache* cache )
 {GUCEF_TRACE;
 
-    if ( actorNode >= scene.nodes.size() )
+    if ( actorNode >= scene.m_nodes.size() )
         return -1;
     SLevelSequenceContext context;
     context.resolver = &resolver;
@@ -1503,7 +1503,7 @@ Int32
 CUnrealLevelSequenceConverter::AddAssetToLevel( const CORE::CString& sequencePath, const CUnrealObjectPathResolver& resolver, CIUnrealSequenceBinder& binder, UInt32 actorNode, const CORE::CDataNode& actorProperties, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, CIUnrealOodleProvider* provider, CUnrealSceneAssetCache* cache )
 {GUCEF_TRACE;
 
-    if ( actorNode >= scene.nodes.size() )
+    if ( actorNode >= scene.m_nodes.size() )
         return -1;
     SLevelSequenceContext context;
     context.resolver = &resolver;
@@ -1512,7 +1512,7 @@ CUnrealLevelSequenceConverter::AddAssetToLevel( const CORE::CString& sequencePat
     context.report = &report;
     context.provider = provider;
     context.cache = cache;
-    return ConvertSubSequence( context, sequencePath, scene.nodes[ actorNode ].name, actorNode, &actorProperties, 0 );
+    return ConvertSubSequence( context, sequencePath, scene.m_nodes[ actorNode ].name, actorNode, &actorProperties, 0 );
 }
 
 /*-------------------------------------------------------------------------//

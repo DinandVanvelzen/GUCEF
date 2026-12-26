@@ -247,8 +247,8 @@ CBlendArmatureReader::AddNodes( UInt32 armatureIndex, UInt32 armatureNode )
         CBone& bone = armature.GetBone( b );
         const Int32 parentNode = bone.GetParent() >= 0 ? armature.GetBone( (UInt32) bone.GetParent() ).GetNode() : (Int32) armatureNode;
         const UInt32 node = m_scene.AddNode( bone.GetName(), parentNode );
-        m_scene.nodes[ node ].transform = bone.GetRestLocal();
-        m_scene.nodes[ node ].extras.SetAttribute( "blendBone", true );
+        m_scene.m_nodes[ node ].transform = bone.GetRestLocal();
+        m_scene.m_nodes[ node ].extras.SetAttribute( "blendBone", true );
         bone.SetNode( (Int32) node );
     }
 }
@@ -272,9 +272,9 @@ CBlendArmatureReader::AddSkin( UInt32 armatureIndex, UInt32 meshNode, const CORE
         skin.joints.push_back( (UInt32) bone.GetNode() );
         skin.inverseBindMatrices.push_back( m_scene.GetWorldMatrix( (UInt32) bone.GetNode() ).InverseAffine() * meshWorld );
     }
-    m_scene.skins.push_back( skin );
-    m_scene.nodes[ meshNode ].skin = (Int32) m_scene.skins.size() - 1;
-    return (Int32) m_scene.skins.size() - 1;
+    m_scene.m_skins.push_back( skin );
+    m_scene.m_nodes[ meshNode ].skin = (Int32) m_scene.m_skins.size() - 1;
+    return (Int32) m_scene.m_skins.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -320,9 +320,9 @@ CBlendArmatureReader::ApplyWeights( UInt32 armatureIndex, const CBlendVertexGrou
             if ( list.size() > most )
                 most = (UInt32) list.size();
         }
-        sub.influencesPerVertex = most;
-        sub.joints.assign( (size_t) vertexCount * most, 0 );
-        sub.weights.assign( (size_t) vertexCount * most, 0.0f );
+        sub.m_influencesPerVertex = most;
+        sub.m_joints.assign( (size_t) vertexCount * most, 0 );
+        sub.m_weights.assign( (size_t) vertexCount * most, 0.0f );
         for ( UInt32 v=0; v<vertexCount; ++v )
         {
             Float32 sum = 0.0f;
@@ -335,8 +335,8 @@ CBlendArmatureReader::ApplyWeights( UInt32 armatureIndex, const CBlendVertexGrou
             }
             for ( size_t i=0; i<influences[ v ].size(); ++i )
             {
-                sub.joints[ (size_t) v * most + i ] = influences[ v ][ i ].second;
-                sub.weights[ (size_t) v * most + i ] = influences[ v ][ i ].first / sum;
+                sub.m_joints[ (size_t) v * most + i ] = influences[ v ][ i ].second;
+                sub.m_weights[ (size_t) v * most + i ] = influences[ v ][ i ].first / sum;
             }
         }
     }

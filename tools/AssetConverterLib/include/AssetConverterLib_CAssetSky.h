@@ -66,51 +66,51 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSky
 {
     public:
 
-    Float32 groundSphereRadius;             /**< metres */
-    Float32 atmosphereHeight;               /**< metres */
-    Float32 rayleighScattering[ 3 ];        /**< per metre, per colour channel */
-    Float32 rayleighScaleHeight;            /**< metres */
-    Float32 mieScattering[ 3 ];             /**< per metre */
-    Float32 mieAbsorption[ 3 ];             /**< per metre */
-    Float32 mieScaleHeight;                 /**< metres */
-    Float32 mieAnisotropy;                  /**< -1..1 */
-    Float32 ozoneAbsorption[ 3 ];           /**< per metre at the tip of the tent profile */
-    Float32 ozoneTipAltitude;               /**< metres */
-    Float32 ozoneWidth;                     /**< metres, the half width of the tent profile */
-    Float32 groundAlbedo[ 3 ];              /**< linear */
-    Float32 multiScattering;                /**< factor on the multiple scattering */
-    Float32 skyLuminanceFactor[ 3 ];
-    Float32 aerialPerspectiveScale;         /**< factor on the view distance of the aerial perspective */
-    Float32 aerialPerspectiveStart;         /**< metres from the camera */
-    Float32 heightFogContribution;          /**< 0..1 */
-    bool groundSphereTopAtOrigin;           /**< the surface of the ground sphere is at the origin of the scene, otherwise at the node of the sky */
-    Float32 sunDiscAngle;                   /**< radians, the full angle of the disc */
-    Float32 sunDiscLuminanceScale;
+    Float32 m_groundSphereRadius;             /**< metres */
+    Float32 m_atmosphereHeight;               /**< metres */
+    Float32 m_rayleighScattering[ 3 ];        /**< per metre, per colour channel */
+    Float32 m_rayleighScaleHeight;            /**< metres */
+    Float32 m_mieScattering[ 3 ];             /**< per metre */
+    Float32 m_mieAbsorption[ 3 ];             /**< per metre */
+    Float32 m_mieScaleHeight;                 /**< metres */
+    Float32 m_mieAnisotropy;                  /**< -1..1 */
+    Float32 m_ozoneAbsorption[ 3 ];           /**< per metre at the tip of the tent profile */
+    Float32 m_ozoneTipAltitude;               /**< metres */
+    Float32 m_ozoneWidth;                     /**< metres, the half width of the tent profile */
+    Float32 m_groundAlbedo[ 3 ];              /**< linear */
+    Float32 m_multiScattering;                /**< factor on the multiple scattering */
+    Float32 m_skyLuminanceFactor[ 3 ];
+    Float32 m_aerialPerspectiveScale;         /**< factor on the view distance of the aerial perspective */
+    Float32 m_aerialPerspectiveStart;         /**< metres from the camera */
+    Float32 m_heightFogContribution;          /**< 0..1 */
+    bool m_groundSphereTopAtOrigin;           /**< the surface of the ground sphere is at the origin of the scene, otherwise at the node of the sky */
+    Float32 m_sunDiscAngle;                   /**< radians, the full angle of the disc */
+    Float32 m_sunDiscLuminanceScale;
 
-    Float32 zenithColour[ 3 ];              /**< gradient and sphere skies, linear */
-    Float32 horizonColour[ 3 ];
-    Float32 groundColour[ 3 ];
-    Float32 horizonFalloff;
-    bool coloursFromSun;                    /**< the colours follow the height of the sun (the model of the runtime stands in for the curves of the source) */
-    Float32 starsBrightness;
-    Float32 textureRotation;                /**< radians about the up axis: cube and equirectangular skies */
-    Float32 textureIntensity;               /**< nits per texel value in a physical scene, a factor in a relative scene */
+    Float32 m_zenithColour[ 3 ];              /**< gradient and sphere skies, linear */
+    Float32 m_horizonColour[ 3 ];
+    Float32 m_groundColour[ 3 ];
+    Float32 m_horizonFalloff;
+    bool m_coloursFromSun;                    /**< the colours follow the height of the sun (the model of the runtime stands in for the curves of the source) */
+    Float32 m_starsBrightness;
+    Float32 m_textureRotation;                /**< radians about the up axis: cube and equirectangular skies */
+    Float32 m_textureIntensity;               /**< nits per texel value in a physical scene, a factor in a relative scene */
 
-    Float32 unityProcedural[ 6 ];           /**< sun size, sun size convergence, atmosphere thickness, exposure, sun disk mode, unused */
-    Float32 unitySkyTint[ 3 ];
-    Float32 unityGroundColour[ 3 ];
-    Float32 sunElevation;                   /**< radians; used when the environment has no sun node */
-    Float32 sunAzimuth;                     /**< radians */
+    Float32 m_unityProcedural[ 6 ];           /**< sun size, sun size convergence, atmosphere thickness, exposure, sun disk mode, unused */
+    Float32 m_unitySkyTint[ 3 ];
+    Float32 m_unityGroundColour[ 3 ];
+    Float32 m_sunElevation;                   /**< radians; used when the environment has no sun node */
+    Float32 m_sunAzimuth;                     /**< radians */
 
-    CAssetCloudLayer clouds;
-    bool ambientFromSky;                    /**< the ambient light and the reflections come from the sky as it is drawn */
-    Float32 lowerHemisphereColour[ 3 ];     /**< linear */
-    bool lowerHemisphereBlack;
-    Int32 skyLightCubemap;                  /**< index into CAssetScene::textures of the cube the sky light is made of instead of the sky as drawn; -1: the sky */
-    Float32 skyLightCubemapAngle;           /**< radians about the up axis, as textureRotation */
-    Float32 skyLightIntensity;              /**< factor on the diffuse and the reflected sky light */
-    Float32 skyLightRecaptureAngle;         /**< radians the sun may move before the sky light is captured again */
-    Float32 skyLightRecaptureInterval;      /**< seconds after which the sky light is captured again whatever changed; 0: only on a change */
+    CAssetCloudLayer m_clouds;
+    bool m_ambientFromSky;                    /**< the ambient light and the reflections come from the sky as it is drawn */
+    Float32 m_lowerHemisphereColour[ 3 ];     /**< linear */
+    bool m_lowerHemisphereBlack;
+    Int32 m_skyLightCubemap;                  /**< index into CAssetScene::textures of the cube the sky light is made of instead of the sky as drawn; -1: the sky */
+    Float32 m_skyLightCubemapAngle;           /**< radians about the up axis, as textureRotation */
+    Float32 m_skyLightIntensity;              /**< factor on the diffuse and the reflected sky light */
+    Float32 m_skyLightRecaptureAngle;         /**< radians the sun may move before the sky light is captured again */
+    Float32 m_skyLightRecaptureInterval;      /**< seconds after which the sky light is captured again whatever changed; 0: only on a change */
 
     CAssetSky( void );
 

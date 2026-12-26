@@ -126,7 +126,7 @@ CUnityReflectionProbeReader::ReadProbes( const TProbeSourceVector& sources, cons
         const CProbeSource& source = sources[ p ];
         const CORE::CDataNode& body = source.GetBody();
         const UInt32 node = source.GetNode();
-        const CORE::CString subject = scene.nodes[ node ].name + ".ReflectionProbe";
+        const CORE::CString subject = scene.m_nodes[ node ].name + ".ReflectionProbe";
         if ( inactive.find( (Int64) node ) != inactive.end() )
         {
             m_project.Info( subject, "the probe is on an object that is not active in Unity: it is left out" );
@@ -196,10 +196,10 @@ CUnityReflectionProbeReader::ReadProbes( const TProbeSourceVector& sources, cons
         probe.mips = CAssetReflectionProbe::MIPS_UNITY;
         probe.prefiltered = false;
         probe.cubeFile = cubeFile;
-        scene.bakedLighting.reflectionProbes.push_back( probe );
+        scene.m_bakedLighting.reflectionProbes.push_back( probe );
 
         CMadeProbe record;
-        record.probe = (Int32) scene.bakedLighting.reflectionProbes.size() - 1;
+        record.probe = (Int32) scene.m_bakedLighting.reflectionProbes.size() - 1;
         record.node = node;
         record.mode = mode;
         record.subject = subject;
@@ -230,7 +230,7 @@ CUnityReflectionProbeReader::Finish( const TMadeProbeVector& made )
 {GUCEF_TRACE;
 
     CAssetScene& scene = m_project.GetScene();
-    CAssetBakedLighting& baked = scene.bakedLighting;
+    CAssetBakedLighting& baked = scene.m_bakedLighting;
     GUCEF::vector< bool > keep( baked.reflectionProbes.size(), true );
     bool allKept = true;
 
@@ -276,14 +276,14 @@ CUnityReflectionProbeReader::Finish( const TMadeProbeVector& made )
             continue;
         }
 
-        const UInt32 child = scene.AddNode( scene.nodes[ record.node ].name + ".probe", (Int32) record.node );
-        scene.nodes[ child ].transform.rotation = world.rotation.Conjugate();
-        scene.nodes[ child ].transform.scale.x = 1.0f / world.scale.x;
-        scene.nodes[ child ].transform.scale.y = 1.0f / world.scale.y;
-        scene.nodes[ child ].transform.scale.z = 1.0f / world.scale.z;
+        const UInt32 child = scene.AddNode( scene.m_nodes[ record.node ].name + ".probe", (Int32) record.node );
+        scene.m_nodes[ child ].transform.rotation = world.rotation.Conjugate();
+        scene.m_nodes[ child ].transform.scale.x = 1.0f / world.scale.x;
+        scene.m_nodes[ child ].transform.scale.y = 1.0f / world.scale.y;
+        scene.m_nodes[ child ].transform.scale.z = 1.0f / world.scale.z;
         probe.node = (Int32) child;
         m_project.Approximate( record.subject, "the rotation and the scale of the transform of a probe have no effect in Unity (the box is axis aligned in world units): the probe sits on the child node " +
-                               scene.nodes[ child ].name + " that undoes them; that behaviour of Unity is not measured here" );
+                               scene.m_nodes[ child ].name + " that undoes them; that behaviour of Unity is not measured here" );
     }
 
     if ( !allKept )

@@ -78,6 +78,7 @@ CPackBuildConfiguration::CPackBuildConfiguration( void )
     , m_contentDefinedChunks( false )
     , m_defaultCodec( "zstd" )
     , m_defaultLevel( 19 )
+    , m_defaultScope( "block" )
     , m_compressionRules()
     , m_security()
     , m_overlayBase()
@@ -107,6 +108,8 @@ CPackBuildConfiguration::Serialize( CORE::CDataNode& node ) const
     CORE::CDataNode* compression = node.AddChild( "compression", GUCEF_DATATYPE_OBJECT );
     compression->SetAttribute( "codec", m_defaultCodec );
     compression->SetAttribute( "level", m_defaultLevel );
+    if ( !m_defaultScope.IsNULLOrEmpty() && "block" != m_defaultScope )
+        compression->SetAttribute( "scope", m_defaultScope );
     bool success = true;
     if ( !m_compressionRules.empty() )
     {
@@ -147,6 +150,8 @@ CPackBuildConfiguration::Deserialize( const CORE::CDataNode& node )
     {
         ReadTextInto( *compression, "codec", m_defaultCodec );
         m_defaultLevel = compression->GetAttributeValueOrChildValueByName( "level" ).AsInt32( m_defaultLevel );
+        ReadTextInto( *compression, "scope", m_defaultScope );
+        m_defaultScope = m_defaultScope.Lowercase();
         const CORE::CDataNode* rules = compression->FindChild( "rules" );
         if ( GUCEF_NULL != rules )
         {

@@ -88,14 +88,14 @@ CUnrealInputConverter::AddToScene( CUnrealPackage& package                     ,
     }
 
     ASSETCONVERTER::CAssetDataObject object( name, ASSETCONVERTER::CAssetDataObject::KindInputActions );
-    object.className = className;
-    object.sourcePath = sourcePath;
-    if ( !set.SaveConfig( object.payload ) )
+    object.m_className = className;
+    object.m_sourcePath = sourcePath;
+    if ( !set.SaveConfig( object.m_payload ) )
     {
         report.AddError( "unreal", name, "The input bindings are not consistent and cannot be written" );
         return false;
     }
-    object.references = reader.GetReferences();
+    object.m_references = reader.GetReferences();
 
     for ( size_t n=0; n<reader.GetNotes().size(); ++n )
         report.AddInfo( "unreal", name, reader.GetNotes()[ n ] );
@@ -104,7 +104,7 @@ CUnrealInputConverter::AddToScene( CUnrealPackage& package                     ,
     if ( reader.GetDevicelessKeyCount() > 0 )
         report.AddInfo( "unreal", name, CORE::UInt32ToString( reader.GetDevicelessKeyCount() ) + " mappings have a key of a device that has no input driver yet (xr, gestures): kept as control paths" );
     report.AddInfo( "unreal", name, summary );
-    scene.dataObjects.push_back( object );
+    scene.m_dataObjects.push_back( object );
     return true;
 }
 

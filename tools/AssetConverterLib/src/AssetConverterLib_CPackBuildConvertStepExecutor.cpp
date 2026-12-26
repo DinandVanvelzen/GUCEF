@@ -204,13 +204,6 @@ const size_t MaxNamedErrors = 3;
 
 /*-------------------------------------------------------------------------*/
 
-VFS::CVFS&
-GetVfs( void )
-{GUCEF_TRACE;
-
-    return VFS::CVfsGlobal::Instance()->GetVfs();
-}
-
 /*-------------------------------------------------------------------------*/
 
 /** Passes the request to stop on to the pipeline */
@@ -276,7 +269,7 @@ AddDependency( CORE::CDataNode& dependencies, const CORE::CString& intermediateF
     CORE::CString relative;
     if ( path.IsNULLOrEmpty() || CVfsPaths::MakeRelative( intermediateFolder, path, relative ) )
         return;
-    if ( !GetVfs().FileExists( path ) && !sourceFolder.IsNULLOrEmpty() )
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( path ) && !sourceFolder.IsNULLOrEmpty() )
     {
         const CORE::CString located = CConversionSidecar::LocateFile( sourceFolder, path );
         if ( !located.IsNULLOrEmpty() )
@@ -284,7 +277,7 @@ AddDependency( CORE::CDataNode& dependencies, const CORE::CString& intermediateF
     }
     if ( GUCEF_NULL != dependencies.GetAttribute( path ) )
         return;
-    const CORE::CString hash = GetVfs().FileExists( path ) ? CContentHash::HashFile( path ) : recordedHash;
+    const CORE::CString hash = VFS::CVfsGlobal::Instance()->GetVfs().FileExists( path ) ? CContentHash::HashFile( path ) : recordedHash;
     if ( !hash.IsNULLOrEmpty() )
         dependencies.SetAttribute( path, hash );
 }
@@ -468,7 +461,7 @@ CPackBuildConvertStepExecutor::Describe( const CORE::CString& intermediateVfsFol
     {
         CAssetCacheEntry entry;
         const CORE::CString entryPath = CAssetCacheEntry::GetEntryPath( folder, queue[ q ] );
-        if ( !GetVfs().FileExists( entryPath ) || !entry.Load( entryPath ) )
+        if ( !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( entryPath ) || !entry.Load( entryPath ) )
         {
             if ( 0 == q )
             {
@@ -483,15 +476,15 @@ CPackBuildConvertStepExecutor::Describe( const CORE::CString& intermediateVfsFol
         asset.SetAttribute( "path", queue[ q ] );
         CORE::CDataNode& files = *asset.AddChild( "files", GUCEF_DATATYPE_ARRAY );
         CORE::CString main;
-        for ( size_t f=0; f<entry.files.size(); ++f )
+        for ( size_t f=0; f<entry.m_files.size(); ++f )
         {
-            if ( entry.files[ f ].IsCooked() )
+            if ( entry.m_files[ f ].IsCooked() )
                 continue;
-            const CORE::CString path = CConversionSidecar::LocateFile( folder, entry.files[ f ].path );
+            const CORE::CString path = CConversionSidecar::LocateFile( folder, entry.m_files[ f ].path );
             CORE::CString relative;
             if ( path.IsNULLOrEmpty() || !CVfsPaths::MakeRelative( folder, path, relative ) )
             {
-                reason = "The file \"" + CVfsPaths::NameOf( entry.files[ f ].path ) + "\" of the intermediate of \"" + queue[ q ] + "\" is not there";
+                reason = "The file \"" + CVfsPaths::NameOf( entry.m_files[ f ].path ) + "\" of the intermediate of \"" + queue[ q ] + "\" is not there";
                 return false;
             }
             files.AddValueAsChild( relative );
@@ -514,8 +507,8 @@ CPackBuildConvertStepExecutor::Describe( const CORE::CString& intermediateVfsFol
             result.SetMainFile( main );
         }
 
-        CAssetCacheEntry::THashMap::const_iterator d = entry.dependencies.begin();
-        while ( d != entry.dependencies.end() )
+        CAssetCacheEntry::THashMap::const_iterator d = entry.m_dependencies.begin();
+        while ( d != entry.m_dependencies.end() )
         {
             AddDependency( dependencies, folder, sourceVfsFolder, (*d).first, (*d).second );
             ++d;
@@ -523,7 +516,7 @@ CPackBuildConvertStepExecutor::Describe( const CORE::CString& intermediateVfsFol
         const CORE::CString sidecarPath = CConversionSidecar::GetPath( folder, queue[ q ] );
         CORE::CDataNode sidecar;
         CAssetReference::TReferenceVector relations;
-        if ( !GetVfs().FileExists( sidecarPath ) || !CCanonicalJson::Load( sidecarPath, sidecar ) || !CConversionSidecar::ReadRelations( sidecar, relations ) )
+        if ( !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( sidecarPath ) || !CCanonicalJson::Load( sidecarPath, sidecar ) || !CConversionSidecar::ReadRelations( sidecar, relations ) )
             continue;
         for ( size_t r=0; r<relations.size(); ++r )
         {
@@ -531,7 +524,7 @@ CPackBuildConvertStepExecutor::Describe( const CORE::CString& intermediateVfsFol
             if ( !relations[ r ].IsResolved() || !CAssetReference::IsFollowedKind( relations[ r ].kind ) || known.end() != known.find( target ) )
                 continue;
             const CORE::CString path = CVfsPaths::Join( sourceVfsFolder, target );
-            if ( sourceVfsFolder.IsNULLOrEmpty() || !GetVfs().FileExists( path ) )
+            if ( sourceVfsFolder.IsNULLOrEmpty() || !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( path ) )
                 continue;
             const bool isAsset = CAssetReference::KindUsesMesh == relations[ r ].kind || CAssetReference::KindInstancesPrefab == relations[ r ].kind;
             if ( isAsset && !FindImporter( path ).IsNULL() )
@@ -615,19 +608,19 @@ CPackBuildConvertStepExecutor::Execute( const CPackBuildStepContext& context, CP
         if ( !CVfsPaths::MakeRelative( source.GetIntermediateVfsFolder(), context.GetInputPaths()[ i ], relative ) )
             continue;
         const CORE::CString copy = CVfsPaths::Join( context.GetOutputVfsFolder(), relative );
-        GetVfs().CreateDir( CVfsPaths::FolderOf( copy ) );
-        if ( !GetVfs().CopyFileContent( context.GetInputPaths()[ i ], copy, true ) )
+        VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( CVfsPaths::FolderOf( copy ) );
+        if ( !VFS::CVfsGlobal::Instance()->GetVfs().CopyFileContent( context.GetInputPaths()[ i ], copy, true ) )
             return Fail( context, CPackProjectProblem::CodeStepFailed, "The authored file \"" + relative + "\" cannot be copied", result );
     }
 
     CAssetPackManifest manifest;
-    manifest.id = link.GetSourcePack().IsNULLOrEmpty() ? link.GetMount() : link.GetSourcePack();
-    manifest.source = "/" + sourceFolder;
-    manifest.exporter = CPackProject::ReadText( GetSettings( context ), "to" );
-    manifest.intermediate = "/" + context.GetOutputVfsFolder();
-    manifest.output = manifest.intermediate;
+    manifest.m_id = link.GetSourcePack().IsNULLOrEmpty() ? link.GetMount() : link.GetSourcePack();
+    manifest.m_source = "/" + sourceFolder;
+    manifest.m_exporter = CPackProject::ReadText( GetSettings( context ), "to" );
+    manifest.m_intermediate = "/" + context.GetOutputVfsFolder();
+    manifest.m_output = manifest.m_intermediate;
     if ( GUCEF_NULL != rules )
-        CPlatformProfileResolver::Merge( manifest.rules, *rules );
+        CPlatformProfileResolver::Merge( manifest.m_rules, *rules );
     CPipelineCancel observer( context.GetObserver() );
     CAssetPipelineOptions options;
     options.threads = 1;

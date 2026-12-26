@@ -173,13 +173,17 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CEffectsWorkspace : public GUI::CWorkspace
     };
     typedef GUCEF::vector< SButton > TButtonVector;
 
-    struct SBorrowed
+    class SBorrowed
     {
+        public:
+
         GUI::CWidget* widget;
         GUI::CWidget* home;
         bool wasVisible;
         CORE::CString position;
         CORE::CString size;
+    
+        SBorrowed( void ) : widget( GUCEF_NULL ), home( GUCEF_NULL ), wasVisible( false ), position(), size() {}
     };
     typedef GUCEF::vector< SBorrowed > TBorrowedVector;
 

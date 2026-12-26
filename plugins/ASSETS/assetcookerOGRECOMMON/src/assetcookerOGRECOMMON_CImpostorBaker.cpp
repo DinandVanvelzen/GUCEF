@@ -199,35 +199,35 @@ CImpostorBaker::Bake( const ASSETCONVERTER::CMaterialSurfaceSampler& surfaces, c
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
         const ASSETCONVERTER::CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-        const UInt32 vertexCount = (UInt32) ( subMesh.positions.size() / 3 );
+        const UInt32 vertexCount = (UInt32) ( subMesh.m_positions.size() / 3 );
         const UInt32 offset = triangleMesh.GetVertexCount();
         const TSampler::CSurface& surface = surfaces.GetSurface( (UInt32) s );
-        if ( !subMesh.indices.empty() && ( surface.emissionFactor[ 0 ] > 0.0f || surface.emissionFactor[ 1 ] > 0.0f || surface.emissionFactor[ 2 ] > 0.0f ) )
+        if ( !subMesh.m_indices.empty() && ( surface.emissionFactor[ 0 ] > 0.0f || surface.emissionFactor[ 1 ] > 0.0f || surface.emissionFactor[ 2 ] > 0.0f ) )
         {
             problem = "sub mesh " + CORE::UInt32ToString( (UInt32) s ) + " has emission, which the atlases cannot carry: they hold base colour, coverage, normal and depth, and a lit impostor scales the base colour with the light";
             return false;
         }
-        if ( ASSETCONVERTER::ALPHAMODE_BLEND == surface.alphaMode && !subMesh.indices.empty() )
+        if ( ASSETCONVERTER::ALPHAMODE_BLEND == surface.alphaMode && !subMesh.m_indices.empty() )
             anyBlended = true;
         for ( UInt32 v=0; v<vertexCount; ++v )
         {
-            triangleMesh.AddVertex( GEOMETRY::TFloat32TriangleMesh::TPoint( subMesh.positions[ v*3 ], subMesh.positions[ v*3+1 ], subMesh.positions[ v*3+2 ] ) );
+            triangleMesh.AddVertex( GEOMETRY::TFloat32TriangleMesh::TPoint( subMesh.m_positions[ v*3 ], subMesh.m_positions[ v*3+1 ], subMesh.m_positions[ v*3+2 ] ) );
             for ( UInt32 c=0; c<3; ++c )
             {
-                const Float32 p = subMesh.positions[ v*3+c ];
+                const Float32 p = subMesh.m_positions[ v*3+c ];
                 if ( first || p < minimum[ c ] ) minimum[ c ] = p;
                 if ( first || p > maximum[ c ] ) maximum[ c ] = p;
             }
             first = false;
         }
-        for ( size_t i=0; i+2<subMesh.indices.size(); i+=3 )
+        for ( size_t i=0; i+2<subMesh.m_indices.size(); i+=3 )
         {
-            if ( subMesh.indices[ i ] >= vertexCount || subMesh.indices[ i+1 ] >= vertexCount || subMesh.indices[ i+2 ] >= vertexCount )
+            if ( subMesh.m_indices[ i ] >= vertexCount || subMesh.m_indices[ i+1 ] >= vertexCount || subMesh.m_indices[ i+2 ] >= vertexCount )
                 continue;
             STriangle triangle;
             triangle.subMesh = (UInt32) s;
             triangle.triangle = (UInt32) ( i / 3 );
-            triangleMesh.AddTriangle( offset + subMesh.indices[ i ], offset + subMesh.indices[ i+1 ], offset + subMesh.indices[ i+2 ] );
+            triangleMesh.AddTriangle( offset + subMesh.m_indices[ i ], offset + subMesh.m_indices[ i+1 ], offset + subMesh.m_indices[ i+2 ] );
             triangles.push_back( triangle );
         }
     }
@@ -246,9 +246,9 @@ CImpostorBaker::Bake( const ASSETCONVERTER::CMaterialSurfaceSampler& surfaces, c
     TVec centre( 0.5f * ( minimum[ 0 ] + maximum[ 0 ] ), 0.5f * ( minimum[ 1 ] + maximum[ 1 ] ), 0.5f * ( minimum[ 2 ] + maximum[ 2 ] ) );
     Float32 radius = 0.0f;
     for ( size_t m=0; m<mesh.subMeshes.size(); ++m )
-        for ( size_t v=0; v+2<mesh.subMeshes[ m ].positions.size(); v+=3 )
+        for ( size_t v=0; v+2<mesh.subMeshes[ m ].m_positions.size(); v+=3 )
         {
-            const Float32* p = &mesh.subMeshes[ m ].positions[ v ];
+            const Float32* p = &mesh.subMeshes[ m ].m_positions[ v ];
             radius = std::max( radius, sqrtf( ( p[ 0 ] - centre.x ) * ( p[ 0 ] - centre.x ) + ( p[ 1 ] - centre.y ) * ( p[ 1 ] - centre.y ) + ( p[ 2 ] - centre.z ) * ( p[ 2 ] - centre.z ) ) );
         }
     if ( settings.hasSphere )

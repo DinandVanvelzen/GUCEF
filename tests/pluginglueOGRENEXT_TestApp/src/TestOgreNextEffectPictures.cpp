@@ -263,12 +263,12 @@ MakeEffect( const char* id, TLayer layer )
 {GUCEF_TRACE;
 
     TDefinition def;
-    def.id = id;
-    def.duration = 0.0f;
-    def.fadeOutTime = 0.0f;
-    def.category = "area";
+    def.m_id = id;
+    def.m_duration = 0.0f;
+    def.m_fadeOutTime = 0.0f;
+    def.m_category = "area";
     layer.name = "layer";
-    def.layers.push_back( layer );
+    def.m_layers.push_back( layer );
     return def;
 }
 
@@ -282,26 +282,26 @@ MakeBoxGas( void )
     SFX::CGasDefinition gas;
     for ( UInt32 i=0; i<3; ++i )
     {
-        gas.extents[ i ] = 2.0f;
-        gas.pivot[ i ] = 0.0f;
+        gas.m_extents[ i ] = 2.0f;
+        gas.m_pivot[ i ] = 0.0f;
     }
-    gas.resolutionMaxAxis = 8;
-    gas.densityRange[ 0 ] = 0.0f;
-    gas.densityRange[ 1 ] = 1.0f;
-    gas.temperatureRange[ 0 ] = 0.0f;
-    gas.temperatureRange[ 1 ] = 1.0f;
-    gas.densityGain = 1.0f;
-    gas.temperatureOpacityGain = 0.0f;
-    gas.densityAlbedo = 0.0f;
-    gas.temperatureColourGain = 1.0f;
-    gas.stepSizeMult = 1.0f;
-    gas.temperatureRamp.clear();
-    gas.temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 0.0f, 0.5f, 0.5f, 0.5f ) );
-    gas.temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 1.0f, 0.5f, 0.5f, 0.5f ) );
+    gas.m_resolutionMaxAxis = 8;
+    gas.m_densityRange[ 0 ] = 0.0f;
+    gas.m_densityRange[ 1 ] = 1.0f;
+    gas.m_temperatureRange[ 0 ] = 0.0f;
+    gas.m_temperatureRange[ 1 ] = 1.0f;
+    gas.m_densityGain = 1.0f;
+    gas.m_temperatureOpacityGain = 0.0f;
+    gas.m_densityAlbedo = 0.0f;
+    gas.m_temperatureColourGain = 1.0f;
+    gas.m_stepSizeMult = 1.0f;
+    gas.m_temperatureRamp.clear();
+    gas.m_temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 0.0f, 0.5f, 0.5f, 0.5f ) );
+    gas.m_temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 1.0f, 0.5f, 0.5f, 0.5f ) );
     for ( UInt32 i=0; i<4; ++i )
-        gas.colourTint[ i ] = 1.0f;
+        gas.m_colourTint[ i ] = 1.0f;
     for ( UInt32 i=0; i<SFX::CGasDefinition::LightCount; ++i )
-        gas.lights[ i ].enabled = false;
+        gas.m_lights[ i ].enabled = false;
     return gas;
 }
 
@@ -338,8 +338,8 @@ TestGasModel( const char* renderer )
         {
             CPictureScene scene;
             SFX::CGasDefinition gas = MakeBoxGas();
-            gas.colourTint[ 1 ] = 0.5f;
-            gas.colourTint[ 2 ] = 0.25f;
+            gas.m_colourTint[ 1 ] = 0.5f;
+            gas.m_colourTint[ 2 ] = 0.25f;
             TGasGrid grid;
             grid.Reset( 8, 8, 8, 0.25f );
             for ( size_t i=0; i<grid.density.size(); ++i )
@@ -390,8 +390,8 @@ TestGasModel( const char* renderer )
             for ( size_t i=0; i<grid.density.size(); ++i )
                 grid.density[ i ] = 0.75f;
             gas = MakeBoxGas();
-            gas.temperatureColourGain = 0.0f;
-            gas.densityAlbedo = 1.0f;
+            gas.m_temperatureColourGain = 0.0f;
+            gas.m_densityAlbedo = 1.0f;
             ASSERT_TRUE( volume.UploadGrid( grid, problem ) && volume.ApplyDefinition( gas, problem ) );
             volume.SetLightColour( 0, 1.0f, 0.0f, 0.0f );
             const GUCEF::vector< UInt8 > transmittance( 64, 128 );
@@ -566,7 +566,7 @@ TestLightAndTintPictures( const char* renderer )
             dissolve.tintDissolveCurve.AddPoint( 0.0f, 0.0f );
             dissolve.tintDissolveCurve.AddPoint( 1.0f, 1.0f );
             TDefinition dissolveEffect = MakeEffect( "fx/dissolve", dissolve );
-            dissolveEffect.duration = 2.0f;
+            dissolveEffect.m_duration = 2.0f;
             ASSERT_TRUE( scene.rig.library.Add( MakeEffect( "fx/light", light ) ) && scene.rig.library.Add( MakeEffect( "fx/tint", tint ) ) && scene.rig.library.Add( dissolveEffect ) );
             TPlayer& player = scene.rig.player;
             ASSERT_TRUE( player.Initialize( scene.rig.sm, &scene.rig.library ) );
@@ -634,14 +634,14 @@ TestGasEffect( const char* renderer )
             layer.kind = SFX::EFFECTLAYERKIND_GAS;
             layer.attach = SFX::EFFECTATTACH_WORLD;
             layer.gas = MakeBoxGas();
-            layer.gas.resolutionMaxAxis = 16;
-            layer.gas.temperatureBuoyancy = 2.0f;
+            layer.gas.m_resolutionMaxAxis = 16;
+            layer.gas.m_temperatureBuoyancy = 2.0f;
             SFX::CGasDefinition::SSource sphere;
             sphere.position[ 0 ] = sphere.position[ 1 ] = sphere.position[ 2 ] = 0.0f;
             sphere.radius = 0.4f;
             sphere.density = 8.0f;
             sphere.temperature = 1.0f;
-            layer.gas.sources.push_back( sphere );
+            layer.gas.m_sources.push_back( sphere );
             ASSERT_TRUE( scene.rig.library.Add( MakeEffect( "fx/gas", layer ) ) );
             TPlayer& player = scene.rig.player;
             ASSERT_TRUE( player.Initialize( scene.rig.sm, &scene.rig.library ) );

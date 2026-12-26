@@ -80,8 +80,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackPresentation
     };
 
     /** The camera the character asks for: a portrait of the head and shoulders. Angles in degrees, lengths in the units of the asset */
-    struct SCameraHint
+    class SCameraHint
     {
+        public:
+
         bool valid;
         Float32 fovDegrees;
         Float32 yawDegrees;
@@ -93,8 +95,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackPresentation
     };
 
     /** One of the three lights of the neutral studio set of a character */
-    struct SLightHint
+    class SLightHint
     {
+        public:
+
         Float32 yawDegrees;
         Float32 pitchDegrees;
         Float32 intensity;

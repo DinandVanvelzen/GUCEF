@@ -172,8 +172,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPackDecorator : public GUI::CIConte
     };
     typedef enum EPackState TPackState;
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SPackInfo
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SPackInfo
     {
+        public:
+
         TPackState state;
         bool remote;                            /**< the pack is of the remote store: the server opens it */
         CORE::TFileSystemAccessResult result;   /**< of the last failed open */
@@ -182,7 +184,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPackDecorator : public GUI::CIConte
 
         SPackInfo( void );
     };
-    typedef struct SPackInfo TPackInfo;
+    typedef class SPackInfo TPackInfo;
 
     enum EModelState
     {
@@ -197,8 +199,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPackDecorator : public GUI::CIConte
     };
     typedef enum EModelState TModelState;
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SModelInfo
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SModelInfo
     {
+        public:
+
         TModelState state;
         CCookedOutputResolver::EStaleReason reason;     /**< why the output is outdated */
         CORE::CString failure;                          /**< of a failed conversion, in words */
@@ -208,7 +212,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPackDecorator : public GUI::CIConte
 
         SModelInfo( void );
     };
-    typedef struct SModelInfo TModelInfo;
+    typedef class SModelInfo TModelInfo;
 
     explicit CWorkbenchPackDecorator( VFS::CVFS& vfs );
 
@@ -354,8 +358,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPackDecorator : public GUI::CIConte
         OPERATION_DOWNLOAD
     };
 
-    struct SOperation
+    class SOperation
     {
+        public:
+
         EOperationKind kind;
         CORE::CFutureResult future;
         VFS::CVfsAsyncResultPtr result;
@@ -370,8 +376,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPackDecorator : public GUI::CIConte
     };
     typedef GUCEF::map< CORE::CString, SOperation > TOperationMap;
 
-    struct SEntry
+    class SEntry
     {
+        public:
+
         TPackInfo info;
         UInt64 stampInMs;
         bool pending;           /**< the state was asked and is not known yet */
@@ -392,8 +400,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPackDecorator : public GUI::CIConte
         MEMBERSHIP_NOT_PACK         /**< the folder is in no pack (or nothing can say) */
     };
 
-    struct SFolderPack
+    class SFolderPack
     {
+        public:
+
         EMembership state;
         CORE::CFutureResult future;
         UInt64 stampInMs;
@@ -402,8 +412,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPackDecorator : public GUI::CIConte
     };
     typedef GUCEF::map< CORE::CString, SFolderPack > TFolderPackMap;
 
-    struct SModelEntry
+    class SModelEntry
     {
+        public:
+
         TModelInfo info;
         CORE::CString::StringVector cookedFiles;    /**< the cooked files of the last answer, VFS paths */
         CCookedOutputResolver::SCookedOutput cooked;    /**< the located and compared output of the last answer, when it has one */
@@ -419,8 +431,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPackDecorator : public GUI::CIConte
     };
     typedef GUCEF::map< CORE::CString, SModelEntry > TModelEntryMap;
 
-    struct SModelMark
+    class SModelMark
     {
+        public:
+
         TModelState state;
         CORE::CString failure;
         SModelMark( void );

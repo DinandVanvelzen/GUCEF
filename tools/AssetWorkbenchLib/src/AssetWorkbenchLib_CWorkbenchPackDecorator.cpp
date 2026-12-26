@@ -1071,7 +1071,7 @@ CWorkbenchPackDecorator::TakeMembershipAnswers( void )
         if ( MEMBERSHIP_ASKING != folder.state || !folder.future.IsReady() )
             continue;
         ASSETSTORE::CAssetPackRecord pack;
-        const bool isPack = ASSETSTORE::CIAssetStoreService::TryGetFutureResult( folder.future, pack ) && !pack.packId.IsNULLOrEmpty();
+        const bool isPack = ASSETSTORE::CIAssetStoreService::TryGetFutureResult( folder.future, pack ) && !pack.m_packId.IsNULLOrEmpty();
         // "there is no such pack" is an answer; a failure to ask is taken as none and asked again in a while, as any other answer
         const ASSETSTORE::TAssetStoreStatus status = isPack ? ASSETSTORE::ASSETSTORE_STATUS_OK : ASSETSTORE::CIAssetStoreService::GetStatusOfFuture( folder.future );
         if ( !isPack && ASSETSTORE::ASSETSTORE_STATUS_NOT_FOUND != status )

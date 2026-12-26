@@ -700,17 +700,17 @@ CParticleScriptWriter::GetMeshReferenceSize( const ASSETCONVERTER::CAssetScene& 
     for ( size_t e=0; e<settings.meshes.size(); ++e )
     {
         const TSystem::SMeshEntry& entry = settings.meshes[ e ];
-        if ( entry.mesh < 0 || (size_t) entry.mesh >= scene.meshes.size() )
+        if ( entry.mesh < 0 || (size_t) entry.mesh >= scene.m_meshes.size() )
             continue;
         // the vertices: Qe * ( scale * v ) + pivot
         const Float32 x = entry.rotation[ 0 ], y = entry.rotation[ 1 ], z = entry.rotation[ 2 ], w = entry.rotation[ 3 ];
         Float32 length = (Float32) sqrt( x*x + y*y + z*z + w*w );
         length = length > 0.0f ? length : 1.0f;
         const Float32 qx = x / length, qy = y / length, qz = z / length, qw = w / length;
-        const ASSETCONVERTER::CAssetMesh& mesh = scene.meshes[ (size_t) entry.mesh ];
+        const ASSETCONVERTER::CAssetMesh& mesh = scene.m_meshes[ (size_t) entry.mesh ];
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
         {
-            const ASSETCONVERTER::CAssetSubMesh::TFloatVector& positions = mesh.subMeshes[ s ].positions;
+            const ASSETCONVERTER::CAssetSubMesh::TFloatVector& positions = mesh.subMeshes[ s ].m_positions;
             for ( size_t p=0; p+2<positions.size(); p+=3 )
             {
                 const Float32 vx = positions[ p ] * entry.scale[ 0 ], vy = positions[ p+1 ] * entry.scale[ 1 ], vz = positions[ p+2 ] * entry.scale[ 2 ];

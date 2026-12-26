@@ -126,12 +126,12 @@ CPipelineTestCooker::GetVersion( void ) const
 bool
 CPipelineTestCooker::Cook( const CORE::CString& /* intermediateDir */, const CORE::CString& outDir, const CCookSettings& settings, CConversionReport& report )
 {
-    const CORE::CString base = CVfsPaths::Join( outDir, settings.packId );
+    const CORE::CString base = CVfsPaths::Join( outDir, settings.m_packId );
     const CORE::CString shared = CVfsPaths::Join( base, "textures/shared.tex" );
     bool ok = StoreBytes( shared, 100, 's' );
-    for ( size_t a=0; a<settings.assets.size(); ++a )
+    for ( size_t a=0; a<settings.m_assets.size(); ++a )
     {
-        const CCookSettings::SAsset& asset = settings.assets[ a ];
+        const CCookSettings::SAsset& asset = settings.m_assets[ a ];
         report.SelectAsset( asset.assetPath );
         const CORE::CString stem = CVfsPaths::StemOf( asset.assetPath );
         const CORE::CString mesh = CVfsPaths::Join( base, stem + ".mesh" );
@@ -140,11 +140,11 @@ CPipelineTestCooker::Cook( const CORE::CString& /* intermediateDir */, const COR
         ok = StoreBytes( material, 30, 'a' ) && ok;
         CORE::CString::StringVector references;
         references.push_back( material );
-        report.AddOutputFile( mesh, references, settings.profile.name );
+        report.AddOutputFile( mesh, references, settings.m_profile.m_name );
         references.clear();
         references.push_back( shared );
-        report.AddOutputFile( material, references, settings.profile.name );
-        report.AddOutputFile( shared, CORE::CString::StringVector(), settings.profile.name );
+        report.AddOutputFile( material, references, settings.m_profile.m_name );
+        report.AddOutputFile( shared, CORE::CString::StringVector(), settings.m_profile.m_name );
     }
     return ok;
 }

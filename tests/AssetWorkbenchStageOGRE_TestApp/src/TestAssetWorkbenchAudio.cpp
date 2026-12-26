@@ -166,14 +166,14 @@ CORE::CString
 VisualJson( void )
 {
     SFX::CEffectDefinition def;
-    def.id = VisualId;
-    def.duration = 1.0f;
+    def.m_id = VisualId;
+    def.m_duration = 1.0f;
     SFX::SEffectLayer glow;
     glow.name = "glow";
     glow.kind = SFX::EFFECTLAYERKIND_LIGHT;
     glow.attach = SFX::EFFECTATTACH_WORLD;
     glow.colour = MATH::TFloat32LinearColour( 0.2f, 0.6f, 1.0f, 1.0f );
-    def.layers.push_back( glow );
+    def.m_layers.push_back( glow );
     CORE::CString json;
     SFX::CEffectLibrary::WriteDefinitionToJson( def, json );
     return json;

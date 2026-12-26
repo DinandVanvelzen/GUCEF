@@ -155,8 +155,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWeightPaintTool : public CORE::CObservingNot
     };
 
     /** What the work took, for measurements */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SStatistics
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SStatistics
     {
+        public:
+
         UInt32 dabs;                /**< made since Start() */
         UInt32 strokes;             /**< committed since Start() */
         UInt32 lastDabVertices;     /**< the welded vertices of the area of the last dab */

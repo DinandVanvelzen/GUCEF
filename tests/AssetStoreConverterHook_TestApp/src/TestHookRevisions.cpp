@@ -213,12 +213,12 @@ CString
 PreviewAndApply( CIAssetStoreService& service, CAssetRevisionRequest request, bool makeCurrent )
 {
     CAssetServiceDocument preview;
-    request.mode = CAssetRevisionRequest::ModePreview;
+    request.m_mode = CAssetRevisionRequest::ModePreview;
     TAssetStoreStatus status = makeCurrent ? service.SetCurrentRevision( CString::Empty, request, preview ) : service.PublishRevision( CString::Empty, request, preview );
     if ( ASSETSTORE_STATUS_OK != status )
         return "preview: " + preview.message;
-    request.mode = CAssetRevisionRequest::ModeApply;
-    request.previewDigest = preview.document.GetAttributeValueOrChildValueByName( "previewDigest" ).AsString( CString::Empty, true );
+    request.m_mode = CAssetRevisionRequest::ModeApply;
+    request.m_previewDigest = preview.document.GetAttributeValueOrChildValueByName( "previewDigest" ).AsString( CString::Empty, true );
     CAssetServiceDocument applied;
     status = makeCurrent ? service.SetCurrentRevision( CString::Empty, request, applied ) : service.PublishRevision( CString::Empty, request, applied );
     if ( ASSETSTORE_STATUS_OK != status )
@@ -394,16 +394,16 @@ PerformHookRevisionTests( void )
                 const CString packId = ingested.packId;
                 CAssetPackRecord pack;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) );
-                const CPackStorageLayout layout( pack.rootPath );
-                const CString root = store.GetLocationRoot( pack.locationId );
+                const CPackStorageLayout layout( pack.m_rootPath );
+                const CString root = store.GetLocationRoot( pack.m_locationId );
                 const CString intermediate = layout.GetIntermediateFolder( root, CString::Empty );
                 const CString cooked = layout.GetCookedFolder( root, CString::Empty );
                 TAssetRecordVector assets;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( packId, assets ) );
                 CString assetId;
                 for ( size_t a=0; a<assets.size(); ++a )
-                    if ( "SM_Tri_01" == assets[ a ].name )
-                        assetId = assets[ a ].assetId;
+                    if ( "SM_Tri_01" == assets[ a ].m_name )
+                        assetId = assets[ a ].m_assetId;
                 ASSERT_TRUE( !assetId.IsNULLOrEmpty() );
                 CString skeleton;
                 ASSERT_TRUE( !SkeletonNames( cooked, "RV5_Tail_02", skeleton ) );
@@ -443,14 +443,14 @@ PerformHookRevisionTests( void )
                 ASSERT_TRUE( WriteVfsFile( work + "/" + sha256, bytes ) );
 
                 CAssetRevisionRequest request;
-                request.packId = packId;
-                request.notes = "a tail chain on the triangle";
-                request.sourceVfsFolder = work;
+                request.m_packId = packId;
+                request.m_notes = "a tail chain on the triangle";
+                request.m_sourceVfsFolder = work;
                 CAssetRevision item;
                 item.assetId = assetId;
                 item.parentRevision = 0;
                 item.entries.push_back( entry );
-                request.assets.push_back( item );
+                request.m_assets.push_back( item );
                 ASSERT_TRUE( "applied" == PreviewAndApply( service, request, false ) );
                 ASSERT_TRUE( vfs.FileExists( intermediate + "/Models/SM_Tri_01.rigedit.json" ) );
                 ASSERT_TRUE( SkeletonNames( cooked, "RV5_Tail_02", skeleton ) && SkeletonNames( cooked, "RV5_Root", skeleton ) );
@@ -472,18 +472,18 @@ PerformHookRevisionTests( void )
 
                 // revision 1 made current again cooks the chain again; revision 0 takes it away
                 CAssetRevisionRequest back;
-                back.packId = packId;
-                back.notes = "the tail again";
+                back.m_packId = packId;
+                back.m_notes = "the tail again";
                 CAssetRevision again;
                 again.assetId = assetId;
                 again.parentRevision = 0;
                 again.revertsTo = 1;
-                back.assets.push_back( again );
+                back.m_assets.push_back( again );
                 ASSERT_TRUE( "applied" == PreviewAndApply( service, back, true ) );
                 ASSERT_TRUE( SkeletonNames( cooked, "RV5_Tail_02", skeleton ) && 2 == CurrentRevision( service, assetId ) );
-                back.notes = "the original";
-                back.assets[ 0 ].parentRevision = 2;
-                back.assets[ 0 ].revertsTo = 0;
+                back.m_notes = "the original";
+                back.m_assets[ 0 ].parentRevision = 2;
+                back.m_assets[ 0 ].revertsTo = 0;
                 ASSERT_TRUE( "applied" == PreviewAndApply( service, back, true ) );
                 ASSERT_TRUE( !SkeletonNames( cooked, "RV5_Tail_02", skeleton ) && 3 == CurrentRevision( service, assetId ) );
                 ASSERT_TRUE( vfs.FileExists( layout.Resolve( root, "original/Models/SM_Tri_01.gltf" ) ) );
@@ -514,8 +514,8 @@ PerformHookRevisionTests( void )
                 const CString packId = ingested.packId;
                 CAssetPackRecord pack;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) );
-                const CPackStorageLayout layout( pack.rootPath );
-                const CString root = store.GetLocationRoot( pack.locationId );
+                const CPackStorageLayout layout( pack.m_rootPath );
+                const CString root = store.GetLocationRoot( pack.m_locationId );
                 const CString cooked = layout.GetCookedFolder( root, CString::Empty );
                 TAssetRecordVector assets;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( packId, assets ) );
@@ -523,10 +523,10 @@ PerformHookRevisionTests( void )
                 CString oddId;
                 for ( size_t a=0; a<assets.size(); ++a )
                 {
-                    if ( "SM_Tri_01" == assets[ a ].name )
-                        triId = assets[ a ].assetId;
-                    if ( assets[ a ].originalPath.HasSubstr( "Roll" ) >= 0 && assets[ a ].originalPath.EndsWith( ".gltf" ) )
-                        oddId = assets[ a ].assetId;
+                    if ( "SM_Tri_01" == assets[ a ].m_name )
+                        triId = assets[ a ].m_assetId;
+                    if ( assets[ a ].m_originalPath.HasSubstr( "Roll" ) >= 0 && assets[ a ].m_originalPath.EndsWith( ".gltf" ) )
+                        oddId = assets[ a ].m_assetId;
                 }
                 ASSERT_TRUE( !triId.IsNULLOrEmpty() && !oddId.IsNULLOrEmpty() );
 
@@ -543,9 +543,9 @@ PerformHookRevisionTests( void )
                 const CString names[] = { "SM_Tri_01.material", "Rock _ Roll_s.material" };
                 CString overlaid[ 2 ];
                 CAssetRevisionRequest request;
-                request.packId = packId;
-                request.notes = "material scripts tuned by hand";
-                request.sourceVfsFolder = work;
+                request.m_packId = packId;
+                request.m_notes = "material scripts tuned by hand";
+                request.m_sourceVfsFolder = work;
                 for ( UInt32 i=0; i<2; ++i )
                 {
                     CDynamicBuffer base;
@@ -572,7 +572,7 @@ PerformHookRevisionTests( void )
                     item.assetId = assetIds[ i ];
                     item.parentRevision = 0;
                     item.entries.push_back( entry );
-                    request.assets.push_back( item );
+                    request.m_assets.push_back( item );
                 }
                 ASSERT_TRUE( "applied" == PreviewAndApply( service, request, false ) );
                 ASSERT_TRUE( overlaid[ 0 ] == ReadText( triScript ) && overlaid[ 1 ] == ReadText( oddScript ) );
@@ -639,16 +639,16 @@ PerformHookRevisionTests( void )
                 const CString packId = ingested.packId;
                 CAssetPackRecord pack;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) );
-                const CPackStorageLayout layout( pack.rootPath );
-                const CString root = store.GetLocationRoot( pack.locationId );
+                const CPackStorageLayout layout( pack.m_rootPath );
+                const CString root = store.GetLocationRoot( pack.m_locationId );
                 const CString intermediate = layout.GetIntermediateFolder( root, CString::Empty );
                 const CString cooked = layout.GetCookedFolder( root, CString::Empty );
                 TAssetRecordVector assets;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( packId, assets ) );
                 CString assetId;
                 for ( size_t a=0; a<assets.size(); ++a )
-                    if ( "SM_Tri_01" == assets[ a ].name )
-                        assetId = assets[ a ].assetId;
+                    if ( "SM_Tri_01" == assets[ a ].m_name )
+                        assetId = assets[ a ].m_assetId;
                 ASSERT_TRUE( !assetId.IsNULLOrEmpty() );
 
                 // the placements of the converter are those of the kind table
@@ -707,9 +707,9 @@ PerformHookRevisionTests( void )
                 ASSERT_TRUE( ANIMATION::CGucAnimBinaryCodec().WriteClipToBuffer( clip, clipBytes, reason ) );
 
                 CAssetRevisionRequest request;
-                request.packId = packId;
-                request.notes = "rig, clip and looks";
-                request.sourceVfsFolder = work;
+                request.m_packId = packId;
+                request.m_notes = "rig, clip and looks";
+                request.m_sourceVfsFolder = work;
                 CAssetRevision item;
                 item.assetId = assetId;
                 item.parentRevision = 0;
@@ -720,7 +720,7 @@ PerformHookRevisionTests( void )
                                            "{ \"materials\": [ { \"name\": \"Painted\", \"baseColorFactor\": [ 0.25, 0.5, 0.75, 1.0 ], \"doubleSided\": true } ] }", item ) );
                 ASSERT_TRUE( AddEntry( work, "texture-replacement", "SM_Tri_01.replace/tex.png", picture, item ) );
                 ASSERT_TRUE( AddTextEntry( work, "conversion-override", "SM_Tri_01.import.json", "{ \"unitsPerMetre\": 4 }", item ) );
-                request.assets.push_back( item );
+                request.m_assets.push_back( item );
                 const CString published = PreviewAndApply( service, request, false );
                 if ( "applied" != published )
                     GUCEF_ERROR_LOG( LOGLEVEL_IMPORTANT, "HookRevisions: the adjustments ended: " << published );
@@ -744,13 +744,13 @@ PerformHookRevisionTests( void )
 
                 // revision 0: all of it is gone
                 CAssetRevisionRequest back;
-                back.packId = packId;
-                back.notes = "the original";
+                back.m_packId = packId;
+                back.m_notes = "the original";
                 CAssetRevision original;
                 original.assetId = assetId;
                 original.parentRevision = 1;
                 original.revertsTo = 0;
-                back.assets.push_back( original );
+                back.m_assets.push_back( original );
                 ASSERT_TRUE( "applied" == PreviewAndApply( service, back, true ) );
                 ASSERT_TRUE( !CookedHolds( cooked, ".skeleton", "AD_Happy_Wag" ) && !CookedHolds( cooked, ".skeleton", "AD_Tail_02" ) );
                 ASSERT_TRUE( scriptBefore == ReadText( scriptPath ) );
@@ -763,21 +763,21 @@ PerformHookRevisionTests( void )
                 CDynamicBuffer glb;
                 MakeGlb( MakeTriangleGltf( "AD_Replaced", CString::Empty, "replacement" ), glb );
                 CAssetRevisionRequest replace;
-                replace.packId = packId;
-                replace.notes = "another mesh";
-                replace.sourceVfsFolder = work;
+                replace.m_packId = packId;
+                replace.m_notes = "another mesh";
+                replace.m_sourceVfsFolder = work;
                 CAssetRevision mesh;
                 mesh.assetId = assetId;
                 mesh.parentRevision = 2;
                 ASSERT_TRUE( AddEntry( work, "mesh-replacement", "SM_Tri_01.replace/SM_Tri_01.glb", glb, mesh ) );
-                replace.assets.push_back( mesh );
+                replace.m_assets.push_back( mesh );
                 const CString replaced = PreviewAndApply( service, replace, false );
                 if ( "applied" != replaced )
                     GUCEF_ERROR_LOG( LOGLEVEL_IMPORTANT, "HookRevisions: the replacement mesh ended: " << replaced );
                 ASSERT_TRUE( "applied" == replaced );
                 ASSERT_TRUE( ReadText( intermediate + "/Models/SM_Tri_01.gltf" ).HasSubstr( "AD_Replaced" ) >= 0 && ReadText( scriptPath ).HasSubstr( "painted" ) < 0 );
-                back.notes = "the original mesh";
-                back.assets[ 0 ].parentRevision = 3;
+                back.m_notes = "the original mesh";
+                back.m_assets[ 0 ].parentRevision = 3;
                 ASSERT_TRUE( "applied" == PreviewAndApply( service, back, true ) );
                 ASSERT_TRUE( ReadText( intermediate + "/Models/SM_Tri_01.gltf" ).HasSubstr( "AD_Replaced" ) < 0 && scriptBefore == ReadText( scriptPath ) );
 
@@ -790,16 +790,16 @@ PerformHookRevisionTests( void )
                 lod.entries[ 0 ].tier = CAssetRevisionEntry::TierTarget;
                 lod.entries[ 0 ].targetId = "ogre";
                 lod.entries[ 0 ].cookerId = "assetcookerOGRE";
-                replace.notes = "a far mesh";
-                replace.assets.clear();
-                replace.assets.push_back( lod );
+                replace.m_notes = "a far mesh";
+                replace.m_assets.clear();
+                replace.m_assets.push_back( lod );
                 ASSERT_TRUE( "applied" == PreviewAndApply( service, replace, false ) );
                 ASSERT_TRUE( vfs.FileExists( lodPath ) );
                 CAssetJobEntry again;
                 ASSERT_TRUE( RunReprocess( service, "asset_regenerate_target", packId, "Models/SM_Tri_01.gltf", again ) && ASSETJOB_STATE_DONE == again.state );
                 ASSERT_TRUE( vfs.FileExists( lodPath ) && !NeedsReview( service, assetId ) );
-                back.notes = "without the far mesh";
-                back.assets[ 0 ].parentRevision = 5;
+                back.m_notes = "without the far mesh";
+                back.m_assets[ 0 ].parentRevision = 5;
                 ASSERT_TRUE( "applied" == PreviewAndApply( service, back, true ) );
                 ASSERT_TRUE( !vfs.FileExists( lodPath ) && vfs.FileExists( meshPath ) );
             }
@@ -852,13 +852,13 @@ PerformHookRevisionTests( void )
             const CString packId = ingested.packId;
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) );
-            const CString cooked = CPackStorageLayout( pack.rootPath ).GetCookedFolder( store.GetLocationRoot( pack.locationId ), CString::Empty );
+            const CString cooked = CPackStorageLayout( pack.m_rootPath ).GetCookedFolder( store.GetLocationRoot( pack.m_locationId ), CString::Empty );
             TAssetRecordVector assets;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( packId, assets ) );
             CString assetId;
             for ( size_t a=0; a<assets.size(); ++a )
-                if ( "SM_Tri_01" == assets[ a ].name )
-                    assetId = assets[ a ].assetId;
+                if ( "SM_Tri_01" == assets[ a ].m_name )
+                    assetId = assets[ a ].m_assetId;
             ASSERT_TRUE( !assetId.IsNULLOrEmpty() );
             CString skeleton;
             ASSERT_TRUE( !SkeletonNames( cooked, "MC5_Tail_02", skeleton ) );
@@ -902,8 +902,8 @@ PerformHookRevisionTests( void )
                 CString error;
                 ASSERT_TRUE( toolSet.RegisterInto( rig.GetServer(), error ) );
                 CAssetToolsExposure exposure;
-                exposure.publishEnabled = true;
-                exposure.unattendedPublish = true;
+                exposure.m_publishEnabled = true;
+                exposure.m_unattendedPublish = true;
                 toolSet.GetContext().GetExposureControl().SetState( exposure );
                 CDynamicBuffer auditBytes;
                 CORE::IOAccessPtr auditOutput( GUCEF_NEW CDynamicBufferAccess( auditBytes ) );
@@ -1031,9 +1031,9 @@ PerformHookRevisionTests( void )
                 CString error;
                 ASSERT_TRUE( toolSet.RegisterInto( rig.GetServer(), error ) );
                 CAssetToolsExposure exposure;
-                exposure.storeEnabled = true;
-                exposure.catalogEnabled = true;
-                exposure.unattendedPublish = true;
+                exposure.m_storeEnabled = true;
+                exposure.m_catalogEnabled = true;
+                exposure.m_unattendedPublish = true;
                 toolSet.GetContext().GetExposureControl().SetState( exposure );
 
                 CDataNode response;
@@ -1047,9 +1047,9 @@ PerformHookRevisionTests( void )
                 CAssetPackRecord pack;
                 ASSERT_TRUE( !packId.IsNULLOrEmpty() && ASSETSTORE_STATUS_OK == service->GetPack( packId, pack ) );
                 // the class of the root, whatever the pack says of itself (its pack.json names its title); converted by the real converter and cooker
-                ASSERT_TRUE( "owned" == pack.licence.licenceClass && "Meshy Export" == pack.title );
-                ASSERT_TRUE( CAssetConversionRecord::OutcomeConverted == pack.conversion.outcome && pack.conversion.convertedCount >= 1 );
-                const CString cooked = CPackStorageLayout( pack.rootPath ).GetCookedFolder( local->GetPrimaryStore()->GetLocationRoot( pack.locationId ), CString::Empty );
+                ASSERT_TRUE( "owned" == pack.m_licence.m_licenceClass && "Meshy Export" == pack.m_title );
+                ASSERT_TRUE( CAssetConversionRecord::OutcomeConverted == pack.m_conversion.outcome && pack.m_conversion.convertedCount >= 1 );
+                const CString cooked = CPackStorageLayout( pack.m_rootPath ).GetCookedFolder( local->GetPrimaryStore()->GetLocationRoot( pack.m_locationId ), CString::Empty );
                 VFS::CVFS::TStringVector cookedFiles;
                 vfs.GetFileList( cookedFiles, cooked, true, true, CString::Empty, GUCEF_UINT32MAX );
                 ASSERT_TRUE( !cookedFiles.empty() );
@@ -1061,27 +1061,27 @@ PerformHookRevisionTests( void )
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == local->GetPrimaryStore()->GetAssets( packId, assets ) );
                 CString assetId;
                 for ( size_t a=0; a<assets.size(); ++a )
-                    if ( "SM_Tri_01" == assets[ a ].name )
-                        assetId = assets[ a ].assetId;
+                    if ( "SM_Tri_01" == assets[ a ].m_name )
+                        assetId = assets[ a ].m_assetId;
                 ASSERT_TRUE( !assetId.IsNULLOrEmpty() );
                 const CString tags = "{\"storeAssetId\":\"" + assetId + "\",\"add\":[\"slither\"]";
                 ASSERT_TRUE( rig.CallTool( "2", "asset_tags_set", tags + "}", response, 30000 ) && !TESTFW::CTestMcpRig::IsToolError( response ) );
                 CString token = TokenOf( response );
                 ASSERT_TRUE( rig.CallTool( "3", "asset_tags_set", tags + ",\"apply\":true,\"changeToken\":\"" + token + "\"}", response, 30000 ) && !TESTFW::CTestMcpRig::IsToolError( response ) );
                 CAssetSearchQuery query;
-                query.text = "slither";
+                query.m_text = "slither";
                 CAssetSearchResultPage page;
-                ASSERT_TRUE( ASSETSTORE_STATUS_OK == service->Search( query, page ) && 1 == page.hits.size() );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == service->Search( query, page ) && 1 == page.m_hits.size() );
                 CAssetRecordPage records;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == service->GetAssets( packId, CString::Empty, 1, records ) );
                 const CString metadata = "{\"storePackId\":\"" + packId + "\",\"expectedRevision\":" + CORE::ToString( records.revision ) + ",\"title\":\"Gribble Snake\"";
                 ASSERT_TRUE( rig.CallTool( "4", "pack_metadata_set", metadata + "}", response, 30000 ) && !TESTFW::CTestMcpRig::IsToolError( response ) );
                 token = TokenOf( response );
                 ASSERT_TRUE( rig.CallTool( "5", "pack_metadata_set", metadata + ",\"apply\":true,\"changeToken\":\"" + token + "\"}", response, 30000 ) && !TESTFW::CTestMcpRig::IsToolError( response ) );
-                ASSERT_TRUE( ASSETSTORE_STATUS_OK == service->GetPack( packId, pack ) && "Gribble Snake" == pack.title );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == service->GetPack( packId, pack ) && "Gribble Snake" == pack.m_title );
 
                 // pack_remove with its files: the folders of the store go, the upload root stays
-                const CString original = CPackStorageLayout( pack.rootPath ).GetOriginalFolder( local->GetPrimaryStore()->GetLocationRoot( pack.locationId ) );
+                const CString original = CPackStorageLayout( pack.m_rootPath ).GetOriginalFolder( local->GetPrimaryStore()->GetLocationRoot( pack.m_locationId ) );
                 ASSERT_TRUE( vfs.DirExists( original ) );
                 const CString removal = "{\"storePackId\":\"" + packId + "\",\"deleteFiles\":true";
                 ASSERT_TRUE( rig.CallTool( "6", "pack_remove", removal + "}", response, 30000 ) && !TESTFW::CTestMcpRig::IsToolError( response ) );
@@ -1169,8 +1169,8 @@ PerformHookOgreNextRevisionTests( void )
                 const CString packId = ingested.packId;
                 CAssetPackRecord pack;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) );
-                const CPackStorageLayout layout( pack.rootPath );
-                const CString root = store.GetLocationRoot( pack.locationId );
+                const CPackStorageLayout layout( pack.m_rootPath );
+                const CString root = store.GetLocationRoot( pack.m_locationId );
                 const CString cooked = layout.GetCookedFolder( root, CString::Empty );
                 const CString cookedNext = layout.GetCookedFolder( root, CString::Empty, "ogrenext" );
                 ASSERT_TRUE( !cookedNext.IsNULLOrEmpty() && cookedNext != cooked );
@@ -1178,8 +1178,8 @@ PerformHookOgreNextRevisionTests( void )
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( packId, assets ) );
                 CString assetId;
                 for ( size_t a=0; a<assets.size(); ++a )
-                    if ( "SM_Tri_01" == assets[ a ].name )
-                        assetId = assets[ a ].assetId;
+                    if ( "SM_Tri_01" == assets[ a ].m_name )
+                        assetId = assets[ a ].m_assetId;
                 ASSERT_TRUE( !assetId.IsNULLOrEmpty() );
 
                 const CString mesh = cooked + "/Models/SM_Tri_01/mesh0.mesh";
@@ -1210,14 +1210,14 @@ PerformHookOgreNextRevisionTests( void )
                 entry.sizeBytes = bytes.GetDataSize();
                 entry.baseDigest = baseDigest;
                 CAssetRevisionRequest request;
-                request.packId = packId;
-                request.notes = "datablocks tuned by hand";
-                request.sourceVfsFolder = work;
+                request.m_packId = packId;
+                request.m_notes = "datablocks tuned by hand";
+                request.m_sourceVfsFolder = work;
                 CAssetRevision item;
                 item.assetId = assetId;
                 item.parentRevision = 0;
                 item.entries.push_back( entry );
-                request.assets.push_back( item );
+                request.m_assets.push_back( item );
                 ASSERT_TRUE( "applied" == PreviewAndApply( service, request, false ) );
                 ASSERT_TRUE( overlaid == ReadText( datablocks ) && scriptText == ReadText( script ) );
                 ASSERT_TRUE( 1 == CurrentRevision( service, assetId ) && !NeedsReview( service, assetId ) );

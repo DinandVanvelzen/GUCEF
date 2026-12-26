@@ -125,6 +125,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackBuildConfiguration
     Int32 GetDefaultLevel( void ) const { return m_defaultLevel; }
     void SetDefaultLevel( Int32 value ) { m_defaultLevel = value; }
 
+    /** Default compression scope: "block" (default) or "stream" */
+    const CORE::CString& GetDefaultScope( void ) const { return m_defaultScope; }
+    void SetDefaultScope( const CORE::CString& value ) { m_defaultScope = value; }
+
     /** The last one that matches applies */
     const TPackBuildCompressionRuleVector& GetCompressionRules( void ) const { return m_compressionRules; }
     TPackBuildCompressionRuleVector& GetCompressionRules( void ) { return m_compressionRules; }
@@ -165,6 +169,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackBuildConfiguration
     bool m_contentDefinedChunks;
     CORE::CString m_defaultCodec;
     Int32 m_defaultLevel;
+    CORE::CString m_defaultScope;
     TPackBuildCompressionRuleVector m_compressionRules;
     CPackBuildSecurityConfiguration m_security;
     CORE::CString m_overlayBase;

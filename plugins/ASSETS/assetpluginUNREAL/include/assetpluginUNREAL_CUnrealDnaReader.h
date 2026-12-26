@@ -86,8 +86,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealDnaReader
     static const UInt16 KnownGeneration = 2;
 
     /** An entry of the section table, with the bytes of sections that are not decoded */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SSection
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SSection
     {
+        public:
+
         CORE::CString id;               /**< four characters */
         UInt16 versionA;                /**< the two version words of the layer */
         UInt16 versionB;
@@ -101,8 +103,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealDnaReader
     };
     typedef GUCEF::vector< SSection > TSectionVector;
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SDescriptor
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SDescriptor
     {
+        public:
+
         CORE::CString name;
         UInt16 archetype, gender, age;
         GUCEF::vector< std::pair< CORE::CString, CORE::CString > > metadata;
@@ -136,8 +140,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealDnaReader
     };
 
     /** The behaviour: what CAssetRigLogic holds of it */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SBehavior
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SBehavior
     {
+        public:
+
         ASSETCONVERTER::CAssetRigLogic::SConditionalTable guiToRaw;
         UInt16 psdCount;
         TUInt16Vector psdRows, psdColumns;
@@ -156,20 +162,37 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealDnaReader
      *  poses with their name and scale (rbfb) and the controls they read and write (rbfe). Pose output control k of the DNA is input
      *  (raw control count + PSD count + machine learned control count + k) of the behaviour. 'solverLods' maps levels of detail to lists of solvers.
      */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SRbf
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SRbf
     {
+        public:
+
         SLodMapping solverLods;
         ASSETCONVERTER::CAssetRigLogic::SRbfSolver::TVector solvers;
         ASSETCONVERTER::CAssetRigLogic::SRbfPose::TVector poses;
         CORE::CString::StringVector poseControlNames;
+
+        SRbf( void )
+            : solverLods()
+            , solvers()
+            , poses()
+            , poseControlNames()
+        {}
     };
 
     /** A neural network of mlbh: the inputs it reads and the inputs it writes (the legacy form without mlbe types), and its layers */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SMlNetwork
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SMlNetwork
     {
+        public:
+
         TUInt16Vector outputIndices;
         TUInt16Vector inputIndices;
         ANIMATION::CRigLogicDefinition::SMlLayer::TVector layers;
+
+        SMlNetwork( void )
+            : outputIndices()
+            , inputIndices()
+            , layers()
+        {}
     };
 
     /** A machine learned type of mlbe: per operation set its LOD mapping and its operations */
@@ -180,14 +203,25 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealDnaReader
     };
 
     /** The machine learned behaviour as mlbh and mlbe state it */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SMachineLearning
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SMachineLearning
     {
+        public:
+
         SLodMapping networkLods;
         GUCEF::vector< CORE::CString::StringVector > regionNames;          /**< per mesh its regions */
         GUCEF::vector< GUCEF::vector< TUInt16Vector > > regionNetworks;    /**< per mesh, per region the networks */
         GUCEF::vector< SMlNetwork > networks;
         GUCEF::vector< SMlType > types;
         TUInt16Vector jointParameterKeys, jointParameterValues, jointInputs, jointOutputs;
+
+        SMachineLearning( void )
+            : networkLods()
+            , regionNames()
+            , regionNetworks()
+            , networks()
+            , types()
+            , jointOutputs()
+        {}
     };
 
     /** The representation of the outputs of every joint (jbmd): 0 is the default (vector translation, Euler angle rotation, vector scale) */
@@ -205,8 +239,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealDnaReader
     };
 
     /** A mesh of the geometry. The corners are the layouts: corner c is position layoutPositions[ c ], texture coordinate layoutTexCoords[ c ] and normal layoutNormals[ c ] */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SMesh
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SMesh
     {
+        public:
+
         UInt32 sizeMarker;
         TFloatVector positions[ 3 ];
         TFloatVector texCoords[ 2 ];
@@ -263,8 +299,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealDnaReader
     const SJointRepresentations& GetJointRepresentations( void ) const;
 
     /** A twist or swing setup of twsw */
-    struct STwistSwing
+    class STwistSwing
     {
+        public:
+
         TFloatVector blendWeights;                  /**< per output joint */
         TUInt16Vector outputJoints;
         TUInt16Vector inputControls;                /**< 4 controls: the quaternion x, y, z, w */

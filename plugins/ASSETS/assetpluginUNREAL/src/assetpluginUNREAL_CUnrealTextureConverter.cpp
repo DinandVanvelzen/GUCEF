@@ -651,17 +651,17 @@ CUnrealTextureConverter::AddToScene( CUnrealPackage& package                    
     reader.Read( package, (UInt32) exportIndex, source );
 
     ASSETCONVERTER::CAssetTexture texture;
-    texture.name = name;
-    texture.sources.push_back( result.file );
-    texture.usage = UsageOf( source );
-    texture.wrapS = IMAGE::WRAPMODE_REPEAT;
-    texture.wrapT = IMAGE::WRAPMODE_REPEAT;
-    if ( !WrapModeOf( source.addressX, texture.wrapS ) )
+    texture.m_name = name;
+    texture.m_sources.push_back( result.file );
+    texture.m_usage = UsageOf( source );
+    texture.m_wrapS = IMAGE::WRAPMODE_REPEAT;
+    texture.m_wrapT = IMAGE::WRAPMODE_REPEAT;
+    if ( !WrapModeOf( source.addressX, texture.m_wrapS ) )
         report.AddWarning( SourceName, name, "the texture address " + source.addressX + " (AddressX) is not TA_Wrap, TA_Clamp or TA_Mirror: the texture wraps" );
-    if ( !WrapModeOf( source.addressY, texture.wrapT ) )
+    if ( !WrapModeOf( source.addressY, texture.m_wrapT ) )
         report.AddWarning( SourceName, name, "the texture address " + source.addressY + " (AddressY) is not TA_Wrap, TA_Clamp or TA_Mirror: the texture wraps" );
-    scene.textures.push_back( texture );
-    textureIndex = (Int32) scene.textures.size() - 1;
+    scene.m_textures.push_back( texture );
+    textureIndex = (Int32) scene.m_textures.size() - 1;
     if ( GUCEF_NULL != channels )
         *channels = result.channels;
     report.AddOutputFile( result.file, CORE::CString::StringVector() );
@@ -727,10 +727,10 @@ class CMaterialTextures
 
         const CORE::CDataNode* list = entry.FindChild( "channels" );
         ASSETCONVERTER::CAssetTexture built;
-        built.name = name;
-        built.usage = usage;
-        built.wrapS = IMAGE::WRAPMODE_REPEAT;
-        built.wrapT = IMAGE::WRAPMODE_REPEAT;
+        built.m_name = name;
+        built.m_usage = usage;
+        built.m_wrapS = IMAGE::WRAPMODE_REPEAT;
+        built.m_wrapT = IMAGE::WRAPMODE_REPEAT;
         Int32 packSources[ 4 ] = { -1, -1, -1, -1 };
         UInt32 packChannels[ 4 ] = { 0, 0, 0, 0 };
         Float32 scales[ 4 ] = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -751,7 +751,7 @@ class CMaterialTextures
             UInt32 channelCount = 0;
             const Int32 index = Find( object, materialName, channelCount );
             UInt32 channel = (*c)->GetAttributeValue( "channel" ).AsUInt32( 0 );
-            if ( index < 0 || m_scene.textures[ (size_t) index ].sources.empty() )
+            if ( index < 0 || m_scene.m_textures[ (size_t) index ].m_sources.empty() )
                 continue;
             if ( 3 == channel && 4 != channelCount && 2 != channelCount )
             {
@@ -763,40 +763,40 @@ class CMaterialTextures
             // a grey image has its colour in the first channel and its alpha in the second
             if ( channelCount < 3 )
                 channel = 3 == channel ? 1 : 0;
-            const ASSETCONVERTER::CAssetTexture& source = m_scene.textures[ (size_t) index ];
+            const ASSETCONVERTER::CAssetTexture& source = m_scene.m_textures[ (size_t) index ];
             Int32 at = -1;
-            for ( size_t s=0; s<built.sources.size() && at < 0; ++s )
-                if ( built.sources[ s ] == source.sources[ 0 ] )
+            for ( size_t s=0; s<built.m_sources.size() && at < 0; ++s )
+                if ( built.m_sources[ s ] == source.m_sources[ 0 ] )
                     at = (Int32) s;
             if ( at < 0 )
             {
-                if ( built.sources.empty() )
+                if ( built.m_sources.empty() )
                 {
-                    built.wrapS = source.wrapS;
-                    built.wrapT = source.wrapT;
+                    built.m_wrapS = source.m_wrapS;
+                    built.m_wrapT = source.m_wrapT;
                 }
-                built.sources.push_back( source.sources[ 0 ] );
-                at = (Int32) built.sources.size() - 1;
+                built.m_sources.push_back( source.m_sources[ 0 ] );
+                at = (Int32) built.m_sources.size() - 1;
             }
             packSources[ target ] = at;
             packChannels[ target ] = channel;
             scales[ target ] = (*c)->GetAttributeValue( "scale" ).AsFloat32( 1.0f );
             biases[ target ] = bias;
         }
-        if ( built.sources.empty() )
+        if ( built.m_sources.empty() )
             return -1;
-        built.operations.push_back( ASSETCONVERTER::CTextureOperation::Pack( packSources, packChannels ) );
+        built.m_operations.push_back( ASSETCONVERTER::CTextureOperation::Pack( packSources, packChannels ) );
         for ( UInt32 c=0; c<4; ++c )
             if ( 1.0f != scales[ c ] || 0.0f != biases[ c ] )
-                built.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 1u << c, scales[ c ], biases[ c ] ) );
+                built.m_operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 1u << c, scales[ c ], biases[ c ] ) );
         CORE::CString key = CORE::UInt32ToString( (UInt32) usage ) + built.GetChainKeyText();
-        for ( size_t i=0; i<built.sources.size(); ++i )
-            key += "|" + built.sources[ i ];
+        for ( size_t i=0; i<built.m_sources.size(); ++i )
+            key += "|" + built.m_sources[ i ];
         GUCEF::map< CORE::CString, Int32 >::const_iterator known = m_built.find( key );
         if ( known != m_built.end() )
             return (*known).second;
-        m_scene.textures.push_back( built );
-        const Int32 made = (Int32) m_scene.textures.size() - 1;
+        m_scene.m_textures.push_back( built );
+        const Int32 made = (Int32) m_scene.m_textures.size() - 1;
         m_built[ key ] = made;
         return made;
     }
@@ -853,10 +853,10 @@ CUnrealTextureConverter::AttachToMaterials( const CUnrealObjectPathResolver& res
 
     CMaterialTextures textures( resolver, provider, folder, scene, report );
     UInt32 filled = 0;
-    for ( size_t m=0; m<scene.materials.size(); ++m )
+    for ( size_t m=0; m<scene.m_materials.size(); ++m )
     {
-        ASSETCONVERTER::CAssetMaterial& material = scene.materials[ m ];
-        for ( CORE::CDataNode::const_iterator t = material.source.textures.ConstBegin(); t != material.source.textures.ConstEnd(); ++t )
+        ASSETCONVERTER::CAssetMaterial& material = scene.m_materials[ m ];
+        for ( CORE::CDataNode::const_iterator t = material.m_source.textures.ConstBegin(); t != material.m_source.textures.ConstEnd(); ++t )
         {
             const CORE::CDataNode* parameter = *t;
             const CORE::CString object = parameter->GetAttributeValue( "object" ).AsString();
@@ -866,13 +866,13 @@ CUnrealTextureConverter::AttachToMaterials( const CUnrealObjectPathResolver& res
                 continue;
             const bool isColour = slot.HasSubstr( "baseColorTexture" ) >= 0 || slot.HasSubstr( "emissiveTexture" ) >= 0;
             UInt32 channels = 0;
-            const Int32 index = isBuilt ? textures.Build( *parameter, material.name + "_" + slot, isColour ? ASSETCONVERTER::TEXTUREUSAGE_COLOUR : ASSETCONVERTER::TEXTUREUSAGE_MASK, material.name )
-                                        : textures.Find( object, material.name, channels );
+            const Int32 index = isBuilt ? textures.Build( *parameter, material.m_name + "_" + slot, isColour ? ASSETCONVERTER::TEXTUREUSAGE_COLOUR : ASSETCONVERTER::TEXTUREUSAGE_MASK, material.m_name )
+                                        : textures.Find( object, material.m_name, channels );
             if ( index < 0 )
                 continue;
             if ( slot == MaterialGraphSlot )
             {
-                CORE::CDataNode* extension = material.extensions.FindChild( "GUCEF_material_graph" );
+                CORE::CDataNode* extension = material.m_extensions.FindChild( "GUCEF_material_graph" );
                 if ( GUCEF_NULL == extension )
                     continue;
                 CORE::CDataNode* bindings = extension->FindChild( "textureBindings" );
@@ -885,17 +885,17 @@ CUnrealTextureConverter::AttachToMaterials( const CUnrealObjectPathResolver& res
             else
             {
                 if ( slot.HasSubstr( "baseColorTexture" ) >= 0 )
-                    SetTexture( material.baseColorTexture, index );
+                    SetTexture( material.m_baseColorTexture, index );
                 if ( slot.HasSubstr( "normalTexture" ) >= 0 )
-                    SetTexture( material.normalTexture, index );
+                    SetTexture( material.m_normalTexture, index );
                 if ( slot.HasSubstr( "emissiveTexture" ) >= 0 )
-                    SetTexture( material.emissiveTexture, index );
+                    SetTexture( material.m_emissiveTexture, index );
                 if ( slot.HasSubstr( "occlusionTexture" ) >= 0 )
-                    SetTexture( material.occlusionTexture, index );
+                    SetTexture( material.m_occlusionTexture, index );
                 if ( slot.HasSubstr( "metallicRoughnessTexture" ) >= 0 )
-                    SetTexture( material.metallicRoughnessTexture, index );
+                    SetTexture( material.m_metallicRoughnessTexture, index );
                 if ( !isColour && slot.HasSubstr( "normalTexture" ) < 0 )
-                    scene.textures[ (size_t) index ].usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
+                    scene.m_textures[ (size_t) index ].m_usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
             }
             ++filled;
         }

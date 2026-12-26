@@ -165,11 +165,11 @@ PerformAssetCameraSceneTests( void )
         CAssetScene scene;
         scene.AddNode( "Root" );
         const UInt32 holder = scene.AddNode( "Holder", 0 );
-        scene.cameras.push_back( MakePhysicalCamera() );
+        scene.m_cameras.push_back( MakePhysicalCamera() );
         CAssetCamera second;
         second.name = "Spare";
-        scene.cameras.push_back( second );
-        scene.nodes[ holder ].camera = 0;
+        scene.m_cameras.push_back( second );
+        scene.m_nodes[ holder ].camera = 0;
 
         CConversionReportEntry entry;
         CAssetPackContext context;
@@ -179,7 +179,7 @@ PerformAssetCameraSceneTests( void )
         ASSERT_TRUE( CCanonicalJson::Parse( CCanonicalJson::ToJson( sidecar ), parsed ) );
         GUCEF::vector< CAssetCamera > cameras;
         ASSERT_TRUE( CConversionSidecar::ReadCameras( parsed, cameras ) && 2 == cameras.size() );
-        ASSERT_TRUE( SameCamera( scene.cameras[ 0 ], cameras[ 0 ] ) && "Spare" == cameras[ 1 ].name );
+        ASSERT_TRUE( SameCamera( scene.m_cameras[ 0 ], cameras[ 0 ] ) && "Spare" == cameras[ 1 ].name );
         const CORE::CDataNode* list = parsed.FindChild( "cameras" );
         ASSERT_TRUE( GUCEF_NULL != list && GUCEF_NULL != list->GetFirstChild() );
         ASSERT_TRUE( "Holder" == list->GetFirstChild()->GetAttributeValueOrChildValueByName( "node" ).AsString() );
@@ -213,22 +213,22 @@ PerformAssetCameraSceneTests( void )
     try
     {
         CAssetScene scene;
-        scene.coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Z, MATH::SIGNEDAXIS_NEGATIVE_Y, 100.0 );
+        scene.m_coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Z, MATH::SIGNEDAXIS_NEGATIVE_Y, 100.0 );
         scene.AddNode( "Root" );
         CAssetCamera camera = MakePhysicalCamera();
         camera.nearClip = 10.0f;
         camera.farClip = 100000.0f;
         camera.orthoWidth = 400.0f;
         camera.focusDistance = 500.0f;
-        scene.cameras.push_back( camera );
-        scene.nodes[ 0 ].camera = 0;
+        scene.m_cameras.push_back( camera );
+        scene.m_nodes[ 0 ].camera = 0;
         CConversionReport report;
         report.SelectAsset( "camera.stub" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
-        ASSERT_TRUE( Near( 0.1f, scene.cameras[ 0 ].nearClip ) && Near( 1000.0f, scene.cameras[ 0 ].farClip, 1e-2f ) );
-        ASSERT_TRUE( Near( 4.0f, scene.cameras[ 0 ].orthoWidth ) && Near( 5.0f, scene.cameras[ 0 ].focusDistance ) );
+        ASSERT_TRUE( Near( 0.1f, scene.m_cameras[ 0 ].nearClip ) && Near( 1000.0f, scene.m_cameras[ 0 ].farClip, 1e-2f ) );
+        ASSERT_TRUE( Near( 4.0f, scene.m_cameras[ 0 ].orthoWidth ) && Near( 5.0f, scene.m_cameras[ 0 ].focusDistance ) );
         // the angles and the millimetre values are not distances of the scene
-        ASSERT_TRUE( Near( 1.2f, scene.cameras[ 0 ].horizontalFov ) && Near( 35.0f, scene.cameras[ 0 ].focalLength ) );
+        ASSERT_TRUE( Near( 1.2f, scene.m_cameras[ 0 ].horizontalFov ) && Near( 35.0f, scene.m_cameras[ 0 ].focalLength ) );
     }
     catch ( ... )
     {
@@ -243,11 +243,11 @@ PerformAssetCameraSceneTests( void )
         scene.AddNode( "Root" );
         const UInt32 holder = scene.AddNode( "Holder", 0 );
         scene.AddNode( "Empty", 0 );
-        scene.cameras.push_back( MakePhysicalCamera() );
-        scene.nodes[ holder ].camera = 0;
+        scene.m_cameras.push_back( MakePhysicalCamera() );
+        scene.m_nodes[ holder ].camera = 0;
         UInt32 copy = 0;
         ASSERT_TRUE( scene.CloneSubtree( holder, 0, copy ) );
-        ASSERT_TRUE( 0 == scene.nodes[ copy ].camera && 1 == scene.cameras.size() );
+        ASSERT_TRUE( 0 == scene.m_nodes[ copy ].camera && 1 == scene.m_cameras.size() );
     }
     catch ( ... )
     {

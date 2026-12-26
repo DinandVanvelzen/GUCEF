@@ -155,7 +155,7 @@ CGodotImporter::CanImport( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetP
         if ( header.HasSubstr( "gd_resource" ) < 0 )
             return false;
         if ( CGodotBehaviorConverter::IsTreeHeader( header ) )
-            return IsBehaviorTreeWanted( context.GetManifest().rules );
+            return IsBehaviorTreeWanted( context.GetManifest().m_rules );
         return header.HasSubstr( "type=\"ArrayMesh\"" ) >= 0 || header.HasSubstr( "Mesh\"" ) >= 0;
     }
     return false;
@@ -173,11 +173,11 @@ CGodotImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPack
         report.AddError( "godot", vfsPath, "the file is not in the source of the pack" );
         return false;
     }
-    out.provenance.importerName = GetName();
-    out.provenance.importerVersion = GetVersion();
+    out.m_provenance.importerName = GetName();
+    out.m_provenance.importerVersion = GetVersion();
     if ( "tres" == ASSETCONVERTER::CVfsPaths::ExtensionOf( vfsPath ) && CGodotBehaviorConverter::IsTreeHeader( CGodotPaths::ReadHeaderLine( vfsPath ) ) )
         return CGodotBehaviorConverter::ImportTreeResource( assetPath, context, out, report );
-    CGodotSceneReader reader( assetPath, context, out, report, IsBehaviorTreeWanted( out.settings ) );
+    CGodotSceneReader reader( assetPath, context, out, report, IsBehaviorTreeWanted( out.m_settings ) );
     return reader.Read();
 }
 

@@ -187,9 +187,9 @@ CUnityPrefabReader::NewNode( const CORE::CString& name )
 {GUCEF_TRACE;
 
     ASSETCONVERTER::CAssetScene& scene = m_project.GetScene();
-    scene.nodes.push_back( ASSETCONVERTER::CAssetNode() );
-    scene.nodes.back().name = name;
-    return (UInt32) scene.nodes.size() - 1;
+    scene.m_nodes.push_back( ASSETCONVERTER::CAssetNode() );
+    scene.m_nodes.back().name = name;
+    return (UInt32) scene.m_nodes.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -199,11 +199,11 @@ CUnityPrefabReader::Link( UInt32 child, Int32 parent )
 {GUCEF_TRACE;
 
     ASSETCONVERTER::CAssetScene& scene = m_project.GetScene();
-    scene.nodes[ child ].parent = parent;
+    scene.m_nodes[ child ].parent = parent;
     if ( parent >= 0 )
-        scene.nodes[ parent ].children.push_back( child );
+        scene.m_nodes[ parent ].children.push_back( child );
     else
-        scene.rootNodes.push_back( child );
+        scene.m_rootNodes.push_back( child );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -371,47 +371,47 @@ CUnityPrefabReader::ExpandModelInstance( const CORE::CString& modelPath, const C
     const ASSETCONVERTER::CAssetScene& source = model->scene;
 
     // the hierarchy of the model; several top-level nodes go below a root named after the file, as in Unity
-    GUCEF::vector< Int32 > nodeOf( source.nodes.size(), -1 );
-    for ( size_t n=0; n<source.nodes.size(); ++n )
+    GUCEF::vector< Int32 > nodeOf( source.m_nodes.size(), -1 );
+    for ( size_t n=0; n<source.m_nodes.size(); ++n )
     {
-        nodeOf[ n ] = (Int32) NewNode( source.nodes[ n ].name );
-        scene.nodes[ nodeOf[ n ] ].transform = source.nodes[ n ].transform;
+        nodeOf[ n ] = (Int32) NewNode( source.m_nodes[ n ].name );
+        scene.m_nodes[ nodeOf[ n ] ].transform = source.m_nodes[ n ].transform;
     }
-    for ( size_t n=0; n<source.nodes.size(); ++n )
-        if ( source.nodes[ n ].parent >= 0 )
-            Link( (UInt32) nodeOf[ n ], nodeOf[ source.nodes[ n ].parent ] );
+    for ( size_t n=0; n<source.m_nodes.size(); ++n )
+        if ( source.m_nodes[ n ].parent >= 0 )
+            Link( (UInt32) nodeOf[ n ], nodeOf[ source.m_nodes[ n ].parent ] );
     Int32 root = model->GetRootNode() >= 0 ? nodeOf[ model->GetRootNode() ] : -1;
     if ( root < 0 )
     {
         root = (Int32) NewNode( ASSETCONVERTER::CVfsPaths::StemOf( modelPath ) );
-        for ( size_t r=0; r<source.rootNodes.size(); ++r )
-            Link( (UInt32) nodeOf[ source.rootNodes[ r ] ], root );
+        for ( size_t r=0; r<source.m_rootNodes.size(); ++r )
+            Link( (UInt32) nodeOf[ source.m_rootNodes[ r ] ], root );
     }
     inner.roots.push_back( (UInt32) root );
 
     // the LOD groups of the model; one of top-level nodes belongs to the root
     GUCEF::vector< Int32 > instanceLodGroups;
-    for ( size_t g=0; g<source.lodGroups.size(); ++g )
+    for ( size_t g=0; g<source.m_lodGroups.size(); ++g )
     {
         ASSETCONVERTER::CAssetLodGroup group;
-        group.name = source.lodGroups[ g ].name;
-        for ( size_t l=0; l<source.lodGroups[ g ].levels.size(); ++l )
+        group.m_name = source.m_lodGroups[ g ].m_name;
+        for ( size_t l=0; l<source.m_lodGroups[ g ].m_levels.size(); ++l )
         {
-            const UInt32 levelNode = source.lodGroups[ g ].levels[ l ].node;
+            const UInt32 levelNode = source.m_lodGroups[ g ].m_levels[ l ].node;
             if ( levelNode < nodeOf.size() )
-                group.AddLevel( (UInt32) nodeOf[ levelNode ], source.lodGroups[ g ].levels[ l ].screenRelativeHeight );
+                group.AddLevel( (UInt32) nodeOf[ levelNode ], source.m_lodGroups[ g ].m_levels[ l ].screenRelativeHeight );
         }
-        if ( group.levels.empty() )
+        if ( group.m_levels.empty() )
             continue;
-        scene.lodGroups.push_back( group );
-        const Int32 index = (Int32) scene.lodGroups.size() - 1;
+        scene.m_lodGroups.push_back( group );
+        const Int32 index = (Int32) scene.m_lodGroups.size() - 1;
         instanceLodGroups.push_back( index );
         Int32 owner = root;
-        for ( size_t n=0; n<source.nodes.size(); ++n )
-            if ( (Int32) g == source.nodes[ n ].lodGroup )
+        for ( size_t n=0; n<source.m_nodes.size(); ++n )
+            if ( (Int32) g == source.m_nodes[ n ].lodGroup )
                 owner = nodeOf[ n ];
-        if ( scene.nodes[ owner ].lodGroup < 0 )
-            scene.nodes[ owner ].lodGroup = index;
+        if ( scene.m_nodes[ owner ].lodGroup < 0 )
+            scene.m_nodes[ owner ].lodGroup = index;
     }
 
     // the objects by their IDs: the IDs computed from names, the root objects, and the entries of the ID table
@@ -465,13 +465,13 @@ CUnityPrefabReader::ExpandModelInstance( const CORE::CString& modelPath, const C
             if ( computed >= 0 && (size_t) computed < nodeOf.size() )
                 node = nodeOf[ computed ];
             else
-            if ( 1 == source.nodes.size() )
+            if ( 1 == source.m_nodes.size() )
                 node = root;
         }
         bool applied = false;
         if ( node >= 0 )
         {
-            ASSETCONVERTER::CAssetNode& object = scene.nodes[ node ];
+            ASSETCONVERTER::CAssetNode& object = scene.m_nodes[ node ];
             Float64 number = 0.0;
             const bool numeric = CUnityYamlReader::ParseFloat( value, number );
             const char last = propertyPath.Length() > 0 ? propertyPath[ propertyPath.Length() - 1 ] : '\0';
@@ -515,9 +515,9 @@ CUnityPrefabReader::ExpandModelInstance( const CORE::CString& modelPath, const C
                 {
                     for ( size_t g=0; g<instanceLodGroups.size(); ++g )
                     {
-                        ASSETCONVERTER::CAssetLodGroup& group = scene.lodGroups[ instanceLodGroups[ g ] ];
-                        if ( (size_t) level < group.levels.size() )
-                            group.levels[ (size_t) level ].screenRelativeHeight = (Float32) number;
+                        ASSETCONVERTER::CAssetLodGroup& group = scene.m_lodGroups[ instanceLodGroups[ g ] ];
+                        if ( (size_t) level < group.m_levels.size() )
+                            group.m_levels[ (size_t) level ].screenRelativeHeight = (Float32) number;
                     }
                     applied = true;
                 }
@@ -596,12 +596,12 @@ CUnityPrefabReader::ExpandModelInstance( const CORE::CString& modelPath, const C
     record.overrides.SetAttribute( "unapplied", unapplied );
 
     // the meshes with the materials of the model, or of the modifications
-    for ( size_t n=0; n<source.nodes.size(); ++n )
+    for ( size_t n=0; n<source.m_nodes.size(); ++n )
     {
-        const Int32 meshIndex = source.nodes[ n ].mesh;
+        const Int32 meshIndex = source.m_nodes[ n ].mesh;
         if ( meshIndex < 0 || noRenderer.find( nodeOf[ n ] ) != noRenderer.end() )
             continue;
-        const ASSETCONVERTER::CAssetMesh& mesh = source.meshes[ meshIndex ];
+        const ASSETCONVERTER::CAssetMesh& mesh = source.m_meshes[ meshIndex ];
         GUCEF::vector< Int32 > materials;
         TMaterialMap::const_iterator overridden = materialOverrides.find( nodeOf[ n ] );
         CORE::CString key = "modelInstanceMesh|" + modelPath + "|" + CORE::Int32ToString( meshIndex );
@@ -611,7 +611,7 @@ CUnityPrefabReader::ExpandModelInstance( const CORE::CString& modelPath, const C
             if ( overridden != materialOverrides.end() && s < (*overridden).second.size() )
                 material = (*overridden).second[ s ];
             if ( -2 == material )
-                material = mesh.subMeshes[ s ].materialIndex >= 0 ? m_materials.GetModelMaterial( *model, (UInt32) mesh.subMeshes[ s ].materialIndex ) : m_materials.GetDefaultMaterial();
+                material = mesh.subMeshes[ s ].m_materialIndex >= 0 ? m_materials.GetModelMaterial( *model, (UInt32) mesh.subMeshes[ s ].m_materialIndex ) : m_materials.GetDefaultMaterial();
             if ( material < 0 )
                 material = m_materials.GetDefaultMaterial();
             materials.push_back( material );
@@ -622,27 +622,27 @@ CUnityPrefabReader::ExpandModelInstance( const CORE::CString& modelPath, const C
         {
             ASSETCONVERTER::CAssetMesh copy = mesh;
             for ( size_t s=0; s<copy.subMeshes.size(); ++s )
-                copy.subMeshes[ s ].materialIndex = materials[ s ];
-            scene.meshes.push_back( copy );
-            index = (Int32) scene.meshes.size() - 1;
+                copy.subMeshes[ s ].m_materialIndex = materials[ s ];
+            scene.m_meshes.push_back( copy );
+            index = (Int32) scene.m_meshes.size() - 1;
             m_project.SetCached( key, index );
         }
-        scene.nodes[ nodeOf[ n ] ].mesh = index;
-        if ( source.nodes[ n ].skin >= 0 )
+        scene.m_nodes[ nodeOf[ n ] ].mesh = index;
+        if ( source.m_nodes[ n ].skin >= 0 )
         {
             // the joints are the nodes of the instance
-            ASSETCONVERTER::CAssetSkin skin = source.skins[ source.nodes[ n ].skin ];
+            ASSETCONVERTER::CAssetSkin skin = source.m_skins[ source.m_nodes[ n ].skin ];
             for ( size_t j=0; j<skin.joints.size(); ++j )
                 skin.joints[ j ] = (UInt32) nodeOf[ skin.joints[ j ] ];
             if ( skin.skeletonRoot >= 0 )
                 skin.skeletonRoot = nodeOf[ skin.skeletonRoot ];
-            scene.skins.push_back( skin );
-            scene.nodes[ nodeOf[ n ] ].skin = (Int32) scene.skins.size() - 1;
+            scene.m_skins.push_back( skin );
+            scene.m_nodes[ nodeOf[ n ] ].skin = (Int32) scene.m_skins.size() - 1;
         }
     }
-    for ( size_t n=0; n<source.nodes.size(); ++n )
-        scene.nodes[ nodeOf[ n ] ].transform.rotation = scene.nodes[ nodeOf[ n ] ].transform.rotation.Normalized();
-    scene.nodes[ root ].transform.rotation = scene.nodes[ root ].transform.rotation.Normalized();
+    for ( size_t n=0; n<source.m_nodes.size(); ++n )
+        scene.m_nodes[ nodeOf[ n ] ].transform.rotation = scene.m_nodes[ nodeOf[ n ] ].transform.rotation.Normalized();
+    scene.m_nodes[ root ].transform.rotation = scene.m_nodes[ root ].transform.rotation.Normalized();
     return true;
 }
 
@@ -772,9 +772,9 @@ CUnityPrefabReader::ExpandInstance( const CUnityYamlDocument& instance, const CO
                 ApplyPropertyPath( transform, propertyPath, CUnityYamlReader::GetString( *modifications[ m ], "value" ), GUCEF_NULL );
             else
             if ( "m_Name" == propertyPath )
-                m_project.GetScene().nodes[ node ].name = CUnityYamlReader::GetString( *modifications[ m ], "value" );
+                m_project.GetScene().m_nodes[ node ].name = CUnityYamlReader::GetString( *modifications[ m ], "value" );
         }
-        ReadTransform( transform, m_project.GetScene().nodes[ node ] );
+        ReadTransform( transform, m_project.GetScene().m_nodes[ node ] );
         inner.roots.push_back( node );
         return true;
     }
@@ -831,8 +831,8 @@ CUnityPrefabReader::GetSourceMesh( const CUnityReference& reference, const CORE:
         const Int32 node = source->FindMeshNode( reference.fileId, userName, &guessed );
         if ( guessed && node >= 0 )
             m_project.Approximate( subject, "the mesh " + reference.ToString() + " is not in the ID table of " + m_project.Describe( path ) + ".meta (IDs computed from names): " +
-                                   ( 1 == source->scene.meshes.size() ? CORE::CString( "the only mesh of the model is used" ) : "the mesh of the node " + source->scene.nodes[ node ].name + " is used" ) );
-        if ( node < 0 || source->scene.nodes[ node ].mesh < 0 )
+                                   ( 1 == source->scene.m_meshes.size() ? CORE::CString( "the only mesh of the model is used" ) : "the mesh of the node " + source->scene.m_nodes[ node ].name + " is used" ) );
+        if ( node < 0 || source->scene.m_nodes[ node ].mesh < 0 )
         {
             // an ID table from an earlier export of the model names meshes the model no longer holds: Unity finds no mesh either
             CUnityMeta::SIdEntry entry;
@@ -843,9 +843,9 @@ CUnityPrefabReader::GetSourceMesh( const CUnityReference& reference, const CORE:
                 m_project.Warn( subject, "uses the mesh " + reference.ToString() + ", which the ID table of " + m_project.Describe( path ) + ".meta does not tie to a mesh of the model: the node has no mesh" );
             return false;
         }
-        mesh = source->scene.meshes[ source->scene.nodes[ node ].mesh ];
-        if ( source->scene.nodes[ node ].skin >= 0 )
-            skin = &source->scene.skins[ source->scene.nodes[ node ].skin ];
+        mesh = source->scene.m_meshes[ source->scene.m_nodes[ node ].mesh ];
+        if ( source->scene.m_nodes[ node ].skin >= 0 )
+            skin = &source->scene.m_skins[ source->scene.m_nodes[ node ].skin ];
         model = source;
         return true;
     }
@@ -898,10 +898,10 @@ CUnityPrefabReader::TryGetMeshKey( const CUnityReference& reference, const CORE:
         return false;
     bool guessed = false;
     const Int32 node = source->FindMeshNode( reference.fileId, userName, &guessed );
-    if ( guessed || node < 0 || source->scene.nodes[ node ].mesh < 0 )
+    if ( guessed || node < 0 || source->scene.m_nodes[ node ].mesh < 0 )
         return false;
-    if ( source->scene.nodes[ node ].skin >= 0 )
-        skin = &source->scene.skins[ source->scene.nodes[ node ].skin ];
+    if ( source->scene.m_nodes[ node ].skin >= 0 )
+        skin = &source->scene.m_skins[ source->scene.m_nodes[ node ].skin ];
     model = source;
     key = path + "|" + CORE::Int32ToString( node );
     return true;
@@ -974,10 +974,10 @@ CUnityPrefabReader::MakeRenderMesh( const CUnityReference& reference, const CORE
     if ( materials.size() > mesh.subMeshes.size() )
         m_project.Info( subject, "the renderer has more materials than the mesh has submeshes: Unity draws the last submesh again with them, which is not converted" );
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-        mesh.subMeshes[ s ].materialIndex = s < materials.size() && materials[ s ] >= 0 ? materials[ s ] : m_materials.GetDefaultMaterial();
+        mesh.subMeshes[ s ].m_materialIndex = s < materials.size() && materials[ s ] >= 0 ? materials[ s ] : m_materials.GetDefaultMaterial();
 
-    m_project.GetScene().meshes.push_back( mesh );
-    index = (Int32) m_project.GetScene().meshes.size() - 1;
+    m_project.GetScene().m_meshes.push_back( mesh );
+    index = (Int32) m_project.GetScene().m_meshes.size() - 1;
     m_project.SetCached( key, index );
     if ( !sourceKey.IsNULLOrEmpty() )
         m_project.SetCached( sourceKey, index );
@@ -992,7 +992,7 @@ CUnityPrefabReader::ReadRenderer( const CORE::CDataNode& renderer, const CUnityR
 {GUCEF_TRACE;
 
     ASSETCONVERTER::CAssetScene& scene = m_project.GetScene();
-    const CORE::CString subject = m_project.Describe( vfsPath ) + ": " + scene.nodes[ node ].name;
+    const CORE::CString subject = m_project.Describe( vfsPath ) + ": " + scene.m_nodes[ node ].name;
     if ( meshReference.IsNull() )
     {
         m_project.Warn( subject, "the renderer has no mesh" );
@@ -1009,12 +1009,12 @@ CUnityPrefabReader::ReadRenderer( const CORE::CDataNode& renderer, const CUnityR
     }
     const ASSETCONVERTER::CAssetSkin* modelSkin = GUCEF_NULL;
     const CUnityModel* model = GUCEF_NULL;
-    const Int32 mesh = GetRenderMesh( meshReference, vfsPath, materials, subject, scene.nodes[ node ].name, modelSkin, model );
+    const Int32 mesh = GetRenderMesh( meshReference, vfsPath, materials, subject, scene.m_nodes[ node ].name, modelSkin, model );
     if ( mesh < 0 )
         return;
-    scene.nodes[ node ].mesh = mesh;
+    scene.m_nodes[ node ].mesh = mesh;
     if ( 0 == CUnityYamlReader::GetInt32( renderer, "m_Enabled", 1 ) )
-        scene.nodes[ node ].extras.SetAttribute( "rendererEnabled", false );
+        scene.m_nodes[ node ].extras.SetAttribute( "rendererEnabled", false );
 
     if ( !skinned )
         return;
@@ -1033,7 +1033,7 @@ CUnityPrefabReader::ReadRenderer( const CORE::CDataNode& renderer, const CUnityR
         anyWeight = anyWeight || 0.0 != percent;
     }
     if ( anyWeight )
-        scene.nodes[ node ].morphWeights = morphWeights;
+        scene.m_nodes[ node ].morphWeights = morphWeights;
 
     if ( GUCEF_NULL == modelSkin || GUCEF_NULL == model )
     {
@@ -1059,7 +1059,7 @@ CUnityPrefabReader::ReadRenderer( const CORE::CDataNode& renderer, const CUnityR
     // m_Bones in the order of the joints of the model, when every name agrees
     bool inOrder = bones.size() == modelSkin->joints.size();
     for ( size_t j=0; j<modelSkin->joints.size() && inOrder; ++j )
-        inOrder = bones[ j ] >= 0 && scene.nodes[ bones[ j ] ].name == model->scene.nodes[ modelSkin->joints[ j ] ].name;
+        inOrder = bones[ j ] >= 0 && scene.m_nodes[ bones[ j ] ].name == model->scene.m_nodes[ modelSkin->joints[ j ] ].name;
     GUCEF::set< Int32 > used;
     for ( size_t j=0; j<modelSkin->joints.size(); ++j )
     {
@@ -1070,26 +1070,26 @@ CUnityPrefabReader::ReadRenderer( const CORE::CDataNode& renderer, const CUnityR
         }
         // by name: the bones of the renderer and the nodes of the file with the name of the joint; of several, the one
         // whose ancestors have the names of those of the joint for the longest, one not taken yet first
-        const ASSETCONVERTER::CAssetNode& jointNode = model->scene.nodes[ modelSkin->joints[ j ] ];
+        const ASSETCONVERTER::CAssetNode& jointNode = model->scene.m_nodes[ modelSkin->joints[ j ] ];
         GUCEF::vector< Int32 > candidates;
         for ( size_t b=0; b<bones.size(); ++b )
-            if ( bones[ b ] >= 0 && scene.nodes[ bones[ b ] ].name == jointNode.name )
+            if ( bones[ b ] >= 0 && scene.m_nodes[ bones[ b ] ].name == jointNode.name )
                 candidates.push_back( bones[ b ] );
         for ( TObjectNodeMap::const_iterator n = result.nodes.begin(); n != result.nodes.end(); ++n )
-            if ( scene.nodes[ (*n).second ].name == jointNode.name )
+            if ( scene.m_nodes[ (*n).second ].name == jointNode.name )
                 candidates.push_back( (*n).second );
         Int32 joint = -1;
         Int32 bestScore = -1;
         for ( size_t c=0; c<candidates.size(); ++c )
         {
             Int32 score = 0;
-            Int32 a = scene.nodes[ candidates[ c ] ].parent;
+            Int32 a = scene.m_nodes[ candidates[ c ] ].parent;
             Int32 b = jointNode.parent;
-            while ( a >= 0 && b >= 0 && scene.nodes[ a ].name == model->scene.nodes[ b ].name && score < 64 )
+            while ( a >= 0 && b >= 0 && scene.m_nodes[ a ].name == model->scene.m_nodes[ b ].name && score < 64 )
             {
                 ++score;
-                a = scene.nodes[ a ].parent;
-                b = model->scene.nodes[ b ].parent;
+                a = scene.m_nodes[ a ].parent;
+                b = model->scene.m_nodes[ b ].parent;
             }
             score = score * 2 + ( used.find( candidates[ c ] ) == used.end() ? 1 : 0 );
             if ( score > bestScore )
@@ -1111,8 +1111,8 @@ CUnityPrefabReader::ReadRenderer( const CORE::CDataNode& renderer, const CUnityR
     const CUnityReference rootBone = CUnityReference::Get( renderer, "m_RootBone" );
     TObjectNodeMap::const_iterator root = result.nodes.find( rootBone.fileId );
     skin.skeletonRoot = root != result.nodes.end() ? (*root).second : -1;
-    scene.skins.push_back( skin );
-    scene.nodes[ node ].skin = (Int32) scene.skins.size() - 1;
+    scene.m_skins.push_back( skin );
+    scene.m_nodes[ node ].skin = (Int32) scene.m_skins.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1122,9 +1122,9 @@ CUnityPrefabReader::ReadCollider( const CUnityYamlDocument& document, const CORE
 {GUCEF_TRACE;
 
     ASSETCONVERTER::CAssetScene& scene = m_project.GetScene();
-    const CORE::CString subject = m_project.Describe( vfsPath ) + ": " + scene.nodes[ node ].name;
+    const CORE::CString subject = m_project.Describe( vfsPath ) + ": " + scene.m_nodes[ node ].name;
     ASSETCONVERTER::CAssetCollider collider;
-    collider.name = scene.nodes[ node ].name + "_" + document.typeName;
+    collider.name = scene.m_nodes[ node ].name + "_" + document.typeName;
     collider.trigger = CUnityYamlReader::GetBool( body, "m_IsTrigger", false );
     Float32 centre[ 3 ] = { 0.0f, 0.0f, 0.0f };
     CUnityYamlReader::GetComponents( body, "m_Center", "xyz", centre );
@@ -1181,30 +1181,30 @@ CUnityPrefabReader::ReadCollider( const CUnityYamlDocument& document, const CORE
             const ASSETCONVERTER::CAssetSkin* keySkin = GUCEF_NULL;
             const CUnityModel* keyModel = GUCEF_NULL;
             CORE::CString key;
-            if ( TryGetMeshKey( meshReference, vfsPath, scene.nodes[ node ].name, meshKey, keySkin, keyModel ) )
+            if ( TryGetMeshKey( meshReference, vfsPath, scene.m_nodes[ node ].name, meshKey, keySkin, keyModel ) )
                 key = "collider|" + meshKey;
             else
-                key = "collider|" + ( meshReference.guid.IsNULLOrEmpty() ? vfsPath + "|" : CORE::CString::Empty ) + meshReference.ToString() + "|" + scene.nodes[ node ].name;
+                key = "collider|" + ( meshReference.guid.IsNULLOrEmpty() ? vfsPath + "|" : CORE::CString::Empty ) + meshReference.ToString() + "|" + scene.m_nodes[ node ].name;
             Int32 index = -1;
             if ( !m_project.TryGetCached( key, index ) )
             {
                 ASSETCONVERTER::CAssetMesh mesh;
                 const ASSETCONVERTER::CAssetSkin* skin = GUCEF_NULL;
                 const CUnityModel* model = GUCEF_NULL;
-                if ( GetSourceMesh( meshReference, vfsPath, subject, scene.nodes[ node ].name, mesh, skin, model ) )
+                if ( GetSourceMesh( meshReference, vfsPath, subject, scene.m_nodes[ node ].name, mesh, skin, model ) )
                 {
                     // a collision shape needs only the geometry
                     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
                     {
-                        mesh.subMeshes[ s ].materialIndex = -1;
-                        mesh.subMeshes[ s ].joints.clear();
-                        mesh.subMeshes[ s ].weights.clear();
-                        mesh.subMeshes[ s ].influencesPerVertex = 0;
-                        mesh.subMeshes[ s ].morphTargets.clear();
+                        mesh.subMeshes[ s ].m_materialIndex = -1;
+                        mesh.subMeshes[ s ].m_joints.clear();
+                        mesh.subMeshes[ s ].m_weights.clear();
+                        mesh.subMeshes[ s ].m_influencesPerVertex = 0;
+                        mesh.subMeshes[ s ].m_morphTargets.clear();
                     }
-                    mesh.name = ( mesh.name.IsNULLOrEmpty() ? scene.nodes[ node ].name : mesh.name ) + "_collision";
-                    scene.meshes.push_back( mesh );
-                    index = (Int32) scene.meshes.size() - 1;
+                    mesh.name = ( mesh.name.IsNULLOrEmpty() ? scene.m_nodes[ node ].name : mesh.name ) + "_collision";
+                    scene.m_meshes.push_back( mesh );
+                    index = (Int32) scene.m_meshes.size() - 1;
                 }
                 m_project.SetCached( key, index );
             }
@@ -1218,7 +1218,7 @@ CUnityPrefabReader::ReadCollider( const CUnityYamlDocument& document, const CORE
     }
     if ( 0 == CUnityYamlReader::GetInt32( body, "m_Enabled", 1 ) )
         m_project.Info( subject, "the " + document.typeName + " is disabled in Unity: it is converted" );
-    scene.nodes[ node ].colliders.push_back( collider );
+    scene.m_nodes[ node ].colliders.push_back( collider );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1248,7 +1248,7 @@ void
 CUnityPrefabReader::RecordComponent( const CUnityYamlDocument& document, const CORE::CDataNode& body, UInt32 node )
 {GUCEF_TRACE;
 
-    ASSETCONVERTER::CAssetNode& target = m_project.GetScene().nodes[ node ];
+    ASSETCONVERTER::CAssetNode& target = m_project.GetScene().m_nodes[ node ];
     const CORE::CString typeName = document.typeName.IsNULLOrEmpty() ? "class " + CORE::Int32ToString( document.classId ) : document.typeName;
 
     CORE::CDataNode* list = target.extras.FindOrAddChild( "components", GUCEF_DATATYPE_ARRAY );
@@ -1348,7 +1348,7 @@ void
 CUnityPrefabReader::RecordSceneSettings( const CUnityYamlDocument& document, const CORE::CDataNode& body )
 {GUCEF_TRACE;
 
-    CORE::CDataNode* facts = m_project.GetScene().extras.FindOrAddChild( CUnityProject::SettingsName, GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* facts = m_project.GetScene().m_extras.FindOrAddChild( CUnityProject::SettingsName, GUCEF_DATATYPE_OBJECT );
     CORE::CDataNode* settings = facts->FindOrAddChild( "sceneSettings", GUCEF_DATATYPE_OBJECT );
     CORE::CDataNode* entry = settings->FindOrAddChild( document.typeName, GUCEF_DATATYPE_OBJECT );
     *entry = body;
@@ -1363,7 +1363,7 @@ CUnityPrefabReader::ReadCloth( const CORE::CDataNode& body, UInt32 node, const T
 {GUCEF_TRACE;
 
     ASSETCONVERTER::CAssetScene& scene = m_project.GetScene();
-    const CORE::CString subject = scene.nodes[ node ].name;
+    const CORE::CString subject = scene.m_nodes[ node ].name;
     CORE::CString::StringVector notes;
     CORE::CString problem;
     if ( CUnityClothReader::AddCloth( body, node, objectNodes, scene, notes, problem ) < 0 )
@@ -1382,7 +1382,7 @@ CUnityPrefabReader::ReadLight( const CORE::CDataNode& body, UInt32 node, const C
 {GUCEF_TRACE;
 
     ASSETCONVERTER::CAssetScene& scene = m_project.GetScene();
-    const CORE::CString name = scene.nodes[ node ].name;
+    const CORE::CString name = scene.m_nodes[ node ].name;
     ASSETCONVERTER::CAssetLight light;
     CORE::CString::StringVector notes;
     CORE::CString problem;
@@ -1394,14 +1394,14 @@ CUnityPrefabReader::ReadLight( const CORE::CDataNode& body, UInt32 node, const C
     light.name = name;
     for ( size_t n=0; n<notes.size(); ++n )
         m_project.Approximate( name, notes[ n ] );
-    scene.lights.push_back( light );
-    scene.nodes[ node ].light = (Int32) scene.lights.size() - 1;
+    scene.m_lights.push_back( light );
+    scene.m_nodes[ node ].light = (Int32) scene.m_lights.size() - 1;
     if ( GUCEF_NULL != additionalData && CUnityPostProcessConverter::PIPELINE_HDRP == CUnityLightConverter::GetLightDataPipeline( *additionalData ) )
-        ReadLightProfile( body, *additionalData, name, scene.lights.back() );
+        ReadLightProfile( body, *additionalData, name, scene.m_lights.back() );
     if ( GUCEF_NULL != additionalData && CUnityPostProcessConverter::PIPELINE_HDRP == CUnityLightConverter::GetLightDataPipeline( *additionalData ) )
     {
         // the authored values of the light, which the intensity of the intermediate is derived from
-        CORE::CDataNode* hdrp = scene.nodes[ node ].extras.FindOrAddChild( "hdrpLight", GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* hdrp = scene.m_nodes[ node ].extras.FindOrAddChild( "hdrpLight", GUCEF_DATATYPE_OBJECT );
         hdrp->SetAttribute( "lightUnit", CUnityYamlReader::GetInt32( *additionalData, "m_LightUnit", 0 ) );
         hdrp->SetAttribute( "intensity", CUnityYamlReader::GetFloat( *additionalData, "m_Intensity", 1.0f ) );
         hdrp->SetAttribute( "lightDimmer", CUnityYamlReader::GetFloat( *additionalData, "m_LightDimmer", 1.0f ) );
@@ -1449,8 +1449,8 @@ CUnityPrefabReader::ReadLightProfile( const CORE::CDataNode& body, const CORE::C
         }
         profile.name = ASSETCONVERTER::CVfsPaths::StemOf( path );
         profile.source = "ies";
-        scene.lightProfiles.push_back( profile );
-        index = (Int32) scene.lightProfiles.size() - 1;
+        scene.m_lightProfiles.push_back( profile );
+        index = (Int32) scene.m_lightProfiles.size() - 1;
         m_project.SetCached( key, index );
         m_project.AddDependency( path );
         m_project.AddReference( ASSETCONVERTER::CAssetReference::KindUsesFile, path, reference.guid );
@@ -1467,7 +1467,7 @@ CUnityPrefabReader::ReadLodGroup( const CORE::CDataNode& body, UInt32 node, cons
 
     ASSETCONVERTER::CAssetScene& scene = m_project.GetScene();
     ASSETCONVERTER::CAssetLodGroup group;
-    group.name = scene.nodes[ node ].name;
+    group.m_name = scene.m_nodes[ node ].name;
     CUnityYamlReader::TNodeList levels;
     CUnityYamlReader::GetItems( body.FindChild( "m_LODs" ), levels );
 
@@ -1477,9 +1477,9 @@ CUnityPrefabReader::ReadLodGroup( const CORE::CDataNode& body, UInt32 node, cons
     static const char* const fadeModes[ 3 ] = { "none", "crossFade", "speedTree" };
     if ( fadeMode > 0 )
     {
-        group.extras.SetAttribute( "fadeMode", fadeMode < 3 ? fadeModes[ fadeMode ] : "unknown" );
-        group.extras.SetAttribute( "animateCrossFading", CUnityYamlReader::GetBool( body, "m_AnimateCrossFading", false ) );
-        CORE::CDataNode* widths = group.extras.AddChild( "fadeTransitionWidths", GUCEF_DATATYPE_ARRAY );
+        group.m_extras.SetAttribute( "fadeMode", fadeMode < 3 ? fadeModes[ fadeMode ] : "unknown" );
+        group.m_extras.SetAttribute( "animateCrossFading", CUnityYamlReader::GetBool( body, "m_AnimateCrossFading", false ) );
+        CORE::CDataNode* widths = group.m_extras.AddChild( "fadeTransitionWidths", GUCEF_DATATYPE_ARRAY );
         for ( size_t l=0; l<levels.size(); ++l )
             widths->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_FLOAT32 )->SetValue( CORE::CVariant( CUnityYamlReader::GetFloat( *levels[ l ], "fadeTransitionWidth", 0.0f ) ) );
     }
@@ -1502,7 +1502,7 @@ CUnityPrefabReader::ReadLodGroup( const CORE::CDataNode& body, UInt32 node, cons
             const Int32 rendererNode = (*found).second;
             if ( firstNode < 0 )
                 firstNode = rendererNode;
-            if ( rendererNode >= 0 && (size_t) rendererNode < scene.nodes.size() && scene.nodes[ rendererNode ].mesh >= 0 )
+            if ( rendererNode >= 0 && (size_t) rendererNode < scene.m_nodes.size() && scene.m_nodes[ rendererNode ].mesh >= 0 )
             {
                 if ( levelNode < 0 )
                     levelNode = rendererNode;
@@ -1512,18 +1512,18 @@ CUnityPrefabReader::ReadLodGroup( const CORE::CDataNode& body, UInt32 node, cons
         if ( levelNode < 0 )
             levelNode = firstNode;
         if ( drawing > 1 )
-            m_project.Approximate( group.name, "LOD level " + CORE::UInt32ToString( (UInt32) l ) + " has " + CORE::UInt32ToString( drawing ) + " renderers that draw a mesh: the node of the first is the level" );
+            m_project.Approximate( group.m_name, "LOD level " + CORE::UInt32ToString( (UInt32) l ) + " has " + CORE::UInt32ToString( drawing ) + " renderers that draw a mesh: the node of the first is the level" );
         if ( levelNode < 0 )
         {
-            m_project.Warn( group.name, "LOD level " + CORE::UInt32ToString( (UInt32) l ) + " has no renderer of the prefab: it is left out" );
+            m_project.Warn( group.m_name, "LOD level " + CORE::UInt32ToString( (UInt32) l ) + " has no renderer of the prefab: it is left out" );
             continue;
         }
         group.AddLevel( (UInt32) levelNode, height );
     }
-    if ( group.levels.empty() )
+    if ( group.m_levels.empty() )
         return;
-    scene.lodGroups.push_back( group );
-    scene.nodes[ node ].lodGroup = (Int32) scene.lodGroups.size() - 1;
+    scene.m_lodGroups.push_back( group );
+    scene.m_nodes[ node ].lodGroup = (Int32) scene.m_lodGroups.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1587,7 +1587,7 @@ CUnityPrefabReader::ReadFile( const CORE::CString& vfsPath, const TObjectOverrid
         result.nodes[ document.fileId ] = (Int32) node;
         if ( 0 == CUnityYamlReader::GetInt32( body, "m_IsActive", 1 ) )
         {
-            scene.nodes[ node ].extras.SetAttribute( "active", false );
+            scene.m_nodes[ node ].extras.SetAttribute( "active", false );
             m_inactive.insert( node );
         }
     }
@@ -1631,8 +1631,8 @@ CUnityPrefabReader::ReadFile( const CORE::CString& vfsPath, const TObjectOverrid
             continue;
         }
         result.nodes[ document.fileId ] = (*node).second;
-        ReadTransform( body, scene.nodes[ (*node).second ] );
-        CUnityRectTransform::Record( document.fileId, body, scene.nodes[ (*node).second ].extras );
+        ReadTransform( body, scene.m_nodes[ (*node).second ] );
+        CUnityRectTransform::Record( document.fileId, body, scene.m_nodes[ (*node).second ].extras );
         transforms.push_back( &document );
     }
 
@@ -1651,7 +1651,7 @@ CUnityPrefabReader::ReadFile( const CORE::CString& vfsPath, const TObjectOverrid
             TObjectNodeMap::const_iterator node = result.nodes.find( child.fileId );
             if ( node == result.nodes.end() || (UInt32) (*node).second == parent || linked.find( (*node).second ) != linked.end() )
                 continue;
-            if ( scene.nodes[ (*node).second ].parent >= 0 )
+            if ( scene.m_nodes[ (*node).second ].parent >= 0 )
                 continue;   // a node of an instance that already has its parent inside the instance
             Link( (UInt32) (*node).second, (Int32) parent );
             linked.insert( (*node).second );
@@ -1696,7 +1696,7 @@ CUnityPrefabReader::ReadFile( const CORE::CString& vfsPath, const TObjectOverrid
     {
         const CUnityYamlDocument* document = file->FindDocument( (*n).first );
         if ( GUCEF_NULL != document && ClassGameObject == document->classId && !document->stripped && linked.find( (*n).second ) == linked.end() &&
-             scene.nodes[ (*n).second ].parent < 0 )
+             scene.m_nodes[ (*n).second ].parent < 0 )
         {
             result.roots.push_back( (*n).second );
             linked.insert( (*n).second );
@@ -1770,7 +1770,7 @@ CUnityPrefabReader::ReadFile( const CORE::CString& vfsPath, const TObjectOverrid
             case ClassTerrainCollider:
             {
                 // kept with the node: the terrain takes it over, a collider without a terrain stays a fact of the node
-                CORE::CDataNode* collider = scene.nodes[ node ].extras.AddChild( "terrainCollider", GUCEF_DATATYPE_OBJECT );
+                CORE::CDataNode* collider = scene.m_nodes[ node ].extras.AddChild( "terrainCollider", GUCEF_DATATYPE_OBJECT );
                 collider->SetAttribute( "enableTreeColliders", CUnityYamlReader::GetBool( body, "m_EnableTreeColliders", true ) );
                 const CUnityReference physicsMaterial = CUnityReference::Get( body, "m_Material" );
                 if ( !physicsMaterial.IsNull() )
@@ -1798,7 +1798,7 @@ CUnityPrefabReader::ReadFile( const CORE::CString& vfsPath, const TObjectOverrid
                 //   strength = windMain, speed = windPulseFrequency, minGust = max( 0, 1 - windPulseMagnitude ), maxGust = 1 + windPulseMagnitude,
                 //   pointWind = spherical mode with the radius, the radius 0 for the directional mode.
                 // The turbulence is the random part of the wind; the wind source has no counterpart, the source keeps it as "turbulence" and the report names it as skipped.
-                CORE::CDataNode* sources = scene.extras.FindOrAddChild( "wind" );
+                CORE::CDataNode* sources = scene.m_extras.FindOrAddChild( "wind" );
                 if ( GUCEF_NULL == sources )
                     break;
                 const bool spherical = 1 == CUnityYamlReader::GetInt32( body, "m_Mode", 0 );
@@ -1815,7 +1815,7 @@ CUnityPrefabReader::ReadFile( const CORE::CString& vfsPath, const TObjectOverrid
                 source.SetAttribute( "turbulence", turbulence );
                 sources->AddChild( source );
                 if ( 0.0f != turbulence )
-                    m_project.Skip( fileSubject, "the turbulence of the WindZone of " + scene.nodes[ node ].name + " is kept in the wind source: the wind of the runtime has no turbulence" );
+                    m_project.Skip( fileSubject, "the turbulence of the WindZone of " + scene.m_nodes[ node ].name + " is kept in the wind source: the wind of the runtime has no turbulence" );
                 break;
             }
             case ClassReflectionProbe:
@@ -1825,11 +1825,11 @@ CUnityPrefabReader::ReadFile( const CORE::CString& vfsPath, const TObjectOverrid
                 break;
             case ClassRigidbody:
             {
-                CORE::CDataNode* rigidbody = scene.nodes[ node ].extras.AddChild( "rigidbody", GUCEF_DATATYPE_OBJECT );
+                CORE::CDataNode* rigidbody = scene.m_nodes[ node ].extras.AddChild( "rigidbody", GUCEF_DATATYPE_OBJECT );
                 rigidbody->SetAttribute( "mass", CUnityYamlReader::GetFloat( body, "m_Mass", 1.0f ) );
                 rigidbody->SetAttribute( "isKinematic", CUnityYamlReader::GetBool( body, "m_IsKinematic", false ) );
                 rigidbody->SetAttribute( "useGravity", CUnityYamlReader::GetBool( body, "m_UseGravity", true ) );
-                m_project.Skip( fileSubject, "the Rigidbody of " + scene.nodes[ node ].name + " is kept in the extras of its node, not as a physics body" );
+                m_project.Skip( fileSubject, "the Rigidbody of " + scene.m_nodes[ node ].name + " is kept in the extras of its node, not as a physics body" );
                 break;
             }
             default:
@@ -1922,28 +1922,28 @@ CUnityPrefabReader::ReadFile( const CORE::CString& vfsPath, const TObjectOverrid
         const CORE::CDataNode* rendererBody = renderer != particleRenderers.end() ? &BodyOf( *(*renderer).second, overrides ) : GUCEF_NULL;
         CUnityReference meshReference;
         CUnityParticleReader::TSubEmitterReferenceVector subEmitters;
-        const Int32 system = m_particles.Read( BodyOf( document, overrides ), rendererBody, scene.nodes[ node ].name, meshReference, subEmitters );
+        const Int32 system = m_particles.Read( BodyOf( document, overrides ), rendererBody, scene.m_nodes[ node ].name, meshReference, subEmitters );
         if ( system < 0 )
             continue;
-        scene.nodes[ node ].particleSystem = system;
+        scene.m_nodes[ node ].particleSystem = system;
         systemsById[ document.fileId ] = system;
         if ( !subEmitters.empty() )
             subEmitterLists.push_back( std::pair< Int32, CUnityParticleReader::TSubEmitterReferenceVector >( system, subEmitters ) );
         if ( !meshReference.IsNull() )
         {
             GUCEF::vector< Int32 > materials;
-            materials.push_back( scene.particleSystems[ system ].renderer.material );
+            materials.push_back( scene.m_particleSystems[ system ].renderer.material );
             const ASSETCONVERTER::CAssetSkin* modelSkin = GUCEF_NULL;
             const CUnityModel* model = GUCEF_NULL;
-            ASSETCONVERTER::CAssetParticleSystem& meshSystem = scene.particleSystems[ system ];
-            meshSystem.renderer.mesh = GetRenderMesh( meshReference, vfsPath, materials, fileSubject, scene.nodes[ node ].name, modelSkin, model );
+            ASSETCONVERTER::CAssetParticleSystem& meshSystem = scene.m_particleSystems[ system ];
+            meshSystem.renderer.mesh = GetRenderMesh( meshReference, vfsPath, materials, fileSubject, scene.m_nodes[ node ].name, modelSkin, model );
             // the meshes of the mesh particles: the entries that have no mesh are left out
             const CUnityParticleReader::TMeshReferenceVector& references = m_particles.GetMeshReferences();
             ASSETCONVERTER::CAssetParticleSystem::TMeshEntryVector entries;
             for ( size_t m=0; m<meshSystem.meshParticles.meshes.size() && m<references.size(); ++m )
             {
                 ASSETCONVERTER::CAssetParticleSystem::SMeshEntry entry = meshSystem.meshParticles.meshes[ m ];
-                entry.mesh = 0 == m ? meshSystem.renderer.mesh : GetRenderMesh( references[ m ], vfsPath, materials, fileSubject, scene.nodes[ node ].name, modelSkin, model );
+                entry.mesh = 0 == m ? meshSystem.renderer.mesh : GetRenderMesh( references[ m ], vfsPath, materials, fileSubject, scene.m_nodes[ node ].name, modelSkin, model );
                 if ( entry.mesh >= 0 )
                     entries.push_back( entry );
             }
@@ -1952,13 +1952,13 @@ CUnityPrefabReader::ReadFile( const CORE::CString& vfsPath, const TObjectOverrid
             {
                 meshSystem.renderer.mesh = entries[ 0 ].mesh;
                 // every submesh of the first mesh with the material of the renderer
-                meshSystem.meshParticles.overrideMaterials.assign( scene.meshes[ (size_t) entries[ 0 ].mesh ].subMeshes.size(), meshSystem.renderer.material );
+                meshSystem.meshParticles.overrideMaterials.assign( scene.m_meshes[ (size_t) entries[ 0 ].mesh ].subMeshes.size(), meshSystem.renderer.material );
             }
         }
     }
     for ( size_t s=0; s<subEmitterLists.size(); ++s )
     {
-        ASSETCONVERTER::CAssetParticleSystem& system = scene.particleSystems[ subEmitterLists[ s ].first ];
+        ASSETCONVERTER::CAssetParticleSystem& system = scene.m_particleSystems[ subEmitterLists[ s ].first ];
         for ( size_t e=0; e<subEmitterLists[ s ].second.size(); ++e )
         {
             const CUnityParticleReader::SSubEmitterReference& reference = subEmitterLists[ s ].second[ e ];
@@ -2001,14 +2001,14 @@ CUnityPrefabReader::ReadFile( const CORE::CString& vfsPath, const TObjectOverrid
                     ++m;
                 }
             }
-            const Int32 mesh = scene.nodes[ instance.node ].mesh;
+            const Int32 mesh = scene.m_nodes[ instance.node ].mesh;
             if ( materialsChanged && mesh >= 0 )
             {
                 CORE::CString::StringVector names;
-                for ( size_t s=0; s<scene.meshes[ mesh ].subMeshes.size(); ++s )
+                for ( size_t s=0; s<scene.m_meshes[ mesh ].subMeshes.size(); ++s )
                 {
-                    const Int32 material = scene.meshes[ mesh ].subMeshes[ s ].materialIndex;
-                    names.push_back( material >= 0 ? scene.materials[ material ].name : CORE::CString::Empty );
+                    const Int32 material = scene.m_meshes[ mesh ].subMeshes[ s ].m_materialIndex;
+                    names.push_back( material >= 0 ? scene.m_materials[ material ].m_name : CORE::CString::Empty );
                 }
                 instance.overrides.SetValuesOfChildByName( "materials", names );
             }
@@ -2100,7 +2100,7 @@ CUnityPrefabReader::ReadAsset( const CORE::CString& vfsPath )
             Link( result.roots[ r ], (Int32) root );
     }
     prefab.rootNode = root;
-    scene.prefabs.push_back( prefab );
+    scene.m_prefabs.push_back( prefab );
 
     // the Volume components, now that every node is linked and its scale known; a scene of HDRP without a volume has the default profile of HDRP
     CUnityVolumeReader volumeReader( m_project );
@@ -2127,10 +2127,10 @@ CUnityPrefabReader::ReadAsset( const CORE::CString& vfsPath )
     // the units of the lights: HDRP lights are physical (candela, lux, nits, an exposure applies), the others are relative
     const CUnityPostProcessConverter::EPipeline pipeline = GetRenderPipeline();
     if ( CUnityPostProcessConverter::PIPELINE_HDRP == pipeline )
-        scene.environment.lightingUnits = "physical";
+        scene.m_environment.lightingUnits = "physical";
     else
     if ( CUnityPostProcessConverter::PIPELINE_URP == pipeline )
-        scene.environment.lightingUnits = "relative";
+        scene.m_environment.lightingUnits = "relative";
     if ( m_instanceCount > 0 )
         m_project.Info( m_project.Describe( vfsPath ), CORE::UInt32ToString( m_instanceCount ) + " prefab instance(s) met, " + CORE::UInt32ToString( m_instanceCount - m_unresolvedCount ) +
                         " expanded, " + CORE::UInt32ToString( m_unresolvedCount ) + " unresolved (an empty node stands in for each)" );
@@ -2143,7 +2143,7 @@ CUnityPrefabReader::ReadAsset( const CORE::CString& vfsPath )
     GUCEF::vector< UInt32 > order( 1, root );
     for ( size_t i=0; i<order.size(); ++i )
     {
-        ASSETCONVERTER::CAssetNode& node = scene.nodes[ order[ i ] ];
+        ASSETCONVERTER::CAssetNode& node = scene.m_nodes[ order[ i ] ];
         const CORE::CString original = node.name;
         if ( taken.find( node.name ) != taken.end() )
         {

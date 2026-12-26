@@ -218,7 +218,7 @@ void
 CBlendSceneBuilder::ReadSettings( void )
 {GUCEF_TRACE;
 
-    const CORE::CDataNode* settings = m_scene.settings.FindChild( GetSettingsName() );
+    const CORE::CDataNode* settings = m_scene.m_settings.FindChild( GetSettingsName() );
     if ( GUCEF_NULL == settings )
         return;
     const CORE::CVariant& hidden = settings->GetAttributeValueOrChildValueByName( "exportHiddenObjects" );
@@ -527,7 +527,7 @@ CBlendSceneBuilder::AddCurve( const CBlendStructView& object, UInt32 node, const
     CBlendCurveReader reader( m_report );
     CBlendCurveReader::TPathVector paths;
     reader.ReadPaths( curve, name, paths );
-    reader.WriteExtras( curve, name, paths, m_scene.nodes[ node ].extras );
+    reader.WriteExtras( curve, name, paths, m_scene.m_nodes[ node ].extras );
     if ( !reader.HasGeometry( curve ) )
         return;
     ASSETCONVERTER::CAssetMesh mesh;
@@ -537,8 +537,8 @@ CBlendSceneBuilder::AddCurve( const CBlendStructView& object, UInt32 node, const
     ReadSlotMaterials( object, curve, slotMaterials );
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
-        const Int32 slot = mesh.subMeshes[ s ].materialIndex;
-        mesh.subMeshes[ s ].materialIndex = slot >= 0 && (size_t) slot < slotMaterials.size() ? slotMaterials[ (size_t) slot ] : -1;
+        const Int32 slot = mesh.subMeshes[ s ].m_materialIndex;
+        mesh.subMeshes[ s ].m_materialIndex = slot >= 0 && (size_t) slot < slotMaterials.size() ? slotMaterials[ (size_t) slot ] : -1;
     }
     if ( GUCEF_NULL != m_modifiers )
     {
@@ -548,8 +548,8 @@ CBlendSceneBuilder::AddCurve( const CBlendStructView& object, UInt32 node, const
         m_evalArmature = -1;
         m_unevaluatedModifiers += m_modifiers->Evaluate( object, name, mesh, faces, this );
     }
-    m_scene.meshes.push_back( mesh );
-    m_scene.nodes[ node ].mesh = (Int32) m_scene.meshes.size() - 1;
+    m_scene.m_meshes.push_back( mesh );
+    m_scene.m_nodes[ node ].mesh = (Int32) m_scene.m_meshes.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -572,8 +572,8 @@ CBlendSceneBuilder::AddText( const CBlendStructView& object, UInt32 node, const 
     ReadSlotMaterials( object, curve, slotMaterials );
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
-        const Int32 slot = mesh.subMeshes[ s ].materialIndex;
-        mesh.subMeshes[ s ].materialIndex = slot >= 0 && (size_t) slot < slotMaterials.size() ? slotMaterials[ (size_t) slot ] : -1;
+        const Int32 slot = mesh.subMeshes[ s ].m_materialIndex;
+        mesh.subMeshes[ s ].m_materialIndex = slot >= 0 && (size_t) slot < slotMaterials.size() ? slotMaterials[ (size_t) slot ] : -1;
     }
     if ( GUCEF_NULL != m_modifiers )
     {
@@ -583,8 +583,8 @@ CBlendSceneBuilder::AddText( const CBlendStructView& object, UInt32 node, const 
         m_evalArmature = -1;
         m_unevaluatedModifiers += m_modifiers->Evaluate( object, name, mesh, faces, this );
     }
-    m_scene.meshes.push_back( mesh );
-    m_scene.nodes[ node ].mesh = (Int32) m_scene.meshes.size() - 1;
+    m_scene.m_meshes.push_back( mesh );
+    m_scene.m_nodes[ node ].mesh = (Int32) m_scene.m_meshes.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -642,9 +642,9 @@ CBlendSceneBuilder::AddMetaball( const CBlendStructView& object, UInt32 node, co
         return;
     GUCEF::vector< Int32 > slotMaterials;
     ReadSlotMaterials( object, metaBall, slotMaterials );
-    mesh.subMeshes[ 0 ].materialIndex = slotMaterials.empty() ? -1 : slotMaterials[ 0 ];
-    m_scene.meshes.push_back( mesh );
-    m_scene.nodes[ node ].mesh = (Int32) m_scene.meshes.size() - 1;
+    mesh.subMeshes[ 0 ].m_materialIndex = slotMaterials.empty() ? -1 : slotMaterials[ 0 ];
+    m_scene.m_meshes.push_back( mesh );
+    m_scene.m_nodes[ node ].mesh = (Int32) m_scene.m_meshes.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -817,8 +817,8 @@ CBlendSceneBuilder::AddMesh( const CBlendStructView& object, const CBlendStructV
     }
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
-        const Int32 slot = mesh.subMeshes[ s ].materialIndex;
-        mesh.subMeshes[ s ].materialIndex = slot >= 0 && (size_t) slot < slotMaterials.size() ? slotMaterials[ (size_t) slot ] : -1;
+        const Int32 slot = mesh.subMeshes[ s ].m_materialIndex;
+        mesh.subMeshes[ s ].m_materialIndex = slot >= 0 && (size_t) slot < slotMaterials.size() ? slotMaterials[ (size_t) slot ] : -1;
     }
     if ( GUCEF_NULL != m_modifiers )
     {
@@ -830,9 +830,9 @@ CBlendSceneBuilder::AddMesh( const CBlendStructView& object, const CBlendStructV
         m_evalSlot = -1;
         m_evalArmature = -1;
     }
-    m_scene.meshes.push_back( mesh );
-    m_meshes[ key ] = (Int32) m_scene.meshes.size() - 1;
-    return (Int32) m_scene.meshes.size() - 1;
+    m_scene.m_meshes.push_back( mesh );
+    m_meshes[ key ] = (Int32) m_scene.m_meshes.size() - 1;
+    return (Int32) m_scene.m_meshes.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -864,10 +864,10 @@ CBlendSceneBuilder::AssignMesh( const CBlendStructView& object, UInt32 node, con
 
     const Int32 armature = FindArmature( object );
     const Int32 mesh = AddMesh( object, meshData, armature );
-    m_scene.nodes[ node ].mesh = mesh;
+    m_scene.m_nodes[ node ].mesh = mesh;
     if ( mesh < 0 )
         return;
-    CBlendShapeKeyReader::WriteExtras( meshData, m_scene.nodes[ node ].extras );
+    CBlendShapeKeyReader::WriteExtras( meshData, m_scene.m_nodes[ node ].extras );
     if ( armature >= 0 )
     {
         m_skinNodes.push_back( node );
@@ -882,7 +882,7 @@ CBlendSceneBuilder::AddPendingSkins( void )
 {GUCEF_TRACE;
 
     for ( size_t s=0; s<m_skinNodes.size(); ++s )
-        m_armatures->AddSkin( (UInt32) m_skinArmatures[ s ], m_skinNodes[ s ], m_scene.nodes[ m_skinNodes[ s ] ].name );
+        m_armatures->AddSkin( (UInt32) m_skinArmatures[ s ], m_skinNodes[ s ], m_scene.m_nodes[ m_skinNodes[ s ] ].name );
     m_skinNodes.clear();
     m_skinArmatures.clear();
 }
@@ -929,12 +929,12 @@ CBlendSceneBuilder::AddObject( const CBlendStructView& object, bool isContentExp
     if ( isBoneChild )
     {
         const MATH::TFloat32Matrix4D toTail = MATH::TFloat32Matrix4D::FromTRS( MATH::TFloat32Vector3D( 0.0f, boneLength, 0.0f ), MATH::TFloat32Quaternion(), MATH::TFloat32Vector3D::One() );
-        isApproximate = !MATH::TFloat32Transform3D::FromMatrix( toTail * CBlendObjectReader::ReadMatrix( object ), m_scene.nodes[ node ].transform );
+        isApproximate = !MATH::TFloat32Transform3D::FromMatrix( toTail * CBlendObjectReader::ReadMatrix( object ), m_scene.m_nodes[ node ].transform );
         if ( isApproximate )
-            m_scene.nodes[ node ].transform = MATH::TFloat32Transform3D();
+            m_scene.m_nodes[ node ].transform = MATH::TFloat32Transform3D();
     }
     else
-        CBlendObjectReader::ReadTransform( object, m_scene.nodes[ node ].transform, isApproximate );
+        CBlendObjectReader::ReadTransform( object, m_scene.m_nodes[ node ].transform, isApproximate );
     if ( isApproximate )
         m_report.AddApproximation( SourceName, name, "the transform of the object has a shear (a rotated child of a scaled parent): the shear is left out" );
 
@@ -1053,7 +1053,7 @@ CBlendSceneBuilder::AddInstanceMember( const CBlendStructView& object, UInt32 ro
     const UInt32 node = m_scene.AddNode( name, parentNode );
     created[ key ] = (Int32) node;
     bool isApproximate = false;
-    CBlendObjectReader::ReadTransform( object, m_scene.nodes[ node ].transform, isApproximate );
+    CBlendObjectReader::ReadTransform( object, m_scene.m_nodes[ node ].transform, isApproximate );
     if ( isApproximate )
         m_report.AddApproximation( SourceName, name, "the transform of the object has a shear (a rotated child of a scaled parent): the shear is left out" );
 
@@ -1063,7 +1063,7 @@ CBlendSceneBuilder::AddInstanceMember( const CBlendStructView& object, UInt32 ro
     {
         const CBlendStructView meshData = ResolveLinked( object.Deref( "data" ) );
         if ( meshData.IsValid() )
-            m_scene.nodes[ node ].mesh = AddMesh( object, meshData, -1 );
+            m_scene.m_nodes[ node ].mesh = AddMesh( object, meshData, -1 );
     }
     else
     if ( CBlendObjectReader::OBJECTTYPE_ARMATURE == type )
@@ -1097,16 +1097,16 @@ CBlendSceneBuilder::ExpandCollectionInstance( const CBlendStructView& object, UI
     const UInt32 root = m_scene.AddNode( collection.GetIdName(), (Int32) node );
     Float32 offset[ 3 ] = { 0.0f, 0.0f, 0.0f };
     collection.GetFloats( collection.Has( "instance_offset" ) ? "instance_offset" : "dupli_ofs", offset, 3 );
-    m_scene.nodes[ root ].transform.position = MATH::TFloat32Transform3D::TPositionVector( -offset[ 0 ], -offset[ 1 ], -offset[ 2 ] );
+    m_scene.m_nodes[ root ].transform.position = MATH::TFloat32Transform3D::TPositionVector( -offset[ 0 ], -offset[ 1 ], -offset[ 2 ] );
     if ( m_prefabCollections.insert( TKeyMap::value_type( KeyOf( collection ), (Int32) root ) ).second )
     {
         // the first expansion of a collection is its prefab: the collection has no asset path, so the other instances stay expanded in place
         ASSETCONVERTER::CAssetPrefab prefab;
         prefab.name = collection.GetIdName();
         prefab.rootNode = root;
-        m_scene.prefabs.push_back( prefab );
+        m_scene.m_prefabs.push_back( prefab );
     }
-    CORE::CDataNode* instance = m_scene.nodes[ root ].extras.AddChild( "collectionInstance", GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* instance = m_scene.m_nodes[ root ].extras.AddChild( "collectionInstance", GUCEF_DATATYPE_OBJECT );
     instance->SetAttribute( "collection", collection.GetIdName() );
     instance->SetAttribute( "object", name );
 
@@ -1248,10 +1248,10 @@ CBlendSceneBuilder::ReadFacts( const CBlendFile& file, const CBlendStructView& b
 {GUCEF_TRACE;
 
     const UInt32 version = file.GetVersion();
-    m_scene.provenance.sourceFormat = "blend";
-    m_scene.provenance.sourceFormatVersion = CORE::UInt32ToString( version / 100 ) + "." + CORE::UInt32ToString( version % 100 );
-    m_scene.provenance.sourceEngine = "Blender";
-    m_scene.normalMapConvention = ASSETCONVERTER::NORMALMAPCONVENTION_OPENGL;
+    m_scene.m_provenance.sourceFormat = "blend";
+    m_scene.m_provenance.sourceFormatVersion = CORE::UInt32ToString( version / 100 ) + "." + CORE::UInt32ToString( version % 100 );
+    m_scene.m_provenance.sourceEngine = "Blender";
+    m_scene.m_normalMapConvention = ASSETCONVERTER::NORMALMAPCONVENTION_OPENGL;
 
     // 1 Blender unit is "scale_length" metres; an unset scale (0) is 1
     Float64 scaleLength = blendScene.GetFloat( "unit.scale_length", 1.0 );
@@ -1262,9 +1262,9 @@ CBlendSceneBuilder::ReadFacts( const CBlendFile& file, const CBlendStructView& b
             m_report.AddWarning( SourceName, m_vfsPath, "the unit scale of the scene is not a usable number: 1 unit is taken as 1 metre" );
         scaleLength = 1.0;
     }
-    m_scene.coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Z, MATH::SIGNEDAXIS_POSITIVE_Y, 1.0 / scaleLength );
+    m_scene.m_coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Z, MATH::SIGNEDAXIS_POSITIVE_Y, 1.0 / scaleLength );
 
-    CORE::CDataNode* facts = m_scene.extras.AddChild( "blend", GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* facts = m_scene.m_extras.AddChild( "blend", GUCEF_DATATYPE_OBJECT );
     facts->SetAttribute( "version", version );
     facts->SetAttribute( "scene", blendScene.GetIdName() );
     facts->SetAttribute( "unitScaleLength", (Float32) scaleLength );
@@ -1352,7 +1352,7 @@ CBlendSceneBuilder::Build( void )
         if ( node != m_nodes.end() && m_boneShapes.find( KeyOf( objects[ o ] ) ) == m_boneShapes.end() && !IsHidden( objects[ o ] ) && !IsInstanceChild( objects[ o ] ) )
         {
             const Int32 index = (*node).second;
-            if ( m_scene.nodes[ index ].mesh < 0 && CBlendObjectReader::OBJECTTYPE_MESH == objects[ o ].GetInt( "type" ) )
+            if ( m_scene.m_nodes[ index ].mesh < 0 && CBlendObjectReader::OBJECTTYPE_MESH == objects[ o ].GetInt( "type" ) )
             {
                 const CBlendStructView meshData = ResolveLinked( objects[ o ].Deref( "data" ) );
                 if ( meshData.IsValid() )
@@ -1368,10 +1368,10 @@ CBlendSceneBuilder::Build( void )
     // the generation of the file: the layout of the data that the version of Blender wrote
     const UInt32 version = m_files.front()->GetVersion();
     const char* generation = version < 280 ? "up to 2.7x" : ( version < 300 ? "2.8x and 2.9x" : ( version < 400 ? "3.x" : ( version < 500 ? "4.x" : "5.x and later" ) ) );
-    m_report.AddInfo( SourceName, m_vfsPath, "Blender " + m_scene.provenance.sourceFormatVersion + " (generation " + generation + "): read " + CORE::UInt32ToString( (UInt32) m_scene.nodes.size() ) + " nodes, " +
-                      CORE::UInt32ToString( (UInt32) m_scene.meshes.size() ) + " meshes, " + CORE::UInt32ToString( (UInt32) m_scene.materials.size() ) + " materials, " +
-                      CORE::UInt32ToString( (UInt32) m_scene.textures.size() ) + " textures, " + CORE::UInt32ToString( (UInt32) m_scene.skins.size() ) + " skins, " +
-                      CORE::UInt32ToString( (UInt32) m_scene.lights.size() ) + " lights, " + CORE::UInt32ToString( (UInt32) m_scene.cameras.size() ) + " cameras, " +
+    m_report.AddInfo( SourceName, m_vfsPath, "Blender " + m_scene.m_provenance.sourceFormatVersion + " (generation " + generation + "): read " + CORE::UInt32ToString( (UInt32) m_scene.m_nodes.size() ) + " nodes, " +
+                      CORE::UInt32ToString( (UInt32) m_scene.m_meshes.size() ) + " meshes, " + CORE::UInt32ToString( (UInt32) m_scene.m_materials.size() ) + " materials, " +
+                      CORE::UInt32ToString( (UInt32) m_scene.m_textures.size() ) + " textures, " + CORE::UInt32ToString( (UInt32) m_scene.m_skins.size() ) + " skins, " +
+                      CORE::UInt32ToString( (UInt32) m_scene.m_lights.size() ) + " lights, " + CORE::UInt32ToString( (UInt32) m_scene.m_cameras.size() ) + " cameras, " +
                       CORE::UInt32ToString( clips ) + " animation clips; " + CORE::UInt32ToString( m_unevaluatedModifiers ) + " modifier(s) not evaluated; " +
                       CORE::UInt32ToString( hidden ) + " object(s) are not exported (hidden, excluded or bone shapes)" );
     return true;

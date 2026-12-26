@@ -60,14 +60,14 @@ ReadStrongest( const ASSETCONVERTER::CAssetSubMesh& subMesh, UInt32 vertex, UInt
         joints[ k ] = 0;
         weights[ k ] = 0.0f;
     }
-    const UInt32 n = subMesh.influencesPerVertex;
+    const UInt32 n = subMesh.m_influencesPerVertex;
     for ( UInt32 i=0; i<n; ++i )
     {
         const size_t at = (size_t) vertex * n + i;
-        if ( at >= subMesh.weights.size() || at >= subMesh.joints.size() || !( subMesh.weights[ at ] > 0.0f ) )
+        if ( at >= subMesh.m_weights.size() || at >= subMesh.m_joints.size() || !( subMesh.m_weights[ at ] > 0.0f ) )
             continue;
-        Float32 weight = subMesh.weights[ at ];
-        UInt16 joint = (UInt16) subMesh.joints[ at ];
+        Float32 weight = subMesh.m_weights[ at ];
+        UInt16 joint = (UInt16) subMesh.m_joints[ at ];
         for ( UInt32 k=0; k<CWeightPaintBuffer::Influences; ++k )
         {
             if ( weight > weights[ k ] )
@@ -166,7 +166,7 @@ CWeightPaintBuffer::Load( const ASSETCONVERTER::CAssetScene& scene, UInt32 skin,
         problem = "the surface is not built";
         return false;
     }
-    if ( skin >= (UInt32) scene.skins.size() || scene.skins[ skin ].joints.empty() )
+    if ( skin >= (UInt32) scene.m_skins.size() || scene.m_skins[ skin ].joints.empty() )
     {
         problem = "the model has no skeleton";
         return false;
@@ -215,13 +215,13 @@ CWeightPaintBuffer::Read( const ASSETCONVERTER::CAssetScene& scene, const CWeigh
 {GUCEF_TRACE;
 
     const UInt32 meshIndex = surface.GetMeshIndex();
-    if ( meshIndex >= (UInt32) scene.meshes.size() || m_skin >= (UInt32) scene.skins.size() ||
-         scene.meshes[ meshIndex ].subMeshes.size() != surface.GetSpans().size() )
+    if ( meshIndex >= (UInt32) scene.m_meshes.size() || m_skin >= (UInt32) scene.m_skins.size() ||
+         scene.m_meshes[ meshIndex ].subMeshes.size() != surface.GetSpans().size() )
     {
         problem = "the scene does not have the mesh that is painted";
         return false;
     }
-    m_jointCount = (UInt32) scene.skins[ m_skin ].joints.size();
+    m_jointCount = (UInt32) scene.m_skins[ m_skin ].joints.size();
     if ( m_accumulator.size() < (size_t) m_jointCount )
     {
         m_accumulator.resize( m_jointCount, 0.0f );
@@ -232,7 +232,7 @@ CWeightPaintBuffer::Read( const ASSETCONVERTER::CAssetScene& scene, const CWeigh
     for ( size_t s=0; s<surface.GetSpans().size(); ++s )
     {
         const CWeightPaintSurface::SSpan& span = surface.GetSpans()[ s ];
-        const ASSETCONVERTER::CAssetSubMesh& subMesh = scene.meshes[ meshIndex ].subMeshes[ s ];
+        const ASSETCONVERTER::CAssetSubMesh& subMesh = scene.m_meshes[ meshIndex ].subMeshes[ s ];
         if ( subMesh.GetVertexCount() != span.count )
         {
             problem = "the scene does not have the mesh that is painted";
@@ -746,12 +746,12 @@ CWeightPaintBuffer::MakeWeightSets( const ASSETCONVERTER::CAssetScene& scene, co
 
     sets.clear();
     const UInt32 meshIndex = surface.GetMeshIndex();
-    if ( meshIndex >= (UInt32) scene.meshes.size() || m_skin >= (UInt32) scene.skins.size() )
+    if ( meshIndex >= (UInt32) scene.m_meshes.size() || m_skin >= (UInt32) scene.m_skins.size() )
     {
         problem = "the scene does not have the mesh that was painted";
         return false;
     }
-    const ASSETCONVERTER::CAssetSkin& skin = scene.skins[ m_skin ];
+    const ASSETCONVERTER::CAssetSkin& skin = scene.m_skins[ m_skin ];
     TUInt32Vector changed;
     for ( UInt32 i=0; i<m_strokeCount; ++i )
         if ( IsDifferentFromStart( m_strokeVertices[ i ] ) )
@@ -776,7 +776,7 @@ CWeightPaintBuffer::MakeWeightSets( const ASSETCONVERTER::CAssetScene& scene, co
             for ( UInt32 k=0; k<Influences; ++k )
             {
                 const UInt32 joint = m_joints[ at + k ];
-                if ( !( m_weights[ at + k ] > 0.0f ) || joint >= (UInt32) skin.joints.size() || skin.joints[ joint ] >= (UInt32) scene.nodes.size() )
+                if ( !( m_weights[ at + k ] > 0.0f ) || joint >= (UInt32) skin.joints.size() || skin.joints[ joint ] >= (UInt32) scene.m_nodes.size() )
                 {
                     set.joints.push_back( 0 );
                     set.weights.push_back( 0.0f );
@@ -785,13 +785,13 @@ CWeightPaintBuffer::MakeWeightSets( const ASSETCONVERTER::CAssetScene& scene, co
                 if ( table[ joint ] < 0 )
                 {
                     table[ joint ] = (Int32) set.boneTable.size();
-                    set.boneTable.push_back( scene.nodes[ skin.joints[ joint ] ].name );
+                    set.boneTable.push_back( scene.m_nodes[ skin.joints[ joint ] ].name );
                 }
                 set.joints.push_back( (UInt16) table[ joint ] );
                 set.weights.push_back( m_weights[ at + k ] );
             }
         }
-        if ( !set.CapturePositions( scene.meshes[ meshIndex ].subMeshes[ s ] ) )
+        if ( !set.CapturePositions( scene.m_meshes[ meshIndex ].subMeshes[ s ] ) )
         {
             problem = "the positions of the painted vertices cannot be read";
             return false;

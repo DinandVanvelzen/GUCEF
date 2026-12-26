@@ -691,11 +691,11 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
     if ( !state.sceneFactsSet )
     {
         state.sceneFactsSet = true;
-        scene.coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
-        scene.normalMapConvention = ASSETCONVERTER::NORMALMAPCONVENTION_DIRECTX;
-        scene.provenance.sourceFormat = "unreal";
-        scene.provenance.sourceEngine = summary.savedByEngineVersion.ToString();
-        scene.provenance.sourceFormatVersion = "UE4 " + CORE::Int32ToString( summary.versions.GetUe4Version() ) + ", UE5 " + CORE::Int32ToString( summary.versions.GetUe5Version() );
+        scene.m_coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
+        scene.m_normalMapConvention = ASSETCONVERTER::NORMALMAPCONVENTION_DIRECTX;
+        scene.m_provenance.sourceFormat = "unreal";
+        scene.m_provenance.sourceEngine = summary.savedByEngineVersion.ToString();
+        scene.m_provenance.sourceFormatVersion = "UE4 " + CORE::Int32ToString( summary.versions.GetUe4Version() ) + ", UE5 " + CORE::Int32ToString( summary.versions.GetUe5Version() );
     }
 
     // every class of a top level export is an asset kind
@@ -832,7 +832,7 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                 GUCEF::vector< Int32 > slotMaterials( item->mesh.GetMaterialSlots().size(), -1 );
                 CUnrealMaterialImporter::AddMaterialsOfMesh( package, item->mesh, *state.resolver, scene, report, slotMaterials );
                 UInt32 rootNode = 0;
-                const UInt32 meshFirst = (UInt32) scene.meshes.size();
+                const UInt32 meshFirst = (UInt32) scene.m_meshes.size();
                 if ( CUnrealSkeletalMeshConverter::AddToScene( item->mesh, slotMaterials, scene, report, rootNode ) )
                 {
                     ++state.meshCount;
@@ -844,7 +844,7 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                         GUCEF::vector< UInt32 > colliderNodes;
                         CUnrealCollisionConverter::AddPhysicsAssetCollidersOfPath( CUnrealOutfitConverter::GetPhysicsAssetPath( lods[ l ] ), item->mesh.GetName(), *state.resolver, rootNode, scene, report, colliderNodes );
                         Int32 clothIndex = -1;
-                        CUnrealOutfitConverter::AddCloth( outfit, p, l, meshFirst + l, (UInt32) scene.skins.size() - 1, colliderNodes, GUCEF_NULL, scene, report, clothIndex );
+                        CUnrealOutfitConverter::AddCloth( outfit, p, l, meshFirst + l, (UInt32) scene.m_skins.size() - 1, colliderNodes, GUCEF_NULL, scene, report, clothIndex );
                     }
                 }
                 delete item;
@@ -882,7 +882,7 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
             else
             {
                 // a graph on its own converts as the recipe it is: its facts in the extras of the scene
-                CORE::CDataNode* graph = scene.extras.FindOrAddChild( "dataflowGraphs", GUCEF_DATATYPE_ARRAY )->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+                CORE::CDataNode* graph = scene.m_extras.FindOrAddChild( "dataflowGraphs", GUCEF_DATATYPE_ARRAY )->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
                 graph->SetAttribute( "name", exports[ i ].objectName );
                 graph->SetAttribute( "package", summary.packageName );
                 graph->SetAttribute( "nodes", nodeCount );
@@ -942,7 +942,7 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
             if ( CUnrealGroomConverter::AddGroom( *groom, GUCEF_NULL, -1, -1, -1, -1, GUCEF_NULL, scene, report, groomIndex ) )
             {
                 if ( 0 == state.meshCount )
-                    scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+                    scene.m_coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
                 CUnrealGroomMeshImporter::AddMeshes( *groom, groomIndex, CUnrealGroomMeshImporter::SBinding(), *state.resolver, state.provider, scene, report );
                 CUnrealGroomMeshImporter::AddMaterials( groomIndex, *state.resolver, scene, report );
             }
@@ -1026,7 +1026,7 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
             for ( size_t n=0; n<reader.GetNotes().size(); ++n )
                 report.AddInfo( "unreal", exports[ i ].objectName, reader.GetNotes()[ n ] );
             if ( 0 == state.meshCount )
-                scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+                scene.m_coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
             GUCEF::vector< Int32 > slotMaterials;
             CUnrealMaterialImporter::AddMaterialsOfSlots( package, mesh.materialSlots, *state.resolver, scene, report, slotMaterials );
             UInt32 rootNode = 0;
@@ -1067,8 +1067,8 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                 continue;
             }
             bool known = false;
-            for ( size_t a=0; a<scene.audioEffects.size(); ++a )
-                known = known || scene.audioEffects[ a ].name == exports[ i ].objectName;
+            for ( size_t a=0; a<scene.m_audioEffects.size(); ++a )
+                known = known || scene.m_audioEffects[ a ].name == exports[ i ].objectName;
             if ( known )
                 continue;
             ASSETCONVERTER::CAssetAudioEffect effect;
@@ -1100,7 +1100,7 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
             }
             effect.name = exports[ i ].objectName;
             effect.definition.id = effect.name;
-            scene.audioEffects.push_back( effect );
+            scene.m_audioEffects.push_back( effect );
             ++state.soundCount;
             report.AddInfo( "unreal", exports[ i ].objectName, "Audio effect: " + CORE::UInt64ToString( effect.definition.variations.size() ) + " variation(s)" );
             continue;
@@ -1115,7 +1115,7 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
         if ( "AnimSequence" == className && !state.assemble )
         {
             if ( CUnrealAnimSequenceConverter::AddToScene( package, (UInt32) i, *state.resolver, scene, report ) && 0 == state.meshCount )
-                scene.coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
+                scene.m_coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
             continue;
         }
         if ( "PhysicsAsset" == className && !state.assemble )
@@ -1159,7 +1159,7 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                 report.AddInfo( "unreal", exports[ i ].objectName, reader.GetNotes()[ n ] );
             UInt32 rootNode = 0;
             if ( CUnrealBlueprintConverter::AddToScene( blueprint, *state.resolver, state.provider, scene, report, rootNode ) && 0 == state.meshCount )
-                scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+                scene.m_coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
             CUnrealBlueprintDataConverter::AddToScene( package, (UInt32) i, blueprint, *state.resolver, vfsPath, scene, report );
             CUnrealGraphReporter::AddToScene( package, (UInt32) i, *state.resolver, vfsPath, scene, report );
             continue;
@@ -1231,9 +1231,9 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
             }
             for ( size_t n=0; n<reader.GetNotes().size(); ++n )
                 report.AddInfo( "unreal", exports[ i ].objectName, reader.GetNotes()[ n ] );
-            object.sourcePath = vfsPath;
-            report.AddInfo( "unreal", exports[ i ].objectName, "Enumeration with " + CORE::UInt32ToString( object.payload.FindChild( "entries" )->GetNrOfDirectChildNodes() ) + " entries" );
-            scene.dataObjects.push_back( object );
+            object.m_sourcePath = vfsPath;
+            report.AddInfo( "unreal", exports[ i ].objectName, "Enumeration with " + CORE::UInt32ToString( object.m_payload.FindChild( "entries" )->GetNrOfDirectChildNodes() ) + " entries" );
+            scene.m_dataObjects.push_back( object );
             continue;
         }
         if ( "UserDefinedStruct" == className && !state.assemble )
@@ -1250,10 +1250,10 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                 report.AddInfo( "unreal", exports[ i ].objectName, reader.GetNotes()[ n ] );
             for ( size_t n=0; n<exporter.GetNotes().size(); ++n )
                 report.AddInfo( "unreal", exports[ i ].objectName, exporter.GetNotes()[ n ] );
-            object.sourcePath = vfsPath;
-            object.references = exporter.GetReferences();
-            report.AddInfo( "unreal", exports[ i ].objectName, "Structure with " + CORE::UInt32ToString( object.payload.FindChild( "fields" )->GetNrOfDirectChildNodes() ) + " members" );
-            scene.dataObjects.push_back( object );
+            object.m_sourcePath = vfsPath;
+            object.m_references = exporter.GetReferences();
+            report.AddInfo( "unreal", exports[ i ].objectName, "Structure with " + CORE::UInt32ToString( object.m_payload.FindChild( "fields" )->GetNrOfDirectChildNodes() ) + " members" );
+            scene.m_dataObjects.push_back( object );
             continue;
         }
         if ( !state.assemble && IsGeneratedClassName( className ) && !exports[ i ].objectName.StartsWith( "Default__" ) )
@@ -1261,16 +1261,16 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
             // an instance of a Blueprint class that is no class default object: a data asset
             ASSETCONVERTER::CAssetDataObject object;
             CUnrealDataExporter exporter( package, *state.resolver );
-            if ( !exporter.ExportObject( (UInt32) i, object ) && object.name.IsNULLOrEmpty() )
+            if ( !exporter.ExportObject( (UInt32) i, object ) && object.m_name.IsNULLOrEmpty() )
             {
                 report.AddError( "unreal", exports[ i ].objectName, exporter.GetNotes().empty() ? CORE::CString( "the properties cannot be read" ) : exporter.GetNotes().back() );
                 continue;
             }
             for ( size_t n=0; n<exporter.GetNotes().size(); ++n )
                 report.AddInfo( "unreal", exports[ i ].objectName, exporter.GetNotes()[ n ] );
-            object.sourcePath = vfsPath;
-            report.AddInfo( "unreal", exports[ i ].objectName, "Data asset of the class " + className + " with " + CORE::UInt32ToString( object.payload.FindChild( "properties" )->GetNrOfDirectChildNodes() ) + " properties" );
-            scene.dataObjects.push_back( object );
+            object.m_sourcePath = vfsPath;
+            report.AddInfo( "unreal", exports[ i ].objectName, "Data asset of the class " + className + " with " + CORE::UInt32ToString( object.m_payload.FindChild( "properties" )->GetNrOfDirectChildNodes() ) + " properties" );
+            scene.m_dataObjects.push_back( object );
             continue;
         }
         if ( ( "BlendSpace" == className || "BlendSpace1D" == className || "AimOffsetBlendSpace" == className || "AimOffsetBlendSpace1D" == className ) && !state.assemble )
@@ -1281,28 +1281,28 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
         if ( "PoseAsset" == className && !state.assemble )
         {
             if ( CUnrealPoseAssetConverter::AddToScene( package, (UInt32) i, *state.resolver, scene, report ) && 0 == state.meshCount )
-                scene.coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
+                scene.m_coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
             continue;
         }
         if ( ( "FoliageType_InstancedStaticMesh" == className || "FoliageType_Actor" == className ) && !state.assemble )
         {
             UInt32 rootNode = 0;
             if ( CUnrealFoliageConverter::AddFoliageTypeAsset( package, (UInt32) i, *state.resolver, scene, report, rootNode ) && 0 == state.meshCount )
-                scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+                scene.m_coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
             continue;
         }
         if ( "LandscapeGrassType" == className && !state.assemble )
         {
             UInt32 rootNode = 0;
             if ( CUnrealFoliageConverter::AddGrassTypeAsset( package, (UInt32) i, *state.resolver, scene, report, rootNode ) && 0 == state.meshCount )
-                scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+                scene.m_coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
             continue;
         }
         if ( "ProceduralFoliageSpawner" == className && !state.assemble )
         {
             UInt32 rootNode = 0;
             if ( CUnrealFoliageConverter::AddProceduralSpawnerAsset( package, (UInt32) i, *state.resolver, scene, report, rootNode ) && 0 == state.meshCount )
-                scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+                scene.m_coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
             continue;
         }
         if ( "AnimBlueprint" == className && !state.assemble )
@@ -1317,7 +1317,7 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
             for ( size_t n=0; n<reader.GetNotes().size(); ++n )
                 report.AddInfo( "unreal", exports[ i ].objectName, reader.GetNotes()[ n ] );
             if ( CUnrealAnimBlueprintConverter::AddToScene( animBlueprint, package, *state.resolver, scene, report ) && 0 == state.meshCount )
-                scene.coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
+                scene.m_coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
             CUnrealGraphReporter::AddToScene( package, (UInt32) i, *state.resolver, vfsPath, scene, report );
             continue;
         }
@@ -1347,7 +1347,7 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                     report.AddInfo( "unreal", exports[ i ].objectName, reader.GetNotes()[ n ] );
             }
             if ( CUnrealRigConverter::AddToScene( document, *state.resolver, scene, report ) && 0 == state.meshCount )
-                scene.coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
+                scene.m_coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
             continue;
         }
         if ( "ControlRigBlueprint" == className && !state.assemble )
@@ -1366,7 +1366,7 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
             for ( size_t n=0; n<reader.GetNotes().size(); ++n )
                 report.AddInfo( "unreal", exports[ i ].objectName, reader.GetNotes()[ n ] );
             if ( CUnrealControlRigConverter::AddToScene( package, model, *state.resolver, scene, report ) && 0 == state.meshCount )
-                scene.coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
+                scene.m_coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
             continue;
         }
         if ( "ControlRigBlueprintGeneratedClass" == className && !state.assemble )
@@ -1402,7 +1402,7 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
             // the converter reads the level (and its sublevels) itself and reports the read failures and notes
             UInt32 rootNode = 0;
             if ( CUnrealLevelConverter::AddToScene( package, (UInt32) i, *state.resolver, state.provider, state.textureFolder, scene, report, rootNode ) && 0 == state.meshCount )
-                scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+                scene.m_coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
             continue;
         }
         if ( "LevelSequence" == className && !state.assemble )
@@ -1418,7 +1418,7 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                 report.AddInfo( "unreal", exports[ i ].objectName, reader.GetNotes()[ n ] );
             UInt32 rootNode = 0;
             if ( CUnrealLevelSequenceConverter::AddToScene( package, movieScene, *state.resolver, scene, report, rootNode, state.provider ) && 0 == state.meshCount )
-                scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+                scene.m_coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
             continue;
         }
         if ( ( "MaterialFunction" == className || "MaterialFunctionMaterialLayer" == className || "MaterialFunctionMaterialLayerBlend" == className ) && !state.assemble )
@@ -1631,20 +1631,20 @@ AddGroomsOfCharacter( const CUnrealCharacterAssembler::SResult& assembly, const 
         }
         Int32 bodyMesh = (Int32) assembly.bodyMeshFirst;
         Int32 subMesh = -1;
-        const bool onFace = GUCEF_NULL != face && face->meshFirst < scene.meshes.size() && face->skinIndex == assembly.skinIndex;
+        const bool onFace = GUCEF_NULL != face && face->meshFirst < scene.m_meshes.size() && face->skinIndex == assembly.skinIndex;
         if ( onFace )
         {
             // the head of the face of the DNA, level 0: the submesh with the head material
             bodyMesh = (Int32) face->meshFirst;
-            const ASSETCONVERTER::CAssetMesh& faceMesh = scene.meshes[ face->meshFirst ];
+            const ASSETCONVERTER::CAssetMesh& faceMesh = scene.m_meshes[ face->meshFirst ];
             for ( size_t m=0; m<faceMesh.subMeshes.size() && subMesh < 0; ++m )
-                if ( face->headMaterial >= 0 && faceMesh.subMeshes[ m ].materialIndex == face->headMaterial && faceMesh.subMeshes[ m ].GetTriangleCount() > 0 )
+                if ( face->headMaterial >= 0 && faceMesh.subMeshes[ m ].m_materialIndex == face->headMaterial && faceMesh.subMeshes[ m ].GetTriangleCount() > 0 )
                     subMesh = (Int32) m;
             if ( subMesh < 0 )
                 subMesh = ChooseGroomBindSubMesh( faceMesh, groom );
         }
         else
-            subMesh = (size_t) bodyMesh < scene.meshes.size() ? ChooseGroomBindSubMesh( scene.meshes[ (size_t) bodyMesh ], groom ) : -1;
+            subMesh = (size_t) bodyMesh < scene.m_meshes.size() ? ChooseGroomBindSubMesh( scene.m_meshes[ (size_t) bodyMesh ], groom ) : -1;
         if ( subMesh < 0 )
             report.AddWarning( "unreal", groom.GetName(), "The " + CORE::CString( onFace ? "face" : "body" ) + " has no skinned submesh the groom can be bound to: the groom is converted unbound" );
 
@@ -1654,7 +1654,7 @@ AddGroomsOfCharacter( const CUnrealCharacterAssembler::SResult& assembly, const 
         if ( subMesh >= 0 && GUCEF_NULL != binding && !binding->GetSourceSkeletalMesh().IsNULLOrEmpty() )
         {
             const CORE::CString sourcePackage = CUnrealObjectPathResolver::PackageNameOf( binding->GetSourceSkeletalMesh() );
-            const ASSETCONVERTER::CAssetSubMesh& target = scene.meshes[ (size_t) bodyMesh ].subMeshes[ (size_t) subMesh ];
+            const ASSETCONVERTER::CAssetSubMesh& target = scene.m_meshes[ (size_t) bodyMesh ].subMeshes[ (size_t) subMesh ];
             const SPendingMesh* template_ = GUCEF_NULL;
             for ( size_t i=0; i<state.pending.size() && GUCEF_NULL == template_; ++i )
                 if ( state.pending[ i ]->packageName == sourcePackage && state.pending[ i ]->outfitClass.IsNULLOrEmpty() && !state.pending[ i ]->mesh.GetLods().empty() )
@@ -1669,14 +1669,14 @@ AddGroomsOfCharacter( const CUnrealCharacterAssembler::SResult& assembly, const 
                 if ( CUnrealSkeletalMeshConverter::AddToScene( template_->mesh, noMaterials, templateScene, scratch, sourceRoot ) )
                 {
                     const size_t level = (size_t) std::max< Int32 >( 0, binding->GetSourceMeshLod() );
-                    for ( size_t l=0; l<templateScene.meshes.size() && GUCEF_NULL == source; ++l )
+                    for ( size_t l=0; l<templateScene.m_meshes.size() && GUCEF_NULL == source; ++l )
                     {
-                        if ( templateScene.meshes.size() > 1 && l != level )
+                        if ( templateScene.m_meshes.size() > 1 && l != level )
                             continue;
-                        for ( size_t m=0; m<templateScene.meshes[ l ].subMeshes.size(); ++m )
-                            if ( ASSETCONVERTER::CHairRootBinder::IsSameTopology( templateScene.meshes[ l ].subMeshes[ m ], target ) )
+                        for ( size_t m=0; m<templateScene.m_meshes[ l ].subMeshes.size(); ++m )
+                            if ( ASSETCONVERTER::CHairRootBinder::IsSameTopology( templateScene.m_meshes[ l ].subMeshes[ m ], target ) )
                             {
-                                source = &templateScene.meshes[ l ].subMeshes[ m ];
+                                source = &templateScene.m_meshes[ l ].subMeshes[ m ];
                                 break;
                             }
                     }
@@ -1714,7 +1714,7 @@ AddGroomsOfCharacter( const CUnrealCharacterAssembler::SResult& assembly, const 
                     continue;
                 if ( item.bakedGroomTexture.IsNULLOrEmpty() && item.highlightsMask.IsNULLOrEmpty() && item.groomTextureMinLod < 0 )
                     continue;
-                ASSETCONVERTER::CAssetGroom& placed = scene.grooms[ (size_t) groomIndex ];
+                ASSETCONVERTER::CAssetGroom& placed = scene.m_grooms[ (size_t) groomIndex ];
                 if ( item.groomTextureMinLod >= 0 )
                     placed.bakedTextureMinLod = (UInt32) item.groomTextureMinLod;
                 if ( !item.bakedGroomTexture.IsNULLOrEmpty() )
@@ -1737,22 +1737,22 @@ ApplyHiddenFaceMaps( const CUnrealCharacterAssembler::SResult& assembly, const C
 
     ASSETCONVERTER::CConversionReport& report = *state.report;
     ASSETCONVERTER::CAssetScene& scene = *state.scene;
-    if ( state.wardrobeItems.empty() || assembly.bodyHolderNode >= scene.nodes.size() )
+    if ( state.wardrobeItems.empty() || assembly.bodyHolderNode >= scene.m_nodes.size() )
         return;
 
     // the meshes of the body (its levels of detail); the materials of the head tile are left alone, and when the head tile has been
     // split off the UVs of the body tile are those of its textures (tile column 0), otherwise the body is UV tile 1002 (column 1)
     GUCEF::vector< UInt32 > bodyMeshes;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
-        if ( scene.nodes[ n ].mesh >= 0 && (size_t) scene.nodes[ n ].mesh < scene.meshes.size() && scene.IsInSubtree( (UInt32) n, assembly.bodyHolderNode ) &&
-             std::find( bodyMeshes.begin(), bodyMeshes.end(), (UInt32) scene.nodes[ n ].mesh ) == bodyMeshes.end() )
-            bodyMeshes.push_back( (UInt32) scene.nodes[ n ].mesh );
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
+        if ( scene.m_nodes[ n ].mesh >= 0 && (size_t) scene.m_nodes[ n ].mesh < scene.m_meshes.size() && scene.IsInSubtree( (UInt32) n, assembly.bodyHolderNode ) &&
+             std::find( bodyMeshes.begin(), bodyMeshes.end(), (UInt32) scene.m_nodes[ n ].mesh ) == bodyMeshes.end() )
+            bodyMeshes.push_back( (UInt32) scene.m_nodes[ n ].mesh );
     CUnrealHiddenFaceMap::TInt32Set leaveAlone;
     for ( size_t m=0; m<bodyMeshes.size(); ++m )
-        for ( size_t s=0; s<scene.meshes[ bodyMeshes[ m ] ].subMeshes.size(); ++s )
+        for ( size_t s=0; s<scene.m_meshes[ bodyMeshes[ m ] ].subMeshes.size(); ++s )
         {
-            const Int32 material = scene.meshes[ bodyMeshes[ m ] ].subMeshes[ s ].materialIndex;
-            if ( material >= 0 && (size_t) material < scene.materials.size() && scene.materials[ (size_t) material ].name.HasSubstr( "_UDIM1001" ) >= 0 )
+            const Int32 material = scene.m_meshes[ bodyMeshes[ m ] ].subMeshes[ s ].m_materialIndex;
+            if ( material >= 0 && (size_t) material < scene.m_materials.size() && scene.m_materials[ (size_t) material ].m_name.HasSubstr( "_UDIM1001" ) >= 0 )
                 leaveAlone.insert( material );
         }
     const Int32 tile = leaveAlone.empty() ? 1 : 0;
@@ -1763,7 +1763,7 @@ ApplyHiddenFaceMaps( const CUnrealCharacterAssembler::SResult& assembly, const C
         // the items of the character only, not those of the characters of its library that the archive carries along
         if ( item.bodyHiddenFaceMap.IsNULLOrEmpty() || !IsContentOfCharacter( item.packageName, characterPackage ) )
             continue;
-        if ( scene.hiddenFaceSets.size() >= ASSETCONVERTER::CAssetHiddenFaceSet::MaxSets )
+        if ( scene.m_hiddenFaceSets.size() >= ASSETCONVERTER::CAssetHiddenFaceSet::MaxSets )
         {
             report.AddSkipped( "unreal", item.name, "The hidden face map is not applied: the scene has " + CORE::UInt32ToString( ASSETCONVERTER::CAssetHiddenFaceSet::MaxSets ) + " hidden face sets already" );
             continue;
@@ -1787,29 +1787,29 @@ ApplyHiddenFaceMaps( const CUnrealCharacterAssembler::SResult& assembly, const C
         set.active = true;
         const CORE::CString stem = OutfitStemOf( item.name );
         for ( size_t g=0; g<assembly.garmentHolderNodes.size(); ++g )
-            if ( assembly.garmentHolderNodes[ g ] < scene.nodes.size() && scene.nodes[ assembly.garmentHolderNodes[ g ] ].name.HasSubstr( stem ) >= 0 )
-                set.garments.push_back( scene.nodes[ assembly.garmentHolderNodes[ g ] ].name );
+            if ( assembly.garmentHolderNodes[ g ] < scene.m_nodes.size() && scene.m_nodes[ assembly.garmentHolderNodes[ g ] ].name.HasSubstr( stem ) >= 0 )
+                set.garments.push_back( scene.m_nodes[ assembly.garmentHolderNodes[ g ] ].name );
         if ( set.garments.empty() )
             for ( size_t g=0; g<assembly.garmentHolderNodes.size(); ++g )
-                if ( assembly.garmentHolderNodes[ g ] < scene.nodes.size() )
-                    set.garments.push_back( scene.nodes[ assembly.garmentHolderNodes[ g ] ].name );
+                if ( assembly.garmentHolderNodes[ g ] < scene.m_nodes.size() )
+                    set.garments.push_back( scene.m_nodes[ assembly.garmentHolderNodes[ g ] ].name );
 
-        const UInt32 bit = ASSETCONVERTER::CAssetHiddenFaceSet::BitOf( (UInt32) scene.hiddenFaceSets.size() );
+        const UInt32 bit = ASSETCONVERTER::CAssetHiddenFaceSet::BitOf( (UInt32) scene.m_hiddenFaceSets.size() );
         CORE::CString levels;
         UInt32 bandVertices = 0;
         for ( size_t m=0; m<bodyMeshes.size(); ++m )
         {
             CUnrealHiddenFaceMap::SResult result;
-            map.HideFaces( scene.meshes[ bodyMeshes[ m ] ], bit, tile, leaveAlone, result );
+            map.HideFaces( scene.m_meshes[ bodyMeshes[ m ] ], bit, tile, leaveAlone, result );
             set.hiddenTriangles += result.hiddenTriangles;
             if ( 0 == m )
                 bandVertices = result.bandVertices;
-            levels += ( 0 == m ? "" : ", " ) + scene.meshes[ bodyMeshes[ m ] ].name + " " + CORE::UInt32ToString( result.hiddenTriangles ) + " of " + CORE::UInt32ToString( result.triangles );
+            levels += ( 0 == m ? "" : ", " ) + scene.m_meshes[ bodyMeshes[ m ] ].name + " " + CORE::UInt32ToString( result.hiddenTriangles ) + " of " + CORE::UInt32ToString( result.triangles );
         }
         Float32 hiddenShare = 0.0f, bandShare = 0.0f;
         map.GetCoverage( hiddenShare, bandShare );
         set.source = ASSETCONVERTER::CVfsPaths::NameOf( item.bodyHiddenFaceMap ) + ": triangles of UV tile 1002 of the body whose texels all lie below " + CORE::FloatToString( map.GetMaxCullValue() );
-        scene.hiddenFaceSets.push_back( set );
+        scene.m_hiddenFaceSets.push_back( set );
         CORE::CString garmentList;
         for ( size_t g=0; g<set.garments.size(); ++g )
             garmentList += ( 0 == g ? "" : ", " ) + set.garments[ g ];
@@ -1956,18 +1956,18 @@ static void
 AttachFaceTextures( const CUnrealDnaConverter::SFaceResult& face, SImportState& state )
 {GUCEF_TRACE;
 
-    if ( !state.haveCharacter || face.headMaterial < 0 || (size_t) face.headMaterial >= state.scene->materials.size() )
+    if ( !state.haveCharacter || face.headMaterial < 0 || (size_t) face.headMaterial >= state.scene->m_materials.size() )
         return;
     const CUnrealMetaHumanCharacter& character = *state.character;
-    ASSETCONVERTER::CAssetMaterial& material = state.scene->materials[ (size_t) face.headMaterial ];
+    ASSETCONVERTER::CAssetMaterial& material = state.scene->m_materials[ (size_t) face.headMaterial ];
     for ( size_t t=0; t<character.textures.size() && t<state.textureIndices.size(); ++t )
     {
         if ( state.textureIndices[ t ] < 0 || "face" != character.textures[ t ].group )
             continue;
         if ( "Basecolor" == character.textures[ t ].type )
-            material.baseColorTexture = ASSETCONVERTER::CAssetTextureReference( state.textureIndices[ t ] );
+            material.m_baseColorTexture = ASSETCONVERTER::CAssetTextureReference( state.textureIndices[ t ] );
         else if ( "Normal" == character.textures[ t ].type )
-            material.normalTexture = ASSETCONVERTER::CAssetTextureReference( state.textureIndices[ t ] );
+            material.m_normalTexture = ASSETCONVERTER::CAssetTextureReference( state.textureIndices[ t ] );
     }
 }
 
@@ -1990,8 +1990,8 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
         if ( !AddFaceOfCharacter( characterName, GUCEF_NULL, state, face ) )
             return;
         state.meshCount = 1;
-        scene.name = characterName;
-        scene.coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
+        scene.m_name = characterName;
+        scene.m_coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
         if ( GUCEF_NULL != character )
             state.textureCount += CUnrealMetaHumanTextures::ApplyOverrides( *character, characterName, *state.resolver, state.provider, state.textureFolder, scene, report, state.textureIndices );
         AttachFaceTextures( face, state );
@@ -1999,7 +1999,7 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
         {
             CORE::CDataNode record( CUnrealPresentationHints::CharacterKey );
             CUnrealMetaHumanTextures::DescribeCharacter( *character, characterName, state.textureIndices, scene, record );
-            scene.extras.AddChild( record );
+            scene.m_extras.AddChild( record );
         }
         return;
     }
@@ -2117,7 +2117,7 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
     if ( !CUnrealCharacterAssembler::Assemble( characterName, CUnrealCharacterAssembler::SPart( &state.pending[ parts[ 0 ] ]->mesh, &slotMaterials[ 0 ] ), garments, scene, report, assembly ) )
         return;
     state.meshCount = (UInt32) parts.size();
-    scene.name = characterName;
+    scene.m_name = characterName;
 
     // the cloths of the garments made from outfits with a simulation mesh, on the skin of the character
     for ( size_t p=1; p<parts.size(); ++p )
@@ -2141,9 +2141,9 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
     for ( size_t p=1; p<parts.size(); ++p )
     {
         const SPendingMesh& item = *state.pending[ parts[ p ] ];
-        if ( GUCEF_NULL == item.outfitCollection || p - 1 >= assembly.garmentHolderNodes.size() || assembly.garmentHolderNodes[ p - 1 ] >= scene.nodes.size() )
+        if ( GUCEF_NULL == item.outfitCollection || p - 1 >= assembly.garmentHolderNodes.size() || assembly.garmentHolderNodes[ p - 1 ] >= scene.m_nodes.size() )
             continue;
-        CORE::CDataNode* record = scene.nodes[ assembly.garmentHolderNodes[ p - 1 ] ].extras.AddChild( "outfitResizing", GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* record = scene.m_nodes[ assembly.garmentHolderNodes[ p - 1 ] ].extras.AddChild( "outfitResizing", GUCEF_DATATYPE_OBJECT );
         record->SetAttribute( "resized", GUCEF_NULL != item.resize );
         if ( item.resizePlanned )
         {
@@ -2175,7 +2175,7 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
         }
         record.SetAttribute( "skeletonSockets", state.socketCount );
         record.SetAttribute( "skeletonVirtualBones", state.virtualBoneCount );
-        scene.extras.AddChild( record );
+        scene.m_extras.AddChild( record );
     }
 
     // the face of the DNA has the textures of the face, and replaces the head of the body
@@ -2195,7 +2195,7 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
     {
         CORE::CDataNode presentation( CUnrealPresentationHints::ExtrasKey );
         CUnrealPresentationHints::ToDataNode( hints, character, characterName, presentation );
-        scene.extras.AddChild( presentation );
+        scene.m_extras.AddChild( presentation );
         report.AddInfo( "unreal", characterName, "Presentation: portrait of the head" + CORE::CString( hints.headEstimated ? " (head bounds estimated)" : "" ) + ", the character is " + CORE::FloatToString( hints.boundsMax.v[ 1 ] - hints.boundsMin.v[ 1 ] ) + " m tall" );
     }
 }
@@ -2206,9 +2206,9 @@ bool
 CUnrealImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPackContext& context, ASSETCONVERTER::CAssetScene& out, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
 
-    out.provenance.importerName = GetName();
-    out.provenance.importerVersion = GetVersion();
-    out.name = CORE::ExtractFilename( vfsPath );
+    out.m_provenance.importerName = GetName();
+    out.m_provenance.importerVersion = GetVersion();
+    out.m_name = CORE::ExtractFilename( vfsPath );
 
     CUnrealObjectPathResolver resolver;
     resolver.SetContext( &context );
@@ -2262,9 +2262,9 @@ CUnrealImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPac
                                ", whose body and head the MetaHuman tools generate; there is no geometry to convert" );
         AssembleCharacter( state.assetName, state );
         // the textures the materials name are packages of the archive: it stays mounted until they are read
-        if ( !out.materials.empty() )
+        if ( !out.m_materials.empty() )
             CUnrealTextureConverter::AttachToMaterials( resolver, state.provider, state.textureFolder, out, report );
-        if ( !out.particleSystems.empty() )
+        if ( !out.m_particleSystems.empty() )
             CUnrealParticleMaterialBaker::Bake( resolver, state.provider, state.textureFolder, out, report );
         state.deferred.Report( out, state.assetName, report );
         vfs.UnmountArchiveByName( mountName );
@@ -2273,18 +2273,18 @@ CUnrealImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPac
     {
         ImportPackageFile( vfsPath, state );
         // the textures the materials name, now that all their materials exist
-        if ( !out.materials.empty() )
+        if ( !out.m_materials.empty() )
             CUnrealTextureConverter::AttachToMaterials( resolver, state.provider, state.textureFolder, out, report );
-        if ( !out.particleSystems.empty() )
+        if ( !out.m_particleSystems.empty() )
             CUnrealParticleMaterialBaker::Bake( resolver, state.provider, state.textureFolder, out, report );
     }
     oodle.Stop();
-    CUnrealDataExporter::ResolveEnumDisplays( out.dataObjects );
+    CUnrealDataExporter::ResolveEnumDisplays( out.m_dataObjects );
     CUnrealSoundConcurrencyConverter::ReportUsage( out, report );
-    if ( state.meshCount > 0 || !out.dataObjects.empty() || state.textureCount > 0 || state.soundCount > 0 || !out.particleSystems.empty() || !out.soundEmitters.empty() || !out.animations.empty() || !out.animationGraphs.empty() || !out.rigDocuments.empty() ||
-         !out.foliageTypes.empty() || !out.grassTypes.empty() || !out.terrains.empty() || !out.nodes.empty() ||
-         !out.parameterCollections.empty() || !out.curves.empty() || !out.subsurfaceProfiles.empty() || !out.lightProfiles.empty() || GUCEF_NULL != out.extras.FindChild( "proceduralFoliageSpawner" ) ||
-         GUCEF_NULL != out.extras.FindChild( "dataflowGraphs" ) )
+    if ( state.meshCount > 0 || !out.m_dataObjects.empty() || state.textureCount > 0 || state.soundCount > 0 || !out.m_particleSystems.empty() || !out.m_soundEmitters.empty() || !out.m_animations.empty() || !out.m_animationGraphs.empty() || !out.m_rigDocuments.empty() ||
+         !out.m_foliageTypes.empty() || !out.m_grassTypes.empty() || !out.m_terrains.empty() || !out.m_nodes.empty() ||
+         !out.m_parameterCollections.empty() || !out.m_curves.empty() || !out.m_subsurfaceProfiles.empty() || !out.m_lightProfiles.empty() || GUCEF_NULL != out.m_extras.FindChild( "proceduralFoliageSpawner" ) ||
+         GUCEF_NULL != out.m_extras.FindChild( "dataflowGraphs" ) )
         return true;
 
     // nothing converted: when every part of the package was left out for a reason that is in the report (kinds that are not

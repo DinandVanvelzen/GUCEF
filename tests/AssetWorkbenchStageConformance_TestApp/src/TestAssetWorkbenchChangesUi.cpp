@@ -209,16 +209,16 @@ bool
 FindModel( ASSETSTORE::CIAssetStoreService& service, CORE::CString& assetId, CORE::CString& servicePath, const CORE::CString& text )
 {
     ASSETSTORE::CAssetSearchQuery query;
-    query.text = text;
+    query.m_text = text;
     ASSETSTORE::CAssetSearchResultPage page;
     if ( ASSETSTORE::ASSETSTORE_STATUS_OK != service.Search( query, page ) )
         return false;
-    for ( size_t h=0; h<page.hits.size(); ++h )
+    for ( size_t h=0; h<page.m_hits.size(); ++h )
     {
         ASSETSTORE::CAssetFileSet files;
-        if ( ASSETSTORE::ASSETSTORE_STATUS_OK == service.GetAssetFileSet( page.hits[ h ].assetId, files ) && files.mainVfsPath.EndsWith( ModelName ) )
+        if ( ASSETSTORE::ASSETSTORE_STATUS_OK == service.GetAssetFileSet( page.m_hits[ h ].m_assetId, files ) && files.mainVfsPath.EndsWith( ModelName ) )
         {
-            assetId = page.hits[ h ].assetId;
+            assetId = page.m_hits[ h ].m_assetId;
             servicePath = ASSETCONVERTER::CVfsPaths::Normalize( files.mainVfsPath );
             while ( !servicePath.IsNULLOrEmpty() && '/' == servicePath[ 0 ] )
                 servicePath = servicePath.CutChars( 1, true );
@@ -235,11 +235,11 @@ FindHit( ASSETSTORE::CIAssetStoreService& service, const ASSETSTORE::CAssetSearc
     ASSETSTORE::CAssetSearchResultPage page;
     if ( ASSETSTORE::ASSETSTORE_STATUS_OK != service.Search( query, page ) )
         return false;
-    for ( size_t h=0; h<page.hits.size(); ++h )
+    for ( size_t h=0; h<page.m_hits.size(); ++h )
     {
-        if ( page.hits[ h ].assetId == assetId )
+        if ( page.m_hits[ h ].m_assetId == assetId )
         {
-            hit = page.hits[ h ];
+            hit = page.m_hits[ h ];
             return true;
         }
     }
@@ -270,9 +270,9 @@ IngestPack( WBREMOTETEST::CRemoteWorld& world, const CORE::CString& packName, co
     {
         world.Pump( 10 );
         ASSETSTORE::CAssetSearchQuery query;
-        query.text = word;
+        query.m_text = word;
         ASSETSTORE::CAssetSearchResultPage page;
-        if ( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->Search( query, page ) && page.total >= 1 )
+        if ( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->Search( query, page ) && page.m_total >= 1 )
             return true;
     }
     return false;
@@ -603,9 +603,9 @@ TestAsyncForms( void )
             world.Pump( 50 );
         ASSERT_TRUE( 3 == CurrentRevision( service, assetId ) );
         ASSETSTORE::CAssetSearchQuery query;
-        query.text = "sword";
+        query.m_text = "sword";
         ASSETSTORE::CAssetSearchHit hit;
-        ASSERT_TRUE( FindHit( service, query, assetId, hit ) && 0 == hit.adjustedAssets && 3 == hit.currentRevision );
+        ASSERT_TRUE( FindHit( service, query, assetId, hit ) && 0 == hit.m_adjustedAssets && 3 == hit.m_currentRevision );
         ASSERT_TRUE( CPrimaryStoreSearchModel::DescribeRevision( hit ).IsNULLOrEmpty() );
         // notes are required, before the service is asked
         CWorkbenchChangeSet::SPublishRequest noNotes;
@@ -815,9 +815,9 @@ TestDuplicateIngest( void )
         // the same model alone
         ASSERT_TRUE( IngestPack( world, "Solo Pack", "solo", false, "solo" ) && WaitIngestsEnded( world ) );
         ASSETSTORE::CAssetSearchQuery query;
-        query.text = "sword_model";
+        query.m_text = "sword_model";
         ASSETSTORE::CAssetSearchResultPage page;
-        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->Search( query, page ) && page.total >= 2 );
+        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->Search( query, page ) && page.m_total >= 2 );
         ASSERT_TRUE( watch.Has( "Ingested pack" ) );
 
         // exactly the files of the solo pack: skipped, said in the job and the log
@@ -856,7 +856,7 @@ TestDuplicateIngest( void )
         ASSERT_TRUE( "skipped" == row.stateText && row.message.HasSubstr( "duplicate of pack" ) >= 0 );
         // the job names the pack that holds the files
         ASSETSTORE::CAssetPackRecord pack;
-        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->GetPack( skipped.packId, pack ) && "Solo Pack" == pack.title );
+        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == world.serverService->GetPack( skipped.packId, pack ) && "Solo Pack" == pack.m_title );
         ASSERT_TRUE( watch.Has( "skipped: duplicate of pack " + skipped.packId ) );
         ASSERT_FALSE( watch.Has( "Ingested pack" ) );
     }
@@ -931,26 +931,26 @@ TestSearchBadge( void )
         query.AddChoice( CPrimaryStoreSearchModel::GroupRevisions, "adjusted" );
         ASSETSTORE::CAssetSearchQuery storeQuery;
         CPrimaryStoreSearchModel::ToStoreQuery( query, storeQuery );
-        ASSERT_TRUE( 1 == storeQuery.adjusted && !storeQuery.needsReview );
+        ASSERT_TRUE( 1 == storeQuery.m_adjusted && !storeQuery.m_needsReview );
         GUI::CSearchQuery back;
         CPrimaryStoreSearchModel::FromStoreQuery( storeQuery, back );
         ASSERT_TRUE( back.HasChoice( CPrimaryStoreSearchModel::GroupRevisions, "adjusted" ) );
         ASSETSTORE::CAssetSearchHit hit;
         ASSERT_TRUE( FindHit( service, storeQuery, assetId, hit ) && !FindHit( service, storeQuery, lanternId, hit ) );
         ASSERT_TRUE( "adjusted r1" == CPrimaryStoreSearchModel::DescribeRevision( hit ) );
-        storeQuery.adjusted = 0;
+        storeQuery.m_adjusted = 0;
         ASSERT_TRUE( FindHit( service, storeQuery, lanternId, hit ) && !FindHit( service, storeQuery, assetId, hit ) );
         ASSETSTORE::CAssetSearchQuery facets;
-        facets.withFacets = true;
+        facets.m_withFacets = true;
         ASSETSTORE::CAssetSearchResultPage page;
         ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == service.Search( facets, page ) );
-        ASSERT_TRUE( page.facets[ "adjusted" ][ "yes" ] >= 1 );
+        ASSERT_TRUE( page.m_facets[ "adjusted" ][ "yes" ] >= 1 );
         // a pack hit counts its adjusted assets
         ASSETSTORE::CAssetSearchHit packHit;
-        packHit.packId = "pk";
-        packHit.adjustedAssets = 2;
+        packHit.m_packId = "pk";
+        packHit.m_adjustedAssets = 2;
         ASSERT_TRUE( "adjusted (2 assets)" == CPrimaryStoreSearchModel::DescribeRevision( packHit ) );
-        packHit.needsReview = true;
+        packHit.m_needsReview = true;
         ASSERT_TRUE( "adjusted (2 assets), needs review" == CPrimaryStoreSearchModel::DescribeRevision( packHit ) );
 
         // an older service: no filter of the revisions, and it is not sent

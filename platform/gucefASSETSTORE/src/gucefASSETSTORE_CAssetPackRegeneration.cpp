@@ -103,13 +103,6 @@ namespace ASSETSTORE {
 
 namespace {
 
-Int64
-NowUtcMs( void )
-{GUCEF_TRACE;
-
-    return (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
-}
-
 CORE::CString
 Join( const CORE::CString& a, const CORE::CString& b )
 {GUCEF_TRACE;
@@ -257,7 +250,7 @@ CAssetPackRegeneration::RunHook( CIAssetConverterHook& hook, const CAssetConvers
     if ( !m_overlayOnly )
         return CAssetPackConversion::RunHook( hook, request, converted, hookOutcome );
     // nothing is cooked: the conversion stays as it is recorded
-    hookOutcome.record = m_pack.conversion;
+    hookOutcome.record = m_pack.m_conversion;
     hookOutcome.message = "the target entries of the revisions are applied onto the cooked files, nothing is cooked";
     return ASSETSTORE_STATUS_OK;
 }
@@ -363,8 +356,8 @@ CAssetPackRegeneration::Check( CPrimaryAssetStore& store, const CORE::CString& p
         problem = "there is no pack " + packId + " in the catalogue";
         return ASSETSTORE_STATUS_NOT_FOUND;
     }
-    const CPackStorageLayout layout( pack.rootPath );
-    const CORE::CString root = store.GetLocationRoot( pack.locationId );
+    const CPackStorageLayout layout( pack.m_rootPath );
+    const CORE::CString root = store.GetLocationRoot( pack.m_locationId );
     CAssetPackGenerations generations( layout, root );
     hasPrevious = generations.HasPrevious();
     if ( !layout.IsAreaLayout() )
@@ -377,9 +370,9 @@ CAssetPackRegeneration::Check( CPrimaryAssetStore& store, const CORE::CString& p
         problem = "no converter is attached to the primary store";
         return ASSETSTORE_STATUS_UNSUPPORTED;
     }
-    if ( !store.IsLocationOnline( pack.locationId ) )
+    if ( !store.IsLocationOnline( pack.m_locationId ) )
     {
-        problem = "the storage location " + pack.locationId + " that holds the pack is not reachable";
+        problem = "the storage location " + pack.m_locationId + " that holds the pack is not reachable";
         return ASSETSTORE_STATUS_UNAVAILABLE;
     }
     intermediateBytes = GetFolderBytes( generations.GetCurrentFolder( CPackStorageLayout::IntermediateArea ) );
@@ -463,7 +456,7 @@ CAssetPackRegeneration::OnPrepare( const CAssetPackRecord& pack, const TAssetRec
 {GUCEF_TRACE;
 
     m_pack = pack;
-    const CPackStorageLayout layout( pack.rootPath );
+    const CPackStorageLayout layout( pack.m_rootPath );
     if ( !layout.IsAreaLayout() )
     {
         message = "the pack is stored in the earlier layout (originals and converted files in one folder): its outputs have no generations; convert it again instead";
@@ -481,7 +474,7 @@ CAssetPackRegeneration::OnPrepare( const CAssetPackRecord& pack, const TAssetRec
     CORE::CString::StringVector cookedTargetIds;
     layout.GetCookedTargetIds( cookedTargetIds, &skippedTargets );
     if ( !skippedTargets.empty() )
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackRegeneration: Pack " << pack.packId << " is of the earlier storage layout: it has no cooked area for " << CORE::ToString( (UInt32) skippedTargets.size() ) << " other enabled target(s)" );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackRegeneration: Pack " << pack.m_packId << " is of the earlier storage layout: it has no cooked area for " << CORE::ToString( (UInt32) skippedTargets.size() ) << " other enabled target(s)" );
     CORE::CString::StringVector targetIds;
     GetTargetsOfRun( layout, targetIds );
     if ( targetIds.empty() )
@@ -497,8 +490,8 @@ CAssetPackRegeneration::OnPrepare( const CAssetPackRecord& pack, const TAssetRec
     }
 
     // the staging folder of this run, in the location of the pack so the swap is a rename
-    const CORE::CString job = SafeName( m_jobId.IsNULLOrEmpty() ? CORE::ToString( (UInt64) NowUtcMs() ) : m_jobId );
-    m_stagingRoot = Join( Join( locationRoot, CPackStorageLayout::StagingArea ), "regen-" + SafeName( pack.packId ) + "-" + job );
+    const CORE::CString job = SafeName( m_jobId.IsNULLOrEmpty() ? CORE::ToString( (UInt64) (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() ) : m_jobId );
+    m_stagingRoot = Join( Join( locationRoot, CPackStorageLayout::StagingArea ), "regen-" + SafeName( pack.m_packId ) + "-" + job );
     if ( vfs.DirExists( m_stagingRoot ) )
         vfs.DeleteDir( m_stagingRoot, true );
     if ( !vfs.CreateDir( m_stagingRoot ) )
@@ -672,15 +665,15 @@ CAssetPackRegeneration::OnConverted( const CAssetConversionRequest& request, TAs
         hookOutcome.record.skippedCount = m_after.GetCount( "skipped" );
         hookOutcome.record.failedCount = m_after.GetCount( "failed" ) + m_after.GetCount( "refused" );
     }
-    if ( MODE_TARGET == m_mode && m_pack.conversion.IsSet() )
+    if ( MODE_TARGET == m_mode && m_pack.m_conversion.IsSet() )
     {
         // a cook keeps what the conversion of the intermediate counted
-        hookOutcome.record.convertedCount = m_pack.conversion.convertedCount;
-        hookOutcome.record.approximatedCount = m_pack.conversion.approximatedCount;
-        hookOutcome.record.cachedCount = m_pack.conversion.cachedCount;
-        hookOutcome.record.skippedCount = m_pack.conversion.skippedCount;
-        hookOutcome.record.failedCount = m_pack.conversion.failedCount;
-        hookOutcome.record.reportPath = m_pack.conversion.reportPath;
+        hookOutcome.record.convertedCount = m_pack.m_conversion.convertedCount;
+        hookOutcome.record.approximatedCount = m_pack.m_conversion.approximatedCount;
+        hookOutcome.record.cachedCount = m_pack.m_conversion.cachedCount;
+        hookOutcome.record.skippedCount = m_pack.m_conversion.skippedCount;
+        hookOutcome.record.failedCount = m_pack.m_conversion.failedCount;
+        hookOutcome.record.reportPath = m_pack.m_conversion.reportPath;
     }
 
     // the target entries of the current revisions go onto the cooked files of the run
@@ -762,10 +755,10 @@ CAssetPackRegeneration::OnCommit( const CAssetConversionRequest& request, TAsset
     if ( m_hasRevisionSet )
     {
         // the outputs of the set are in place: a crash from here on applies the set
-        CAssetRevisionWriter writer( CPackStorageLayout( m_pack.rootPath ), GetStore().GetLocationRoot( m_pack.locationId ),
+        CAssetRevisionWriter writer( CPackStorageLayout( m_pack.m_rootPath ), GetStore().GetLocationRoot( m_pack.m_locationId ),
                                      CAssetStoreGlobal::Instance()->GetAdjustmentKindTable(), CAssetStoreGlobal::Instance()->GetTargetTable() );
         if ( ASSETSTORE_STATUS_OK != writer.MarkJournal( m_revisionSet, CAssetRevisionStore::JournalSwapped, problem ) )
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackRegeneration: Pack " << m_pack.packId << ": the journal marker of the set " << m_revisionSet.setId << " cannot be written: " << problem );
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackRegeneration: Pack " << m_pack.m_packId << ": the journal marker of the set " << m_revisionSet.setId << " cannot be written: " << problem );
     }
     return ASSETSTORE_STATUS_OK;
 }
@@ -790,7 +783,7 @@ CAssetPackRegeneration::OnCommitted( bool persisted )
     CORE::CString problem;
     if ( m_hasRevisionSet )
     {
-        CAssetRevisionWriter writer( CPackStorageLayout( m_pack.rootPath ), GetStore().GetLocationRoot( m_pack.locationId ),
+        CAssetRevisionWriter writer( CPackStorageLayout( m_pack.m_rootPath ), GetStore().GetLocationRoot( m_pack.m_locationId ),
                                      CAssetStoreGlobal::Instance()->GetAdjustmentKindTable(), CAssetStoreGlobal::Instance()->GetTargetTable() );
         writer.MarkJournal( m_revisionSet, CAssetRevisionStore::JournalStored, problem );
     }
@@ -807,11 +800,11 @@ CAssetPackRegeneration::FinishRevisionSet( void )
     if ( !m_hasRevisionSet )
         return;
     CPrimaryAssetStore& store = GetStore();
-    CAssetRevisionWriter writer( CPackStorageLayout( m_pack.rootPath ), store.GetLocationRoot( m_pack.locationId ),
+    CAssetRevisionWriter writer( CPackStorageLayout( m_pack.m_rootPath ), store.GetLocationRoot( m_pack.m_locationId ),
                                  CAssetStoreGlobal::Instance()->GetAdjustmentKindTable(), CAssetStoreGlobal::Instance()->GetTargetTable() );
     m_revisionSet.state = CAssetRevisionSet::StateApplied;
     m_revisionSet.problem.Clear();
-    m_revisionSet.finishedUtcMs = NowUtcMs();
+    m_revisionSet.finishedUtcMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     m_revisionSet.needsReviewAssets.clear();
     for ( CAssetRevisionSet::TRevisionMap::const_iterator r=m_revisionSet.revisions.begin(); r!=m_revisionSet.revisions.end(); ++r )
         if ( m_needsReview.end() != m_needsReview.find( (*r).first ) )
@@ -830,7 +823,7 @@ CAssetPackRegeneration::FinishRevisionSet( void )
     {
         // the marker stays at "swapped": the recovery of the pack applies the set
         m_report.SetAttribute( "revisionSetProblem", problem );
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackRegeneration: Pack " << m_pack.packId << ": the set " << m_revisionSet.setId << " is in place but not recorded: " << problem );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackRegeneration: Pack " << m_pack.m_packId << ": the set " << m_revisionSet.setId << " is in place but not recorded: " << problem );
     }
 }
 
@@ -842,7 +835,7 @@ CAssetPackRegeneration::AddRevisionsOfGeneration( CORE::CDataNode& generation ) 
 
     // the current revision of every asset with revisions, as the outputs that are replaced hold them; an asset that is not
     // named is at revision 0
-    CAssetRevisionMaterializer current( CPackStorageLayout( m_pack.rootPath ), GetStore().GetLocationRoot( m_pack.locationId ),
+    CAssetRevisionMaterializer current( CPackStorageLayout( m_pack.m_rootPath ), GetStore().GetLocationRoot( m_pack.m_locationId ),
                                         CAssetStoreGlobal::Instance()->GetAdjustmentKindTable(), CAssetStoreGlobal::Instance()->GetTargetTable() );
     CORE::CString problem;
     if ( ASSETSTORE_STATUS_OK != current.Load( CAssetRevisionSet::TRevisionMap(), problem ) )
@@ -871,13 +864,13 @@ CAssetPackRegeneration::RestoreRevisionsOfGeneration( const CORE::CDataNode& res
     if ( GUCEF_NULL == node )
         return;
     CPrimaryAssetStore& store = GetStore();
-    const CPackStorageLayout layout( m_pack.rootPath );
-    const CORE::CString root = store.GetLocationRoot( m_pack.locationId );
+    const CPackStorageLayout layout( m_pack.m_rootPath );
+    const CORE::CString root = store.GetLocationRoot( m_pack.m_locationId );
     CAssetRevisionMaterializer current( layout, root, CAssetStoreGlobal::Instance()->GetAdjustmentKindTable(), CAssetStoreGlobal::Instance()->GetTargetTable() );
     CORE::CString problem;
     if ( ASSETSTORE_STATUS_OK != current.Load( CAssetRevisionSet::TRevisionMap(), problem ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackRegeneration: Pack " << m_pack.packId << ": the revisions of the rollback cannot be recorded: " << problem );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackRegeneration: Pack " << m_pack.m_packId << ": the revisions of the rollback cannot be recorded: " << problem );
         return;
     }
     CORE::CString::StringMap assets;
@@ -887,10 +880,10 @@ CAssetPackRegeneration::RestoreRevisionsOfGeneration( const CORE::CDataNode& res
 
     // the outputs that are current again hold these revisions: a set of the rollback makes them current
     CAssetRevisionSet set;
-    set.packId = m_pack.packId;
+    set.packId = m_pack.m_packId;
     set.kind = CAssetRevisionSet::KindRollback;
-    set.createdUtcMs = NowUtcMs();
-    set.setId = CAssetRevisionSet::MakeSetId( m_pack.packId, set.createdUtcMs );
+    set.createdUtcMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
+    set.setId = CAssetRevisionSet::MakeSetId( m_pack.m_packId, set.createdUtcMs );
     set.authorCaller = made.GetAttributeValueOrChildValueByName( "caller" ).AsString( CORE::CString::Empty, true );
     set.authorKind = made.GetAttributeValueOrChildValueByName( "machine" ).AsBool( false, true ) ? CAssetRevisionSet::AuthorAgent : CAssetRevisionSet::AuthorOwner;
     set.jobId = m_jobId;
@@ -923,7 +916,7 @@ CAssetPackRegeneration::RestoreRevisionsOfGeneration( const CORE::CDataNode& res
     m_report.SetAttribute( "revisionSet", set.setId );
     m_report.SetAttribute( "revisionsRestored", (UInt32) set.revisions.size() );
     if ( ASSETSTORE_STATUS_OK != status )
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackRegeneration: Pack " << m_pack.packId << ": the revisions of the rollback cannot be recorded: " << problem );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackRegeneration: Pack " << m_pack.m_packId << ": the revisions of the rollback cannot be recorded: " << problem );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -944,20 +937,20 @@ CAssetPackRegeneration::RecordReviewState( void )
     if ( GUCEF_NULL == m_revisions || ( m_needsReview.empty() && m_reviewed.empty() ) )
         return;
     CPrimaryAssetStore& store = GetStore();
-    CAssetRevisionWriter writer( CPackStorageLayout( m_pack.rootPath ), store.GetLocationRoot( m_pack.locationId ),
+    CAssetRevisionWriter writer( CPackStorageLayout( m_pack.m_rootPath ), store.GetLocationRoot( m_pack.m_locationId ),
                                  m_revisions->GetKinds(), m_revisions->GetTargets() );
     bool changed = false;
     CORE::CString problem;
     TAssetStoreStatus status = ASSETSTORE_STATUS_OK;
     {
         MT::CScopeMutex indexLock( store.GetIndexLock() );
-        status = writer.RecordReviewState( store.GetCatalogue(), m_pack.packId, m_needsReview, m_reviewed, m_jobId, changed, problem );
+        status = writer.RecordReviewState( store.GetCatalogue(), m_pack.m_packId, m_needsReview, m_reviewed, m_jobId, changed, problem );
     }
     m_report.SetAttribute( "revisionsNeedingReview", (UInt32) m_needsReview.size() );
     if ( ASSETSTORE_STATUS_OK != status )
     {
         m_report.SetAttribute( "revisionReviewProblem", problem );
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackRegeneration: Pack " << m_pack.packId << ": the review state of the revisions cannot be recorded: " << problem );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackRegeneration: Pack " << m_pack.m_packId << ": the review state of the revisions cannot be recorded: " << problem );
     }
 }
 
@@ -1004,7 +997,7 @@ CAssetPackRegeneration::Rollback( const CORE::CString& packId, const CORE::CData
     outcome = CAssetConversionOutcome();
     outcome.packId = packId;
     outcome.jobId = m_jobId.IsNULLOrEmpty() ? MakeJobId() : m_jobId;
-    const Int64 startedAtMs = NowUtcMs();
+    const Int64 startedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     CPrimaryAssetStore& store = GetStore();
     CAssetPackRecord pack;
     TAssetRecordVector assets;
@@ -1020,14 +1013,14 @@ CAssetPackRegeneration::Rollback( const CORE::CString& packId, const CORE::CData
         outcome.message = "the assets of the pack cannot be read";
         return outcome.status;
     }
-    if ( !store.IsLocationOnline( pack.locationId ) )
+    if ( !store.IsLocationOnline( pack.m_locationId ) )
     {
         outcome.status = ASSETSTORE_STATUS_UNAVAILABLE;
-        outcome.message = "the storage location " + pack.locationId + " that holds the pack is not reachable";
+        outcome.message = "the storage location " + pack.m_locationId + " that holds the pack is not reachable";
         return outcome.status;
     }
-    const CPackStorageLayout layout( pack.rootPath );
-    const CORE::CString root = store.GetLocationRoot( pack.locationId );
+    const CPackStorageLayout layout( pack.m_rootPath );
+    const CORE::CString root = store.GetLocationRoot( pack.m_locationId );
     GUCEF_DELETE m_generations;
     m_generations = GUCEF_NEW CAssetPackGenerations( layout, root );
     CORE::CString note;
@@ -1062,8 +1055,8 @@ CAssetPackRegeneration::Rollback( const CORE::CString& packId, const CORE::CData
     TAssetRecordVector rolledBackAssets( assets );
     CAssetPackGenerations::ApplyGeneration( restored, rolledBack, rolledBackAssets );
     outcome.status = ASSETSTORE_STATUS_OK;
-    outcome.state = rolledBack.state;
-    outcome.record = rolledBack.conversion;
+    outcome.state = rolledBack.m_state;
+    outcome.record = rolledBack.m_conversion;
     outcome.message = "the outputs of the previous generation (" + CORE::CString( restored.FindChild( "made" ) != GUCEF_NULL ?
         restored.FindChild( "made" )->GetAttributeValueOrChildValueByName( "operation" ).AsString( CORE::CString( "unknown" ), true ) : CORE::CString( "unknown" ) ) + ") are current again";
     CORE::CString message;

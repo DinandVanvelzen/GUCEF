@@ -173,9 +173,9 @@ CRigEditWeightSet::CapturePositions( const CAssetSubMesh& subMesh )
     for ( size_t i=0; i<vertices.size(); ++i )
     {
         const size_t v = (size_t) vertices[ i ] * 3;
-        positions[ i * 3 ] = subMesh.positions[ v ];
-        positions[ i * 3 + 1 ] = subMesh.positions[ v + 1 ];
-        positions[ i * 3 + 2 ] = subMesh.positions[ v + 2 ];
+        positions[ i * 3 ] = subMesh.m_positions[ v ];
+        positions[ i * 3 + 1 ] = subMesh.m_positions[ v + 1 ];
+        positions[ i * 3 + 2 ] = subMesh.m_positions[ v + 2 ];
     }
     return true;
 }

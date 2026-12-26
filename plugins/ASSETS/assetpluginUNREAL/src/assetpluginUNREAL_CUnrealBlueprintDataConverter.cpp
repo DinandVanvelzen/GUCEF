@@ -83,31 +83,31 @@ CUnrealBlueprintDataConverter::AddToScene( CUnrealPackage& package              
     CUnrealDataExporter exporter( package, resolver );
     CUnrealUserTypeReader types( package, exporter );
     ASSETCONVERTER::CAssetDataObject object( blueprint.name, ASSETCONVERTER::CAssetDataObject::KindObject );
-    object.className = blueprint.generatedClassName;
-    object.classPath = blueprint.parentClassPath;
-    object.sourcePath = sourcePath;
+    object.m_className = blueprint.generatedClassName;
+    object.m_classPath = blueprint.parentClassPath;
+    object.m_sourcePath = sourcePath;
 
-    CORE::CDataNode* variables = object.payload.AddChild( "variables", GUCEF_DATATYPE_ARRAY );
+    CORE::CDataNode* variables = object.m_payload.AddChild( "variables", GUCEF_DATATYPE_ARRAY );
     const CORE::CDataNode* newVariables = blueprintProperties.FindChild( "NewVariables" );
     if ( GUCEF_NULL != newVariables )
         types.ReadVariables( *newVariables, true, *variables );
     CUnrealBehaviorConverter::AddBlueprintType( blueprint, blueprintProperties, *variables, sourcePath, scene, report );
-    CORE::CDataNode* defaults = object.payload.AddChild( "properties", GUCEF_DATATYPE_ARRAY );
+    CORE::CDataNode* defaults = object.m_payload.AddChild( "properties", GUCEF_DATATYPE_ARRAY );
     exporter.ExportProperties( blueprint.defaults, *defaults );
     if ( GUCEF_NULL == variables->GetFirstChild() && GUCEF_NULL == defaults->GetFirstChild() )
         return false;
 
-    object.payload.SetAttribute( "eventGraphNodes", blueprint.eventGraphNodes );
-    object.payload.SetAttribute( "functions", blueprint.functions );
-    object.payload.SetAttribute( "macros", blueprint.macros );
-    object.payload.SetAttribute( "timelines", blueprint.timelines );
-    object.references = exporter.GetReferences();
+    object.m_payload.SetAttribute( "eventGraphNodes", blueprint.eventGraphNodes );
+    object.m_payload.SetAttribute( "functions", blueprint.functions );
+    object.m_payload.SetAttribute( "macros", blueprint.macros );
+    object.m_payload.SetAttribute( "timelines", blueprint.timelines );
+    object.m_references = exporter.GetReferences();
     for ( size_t n=0; n<types.GetNotes().size(); ++n )
         report.AddInfo( "unreal", blueprint.name, types.GetNotes()[ n ] );
     for ( size_t n=0; n<exporter.GetNotes().size(); ++n )
         report.AddInfo( "unreal", blueprint.name, exporter.GetNotes()[ n ] );
     report.AddInfo( "unreal", blueprint.name, "Blueprint data: " + CORE::UInt32ToString( variables->GetNrOfDirectChildNodes() ) + " variables, " + CORE::UInt32ToString( defaults->GetNrOfDirectChildNodes() ) + " default properties" );
-    scene.dataObjects.push_back( object );
+    scene.m_dataObjects.push_back( object );
     return true;
 }
 

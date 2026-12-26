@@ -216,22 +216,22 @@ CAssetClipRecords::GetRecord( const CAssetCatalogue& catalogue, const CORE::CStr
     if ( path.IsNULLOrEmpty() )
         return ASSETSTORE_STATUS_NOT_FOUND;
 
-    record.assetId = clipId;
-    record.packId = packId;
-    record.kind = Kind;
-    record.name = CAssetCatalogue::GetText( resource, "title" );
-    if ( record.name.IsNULLOrEmpty() )
-        record.name = CAssetCatalogue::GetText( resource, "name" );
-    record.originalPath = path;
-    record.sourceFormat = CAssetCatalogue::GetText( resource, "format" );
-    record.sizeBytes = CAssetCatalogue::GetInt( resource, "size_bytes" );
-    record.digest = CAssetCatalogue::GetText( resource, "digest" );
+    record.m_assetId = clipId;
+    record.m_packId = packId;
+    record.m_kind = Kind;
+    record.m_name = CAssetCatalogue::GetText( resource, "title" );
+    if ( record.m_name.IsNULLOrEmpty() )
+        record.m_name = CAssetCatalogue::GetText( resource, "name" );
+    record.m_originalPath = path;
+    record.m_sourceFormat = CAssetCatalogue::GetText( resource, "format" );
+    record.m_sizeBytes = CAssetCatalogue::GetInt( resource, "size_bytes" );
+    record.m_digest = CAssetCatalogue::GetText( resource, "digest" );
     CAssetFileRecord file;
     file.path = path;
-    file.sizeBytes = record.sizeBytes;
-    file.digest = record.digest;
+    file.sizeBytes = record.m_sizeBytes;
+    file.digest = record.m_digest;
     file.role = "main";
-    record.files.push_back( file );
+    record.m_files.push_back( file );
 
     if ( catalogue.GetSchemaVersion() >= SchemaVersion )
     {
@@ -241,7 +241,7 @@ CAssetClipRecords::GetRecord( const CAssetCatalogue& catalogue, const CORE::CStr
         if ( ASSETSTORE_STATUS_OK != status )
             return status;
         if ( !rows.empty() )
-            ApplyProps( rows[ 0 ], record.animation );
+            ApplyProps( rows[ 0 ], record.m_animation );
     }
     return ASSETSTORE_STATUS_OK;
 }

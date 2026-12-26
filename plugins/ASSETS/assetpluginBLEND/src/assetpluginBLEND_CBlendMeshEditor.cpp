@@ -104,7 +104,7 @@ CBlendMeshEditor::FitFaceMaps( const ASSETCONVERTER::CAssetMesh& mesh, TFaceMaps
     faces.resize( mesh.subMeshes.size() );
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
-        const size_t triangles = mesh.subMeshes[ s ].indices.size() / 3;
+        const size_t triangles = mesh.subMeshes[ s ].m_indices.size() / 3;
         if ( faces[ s ].size() != triangles )
         {
             faces[ s ].resize( triangles );
@@ -185,57 +185,57 @@ CBlendMeshEditor::AppendTransformedCopy( ASSETCONVERTER::CAssetSubMesh& target, 
     for ( UInt32 v=0; v<vertexCount; ++v )
     {
         Float32 out[ 3 ];
-        Multiply3( linear, &original.positions[ (size_t) v * 3 ], out );
+        Multiply3( linear, &original.m_positions[ (size_t) v * 3 ], out );
         for ( UInt32 c=0; c<3; ++c )
-            target.positions.push_back( out[ c ] + matrix( c, 3 ) );
+            target.m_positions.push_back( out[ c ] + matrix( c, 3 ) );
     }
-    if ( original.normals.size() == (size_t) vertexCount * 3 )
+    if ( original.m_normals.size() == (size_t) vertexCount * 3 )
         for ( UInt32 v=0; v<vertexCount; ++v )
         {
             Float32 out[ 3 ];
-            Multiply3( cofactor, &original.normals[ (size_t) v * 3 ], out );
+            Multiply3( cofactor, &original.m_normals[ (size_t) v * 3 ], out );
             for ( UInt32 c=0; c<3; ++c )
                 out[ c ] *= sign;
             Normalize3( out );
-            target.normals.insert( target.normals.end(), out, out + 3 );
+            target.m_normals.insert( target.m_normals.end(), out, out + 3 );
         }
-    if ( original.tangents.size() == (size_t) vertexCount * 4 )
+    if ( original.m_tangents.size() == (size_t) vertexCount * 4 )
         for ( UInt32 v=0; v<vertexCount; ++v )
         {
             Float32 out[ 3 ];
-            Multiply3( linear, &original.tangents[ (size_t) v * 4 ], out );
+            Multiply3( linear, &original.m_tangents[ (size_t) v * 4 ], out );
             Normalize3( out );
-            target.tangents.insert( target.tangents.end(), out, out + 3 );
-            target.tangents.push_back( original.tangents[ (size_t) v * 4 + 3 ] * sign );
+            target.m_tangents.insert( target.m_tangents.end(), out, out + 3 );
+            target.m_tangents.push_back( original.m_tangents[ (size_t) v * 4 + 3 ] * sign );
         }
     for ( UInt32 s=0; s<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++s )
-        if ( original.uvSets[ s ].size() == (size_t) vertexCount * 2 )
+        if ( original.m_uvSets[ s ].size() == (size_t) vertexCount * 2 )
             for ( UInt32 v=0; v<vertexCount; ++v )
             {
-                const Float32 u = original.uvSets[ s ][ (size_t) v * 2 ];
-                const Float32 w = original.uvSets[ s ][ (size_t) v * 2 + 1 ];
-                target.uvSets[ s ].push_back( flipU ? 1.0f - u : u );
-                target.uvSets[ s ].push_back( flipV ? 1.0f - w : w );
+                const Float32 u = original.m_uvSets[ s ][ (size_t) v * 2 ];
+                const Float32 w = original.m_uvSets[ s ][ (size_t) v * 2 + 1 ];
+                target.m_uvSets[ s ].push_back( flipU ? 1.0f - u : u );
+                target.m_uvSets[ s ].push_back( flipV ? 1.0f - w : w );
             }
-    if ( original.colours.size() == (size_t) vertexCount * 4 )
-        target.colours.insert( target.colours.end(), original.colours.begin(), original.colours.end() );
-    if ( original.masks.size() == (size_t) vertexCount * 4 )
-        target.masks.insert( target.masks.end(), original.masks.begin(), original.masks.end() );
+    if ( original.m_colours.size() == (size_t) vertexCount * 4 )
+        target.m_colours.insert( target.m_colours.end(), original.m_colours.begin(), original.m_colours.end() );
+    if ( original.m_masks.size() == (size_t) vertexCount * 4 )
+        target.m_masks.insert( target.m_masks.end(), original.m_masks.begin(), original.m_masks.end() );
 
     // the influences of the vertices, with the joints of the other side when asked
     if ( original.IsSkinned() )
-        for ( size_t i=0; i<original.joints.size(); ++i )
+        for ( size_t i=0; i<original.m_joints.size(); ++i )
         {
-            const UInt32 joint = original.joints[ i ];
-            target.joints.push_back( GUCEF_NULL != jointMap && joint < jointMap->size() ? (*jointMap)[ joint ] : joint );
-            target.weights.push_back( original.weights[ i ] );
+            const UInt32 joint = original.m_joints[ i ];
+            target.m_joints.push_back( GUCEF_NULL != jointMap && joint < jointMap->size() ? (*jointMap)[ joint ] : joint );
+            target.m_weights.push_back( original.m_weights[ i ] );
         }
 
     // the morph targets: the deltas are directions
-    for ( size_t m=0; m<original.morphTargets.size() && m<target.morphTargets.size(); ++m )
+    for ( size_t m=0; m<original.m_morphTargets.size() && m<target.m_morphTargets.size(); ++m )
     {
-        const ASSETCONVERTER::CAssetMorphTarget& from = original.morphTargets[ m ];
-        ASSETCONVERTER::CAssetMorphTarget& to = target.morphTargets[ m ];
+        const ASSETCONVERTER::CAssetMorphTarget& from = original.m_morphTargets[ m ];
+        ASSETCONVERTER::CAssetMorphTarget& to = target.m_morphTargets[ m ];
         const Float32* const matrices[ 3 ] = { linear, cofactor, linear };
         const ASSETCONVERTER::CAssetMorphTarget::TFloatVector* const sources[ 3 ] = { &from.positionDeltas, &from.normalDeltas, &from.tangentDeltas };
         ASSETCONVERTER::CAssetMorphTarget::TFloatVector* const targets[ 3 ] = { &to.positionDeltas, &to.normalDeltas, &to.tangentDeltas };
@@ -254,11 +254,11 @@ CBlendMeshEditor::AppendTransformedCopy( ASSETCONVERTER::CAssetSubMesh& target, 
             }
     }
 
-    for ( size_t t=0; t+2<original.indices.size(); t+=3 )
+    for ( size_t t=0; t+2<original.m_indices.size(); t+=3 )
     {
-        target.indices.push_back( base + original.indices[ t ] );
-        target.indices.push_back( base + original.indices[ isMirrored ? t + 2 : t + 1 ] );
-        target.indices.push_back( base + original.indices[ isMirrored ? t + 1 : t + 2 ] );
+        target.m_indices.push_back( base + original.m_indices[ t ] );
+        target.m_indices.push_back( base + original.m_indices[ isMirrored ? t + 2 : t + 1 ] );
+        target.m_indices.push_back( base + original.m_indices[ isMirrored ? t + 1 : t + 2 ] );
         faces.push_back( faceBase + originalFaces[ t / 3 ] );
     }
 }
@@ -269,18 +269,18 @@ void
 CBlendMeshEditor::AppendBoundData( ASSETCONVERTER::CAssetSubMesh& target, const ASSETCONVERTER::CAssetSubMesh& original, UInt32 source, UInt32 targetVertex, bool negateNormals )
 {GUCEF_TRACE;
 
-    const UInt32 per = original.influencesPerVertex;
+    const UInt32 per = original.m_influencesPerVertex;
     if ( original.IsSkinned() )
         for ( UInt32 i=0; i<per; ++i )
         {
-            target.joints.push_back( original.joints[ (size_t) source * per + i ] );
-            target.weights.push_back( original.weights[ (size_t) source * per + i ] );
+            target.m_joints.push_back( original.m_joints[ (size_t) source * per + i ] );
+            target.m_weights.push_back( original.m_weights[ (size_t) source * per + i ] );
         }
     const UInt32 vertexCount = original.GetVertexCount();
-    for ( size_t m=0; m<original.morphTargets.size() && m<target.morphTargets.size(); ++m )
+    for ( size_t m=0; m<original.m_morphTargets.size() && m<target.m_morphTargets.size(); ++m )
     {
-        const ASSETCONVERTER::CAssetMorphTarget::TFloatVector* const sources[ 3 ] = { &original.morphTargets[ m ].positionDeltas, &original.morphTargets[ m ].normalDeltas, &original.morphTargets[ m ].tangentDeltas };
-        ASSETCONVERTER::CAssetMorphTarget::TFloatVector* const targets[ 3 ] = { &target.morphTargets[ m ].positionDeltas, &target.morphTargets[ m ].normalDeltas, &target.morphTargets[ m ].tangentDeltas };
+        const ASSETCONVERTER::CAssetMorphTarget::TFloatVector* const sources[ 3 ] = { &original.m_morphTargets[ m ].positionDeltas, &original.m_morphTargets[ m ].normalDeltas, &original.m_morphTargets[ m ].tangentDeltas };
+        ASSETCONVERTER::CAssetMorphTarget::TFloatVector* const targets[ 3 ] = { &target.m_morphTargets[ m ].positionDeltas, &target.m_morphTargets[ m ].normalDeltas, &target.m_morphTargets[ m ].tangentDeltas };
         for ( UInt32 k=0; k<3; ++k )
             if ( sources[ k ]->size() == (size_t) vertexCount * 3 )
             {
@@ -300,9 +300,9 @@ CBlendMeshEditor::GetJointRange( const ASSETCONVERTER::CAssetSubMesh& sub )
 {GUCEF_TRACE;
 
     UInt32 range = 0;
-    for ( size_t i=0; i<sub.joints.size(); ++i )
-        if ( sub.joints[ i ] + 1 > range )
-            range = sub.joints[ i ] + 1;
+    for ( size_t i=0; i<sub.m_joints.size(); ++i )
+        if ( sub.m_joints[ i ] + 1 > range )
+            range = sub.m_joints[ i ] + 1;
     return range;
 }
 
@@ -314,9 +314,9 @@ CBlendMeshEditor::RemoveUnusedVertices( ASSETCONVERTER::CAssetSubMesh& sub, TUIn
 
     const UInt32 vertexCount = sub.GetVertexCount();
     TUInt32Vector remap( vertexCount, 0xFFFFFFFFu );
-    for ( size_t i=0; i<sub.indices.size(); ++i )
-        if ( sub.indices[ i ] < vertexCount )
-            remap[ sub.indices[ i ] ] = 0;
+    for ( size_t i=0; i<sub.m_indices.size(); ++i )
+        if ( sub.m_indices[ i ] < vertexCount )
+            remap[ sub.m_indices[ i ] ] = 0;
     UInt32 kept = 0;
     for ( UInt32 v=0; v<vertexCount; ++v )
         if ( 0xFFFFFFFFu != remap[ v ] )
@@ -324,31 +324,31 @@ CBlendMeshEditor::RemoveUnusedVertices( ASSETCONVERTER::CAssetSubMesh& sub, TUIn
     if ( kept == vertexCount )
         return;
 
-    FilterStream( sub.positions, 3, vertexCount, remap );
-    FilterStream( sub.normals, 3, vertexCount, remap );
-    FilterStream( sub.tangents, 4, vertexCount, remap );
+    FilterStream( sub.m_positions, 3, vertexCount, remap );
+    FilterStream( sub.m_normals, 3, vertexCount, remap );
+    FilterStream( sub.m_tangents, 4, vertexCount, remap );
     for ( UInt32 u=0; u<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++u )
-        FilterStream( sub.uvSets[ u ], 2, vertexCount, remap );
-    FilterStream( sub.colours, 4, vertexCount, remap );
-    FilterStream( sub.masks, 4, vertexCount, remap );
-    FilterStream( sub.weights, sub.influencesPerVertex, vertexCount, remap );
-    if ( sub.joints.size() == (size_t) vertexCount * sub.influencesPerVertex )
+        FilterStream( sub.m_uvSets[ u ], 2, vertexCount, remap );
+    FilterStream( sub.m_colours, 4, vertexCount, remap );
+    FilterStream( sub.m_masks, 4, vertexCount, remap );
+    FilterStream( sub.m_weights, sub.m_influencesPerVertex, vertexCount, remap );
+    if ( sub.m_joints.size() == (size_t) vertexCount * sub.m_influencesPerVertex )
     {
         size_t out = 0;
         for ( UInt32 v=0; v<vertexCount; ++v )
             if ( 0xFFFFFFFFu != remap[ v ] )
             {
-                for ( UInt32 c=0; c<sub.influencesPerVertex; ++c )
-                    sub.joints[ out * sub.influencesPerVertex + c ] = sub.joints[ (size_t) v * sub.influencesPerVertex + c ];
+                for ( UInt32 c=0; c<sub.m_influencesPerVertex; ++c )
+                    sub.m_joints[ out * sub.m_influencesPerVertex + c ] = sub.m_joints[ (size_t) v * sub.m_influencesPerVertex + c ];
                 ++out;
             }
-        sub.joints.resize( out * sub.influencesPerVertex );
+        sub.m_joints.resize( out * sub.m_influencesPerVertex );
     }
-    for ( size_t m=0; m<sub.morphTargets.size(); ++m )
+    for ( size_t m=0; m<sub.m_morphTargets.size(); ++m )
     {
-        FilterStream( sub.morphTargets[ m ].positionDeltas, 3, vertexCount, remap );
-        FilterStream( sub.morphTargets[ m ].normalDeltas, 3, vertexCount, remap );
-        FilterStream( sub.morphTargets[ m ].tangentDeltas, 3, vertexCount, remap );
+        FilterStream( sub.m_morphTargets[ m ].positionDeltas, 3, vertexCount, remap );
+        FilterStream( sub.m_morphTargets[ m ].normalDeltas, 3, vertexCount, remap );
+        FilterStream( sub.m_morphTargets[ m ].tangentDeltas, 3, vertexCount, remap );
     }
     if ( GUCEF_NULL != origins && origins->size() == vertexCount )
     {
@@ -358,9 +358,9 @@ CBlendMeshEditor::RemoveUnusedVertices( ASSETCONVERTER::CAssetSubMesh& sub, TUIn
                 (*origins)[ out++ ] = (*origins)[ v ];
         origins->resize( out );
     }
-    for ( size_t i=0; i<sub.indices.size(); ++i )
-        if ( sub.indices[ i ] < vertexCount )
-            sub.indices[ i ] = remap[ sub.indices[ i ] ];
+    for ( size_t i=0; i<sub.m_indices.size(); ++i )
+        if ( sub.m_indices[ i ] < vertexCount )
+            sub.m_indices[ i ] = remap[ sub.m_indices[ i ] ];
 }
 
 /*-------------------------------------------------------------------------*/
@@ -371,7 +371,7 @@ CBlendMeshEditor::ComputeSurfaceNormals( const ASSETCONVERTER::CAssetSubMesh& su
 
     const UInt32 vertexCount = sub.GetVertexCount();
     for ( size_t i=0; i<(size_t) vertexCount * 3; ++i )
-        if ( !( sub.positions[ i ] == sub.positions[ i ] ) )
+        if ( !( sub.m_positions[ i ] == sub.m_positions[ i ] ) )
         {
             // not a number: the positions cannot be ordered
             normals.assign( (size_t) vertexCount * 3, 0.0f );
@@ -388,7 +388,7 @@ CBlendMeshEditor::ComputeSurfaceNormals( const ASSETCONVERTER::CAssetSubMesh& su
     TUInt32Vector order( vertexCount );
     for ( UInt32 v=0; v<vertexCount; ++v )
         order[ v ] = v;
-    const CPositionLess less( sub.positions );
+    const CPositionLess less( sub.m_positions );
     std::sort( order.begin(), order.end(), less );
     TUInt32Vector welded( vertexCount, 0 );
     UInt32 weldedCount = 0;
@@ -396,14 +396,14 @@ CBlendMeshEditor::ComputeSurfaceNormals( const ASSETCONVERTER::CAssetSubMesh& su
         welded[ order[ o ] ] = o > 0 && !less( order[ o - 1 ], order[ o ] ) ? weldedCount - 1 : weldedCount++;
 
     TFloatVector sums( (size_t) weldedCount * 3, 0.0f );
-    for ( size_t t=0; t+2<sub.indices.size(); t+=3 )
+    for ( size_t t=0; t+2<sub.m_indices.size(); t+=3 )
     {
-        const UInt32 i0 = sub.indices[ t ], i1 = sub.indices[ t + 1 ], i2 = sub.indices[ t + 2 ];
+        const UInt32 i0 = sub.m_indices[ t ], i1 = sub.m_indices[ t + 1 ], i2 = sub.m_indices[ t + 2 ];
         if ( i0 >= vertexCount || i1 >= vertexCount || i2 >= vertexCount )
             continue;
-        const MATH::TFloat32Vector3D p0( sub.positions[ (size_t) i0 * 3 ], sub.positions[ (size_t) i0 * 3 + 1 ], sub.positions[ (size_t) i0 * 3 + 2 ] );
-        const MATH::TFloat32Vector3D p1( sub.positions[ (size_t) i1 * 3 ], sub.positions[ (size_t) i1 * 3 + 1 ], sub.positions[ (size_t) i1 * 3 + 2 ] );
-        const MATH::TFloat32Vector3D p2( sub.positions[ (size_t) i2 * 3 ], sub.positions[ (size_t) i2 * 3 + 1 ], sub.positions[ (size_t) i2 * 3 + 2 ] );
+        const MATH::TFloat32Vector3D p0( sub.m_positions[ (size_t) i0 * 3 ], sub.m_positions[ (size_t) i0 * 3 + 1 ], sub.m_positions[ (size_t) i0 * 3 + 2 ] );
+        const MATH::TFloat32Vector3D p1( sub.m_positions[ (size_t) i1 * 3 ], sub.m_positions[ (size_t) i1 * 3 + 1 ], sub.m_positions[ (size_t) i1 * 3 + 2 ] );
+        const MATH::TFloat32Vector3D p2( sub.m_positions[ (size_t) i2 * 3 ], sub.m_positions[ (size_t) i2 * 3 + 1 ], sub.m_positions[ (size_t) i2 * 3 + 2 ] );
         const MATH::TFloat32Vector3D p[ 3 ] = { p0, p1, p2 };
         MATH::TFloat32Vector3D faceNormal = ( p1 - p0 ).Cross( p2 - p0 );
         const Float32 faceLength = faceNormal.GetLength();
@@ -450,7 +450,7 @@ CBlendMeshEditor::GetBounds( const ASSETCONVERTER::CAssetMesh& mesh, Float32* mi
     bool isFirst = true;
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
-        const ASSETCONVERTER::CAssetSubMesh::TFloatVector& positions = mesh.subMeshes[ s ].positions;
+        const ASSETCONVERTER::CAssetSubMesh::TFloatVector& positions = mesh.subMeshes[ s ].m_positions;
         for ( size_t v=0; v+2<positions.size(); v+=3 )
         {
             for ( UInt32 c=0; c<3; ++c )
@@ -471,7 +471,7 @@ CBlendMeshEditor::HasVertexBoundData( const ASSETCONVERTER::CAssetMesh& mesh )
 {GUCEF_TRACE;
 
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-        if ( mesh.subMeshes[ s ].IsSkinned() || !mesh.subMeshes[ s ].morphTargets.empty() )
+        if ( mesh.subMeshes[ s ].IsSkinned() || !mesh.subMeshes[ s ].m_morphTargets.empty() )
             return true;
     return false;
 }

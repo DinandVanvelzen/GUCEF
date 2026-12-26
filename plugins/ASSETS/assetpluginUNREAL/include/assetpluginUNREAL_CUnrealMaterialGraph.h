@@ -74,8 +74,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraph
 {
     public:
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SLink
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SLink
     {
+        public:
+
         Int32 node;                 /**< export index of the expression, -1 when the input is not connected */
         Int32 outputIndex;
         CORE::CString inputName;    /**< the name of the input of a function call the link feeds */
@@ -91,8 +93,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraph
 
     typedef GUCEF::map< CORE::CString, SLink > TLinkMap;
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SNode
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SNode
     {
+        public:
+
         CORE::CString className;    /**< without the MaterialExpression prefix: Multiply, TextureSample, ...; FunctionOutput for MaterialLayerOutput (a subclass of it) */
         CORE::CString name;         /**< the object name of the export */
         CORE::CDataNode properties;

@@ -247,7 +247,7 @@ CAssetTerrain::Serialize( CORE::CDataNode& node ) const
     WriteFloats( node, "columnAxis", columnAxis, 3 );
     WriteFloats( node, "rowAxis", rowAxis, 3 );
     WriteFloats( node, "upAxis", upAxis, 3 );
-    if ( !holes.sources.empty() )
+    if ( !holes.m_sources.empty() )
     {
         CORE::CDataNode* holesNode = node.AddChild( "holes", GUCEF_DATATYPE_OBJECT );
         if ( GUCEF_NULL == holesNode || !holes.Serialize( *holesNode ) )

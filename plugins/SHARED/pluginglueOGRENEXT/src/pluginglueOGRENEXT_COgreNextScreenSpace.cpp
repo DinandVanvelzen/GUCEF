@@ -362,21 +362,21 @@ COgreNextScreenSpace::Update( const Ogre::Camera& camera, const MATERIAL::CScree
     SetConstant( MATERIAL_VIEWDEPTH, "depthParams", GetDepthParams( camera ) );
     if ( settings.IsAmbientOcclusionOn() )
     {
-        SetConstant( MATERIAL_OCCLUSION, "effect0", Ogre::Vector4( settings.aoRadius, settings.aoFalloffRange, (Ogre::Real) settings.aoSliceCount, (Ogre::Real) settings.aoStepCount ) );
-        SetConstant( MATERIAL_OCCLUSION, "effect1", Ogre::Vector4( settings.aoFinalPower, 0.0f, 0.0f, 0.0f ) );
-        SetConstant( MATERIAL_OCCLUSIONBLUR, "effect0", Ogre::Vector4( 0.5f * settings.aoRadius, 0.0f, 0.0f, 0.0f ) );
+        SetConstant( MATERIAL_OCCLUSION, "effect0", Ogre::Vector4( settings.m_aoRadius, settings.m_aoFalloffRange, (Ogre::Real) settings.m_aoSliceCount, (Ogre::Real) settings.m_aoStepCount ) );
+        SetConstant( MATERIAL_OCCLUSION, "effect1", Ogre::Vector4( settings.m_aoFinalPower, 0.0f, 0.0f, 0.0f ) );
+        SetConstant( MATERIAL_OCCLUSIONBLUR, "effect0", Ogre::Vector4( 0.5f * settings.m_aoRadius, 0.0f, 0.0f, 0.0f ) );
     }
     if ( settings.IsDepthOfFieldOn() )
     {
-        Float32 sensorWidth = settings.dofSensorWidth;
+        Float32 sensorWidth = settings.m_dofSensorWidth;
         if ( sensorWidth <= 0.0f )
-            sensorWidth = (Float32) MATERIAL::CScreenSpaceSettings::SensorWidthForFov( settings.dofFocalLength, 2.0 * atan( 1.0 / (Float64) m_projection.x ) );
-        SetConstant( MATERIAL_DEPTHOFFIELD, "effect0", Ogre::Vector4( settings.dofFocalLength, settings.dofFStop, settings.dofFocusDistance * 1000.0f, m_size.x / sensorWidth ) );
-        SetConstant( MATERIAL_DEPTHOFFIELD, "effect1", Ogre::Vector4( settings.dofMaxBlurRadius, (Ogre::Real) settings.dofTapCount, 0.0f, 0.0f ) );
+            sensorWidth = (Float32) MATERIAL::CScreenSpaceSettings::SensorWidthForFov( settings.m_dofFocalLength, 2.0 * atan( 1.0 / (Float64) m_projection.x ) );
+        SetConstant( MATERIAL_DEPTHOFFIELD, "effect0", Ogre::Vector4( settings.m_dofFocalLength, settings.m_dofFStop, settings.m_dofFocusDistance * 1000.0f, m_size.x / sensorWidth ) );
+        SetConstant( MATERIAL_DEPTHOFFIELD, "effect1", Ogre::Vector4( settings.m_dofMaxBlurRadius, (Ogre::Real) settings.m_dofTapCount, 0.0f, 0.0f ) );
     }
     if ( settings.IsMotionBlurOn() )
     {
-        SetConstant( MATERIAL_MOTIONBLUR, "effect0", Ogre::Vector4( settings.motionBlurShutter, (Ogre::Real) settings.motionBlurSampleCount, settings.motionBlurMaxPixels, 0.0f ) );
+        SetConstant( MATERIAL_MOTIONBLUR, "effect0", Ogre::Vector4( settings.m_motionBlurShutter, (Ogre::Real) settings.m_motionBlurSampleCount, settings.m_motionBlurMaxPixels, 0.0f ) );
         Ogre::Vector4 rows[ 4 ];
         for ( UInt32 i=0; i<4; ++i )
             rows[ i ] = Row( m_toPrevious, i );
@@ -508,9 +508,9 @@ COgreNextScreenSpace::WritePassData( const Ogre::CompositorShadowNode*, bool, bo
 
     const Ogre::Vector4 values[ PassVectorCount ] =
     {
-        Ogre::Vector4( m_size.z, m_size.w, m_settings.aoIntensity, m_hasHistory ? m_settings.ssrIntensity : 0.0f ),
+        Ogre::Vector4( m_size.z, m_size.w, m_settings.m_aoIntensity, m_hasHistory ? m_settings.m_ssrIntensity : 0.0f ),
         m_projection,
-        Ogre::Vector4( m_settings.ssrMaxDistance, m_settings.ssrThickness, (Ogre::Real) m_settings.ssrStepCount, 0.0f ),
+        Ogre::Vector4( m_settings.m_ssrMaxDistance, m_settings.m_ssrThickness, (Ogre::Real) m_settings.m_ssrStepCount, 0.0f ),
         Row( m_toPrevious, 0 ),
         Row( m_toPrevious, 1 ),
         Row( m_toPrevious, 3 )

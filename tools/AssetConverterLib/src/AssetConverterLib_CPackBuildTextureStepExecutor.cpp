@@ -437,17 +437,17 @@ CPackBuildTextureStepExecutor::Execute( const CPackBuildStepContext& context, CP
     const bool isOpaque = CTextureEncoder::IsOpaque( *picture );
 
     CTextureEncodeSettings encode;
-    if ( !ChooseFormat( settings, !isOpaque, encode.container, encode.format, problem ) )
+    if ( !ChooseFormat( settings, !isOpaque, encode.m_container, encode.m_format, problem ) )
         return Fail( context, CPackProjectProblem::CodeStepFailed, problem, result );
     const bool isLinear = isNormalMap || CPackBuildMediaInput::IsLinear( settings, converted );
-    encode.quality = (Float32) ReadReal( settings, "quality", encode.quality );
-    encode.colourSpace = isLinear ? IMAGE::COLOURSPACE_LINEAR : IMAGE::COLOURSPACE_SRGB;
-    encode.content = isNormalMap ? IMAGE::IMAGECONTENT_NORMALMAP : ( isLinear ? IMAGE::IMAGECONTENT_DATA : IMAGE::IMAGECONTENT_COLOUR );
+    encode.m_quality = (Float32) ReadReal( settings, "quality", encode.m_quality );
+    encode.m_colourSpace = isLinear ? IMAGE::COLOURSPACE_LINEAR : IMAGE::COLOURSPACE_SRGB;
+    encode.m_content = isNormalMap ? IMAGE::IMAGECONTENT_NORMALMAP : ( isLinear ? IMAGE::IMAGECONTENT_DATA : IMAGE::IMAGECONTENT_COLOUR );
     const CORE::CString wrap = CPackProject::ReadText( settings, "wrap" );
-    encode.wrapMode = "clamp" == wrap || ( wrap.IsNULLOrEmpty() && "ui" == usage ) ? IMAGE::WRAPMODE_CLAMP : IMAGE::WRAPMODE_REPEAT;
-    encode.generateMips = CPackProject::ReadFlag( settings, "mipmaps", true );
-    encode.isAlphaOpacity = !isLinear && !isOpaque && CPackProject::ReadFlag( settings, "alphaIsOpacity", true );
-    encode.isNormalInAlpha = isNormalMap && CTextureEncoder::HasAlphaBlocks( encode.format ) && CPackProject::ReadFlag( settings, "normalInAlpha", true );
+    encode.m_wrapMode = "clamp" == wrap || ( wrap.IsNULLOrEmpty() && "ui" == usage ) ? IMAGE::WRAPMODE_CLAMP : IMAGE::WRAPMODE_REPEAT;
+    encode.m_generateMips = CPackProject::ReadFlag( settings, "mipmaps", true );
+    encode.m_isAlphaOpacity = !isLinear && !isOpaque && CPackProject::ReadFlag( settings, "alphaIsOpacity", true );
+    encode.m_isNormalInAlpha = isNormalMap && CTextureEncoder::HasAlphaBlocks( encode.m_format ) && CPackProject::ReadFlag( settings, "normalInAlpha", true );
     const UInt32 maxSize = (UInt32) CPackProject::ReadNumber( settings, "maxSize", 0 );
 
     CORE::CDynamicBuffer file;
@@ -458,7 +458,7 @@ CPackBuildTextureStepExecutor::Execute( const CPackBuildStepContext& context, CP
     {
         // blocks that fit are not decoded and encoded again
         result.GetDetails().SetAttribute( "copied", true );
-        encode.format = CTextureEncoder::GetCopyFormat( blocks, encode, maxSize, isOpaque );
+        encode.m_format = CTextureEncoder::GetCopyFormat( blocks, encode, maxSize, isOpaque );
         CORE::CDynamicBufferAccess access( &file, false );
         IMAGE::CDdsFile copied;
         if ( !copied.Load( access ) )
@@ -477,7 +477,7 @@ CPackBuildTextureStepExecutor::Execute( const CPackBuildStepContext& context, CP
             width = (UInt32) ( (UInt64) width * maxSize / largest );
             height = (UInt32) ( (UInt64) height * maxSize / largest );
         }
-        if ( "dds" == encode.container )
+        if ( "dds" == encode.m_container )
         {
             width = ( ( width + 3 ) / 4 ) * 4;
             height = ( ( height + 3 ) / 4 ) * 4;
@@ -493,17 +493,17 @@ CPackBuildTextureStepExecutor::Execute( const CPackBuildStepContext& context, CP
             picture = scaled;
         }
         if ( !CTextureEncoder::Encode( *picture, encode, file, problem ) )
-            return Fail( context, CPackProjectProblem::CodeStepFailed, "The texture cannot be encoded as " + encode.format + ": " + problem, result );
+            return Fail( context, CPackProjectProblem::CodeStepFailed, "The texture cannot be encoded as " + encode.m_format + ": " + problem, result );
     }
 
     result.GetDetails().SetAttribute( "width", width );
     result.GetDetails().SetAttribute( "height", height );
-    result.GetDetails().SetAttribute( "format", encode.container + ":" + encode.format.Lowercase() );
-    result.GetDetails().SetAttribute( "mipmaps", encode.generateMips );
-    if ( encode.isNormalInAlpha )
+    result.GetDetails().SetAttribute( "format", encode.m_container + ":" + encode.m_format.Lowercase() );
+    result.GetDetails().SetAttribute( "mipmaps", encode.m_generateMips );
+    if ( encode.m_isNormalInAlpha )
         result.GetDetails().SetAttribute( "normalInAlpha", true );
-    result.SetReachedRate( ( (Float64) file.GetDataSize() * 8.0 ) / (Float64) CountTexels( width, height, encode.generateMips ) );
-    return StoreResult( context, MakeResultName( context, encode.container ), file, result );
+    result.SetReachedRate( ( (Float64) file.GetDataSize() * 8.0 ) / (Float64) CountTexels( width, height, encode.m_generateMips ) );
+    return StoreResult( context, MakeResultName( context, encode.m_container ), file, result );
 }
 
 /*-------------------------------------------------------------------------//

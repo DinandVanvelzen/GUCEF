@@ -60,8 +60,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealCascade
 {
     public:
 
-    struct SModule
+    class SModule
     {
+        public:
+
         CORE::CString className;            /**< for example ParticleModuleLifetime */
         Int32 exportIndex;
         bool enabled;
@@ -73,8 +75,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealCascade
 
     typedef GUCEF::vector< SModule > TModuleVector;
 
-    struct SEmitter
+    class SEmitter
     {
+        public:
+
         CORE::CString name;
         Int32 exportIndex;                  /**< the emitter export, for example ParticleSpriteEmitter */
         bool enabled;

@@ -99,12 +99,12 @@ PerformAssetConverterAudioTests( void )
         CAssetScene scene;
         const UInt32 root = scene.AddNode( "Root" );
         const UInt32 hand = scene.AddNode( "Hand", (Int32) root );
-        scene.audioEffects.push_back( MakeEffect( "Boom", "embedded/fx/boom.flac", 1.0f, 50.0f ) );
-        scene.audioEffects.push_back( MakeEffect( "Hum", "embedded/fx/hum.flac", 2.0f, 20.0f ) );
-        scene.soundEmitters.push_back( MakeEmitter( "BoomAtHand", (Int32) hand, 0, 0.25f ) );
-        scene.soundEmitters.push_back( MakeEmitter( "HumAtRoot", -1, 1, 0.0f ) );
-        scene.audioEffects[ 1 ].source = "/Game/Fx/Hum.Hum";
-        CAssetSoundEmitter& hum = scene.soundEmitters.back();
+        scene.m_audioEffects.push_back( MakeEffect( "Boom", "embedded/fx/boom.flac", 1.0f, 50.0f ) );
+        scene.m_audioEffects.push_back( MakeEffect( "Hum", "embedded/fx/hum.flac", 2.0f, 20.0f ) );
+        scene.m_soundEmitters.push_back( MakeEmitter( "BoomAtHand", (Int32) hand, 0, 0.25f ) );
+        scene.m_soundEmitters.push_back( MakeEmitter( "HumAtRoot", -1, 1, 0.0f ) );
+        scene.m_audioEffects[ 1 ].source = "/Game/Fx/Hum.Hum";
+        CAssetSoundEmitter& hum = scene.m_soundEmitters.back();
         hum.particleSystem = 0;
         hum.trigger = SOUNDEMITTERTRIGGER_PERSISTENT;
         hum.clipStart = 0.5f;
@@ -172,9 +172,9 @@ PerformAssetConverterAudioTests( void )
         const CORE::CString place = "work/audiosidecar/second";
         ASSERT_TRUE( WriteWorkFile( "audiosidecar/second/embedded/fx/boom.flac", "sound" ) );
         CORE::CDataNode moved;
-        scene.audioEffects.resize( 1 );
-        scene.soundEmitters.clear();
-        scene.audioEffects[ 0 ].definition.variations[ 0 ].clip = "work/audiosidecar/first/embedded/fx/boom.flac";
+        scene.m_audioEffects.resize( 1 );
+        scene.m_soundEmitters.clear();
+        scene.m_audioEffects[ 0 ].definition.variations[ 0 ].clip = "work/audiosidecar/first/embedded/fx/boom.flac";
         CConversionSidecar::Build( scene, entry, CORE::CString::StringVector(), "licence", context, "work/audiosidecar/first", moved );
         ASSERT_TRUE( CConversionSidecar::ReadAudioEffects( moved, effects ) && 1 == effects.size() && "embedded/fx/boom.flac" == effects[ 0 ].definition.variations[ 0 ].clip );
         ASSERT_TRUE( CConversionSidecar::ReadAudioEffects( moved, effects, place ) && 1 == effects.size() && place + "/embedded/fx/boom.flac" == effects[ 0 ].definition.variations[ 0 ].clip );
@@ -205,21 +205,21 @@ PerformAssetConverterAudioTests( void )
         const UInt32 root = scene.AddNode( "Root" );
         const UInt32 gone = scene.AddNode( "Gone", (Int32) root );
         const UInt32 kept = scene.AddNode( "Kept", (Int32) root );
-        scene.audioEffects.push_back( MakeEffect( "Boom", "boom.flac", 1.0f, 50.0f ) );
-        scene.soundEmitters.push_back( MakeEmitter( "A", (Int32) gone, 0, 0.0f ) );
-        scene.soundEmitters.push_back( MakeEmitter( "B", (Int32) kept, 0, 0.0f ) );
-        scene.soundEmitters.push_back( MakeEmitter( "C", -1, 0, 0.0f ) );
+        scene.m_audioEffects.push_back( MakeEffect( "Boom", "boom.flac", 1.0f, 50.0f ) );
+        scene.m_soundEmitters.push_back( MakeEmitter( "A", (Int32) gone, 0, 0.0f ) );
+        scene.m_soundEmitters.push_back( MakeEmitter( "B", (Int32) kept, 0, 0.0f ) );
+        scene.m_soundEmitters.push_back( MakeEmitter( "C", -1, 0, 0.0f ) );
 
         CAssetScene::TUInt32Set removal;
         removal.insert( gone );
         ASSERT_TRUE( 1 == scene.RemoveNodes( removal ) );
-        ASSERT_TRUE( 2 == scene.soundEmitters.size() );
-        if ( 2 == scene.soundEmitters.size() )
+        ASSERT_TRUE( 2 == scene.m_soundEmitters.size() );
+        if ( 2 == scene.m_soundEmitters.size() )
         {
-            ASSERT_TRUE( "B" == scene.soundEmitters[ 0 ].name && 1 == scene.soundEmitters[ 0 ].node );
-            ASSERT_TRUE( "C" == scene.soundEmitters[ 1 ].name && -1 == scene.soundEmitters[ 1 ].node );
+            ASSERT_TRUE( "B" == scene.m_soundEmitters[ 0 ].name && 1 == scene.m_soundEmitters[ 0 ].node );
+            ASSERT_TRUE( "C" == scene.m_soundEmitters[ 1 ].name && -1 == scene.m_soundEmitters[ 1 ].node );
         }
-        ASSERT_TRUE( 1 == scene.audioEffects.size() );
+        ASSERT_TRUE( 1 == scene.m_audioEffects.size() );
     }
     catch ( ... )
     {
@@ -232,34 +232,34 @@ PerformAssetConverterAudioTests( void )
     {
         CAssetScene centimetres;
         const MATH::CCoordinateSystem metric = MATH::CCoordinateSystem::GucefDefault();
-        centimetres.coordinateSystem = MATH::CCoordinateSystem( metric.GetRightAxis(), metric.GetUpAxis(), metric.GetForwardAxis(), 100.0 );
+        centimetres.m_coordinateSystem = MATH::CCoordinateSystem( metric.GetRightAxis(), metric.GetUpAxis(), metric.GetForwardAxis(), 100.0 );
         centimetres.AddNode( "Root" );
-        centimetres.audioEffects.push_back( MakeEffect( "Boom", "boom.flac", 100.0f, 5000.0f ) );
-        centimetres.audioEffects.back().definition.spatial = true;
-        centimetres.audioEffects.push_back( MakeEffect( "Click", "click.flac", 1.0f, 100.0f ) );
-        const AUDIO::SAudioFxAttenuation flat = centimetres.audioEffects.back().definition.attenuation;
+        centimetres.m_audioEffects.push_back( MakeEffect( "Boom", "boom.flac", 100.0f, 5000.0f ) );
+        centimetres.m_audioEffects.back().definition.spatial = true;
+        centimetres.m_audioEffects.push_back( MakeEffect( "Click", "click.flac", 1.0f, 100.0f ) );
+        const AUDIO::SAudioFxAttenuation flat = centimetres.m_audioEffects.back().definition.attenuation;
         // a 2D effect with a graph: its distance crossfade is in centimetres all the same
         AUDIO::SAudioFxNode fade;
         fade.kind = AUDIO::AUDIOFXNODE_DISTANCE_CROSSFADE;
         AUDIO::SAudioFxCrossFade range;
         range.fadeOutEnd = 2000.0f;
         fade.crossFades.push_back( range );
-        centimetres.audioEffects.back().definition.nodes.push_back( fade );
+        centimetres.m_audioEffects.back().definition.nodes.push_back( fade );
         CAssetSoundEmitter emitter;
         emitter.overrideAttenuation = true;
         emitter.attenuation.distance.SetMaxDistance( 300.0f );
-        centimetres.soundEmitters.push_back( emitter );
+        centimetres.m_soundEmitters.push_back( emitter );
         CConversionReport report;
         report.SelectAsset( "audio.stub" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( centimetres, report ) );
-        ASSERT_TRUE( 2 == centimetres.audioEffects.size() );
-        if ( 2 == centimetres.audioEffects.size() )
+        ASSERT_TRUE( 2 == centimetres.m_audioEffects.size() );
+        if ( 2 == centimetres.m_audioEffects.size() )
         {
-            ASSERT_TRUE( Near( 1.0f, centimetres.audioEffects[ 0 ].definition.attenuation.distance.GetMinDistance(), 1e-3f ) );
-            ASSERT_TRUE( Near( 50.0f, centimetres.audioEffects[ 0 ].definition.attenuation.distance.GetMaxDistance(), 1e-3f ) );
-            ASSERT_TRUE( flat == centimetres.audioEffects[ 1 ].definition.attenuation );
-            ASSERT_TRUE( Near( 20.0f, centimetres.audioEffects[ 1 ].definition.nodes[ 0 ].crossFades[ 0 ].fadeOutEnd, 1e-3f ) );
-            ASSERT_TRUE( Near( 3.0f, centimetres.soundEmitters[ 0 ].attenuation.distance.GetMaxDistance(), 1e-3f ) );
+            ASSERT_TRUE( Near( 1.0f, centimetres.m_audioEffects[ 0 ].definition.attenuation.distance.GetMinDistance(), 1e-3f ) );
+            ASSERT_TRUE( Near( 50.0f, centimetres.m_audioEffects[ 0 ].definition.attenuation.distance.GetMaxDistance(), 1e-3f ) );
+            ASSERT_TRUE( flat == centimetres.m_audioEffects[ 1 ].definition.attenuation );
+            ASSERT_TRUE( Near( 20.0f, centimetres.m_audioEffects[ 1 ].definition.nodes[ 0 ].crossFades[ 0 ].fadeOutEnd, 1e-3f ) );
+            ASSERT_TRUE( Near( 3.0f, centimetres.m_soundEmitters[ 0 ].attenuation.distance.GetMaxDistance(), 1e-3f ) );
         }
     }
     catch ( ... )

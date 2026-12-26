@@ -109,13 +109,13 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetDataObject
     /** The first extension of the generic container files: "<name>.gupassetdata.<codec>" */
     static const CORE::CString FileExtension;
 
-    CORE::CString name;                         /**< the name of the object; unique per kind within a scene */
-    CORE::CString kind;                         /**< "enum", "struct", ... (the constants above); selects the cook step */
-    CORE::CString className;                    /**< the class of the source: "UserDefinedEnum", "BP_Behavior_C", ... */
-    CORE::CString classPath;                    /**< the path of that class when it is known */
-    CORE::CString sourcePath;                   /**< the path of the object in the pack */
-    CORE::CDataNode payload;                    /**< the document of the kind, in a deterministic order */
-    CAssetReference::TReferenceVector references;   /**< the files the payload names: meshes, textures, fonts, other data objects (targets as VFS paths while the importer fills them) */
+    CORE::CString m_name;                         /**< the name of the object; unique per kind within a scene */
+    CORE::CString m_kind;                         /**< "enum", "struct", ... (the constants above); selects the cook step */
+    CORE::CString m_className;                    /**< the class of the source: "UserDefinedEnum", "BP_Behavior_C", ... */
+    CORE::CString m_classPath;                    /**< the path of that class when it is known */
+    CORE::CString m_sourcePath;                   /**< the path of the object in the pack */
+    CORE::CDataNode m_payload;                    /**< the document of the kind, in a deterministic order */
+    CAssetReference::TReferenceVector m_references;   /**< the files the payload names: meshes, textures, fonts, other data objects (targets as VFS paths while the importer fills them) */
 
     CAssetDataObject( void );
 

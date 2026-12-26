@@ -549,7 +549,7 @@ CUnityAnimationClipReader::ReadClip( const CORE::CDataNode& clipObject, const CO
         for ( size_t a=0; a<perComponent.size(); ++a )
             missing = missing || !group.has[ a ];
         if ( missing )
-            m_project.Approximate( subject, "the " + group.property + " of " + m_project.GetScene().nodes[ group.node ].name + " is animated in some components only: the others are taken as their defaults" );
+            m_project.Approximate( subject, "the " + group.property + " of " + m_project.GetScene().m_nodes[ group.node ].name + " is animated in some components only: the others are taken as their defaults" );
 
         ASSETCONVERTER::CAssetAnimationChannel channel;
         channel.targetNode = group.node;
@@ -589,7 +589,7 @@ CUnityAnimationClipReader::ReadClip( const CORE::CDataNode& clipObject, const CO
         }
         animation.channels.push_back( channel );
         animation.sampled = true;
-        m_project.Approximate( subject, "the " + group.property + " curves of " + m_project.GetScene().nodes[ group.node ].name + " are sampled at the rate of the clip" );
+        m_project.Approximate( subject, "the " + group.property + " curves of " + m_project.GetScene().m_nodes[ group.node ].name + " are sampled at the rate of the clip" );
     }
 
     if ( animation.lastFrame <= animation.firstFrame )
@@ -631,7 +631,7 @@ CUnityAnimationClipReader::ReadAsset( const CORE::CString& vfsPath )
         animation.name = ASSETCONVERTER::CVfsPaths::StemOf( vfsPath );
     // a clip of muscle curves only has no animation of transforms
     if ( !animation.channels.empty() )
-        scene.animations.push_back( animation );
+        scene.m_animations.push_back( animation );
     return true;
 }
 

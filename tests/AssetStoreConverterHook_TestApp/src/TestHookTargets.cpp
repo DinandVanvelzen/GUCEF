@@ -121,11 +121,11 @@ CAssetPackRecord
 MakePack( void )
 {
     CAssetPackRecord pack;
-    pack.packId = "pkTargets";
-    pack.sourceId = "disk";
-    pack.title = "Targets pack";
-    pack.licence.licenceClass = "attribution";
-    pack.licence.name = "CC BY 4.0";
+    pack.m_packId = "pkTargets";
+    pack.m_sourceId = "disk";
+    pack.m_title = "Targets pack";
+    pack.m_licence.m_licenceClass = "attribution";
+    pack.m_licence.m_name = "CC BY 4.0";
     return pack;
 }
 
@@ -152,12 +152,12 @@ MakeAssets( void )
     for ( UInt32 m=1; m<=2; ++m )
     {
         CAssetRecord asset;
-        asset.assetId = "asTargets" + ToString( m );
-        asset.packId = "pkTargets";
-        asset.name = "SM_Tri_0" + ToString( m );
-        asset.kind = "static-model";
-        asset.sourceFormat = "gltf";
-        asset.originalPath = "Models/SM_Tri_0" + ToString( m ) + ".gltf";
+        asset.m_assetId = "asTargets" + ToString( m );
+        asset.m_packId = "pkTargets";
+        asset.m_name = "SM_Tri_0" + ToString( m );
+        asset.m_kind = "static-model";
+        asset.m_sourceFormat = "gltf";
+        asset.m_originalPath = "Models/SM_Tri_0" + ToString( m ) + ".gltf";
         assets.push_back( asset );
     }
     return assets;
@@ -244,19 +244,19 @@ PerformHookCookTargetTests( void )
             ASSETCONVERTER::CAssetPackManifest manifest;
             CString problem;
             ASSERT_TRUE( ogreLoaded && hook.BuildManifest( request, manifest, problem ) );
-            ASSERT_TRUE( 2 == manifest.cookTargets.size() && "testcook" == manifest.cookTargets[ 0 ] && "ogre" == manifest.cookTargets[ 1 ] );
-            ASSERT_TRUE( 2 == manifest.targetOutputs.size() );
-            if ( 2 != manifest.targetOutputs.size() )
+            ASSERT_TRUE( 2 == manifest.m_cookTargets.size() && "testcook" == manifest.m_cookTargets[ 0 ] && "ogre" == manifest.m_cookTargets[ 1 ] );
+            ASSERT_TRUE( 2 == manifest.m_targetOutputs.size() );
+            if ( 2 != manifest.m_targetOutputs.size() )
                 throw 1;
-            ASSERT_TRUE( "testcook" == manifest.targetOutputs[ 0 ].target && "/hooktargets/manifest/testcook/pkTargets" == manifest.targetOutputs[ 0 ].output && "other/pkTargets" == manifest.targetOutputs[ 0 ].outputResourcePath );
-            ASSERT_TRUE( "ogre" == manifest.targetOutputs[ 1 ].target && "/hooktargets/manifest/gucef-ogre3d/pkTargets" == manifest.targetOutputs[ 1 ].output && "pkTargets" == manifest.targetOutputs[ 1 ].outputResourcePath );
-            ASSERT_TRUE( "hooktargets/manifest/gucef-ogre3d/pkTargets" == manifest.GetOutputPath() && "pkTargets" == manifest.outputResourcePath );
+            ASSERT_TRUE( "testcook" == manifest.m_targetOutputs[ 0 ].target && "/hooktargets/manifest/testcook/pkTargets" == manifest.m_targetOutputs[ 0 ].output && "other/pkTargets" == manifest.m_targetOutputs[ 0 ].outputResourcePath );
+            ASSERT_TRUE( "ogre" == manifest.m_targetOutputs[ 1 ].target && "/hooktargets/manifest/gucef-ogre3d/pkTargets" == manifest.m_targetOutputs[ 1 ].output && "pkTargets" == manifest.m_targetOutputs[ 1 ].outputResourcePath );
+            ASSERT_TRUE( "hooktargets/manifest/gucef-ogre3d/pkTargets" == manifest.GetOutputPath() && "pkTargets" == manifest.m_outputResourcePath );
 
             // a request without a list of targets keeps the single output of the default target
             CAssetConversionRequest legacy = request;
             legacy.targetEntries.clear();
             ASSERT_TRUE( hook.BuildManifest( legacy, manifest, problem ) );
-            ASSERT_TRUE( manifest.targetOutputs.empty() && "hooktargets/manifest/gucef-ogre3d/pkTargets" == manifest.GetOutputPath() );
+            ASSERT_TRUE( manifest.m_targetOutputs.empty() && "hooktargets/manifest/gucef-ogre3d/pkTargets" == manifest.GetOutputPath() );
         }
         catch ( ... )
         {
@@ -283,7 +283,7 @@ PerformHookCookTargetTests( void )
             ASSETCONVERTER::CAssetPackManifest manifest;
             CString problem;
             ASSERT_TRUE( hook.BuildManifest( request, manifest, problem ) );
-            ASSERT_TRUE( 1 == manifest.cookTargets.size() && "ogre" == manifest.cookTargets[ 0 ] && 1 == manifest.targetOutputs.size() );
+            ASSERT_TRUE( 1 == manifest.m_cookTargets.size() && "ogre" == manifest.m_cookTargets[ 0 ] && 1 == manifest.m_targetOutputs.size() );
 
             // no listed target has a cooker: the list stays, the run fails for the missing cooker
             settings.cookTargets.clear();

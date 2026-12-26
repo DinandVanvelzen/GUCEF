@@ -143,12 +143,12 @@ CStaticInstanceCollector::FindMovedNodes( void )
 {GUCEF_TRACE;
 
     m_moved.clear();
-    for ( size_t c=0; c<m_scene.animations.size(); ++c )
-        for ( size_t h=0; h<m_scene.animations[ c ].channels.size(); ++h )
-            m_moved.insert( m_scene.animations[ c ].channels[ h ].targetNode );
-    for ( size_t n=0; n<m_scene.nodes.size(); ++n )
+    for ( size_t c=0; c<m_scene.m_animations.size(); ++c )
+        for ( size_t h=0; h<m_scene.m_animations[ c ].channels.size(); ++h )
+            m_moved.insert( m_scene.m_animations[ c ].channels[ h ].targetNode );
+    for ( size_t n=0; n<m_scene.m_nodes.size(); ++n )
     {
-        const CORE::CDataNode& extras = m_scene.nodes[ n ].extras;
+        const CORE::CDataNode& extras = m_scene.m_nodes[ n ].extras;
         if ( GUCEF_NULL != extras.FindChild( "rigidbody" ) || extras.GetAttributeValue( "mobility" ).AsString().HasSubstr( "Movable" ) >= 0 )
             m_moved.insert( (UInt32) n );
     }
@@ -160,20 +160,20 @@ bool
 CStaticInstanceCollector::CanShareMesh( UInt32 node ) const
 {GUCEF_TRACE;
 
-    const ASSETCONVERTER::CAssetNode& source = m_scene.nodes[ node ];
+    const ASSETCONVERTER::CAssetNode& source = m_scene.m_nodes[ node ];
     if ( source.skin >= 0 )
         return false;
     // the mesh of another asset is not known here: what draws the batch looks at it
-    if ( source.mesh < 0 || (size_t) source.mesh >= m_scene.meshes.size() )
+    if ( source.mesh < 0 || (size_t) source.mesh >= m_scene.m_meshes.size() )
         return true;
-    const ASSETCONVERTER::CAssetMesh& mesh = m_scene.meshes[ (size_t) source.mesh ];
+    const ASSETCONVERTER::CAssetMesh& mesh = m_scene.m_meshes[ (size_t) source.mesh ];
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
         const ASSETCONVERTER::CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-        if ( !subMesh.morphTargets.empty() || subMesh.GetUvSetCount() > PLUGINGLUE::OGRE::CInstancedCellRenderable::MaxMeshTexCoordSets )
+        if ( !subMesh.m_morphTargets.empty() || subMesh.GetUvSetCount() > PLUGINGLUE::OGRE::CInstancedCellRenderable::MaxMeshTexCoordSets )
             return false;
-        if ( subMesh.materialIndex >= 0 && (size_t) subMesh.materialIndex < m_scene.materials.size() &&
-             ASSETCONVERTER::ALPHAMODE_BLEND == m_scene.materials[ (size_t) subMesh.materialIndex ].alphaMode )
+        if ( subMesh.m_materialIndex >= 0 && (size_t) subMesh.m_materialIndex < m_scene.m_materials.size() &&
+             ASSETCONVERTER::ALPHAMODE_BLEND == m_scene.m_materials[ (size_t) subMesh.m_materialIndex ].m_alphaMode )
             return false;
     }
     return true;
@@ -187,12 +187,12 @@ CStaticInstanceCollector::CollectBelow( UInt32 root, UInt32 node, const MATH::TF
 
     typedef ASSETCONVERTER::CSceneMath TMath;
 
-    if ( node >= m_scene.nodes.size() || dotScene.IsLeftOutOfScene( node ) )
+    if ( node >= m_scene.m_nodes.size() || dotScene.IsLeftOutOfScene( node ) )
         return;
     // the root can move: its batches are below it
     if ( node != root && m_moved.find( node ) != m_moved.end() )
         return;
-    const ASSETCONVERTER::CAssetNode& source = m_scene.nodes[ node ];
+    const ASSETCONVERTER::CAssetNode& source = m_scene.m_nodes[ node ];
 
     CORE::CString mesh;
     bool isShared = dotScene.GetPlainEntity( node, mesh ) && CanShareMesh( node ) && source.extras.GetAttributeValue( "visible" ).AsBool( true );
@@ -224,8 +224,8 @@ CStaticInstanceCollector::CollectBelow( UInt32 root, UInt32 node, const MATH::TF
         }
     }
     for ( size_t c=0; c<source.children.size(); ++c )
-        if ( source.children[ c ] < m_scene.nodes.size() )
-            CollectBelow( root, source.children[ c ], TMath::Multiply( toRoot, TMath::ToMatrix( m_scene.nodes[ source.children[ c ] ].transform ) ), prefab, dotScene, groups );
+        if ( source.children[ c ] < m_scene.m_nodes.size() )
+            CollectBelow( root, source.children[ c ], TMath::Multiply( toRoot, TMath::ToMatrix( m_scene.m_nodes[ source.children[ c ] ].transform ) ), prefab, dotScene, groups );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -239,8 +239,8 @@ CStaticInstanceCollector::Collect( const ASSETCONVERTER::CAssetPrefab* prefab, C
         return true;
     FindMovedNodes();
     TGroupMap groups;
-    for ( size_t r=0; r<m_scene.rootNodes.size(); ++r )
-        CollectBelow( m_scene.rootNodes[ r ], m_scene.rootNodes[ r ], MATH::TFloat32Matrix4D(), prefab, dotScene, groups );
+    for ( size_t r=0; r<m_scene.m_rootNodes.size(); ++r )
+        CollectBelow( m_scene.m_rootNodes[ r ], m_scene.m_rootNodes[ r ], MATH::TFloat32Matrix4D(), prefab, dotScene, groups );
     UInt32 objects = 0;
     TGroupMap::iterator g = groups.begin();
     while ( g != groups.end() )
@@ -258,8 +258,8 @@ CStaticInstanceCollector::Collect( const ASSETCONVERTER::CAssetPrefab* prefab, C
 
     const CORE::CString stem = m_names.GetAssetStem();
     UInt32 localLights = 0;
-    for ( size_t n=0; n<m_scene.nodes.size(); ++n )
-        if ( m_scene.nodes[ n ].light >= 0 && (size_t) m_scene.nodes[ n ].light < m_scene.lights.size() && ASSETCONVERTER::LIGHTTYPE_DIRECTIONAL != m_scene.lights[ (size_t) m_scene.nodes[ n ].light ].type )
+    for ( size_t n=0; n<m_scene.m_nodes.size(); ++n )
+        if ( m_scene.m_nodes[ n ].light >= 0 && (size_t) m_scene.m_nodes[ n ].light < m_scene.m_lights.size() && ASSETCONVERTER::LIGHTTYPE_DIRECTIONAL != m_scene.m_lights[ (size_t) m_scene.m_nodes[ n ].light ].type )
             ++localLights;
     if ( localLights > MaxLocalLights )
     {

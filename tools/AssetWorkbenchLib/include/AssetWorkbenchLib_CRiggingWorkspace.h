@@ -241,20 +241,26 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRiggingWorkspace : public GUI::CWorkspace
     typedef CORE::CTEventHandlerFunctor< CRiggingWorkspace > TEventCallback;
 
     /** A widget of the shell shown in a host of the mode, and where it goes back to */
-    struct SBorrowed
+    class SBorrowed
     {
+        public:
+
         GUI::CWidget* widget;
         GUI::CWidget* home;
         bool wasVisible;
         bool keepVisibility;        /**< its owner decides whether it is shown (the chain options, the paint panel, the legend) */
         CORE::CString position;
         CORE::CString size;
+    
+        SBorrowed( void ) : widget( GUCEF_NULL ), home( GUCEF_NULL ), wasVisible( false ), keepVisibility( false ), position(), size() {}
     };
     typedef GUCEF::vector< SBorrowed > TBorrowedVector;
 
     /** A button of the tool bar and its widths */
-    struct SToolbarButton
+    class SToolbarButton
     {
+        public:
+
         CORE::CString actionId;
         GUI::CWidget* widget;
         CORE::CString text;
@@ -262,6 +268,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRiggingWorkspace : public GUI::CWorkspace
         Int32 width;
         Int32 shortWidth;
         Int32 group;                /**< 0 the tools (left), 1 the view aids (dropped first), 2 the document actions (right) */
+    
+        SToolbarButton( void ) : actionId(), widget( GUCEF_NULL ), text(), shortText(), width( 0 ), shortWidth( 0 ), group( 0 ) {}
     };
     typedef GUCEF::vector< SToolbarButton > TToolbarButtonVector;
 

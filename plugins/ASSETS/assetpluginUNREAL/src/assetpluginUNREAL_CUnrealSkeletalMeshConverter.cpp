@@ -72,12 +72,12 @@ BuildSubMesh( const CUnrealSkeletalMesh::SLod& lod, const CUnrealSkeletalMesh::S
 {GUCEF_TRACE;
 
     const size_t vertexCount = section.vertices.size();
-    out.materialIndex = materialIndex;
-    out.positions.resize( vertexCount * 3 );
-    out.normals.resize( vertexCount * 3 );
-    out.tangents.resize( vertexCount * 4 );
+    out.m_materialIndex = materialIndex;
+    out.m_positions.resize( vertexCount * 3 );
+    out.m_normals.resize( vertexCount * 3 );
+    out.m_tangents.resize( vertexCount * 4 );
     for ( UInt32 u=0; u<uvSets && u<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++u )
-        out.uvSets[ u ].resize( vertexCount * 2 );
+        out.m_uvSets[ u ].resize( vertexCount * 2 );
 
     bool hasColour = false;
     for ( size_t v=0; v<vertexCount; ++v )
@@ -85,31 +85,31 @@ BuildSubMesh( const CUnrealSkeletalMesh::SLod& lod, const CUnrealSkeletalMesh::S
         const CUnrealSkeletalMesh::SVertex& vertex = section.vertices[ v ];
         for ( UInt32 c=0; c<3; ++c )
         {
-            out.positions[ v * 3 + c ] = vertex.position[ c ];
-            out.normals[ v * 3 + c ] = vertex.tangentZ[ c ];
-            out.tangents[ v * 4 + c ] = vertex.tangentX[ c ];
+            out.m_positions[ v * 3 + c ] = vertex.position[ c ];
+            out.m_normals[ v * 3 + c ] = vertex.tangentZ[ c ];
+            out.m_tangents[ v * 4 + c ] = vertex.tangentX[ c ];
         }
-        out.tangents[ v * 4 + 3 ] = vertex.tangentZ[ 3 ] < 0.0f ? -1.0f : 1.0f;
+        out.m_tangents[ v * 4 + 3 ] = vertex.tangentZ[ 3 ] < 0.0f ? -1.0f : 1.0f;
         for ( UInt32 u=0; u<uvSets && u<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++u )
         {
-            out.uvSets[ u ][ v * 2 ] = vertex.uv[ u ][ 0 ];
-            out.uvSets[ u ][ v * 2 + 1 ] = vertex.uv[ u ][ 1 ];
+            out.m_uvSets[ u ][ v * 2 ] = vertex.uv[ u ][ 0 ];
+            out.m_uvSets[ u ][ v * 2 + 1 ] = vertex.uv[ u ][ 1 ];
         }
         if ( 255 != vertex.colour[ 0 ] || 255 != vertex.colour[ 1 ] || 255 != vertex.colour[ 2 ] || 255 != vertex.colour[ 3 ] )
             hasColour = true;
     }
     if ( hasColour )
     {
-        out.masks.resize( vertexCount * 4 );
+        out.m_masks.resize( vertexCount * 4 );
         for ( size_t v=0; v<vertexCount; ++v )
             for ( UInt32 c=0; c<4; ++c )
-                out.masks[ v * 4 + c ] = (Float32) section.vertices[ v ].colour[ c ] / 255.0f;
+                out.m_masks[ v * 4 + c ] = (Float32) section.vertices[ v ].colour[ c ] / 255.0f;
     }
     // the influences: all of the section are kept, the weights are normalised to one
     const UInt32 influences = section.maxInfluences > 0 ? section.maxInfluences : 1;
-    out.influencesPerVertex = influences;
-    out.joints.assign( vertexCount * influences, 0 );
-    out.weights.assign( vertexCount * influences, 0.0f );
+    out.m_influencesPerVertex = influences;
+    out.m_joints.assign( vertexCount * influences, 0 );
+    out.m_weights.assign( vertexCount * influences, 0.0f );
     for ( size_t v=0; v<vertexCount; ++v )
     {
         const CUnrealSkeletalMesh::SVertex& vertex = section.vertices[ v ];
@@ -121,19 +121,19 @@ BuildSubMesh( const CUnrealSkeletalMesh::SLod& lod, const CUnrealSkeletalMesh::S
             if ( 0 == vertex.weights[ i ] || vertex.bones[ i ] >= section.boneMap.size() )
                 continue;
             const UInt32 bone = section.boneMap[ vertex.bones[ i ] ];
-            out.joints[ v * influences + i ] = ( GUCEF_NULL != jointMap && bone < jointMap->size() ) ? (*jointMap)[ bone ] : bone;
-            out.weights[ v * influences + i ] = (Float32) vertex.weights[ i ] / (Float32) sum;
+            out.m_joints[ v * influences + i ] = ( GUCEF_NULL != jointMap && bone < jointMap->size() ) ? (*jointMap)[ bone ] : bone;
+            out.m_weights[ v * influences + i ] = (Float32) vertex.weights[ i ] / (Float32) sum;
         }
     }
 
     // the triangles, turned from clockwise to counter-clockwise
-    out.indices.resize( (size_t) section.triangleCount * 3 );
+    out.m_indices.resize( (size_t) section.triangleCount * 3 );
     for ( UInt32 t=0; t<section.triangleCount; ++t )
     {
         const UInt32* source = &lod.indices[ section.baseIndex + (size_t) t * 3 ];
-        out.indices[ (size_t) t * 3 ] = source[ 0 ] - section.baseVertexIndex;
-        out.indices[ (size_t) t * 3 + 1 ] = source[ 2 ] - section.baseVertexIndex;
-        out.indices[ (size_t) t * 3 + 2 ] = source[ 1 ] - section.baseVertexIndex;
+        out.m_indices[ (size_t) t * 3 ] = source[ 0 ] - section.baseVertexIndex;
+        out.m_indices[ (size_t) t * 3 + 1 ] = source[ 2 ] - section.baseVertexIndex;
+        out.m_indices[ (size_t) t * 3 + 2 ] = source[ 1 ] - section.baseVertexIndex;
     }
     return hasColour;
 }
@@ -174,7 +174,7 @@ AddMorphTargets( const CUnrealSkeletalMesh& mesh, size_t lodIndex, const GUCEF::
             const size_t floats = (size_t) assetMesh.subMeshes[ m ].GetVertexCount() * 3;
             target.positionDeltas.assign( floats, 0.0f );
             target.normalDeltas.assign( floats, 0.0f );
-            assetMesh.subMeshes[ m ].morphTargets.push_back( target );
+            assetMesh.subMeshes[ m ].m_morphTargets.push_back( target );
         }
         if ( lodIndex >= source.lods.size() )
             continue;
@@ -191,7 +191,7 @@ AddMorphTargets( const CUnrealSkeletalMesh& mesh, size_t lodIndex, const GUCEF::
                 placed = true;
                 if ( subMeshOfSection[ s ] < 0 )
                     break;
-                ASSETCONVERTER::CAssetMorphTarget& target = assetMesh.subMeshes[ (size_t) subMeshOfSection[ s ] ].morphTargets[ t ];
+                ASSETCONVERTER::CAssetMorphTarget& target = assetMesh.subMeshes[ (size_t) subMeshOfSection[ s ] ].m_morphTargets[ t ];
                 const size_t local = (size_t) ( delta.vertex - section.baseVertexIndex ) * 3;
                 for ( UInt32 c=0; c<3; ++c )
                 {
@@ -229,7 +229,7 @@ CUnrealSkeletalMeshConverter::AddSkeleton( const CUnrealReferenceSkeleton& skele
         const CUnrealReferenceSkeleton::SBone& bone = bones[ b ];
         const UInt32 node = scene.AddNode( bone.name, bone.parent < 0 ? parentNode : (Int32) boneNodes[ (size_t) bone.parent ] );
         boneNodes[ b ] = node;
-        SetBindPose( scene.nodes[ node ], bone );
+        SetBindPose( scene.m_nodes[ node ], bone );
     }
 
     // the skin: every bone is a joint, the inverse bind matrix is the inverse of the world matrix of the bone in the bind pose
@@ -243,8 +243,8 @@ CUnrealSkeletalMeshConverter::AddSkeleton( const CUnrealReferenceSkeleton& skele
         if ( bones[ b ].parent < 0 && skin.skeletonRoot < 0 )
             skin.skeletonRoot = (Int32) boneNodes[ b ];
     }
-    scene.skins.push_back( skin );
-    skinIndex = (UInt32) scene.skins.size() - 1;
+    scene.m_skins.push_back( skin );
+    skinIndex = (UInt32) scene.m_skins.size() - 1;
     return true;
 }
 
@@ -279,7 +279,7 @@ CUnrealSkeletalMeshConverter::AddMeshNodes( const CUnrealSkeletalMesh& mesh     
 
     // one mesh per LOD
     ASSETCONVERTER::CAssetLodGroup group;
-    group.name = mesh.GetName();
+    group.m_name = mesh.GetName();
     bool anyScreenSize = false;
     UInt32 sectionsWithMasks = 0;
     UInt32 lodsWithoutMorphs = 0;
@@ -309,18 +309,18 @@ CUnrealSkeletalMeshConverter::AddMeshNodes( const CUnrealSkeletalMesh& mesh     
             else
                 ++lodsWithoutMorphs;
         }
-        scene.meshes.push_back( assetMesh );
+        scene.m_meshes.push_back( assetMesh );
 
         const UInt32 meshNode = scene.AddNode( assetMesh.name, (Int32) holderNode );
-        scene.nodes[ meshNode ].mesh = (Int32) scene.meshes.size() - 1;
-        scene.nodes[ meshNode ].skin = skinIndex;
+        scene.m_nodes[ meshNode ].mesh = (Int32) scene.m_meshes.size() - 1;
+        scene.m_nodes[ meshNode ].skin = skinIndex;
         group.AddLevel( meshNode, lod.screenSize > 0.0f ? lod.screenSize : -1.0f );
         anyScreenSize = anyScreenSize || lod.screenSize > 0.0f;
     }
     if ( mesh.GetLods().size() > 1 )
     {
-        scene.lodGroups.push_back( group );
-        scene.nodes[ holderNode ].lodGroup = (Int32) scene.lodGroups.size() - 1;
+        scene.m_lodGroups.push_back( group );
+        scene.m_nodes[ holderNode ].lodGroup = (Int32) scene.m_lodGroups.size() - 1;
         if ( !anyScreenSize )
             report.AddApproximation( SourceName, mesh.GetName(), "the mesh states no screen sizes for its LODs: the levels are in the order of the LODs" );
     }

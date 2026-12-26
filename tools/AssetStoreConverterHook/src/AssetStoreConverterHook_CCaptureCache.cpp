@@ -79,13 +79,6 @@ namespace {
 const char* const CacheFormat = "gucef.capture-cache";
 const UInt32 KeyLength = 64;
 
-UInt64
-NowMs( void )
-{GUCEF_TRACE;
-
-    return CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
-}
-
 }
 
 /*-------------------------------------------------------------------------//
@@ -344,7 +337,7 @@ CCaptureCache::Find( const CORE::CString& key, const CORE::CString::StringSet& o
         return false;
     }
     entry.owners.insert( owners.begin(), owners.end() );
-    entry.lastUsedMs = NowMs();
+    entry.lastUsedMs = CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     TEntryMap::iterator known = m_entries.find( key );
     if ( known == m_entries.end() )
         m_bytes += entry.bytes;
@@ -376,7 +369,7 @@ CCaptureCache::Store( const CORE::CString& key, const CCaptureSheet& sheet )
     else
         entry.owners = sheet.owners;
     entry.bytes = sheet.png.GetDataSize();
-    entry.lastUsedMs = NowMs();
+    entry.lastUsedMs = CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
 
     const CORE::CString digest = ASSETCONVERTER::CContentHash::HashBuffer( sheet.png.GetConstBufferPtr(), sheet.png.GetDataSize() );
     if ( !VFS::CVfsGlobal::Instance()->GetVfs().StoreAsFileAtomically( PngPath( key ), sheet.png, true ) ||

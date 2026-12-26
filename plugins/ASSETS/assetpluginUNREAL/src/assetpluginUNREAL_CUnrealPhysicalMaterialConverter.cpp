@@ -65,10 +65,10 @@ CUnrealPhysicalMaterialConverter::AddToScene( CUnrealPackage& package           
         report.AddInfo( "unreal", name, reader.GetNotes()[ n ] );
 
     ASSETCONVERTER::CAssetDataObject object( name, ASSETCONVERTER::CAssetDataObject::KindPhysicalMaterial );
-    object.className = "PhysicalMaterial";
-    object.sourcePath = sourcePath;
-    material.Serialize( object.payload );
-    scene.dataObjects.push_back( object );
+    object.m_className = "PhysicalMaterial";
+    object.m_sourcePath = sourcePath;
+    material.Serialize( object.m_payload );
+    scene.m_dataObjects.push_back( object );
     report.AddInfo( "unreal", name, "Physical material: friction " + CORE::ToString( material.staticFriction ) + " static, " + CORE::ToString( material.dynamicFriction ) + " dynamic, restitution " +
                     CORE::ToString( material.restitution ) + ", density " + CORE::ToString( material.density ) + " kg/m3" );
     return true;

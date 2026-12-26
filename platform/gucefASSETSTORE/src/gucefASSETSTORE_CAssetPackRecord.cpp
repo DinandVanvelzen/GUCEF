@@ -46,38 +46,38 @@ namespace ASSETSTORE {
 
 CAssetPackRecord::CAssetPackRecord( void )
     : CORE::CIDataNodeSerializable()
-    , packId()
-    , sourceId()
-    , sourceItemId()
-    , sourceVersion()
-    , sourceUrl()
-    , title()
-    , seller()
-    , description()
-    , sourceCategories()
-    , sourceTags()
-    , categories()
-    , unmappedCategories()
-    , kinds()
-    , themes()
-    , artStyles()
-    , pbrRoles()
-    , keywords()
-    , licence()
-    , formatsOriginal()
-    , formatsConverted()
-    , keep( ASSETKEEP_BOTH )
-    , locationId()
-    , rootPath()
-    , sizeBytes( 0 )
-    , fileCount( 0 )
-    , assetCount( 0 )
-    , ingestedAtMs( 0 )
-    , normalizer()
-    , analyzers()
-    , conversion()
-    , state( ASSETPACK_STATE_STAGED )
-    , stateReason()
+    , m_packId()
+    , m_sourceId()
+    , m_sourceItemId()
+    , m_sourceVersion()
+    , m_sourceUrl()
+    , m_title()
+    , m_seller()
+    , m_description()
+    , m_sourceCategories()
+    , m_sourceTags()
+    , m_categories()
+    , m_unmappedCategories()
+    , m_kinds()
+    , m_themes()
+    , m_artStyles()
+    , m_pbrRoles()
+    , m_keywords()
+    , m_licence()
+    , m_formatsOriginal()
+    , m_formatsConverted()
+    , m_keep( ASSETKEEP_BOTH )
+    , m_locationId()
+    , m_rootPath()
+    , m_sizeBytes( 0 )
+    , m_fileCount( 0 )
+    , m_assetCount( 0 )
+    , m_ingestedAtMs( 0 )
+    , m_normalizer()
+    , m_analyzers()
+    , m_conversion()
+    , m_state( ASSETPACK_STATE_STAGED )
+    , m_stateReason()
 {GUCEF_TRACE;
 
 }
@@ -96,40 +96,40 @@ CAssetPackRecord::Serialize( CORE::CDataNode& domRootNode                       
                              const CORE::CDataNodeSerializableSettings& settings ) const
 {GUCEF_TRACE;
 
-    bool success = domRootNode.SetAttribute( "packId", packId );
-    success = domRootNode.SetAttribute( "sourceId", sourceId ) && success;
-    success = domRootNode.SetAttribute( "sourceItemId", sourceItemId ) && success;
-    success = domRootNode.SetAttribute( "sourceVersion", sourceVersion ) && success;
-    success = domRootNode.SetAttribute( "sourceUrl", sourceUrl ) && success;
-    success = domRootNode.SetAttribute( "title", title ) && success;
-    success = domRootNode.SetAttribute( "seller", seller ) && success;
-    success = domRootNode.SetAttribute( "description", description ) && success;
-    success = domRootNode.SetValuesOfChildByName( "sourceCategories", sourceCategories ) && success;
-    success = domRootNode.SetValuesOfChildByName( "sourceTags", sourceTags ) && success;
-    success = domRootNode.SetValuesOfChildByName( "categories", categories ) && success;
-    success = domRootNode.SetValuesOfChildByName( "unmappedCategories", unmappedCategories ) && success;
-    success = domRootNode.SetValuesOfChildByName( "kinds", kinds ) && success;
-    success = domRootNode.SetValuesOfChildByName( "themes", themes ) && success;
-    success = domRootNode.SetValuesOfChildByName( "artStyles", artStyles ) && success;
-    success = domRootNode.SetValuesOfChildByName( "pbrRoles", pbrRoles ) && success;
+    bool success = domRootNode.SetAttribute( "packId", m_packId );
+    success = domRootNode.SetAttribute( "sourceId", m_sourceId ) && success;
+    success = domRootNode.SetAttribute( "sourceItemId", m_sourceItemId ) && success;
+    success = domRootNode.SetAttribute( "sourceVersion", m_sourceVersion ) && success;
+    success = domRootNode.SetAttribute( "sourceUrl", m_sourceUrl ) && success;
+    success = domRootNode.SetAttribute( "title", m_title ) && success;
+    success = domRootNode.SetAttribute( "seller", m_seller ) && success;
+    success = domRootNode.SetAttribute( "description", m_description ) && success;
+    success = domRootNode.SetValuesOfChildByName( "sourceCategories", m_sourceCategories ) && success;
+    success = domRootNode.SetValuesOfChildByName( "sourceTags", m_sourceTags ) && success;
+    success = domRootNode.SetValuesOfChildByName( "categories", m_categories ) && success;
+    success = domRootNode.SetValuesOfChildByName( "unmappedCategories", m_unmappedCategories ) && success;
+    success = domRootNode.SetValuesOfChildByName( "kinds", m_kinds ) && success;
+    success = domRootNode.SetValuesOfChildByName( "themes", m_themes ) && success;
+    success = domRootNode.SetValuesOfChildByName( "artStyles", m_artStyles ) && success;
+    success = domRootNode.SetValuesOfChildByName( "pbrRoles", m_pbrRoles ) && success;
     CORE::CDataNode* keywordsNode = domRootNode.AddChild( "keywords", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; GUCEF_NULL != keywordsNode && i<keywords.size(); ++i )
-        success = keywords[ i ].Serialize( *keywordsNode->AddChild( "keyword", GUCEF_DATATYPE_OBJECT ), settings ) && success;
-    success = licence.Serialize( *domRootNode.AddChild( "licence", GUCEF_DATATYPE_OBJECT ), settings ) && success;
-    success = domRootNode.SetValuesOfChildByName( "formatsOriginal", formatsOriginal ) && success;
-    success = domRootNode.SetValuesOfChildByName( "formatsConverted", formatsConverted ) && success;
-    success = domRootNode.SetAttribute( "keep", CORE::CString( AssetKeepPolicyToString( keep ) ) ) && success;
-    success = domRootNode.SetAttribute( "locationId", locationId ) && success;
-    success = domRootNode.SetAttribute( "rootPath", rootPath ) && success;
-    success = domRootNode.SetAttribute( "sizeBytes", sizeBytes ) && success;
-    success = domRootNode.SetAttribute( "fileCount", fileCount ) && success;
-    success = domRootNode.SetAttribute( "assetCount", assetCount ) && success;
-    success = domRootNode.SetAttribute( "ingestedAtMs", ingestedAtMs ) && success;
-    success = domRootNode.SetAttribute( "normalizer", normalizer ) && success;
-    success = domRootNode.SetValuesOfChildByName( "analyzers", analyzers ) && success;
-    success = conversion.Serialize( *domRootNode.AddChild( "conversion", GUCEF_DATATYPE_OBJECT ), settings ) && success;
-    success = domRootNode.SetAttribute( "state", CORE::CString( AssetPackStateToString( state ) ) ) && success;
-    success = domRootNode.SetAttribute( "stateReason", stateReason ) && success;
+    for ( size_t i=0; GUCEF_NULL != keywordsNode && i<m_keywords.size(); ++i )
+        success = m_keywords[ i ].Serialize( *keywordsNode->AddChild( "keyword", GUCEF_DATATYPE_OBJECT ), settings ) && success;
+    success = m_licence.Serialize( *domRootNode.AddChild( "licence", GUCEF_DATATYPE_OBJECT ), settings ) && success;
+    success = domRootNode.SetValuesOfChildByName( "formatsOriginal", m_formatsOriginal ) && success;
+    success = domRootNode.SetValuesOfChildByName( "formatsConverted", m_formatsConverted ) && success;
+    success = domRootNode.SetAttribute( "keep", CORE::CString( AssetKeepPolicyToString( m_keep ) ) ) && success;
+    success = domRootNode.SetAttribute( "locationId", m_locationId ) && success;
+    success = domRootNode.SetAttribute( "rootPath", m_rootPath ) && success;
+    success = domRootNode.SetAttribute( "sizeBytes", m_sizeBytes ) && success;
+    success = domRootNode.SetAttribute( "fileCount", m_fileCount ) && success;
+    success = domRootNode.SetAttribute( "assetCount", m_assetCount ) && success;
+    success = domRootNode.SetAttribute( "ingestedAtMs", m_ingestedAtMs ) && success;
+    success = domRootNode.SetAttribute( "normalizer", m_normalizer ) && success;
+    success = domRootNode.SetValuesOfChildByName( "analyzers", m_analyzers ) && success;
+    success = m_conversion.Serialize( *domRootNode.AddChild( "conversion", GUCEF_DATATYPE_OBJECT ), settings ) && success;
+    success = domRootNode.SetAttribute( "state", CORE::CString( AssetPackStateToString( m_state ) ) ) && success;
+    success = domRootNode.SetAttribute( "stateReason", m_stateReason ) && success;
     return success;
 }
 
@@ -141,22 +141,22 @@ CAssetPackRecord::Deserialize( const CORE::CDataNode& domRootNode               
 {GUCEF_TRACE;
 
     *this = CAssetPackRecord();
-    packId = domRootNode.GetAttributeValueOrChildValueByName( "packId" ).AsString();
-    sourceId = domRootNode.GetAttributeValueOrChildValueByName( "sourceId" ).AsString();
-    sourceItemId = domRootNode.GetAttributeValueOrChildValueByName( "sourceItemId" ).AsString();
-    sourceVersion = domRootNode.GetAttributeValueOrChildValueByName( "sourceVersion" ).AsString();
-    sourceUrl = domRootNode.GetAttributeValueOrChildValueByName( "sourceUrl" ).AsString();
-    title = domRootNode.GetAttributeValueOrChildValueByName( "title" ).AsString();
-    seller = domRootNode.GetAttributeValueOrChildValueByName( "seller" ).AsString();
-    description = domRootNode.GetAttributeValueOrChildValueByName( "description" ).AsString();
-    domRootNode.GetValuesOfChildByName( "sourceCategories", sourceCategories );
-    domRootNode.GetValuesOfChildByName( "sourceTags", sourceTags );
-    domRootNode.GetValuesOfChildByName( "categories", categories );
-    domRootNode.GetValuesOfChildByName( "unmappedCategories", unmappedCategories );
-    domRootNode.GetValuesOfChildByName( "kinds", kinds );
-    domRootNode.GetValuesOfChildByName( "themes", themes );
-    domRootNode.GetValuesOfChildByName( "artStyles", artStyles );
-    domRootNode.GetValuesOfChildByName( "pbrRoles", pbrRoles );
+    m_packId = domRootNode.GetAttributeValueOrChildValueByName( "packId" ).AsString();
+    m_sourceId = domRootNode.GetAttributeValueOrChildValueByName( "sourceId" ).AsString();
+    m_sourceItemId = domRootNode.GetAttributeValueOrChildValueByName( "sourceItemId" ).AsString();
+    m_sourceVersion = domRootNode.GetAttributeValueOrChildValueByName( "sourceVersion" ).AsString();
+    m_sourceUrl = domRootNode.GetAttributeValueOrChildValueByName( "sourceUrl" ).AsString();
+    m_title = domRootNode.GetAttributeValueOrChildValueByName( "title" ).AsString();
+    m_seller = domRootNode.GetAttributeValueOrChildValueByName( "seller" ).AsString();
+    m_description = domRootNode.GetAttributeValueOrChildValueByName( "description" ).AsString();
+    domRootNode.GetValuesOfChildByName( "sourceCategories", m_sourceCategories );
+    domRootNode.GetValuesOfChildByName( "sourceTags", m_sourceTags );
+    domRootNode.GetValuesOfChildByName( "categories", m_categories );
+    domRootNode.GetValuesOfChildByName( "unmappedCategories", m_unmappedCategories );
+    domRootNode.GetValuesOfChildByName( "kinds", m_kinds );
+    domRootNode.GetValuesOfChildByName( "themes", m_themes );
+    domRootNode.GetValuesOfChildByName( "artStyles", m_artStyles );
+    domRootNode.GetValuesOfChildByName( "pbrRoles", m_pbrRoles );
     const CORE::CDataNode* keywordsNode = domRootNode.FindChild( "keywords" );
     if ( GUCEF_NULL != keywordsNode )
     {
@@ -165,29 +165,29 @@ CAssetPackRecord::Deserialize( const CORE::CDataNode& domRootNode               
         {
             CAssetKeyword keyword;
             if ( keyword.Deserialize( *(*i), settings ) )
-                keywords.push_back( keyword );
+                m_keywords.push_back( keyword );
             ++i;
         }
     }
     const CORE::CDataNode* licenceNode = domRootNode.FindChild( "licence" );
     if ( GUCEF_NULL != licenceNode )
-        licence.Deserialize( *licenceNode, settings );
-    domRootNode.GetValuesOfChildByName( "formatsOriginal", formatsOriginal );
-    domRootNode.GetValuesOfChildByName( "formatsConverted", formatsConverted );
-    keep = AssetKeepPolicyFromString( domRootNode.GetAttributeValueOrChildValueByName( "keep" ).AsString() );
-    locationId = domRootNode.GetAttributeValueOrChildValueByName( "locationId" ).AsString();
-    rootPath = domRootNode.GetAttributeValueOrChildValueByName( "rootPath" ).AsString();
-    sizeBytes = domRootNode.GetAttributeValueOrChildValueByName( "sizeBytes" ).AsInt64( 0, true );
-    fileCount = domRootNode.GetAttributeValueOrChildValueByName( "fileCount" ).AsInt64( 0, true );
-    assetCount = domRootNode.GetAttributeValueOrChildValueByName( "assetCount" ).AsInt64( 0, true );
-    ingestedAtMs = domRootNode.GetAttributeValueOrChildValueByName( "ingestedAtMs" ).AsInt64( 0, true );
-    normalizer = domRootNode.GetAttributeValueOrChildValueByName( "normalizer" ).AsString();
-    domRootNode.GetValuesOfChildByName( "analyzers", analyzers );
+        m_licence.Deserialize( *licenceNode, settings );
+    domRootNode.GetValuesOfChildByName( "formatsOriginal", m_formatsOriginal );
+    domRootNode.GetValuesOfChildByName( "formatsConverted", m_formatsConverted );
+    m_keep = AssetKeepPolicyFromString( domRootNode.GetAttributeValueOrChildValueByName( "keep" ).AsString() );
+    m_locationId = domRootNode.GetAttributeValueOrChildValueByName( "locationId" ).AsString();
+    m_rootPath = domRootNode.GetAttributeValueOrChildValueByName( "rootPath" ).AsString();
+    m_sizeBytes = domRootNode.GetAttributeValueOrChildValueByName( "sizeBytes" ).AsInt64( 0, true );
+    m_fileCount = domRootNode.GetAttributeValueOrChildValueByName( "fileCount" ).AsInt64( 0, true );
+    m_assetCount = domRootNode.GetAttributeValueOrChildValueByName( "assetCount" ).AsInt64( 0, true );
+    m_ingestedAtMs = domRootNode.GetAttributeValueOrChildValueByName( "ingestedAtMs" ).AsInt64( 0, true );
+    m_normalizer = domRootNode.GetAttributeValueOrChildValueByName( "normalizer" ).AsString();
+    domRootNode.GetValuesOfChildByName( "analyzers", m_analyzers );
     const CORE::CDataNode* conversionNode = domRootNode.FindChild( "conversion" );
     if ( GUCEF_NULL != conversionNode )
-        conversion.Deserialize( *conversionNode, settings );
-    state = AssetPackStateFromString( domRootNode.GetAttributeValueOrChildValueByName( "state" ).AsString() );
-    stateReason = domRootNode.GetAttributeValueOrChildValueByName( "stateReason" ).AsString();
+        m_conversion.Deserialize( *conversionNode, settings );
+    m_state = AssetPackStateFromString( domRootNode.GetAttributeValueOrChildValueByName( "state" ).AsString() );
+    m_stateReason = domRootNode.GetAttributeValueOrChildValueByName( "stateReason" ).AsString();
     return true;
 }
 

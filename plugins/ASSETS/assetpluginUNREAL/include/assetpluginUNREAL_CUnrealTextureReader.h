@@ -61,8 +61,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealTextureReader
 {
     public:
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP STextureSource
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP STextureSource
     {
+        public:
+
         CORE::CString name;                     /**< the object name of the export */
         UInt32 width;
         UInt32 height;

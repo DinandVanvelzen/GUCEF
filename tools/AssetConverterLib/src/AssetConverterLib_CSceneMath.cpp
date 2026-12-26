@@ -334,10 +334,10 @@ CSceneMath::GetWorld( const CAssetScene& scene, Int32 node )
 
     MATH::TFloat32Matrix4D world;
     UInt32 guard = 0;
-    while ( node >= 0 && (size_t) node < scene.nodes.size() && guard++ < scene.nodes.size() )
+    while ( node >= 0 && (size_t) node < scene.m_nodes.size() && guard++ < scene.m_nodes.size() )
     {
-        world = Multiply( ToMatrix( scene.nodes[ node ].transform ), world );
-        node = scene.nodes[ node ].parent;
+        world = Multiply( ToMatrix( scene.m_nodes[ node ].transform ), world );
+        node = scene.m_nodes[ node ].parent;
     }
     return world;
 }

@@ -129,7 +129,7 @@ CAssetLibrarySyncAdmission::Configure( const CAssetLibrarySyncProfile& profile, 
 {GUCEF_TRACE;
 
     m_profile = profile;
-    m_configuredWindow = profile.maxInFlightPerStore;
+    m_configuredWindow = profile.m_maxInFlightPerStore;
     if ( 0 == m_configuredWindow )
         m_configuredWindow = 2 * downloadsPerStore > 4 ? 2 * downloadsPerStore : 4;
     m_window = m_configuredWindow;
@@ -201,8 +201,8 @@ UInt64
 CAssetLibrarySyncAdmission::GetReserveBytes( UInt64 totalBytes ) const
 {GUCEF_TRACE;
 
-    const UInt64 byPercent = ( totalBytes / 100 ) * m_profile.reservePercent;
-    return byPercent > m_profile.reserveBytes ? byPercent : m_profile.reserveBytes;
+    const UInt64 byPercent = ( totalBytes / 100 ) * m_profile.m_reservePercent;
+    return byPercent > m_profile.m_reserveBytes ? byPercent : m_profile.m_reserveBytes;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -330,12 +330,12 @@ CAssetLibrarySyncAdmission::Admit( UInt64 itemBytes, const SLoad& load, Int64 no
     }
 
     // the ingest backlog
-    if ( m_profile.maxPendingIngests > 0 && load.pendingIngests >= m_profile.maxPendingIngests )
+    if ( m_profile.m_maxPendingIngests > 0 && load.pendingIngests >= m_profile.m_maxPendingIngests )
     {
         reason = "waiting for the ingest of " + CORE::ToString( load.pendingIngests ) + " download(s)";
         return false;
     }
-    if ( m_profile.maxStagedBytes > 0 && load.stagedBytes > 0 && load.stagedBytes + itemBytes > m_profile.maxStagedBytes )
+    if ( m_profile.m_maxStagedBytes > 0 && load.stagedBytes > 0 && load.stagedBytes + itemBytes > m_profile.m_maxStagedBytes )
     {
         reason = "waiting for the ingest of " + DescribeBytes( load.stagedBytes ) + " that is staged";
         return false;
@@ -356,21 +356,21 @@ CAssetLibrarySyncAdmission::Admit( UInt64 itemBytes, const SLoad& load, Int64 no
                 oldestInHour = m_ledger[ e ].queuedMs;
         }
     }
-    if ( m_profile.maxItemsPerHour > 0 && inHour >= m_profile.maxItemsPerHour )
+    if ( m_profile.m_maxItemsPerHour > 0 && inHour >= m_profile.m_maxItemsPerHour )
     {
-        reason = "the cap of " + CORE::ToString( m_profile.maxItemsPerHour ) + " item(s) per hour is reached, resumes at " + DescribeTime( oldestInHour + HourMs );
+        reason = "the cap of " + CORE::ToString( m_profile.m_maxItemsPerHour ) + " item(s) per hour is reached, resumes at " + DescribeTime( oldestInHour + HourMs );
         waiting = true;
         return false;
     }
-    if ( m_profile.maxItemsPerDay > 0 && m_ledger.size() >= m_profile.maxItemsPerDay )
+    if ( m_profile.m_maxItemsPerDay > 0 && m_ledger.size() >= m_profile.m_maxItemsPerDay )
     {
-        reason = "the daily cap of " + CORE::ToString( m_profile.maxItemsPerDay ) + " item(s) is reached, resumes at " + DescribeTime( m_ledger[ 0 ].queuedMs + DayMs );
+        reason = "the daily cap of " + CORE::ToString( m_profile.m_maxItemsPerDay ) + " item(s) is reached, resumes at " + DescribeTime( m_ledger[ 0 ].queuedMs + DayMs );
         waiting = true;
         return false;
     }
-    if ( m_profile.maxBytesPerDay > 0 && !m_ledger.empty() && bytesInDay + itemBytes > m_profile.maxBytesPerDay )
+    if ( m_profile.m_maxBytesPerDay > 0 && !m_ledger.empty() && bytesInDay + itemBytes > m_profile.m_maxBytesPerDay )
     {
-        reason = "the daily cap of " + DescribeBytes( m_profile.maxBytesPerDay ) + " is reached, resumes at " + DescribeTime( m_ledger[ 0 ].queuedMs + DayMs );
+        reason = "the daily cap of " + DescribeBytes( m_profile.m_maxBytesPerDay ) + " is reached, resumes at " + DescribeTime( m_ledger[ 0 ].queuedMs + DayMs );
         waiting = true;
         return false;
     }
@@ -400,10 +400,10 @@ CAssetLibrarySyncAdmission::Admit( UInt64 itemBytes, const SLoad& load, Int64 no
         return true;
     }
     const UInt64 reserve = GetReserveBytes( totalBytes );
-    if ( !FitsOnDisk( freeBytes, load.inFlightBytes, itemBytes, m_profile.diskFactor, reserve ) )
+    if ( !FitsOnDisk( freeBytes, load.inFlightBytes, itemBytes, m_profile.m_diskFactor, reserve ) )
     {
         reason = "waiting for disk space: " + DescribeBytes( freeBytes ) + " free, " + DescribeBytes( reserve ) + " kept in reserve, " +
-                 DescribeBytes( (UInt64) ( ( (Float64) load.inFlightBytes + (Float64) itemBytes ) * m_profile.diskFactor ) ) + " needed";
+                 DescribeBytes( (UInt64) ( ( (Float64) load.inFlightBytes + (Float64) itemBytes ) * m_profile.m_diskFactor ) ) + " needed";
         waiting = true;
         return false;
     }

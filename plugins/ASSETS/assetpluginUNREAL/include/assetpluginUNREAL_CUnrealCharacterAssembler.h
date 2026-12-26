@@ -68,8 +68,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealCharacterAssembler
     static const Float64 BindScaleTolerance;
 
     /** A mesh to assemble and the scene materials of its material slots */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SPart
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SPart
     {
+        public:
+
         const CUnrealSkeletalMesh* mesh;
         const GUCEF::vector< Int32 >* slotMaterials;
 
@@ -79,8 +81,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealCharacterAssembler
     typedef GUCEF::vector< SPart > TPartVector;
 
     /** What the assembly made */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SResult
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SResult
     {
+        public:
+
         UInt32 rootNode;                            /**< the node named after the character, the parent of everything else */
         UInt32 skinIndex;                           /**< the one skin of the character */
         GUCEF::vector< UInt32 > jointNodes;         /**< the node of each joint of the skin, in the order of the skin */

@@ -55,6 +55,7 @@ CPackBuildCompressionRule::CPackBuildCompressionRule( void )
     , m_codec()
     , m_level( 0 )
     , m_solid( false )
+    , m_scope()
 {GUCEF_TRACE;
 
 }
@@ -73,6 +74,8 @@ CPackBuildCompressionRule::Serialize( CORE::CDataNode& node ) const
         node.SetAttribute( "level", m_level );
     if ( m_solid )
         node.SetAttribute( "solid", m_solid );
+    if ( !m_scope.IsNULLOrEmpty() )
+        node.SetAttribute( "scope", m_scope );
     return true;
 }
 
@@ -89,6 +92,7 @@ CPackBuildCompressionRule::Deserialize( const CORE::CDataNode& node )
     m_codec = CPackProject::ReadText( node, "codec" );
     m_level = node.GetAttributeValueOrChildValueByName( "level" ).AsInt32( 0 );
     m_solid = CPackProject::ReadFlag( node, "solid", false );
+    m_scope = CPackProject::ReadText( node, "scope" ).Lowercase();
     return !m_codec.IsNULLOrEmpty();
 }
 

@@ -1218,25 +1218,25 @@ PerformCookMaterialGraphTests( void )
         SFX::CLevelSequenceDefinition definition;
         CORE::CString problem;
         ASSERT_TRUE( SFX::CLevelSequenceDefinition::Load( GetProfileDir( "mg_sequence" ) + "/pack/Materials/Gfx/Gfx.Intro.gupseq.json", definition, problem ) );
-        ASSERT_TRUE( 4 + 6 == definition.materials.size() );
-        if ( 4 + 6 == definition.materials.size() )
+        ASSERT_TRUE( 4 + 6 == definition.m_materials.size() );
+        if ( 4 + 6 == definition.m_materials.size() )
         {
             for ( UInt32 t=2; t<8; ++t )
             {
-                const SFX::CLevelSequenceDefinition::SMaterialTrack& moved = definition.materials[ t ];
+                const SFX::CLevelSequenceDefinition::SMaterialTrack& moved = definition.m_materials[ t ];
                 ASSERT_TRUE( factors[ t < 6 ? t - 2 : 0 ] == moved.parameter && moved.collection.IsNULLOrEmpty() && 2 == moved.keys.size() );
                 ASSERT_TRUE( Near( 3 == t ? 3.0f : 1.0f, moved.keys[ 1 ].value ) );
             }
-            definition.materials.erase( definition.materials.begin() + 2, definition.materials.begin() + 8 );
+            definition.m_materials.erase( definition.m_materials.begin() + 2, definition.m_materials.begin() + 8 );
             const CORE::CString script = ReadVfsText( GetScriptPath( "mg_sequence" ) );
             for ( UInt32 t=0; t<2; ++t )
             {
-                ASSERT_TRUE( "rough" == definition.materials[ t ].parameter && definition.materials[ t ].collection.IsNULLOrEmpty() && 2 == definition.materials[ t ].keys.size() );
-                ASSERT_TRUE( BlockHas( script, definition.materials[ t ].material, "gucef_material_graph" ) );
+                ASSERT_TRUE( "rough" == definition.m_materials[ t ].parameter && definition.m_materials[ t ].collection.IsNULLOrEmpty() && 2 == definition.m_materials[ t ].keys.size() );
+                ASSERT_TRUE( BlockHas( script, definition.m_materials[ t ].material, "gucef_material_graph" ) );
             }
-            ASSERT_TRUE( definition.materials[ 0 ].material != definition.materials[ 1 ].material );
-            ASSERT_TRUE( definition.materials[ 2 ].material.IsNULLOrEmpty() && definition.materials[ 2 ].collection.EndsWith( ".gupmpc.json" ) && VfsFileExists( GetProfileDir( "mg_sequence" ) + "/" + definition.materials[ 2 ].collection ) );
-            ASSERT_TRUE( "gucef:wind" == definition.materials[ 3 ].collection );
+            ASSERT_TRUE( definition.m_materials[ 0 ].material != definition.m_materials[ 1 ].material );
+            ASSERT_TRUE( definition.m_materials[ 2 ].material.IsNULLOrEmpty() && definition.m_materials[ 2 ].collection.EndsWith( ".gupmpc.json" ) && VfsFileExists( GetProfileDir( "mg_sequence" ) + "/" + definition.m_materials[ 2 ].collection ) );
+            ASSERT_TRUE( "gucef:wind" == definition.m_materials[ 3 ].collection );
         }
         ASSERT_TRUE( ReportHas( report, REPORTITEM_WARNING, "names a material without a cooked material graph" ) );
         ASSERT_TRUE( ReportHas( report, REPORTITEM_WARNING, "names the parameter collection Unread" ) );

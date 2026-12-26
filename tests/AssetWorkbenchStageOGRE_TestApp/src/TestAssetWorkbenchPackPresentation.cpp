@@ -638,35 +638,35 @@ TestPreviewPostProcessor( void )
     try
     {
         ASSETCONVERTER::CAssetScene scene;
-        scene.name = "Hero";
+        scene.m_name = "Hero";
         ASSETCONVERTER::CAssetMesh mesh;
         ASSETCONVERTER::CAssetSubMesh sub;
-        sub.positions.assign( 9, 0.0f );
-        sub.joints.assign( 3, 1 );
-        sub.weights.assign( 3, 1.0f );
-        sub.influencesPerVertex = 1;
-        sub.indices.push_back( 0 ); sub.indices.push_back( 1 ); sub.indices.push_back( 2 );
+        sub.m_positions.assign( 9, 0.0f );
+        sub.m_joints.assign( 3, 1 );
+        sub.m_weights.assign( 3, 1.0f );
+        sub.m_influencesPerVertex = 1;
+        sub.m_indices.push_back( 0 ); sub.m_indices.push_back( 1 ); sub.m_indices.push_back( 2 );
         mesh.subMeshes.push_back( sub );
-        scene.meshes.push_back( mesh );
-        scene.meshes.push_back( mesh );
+        scene.m_meshes.push_back( mesh );
+        scene.m_meshes.push_back( mesh );
         ASSETCONVERTER::CAssetNode lod0, lod1;
         lod0.mesh = 0; lod0.skin = 0;
         lod1.mesh = 1; lod1.skin = 0;
-        scene.nodes.push_back( lod0 );
-        scene.nodes.push_back( lod1 );
-        scene.skins.push_back( ASSETCONVERTER::CAssetSkin() );
-        scene.animations.push_back( ASSETCONVERTER::CAssetAnimation() );
+        scene.m_nodes.push_back( lod0 );
+        scene.m_nodes.push_back( lod1 );
+        scene.m_skins.push_back( ASSETCONVERTER::CAssetSkin() );
+        scene.m_animations.push_back( ASSETCONVERTER::CAssetAnimation() );
         ASSETCONVERTER::CAssetLodGroup group;
         group.AddLevel( 0, 0.5f );
         group.AddLevel( 1, 0.1f );
-        scene.lodGroups.push_back( group );
+        scene.m_lodGroups.push_back( group );
         ASSETCONVERTER::CConversionReport report;
         CPackPreviewPostProcessor processor;
         ASSERT_TRUE( "workbench-preview" == processor.GetName() && processor.Process( scene, CORE::CDataNode(), report ) );
-        ASSERT_TRUE( 1 == scene.skins.size() && 1 == scene.animations.size() && 0 == scene.nodes[ 0 ].skin && 0 == scene.nodes[ 1 ].skin );
-        ASSERT_TRUE( 0 == scene.nodes[ 0 ].mesh && -1 == scene.nodes[ 1 ].mesh );
-        ASSERT_TRUE( 3 == scene.meshes[ 0 ].subMeshes[ 0 ].joints.size() && 3 == scene.meshes[ 0 ].subMeshes[ 0 ].weights.size() && 1 == scene.meshes[ 0 ].subMeshes[ 0 ].influencesPerVertex );
-        ASSERT_TRUE( 3 == scene.meshes[ 0 ].subMeshes[ 0 ].indices.size() && 9 == scene.meshes[ 0 ].subMeshes[ 0 ].positions.size() );
+        ASSERT_TRUE( 1 == scene.m_skins.size() && 1 == scene.m_animations.size() && 0 == scene.m_nodes[ 0 ].skin && 0 == scene.m_nodes[ 1 ].skin );
+        ASSERT_TRUE( 0 == scene.m_nodes[ 0 ].mesh && -1 == scene.m_nodes[ 1 ].mesh );
+        ASSERT_TRUE( 3 == scene.m_meshes[ 0 ].subMeshes[ 0 ].m_joints.size() && 3 == scene.m_meshes[ 0 ].subMeshes[ 0 ].m_weights.size() && 1 == scene.m_meshes[ 0 ].subMeshes[ 0 ].m_influencesPerVertex );
+        ASSERT_TRUE( 3 == scene.m_meshes[ 0 ].subMeshes[ 0 ].m_indices.size() && 9 == scene.m_meshes[ 0 ].subMeshes[ 0 ].m_positions.size() );
     }
     catch ( ... )
     {
@@ -684,45 +684,45 @@ TestPreviewMerge( void )
     {
         // 5000 nodes, each a triangle of one of three materials, at x = node index; one with a mirrored scale; a skinned one and one that an animation moves
         ASSETCONVERTER::CAssetScene scene;
-        scene.name = "Town";
+        scene.m_name = "Town";
         ASSETCONVERTER::CAssetMesh meshes[ 3 ];
         for ( UInt32 m=0; m<3; ++m )
         {
             ASSETCONVERTER::CAssetSubMesh sub;
             const Float32 corners[ 9 ] = { 0.0f, 0.0f, 0.0f,  1.0f, 0.0f, 0.0f,  0.0f, 1.0f, 0.0f };
-            sub.positions.assign( corners, corners + 9 );
-            for ( UInt32 v=0; v<3; ++v ) { sub.normals.push_back( 0.0f ); sub.normals.push_back( 0.0f ); sub.normals.push_back( 1.0f ); }
-            sub.indices.push_back( 0 ); sub.indices.push_back( 1 ); sub.indices.push_back( 2 );
-            sub.materialIndex = (Int32) m;
+            sub.m_positions.assign( corners, corners + 9 );
+            for ( UInt32 v=0; v<3; ++v ) { sub.m_normals.push_back( 0.0f ); sub.m_normals.push_back( 0.0f ); sub.m_normals.push_back( 1.0f ); }
+            sub.m_indices.push_back( 0 ); sub.m_indices.push_back( 1 ); sub.m_indices.push_back( 2 );
+            sub.m_materialIndex = (Int32) m;
             meshes[ m ].subMeshes.push_back( sub );
-            scene.meshes.push_back( meshes[ m ] );
+            scene.m_meshes.push_back( meshes[ m ] );
         }
         const UInt32 count = 5000;
         for ( UInt32 i=0; i<count; ++i )
         {
             const UInt32 node = scene.AddNode( "N" + CORE::UInt32ToString( i ) );
-            scene.nodes[ node ].mesh = (Int32) ( i % 3 );
-            scene.nodes[ node ].transform.position = MATH::TFloat32Transform3D::TPositionVector( (Float32) i, 0.0f, 0.0f );
+            scene.m_nodes[ node ].mesh = (Int32) ( i % 3 );
+            scene.m_nodes[ node ].transform.position = MATH::TFloat32Transform3D::TPositionVector( (Float32) i, 0.0f, 0.0f );
         }
         // a mirrored one (scale -1 in x), a skinned one, and one that moves
-        scene.nodes[ 3 ].transform.scale.x = -1.0f;
-        scene.nodes[ 3 ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 3.0f, 0.0f, 0.0f );
-        scene.skins.push_back( ASSETCONVERTER::CAssetSkin() );
-        scene.nodes[ 4 ].skin = 0;
+        scene.m_nodes[ 3 ].transform.scale.x = -1.0f;
+        scene.m_nodes[ 3 ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 3.0f, 0.0f, 0.0f );
+        scene.m_skins.push_back( ASSETCONVERTER::CAssetSkin() );
+        scene.m_nodes[ 4 ].skin = 0;
         ASSETCONVERTER::CAssetAnimation clip;
         ASSETCONVERTER::CAssetAnimationChannel channel;
         channel.targetNode = 5;
         clip.channels.push_back( channel );
-        scene.animations.push_back( clip );
+        scene.m_animations.push_back( clip );
 
         UInt32 before = 0, after = 0;
         ASSERT_TRUE( CPackPreviewPostProcessor::MergeStaticMeshes( scene, 200, before, after ) );
         // 4997 submeshes of three materials: one of each, and the other two nodes keep their own mesh
         ASSERT_TRUE( 4998 == before && 3 == after );
-        ASSERT_TRUE( scene.nodes[ 4 ].mesh >= 0 && scene.nodes[ 5 ].mesh >= 0 && scene.nodes[ 0 ].mesh < 0 && scene.nodes[ 6 ].mesh < 0 );
-        const ASSETCONVERTER::CAssetNode& merged = scene.nodes.back();
+        ASSERT_TRUE( scene.m_nodes[ 4 ].mesh >= 0 && scene.m_nodes[ 5 ].mesh >= 0 && scene.m_nodes[ 0 ].mesh < 0 && scene.m_nodes[ 6 ].mesh < 0 );
+        const ASSETCONVERTER::CAssetNode& merged = scene.m_nodes.back();
         ASSERT_TRUE( "PreviewMerged" == merged.name && merged.mesh >= 0 );
-        const ASSETCONVERTER::CAssetMesh& mesh = scene.meshes[ (size_t) merged.mesh ];
+        const ASSETCONVERTER::CAssetMesh& mesh = scene.m_meshes[ (size_t) merged.mesh ];
         ASSERT_TRUE( 3 == mesh.subMeshes.size() );
         UInt32 vertices = 0, triangles = 0;
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
@@ -733,20 +733,20 @@ TestPreviewMerge( void )
         ASSERT_TRUE( 3 * 4998 == vertices && 4998 == triangles );
         // material 0 holds the nodes 0, 3 (mirrored), 6 ...: the triangles lie at x = 0, 3 (turned to 3, 2, 3) and 6
         const ASSETCONVERTER::CAssetSubMesh& zero = mesh.subMeshes[ 0 ];
-        ASSERT_TRUE( 0 == zero.materialIndex );
-        ASSERT_TRUE( zero.positions[ 0 ] == 0.0f && zero.positions[ 3 ] == 1.0f && zero.positions[ 9 ] == 3.0f && zero.positions[ 12 ] == 2.0f && zero.positions[ 18 ] == 6.0f );
+        ASSERT_TRUE( 0 == zero.m_materialIndex );
+        ASSERT_TRUE( zero.m_positions[ 0 ] == 0.0f && zero.m_positions[ 3 ] == 1.0f && zero.m_positions[ 9 ] == 3.0f && zero.m_positions[ 12 ] == 2.0f && zero.m_positions[ 18 ] == 6.0f );
         // the mirror turned its winding over: the second and third corner swap
-        ASSERT_TRUE( 3 == zero.indices[ 3 ] && 5 == zero.indices[ 4 ] && 4 == zero.indices[ 5 ] );
-        ASSERT_TRUE( 0 == zero.indices[ 0 ] && 1 == zero.indices[ 1 ] && 2 == zero.indices[ 2 ] );
-        ASSERT_TRUE( 1.0f == zero.normals[ 2 ] );
+        ASSERT_TRUE( 3 == zero.m_indices[ 3 ] && 5 == zero.m_indices[ 4 ] && 4 == zero.m_indices[ 5 ] );
+        ASSERT_TRUE( 0 == zero.m_indices[ 0 ] && 1 == zero.m_indices[ 1 ] && 2 == zero.m_indices[ 2 ] );
+        ASSERT_TRUE( 1.0f == zero.m_normals[ 2 ] );
 
         // few meshes are left as they are
         ASSETCONVERTER::CAssetScene small;
         small.AddNode( "A" );
-        small.meshes.push_back( meshes[ 0 ] );
-        small.nodes[ 0 ].mesh = 0;
+        small.m_meshes.push_back( meshes[ 0 ] );
+        small.m_nodes[ 0 ].mesh = 0;
         ASSERT_FALSE( CPackPreviewPostProcessor::MergeStaticMeshes( small, 200, before, after ) );
-        ASSERT_TRUE( 0 == small.nodes[ 0 ].mesh && 1 == small.nodes.size() );
+        ASSERT_TRUE( 0 == small.m_nodes[ 0 ].mesh && 1 == small.m_nodes.size() );
         CPackPreviewPostProcessor merging( true );
         ASSERT_TRUE( "workbench-preview-merged" == merging.GetName() );
     }
@@ -828,7 +828,7 @@ class CFakePackImporter : public ASSETCONVERTER::CIAssetImporter
             CORE::CDataNode parsed;
             if ( !ASSETCONVERTER::CCanonicalJson::Parse( CharacterSidecar, parsed ) || GUCEF_NULL == parsed.FindChild( "extras" ) )
                 return false;
-            out.extras = *parsed.FindChild( "extras" );
+            out.m_extras = *parsed.FindChild( "extras" );
         }
         return true;
     }
@@ -858,7 +858,7 @@ class CFakeGltfExporter : public ASSETCONVERTER::CIAssetExporter
 
     virtual bool Export( const ASSETCONVERTER::CAssetScene& scene, const CORE::CString& vfsDir, ASSETCONVERTER::CConversionReport& report )
     {
-        const CORE::CString path = ASSETCONVERTER::CVfsPaths::Join( vfsDir, scene.name + ".gltf" );
+        const CORE::CString path = ASSETCONVERTER::CVfsPaths::Join( vfsDir, scene.m_name + ".gltf" );
         const CORE::CString text = MakeBoxGltf( 1.0f, 1.0f, 1.0f, 0.2f, 0.8f, 0.3f, g_fakeExportBoxes );
         CORE::CDynamicBuffer buffer;
         buffer.LinkTo( text.C_String(), text.Length() );

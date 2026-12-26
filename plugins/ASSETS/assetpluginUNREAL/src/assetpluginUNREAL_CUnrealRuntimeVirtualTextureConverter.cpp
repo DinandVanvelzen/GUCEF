@@ -198,9 +198,9 @@ Int32
 CUnrealRuntimeVirtualTextureConverter::AddToScene( const CUnrealObjectProperties& component, const CUnrealObjectPathResolver& resolver, UInt32 actorNode, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
 
-    if ( actorNode >= scene.nodes.size() )
+    if ( actorNode >= scene.m_nodes.size() )
         return -1;
-    const CORE::CString subject = scene.nodes[ actorNode ].name;
+    const CORE::CString subject = scene.m_nodes[ actorNode ].name;
     const CORE::CString texturePath = component.GetString( "VirtualTexture" );
     if ( texturePath.IsNULLOrEmpty() || "None" == texturePath )
     {
@@ -215,7 +215,7 @@ CUnrealRuntimeVirtualTextureConverter::AddToScene( const CUnrealObjectProperties
         return -1;
     }
     ASSETCONVERTER::CAssetRuntimeVirtualTextureVolume volume;
-    if ( !MapMaterialType( asset.materialType, volume.kind, problem ) )
+    if ( !MapMaterialType( asset.materialType, volume.m_kind, problem ) )
     {
         report.AddSkipped( SourceName, subject, "Class RuntimeVirtualTextureVolume: the volume " + asset.name + " is not converted: " + problem );
         return -1;
@@ -226,26 +226,26 @@ CUnrealRuntimeVirtualTextureConverter::AddToScene( const CUnrealObjectProperties
     static const Float64 centre[ 3 ] = { 0.5, 0.5, 0.5 };
     static const Float64 identity[ 4 ] = { 0.0, 0.0, 0.0, 1.0 };
     static const Float64 one[ 3 ] = { 1.0, 1.0, 1.0 };
-    CUnrealTransformMath::SetNodeTransform( scene.nodes[ node ], centre, identity, one );
-    volume.name = asset.name;
-    volume.node = (Int32) node;
-    volume.extras.SetAttribute( "materialType", asset.materialType );
-    volume.extras.SetAttribute( "virtualTexture", texturePath );
+    CUnrealTransformMath::SetNodeTransform( scene.m_nodes[ node ], centre, identity, one );
+    volume.m_name = asset.name;
+    volume.m_node = (Int32) node;
+    volume.m_extras.SetAttribute( "materialType", asset.materialType );
+    volume.m_extras.SetAttribute( "virtualTexture", texturePath );
     if ( !asset.isMaterialTypeSaved )
-        volume.extras.SetAttribute( "materialTypeIsDefault", true );
+        volume.m_extras.SetAttribute( "materialTypeIsDefault", true );
     for ( CORE::CDataNode::TAttributeMap::const_iterator a = asset.settings.AttributeBegin(); a != asset.settings.AttributeEnd(); ++a )
-        volume.extras.SetAttribute( (*a).first, (*a).second );
-    volume.isCompressed = asset.settings.GetAttributeValueOrChildValueByName( "bCompressTextures" ).AsBool( true );
-    scene.runtimeVirtualTextureVolumes.push_back( volume );
+        volume.m_extras.SetAttribute( (*a).first, (*a).second );
+    volume.m_isCompressed = asset.settings.GetAttributeValueOrChildValueByName( "bCompressTextures" ).AsBool( true );
+    scene.m_runtimeVirtualTextureVolumes.push_back( volume );
 
-    report.AddInfo( SourceName, subject, "runtime virtual texture volume " + asset.name + ": " + ASSETCONVERTER::CAssetRuntimeVirtualTextureVolume::GetKindName( volume.kind ) + " from the material type " + asset.materialType +
+    report.AddInfo( SourceName, subject, "runtime virtual texture volume " + asset.name + ": " + ASSETCONVERTER::CAssetRuntimeVirtualTextureVolume::GetKindName( volume.m_kind ) + " from the material type " + asset.materialType +
                     ( asset.isMaterialTypeSaved ? CORE::CString::Empty : CORE::CString( " (not saved: the default of the engine)" ) ) );
     if ( asset.sizeTexels > 0 )
     {
-        volume.extras.SetAttribute( "sizeTexels", asset.sizeTexels );
-        volume.extras.SetAttribute( "tileCountEffective", asset.tileCount );
-        volume.extras.SetAttribute( "tileSizeEffective", asset.tileSize );
-        volume.extras.SetAttribute( "tileBorderSizeEffective", asset.tileBorderSize );
+        volume.m_extras.SetAttribute( "sizeTexels", asset.sizeTexels );
+        volume.m_extras.SetAttribute( "tileCountEffective", asset.tileCount );
+        volume.m_extras.SetAttribute( "tileSizeEffective", asset.tileSize );
+        volume.m_extras.SetAttribute( "tileBorderSizeEffective", asset.tileBorderSize );
     }
     if ( volume.HasSurface() )
     {
@@ -253,7 +253,7 @@ CUnrealRuntimeVirtualTextureConverter::AddToScene( const CUnrealObjectProperties
                                                           CORE::CString( "the tile layout is not known (the saved TileSize or TileBorderSize has an encoding that no real asset verifies)" );
         report.AddApproximation( SourceName, subject, "the virtual texture " + asset.name + " has tiles in the engine (" + layout + "); the runtime has a camera centred clipmap whose levels, resolution and first level width are budgets of the runtime that the asset has no counterpart for: they stay the defaults of the runtime and the tile settings are kept as extras of the volume" );
     }
-    return (Int32) scene.runtimeVirtualTextureVolumes.size() - 1;
+    return (Int32) scene.m_runtimeVirtualTextureVolumes.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -263,13 +263,13 @@ CUnrealRuntimeVirtualTextureConverter::LinkTerrains( const CUnrealLandscapeConve
 {GUCEF_TRACE;
 
     UInt32 linked = 0;
-    for ( size_t v=0; v<scene.runtimeVirtualTextureVolumes.size(); ++v )
+    for ( size_t v=0; v<scene.m_runtimeVirtualTextureVolumes.size(); ++v )
     {
-        ASSETCONVERTER::CAssetRuntimeVirtualTextureVolume& volume = scene.runtimeVirtualTextureVolumes[ v ];
-        if ( !volume.HasWorldHeight() || volume.terrainNode >= 0 )
+        ASSETCONVERTER::CAssetRuntimeVirtualTextureVolume& volume = scene.m_runtimeVirtualTextureVolumes[ v ];
+        if ( !volume.HasWorldHeight() || volume.m_terrainNode >= 0 )
             continue;
-        const CORE::CString subject = volume.node >= 0 && (size_t) volume.node < scene.nodes.size() ? scene.nodes[ (size_t) volume.node ].name : volume.name;
-        const CORE::CString texturePath = volume.extras.GetAttributeValueOrChildValueByName( "virtualTexture" ).AsString();
+        const CORE::CString subject = volume.m_node >= 0 && (size_t) volume.m_node < scene.m_nodes.size() ? scene.m_nodes[ (size_t) volume.m_node ].name : volume.m_name;
+        const CORE::CString texturePath = volume.m_extras.GetAttributeValueOrChildValueByName( "virtualTexture" ).AsString();
 
         // the terrains whose landscape lists the texture: those of the placement of the volume first
         GUCEF::vector< size_t > inRange, elsewhere;
@@ -285,18 +285,18 @@ CUnrealRuntimeVirtualTextureConverter::LinkTerrains( const CUnrealLandscapeConve
         const GUCEF::vector< size_t >& candidates = inRange.empty() ? elsewhere : inRange;
         if ( candidates.empty() )
         {
-            report.AddWarning( SourceName, subject, "the world height of the virtual texture " + volume.name + " has no terrain node: no landscape lists the virtual texture in its RuntimeVirtualTextures, so the runtime leaves the world height out" );
+            report.AddWarning( SourceName, subject, "the world height of the virtual texture " + volume.m_name + " has no terrain node: no landscape lists the virtual texture in its RuntimeVirtualTextures, so the runtime leaves the world height out" );
             continue;
         }
-        volume.terrainNode = (Int32) terrains[ candidates[ 0 ] ].node;
+        volume.m_terrainNode = (Int32) terrains[ candidates[ 0 ] ].node;
         ++linked;
-        report.AddInfo( SourceName, subject, "the world height of the virtual texture " + volume.name + " is the height of the terrain " + terrains[ candidates[ 0 ] ].name );
+        report.AddInfo( SourceName, subject, "the world height of the virtual texture " + volume.m_name + " is the height of the terrain " + terrains[ candidates[ 0 ] ].name );
         if ( candidates.size() > 1 )
         {
             CORE::CString others;
             for ( size_t c=1; c<candidates.size(); ++c )
                 others += CORE::CString( c > 1 ? ", " : "" ) + terrains[ candidates[ c ] ].name;
-            report.AddWarning( SourceName, subject, "the virtual texture " + volume.name + " is listed by " + CORE::UInt64ToString( candidates.size() ) + " landscapes: a volume holds one terrain, so the world height is that of " +
+            report.AddWarning( SourceName, subject, "the virtual texture " + volume.m_name + " is listed by " + CORE::UInt64ToString( candidates.size() ) + " landscapes: a volume holds one terrain, so the world height is that of " +
                                terrains[ candidates[ 0 ] ].name + " and the terrains " + others + " are not part of it" );
         }
     }

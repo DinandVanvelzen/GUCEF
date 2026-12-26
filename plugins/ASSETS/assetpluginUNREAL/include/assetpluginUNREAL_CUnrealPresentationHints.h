@@ -72,8 +72,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealPresentationHints
     static const Float32 PortraitYawDegrees;
     static const Float32 PortraitPitchDegrees;
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SVector
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SVector
     {
+        public:
+
         Float32 v[ 3 ];
 
         SVector( void );
@@ -81,8 +83,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealPresentationHints
     };
 
     /** The framing of one view: look at 'target' from 'position' */
-    struct SView
+    class SView
     {
+        public:
+
         SVector target;
         SVector position;
         Float32 distance;
@@ -92,16 +96,27 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealPresentationHints
         Float32 frameHeight;                    /**< the height of the picture at the target, metres */
     };
 
-    struct SLight
+    class SLight
     {
+        public:
+
         Float32 yawDegrees;
         Float32 pitchDegrees;
         Float32 intensity;
         SVector towardLight;                    /**< unit vector from the character to the light */
+
+        SLight( void )
+            : yawDegrees( 0.0f )
+            , pitchDegrees( 0.0f )
+            , intensity( 0.0f )
+            , towardLight()
+        {}
     };
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SHints
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SHints
     {
+        public:
+
         SVector up;
         SVector facing;
         SVector side;                           /**< cross( up, facing ) */

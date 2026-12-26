@@ -109,8 +109,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CRigQualityAnalyzer
     /** The check of a code; false for another text */
     static bool ParseCheckCode( const CORE::CString& code, ECheck& check );
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SSettings
+    class ASSETCONVERTERLIB_PUBLIC_CPP SSettings
     {
+        public:
+
         UInt32 checks;                      /**< ECheck bits, CHECK_ALL_STATIC by default */
         UInt32 maxInfluences;               /**< 4 */
         Float64 farFromBoneRelative;        /**< 0.06 of the bounds diagonal, the least reach of a bone */
@@ -126,8 +128,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CRigQualityAnalyzer
     };
 
     /** A connected set of vertices of one submesh that a check found */
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SRegion
+    class ASSETCONVERTERLIB_PUBLIC_CPP SRegion
     {
+        public:
+
         UInt32 mesh;
         UInt32 subMesh;
         UInt32 vertexCount;
@@ -146,8 +150,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CRigQualityAnalyzer
     };
     typedef GUCEF::vector< SRegion > TRegionVector;
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SFinding
+    class ASSETCONVERTERLIB_PUBLIC_CPP SFinding
     {
+        public:
+
         ECheck check;
         CORE::CString code;
         CORE::CString severity;             /**< "error", "warning" or "info" */
@@ -162,8 +168,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CRigQualityAnalyzer
     typedef GUCEF::vector< SFinding > TFindingVector;
 
     /** A point of the surface of the skinned meshes */
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SSurfacePoint
+    class ASSETCONVERTERLIB_PUBLIC_CPP SSurfacePoint
     {
+        public:
+
         Float64 point[ 3 ];
         CORE::CString nearestBone;
         Float64 distanceToNearestBone;
@@ -174,8 +182,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CRigQualityAnalyzer
     typedef GUCEF::vector< SSurfacePoint > TSurfacePointVector;
 
     /** A joint of a skin */
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SJoint
+    class ASSETCONVERTERLIB_PUBLIC_CPP SJoint
     {
+        public:
+
         CORE::CString name;
         CORE::CString parent;               /**< the parent joint, empty for a root */
         Int32 skin;
@@ -190,8 +200,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CRigQualityAnalyzer
     };
     typedef GUCEF::vector< SJoint > TJointVector;
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SResult
+    class ASSETCONVERTERLIB_PUBLIC_CPP SResult
     {
+        public:
+
         TFindingVector findings;            /**< only checks that found something */
         TJointVector joints;                /**< of every skin, in skin and joint order */
         UInt32 influenceHistogram[ 6 ];     /**< vertices with 0, 1, 2, 3, 4 and more than 4 influences */
@@ -209,8 +221,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CRigQualityAnalyzer
     };
 
     /** A joint turned in AnalyzeDeformation(): by 'degrees' about 'axis' (model space) through its bind position */
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SJointTurn
+    class ASSETCONVERTERLIB_PUBLIC_CPP SJointTurn
     {
+        public:
+
         CORE::CString joint;
         Float64 axis[ 3 ];
         Float64 degrees;
@@ -219,8 +233,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CRigQualityAnalyzer
     };
     typedef GUCEF::vector< SJointTurn > TJointTurnVector;
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SDeformationSettings
+    class ASSETCONVERTERLIB_PUBLIC_CPP SDeformationSettings
     {
+        public:
+
         Float64 staticFraction;             /**< a vertex moving less than this part of the movement of its bone is static: 0.25 */
         Float64 minMovementRelative;        /**< movements below this part of the bounds diagonal count as none: 0.01 */
         Float64 stretchRatio;               /**< an edge longer than this times its rest length, or shorter than its inverse: 1.5 */

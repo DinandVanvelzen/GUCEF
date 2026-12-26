@@ -171,13 +171,13 @@ CUnrealMetaHumanTextures::AddToScene( CUnrealPackage& package                   
         }
         report.AddOutputFile( path, CORE::CString::StringVector() );
         ASSETCONVERTER::CAssetTexture assetTexture;
-        assetTexture.name = name;
-        assetTexture.sources.push_back( path );
-        assetTexture.usage = UsageOf( texture );
-        assetTexture.wrapS = IMAGE::WRAPMODE_CLAMP;
-        assetTexture.wrapT = IMAGE::WRAPMODE_CLAMP;
-        scene.textures.push_back( assetTexture );
-        textureIndices[ t ] = (Int32) scene.textures.size() - 1;
+        assetTexture.m_name = name;
+        assetTexture.m_sources.push_back( path );
+        assetTexture.m_usage = UsageOf( texture );
+        assetTexture.m_wrapS = IMAGE::WRAPMODE_CLAMP;
+        assetTexture.m_wrapT = IMAGE::WRAPMODE_CLAMP;
+        scene.m_textures.push_back( assetTexture );
+        textureIndices[ t ] = (Int32) scene.m_textures.size() - 1;
         ++added;
     }
     if ( oodle > 0 )
@@ -196,8 +196,8 @@ UvTileOf( const ASSETCONVERTER::CAssetSubMesh& subMesh, size_t triangle )
     Int32 tile = -1;
     for ( UInt32 c=0; c<3; ++c )
     {
-        const UInt32 vertex = subMesh.indices[ triangle * 3 + c ];
-        const Int32 corner = (Int32) floor( subMesh.uvSets[ 0 ][ (size_t) vertex * 2 ] );
+        const UInt32 vertex = subMesh.m_indices[ triangle * 3 + c ];
+        const Int32 corner = (Int32) floor( subMesh.m_uvSets[ 0 ][ (size_t) vertex * 2 ] );
         if ( 0 == c )
             tile = corner;
         else if ( corner != tile )
@@ -300,18 +300,18 @@ UInt32
 CUnrealMetaHumanTextures::SplitHeadTile( UInt32 bodyMaterial, Int32 faceBaseColour, Int32 faceNormal, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
 
-    if ( bodyMaterial >= scene.materials.size() )
+    if ( bodyMaterial >= scene.m_materials.size() )
         return 0;
 
     // only a body whose submeshes use both tiles is laid out this way
     bool headTile = false;
     bool bodyTile = false;
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
     {
-        for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
+        for ( size_t s=0; s<scene.m_meshes[ m ].subMeshes.size(); ++s )
         {
-            const ASSETCONVERTER::CAssetSubMesh& subMesh = scene.meshes[ m ].subMeshes[ s ];
-            if ( subMesh.materialIndex != (Int32) bodyMaterial || subMesh.uvSets[ 0 ].size() != (size_t) subMesh.GetVertexCount() * 2 )
+            const ASSETCONVERTER::CAssetSubMesh& subMesh = scene.m_meshes[ m ].subMeshes[ s ];
+            if ( subMesh.m_materialIndex != (Int32) bodyMaterial || subMesh.m_uvSets[ 0 ].size() != (size_t) subMesh.GetVertexCount() * 2 )
                 continue;
             for ( size_t t=0; t<subMesh.GetTriangleCount() && !( headTile && bodyTile ); ++t )
             {
@@ -325,23 +325,23 @@ CUnrealMetaHumanTextures::SplitHeadTile( UInt32 bodyMaterial, Int32 faceBaseColo
         return 0;
 
     // the material of the head: the body material with the face textures
-    ASSETCONVERTER::CAssetMaterial head( scene.materials[ bodyMaterial ] );
-    head.name = scene.materials[ bodyMaterial ].name + "_UDIM1001";
-    head.baseColorTexture = ASSETCONVERTER::CAssetTextureReference( faceBaseColour );
-    head.normalTexture = ASSETCONVERTER::CAssetTextureReference( faceNormal );
-    scene.materials.push_back( head );
-    const Int32 headMaterial = (Int32) scene.materials.size() - 1;
+    ASSETCONVERTER::CAssetMaterial head( scene.m_materials[ bodyMaterial ] );
+    head.m_name = scene.m_materials[ bodyMaterial ].m_name + "_UDIM1001";
+    head.m_baseColorTexture = ASSETCONVERTER::CAssetTextureReference( faceBaseColour );
+    head.m_normalTexture = ASSETCONVERTER::CAssetTextureReference( faceNormal );
+    scene.m_materials.push_back( head );
+    const Int32 headMaterial = (Int32) scene.m_materials.size() - 1;
 
     UInt32 moved = 0;
     UInt32 spanning = 0;
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
     {
-        ASSETCONVERTER::CAssetMesh& mesh = scene.meshes[ m ];
+        ASSETCONVERTER::CAssetMesh& mesh = scene.m_meshes[ m ];
         const size_t subMeshCount = mesh.subMeshes.size();
         for ( size_t s=0; s<subMeshCount; ++s )
         {
             ASSETCONVERTER::CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-            if ( subMesh.materialIndex != (Int32) bodyMaterial || subMesh.uvSets[ 0 ].size() != (size_t) subMesh.GetVertexCount() * 2 )
+            if ( subMesh.m_materialIndex != (Int32) bodyMaterial || subMesh.m_uvSets[ 0 ].size() != (size_t) subMesh.GetVertexCount() * 2 )
                 continue;
             ASSETCONVERTER::CAssetSubMesh::TUInt32Vector headTriangles;
             ASSETCONVERTER::CAssetSubMesh::TUInt32Vector otherTriangles;
@@ -360,14 +360,14 @@ CUnrealMetaHumanTextures::SplitHeadTile( UInt32 bodyMaterial, Int32 faceBaseColo
             moved += (UInt32) headTriangles.size();
             if ( otherTriangles.empty() )
             {
-                subMesh.materialIndex = headMaterial;
+                subMesh.m_materialIndex = headMaterial;
                 continue;
             }
             ASSETCONVERTER::CAssetSubMesh headPart;
             ASSETCONVERTER::CAssetSubMesh bodyPart;
             subMesh.ExtractTriangles( headTriangles, headPart );
             subMesh.ExtractTriangles( otherTriangles, bodyPart );
-            headPart.materialIndex = headMaterial;
+            headPart.m_materialIndex = headMaterial;
             mesh.subMeshes[ s ] = bodyPart;
             mesh.subMeshes.push_back( headPart );
         }
@@ -375,34 +375,34 @@ CUnrealMetaHumanTextures::SplitHeadTile( UInt32 bodyMaterial, Int32 faceBaseColo
     // the textures of a tile cover that tile: the UVs of tile 1002 become those of the texture (u - 1), as a UDIM lookup does;
     // the textures of the character clamp at their edges, so without this the body would show the edge of its texture
     UInt32 shifted = 0;
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
     {
-        for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
+        for ( size_t s=0; s<scene.m_meshes[ m ].subMeshes.size(); ++s )
         {
-            ASSETCONVERTER::CAssetSubMesh& subMesh = scene.meshes[ m ].subMeshes[ s ];
-            if ( subMesh.materialIndex != (Int32) bodyMaterial || subMesh.uvSets[ 0 ].size() != (size_t) subMesh.GetVertexCount() * 2 )
+            ASSETCONVERTER::CAssetSubMesh& subMesh = scene.m_meshes[ m ].subMeshes[ s ];
+            if ( subMesh.m_materialIndex != (Int32) bodyMaterial || subMesh.m_uvSets[ 0 ].size() != (size_t) subMesh.GetVertexCount() * 2 )
                 continue;
             // the vertices of the triangles that lie in tile 1002 (a triangle that crosses tiles keeps its UVs)
             GUCEF::vector< bool > inTile( subMesh.GetVertexCount(), false );
             for ( size_t t=0; t<subMesh.GetTriangleCount(); ++t )
                 if ( 1 == UvTileOf( subMesh, t ) )
                     for ( UInt32 c=0; c<3; ++c )
-                        inTile[ subMesh.indices[ t * 3 + c ] ] = true;
+                        inTile[ subMesh.m_indices[ t * 3 + c ] ] = true;
             for ( size_t v=0; v<inTile.size(); ++v )
             {
                 if ( inTile[ v ] )
                 {
-                    subMesh.uvSets[ 0 ][ v * 2 ] -= 1.0f;
+                    subMesh.m_uvSets[ 0 ][ v * 2 ] -= 1.0f;
                     ++shifted;
                 }
             }
         }
     }
-    report.AddInfo( SourceName, scene.materials[ bodyMaterial ].name, "the material takes its textures by UV tile: tile 1001 (u 0 to 1) is the head " + CORE::CString( faceBaseColour >= 0 || faceNormal >= 0 ? "with the face textures" : "without face textures: the character has none" ) + ", tile 1002 (u 1 to 2) the body with the body textures; " +
-        CORE::UInt32ToString( moved ) + " triangles of tile 1001 use the material " + head.name + ", the UVs of " + CORE::UInt32ToString( shifted ) + " vertices of tile 1002 are those of its texture (u - 1)" +
+    report.AddInfo( SourceName, scene.m_materials[ bodyMaterial ].m_name, "the material takes its textures by UV tile: tile 1001 (u 0 to 1) is the head " + CORE::CString( faceBaseColour >= 0 || faceNormal >= 0 ? "with the face textures" : "without face textures: the character has none" ) + ", tile 1002 (u 1 to 2) the body with the body textures; " +
+        CORE::UInt32ToString( moved ) + " triangles of tile 1001 use the material " + head.m_name + ", the UVs of " + CORE::UInt32ToString( shifted ) + " vertices of tile 1002 are those of its texture (u - 1)" +
         ( spanning > 0 ? ", " + CORE::UInt32ToString( spanning ) + " triangles that cross tiles stay with the body" : CORE::CString() ) );
     if ( spanning > 0 )
-        report.AddWarning( SourceName, scene.materials[ bodyMaterial ].name, CORE::UInt32ToString( spanning ) + " triangles cross the UV tiles of head and body: they keep the body textures" );
+        report.AddWarning( SourceName, scene.m_materials[ bodyMaterial ].m_name, CORE::UInt32ToString( spanning ) + " triangles cross the UV tiles of head and body: they keep the body textures" );
     return moved;
 }
 
@@ -417,11 +417,11 @@ CUnrealMetaHumanTextures::AttachToMaterials( const CUnrealMetaHumanCharacter& ch
 {GUCEF_TRACE;
 
     UInt32 filled = 0;
-    GUCEF::vector< bool > used( scene.textures.size(), false );
-    for ( size_t m=0; m<scene.materials.size(); ++m )
+    GUCEF::vector< bool > used( scene.m_textures.size(), false );
+    for ( size_t m=0; m<scene.m_materials.size(); ++m )
     {
-        ASSETCONVERTER::CAssetMaterial& material = scene.materials[ m ];
-        if ( material.name.Lowercase().HasSubstr( "body_shader" ) < 0 )
+        ASSETCONVERTER::CAssetMaterial& material = scene.m_materials[ m ];
+        if ( material.m_name.Lowercase().HasSubstr( "body_shader" ) < 0 )
             continue;
         for ( size_t t=0; t<character.textures.size() && t<textureIndices.size(); ++t )
         {
@@ -429,17 +429,17 @@ CUnrealMetaHumanTextures::AttachToMaterials( const CUnrealMetaHumanCharacter& ch
                 continue;
             if ( "Body_Basecolor" == character.textures[ t ].type )
             {
-                material.baseColorTexture = ASSETCONVERTER::CAssetTextureReference( textureIndices[ t ] );
+                material.m_baseColorTexture = ASSETCONVERTER::CAssetTextureReference( textureIndices[ t ] );
                 used[ (size_t) textureIndices[ t ] ] = true;
                 ++filled;
-                report.AddInfo( SourceName, material.name, "the base colour texture is " + scene.textures[ (size_t) textureIndices[ t ] ].name );
+                report.AddInfo( SourceName, material.m_name, "the base colour texture is " + scene.m_textures[ (size_t) textureIndices[ t ] ].m_name );
             }
             else if ( "Body_Normal" == character.textures[ t ].type )
             {
-                material.normalTexture = ASSETCONVERTER::CAssetTextureReference( textureIndices[ t ] );
+                material.m_normalTexture = ASSETCONVERTER::CAssetTextureReference( textureIndices[ t ] );
                 used[ (size_t) textureIndices[ t ] ] = true;
                 ++filled;
-                report.AddInfo( SourceName, material.name, "the normal texture is " + scene.textures[ (size_t) textureIndices[ t ] ].name );
+                report.AddInfo( SourceName, material.m_name, "the normal texture is " + scene.m_textures[ (size_t) textureIndices[ t ] ].m_name );
             }
         }
     }
@@ -455,10 +455,10 @@ CUnrealMetaHumanTextures::AttachToMaterials( const CUnrealMetaHumanCharacter& ch
         else if ( "Normal" == character.textures[ t ].type )
             faceNormal = textureIndices[ t ];
     }
-    const size_t materialCount = scene.materials.size();
+    const size_t materialCount = scene.m_materials.size();
     for ( size_t m=0; m<materialCount; ++m )
     {
-        if ( scene.materials[ m ].name.Lowercase().HasSubstr( "body_shader" ) < 0 )
+        if ( scene.m_materials[ m ].m_name.Lowercase().HasSubstr( "body_shader" ) < 0 )
             continue;
         if ( SplitHeadTile( (UInt32) m, faceBaseColour, faceNormal, scene, report ) > 0 )
         {
@@ -473,7 +473,7 @@ CUnrealMetaHumanTextures::AttachToMaterials( const CUnrealMetaHumanCharacter& ch
     unassigned.clear();
     for ( size_t t=0; t<character.textures.size() && t<textureIndices.size(); ++t )
         if ( textureIndices[ t ] >= 0 && !used[ (size_t) textureIndices[ t ] ] )
-            unassigned.push_back( scene.textures[ (size_t) textureIndices[ t ] ].name );
+            unassigned.push_back( scene.m_textures[ (size_t) textureIndices[ t ] ].m_name );
     if ( !unassigned.empty() )
     {
         CORE::CString list;
@@ -523,7 +523,7 @@ CUnrealMetaHumanTextures::DescribeCharacter( const CUnrealMetaHumanCharacter& ch
         entry->SetAttribute( "width", texture.width );
         entry->SetAttribute( "height", texture.height );
         const Int32 index = t < textureIndices.size() ? textureIndices[ t ] : -1;
-        if ( index >= 0 && (size_t) index < scene.textures.size() )
+        if ( index >= 0 && (size_t) index < scene.m_textures.size() )
         {
             entry->SetAttribute( "state", "image" );
             entry->SetAttribute( "textureIndex", index );

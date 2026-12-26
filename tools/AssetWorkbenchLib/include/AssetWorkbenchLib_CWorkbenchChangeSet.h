@@ -135,8 +135,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchChangeSet : public CORE::CObserving
     static const CORE::CString ResultFailed;            /**< "failed" */
 
     /** What Publish() sends */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SPublishRequest
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SPublishRequest
     {
+        public:
+
         CORE::CString notes;                            /**< required */
         CORE::CString::StringVector servicePaths;       /**< the assets; empty: every copy of the service key that has changes */
         bool apply;                                     /**< false: the preview only */
@@ -150,8 +152,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchChangeSet : public CORE::CObserving
     };
 
     /** The change set of one pack */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SPackPublication
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SPackPublication
     {
+        public:
+
         CORE::CString packId;
         CORE::CString::StringVector servicePaths;
         CORE::CString::StringVector assetIds;
@@ -171,8 +175,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchChangeSet : public CORE::CObserving
     };
     typedef GUCEF::vector< SPackPublication > TPackPublicationVector;
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SPublishResult
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SPublishResult
     {
+        public:
+
         CORE::CString code;                             /**< ResultOk when every pack was previewed (and applied) */
         CORE::CString message;
         CORE::CString groupId;                          /**< shared by the change sets of a publication across packs */
@@ -282,8 +288,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchChangeSet : public CORE::CObserving
                   CORE::CString::StringVector& discarded, CORE::CString& problem );
 
     /** What Rebase() of a copy does now; the lists hold entry keys */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SRebasePlan
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SRebasePlan
     {
+        public:
+
         Int64 fromRevision;                             /**< the base of the copy */
         Int64 toRevision;                               /**< the current revision of the asset */
         CORE::CString::StringVector kept;               /**< changed in the copy: stay as they are */

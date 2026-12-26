@@ -383,18 +383,18 @@ CHiddenTriangleFinder::Find( const CAssetScene& scene, UInt32 meshIndex, Float32
 {GUCEF_TRACE;
 
     hidden.clear();
-    if ( meshIndex >= scene.meshes.size() )
+    if ( meshIndex >= scene.m_meshes.size() )
         return 0;
-    const CAssetMesh& mesh = scene.meshes[ meshIndex ];
+    const CAssetMesh& mesh = scene.m_meshes[ meshIndex ];
     TBoolVector isTwoSided, isBlocker;
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
         const CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
         hidden.push_back( TBoolVector( subMesh.GetTriangleCount(), false ) );
-        const bool hasMaterial = subMesh.materialIndex >= 0 && (size_t) subMesh.materialIndex < scene.materials.size();
-        const CAssetMaterial material( hasMaterial ? scene.materials[ (size_t) subMesh.materialIndex ] : CAssetMaterial() );
-        isTwoSided.push_back( material.doubleSided );
-        isBlocker.push_back( ALPHAMODE_OPAQUE == material.alphaMode && CAssetMaterial::DOMAIN_SURFACE == material.domain && 0 == subMesh.hiddenBy );
+        const bool hasMaterial = subMesh.m_materialIndex >= 0 && (size_t) subMesh.m_materialIndex < scene.m_materials.size();
+        const CAssetMaterial material( hasMaterial ? scene.m_materials[ (size_t) subMesh.m_materialIndex ] : CAssetMaterial() );
+        isTwoSided.push_back( material.m_doubleSided );
+        isBlocker.push_back( ALPHAMODE_OPAQUE == material.m_alphaMode && CAssetMaterial::DOMAIN_SURFACE == material.m_domain && 0 == subMesh.m_hiddenBy );
     }
 
     CMeshViewSet views;
@@ -447,54 +447,54 @@ bool
 CHiddenTriangleFinder::CanRemove( const CAssetScene& scene, UInt32 meshIndex )
 {GUCEF_TRACE;
 
-    if ( meshIndex >= scene.meshes.size() )
+    if ( meshIndex >= scene.m_meshes.size() )
         return false;
     const Int32 index = (Int32) meshIndex;
-    const CAssetMesh& mesh = scene.meshes[ meshIndex ];
+    const CAssetMesh& mesh = scene.m_meshes[ meshIndex ];
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-        if ( mesh.subMeshes[ s ].IsSkinned() || !mesh.subMeshes[ s ].morphTargets.empty() )
+        if ( mesh.subMeshes[ s ].IsSkinned() || !mesh.subMeshes[ s ].m_morphTargets.empty() )
             return false;
 
-    GUCEF::vector< bool > isMoved( scene.nodes.size(), false );
-    for ( size_t a=0; a<scene.animations.size(); ++a )
-        for ( size_t c=0; c<scene.animations[ a ].channels.size(); ++c )
-            if ( scene.animations[ a ].channels[ c ].targetNode < isMoved.size() )
-                isMoved[ scene.animations[ a ].channels[ c ].targetNode ] = true;
+    GUCEF::vector< bool > isMoved( scene.m_nodes.size(), false );
+    for ( size_t a=0; a<scene.m_animations.size(); ++a )
+        for ( size_t c=0; c<scene.m_animations[ a ].channels.size(); ++c )
+            if ( scene.m_animations[ a ].channels[ c ].targetNode < isMoved.size() )
+                isMoved[ scene.m_animations[ a ].channels[ c ].targetNode ] = true;
     // clips of other files move the joints of a skeleton
-    for ( size_t k=0; k<scene.skins.size(); ++k )
-        for ( size_t j=0; j<scene.skins[ k ].joints.size(); ++j )
-            if ( scene.skins[ k ].joints[ j ] < isMoved.size() )
-                isMoved[ scene.skins[ k ].joints[ j ] ] = true;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t k=0; k<scene.m_skins.size(); ++k )
+        for ( size_t j=0; j<scene.m_skins[ k ].joints.size(); ++j )
+            if ( scene.m_skins[ k ].joints[ j ] < isMoved.size() )
+                isMoved[ scene.m_skins[ k ].joints[ j ] ] = true;
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        for ( size_t c=0; c<scene.nodes[ n ].colliders.size(); ++c )
-            if ( index == scene.nodes[ n ].colliders[ c ].meshIndex )
+        for ( size_t c=0; c<scene.m_nodes[ n ].colliders.size(); ++c )
+            if ( index == scene.m_nodes[ n ].colliders[ c ].meshIndex )
                 return false;
-        if ( index != scene.nodes[ n ].mesh )
+        if ( index != scene.m_nodes[ n ].mesh )
             continue;
         Int32 node = (Int32) n;
-        for ( size_t step=0; node >= 0 && (size_t) node < scene.nodes.size() && step<scene.nodes.size(); ++step )
+        for ( size_t step=0; node >= 0 && (size_t) node < scene.m_nodes.size() && step<scene.m_nodes.size(); ++step )
         {
             if ( isMoved[ (size_t) node ] )
                 return false;
-            node = scene.nodes[ (size_t) node ].parent;
+            node = scene.m_nodes[ (size_t) node ].parent;
         }
     }
-    for ( size_t c=0; c<scene.cloths.size(); ++c )
-        if ( index == scene.cloths[ c ].mesh )
+    for ( size_t c=0; c<scene.m_cloths.size(); ++c )
+        if ( index == scene.m_cloths[ c ].mesh )
             return false;
-    for ( size_t g=0; g<scene.grooms.size(); ++g )
-        if ( index == scene.grooms[ g ].bindMesh )
+    for ( size_t g=0; g<scene.m_grooms.size(); ++g )
+        if ( index == scene.m_grooms[ g ].bindMesh )
             return false;
-    for ( size_t b=0; b<scene.instanceBatches.size(); ++b )
-        if ( index == scene.instanceBatches[ b ].mesh )
+    for ( size_t b=0; b<scene.m_instanceBatches.size(); ++b )
+        if ( index == scene.m_instanceBatches[ b ].mesh )
             return false;
-    for ( size_t p=0; p<scene.particleSystems.size(); ++p )
+    for ( size_t p=0; p<scene.m_particleSystems.size(); ++p )
     {
-        if ( index == scene.particleSystems[ p ].renderer.mesh || index == scene.particleSystems[ p ].shape.mesh )
+        if ( index == scene.m_particleSystems[ p ].renderer.mesh || index == scene.m_particleSystems[ p ].shape.mesh )
             return false;
-        for ( size_t e=0; e<scene.particleSystems[ p ].meshParticles.meshes.size(); ++e )
-            if ( index == scene.particleSystems[ p ].meshParticles.meshes[ e ].mesh )
+        for ( size_t e=0; e<scene.m_particleSystems[ p ].meshParticles.meshes.size(); ++e )
+            if ( index == scene.m_particleSystems[ p ].meshParticles.meshes[ e ].mesh )
                 return false;
     }
     return true;

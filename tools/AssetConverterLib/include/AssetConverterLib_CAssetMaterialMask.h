@@ -57,8 +57,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetMaterialMask
 {
     public:
 
-    CORE::CString name;
-    CAssetTextureReference texture;
+    CORE::CString m_name;
+    CAssetTextureReference m_texture;
 
     CAssetMaterialMask( void );
 

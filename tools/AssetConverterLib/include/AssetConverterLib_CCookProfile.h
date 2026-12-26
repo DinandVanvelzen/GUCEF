@@ -92,28 +92,28 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CCookProfile
     static const UInt32 MaxBonesPerSubMesh = 256;   /**< the bones that the 8 bit indices of a vertex address */
     static const UInt32 MaxInfluences = 16;         /**< the influences of a vertex that a cooked mesh can hold */
 
-    CORE::CString name;
-    CORE::CString textureFormats[ TEXTUREUSAGE_COUNT ];
-    CORE::CString alphaTextureFormat;   /**< the format of colour with alpha when it is another one than that of opaque colour; empty: the same */
-    CORE::CString container;            /**< the file format of block compressed textures where the format allows both: "dds" or "ktx"; ASTC and ETC2 are always "ktx" */
-    Float32 textureQuality;             /**< 0 (fast) to 1 (best), for the encoder */
-    UInt32 maxTextureSize;              /**< the largest side in pixels, 0 for no limit */
-    Float32 textureScale;               /**< above 0 to 1: the part of the size of its textures that the output gets, for a screen with fewer pixels; also of a texture below maxTextureSize, see CTextureSizeRule */
-    Float32 pixelSizeAtNearest;         /**< the size of a pixel in metres on a surface that faces the camera at its nearest: textures get the size that this needs (CTextureSizeRule); 0: not known */
-    Float32 texelsPerPixel;             /**< the texels for each pixel of that view: above 1 for what is looked at closely, below for what repeats */
-    bool generateMips;
-    Float32 lodBias;
-    UInt32 minLod;                      /**< the first level that is kept of an asset whose LOD settings do not say it */
-    bool packVertices;                  /**< smaller types for the elements of a vertex */
-    bool optimiseIndices;               /**< triangles and vertices in the order that the hardware caches like, equal vertices once */
-    bool hardwareSkinning;              /**< the materials of skinned meshes ask for skinning by the GPU; false: the CPU skins */
-    UInt32 maxBonesPerSubMesh;          /**< 1 to MaxBonesPerSubMesh: a sub mesh that uses more is split */
-    UInt32 maxInfluences;               /**< 1 to MaxInfluences: the strongest influences of a vertex that are kept */
-    TMaterialTier materialTier;         /**< what the materials may cost: basic is the base colour with lighting per vertex; reduced has the materials of full */
-    bool alphaToCoverage;               /**< soft edges for cut out materials on targets with multisampling */
-    Float32 particleScale;              /**< the part of the particles that is kept, 0 to 1 */
-    Float32 animationTolerance;         /**< how far the reduction of skeleton keys can move the end of a chain of bones, as a part of the size of the skeleton; 0 keeps every key */
-    CORE::CString platform;     /**< the platform name that platform specific settings of an asset apply to (the MinLod of Unreal LOD settings by platform: "Android", "Mobile"); empty selects by the name of the profile */
+    CORE::CString m_name;
+    CORE::CString m_textureFormats[ TEXTUREUSAGE_COUNT ];
+    CORE::CString m_alphaTextureFormat;   /**< the format of colour with alpha when it is another one than that of opaque colour; empty: the same */
+    CORE::CString m_container;            /**< the file format of block compressed textures where the format allows both: "dds" or "ktx"; ASTC and ETC2 are always "ktx" */
+    Float32 m_textureQuality;             /**< 0 (fast) to 1 (best), for the encoder */
+    UInt32 m_maxTextureSize;              /**< the largest side in pixels, 0 for no limit */
+    Float32 m_textureScale;               /**< above 0 to 1: the part of the size of its textures that the output gets, for a screen with fewer pixels; also of a texture below maxTextureSize, see CTextureSizeRule */
+    Float32 m_pixelSizeAtNearest;         /**< the size of a pixel in metres on a surface that faces the camera at its nearest: textures get the size that this needs (CTextureSizeRule); 0: not known */
+    Float32 m_texelsPerPixel;             /**< the texels for each pixel of that view: above 1 for what is looked at closely, below for what repeats */
+    bool m_generateMips;
+    Float32 m_lodBias;
+    UInt32 m_minLod;                      /**< the first level that is kept of an asset whose LOD settings do not say it */
+    bool m_packVertices;                  /**< smaller types for the elements of a vertex */
+    bool m_optimiseIndices;               /**< triangles and vertices in the order that the hardware caches like, equal vertices once */
+    bool m_hardwareSkinning;              /**< the materials of skinned meshes ask for skinning by the GPU; false: the CPU skins */
+    UInt32 m_maxBonesPerSubMesh;          /**< 1 to MaxBonesPerSubMesh: a sub mesh that uses more is split */
+    UInt32 m_maxInfluences;               /**< 1 to MaxInfluences: the strongest influences of a vertex that are kept */
+    TMaterialTier m_materialTier;         /**< what the materials may cost: basic is the base colour with lighting per vertex; reduced has the materials of full */
+    bool m_alphaToCoverage;               /**< soft edges for cut out materials on targets with multisampling */
+    Float32 m_particleScale;              /**< the part of the particles that is kept, 0 to 1 */
+    Float32 m_animationTolerance;         /**< how far the reduction of skeleton keys can move the end of a chain of bones, as a part of the size of the skeleton; 0 keeps every key */
+    CORE::CString m_platform;     /**< the platform name that platform specific settings of an asset apply to (the MinLod of Unreal LOD settings by platform: "Android", "Mobile"); empty selects by the name of the profile */
 
     /** The default profile: "desktop" */
     CCookProfile( void );

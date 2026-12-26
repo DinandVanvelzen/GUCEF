@@ -92,8 +92,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetRigLogic
     static const UInt32 NoJoint = 0xFFFFFFFFu;
 
     /** A table of conditional values: value 'inputs[ i ]' maps to 'outputs[ i ]' through from, to, slope and cut of entry i */
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SConditionalTable
+    class ASSETCONVERTERLIB_PUBLIC_CPP SConditionalTable
     {
+        public:
+
         TUInt16Vector inputs;
         TUInt16Vector outputs;
         TFloatVector from;
@@ -108,8 +110,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetRigLogic
     };
 
     /** A block of the joint matrix */
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SJointGroup
+    class ASSETCONVERTERLIB_PUBLIC_CPP SJointGroup
     {
+        public:
+
         typedef GUCEF::vector< SJointGroup > TVector;
 
         TUInt16Vector lods;
@@ -125,8 +129,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetRigLogic
     enum ERbfSolverType { RBFSOLVER_ADDITIVE = 0, RBFSOLVER_INTERPOLATIVE = 1 };
 
     /** A radial basis function solver: from the raw controls 'rawControls' it computes a weight for each pose in 'poses' (gucefANIMATION CRigLogicRbfSolver evaluates it) */
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SRbfSolver
+    class ASSETCONVERTERLIB_PUBLIC_CPP SRbfSolver
     {
+        public:
+
         typedef GUCEF::vector< SRbfSolver > TVector;
 
         CORE::CString name;
@@ -146,8 +152,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetRigLogic
     };
 
     /** A pose of the RBF solvers: its weight times 'scale' times the product of the controls 'inputControls', times 'outputWeights[ i ]', is added to the solver input 'outputControls[ i ]' */
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SRbfPose
+    class ASSETCONVERTERLIB_PUBLIC_CPP SRbfPose
     {
+        public:
+
         typedef GUCEF::vector< SRbfPose > TVector;
 
         CORE::CString name;
@@ -160,8 +168,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetRigLogic
     };
 
     /** A twist or swing setup of the DNA (see ANIMATION::CRigLogicDefinition::SRotationSetup) */
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SRotationSetup
+    class ASSETCONVERTERLIB_PUBLIC_CPP SRotationSetup
     {
+        public:
+
         typedef GUCEF::vector< SRotationSetup > TVector;
 
         UInt16 twistAxis;                                   /**< 0 x, 1 y, 2 z */

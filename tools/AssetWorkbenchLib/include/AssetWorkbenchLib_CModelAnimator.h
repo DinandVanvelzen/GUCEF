@@ -120,8 +120,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelAnimator
 
     typedef GUCEF::vector< ANIMATION::TAnimationClipPtr > TClipPtrVector;
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SSource
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SSource
     {
+        public:
+
         CORE::CString name;                             /**< as the time line lists it, unique */
         CORE::CString description;
         ESourceKind kind;

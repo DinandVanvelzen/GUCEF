@@ -69,31 +69,31 @@ const CORE::CString CAssetPackManifest::AnySourceFormat = "*";
 //-------------------------------------------------------------------------*/
 
 CAssetPackManifest::CAssetPackManifest( void )
-    : id()
-    , title()
-    , store()
-    , licenceRecord()
-    , licenceFolder()
-    , source()
-    , importer( AutoImporter )
-    , include()
-    , exclude()
-    , assets()
-    , rules( "rules", GUCEF_DATATYPE_OBJECT )
-    , nameHints()
-    , presets()
-    , overrides()
-    , postProcessors()
-    , hasValidators( false )
-    , validators()
-    , exporter( "gltf" )
-    , intermediate( "intermediate" )
-    , output( "out" )
-    , outputResourcePath()
-    , cookTargets()
-    , cookProfiles()
-    , targetOutputs()
-    , manifestFolder()
+    : m_id()
+    , m_title()
+    , m_store()
+    , m_licenceRecord()
+    , m_licenceFolder()
+    , m_source()
+    , m_importer( AutoImporter )
+    , m_include()
+    , m_exclude()
+    , m_assets()
+    , m_rules( "rules", GUCEF_DATATYPE_OBJECT )
+    , m_nameHints()
+    , m_presets()
+    , m_overrides()
+    , m_postProcessors()
+    , m_hasValidators( false )
+    , m_validators()
+    , m_exporter( "gltf" )
+    , m_intermediate( "intermediate" )
+    , m_output( "out" )
+    , m_outputResourcePath()
+    , m_cookTargets()
+    , m_cookProfiles()
+    , m_targetOutputs()
+    , m_manifestFolder()
 {GUCEF_TRACE;
 
 }
@@ -109,7 +109,7 @@ CAssetPackManifest::Load( const CORE::CString& vfsPath )
         return false;
     if ( !Deserialize( node ) )
         return false;
-    manifestFolder = CVfsPaths::FolderOf( vfsPath );
+    m_manifestFolder = CVfsPaths::FolderOf( vfsPath );
     return true;
 }
 
@@ -120,55 +120,55 @@ CAssetPackManifest::Serialize( CORE::CDataNode& node ) const
 {GUCEF_TRACE;
 
     node.SetNodeType( GUCEF_DATATYPE_OBJECT );
-    node.SetAttribute( "id", id );
-    node.SetAttribute( "title", title );
-    node.SetAttribute( "store", store );
-    node.SetAttribute( "licenceRecord", licenceRecord );
-    if ( !licenceFolder.IsNULLOrEmpty() )
-        node.SetAttribute( "licenceFolder", licenceFolder );
-    node.SetAttribute( "source", source );
-    node.SetAttribute( "importer", importer );
-    node.SetValuesOfChildByName( "include", include );
-    node.SetValuesOfChildByName( "exclude", exclude );
-    node.SetValuesOfChildByName( "assets", assets );
-    CORE::CDataNode* rulesNode = node.AddChild( rules );
+    node.SetAttribute( "id", m_id );
+    node.SetAttribute( "title", m_title );
+    node.SetAttribute( "store", m_store );
+    node.SetAttribute( "licenceRecord", m_licenceRecord );
+    if ( !m_licenceFolder.IsNULLOrEmpty() )
+        node.SetAttribute( "licenceFolder", m_licenceFolder );
+    node.SetAttribute( "source", m_source );
+    node.SetAttribute( "importer", m_importer );
+    node.SetValuesOfChildByName( "include", m_include );
+    node.SetValuesOfChildByName( "exclude", m_exclude );
+    node.SetValuesOfChildByName( "assets", m_assets );
+    CORE::CDataNode* rulesNode = node.AddChild( m_rules );
     rulesNode->SetName( "rules" );
-    if ( !nameHints.IsNULLOrEmpty() )
-        node.SetAttribute( "nameHints", nameHints );
+    if ( !m_nameHints.IsNULLOrEmpty() )
+        node.SetAttribute( "nameHints", m_nameHints );
     CORE::CDataNode* presetList = node.AddChild( "presets", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<presets.size(); ++i )
-        presets[ i ].Serialize( *presetList->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
-    if ( !overrides.IsNULLOrEmpty() )
-        node.SetAttribute( "overrides", overrides );
+    for ( size_t i=0; i<m_presets.size(); ++i )
+        m_presets[ i ].Serialize( *presetList->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+    if ( !m_overrides.IsNULLOrEmpty() )
+        node.SetAttribute( "overrides", m_overrides );
     CORE::CDataNode* stacks = node.AddChild( "postProcessors", GUCEF_DATATYPE_OBJECT );
-    TStackMap::const_iterator s = postProcessors.begin();
-    while ( s != postProcessors.end() )
+    TStackMap::const_iterator s = m_postProcessors.begin();
+    while ( s != m_postProcessors.end() )
     {
         CORE::CDataNode* stack = stacks->AddChild( (*s).first, GUCEF_DATATYPE_ARRAY );
         for ( size_t i=0; i<(*s).second.size(); ++i )
             (*s).second[ i ].Serialize( *stack->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
         ++s;
     }
-    if ( hasValidators )
+    if ( m_hasValidators )
     {
         CORE::CDataNode* list = node.AddChild( "validators", GUCEF_DATATYPE_ARRAY );
-        for ( size_t i=0; i<validators.size(); ++i )
-            validators[ i ].Serialize( *list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+        for ( size_t i=0; i<m_validators.size(); ++i )
+            m_validators[ i ].Serialize( *list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
     }
-    node.SetAttribute( "exporter", exporter );
-    node.SetAttribute( "intermediate", intermediate );
-    node.SetAttribute( "output", output );
-    if ( !outputResourcePath.IsNULLOrEmpty() )
-        node.SetAttribute( "outputResourcePath", outputResourcePath );
-    node.SetValuesOfChildByName( "cookTargets", cookTargets );
+    node.SetAttribute( "exporter", m_exporter );
+    node.SetAttribute( "intermediate", m_intermediate );
+    node.SetAttribute( "output", m_output );
+    if ( !m_outputResourcePath.IsNULLOrEmpty() )
+        node.SetAttribute( "outputResourcePath", m_outputResourcePath );
+    node.SetValuesOfChildByName( "cookTargets", m_cookTargets );
     CORE::CDataNode* profiles = node.AddChild( "cookProfiles", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<cookProfiles.size(); ++i )
-        cookProfiles[ i ].Serialize( *profiles->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
-    if ( !targetOutputs.empty() )
+    for ( size_t i=0; i<m_cookProfiles.size(); ++i )
+        m_cookProfiles[ i ].Serialize( *profiles->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+    if ( !m_targetOutputs.empty() )
     {
         CORE::CDataNode* outputs = node.AddChild( "targetOutputs", GUCEF_DATATYPE_ARRAY );
-        for ( size_t i=0; i<targetOutputs.size(); ++i )
-            targetOutputs[ i ].Serialize( *outputs->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+        for ( size_t i=0; i<m_targetOutputs.size(); ++i )
+            m_targetOutputs[ i ].Serialize( *outputs->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
     }
     return true;
 }
@@ -180,23 +180,23 @@ CAssetPackManifest::Deserialize( const CORE::CDataNode& node )
 {GUCEF_TRACE;
 
     CAssetPackManifest manifest;
-    manifest.id = node.GetAttributeValueOrChildValueByName( "id" ).AsString();
-    if ( manifest.id.IsNULLOrEmpty() )
+    manifest.m_id = node.GetAttributeValueOrChildValueByName( "id" ).AsString();
+    if ( manifest.m_id.IsNULLOrEmpty() )
         return false;
-    manifest.title = node.GetAttributeValueOrChildValueByName( "title" ).AsString();
-    manifest.store = node.GetAttributeValueOrChildValueByName( "store" ).AsString();
-    manifest.licenceRecord = node.GetAttributeValueOrChildValueByName( "licenceRecord" ).AsString();
-    manifest.licenceFolder = node.GetAttributeValueOrChildValueByName( "licenceFolder" ).AsString();
-    manifest.source = node.GetAttributeValueOrChildValueByName( "source" ).AsString();
-    manifest.importer = node.GetAttributeValueOrChildValueByName( "importer" ).AsString( AutoImporter );
-    node.GetStringListByName( "include", manifest.include );
-    node.GetStringListByName( "exclude", manifest.exclude );
-    node.GetStringListByName( "assets", manifest.assets );
+    manifest.m_title = node.GetAttributeValueOrChildValueByName( "title" ).AsString();
+    manifest.m_store = node.GetAttributeValueOrChildValueByName( "store" ).AsString();
+    manifest.m_licenceRecord = node.GetAttributeValueOrChildValueByName( "licenceRecord" ).AsString();
+    manifest.m_licenceFolder = node.GetAttributeValueOrChildValueByName( "licenceFolder" ).AsString();
+    manifest.m_source = node.GetAttributeValueOrChildValueByName( "source" ).AsString();
+    manifest.m_importer = node.GetAttributeValueOrChildValueByName( "importer" ).AsString( AutoImporter );
+    node.GetStringListByName( "include", manifest.m_include );
+    node.GetStringListByName( "exclude", manifest.m_exclude );
+    node.GetStringListByName( "assets", manifest.m_assets );
     const CORE::CDataNode* rulesNode = node.FindChild( "rules" );
     if ( GUCEF_NULL != rulesNode )
-        manifest.rules = *rulesNode;
-    manifest.rules.SetName( "rules" );
-    manifest.nameHints = node.GetAttributeValueOrChildValueByName( "nameHints" ).AsString();
+        manifest.m_rules = *rulesNode;
+    manifest.m_rules.SetName( "rules" );
+    manifest.m_nameHints = node.GetAttributeValueOrChildValueByName( "nameHints" ).AsString();
 
     const CORE::CDataNode* presetList = node.FindChild( "presets" );
     if ( GUCEF_NULL != presetList )
@@ -206,11 +206,11 @@ CAssetPackManifest::Deserialize( const CORE::CDataNode& node )
         {
             CAssetPreset preset;
             if ( preset.Deserialize( *(*i) ) )
-                manifest.presets.push_back( preset );
+                manifest.m_presets.push_back( preset );
             ++i;
         }
     }
-    manifest.overrides = node.GetAttributeValueOrChildValueByName( "overrides" ).AsString();
+    manifest.m_overrides = node.GetAttributeValueOrChildValueByName( "overrides" ).AsString();
 
     const CORE::CDataNode* stacks = node.FindChild( "postProcessors" );
     if ( GUCEF_NULL != stacks )
@@ -220,21 +220,21 @@ CAssetPackManifest::Deserialize( const CORE::CDataNode& node )
         {
             CPluginStackEntry::TEntryVector stack;
             CPluginStackEntry::DeserializeList( *(*i), stack );
-            manifest.postProcessors[ (*i)->GetName().Lowercase() ] = stack;
+            manifest.m_postProcessors[ (*i)->GetName().Lowercase() ] = stack;
             ++i;
         }
     }
     const CORE::CDataNode* validatorList = node.FindChild( "validators" );
     if ( GUCEF_NULL != validatorList )
     {
-        manifest.hasValidators = true;
-        CPluginStackEntry::DeserializeList( *validatorList, manifest.validators );
+        manifest.m_hasValidators = true;
+        CPluginStackEntry::DeserializeList( *validatorList, manifest.m_validators );
     }
-    manifest.exporter = node.GetAttributeValueOrChildValueByName( "exporter" ).AsString( "gltf" );
-    manifest.intermediate = node.GetAttributeValueOrChildValueByName( "intermediate" ).AsString( "intermediate" );
-    manifest.output = node.GetAttributeValueOrChildValueByName( "output" ).AsString( "out" );
-    manifest.outputResourcePath = node.GetAttributeValueOrChildValueByName( "outputResourcePath" ).AsString( CORE::CString::Empty, true );
-    node.GetStringListByName( "cookTargets", manifest.cookTargets );
+    manifest.m_exporter = node.GetAttributeValueOrChildValueByName( "exporter" ).AsString( "gltf" );
+    manifest.m_intermediate = node.GetAttributeValueOrChildValueByName( "intermediate" ).AsString( "intermediate" );
+    manifest.m_output = node.GetAttributeValueOrChildValueByName( "output" ).AsString( "out" );
+    manifest.m_outputResourcePath = node.GetAttributeValueOrChildValueByName( "outputResourcePath" ).AsString( CORE::CString::Empty, true );
+    node.GetStringListByName( "cookTargets", manifest.m_cookTargets );
     const CORE::CDataNode* profiles = node.FindChild( "cookProfiles" );
     if ( GUCEF_NULL != profiles )
     {
@@ -243,7 +243,7 @@ CAssetPackManifest::Deserialize( const CORE::CDataNode& node )
         {
             CCookProfile profile;
             if ( profile.Deserialize( *(*i) ) )
-                manifest.cookProfiles.push_back( profile );
+                manifest.m_cookProfiles.push_back( profile );
             ++i;
         }
     }
@@ -255,11 +255,11 @@ CAssetPackManifest::Deserialize( const CORE::CDataNode& node )
         {
             CAssetPackTargetOutput targetOutput;
             if ( targetOutput.Deserialize( *(*i) ) )
-                manifest.targetOutputs.push_back( targetOutput );
+                manifest.m_targetOutputs.push_back( targetOutput );
             ++i;
         }
     }
-    manifest.manifestFolder = manifestFolder;
+    manifest.m_manifestFolder = m_manifestFolder;
     *this = manifest;
     return true;
 }
@@ -274,15 +274,15 @@ CAssetPackManifest::ResolvePath( const CORE::CString& path ) const
         return CORE::CString::Empty;
     if ( '/' == path[ 0 ] )
         return CVfsPaths::Normalize( path );
-    return CVfsPaths::Join( manifestFolder, path );
+    return CVfsPaths::Join( m_manifestFolder, path );
 }
 
 /*-------------------------------------------------------------------------*/
 
-CORE::CString CAssetPackManifest::GetSourcePath( void ) const { return ResolvePath( source ); }
-CORE::CString CAssetPackManifest::GetIntermediatePath( void ) const { return ResolvePath( intermediate ); }
-CORE::CString CAssetPackManifest::GetOutputPath( void ) const { return ResolvePath( output ); }
-CORE::CString CAssetPackManifest::GetOverridesPath( void ) const { return ResolvePath( overrides ); }
+CORE::CString CAssetPackManifest::GetSourcePath( void ) const { return ResolvePath( m_source ); }
+CORE::CString CAssetPackManifest::GetIntermediatePath( void ) const { return ResolvePath( m_intermediate ); }
+CORE::CString CAssetPackManifest::GetOutputPath( void ) const { return ResolvePath( m_output ); }
+CORE::CString CAssetPackManifest::GetOverridesPath( void ) const { return ResolvePath( m_overrides ); }
 
 /*-------------------------------------------------------------------------*/
 
@@ -290,9 +290,9 @@ const CAssetPackTargetOutput*
 CAssetPackManifest::FindTargetOutput( const CORE::CString& target ) const
 {GUCEF_TRACE;
 
-    for ( size_t i=0; i<targetOutputs.size(); ++i )
-        if ( targetOutputs[ i ].target == target )
-            return &targetOutputs[ i ];
+    for ( size_t i=0; i<m_targetOutputs.size(); ++i )
+        if ( m_targetOutputs[ i ].target == target )
+            return &m_targetOutputs[ i ];
     return GUCEF_NULL;
 }
 
@@ -313,7 +313,7 @@ CAssetPackManifest::GetTargetOutputResourcePath( const CORE::CString& target ) c
 {GUCEF_TRACE;
 
     const CAssetPackTargetOutput* targetOutput = FindTargetOutput( target );
-    return GUCEF_NULL == targetOutput ? outputResourcePath : targetOutput->outputResourcePath;
+    return GUCEF_NULL == targetOutput ? m_outputResourcePath : targetOutput->outputResourcePath;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -322,10 +322,10 @@ CORE::CString
 CAssetPackManifest::GetLicenceRecordPath( void ) const
 {GUCEF_TRACE;
 
-    if ( licenceRecord.IsNULLOrEmpty() )
+    if ( m_licenceRecord.IsNULLOrEmpty() )
         return CORE::CString::Empty;
-    const CORE::CString folder = licenceFolder.IsNULLOrEmpty() ? manifestFolder : ResolvePath( licenceFolder );
-    return CVfsPaths::Join( folder, licenceRecord + ".licence.json" );
+    const CORE::CString folder = m_licenceFolder.IsNULLOrEmpty() ? m_manifestFolder : ResolvePath( m_licenceFolder );
+    return CVfsPaths::Join( folder, m_licenceRecord + ".licence.json" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -334,13 +334,13 @@ bool
 CAssetPackManifest::IsIncluded( const CORE::CString& assetPath ) const
 {GUCEF_TRACE;
 
-    bool included = include.empty();
-    for ( size_t i=0; i<include.size() && !included; ++i )
-        included = CORE::CGlobPattern::IsMatch( include[ i ], assetPath, false );
+    bool included = m_include.empty();
+    for ( size_t i=0; i<m_include.size() && !included; ++i )
+        included = CORE::CGlobPattern::IsMatch( m_include[ i ], assetPath, false );
     if ( !included )
         return false;
-    for ( size_t i=0; i<exclude.size(); ++i )
-        if ( CORE::CGlobPattern::IsMatch( exclude[ i ], assetPath, false ) )
+    for ( size_t i=0; i<m_exclude.size(); ++i )
+        if ( CORE::CGlobPattern::IsMatch( m_exclude[ i ], assetPath, false ) )
             return false;
     return true;
 }
@@ -351,10 +351,10 @@ bool
 CAssetPackManifest::IsAssetSelected( const CORE::CString& assetPath ) const
 {GUCEF_TRACE;
 
-    if ( assets.empty() )
+    if ( m_assets.empty() )
         return true;
-    for ( size_t i=0; i<assets.size(); ++i )
-        if ( CORE::CGlobPattern::IsMatch( assets[ i ], assetPath, false ) )
+    for ( size_t i=0; i<m_assets.size(); ++i )
+        if ( CORE::CGlobPattern::IsMatch( m_assets[ i ], assetPath, false ) )
             return true;
     return false;
 }
@@ -365,10 +365,10 @@ bool
 CAssetPackManifest::GetPostProcessorStack( const CORE::CString& sourceFormat, CPluginStackEntry::TEntryVector& stack ) const
 {GUCEF_TRACE;
 
-    TStackMap::const_iterator i = postProcessors.find( sourceFormat.Lowercase() );
-    if ( i == postProcessors.end() )
-        i = postProcessors.find( AnySourceFormat );
-    if ( i == postProcessors.end() )
+    TStackMap::const_iterator i = m_postProcessors.find( sourceFormat.Lowercase() );
+    if ( i == m_postProcessors.end() )
+        i = m_postProcessors.find( AnySourceFormat );
+    if ( i == m_postProcessors.end() )
         return false;
     stack = (*i).second;
     return true;
@@ -380,9 +380,9 @@ void
 CAssetPackManifest::GetValidators( CPluginStackEntry::TEntryVector& list ) const
 {GUCEF_TRACE;
 
-    if ( hasValidators )
+    if ( m_hasValidators )
     {
-        list = validators;
+        list = m_validators;
         return;
     }
     list.clear();
@@ -398,11 +398,11 @@ void
 CAssetPackManifest::GetPackSettings( CORE::CDataNode& settings ) const
 {GUCEF_TRACE;
 
-    settings = rules;
+    settings = m_rules;
     settings.SetName( "settings" );
     settings.SetNodeType( GUCEF_DATATYPE_OBJECT );
-    if ( !nameHints.IsNULLOrEmpty() )
-        settings.SetAttribute( "nameHints", nameHints );
+    if ( !m_nameHints.IsNULLOrEmpty() )
+        settings.SetAttribute( "nameHints", m_nameHints );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -436,13 +436,13 @@ CAssetPackManifest::GetProcessingSettings( CORE::CDataNode& settings ) const
 {GUCEF_TRACE;
 
     CAssetPackManifest processing;
-    processing.id = id;
-    processing.postProcessors = postProcessors;
-    processing.hasValidators = hasValidators;
-    processing.validators = validators;
-    processing.exporter = exporter;
-    processing.cookTargets = cookTargets;
-    processing.cookProfiles = cookProfiles;
+    processing.m_id = m_id;
+    processing.m_postProcessors = m_postProcessors;
+    processing.m_hasValidators = m_hasValidators;
+    processing.m_validators = m_validators;
+    processing.m_exporter = m_exporter;
+    processing.m_cookTargets = m_cookTargets;
+    processing.m_cookProfiles = m_cookProfiles;
     CORE::CDataNode full( "processing", GUCEF_DATATYPE_OBJECT );
     processing.Serialize( full );
 
@@ -454,7 +454,7 @@ CAssetPackManifest::GetProcessingSettings( CORE::CDataNode& settings ) const
         if ( GUCEF_NULL != child )
             settings.AddChild( *child );
     }
-    settings.SetAttribute( "exporter", exporter );
+    settings.SetAttribute( "exporter", m_exporter );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -463,7 +463,7 @@ CORE::CString
 CAssetPackManifest::GetLodPolicy( void ) const
 {GUCEF_TRACE;
 
-    const CORE::CDataNode* lod = rules.FindChild( "lod" );
+    const CORE::CDataNode* lod = m_rules.FindChild( "lod" );
     if ( GUCEF_NULL == lod )
         return "auto";
     return lod->GetAttributeValueOrChildValueByName( "policy" ).AsString( "auto" );
@@ -475,7 +475,7 @@ CORE::CString
 CAssetPackManifest::GetColliderPolicy( void ) const
 {GUCEF_TRACE;
 
-    const CORE::CDataNode* colliders = rules.FindChild( "colliders" );
+    const CORE::CDataNode* colliders = m_rules.FindChild( "colliders" );
     if ( GUCEF_NULL == colliders )
         return "source";
     return colliders->GetAttributeValueOrChildValueByName( "policy" ).AsString( "source" );

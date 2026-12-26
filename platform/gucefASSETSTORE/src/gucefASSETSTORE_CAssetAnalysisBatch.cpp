@@ -93,7 +93,7 @@ CAssetAnalysisBatch::TakeNext( UInt32& index )
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_lock );
-    while ( m_next < (UInt32) m_assets.size() && m_assets[ m_next ].analysed )
+    while ( m_next < (UInt32) m_assets.size() && m_assets[ m_next ].m_analysed )
         ++m_next;
     if ( m_next >= (UInt32) m_assets.size() )
         return false;
@@ -124,7 +124,7 @@ CAssetAnalysisBatch::AnalyzeAsset( UInt32 index )
         }
         if ( ASSETSTORE_STATUS_OK == status )
         {
-            asset.analyzers.insert( analyzers[ a ]->GetName() + "/" + analyzers[ a ]->GetVersion() );
+            asset.m_analyzers.insert( analyzers[ a ]->GetName() + "/" + analyzers[ a ]->GetVersion() );
             continue;
         }
         if ( ASSETSTORE_STATUS_UNSUPPORTED == status )
@@ -134,11 +134,11 @@ CAssetAnalysisBatch::AnalyzeAsset( UInt32 index )
         if ( ASSETSTORE_STATUS_OK == m_status )
         {
             m_status = status;
-            m_message = "the analyser " + analyzers[ a ]->GetName() + " failed on " + asset.originalPath + " (" + AssetStoreStatusToString( status ) + ")";
+            m_message = "the analyser " + analyzers[ a ]->GetName() + " failed on " + asset.m_originalPath + " (" + AssetStoreStatusToString( status ) + ")";
         }
         return;
     }
-    asset.analysed = true;
+    asset.m_analysed = true;
 }
 
 /*-------------------------------------------------------------------------*/

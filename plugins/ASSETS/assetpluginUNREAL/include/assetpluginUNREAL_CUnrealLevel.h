@@ -66,8 +66,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLevel
 {
     public:
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SComponent
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SComponent
     {
+        public:
+
         CORE::CString name;
         CORE::CString className;
         Int32 exportIndex;              /**< export of its package, -1 when unknown */
@@ -80,8 +82,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLevel
         SComponent( void );
     };
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SActor
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SActor
     {
+        public:
+
         CORE::CString name;
         CORE::CString label;
         CORE::CString className;
@@ -98,8 +102,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLevel
         SActor( void );
     };
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SStreamingLevel
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SStreamingLevel
     {
+        public:
+
         CORE::CString worldPath;
         CORE::CString className;
         Float64 translation[ 3 ];

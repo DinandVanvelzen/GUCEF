@@ -119,23 +119,23 @@ void
 AddSquare( CAssetSubMesh& subMesh, Float32 x, Float32 side, Float32 u, Float32 uvSize )
 {GUCEF_TRACE;
 
-    const UInt32 first = (UInt32) subMesh.positions.size() / 3;
+    const UInt32 first = (UInt32) subMesh.m_positions.size() / 3;
     for ( UInt32 c=0; c<4; ++c )
     {
         const Float32 across = 1 == c || 2 == c ? 1.0f : 0.0f;
         const Float32 up = c > 1 ? 1.0f : 0.0f;
-        subMesh.positions.push_back( x + across * side );
-        subMesh.positions.push_back( up * side );
-        subMesh.positions.push_back( 0.0f );
-        subMesh.normals.push_back( 0.0f );
-        subMesh.normals.push_back( 0.0f );
-        subMesh.normals.push_back( 1.0f );
-        subMesh.uvSets[ 0 ].push_back( u + across * uvSize );
-        subMesh.uvSets[ 0 ].push_back( up * uvSize );
+        subMesh.m_positions.push_back( x + across * side );
+        subMesh.m_positions.push_back( up * side );
+        subMesh.m_positions.push_back( 0.0f );
+        subMesh.m_normals.push_back( 0.0f );
+        subMesh.m_normals.push_back( 0.0f );
+        subMesh.m_normals.push_back( 1.0f );
+        subMesh.m_uvSets[ 0 ].push_back( u + across * uvSize );
+        subMesh.m_uvSets[ 0 ].push_back( up * uvSize );
     }
     const UInt32 corners[ 6 ] = { 0, 1, 2, 0, 2, 3 };
     for ( UInt32 i=0; i<6; ++i )
-        subMesh.indices.push_back( first + corners[ i ] );
+        subMesh.m_indices.push_back( first + corners[ i ] );
 }
 
 /** Two nodes, "Left" with a square of 1 metre and "Right" below it with one of 2 metres, of the same half of a texture each */
@@ -143,22 +143,22 @@ void
 MakeSquares( CAssetScene& scene, CSurfacePainter::CInput& input, UInt32 textureSize )
 {GUCEF_TRACE;
 
-    scene.materials.resize( 1 );
-    scene.materials[ 0 ].name = "Painted";
-    scene.meshes.resize( 2 );
-    scene.nodes.resize( 2 );
+    scene.m_materials.resize( 1 );
+    scene.m_materials[ 0 ].m_name = "Painted";
+    scene.m_meshes.resize( 2 );
+    scene.m_nodes.resize( 2 );
     for ( UInt32 n=0; n<2; ++n )
     {
-        scene.meshes[ n ].name = 0 == n ? "Small" : "Large";
-        scene.meshes[ n ].subMeshes.resize( 1 );
-        scene.meshes[ n ].subMeshes[ 0 ].materialIndex = 0;
-        AddSquare( scene.meshes[ n ].subMeshes[ 0 ], 0 == n ? 0.0f : 2.0f, 0 == n ? 1.0f : 2.0f, 0 == n ? 0.0f : 0.5f, 0.5f );
-        scene.nodes[ n ].name = 0 == n ? "Left" : "Right";
-        scene.nodes[ n ].mesh = (Int32) n;
+        scene.m_meshes[ n ].name = 0 == n ? "Small" : "Large";
+        scene.m_meshes[ n ].subMeshes.resize( 1 );
+        scene.m_meshes[ n ].subMeshes[ 0 ].m_materialIndex = 0;
+        AddSquare( scene.m_meshes[ n ].subMeshes[ 0 ], 0 == n ? 0.0f : 2.0f, 0 == n ? 1.0f : 2.0f, 0 == n ? 0.0f : 0.5f, 0.5f );
+        scene.m_nodes[ n ].name = 0 == n ? "Left" : "Right";
+        scene.m_nodes[ n ].mesh = (Int32) n;
     }
-    scene.nodes[ 0 ].children.push_back( 1 );
-    scene.nodes[ 1 ].parent = 0;
-    scene.rootNodes.push_back( 0 );
+    scene.m_nodes[ 0 ].children.push_back( 1 );
+    scene.m_nodes[ 1 ].parent = 0;
+    scene.m_rootNodes.push_back( 0 );
     input.textures.push_back( CSurfacePainter::CMaterialTexture( textureSize, textureSize, 0 ) );
 }
 
@@ -167,7 +167,7 @@ const Float32*
 GetColour( const CAssetScene& painted, size_t mesh, size_t vertex = 0 )
 {GUCEF_TRACE;
 
-    return &painted.meshes[ mesh ].subMeshes[ 0 ].colours[ vertex * 4 ];
+    return &painted.m_meshes[ mesh ].subMeshes[ 0 ].m_colours[ vertex * 4 ];
 }
 
 /** The channel with the most light: 0 red, 1 green, 2 blue */
@@ -207,14 +207,14 @@ PerformSurfaceInspectionTests( void )
             CORE::CString problem;
             input.wantedDensity = 512.0f;
             REQUIRE( CSurfacePainter::Paint( scene, CSurfacePainter::VIEW_DENSITY, input, painted, facts, problem ) );
-            REQUIRE( 4 == facts.triangles && IsNear( facts.usedDensity, 512.0f ) && 2 == painted.meshes.size() && 1 == painted.materials.size() && painted.materials[ 0 ].unlit );
+            REQUIRE( 4 == facts.triangles && IsNear( facts.usedDensity, 512.0f ) && 2 == painted.m_meshes.size() && 1 == painted.m_materials.size() && painted.m_materials[ 0 ].m_unlit );
             REQUIRE( 1 == GetStrongest( GetColour( painted, 0 ) ) );
             REQUIRE( GetColour( painted, 1 )[ 2 ] > GetColour( painted, 0 )[ 2 ] );
             input.wantedDensity = 64.0f;
             REQUIRE( CSurfacePainter::Paint( scene, CSurfacePainter::VIEW_DENSITY, input, painted, facts, problem ) );
             REQUIRE( 0 == GetStrongest( GetColour( painted, 0 ) ) );
             // the node scales what is below it
-            scene.nodes[ 0 ].transform.scale = MATH::CTVector3D< Float32 >( 2.0f, 2.0f, 2.0f );
+            scene.m_nodes[ 0 ].transform.scale = MATH::CTVector3D< Float32 >( 2.0f, 2.0f, 2.0f );
             CSurfacePainter::MeasureDensity( scene, input.textures, facts );
             REQUIRE( IsNear( facts.medianDensity, 128.0f, 1.0f ) );
             // nothing can be said without a texture
@@ -275,7 +275,7 @@ PerformSurfaceInspectionTests( void )
             REQUIRE( IsNear( facts.missedPart, 0.2f, 0.03f ) );
             REQUIRE( 0 == GetStrongest( GetColour( painted, 0 ) ) && GetColour( painted, 0 )[ 0 ] > 2.0f * GetColour( painted, 0 )[ 1 ] );
             REQUIRE( GetColour( painted, 1, 2 )[ 0 ] < 1.2f * GetColour( painted, 1, 2 )[ 1 ] );
-            REQUIRE( painted.meshes[ 0 ].subMeshes[ 0 ].GetTriangleCount() > 2 );
+            REQUIRE( painted.m_meshes[ 0 ].subMeshes[ 0 ].GetTriangleCount() > 2 );
         }
         catch ( ... )
         {
@@ -319,7 +319,7 @@ PerformSurfaceInspectionTests( void )
             CModelPartImportance::GetPartsOfModel( scene, parts, found );
             REQUIRE( CModelPartImportance::Find( found, CModelPartImportance::CPart::KIND_NODE, "Right" ) >= 0 && CModelPartImportance::Find( found, CModelPartImportance::CPart::KIND_SUBMESH, "Small/0" ) >= 0 &&
                      CModelPartImportance::Find( found, CModelPartImportance::CPart::KIND_MATERIAL, "Painted" ) >= 0 && CModelPartImportance::Find( found, CModelPartImportance::CPart::KIND_MATERIAL, "paint*" ) >= 0 );
-            REQUIRE( IsNear( found[ CModelPartImportance::Find( found, CModelPartImportance::CPart::KIND_MATERIAL, "Painted" ) ].importance, 0.0f ) );
+            REQUIRE( IsNear( found[ CModelPartImportance::Find( found, CModelPartImportance::CPart::KIND_MATERIAL, "Painted" ) ].m_importance, 0.0f ) );
         }
         catch ( ... )
         {
@@ -333,26 +333,26 @@ PerformSurfaceInspectionTests( void )
             CAssetScene scene;
             BuildTestTubeScene( scene, true );
             Int32 shown = -1;
-            for ( size_t n=0; n<scene.nodes.size(); ++n )
+            for ( size_t n=0; n<scene.m_nodes.size(); ++n )
             {
-                if ( scene.nodes[ n ].mesh >= 0 )
+                if ( scene.m_nodes[ n ].mesh >= 0 )
                     shown = (Int32) n;
-                if ( "Bone2" == scene.nodes[ n ].name )
-                    scene.nodes[ n ].name = "Head";
+                if ( "Bone2" == scene.m_nodes[ n ].name )
+                    scene.m_nodes[ n ].name = "Head";
             }
             REQUIRE( shown >= 0 );
-            const CAssetSubMesh& subMesh = scene.meshes[ scene.nodes[ shown ].mesh ].subMeshes[ 0 ];
+            const CAssetSubMesh& subMesh = scene.m_meshes[ scene.m_nodes[ shown ].mesh ].subMeshes[ 0 ];
             CModelPartImportance::TPartVector parts;
             CModelPartImportance::TFloatVector values;
             CORE::CString problem;
             CModelPartImportance::GetVertexImportance( scene, (UInt32) shown, 0, parts, values );
             REQUIRE( values.size() == subMesh.GetVertexCount() );
             for ( size_t v=0; v<values.size(); ++v )
-                REQUIRE( fabsf( subMesh.positions[ v*3+1 ] - 2.0f ) < 0.06f || IsNear( values[ v ], subMesh.positions[ v*3+1 ] > 2.0f ? ASSETCONVERTER::CSurfaceImportance::DefaultImportance : 1.0f ) );
+                REQUIRE( fabsf( subMesh.m_positions[ v*3+1 ] - 2.0f ) < 0.06f || IsNear( values[ v ], subMesh.m_positions[ v*3+1 ] > 2.0f ? ASSETCONVERTER::CSurfaceImportance::DefaultImportance : 1.0f ) );
             REQUIRE( CModelPartImportance::Set( parts, CModelPartImportance::CPart::KIND_JOINT, "Bone1", 0.0f, problem ) );
             CModelPartImportance::GetVertexImportance( scene, (UInt32) shown, 0, parts, values );
             for ( size_t v=0; v<values.size(); ++v )
-                REQUIRE( fabsf( subMesh.positions[ v*3+1 ] - 1.0f ) < 0.06f || IsNear( values[ v ], subMesh.positions[ v*3+1 ] > 1.0f ? 0.0f : 1.0f ) );
+                REQUIRE( fabsf( subMesh.m_positions[ v*3+1 ] - 1.0f ) < 0.06f || IsNear( values[ v ], subMesh.m_positions[ v*3+1 ] > 1.0f ? 0.0f : 1.0f ) );
         }
         catch ( ... )
         {
@@ -369,7 +369,7 @@ PerformSurfaceInspectionTests( void )
             const CORE::CString original = bench.GetText();
             CModelPartImportance::TPartVector parts;
             parts = bench.session.GetProject().FindItem( "cube" )->GetParts();
-            REQUIRE( 1 == parts.size() && CModelPartImportance::CPart::KIND_NODE == parts[ 0 ].kind && "lid" == parts[ 0 ].name && IsNear( parts[ 0 ].importance, 2.0f ) );
+            REQUIRE( 1 == parts.size() && CModelPartImportance::CPart::KIND_NODE == parts[ 0 ].m_kind && "lid" == parts[ 0 ].m_name && IsNear( parts[ 0 ].m_importance, 2.0f ) );
 
             CORE::CString message;
             REQUIRE( CModelPartImportance::Set( parts, CModelPartImportance::CPart::KIND_NODE, "lid", 2.5f, message ) && CModelPartImportance::Set( parts, CModelPartImportance::CPart::KIND_MATERIAL, "badge", 3.0f, message ) );
@@ -377,14 +377,14 @@ PerformSurfaceInspectionTests( void )
             CModelPartImportance::AddChange( *bench.session.GetProject().FindItem( "cube" ), parts, operations );
             REQUIRE( bench.session.EditItems( operations, message ) );
             parts = bench.session.GetProject().FindItem( "cube" )->GetParts();
-            REQUIRE( 2 == parts.size() && IsNear( parts[ 0 ].importance, 2.5f ) && CModelPartImportance::CPart::KIND_MATERIAL == parts[ 1 ].kind );
+            REQUIRE( 2 == parts.size() && IsNear( parts[ 0 ].m_importance, 2.5f ) && CModelPartImportance::CPart::KIND_MATERIAL == parts[ 1 ].m_kind );
             // the rule of a conversion with the parts, which a reduction of the shown model has too
             CORE::CDataNode rule;
             CModelPartImportance::MakeRule( parts, rule );
             CModelPartImportance::TPartVector read;
             const CORE::CDataNode* const list = rule.FindChild( ASSETCONVERTER::CSurfaceImportance::SettingParts );
             REQUIRE( ASSETCONVERTER::CSurfaceImportance::SettingsName == rule.GetName() && GUCEF_NULL != list && ASSETCONVERTER::CSurfacePart::Deserialize( *list, read, message ) );
-            REQUIRE( 2 == read.size() && "lid" == read[ 0 ].name && IsNear( read[ 0 ].importance, 2.5f ) && "badge" == read[ 1 ].name && IsNear( read[ 1 ].importance, 3.0f ) );
+            REQUIRE( 2 == read.size() && "lid" == read[ 0 ].m_name && IsNear( read[ 0 ].m_importance, 2.5f ) && "badge" == read[ 1 ].m_name && IsNear( read[ 1 ].m_importance, 3.0f ) );
             CModelPartImportance::MakeRule( CModelPartImportance::TPartVector(), rule );
             REQUIRE( !rule.HasChildren() );
             REQUIRE( bench.session.Undo() && original == bench.GetText() );

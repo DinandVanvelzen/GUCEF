@@ -409,28 +409,28 @@ TestSourcesQueryMapping( void )
 
         ASSETSTORE::CAssetSearchQuery store;
         CPrimaryStoreSearchModel::ToStoreQuery( query, store );
-        ASSERT_TRUE( "sword" == store.text && store.kinds.end() != store.kinds.find( "static-model" ) && store.formats.end() != store.formats.find( "fbx" ) );
-        ASSERT_TRUE( 1 == store.rigged && -1 == store.animated && -1 == store.hasLods );
-        ASSERT_TRUE( store.excludeLicenceRestrictions.end() != store.excludeLicenceRestrictions.find( "noMachineLearning" ) );
-        ASSERT_TRUE( 2 * 1048576 == store.maxAssetBytes && -1 == store.minAssetBytes && 1000 == store.minTriangles && -1 == store.maxTriangles );
-        ASSERT_TRUE( "size" == store.sort && 3 == store.pageIndex && 20 == store.pageSize && store.withFacets );
+        ASSERT_TRUE( "sword" == store.m_text && store.m_kinds.end() != store.m_kinds.find( "static-model" ) && store.m_formats.end() != store.m_formats.find( "fbx" ) );
+        ASSERT_TRUE( 1 == store.m_rigged && -1 == store.m_animated && -1 == store.m_hasLods );
+        ASSERT_TRUE( store.m_excludeLicenceRestrictions.end() != store.m_excludeLicenceRestrictions.find( "noMachineLearning" ) );
+        ASSERT_TRUE( 2 * 1048576 == store.m_maxAssetBytes && -1 == store.m_minAssetBytes && 1000 == store.m_minTriangles && -1 == store.m_maxTriangles );
+        ASSERT_TRUE( "size" == store.m_sort && 3 == store.m_pageIndex && 20 == store.m_pageSize && store.m_withFacets );
 
         // a saved search of the store keeps what the form has no widget for
-        store.themes.insert( "fantasy" );
-        store.requireLicenceRestrictions.insert( "attributionRequired" );
+        store.m_themes.insert( "fantasy" );
+        store.m_requireLicenceRestrictions.insert( "attributionRequired" );
         GUI::CSearchQuery generic;
         CPrimaryStoreSearchModel::FromStoreQuery( store, generic );
         ASSERT_TRUE( generic.HasChoice( "kind", "static-model" ) && generic.HasChoice( "flags", "rigged" ) && generic.HasChoice( "allows", "machineLearning" ) );
         ASSERT_TRUE( generic.GetRange( "megabytes" ).hasMaximum && 2.0 == generic.GetRange( "megabytes" ).maximum );
         ASSETSTORE::CAssetSearchQuery again;
         CPrimaryStoreSearchModel::ToStoreQuery( generic, again );
-        ASSERT_TRUE( again.themes.end() != again.themes.find( "fantasy" ) && again.requireLicenceRestrictions.end() != again.requireLicenceRestrictions.find( "attributionRequired" ) );
-        ASSERT_TRUE( again.kinds == store.kinds && again.maxAssetBytes == store.maxAssetBytes && "sword" == again.text );
+        ASSERT_TRUE( again.m_themes.end() != again.m_themes.find( "fantasy" ) && again.m_requireLicenceRestrictions.end() != again.m_requireLicenceRestrictions.find( "attributionRequired" ) );
+        ASSERT_TRUE( again.m_kinds == store.m_kinds && again.m_maxAssetBytes == store.m_maxAssetBytes && "sword" == again.m_text );
         // the form's choices win over the extra: unchecking a kind leaves it out
         generic.RemoveChoice( "kind", "static-model" );
         ASSETSTORE::CAssetSearchQuery cleared;
         CPrimaryStoreSearchModel::ToStoreQuery( generic, cleared );
-        ASSERT_TRUE( cleared.kinds.empty() && cleared.themes.end() != cleared.themes.find( "fantasy" ) );
+        ASSERT_TRUE( cleared.m_kinds.empty() && cleared.m_themes.end() != cleared.m_themes.find( "fantasy" ) );
     }
     catch ( ... )
     {
@@ -833,14 +833,14 @@ TestSourcesAddToPrimary( void )
 
         // the pack is in the catalogue as a pack of that store, with the original kept
         ASSETSTORE::CAssetSearchQuery query;
-        query.sources.insert( "fakesrc" );
-        query.resultKind = "packs";
-        query.pageSize = 10;
+        query.m_sources.insert( "fakesrc" );
+        query.m_resultKind = "packs";
+        query.m_pageSize = 10;
         ASSETSTORE::CAssetSearchResultPage page;
-        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == pane.GetService()->Search( query, page ) && 1 == page.hits.size() );
+        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == pane.GetService()->Search( query, page ) && 1 == page.m_hits.size() );
         ASSETSTORE::CAssetPackRecord pack;
-        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == pane.GetService()->GetPack( page.hits[ 0 ].packId, pack ) );
-        ASSERT_TRUE( "fakesrc" == pack.sourceId && "prop-1" == pack.sourceItemId && "Wooden Barrel" == pack.title && ASSETSTORE::ASSETKEEP_ORIGINAL == pack.keep );
+        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == pane.GetService()->GetPack( page.m_hits[ 0 ].packId, pack ) );
+        ASSERT_TRUE( "fakesrc" == pack.m_sourceId && "prop-1" == pack.m_sourceItemId && "Wooden Barrel" == pack.m_title && ASSETSTORE::ASSETKEEP_ORIGINAL == pack.m_keep );
 
         // and found with the search form of the page
         ASSERT_TRUE( pane.SelectStore( "primary" ) && fixture.Search( "barrel" ) );
@@ -968,7 +968,7 @@ TestSourcesConvert( void )
         ASSERT_TRUE( form->SelectResult( modelKey ) && !pane.GetSelectedPackId().IsNULLOrEmpty() );
         const CORE::CString packId = pane.GetSelectedPackId();
         ASSETSTORE::CAssetPackRecord pack;
-        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == pane.GetService()->GetPack( packId, pack ) && ASSETSTORE::ASSETPACK_STATE_CONVERSION_PENDING == pack.state );
+        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == pane.GetService()->GetPack( packId, pack ) && ASSETSTORE::ASSETPACK_STATE_CONVERSION_PENDING == pack.m_state );
         ASSERT_TRUE( "conversionPending" == Attribute( fixture.shell->GetInspector()->GetData(), "Pack", "State" ) );
         ASSERT_TRUE( pane.GetControl( "Convert" )->GetBoolProperty( "Enabled" ) && pane.GetControl( "Convert" )->GetBoolProperty( "Visible" ) );
 
@@ -983,8 +983,8 @@ TestSourcesConvert( void )
         ASSERT_FALSE( pane.GetTransferModel()->IsActionAvailable( entry, GUI::CITransferQueueModel::TRANSFERACTION_CANCEL ) );
 
         // the pack in the catalogue, and the inspector that shows it again
-        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == pane.GetService()->GetPack( packId, pack ) && ASSETSTORE::ASSETPACK_STATE_INGESTED == pack.state );
-        ASSERT_TRUE( pack.formatsConverted.end() != pack.formatsConverted.find( "gltf" ) && "fake" == pack.conversion.profile );
+        ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == pane.GetService()->GetPack( packId, pack ) && ASSETSTORE::ASSETPACK_STATE_INGESTED == pack.m_state );
+        ASSERT_TRUE( pack.m_formatsConverted.end() != pack.m_formatsConverted.find( "gltf" ) && "fake" == pack.m_conversion.profile );
         const CORE::CDataNode& data = fixture.shell->GetInspector()->GetData();
         ASSERT_TRUE( fixture.WaitFor( [&]() { return "ingested" == Attribute( fixture.shell->GetInspector()->GetData(), "Pack", "State" ); } ) );
         ASSERT_TRUE( "converted" == Attribute( *data.FindChild( "Pack" ), "Conversion", "Outcome" ) && "gltf" == Attribute( data, "", "Converted format" ) );
@@ -992,7 +992,7 @@ TestSourcesConvert( void )
 
         // the converted file opens in the views, from the catalogue; a picture has none
         CTextRecorder opened( &pane, CAssetSourcesPane::AssetOpenRequestedEvent );
-        ASSERT_TRUE( pane.OpenResultConverted( modelKey ) && 1 == opened.count && opened.last.HasSubstr( "/intermediate/" + ASSETSTORE::CPackStorageLayout( pack.rootPath ).GetPackFolder() + "/sword_model.gltf" ) >= 0 );
+        ASSERT_TRUE( pane.OpenResultConverted( modelKey ) && 1 == opened.count && opened.last.HasSubstr( "/intermediate/" + ASSETSTORE::CPackStorageLayout( pack.m_rootPath ).GetPackFolder() + "/sword_model.gltf" ) >= 0 );
         ASSERT_TRUE( fixture.WaitFor( [&]() { return ASSETKIND_MODEL == fixture.shell->GetShownKind(); } ) );
         ASSERT_TRUE( CAssetMounter::NormalizePath( opened.last ) == fixture.shell->GetShownPath() );
         ASSERT_FALSE( pane.OpenResultConverted( textureKey ) );
@@ -1245,9 +1245,9 @@ TestSourcesLibrarySync( void )
 
         // the profile of the store kept by the service: no reserve of free space on the small folder of the test, no index job
         ASSETSTORE::CAssetLibrarySyncProfile profile;
-        profile.reservePercent = 0;
-        profile.reserveBytes = 0;
-        profile.indexAfter = false;
+        profile.m_reservePercent = 0;
+        profile.m_reserveBytes = 0;
+        profile.m_indexAfter = false;
         ASSETSTORE::CAssetServiceResult set;
         ASSERT_TRUE( ASSETSTORE::ASSETSTORE_STATUS_OK == service.SetSyncProfile( CORE::CString::Empty, "fakesrc", profile, set ) );
 

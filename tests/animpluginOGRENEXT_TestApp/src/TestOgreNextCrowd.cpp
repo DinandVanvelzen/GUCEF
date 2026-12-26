@@ -206,14 +206,14 @@ TestMesh( void )
     GUCEF_TESTFW_TESTCASE( "Crowd: a mesh of several level meshes has their levels and the bounds of all poses" )
         try
         {
-            CCrowdArticle near, far, other;
-            ASSERT_TRUE( near.Create( 0, 0, 0 ) && far.Create( 0, 2, 2 ) && other.Create( 5, 2, 2 ) );
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Crowd tests: the levels of the article have " << CCrowdArticle::GetTriangleCount( near.GetMesh(), 0 ) << " and " << CCrowdArticle::GetTriangleCount( far.GetMesh(), 0 ) << " triangles" );
-            CCrowdClipBaker baker( near.GetDefinition() );
-            ASSERT_TRUE( near.AddClips( baker ) );
+            CCrowdArticle nearArticle, farArticle, other;
+            ASSERT_TRUE( nearArticle.Create( 0, 0, 0 ) && farArticle.Create( 0, 2, 2 ) && other.Create( 5, 2, 2 ) );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Crowd tests: the levels of the article have " << CCrowdArticle::GetTriangleCount( nearArticle.GetMesh(), 0 ) << " and " << CCrowdArticle::GetTriangleCount( farArticle.GetMesh(), 0 ) << " triangles" );
+            CCrowdClipBaker baker( nearArticle.GetDefinition() );
+            ASSERT_TRUE( nearArticle.AddClips( baker ) );
             COgreNextCrowdMesh::TLevelVector levels;
-            levels.push_back( TLevel( near.GetMesh(), 1.0f ) );
-            levels.push_back( TLevel( far.GetMesh(), 0.01f ) );
+            levels.push_back( TLevel( nearArticle.GetMesh(), 1.0f ) );
+            levels.push_back( TLevel( farArticle.GetMesh(), 0.01f ) );
             COgreNextCrowdMesh::TBoxVector boxes;
             CORE::CString problem;
             const Ogre::MeshPtr mesh = COgreNextCrowdMesh::Create( "crowdtest/levels", "General", levels, baker, boxes, problem );

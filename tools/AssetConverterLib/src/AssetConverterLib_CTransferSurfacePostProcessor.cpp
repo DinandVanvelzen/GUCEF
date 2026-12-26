@@ -237,14 +237,14 @@ GetSurface( const CAssetSubMesh& subMesh, const TFloatVector& densities )
 {GUCEF_TRACE;
 
     Float64 surface = 0.0;
-    for ( size_t i=0; i+2<subMesh.indices.size(); i+=3 )
+    for ( size_t i=0; i+2<subMesh.m_indices.size(); i+=3 )
     {
         TVector3 corners[ 3 ];
         for ( UInt32 c=0; c<3; ++c )
         {
-            const size_t first = (size_t) subMesh.indices[ i+c ] * 3;
-            if ( first + 2 < subMesh.positions.size() )
-                corners[ c ] = TVector3( subMesh.positions[ first ], subMesh.positions[ first+1 ], subMesh.positions[ first+2 ] );
+            const size_t first = (size_t) subMesh.m_indices[ i+c ] * 3;
+            if ( first + 2 < subMesh.m_positions.size() )
+                corners[ c ] = TVector3( subMesh.m_positions[ first ], subMesh.m_positions[ first+1 ], subMesh.m_positions[ first+2 ] );
         }
         const Float64 density = i / 3 < densities.size() ? densities[ i / 3 ] : 1.0;
         surface += 0.5 * density * density * ( corners[ 1 ] - corners[ 0 ] ).Cross( corners[ 2 ] - corners[ 0 ] ).GetLength();
@@ -282,9 +282,9 @@ GetLargestScale( const CAssetScene& scene, UInt32 mesh )
 {GUCEF_TRACE;
 
     Float32 largest = 0.0f;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
-        if ( scene.nodes[ n ].mesh == (Int32) mesh )
-            largest = std::max( largest, scene.nodes[ n ].skin >= 0 && (size_t) scene.nodes[ n ].skin < scene.skins.size() ? 1.0f : GetScale( scene.GetWorldMatrix( (UInt32) n ) ) );
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
+        if ( scene.m_nodes[ n ].mesh == (Int32) mesh )
+            largest = std::max( largest, scene.m_nodes[ n ].skin >= 0 && (size_t) scene.m_nodes[ n ].skin < scene.m_skins.size() ? 1.0f : GetScale( scene.GetWorldMatrix( (UInt32) n ) ) );
     return largest > 0.0f ? largest : 1.0f;
 }
 
@@ -297,17 +297,17 @@ GetHeights( const CAssetScene& scene, Float32 heights[ 2 ] )
 
     heights[ 0 ] = heights[ 1 ] = 0.0f;
     bool isFirst = true;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        if ( scene.nodes[ n ].mesh < 0 || (size_t) scene.nodes[ n ].mesh >= scene.meshes.size() )
+        if ( scene.m_nodes[ n ].mesh < 0 || (size_t) scene.m_nodes[ n ].mesh >= scene.m_meshes.size() )
             continue;
-        const bool isSkinned = scene.nodes[ n ].skin >= 0 && (size_t) scene.nodes[ n ].skin < scene.skins.size();
+        const bool isSkinned = scene.m_nodes[ n ].skin >= 0 && (size_t) scene.m_nodes[ n ].skin < scene.m_skins.size();
         const MATH::TFloat32Matrix4D world = isSkinned ? MATH::TFloat32Matrix4D() : scene.GetWorldMatrix( (UInt32) n );
-        const CAssetMesh& mesh = scene.meshes[ (size_t) scene.nodes[ n ].mesh ];
+        const CAssetMesh& mesh = scene.m_meshes[ (size_t) scene.m_nodes[ n ].mesh ];
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-            for ( size_t p=0; p+2<mesh.subMeshes[ s ].positions.size(); p+=3 )
+            for ( size_t p=0; p+2<mesh.subMeshes[ s ].m_positions.size(); p+=3 )
             {
-                const Float32* const at = &mesh.subMeshes[ s ].positions[ p ];
+                const Float32* const at = &mesh.subMeshes[ s ].m_positions[ p ];
                 const Float32 height = world( 1, 0 ) * at[ 0 ] + world( 1, 1 ) * at[ 1 ] + world( 1, 2 ) * at[ 2 ] + world( 1, 3 );
                 heights[ 0 ] = isFirst ? height : std::min( heights[ 0 ], height );
                 heights[ 1 ] = isFirst ? height : std::max( heights[ 1 ], height );
@@ -330,8 +330,8 @@ class CMeshTransfer
         , m_folder( folder )
         , m_assetName( assetName )
         , m_report( report )
-        , m_mesh( scene.meshes[ mesh ] )
-        , m_name( scene.meshes[ mesh ].name )
+        , m_mesh( scene.m_meshes[ mesh ] )
+        , m_name( scene.m_meshes[ mesh ].name )
         , m_source( GUCEF_NULL )
         , m_own()
         , m_hidden()
@@ -405,13 +405,13 @@ void
 CMeshTransfer::FindPlace( void )
 {GUCEF_TRACE;
 
-    for ( size_t n=0; n<m_scene.nodes.size(); ++n )
+    for ( size_t n=0; n<m_scene.m_nodes.size(); ++n )
     {
-        const CAssetNode& node = m_scene.nodes[ n ];
+        const CAssetNode& node = m_scene.m_nodes[ n ];
         if ( node.mesh != (Int32) m_index )
             continue;
         // a skin gives the vertices their place, not the node
-        const bool isSkinned = node.skin >= 0 && (size_t) node.skin < m_scene.skins.size();
+        const bool isSkinned = node.skin >= 0 && (size_t) node.skin < m_scene.m_skins.size();
         const MATH::TFloat32Matrix4D world = isSkinned ? MATH::TFloat32Matrix4D() : m_scene.GetWorldMatrix( (UInt32) n );
         if ( m_node < 0 )
         {
@@ -420,15 +420,15 @@ CMeshTransfer::FindPlace( void )
         }
         if ( !isSkinned || !m_jointParents.empty() )
             continue;
-        const CAssetSkin& skin = m_scene.skins[ (size_t) node.skin ];
+        const CAssetSkin& skin = m_scene.m_skins[ (size_t) node.skin ];
         GUCEF::map< Int32, Int32 > jointOfNode;
         for ( size_t j=0; j<skin.joints.size(); ++j )
             jointOfNode[ (Int32) skin.joints[ j ] ] = (Int32) j;
         for ( size_t j=0; j<skin.joints.size(); ++j )
         {
-            Int32 parent = skin.joints[ j ] < m_scene.nodes.size() ? m_scene.nodes[ skin.joints[ j ] ].parent : -1;
+            Int32 parent = skin.joints[ j ] < m_scene.m_nodes.size() ? m_scene.m_nodes[ skin.joints[ j ] ].parent : -1;
             while ( parent >= 0 && jointOfNode.find( parent ) == jointOfNode.end() )
-                parent = m_scene.nodes[ (size_t) parent ].parent;
+                parent = m_scene.m_nodes[ (size_t) parent ].parent;
             m_jointParents.push_back( parent >= 0 ? jointOfNode[ parent ] : -1 );
         }
     }
@@ -442,15 +442,15 @@ CORE::CString
 CMeshTransfer::GetKind( const CAssetSubMesh& subMesh ) const
 {GUCEF_TRACE;
 
-    if ( subMesh.materialIndex < 0 || (size_t) subMesh.materialIndex >= m_scene.materials.size() )
+    if ( subMesh.m_materialIndex < 0 || (size_t) subMesh.m_materialIndex >= m_scene.m_materials.size() )
         return "opaque";
-    const CAssetMaterial& material = m_scene.materials[ (size_t) subMesh.materialIndex ];
-    CORE::CString kind = ALPHAMODE_MASK == material.alphaMode ? "cut out at " + CORE::ToString( material.alphaCutoff ) : CORE::CString( "opaque" );
-    if ( material.doubleSided )
+    const CAssetMaterial& material = m_scene.m_materials[ (size_t) subMesh.m_materialIndex ];
+    CORE::CString kind = ALPHAMODE_MASK == material.m_alphaMode ? "cut out at " + CORE::ToString( material.m_alphaCutoff ) : CORE::CString( "opaque" );
+    if ( material.m_doubleSided )
         kind += ", two sided";
-    if ( material.unlit )
+    if ( material.m_unlit )
         kind += ", unlit";
-    for ( CORE::CDataNode::const_iterator e = material.extensions.ConstBegin(); e != material.extensions.ConstEnd(); ++e )
+    for ( CORE::CDataNode::const_iterator e = material.m_extensions.ConstBegin(); e != material.m_extensions.ConstEnd(); ++e )
         kind += ", " + (*e)->GetName() + " " + CCanonicalJson::ToJson( *(*e) );
     return kind;
 }
@@ -508,10 +508,10 @@ CSurfaceTransferSettings::TMethod
 CMeshTransfer::SelectMethod( CORE::CString& reason ) const
 {GUCEF_TRACE;
 
-    if ( CSurfaceTransferSettings::METHOD_AUTO != m_settings.method )
+    if ( CSurfaceTransferSettings::METHOD_AUTO != m_settings.m_method )
     {
         reason = "the settings ask for it";
-        return m_settings.method;
+        return m_settings.m_method;
     }
     CAssetMesh source, reduced;
     TUInt32Vector sourceSets, reducedSets;
@@ -519,18 +519,18 @@ CMeshTransfer::SelectMethod( CORE::CString& reason ) const
     GetPart( m_mesh, CHiddenTriangleFinder::TTrianglesVector(), reduced, reducedSets );
     CSurfaceTransferMethodSelector::CMeasures measures;
     measures.isReduced = m_source != &m_own;
-    CSurfaceTransferMethodSelector::Measure( source, sourceSets, reduced, reducedSets, m_settings.maxDistance, measures );
+    CSurfaceTransferMethodSelector::Measure( source, sourceSets, reduced, reducedSets, m_settings.m_maxDistance, measures );
     measures.surface = (Float32) ( GetSurface( reduced ) * m_scale * m_scale );
     measures.hasTextures = false;
     GUCEF::map< CORE::CString, GUCEF::set< Int32 > > materialsOfKind;
     for ( size_t s=0; s<reduced.subMeshes.size(); ++s )
     {
-        const Int32 index = reduced.subMeshes[ s ].materialIndex;
+        const Int32 index = reduced.subMeshes[ s ].m_materialIndex;
         materialsOfKind[ GetKind( reduced.subMeshes[ s ] ) ].insert( index );
-        if ( index < 0 || (size_t) index >= m_scene.materials.size() )
+        if ( index < 0 || (size_t) index >= m_scene.m_materials.size() )
             continue;
-        const CAssetMaterial& material = m_scene.materials[ (size_t) index ];
-        const CAssetTextureReference* const slots[] = { &material.baseColorTexture, &material.normalTexture, &material.metallicRoughnessTexture, &material.occlusionTexture, &material.emissiveTexture };
+        const CAssetMaterial& material = m_scene.m_materials[ (size_t) index ];
+        const CAssetTextureReference* const slots[] = { &material.m_baseColorTexture, &material.m_normalTexture, &material.m_metallicRoughnessTexture, &material.m_occlusionTexture, &material.m_emissiveTexture };
         for ( size_t i=0; i<sizeof( slots ) / sizeof( slots[ 0 ] ); ++i )
             if ( slots[ i ]->IsUsed() )
             {
@@ -552,14 +552,14 @@ CMeshTransfer::Run( void )
 {GUCEF_TRACE;
 
     UInt32 targetTriangles = 0;
-    const bool needsLayout = m_scene.surfaceTransferSource.NeedsLayout( m_index, targetTriangles );
+    const bool needsLayout = m_scene.m_surfaceTransferSource.NeedsLayout( m_index, targetTriangles );
     const bool isChanged = Transfer( needsLayout );
     if ( isChanged )
     {
         // the sidecar tells it too: a conversion that is taken from the cache has no report of its steps
-        CORE::CDataNode* list = m_scene.extras.FindChild( CTransferSurfacePostProcessor::ExtrasName );
+        CORE::CDataNode* list = m_scene.m_extras.FindChild( CTransferSurfacePostProcessor::ExtrasName );
         if ( GUCEF_NULL == list )
-            list = m_scene.extras.AddChild( CTransferSurfacePostProcessor::ExtrasName, GUCEF_DATATYPE_ARRAY );
+            list = m_scene.m_extras.AddChild( CTransferSurfacePostProcessor::ExtrasName, GUCEF_DATATYPE_ARRAY );
         for ( CORE::CDataNode::const_iterator e = m_entries.ConstBegin(); e != m_entries.ConstEnd(); ++e )
             list->AddChild( *(*e) );
     }
@@ -576,15 +576,15 @@ void
 CMeshTransfer::Restore( UInt32 targetTriangles )
 {GUCEF_TRACE;
 
-    const CAssetMesh* const source = m_scene.surfaceTransferSource.FindMesh( m_index );
+    const CAssetMesh* const source = m_scene.m_surfaceTransferSource.FindMesh( m_index );
     if ( GUCEF_NULL == source )
         return;
     CMeshSimplifySettings simplify;
     CORE::CString problem;
-    const CORE::CDataNode* const simplifySettings = m_scene.settings.FindChild( CSimplifyMeshesPostProcessor::TypeName );
+    const CORE::CDataNode* const simplifySettings = m_scene.m_settings.FindChild( CSimplifyMeshesPostProcessor::TypeName );
     if ( GUCEF_NULL != simplifySettings )
         simplify.Deserialize( *simplifySettings, problem );
-    const CHiddenTriangleFinder::TTrianglesVector* const hidden = m_scene.surfaceTransferSource.FindHiddenTriangles( m_index );
+    const CHiddenTriangleFinder::TTrianglesVector* const hidden = m_scene.m_surfaceTransferSource.FindHiddenTriangles( m_index );
     CAssetMesh shown( *source ), reduced;
     if ( GUCEF_NULL != hidden )
         CHiddenTriangleFinder::Remove( shown, *hidden );
@@ -601,21 +601,21 @@ bool
 CMeshTransfer::Transfer( bool needsLayout )
 {GUCEF_TRACE;
 
-    if ( 0 == m_mesh.GetTriangleCount() || CSurfaceTransferSettings::METHOD_LEAVE == m_settings.method )
+    if ( 0 == m_mesh.GetTriangleCount() || CSurfaceTransferSettings::METHOD_LEAVE == m_settings.m_method )
         return false;
     if ( !CIndexOrderOptimiser::CanRenumber( m_scene, m_index ) )
     {
         m_report.AddSkipped( CTransferSurfacePostProcessor::TypeName, m_name, "a cloth addresses the vertices by their number: the mesh keeps its textures" );
         return false;
     }
-    m_source = m_scene.surfaceTransferSource.FindMesh( m_index );
+    m_source = m_scene.m_surfaceTransferSource.FindMesh( m_index );
     if ( GUCEF_NULL == m_source )
     {
         m_own = m_mesh;
         m_source = &m_own;
     }
     else
-        m_hidden = *m_scene.surfaceTransferSource.FindHiddenTriangles( m_index );
+        m_hidden = *m_scene.m_surfaceTransferSource.FindHiddenTriangles( m_index );
     FindPlace();
     FindKinds();
     if ( m_kinds.empty() )
@@ -631,7 +631,7 @@ CMeshTransfer::Transfer( bool needsLayout )
         m_report.AddInfo( CTransferSurfacePostProcessor::TypeName, m_name, "method " + CSurfaceTransferSettings::MethodToString( method ) + ", as " + reason + ": the mesh keeps its layout and textures" );
         return false;
     }
-    if ( CSurfaceTransferSettings::METHOD_NEWLAYOUT == method && m_source == &m_own && m_settings.removesHidden && CHiddenTriangleFinder::CanRemove( m_scene, m_index ) )
+    if ( CSurfaceTransferSettings::METHOD_NEWLAYOUT == method && m_source == &m_own && m_settings.m_removesHidden && CHiddenTriangleFinder::CanRemove( m_scene, m_index ) )
     {
         const UInt32 count = CHiddenTriangleFinder::Find( m_scene, m_index, m_settings.GetLowestView(), m_hidden );
         if ( count > 0 )
@@ -652,7 +652,7 @@ CMeshTransfer::Transfer( bool needsLayout )
         if ( needsLayout && !isDone[ k ] )
             return false;
     }
-    if ( isChanged && m_settings.compares )
+    if ( isChanged && m_settings.m_compares )
         Compare( isDone );
     return isChanged;
 }
@@ -669,10 +669,10 @@ CMeshTransfer::HasUsableLayout( const CAssetMesh& mesh, TUInt32Vector& uvSets ) 
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
         const CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-        if ( subMesh.materialIndex >= 0 && (size_t) subMesh.materialIndex < m_scene.materials.size() )
+        if ( subMesh.m_materialIndex >= 0 && (size_t) subMesh.m_materialIndex < m_scene.m_materials.size() )
         {
-            const CAssetMaterial& material = m_scene.materials[ (size_t) subMesh.materialIndex ];
-            const CAssetTextureReference* const slots[] = { &material.baseColorTexture, &material.normalTexture, &material.metallicRoughnessTexture, &material.occlusionTexture, &material.emissiveTexture };
+            const CAssetMaterial& material = m_scene.m_materials[ (size_t) subMesh.m_materialIndex ];
+            const CAssetTextureReference* const slots[] = { &material.m_baseColorTexture, &material.m_normalTexture, &material.m_metallicRoughnessTexture, &material.m_occlusionTexture, &material.m_emissiveTexture };
             for ( size_t i=0; i<sizeof( slots ) / sizeof( slots[ 0 ] ); ++i )
                 if ( slots[ i ]->IsUsed() )
                 {
@@ -680,9 +680,9 @@ CMeshTransfer::HasUsableLayout( const CAssetMesh& mesh, TUInt32Vector& uvSets ) 
                     break;
                 }
         }
-        isUsable = isUsable && uvSets[ s ] < CAssetSubMesh::MaxUvSets && subMesh.uvSets[ uvSets[ s ] ].size() >= (size_t) subMesh.GetVertexCount() * 2 && subMesh.materialIndex == mesh.subMeshes[ 0 ].materialIndex;
-        for ( size_t i=0; isUsable && i<subMesh.uvSets[ uvSets[ s ] ].size(); ++i )
-            isUsable = subMesh.uvSets[ uvSets[ s ] ][ i ] >= -1.0e-3f && subMesh.uvSets[ uvSets[ s ] ][ i ] <= 1.001f;
+        isUsable = isUsable && uvSets[ s ] < CAssetSubMesh::MaxUvSets && subMesh.m_uvSets[ uvSets[ s ] ].size() >= (size_t) subMesh.GetVertexCount() * 2 && subMesh.m_materialIndex == mesh.subMeshes[ 0 ].m_materialIndex;
+        for ( size_t i=0; isUsable && i<subMesh.m_uvSets[ uvSets[ s ] ].size(); ++i )
+            isUsable = subMesh.m_uvSets[ uvSets[ s ] ][ i ] >= -1.0e-3f && subMesh.m_uvSets[ uvSets[ s ] ][ i ] <= 1.001f;
     }
     return isUsable;
 }
@@ -695,9 +695,9 @@ CMeshTransfer::GetSide( const CAssetMesh& mesh, const TUInt32Vector& places, boo
 {GUCEF_TRACE;
 
     isGuess = false;
-    if ( m_settings.textureSize > 0 )
-        return m_settings.textureSize;
-    if ( m_settings.pixelSizeAtNearest > 0.0f )
+    if ( m_settings.m_textureSize > 0 )
+        return m_settings.m_textureSize;
+    if ( m_settings.m_pixelSizeAtNearest > 0.0f )
     {
         // only a new layout gives the parts their texels
         Float64 surface = 0.0;
@@ -708,7 +708,7 @@ CMeshTransfer::GetSide( const CAssetMesh& mesh, const TUInt32Vector& places, boo
                 m_importance.GetTriangleDensities( places[ s ], mesh.subMeshes[ s ], densities );
             surface += GetSurface( mesh.subMeshes[ s ], densities );
         }
-        const UInt32 side = CTextureSizeRule::GetSide( surface * m_scale * m_scale, CTextureSizeRule::CoverOfNewLayout, m_settings.pixelSizeAtNearest, m_settings.quality );
+        const UInt32 side = CTextureSizeRule::GetSide( surface * m_scale * m_scale, CTextureSizeRule::CoverOfNewLayout, m_settings.m_pixelSizeAtNearest, m_settings.m_quality );
         return std::max( LeastSide, std::min( MostSide, side ) );
     }
 
@@ -758,11 +758,11 @@ CMeshTransfer::MakeLayout( CAssetMesh& mesh, const TUInt32Vector& places, CSurfa
             m_importance.GetTriangleDensities( places[ s ], subMesh, densities );
             for ( UInt32 v=0; v<subMesh.GetVertexCount(); ++v )
             {
-                positions.push_back( LIGHTBAKE::TVector3( subMesh.positions[ (size_t) v*3 ], subMesh.positions[ (size_t) v*3+1 ], subMesh.positions[ (size_t) v*3+2 ] ) );
-                normals.push_back( LIGHTBAKE::TVector3( subMesh.normals[ (size_t) v*3 ], subMesh.normals[ (size_t) v*3+1 ], subMesh.normals[ (size_t) v*3+2 ] ) );
+                positions.push_back( LIGHTBAKE::TVector3( subMesh.m_positions[ (size_t) v*3 ], subMesh.m_positions[ (size_t) v*3+1 ], subMesh.m_positions[ (size_t) v*3+2 ] ) );
+                normals.push_back( LIGHTBAKE::TVector3( subMesh.m_normals[ (size_t) v*3 ], subMesh.m_normals[ (size_t) v*3+1 ], subMesh.m_normals[ (size_t) v*3+2 ] ) );
                 if ( isPacked )
                 {
-                    const TFloatVector& from = subMesh.uvSets[ oldSets[ s ] ];
+                    const TFloatVector& from = subMesh.m_uvSets[ oldSets[ s ] ];
                     if ( from.size() < ( (size_t) v + 1 ) * 2 )
                     {
                         problem = "submesh " + CORE::ToString( (UInt32) s ) + " has no texture coordinates";
@@ -771,11 +771,11 @@ CMeshTransfer::MakeLayout( CAssetMesh& mesh, const TUInt32Vector& places, CSurfa
                     uvs.push_back( LIGHTBAKE::TVector2( from[ (size_t) v*2 ], from[ (size_t) v*2+1 ] ) );
                 }
             }
-            for ( size_t i=0; i+2<subMesh.indices.size(); i+=3 )
+            for ( size_t i=0; i+2<subMesh.m_indices.size(); i+=3 )
             {
-                const TVector3 a( positions[ subMesh.indices[ i ] ].x, positions[ subMesh.indices[ i ] ].y, positions[ subMesh.indices[ i ] ].z );
-                const TVector3 b( positions[ subMesh.indices[ i+1 ] ].x, positions[ subMesh.indices[ i+1 ] ].y, positions[ subMesh.indices[ i+1 ] ].z );
-                const TVector3 c( positions[ subMesh.indices[ i+2 ] ].x, positions[ subMesh.indices[ i+2 ] ].y, positions[ subMesh.indices[ i+2 ] ].z );
+                const TVector3 a( positions[ subMesh.m_indices[ i ] ].x, positions[ subMesh.m_indices[ i ] ].y, positions[ subMesh.m_indices[ i ] ].z );
+                const TVector3 b( positions[ subMesh.m_indices[ i+1 ] ].x, positions[ subMesh.m_indices[ i+1 ] ].y, positions[ subMesh.m_indices[ i+1 ] ].z );
+                const TVector3 c( positions[ subMesh.m_indices[ i+2 ] ].x, positions[ subMesh.m_indices[ i+2 ] ].y, positions[ subMesh.m_indices[ i+2 ] ].z );
                 const TVector3 normal = ( b - a ).Cross( c - a );
                 TVector3 up( m_world( 1, 0 ) * normal.x + m_world( 1, 1 ) * normal.y + m_world( 1, 2 ) * normal.z, 0.0f, 0.0f );
                 const Float32 length = normal.GetLength() * m_scale;
@@ -784,7 +784,7 @@ CMeshTransfer::MakeLayout( CAssetMesh& mesh, const TUInt32Vector& places, CSurfa
             }
             if ( isPacked )
                 weights.clear();
-            if ( !packer.AddMesh( positions, normals, uvs, subMesh.indices, weights ) )
+            if ( !packer.AddMesh( positions, normals, uvs, subMesh.m_indices, weights ) )
             {
                 problem = "submesh " + CORE::ToString( (UInt32) s ) + " cannot be laid out";
                 return false;
@@ -813,25 +813,25 @@ CMeshTransfer::MakeLayout( CAssetMesh& mesh, const TUInt32Vector& places, CSurfa
             for ( UInt32 v=0; v<layout.GetVertexCount(); ++v )
                 sources[ v ] = layout.GetSourceVertex( v );
             CMeshPreparation::AppendVertexCopies( subMesh, sources );
-            subMesh.uvSets[ set ].resize( (size_t) subMesh.GetVertexCount() * 2, 0.0f );
+            subMesh.m_uvSets[ set ].resize( (size_t) subMesh.GetVertexCount() * 2, 0.0f );
             for ( UInt32 v=0; v<layout.GetVertexCount(); ++v )
             {
-                subMesh.uvSets[ set ][ ( (size_t) oldCount + v ) * 2 ] = layout.GetLightmapUv( v ).x;
-                subMesh.uvSets[ set ][ ( (size_t) oldCount + v ) * 2 + 1 ] = layout.GetLightmapUv( v ).y;
+                subMesh.m_uvSets[ set ][ ( (size_t) oldCount + v ) * 2 ] = layout.GetLightmapUv( v ).x;
+                subMesh.m_uvSets[ set ][ ( (size_t) oldCount + v ) * 2 + 1 ] = layout.GetLightmapUv( v ).y;
             }
-            subMesh.indices.clear();
+            subMesh.m_indices.clear();
             TUInt32Vector all;
             for ( UInt32 t=0; t<layout.GetTriangleCount(); ++t )
             {
                 all.push_back( t );
                 for ( UInt32 c=0; c<3; ++c )
-                    subMesh.indices.push_back( oldCount + layout.GetIndex( t, c ) );
+                    subMesh.m_indices.push_back( oldCount + layout.GetIndex( t, c ) );
             }
             // the sets of the old textures go, except below one that is needed
             for ( UInt32 u=0; u<CAssetSubMesh::MaxUvSets; ++u )
                 if ( u != set && (Int32) u > m_mesh.lightmapUvSet )
-                    subMesh.uvSets[ u ].clear();
-            subMesh.tangents.clear();
+                    subMesh.m_uvSets[ u ].clear();
+            subMesh.m_tangents.clear();
             CAssetSubMesh compact;
             subMesh.ExtractTriangles( all, compact );
             subMesh = compact;
@@ -871,14 +871,14 @@ CMeshTransfer::SavePicture( const IMAGE::TPixelMapPtr& picture, const CORE::CStr
     if ( TEXTUREUSAGE_COUNT == usage )
         return true;
     CAssetTexture made;
-    made.name = m_assetName + "_" + kindName + "_" + use;
-    made.sources.push_back( path );
-    made.usage = usage;
-    made.wrapS = IMAGE::WRAPMODE_CLAMP;
-    made.wrapT = IMAGE::WRAPMODE_CLAMP;
-    made.maxSize = std::max( picture->GetWidthInPixels(), picture->GetHeightInPixels() );
-    texture = (Int32) m_scene.textures.size();
-    m_scene.textures.push_back( made );
+    made.m_name = m_assetName + "_" + kindName + "_" + use;
+    made.m_sources.push_back( path );
+    made.m_usage = usage;
+    made.m_wrapS = IMAGE::WRAPMODE_CLAMP;
+    made.m_wrapT = IMAGE::WRAPMODE_CLAMP;
+    made.m_maxSize = std::max( picture->GetWidthInPixels(), picture->GetHeightInPixels() );
+    texture = (Int32) m_scene.m_textures.size();
+    m_scene.m_textures.push_back( made );
     return true;
 }
 
@@ -889,25 +889,25 @@ bool
 CMeshTransfer::FindMask( const CAssetSubMesh& subMesh, const CORE::CString& mask, CAssetTextureReference& reference )
 {GUCEF_TRACE;
 
-    if ( subMesh.materialIndex < 0 || (size_t) subMesh.materialIndex >= m_scene.materials.size() )
+    if ( subMesh.m_materialIndex < 0 || (size_t) subMesh.m_materialIndex >= m_scene.m_materials.size() )
         return false;
-    const CAssetMaterial& material = m_scene.materials[ (size_t) subMesh.materialIndex ];
+    const CAssetMaterial& material = m_scene.m_materials[ (size_t) subMesh.m_materialIndex ];
     const CAssetMaterialMask* const known = material.FindMask( mask );
     if ( GUCEF_NULL != known )
     {
-        reference = known->texture;
+        reference = known->m_texture;
         return reference.IsUsed();
     }
-    const CORE::CString path = material.source.textures.GetAttributeValue( mask ).AsString( CORE::CString::Empty, true );
+    const CORE::CString path = material.m_source.textures.GetAttributeValue( mask ).AsString( CORE::CString::Empty, true );
     if ( path.IsNULLOrEmpty() || !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( path ) )
         return false;
     // it goes with the textures that no material uses
     CAssetTexture picture;
-    picture.name = mask;
-    picture.sources.push_back( path );
-    picture.usage = TEXTUREUSAGE_MASK;
-    reference = CAssetTextureReference( (Int32) m_scene.textures.size(), material.baseColorTexture.texCoord );
-    m_scene.textures.push_back( picture );
+    picture.m_name = mask;
+    picture.m_sources.push_back( path );
+    picture.m_usage = TEXTUREUSAGE_MASK;
+    reference = CAssetTextureReference( (Int32) m_scene.m_textures.size(), material.m_baseColorTexture.texCoord );
+    m_scene.m_textures.push_back( picture );
     return true;
 }
 
@@ -917,7 +917,7 @@ void
 CMeshTransfer::ReadMasks( CMaterialSurfaceSampler& surfaces, CSurfaceTransferBaker::TMaskVector& masks, CORE::CString::StringVector& names )
 {GUCEF_TRACE;
 
-    for ( size_t m=0; m<m_settings.masks.size(); ++m )
+    for ( size_t m=0; m<m_settings.m_masks.size(); ++m )
     {
         CSurfaceTransferBaker::CMask mask;
         bool isFound = false;
@@ -927,18 +927,18 @@ CMeshTransfer::ReadMasks( CMaterialSurfaceSampler& surfaces, CSurfaceTransferBak
             CMaterialSurfaceSampler::CMap map;
             CAssetTextureReference reference;
             CORE::CString problem;
-            if ( FindMask( subMesh, m_settings.masks[ m ], reference ) && !surfaces.AddDataMap( m_scene, m_scene.materials[ (size_t) subMesh.materialIndex ].name, reference, map, m_report, problem ) )
-                m_report.AddWarning( CTransferSurfacePostProcessor::TypeName, m_name, "the mask " + m_settings.masks[ m ] + " is not carried over: " + problem );
+            if ( FindMask( subMesh, m_settings.m_masks[ m ], reference ) && !surfaces.AddDataMap( m_scene, m_scene.m_materials[ (size_t) subMesh.m_materialIndex ].m_name, reference, map, m_report, problem ) )
+                m_report.AddWarning( CTransferSurfacePostProcessor::TypeName, m_name, "the mask " + m_settings.m_masks[ m ] + " is not carried over: " + problem );
             isFound = isFound || map.picture >= 0;
             mask.maps.push_back( map );
         }
         if ( isFound )
         {
             masks.push_back( mask );
-            names.push_back( m_settings.masks[ m ] );
+            names.push_back( m_settings.m_masks[ m ] );
         }
         else
-            m_report.AddInfo( CTransferSurfacePostProcessor::TypeName, m_name, "no material has the mask " + m_settings.masks[ m ] );
+            m_report.AddInfo( CTransferSurfacePostProcessor::TypeName, m_name, "no material has the mask " + m_settings.m_masks[ m ] );
     }
 }
 
@@ -961,7 +961,7 @@ CMeshTransfer::TransferKind( UInt32 kind, CSurfaceTransferSettings::TMethod meth
             if ( !target.subMeshes.back().HasNormals() )
                 target.subMeshes.back().GenerateFlatNormals();
             if ( firstMaterial < 0 )
-                firstMaterial = m_mesh.subMeshes[ s ].materialIndex;
+                firstMaterial = m_mesh.subMeshes[ s ].m_materialIndex;
         }
     TBoolVector isOccluder( m_source->subMeshes.size(), false );
     CAssetMesh part;
@@ -978,7 +978,7 @@ CMeshTransfer::TransferKind( UInt32 kind, CSurfaceTransferSettings::TMethod meth
             hiddenOfPart.push_back( s < m_hidden.size() ? m_hidden[ s ] : TBoolVector() );
         }
         else
-            isOccluder[ s ] = subMesh.materialIndex < 0 || (size_t) subMesh.materialIndex >= m_scene.materials.size() || ALPHAMODE_OPAQUE == m_scene.materials[ (size_t) subMesh.materialIndex ].alphaMode;
+            isOccluder[ s ] = subMesh.m_materialIndex < 0 || (size_t) subMesh.m_materialIndex >= m_scene.m_materials.size() || ALPHAMODE_OPAQUE == m_scene.m_materials[ (size_t) subMesh.m_materialIndex ].m_alphaMode;
     }
 
     TUInt32Vector oldSets, uvSets;
@@ -1030,8 +1030,8 @@ CMeshTransfer::TransferKind( UInt32 kind, CSurfaceTransferSettings::TMethod meth
     CORE::CString::StringVector maskNames;
     ReadMasks( surfaces, input.masks, maskNames );
     CSurfaceTransferSettings settings( m_settings );
-    if ( firstMaterial >= 0 && (size_t) firstMaterial < m_scene.materials.size() && m_scene.materials[ (size_t) firstMaterial ].unlit )
-        settings.colourOcclusion = settings.heightGradient = settings.curvature = 0.0f;
+    if ( firstMaterial >= 0 && (size_t) firstMaterial < m_scene.m_materials.size() && m_scene.m_materials[ (size_t) firstMaterial ].m_unlit )
+        settings.m_colourOcclusion = settings.m_heightGradient = settings.m_curvature = 0.0f;
     CSurfaceTransferBaker::CResult baked;
     if ( !CSurfaceTransferBaker::Bake( input, settings, baked, problem ) )
     {
@@ -1041,21 +1041,21 @@ CMeshTransfer::TransferKind( UInt32 kind, CSurfaceTransferSettings::TMethod meth
 
     // the material: what the textures hold is not a factor any more
     CAssetMaterial material;
-    if ( firstMaterial >= 0 && (size_t) firstMaterial < m_scene.materials.size() )
+    if ( firstMaterial >= 0 && (size_t) firstMaterial < m_scene.m_materials.size() )
     {
-        const CAssetMaterial& from = m_scene.materials[ (size_t) firstMaterial ];
-        material.alphaMode = from.alphaMode;
-        material.alphaCutoff = from.alphaCutoff;
-        material.doubleSided = from.doubleSided;
-        material.unlit = from.unlit;
-        material.emissiveExposureWeight = from.emissiveExposureWeight;
-        material.extensions = from.extensions;
+        const CAssetMaterial& from = m_scene.m_materials[ (size_t) firstMaterial ];
+        material.m_alphaMode = from.m_alphaMode;
+        material.m_alphaCutoff = from.m_alphaCutoff;
+        material.m_doubleSided = from.m_doubleSided;
+        material.m_unlit = from.m_unlit;
+        material.m_emissiveExposureWeight = from.m_emissiveExposureWeight;
+        material.m_extensions = from.m_extensions;
     }
     const CORE::CString kindName = "surface" + CORE::UInt32ToString( m_index ) + ( m_kinds.size() > 1 ? "_" + CORE::UInt32ToString( kind ) : CORE::CString::Empty );
-    material.name = m_assetName + "_" + kindName;
+    material.m_name = m_assetName + "_" + kindName;
     Int32 colour = -1, normal = -1, normalisedNormal = -1, surface = -1, emission = -1;
     if ( !SavePicture( baked.colour, kindName, "colour", TEXTUREUSAGE_COLOUR, colour ) || !SavePicture( baked.emission, kindName, "emission", TEXTUREUSAGE_COLOUR, emission ) ||
-         ( !material.unlit && ( !SavePicture( baked.normal, kindName, "normal", TEXTUREUSAGE_NORMAL, normal ) || !SavePicture( baked.normalisedNormal, kindName, "normal_normalised", TEXTUREUSAGE_NORMAL, normalisedNormal ) ||
+         ( !material.m_unlit && ( !SavePicture( baked.normal, kindName, "normal", TEXTUREUSAGE_NORMAL, normal ) || !SavePicture( baked.normalisedNormal, kindName, "normal_normalised", TEXTUREUSAGE_NORMAL, normalisedNormal ) ||
                                   !SavePicture( baked.surface, kindName, "surface", TEXTUREUSAGE_MASK, surface ) ) ) )
         return false;
     // it is for people who look at the bake, no texture of the model
@@ -1069,40 +1069,40 @@ CMeshTransfer::TransferKind( UInt32 kind, CSurfaceTransferSettings::TMethod meth
         const CORE::CString use = "mask" + CORE::UInt32ToString( (UInt32) m );
         if ( !SavePicture( baked.masks[ m ], kindName, use.C_String(), TEXTUREUSAGE_MASK, mask ) )
             return false;
-        material.masks.push_back( CAssetMaterialMask( maskNames[ m ], CAssetTextureReference( mask, set ) ) );
+        material.m_masks.push_back( CAssetMaterialMask( maskNames[ m ], CAssetTextureReference( mask, set ) ) );
     }
     for ( UInt32 c=0; c<4; ++c )
-        material.baseColorFactor[ c ] = baked.colourFactor[ c ];
-    material.roughnessFactor = baked.roughnessFactor;
-    material.metallicFactor = baked.metalnessFactor;
+        material.m_baseColorFactor[ c ] = baked.colourFactor[ c ];
+    material.m_roughnessFactor = baked.roughnessFactor;
+    material.m_metallicFactor = baked.metalnessFactor;
     if ( colour >= 0 )
-        material.baseColorTexture = CAssetTextureReference( colour, set );
+        material.m_baseColorTexture = CAssetTextureReference( colour, set );
     if ( normal >= 0 )
-        material.normalTexture = CAssetTextureReference( normal, set );
+        material.m_normalTexture = CAssetTextureReference( normal, set );
     if ( normalisedNormal >= 0 )
-        material.normalisedNormalTexture = CAssetTextureReference( normalisedNormal, set );
+        material.m_normalisedNormalTexture = CAssetTextureReference( normalisedNormal, set );
     if ( surface >= 0 )
-        material.metallicRoughnessTexture = CAssetTextureReference( surface, set );
+        material.m_metallicRoughnessTexture = CAssetTextureReference( surface, set );
     if ( surface >= 0 && baked.hasOcclusion )
-        material.occlusionTexture = CAssetTextureReference( surface, set );
+        material.m_occlusionTexture = CAssetTextureReference( surface, set );
     if ( emission >= 0 )
-        material.emissiveTexture = CAssetTextureReference( emission, set );
+        material.m_emissiveTexture = CAssetTextureReference( emission, set );
     // the factor of glTF ends at 1, the rest is the strength
     const Float32 peak = std::max( 1.0f, std::max( baked.emissionFactor[ 0 ], std::max( baked.emissionFactor[ 1 ], baked.emissionFactor[ 2 ] ) ) );
     for ( UInt32 c=0; c<3; ++c )
-        material.emissiveFactor[ c ] = baked.emissionFactor[ c ] / peak;
-    material.emissiveStrength = peak;
-    const Int32 index = (Int32) m_scene.materials.size();
-    m_scene.materials.push_back( material );
+        material.m_emissiveFactor[ c ] = baked.emissionFactor[ c ] / peak;
+    material.m_emissiveStrength = peak;
+    const Int32 index = (Int32) m_scene.m_materials.size();
+    m_scene.m_materials.push_back( material );
     for ( size_t s=0; s<target.subMeshes.size(); ++s )
     {
         CAssetSubMesh& subMesh = target.subMeshes[ s ];
-        subMesh.materialIndex = index;
-        if ( subMesh.coloursAreBaseColour )
+        subMesh.m_materialIndex = index;
+        if ( subMesh.m_coloursAreBaseColour )
         {
             // they are in the textures
-            subMesh.colours.clear();
-            subMesh.coloursAreBaseColour = false;
+            subMesh.m_colours.clear();
+            subMesh.m_coloursAreBaseColour = false;
         }
         m_mesh.subMeshes[ places[ s ] ] = subMesh;
     }
@@ -1125,15 +1125,15 @@ CMeshTransfer::TransferKind( UInt32 kind, CSurfaceTransferSettings::TMethod meth
     else
         m_report.AddInfo( CTransferSurfacePostProcessor::TypeName, m_name, message );
     if ( baked.partBeyond > 0.0f )
-        m_report.AddWarning( CTransferSurfacePostProcessor::TypeName, m_name, Percent( baked.partBeyond ) + " of the surface is in triangles that are farther from the source than maxDistance (" + CORE::ToString( m_settings.maxDistance ) + " of the largest side)" );
+        m_report.AddWarning( CTransferSurfacePostProcessor::TypeName, m_name, Percent( baked.partBeyond ) + " of the surface is in triangles that are farther from the source than maxDistance (" + CORE::ToString( m_settings.m_maxDistance ) + " of the largest side)" );
 
     CORE::CDataNode* const made = m_entries.AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
     made->SetAttribute( "mesh", m_name );
-    made->SetAttribute( "material", material.name );
+    made->SetAttribute( "material", material.m_name );
     made->SetAttribute( "method", methodName );
     made->SetAttribute( "reason", reason );
     made->SetAttribute( "textureSize", side );
-    made->SetAttribute( "tangentFrame", CSurfaceTransferSettings::TangentFrameToString( m_settings.tangentFrame ) );
+    made->SetAttribute( "tangentFrame", CSurfaceTransferSettings::TangentFrameToString( m_settings.m_tangentFrame ) );
     if ( !tuning.IsNULLOrEmpty() )
         made->SetAttribute( "tuning", tuning );
     made->SetAttribute( "islands", islands );
@@ -1174,12 +1174,12 @@ CMeshTransfer::Compare( const TBoolVector& isDone )
 
     CSurfaceComparison::CResult comparison;
     CORE::CString problem;
-    if ( !CSurfaceComparison::Compare( m_scene, source, m_scene, result, m_settings.comparison, comparison, m_report, problem ) )
+    if ( !CSurfaceComparison::Compare( m_scene, source, m_scene, result, m_settings.m_comparison, comparison, m_report, problem ) )
     {
         m_report.AddWarning( CTransferSurfacePostProcessor::TypeName, m_name, "the result cannot be compared with the source: " + problem );
         return;
     }
-    CSurfaceComparison::Report( comparison, m_settings.comparison, m_name, m_report );
+    CSurfaceComparison::Report( comparison, m_settings.m_comparison, m_name, m_report );
 
     const CORE::CString fileName = "surface" + CORE::UInt32ToString( m_index );
     IMAGE::TPixelMapPtr sheet;
@@ -1268,7 +1268,7 @@ bool
 CTransferSurfacePostProcessor::IsActiveFor( const CAssetScene& scene, const CORE::CDataNode& /* settings */ ) const
 {GUCEF_TRACE;
 
-    return !scene.meshes.empty() && ( GUCEF_NULL != scene.settings.FindChild( TypeName ) || !scene.surfaceTransferSource.IsEmpty() );
+    return !scene.m_meshes.empty() && ( GUCEF_NULL != scene.m_settings.FindChild( TypeName ) || !scene.m_surfaceTransferSource.IsEmpty() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1282,7 +1282,7 @@ CTransferSurfacePostProcessor::Process( CAssetScene& scene, const CORE::CDataNod
     if ( !transfer.Deserialize( settings, problem ) )
     {
         report.AddError( TypeName, "settings", problem );
-        scene.surfaceTransferSource.Clear();
+        scene.m_surfaceTransferSource.Clear();
         return false;
     }
     const CORE::CString intermediate = settings.GetAttributeValueOrChildValueByName( SettingIntermediateDir ).AsString( CORE::CString::Empty, true );
@@ -1290,11 +1290,11 @@ CTransferSurfacePostProcessor::Process( CAssetScene& scene, const CORE::CDataNod
     if ( intermediate.IsNULLOrEmpty() || assetPath.IsNULLOrEmpty() )
     {
         report.AddError( TypeName, assetPath, "there is no intermediate folder for the textures" );
-        scene.surfaceTransferSource.Clear();
+        scene.m_surfaceTransferSource.Clear();
         return false;
     }
     // a reduction has checked them before
-    if ( scene.surfaceTransferSource.IsEmpty() && !CSurfaceImportance::CheckParts( scene, TypeName, report ) )
+    if ( scene.m_surfaceTransferSource.IsEmpty() && !CSurfaceImportance::CheckParts( scene, TypeName, report ) )
         return false;
     const CORE::CString stem = CVfsPaths::WithoutExtension( assetPath );
     TransferScene( scene, transfer, CVfsPaths::Join( intermediate, "embedded/" + stem ), CVfsPaths::NameOf( stem ), report );
@@ -1308,7 +1308,7 @@ CTransferSurfacePostProcessor::TransferScene( CAssetScene& scene, const CSurface
 {GUCEF_TRACE;
 
     UInt32 changed = 0;
-    const size_t materialCount = scene.materials.size();
+    const size_t materialCount = scene.m_materials.size();
     Float32 heights[ 2 ];
     GetHeights( scene, heights );
     CSurfacePart::TPartVector parts;
@@ -1317,23 +1317,23 @@ CTransferSurfacePostProcessor::TransferScene( CAssetScene& scene, const CSurface
     CSurfaceImportance::ReadParts( scene, parts, usesNames, problem );
     CSimplifyMeshesPostProcessor::TMeshShareVector shares;
     CSimplifyMeshesPostProcessor::GetAssetTriangles( scene, shares );
-    for ( UInt32 m=0; m<(UInt32) scene.meshes.size(); ++m )
+    for ( UInt32 m=0; m<(UInt32) scene.m_meshes.size(); ++m )
     {
         if ( CSimplifyMeshesPostProcessor::MESHSHARE_COLLISION == shares[ m ] )
         {
-            report.AddInfo( TypeName, scene.meshes[ m ].name, "the mesh is only the shape of a collider: it has no surface to take over" );
+            report.AddInfo( TypeName, scene.m_meshes[ m ].name, "the mesh is only the shape of a collider: it has no surface to take over" );
             // nor a look: it would keep the materials that are replaced
-            for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
-                scene.meshes[ m ].subMeshes[ s ].materialIndex = -1;
+            for ( size_t s=0; s<scene.m_meshes[ m ].subMeshes.size(); ++s )
+                scene.m_meshes[ m ].subMeshes[ s ].m_materialIndex = -1;
             continue;
         }
         CMeshTransfer transfer( scene, m, settings, folder, assetName, heights, parts, usesNames, report );
         if ( transfer.Run() )
             ++changed;
     }
-    scene.surfaceTransferSource.Clear();
+    scene.m_surfaceTransferSource.Clear();
     // materials also come for a mesh that got its own back afterwards
-    if ( changed > 0 || scene.materials.size() != materialCount )
+    if ( changed > 0 || scene.m_materials.size() != materialCount )
     {
         scene.RemoveUnusedMaterials();
         scene.RemoveUnusedTextures();
@@ -1347,26 +1347,26 @@ CORE::CString
 CTransferSurfacePostProcessor::GetReasonToLeave( const CAssetScene& scene, const CAssetSubMesh& subMesh )
 {GUCEF_TRACE;
 
-    if ( subMesh.materialIndex < 0 || (size_t) subMesh.materialIndex >= scene.materials.size() )
+    if ( subMesh.m_materialIndex < 0 || (size_t) subMesh.m_materialIndex >= scene.m_materials.size() )
         return CORE::CString::Empty;
-    const CAssetMaterial& material = scene.materials[ (size_t) subMesh.materialIndex ];
-    if ( CAssetMaterial::DOMAIN_SURFACE != material.domain )
+    const CAssetMaterial& material = scene.m_materials[ (size_t) subMesh.m_materialIndex ];
+    if ( CAssetMaterial::DOMAIN_SURFACE != material.m_domain )
         return "its material is that of a decal";
-    if ( ALPHAMODE_BLEND == material.alphaMode )
+    if ( ALPHAMODE_BLEND == material.m_alphaMode )
         return "its material is blended";
-    for ( CORE::CDataNode::const_iterator e = material.extensions.ConstBegin(); e != material.extensions.ConstEnd(); ++e )
+    for ( CORE::CDataNode::const_iterator e = material.m_extensions.ConstBegin(); e != material.m_extensions.ConstEnd(); ++e )
         if ( !CanCarry( *(*e) ) )
             return "its material has " + (*e)->GetName() + ", which a bake cannot carry";
-    if ( ALPHAMODE_OPAQUE != material.alphaMode )
+    if ( ALPHAMODE_OPAQUE != material.m_alphaMode )
     {
         CMeshSimplifySettings settings;
         CORE::CString problem;
-        const CORE::CDataNode* const simplify = scene.settings.FindChild( CSimplifyMeshesPostProcessor::TypeName );
+        const CORE::CDataNode* const simplify = scene.m_settings.FindChild( CSimplifyMeshesPostProcessor::TypeName );
         if ( GUCEF_NULL != simplify )
             settings.Deserialize( *simplify, problem );
         CMeshSimplifier::TUInt32Vector places;
-        CMeshSimplifier::FindPlaces( subMesh.positions, places );
-        CFoliageCardReducer* const cards = GUCEF_NEW CFoliageCardReducer( subMesh, subMesh.indices, places, settings, CFoliageCardReducer::MATERIAL_CUT_OUT );
+        CMeshSimplifier::FindPlaces( subMesh.m_positions, places );
+        CFoliageCardReducer* const cards = GUCEF_NEW CFoliageCardReducer( subMesh, subMesh.m_indices, places, settings, CFoliageCardReducer::MATERIAL_CUT_OUT );
         const bool isFoliage = cards->IsFoliage();
         GUCEF_DELETE cards;
         if ( isFoliage )
@@ -1381,9 +1381,9 @@ bool
 CTransferSurfacePostProcessor::CanReplaceLayout( const CAssetScene& scene, UInt32 meshIndex )
 {GUCEF_TRACE;
 
-    if ( meshIndex >= scene.meshes.size() || !CIndexOrderOptimiser::CanRenumber( scene, meshIndex ) )
+    if ( meshIndex >= scene.m_meshes.size() || !CIndexOrderOptimiser::CanRenumber( scene, meshIndex ) )
         return false;
-    const CAssetMesh& mesh = scene.meshes[ meshIndex ];
+    const CAssetMesh& mesh = scene.m_meshes[ meshIndex ];
     if ( mesh.lightmapUvSet >= 0 )
         return false;
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )

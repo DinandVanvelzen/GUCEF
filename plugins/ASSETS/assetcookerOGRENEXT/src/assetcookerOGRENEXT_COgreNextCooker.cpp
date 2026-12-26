@@ -218,13 +218,13 @@ COgreNextCooker::BuildInMemory( const ASSETCONVERTER::CAssetScene& scene    ,
     CORE::CString problem;
     if ( !m_environment.Prepare( problem ) )
     {
-        report.AddError( TargetName, scene.name, problem );
+        report.AddError( TargetName, scene.m_name, problem );
         return false;
     }
     CInMemoryBuilder builder( m_environment, report );
     bool hasLevels = false;
-    for ( size_t g=0; g<scene.lodGroups.size(); ++g )
-        hasLevels = hasLevels || scene.lodGroups[ g ].levels.size() > 1;
+    for ( size_t g=0; g<scene.m_lodGroups.size(); ++g )
+        hasLevels = hasLevels || scene.m_lodGroups[ g ].m_levels.size() > 1;
     if ( !hasLevels || !options.GetAttributeValueOrChildValueByName( "levels" ).AsBool( false, true ) )
         return builder.Build( scene, options, built );
     // the levels are in one mesh with the first: in the space of its node
@@ -255,12 +255,12 @@ COgreNextCooker::Cook( const CORE::CString& intermediateDir                 ,
     if ( !m_environment.Prepare( problem ) )
     {
         report.SelectAsset( CORE::CString::Empty );
-        report.AddError( TargetName, settings.profile.name, problem );
+        report.AddError( TargetName, settings.m_profile.m_name, problem );
         return false;
     }
 
     OGRECOMMON::CIntermediateReader reader( TargetName );
-    if ( !reader.Open( intermediateDir, settings.packId, settings.profile.name, report ) )
+    if ( !reader.Open( intermediateDir, settings.m_packId, settings.m_profile.m_name, report ) )
     {
         if ( m_environment.IsRootOwned() )
             m_environment.Release();
@@ -271,9 +271,9 @@ COgreNextCooker::Cook( const CORE::CString& intermediateDir                 ,
     // resource path; the output folder is where that path ends (or a staging folder that is put there later)
     const CORE::CString outFolder = ASSETCONVERTER::CVfsPaths::Normalize( outDir );
     VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( outDir );
-    ASSETCONVERTER::CCookProfile textureProfile = settings.profile;
+    ASSETCONVERTER::CCookProfile textureProfile = settings.m_profile;
     CMaterialTextureDeriver::AdaptFormats( textureProfile );
-    ASSETCONVERTER::CTextureCooker textures( outFolder, settings.resourcePath, intermediateDir, settings.sourceRoot, textureProfile, TargetName );
+    ASSETCONVERTER::CTextureCooker textures( outFolder, settings.m_resourcePath, intermediateDir, settings.m_sourceRoot, textureProfile, TargetName );
     // OgreNext takes the faces of a cube from six files only when they are pictures
     textures.SetCompressedFaceFiles( false );
 
@@ -284,9 +284,9 @@ COgreNextCooker::Cook( const CORE::CString& intermediateDir                 ,
         report.AddWarning( TargetName, registryPath, "the script names of earlier cooks cannot be read: names of this cook are only unique among its own assets" );
 
     UInt32 cooked = 0;
-    for ( size_t a=0; a<settings.assets.size(); ++a )
+    for ( size_t a=0; a<settings.m_assets.size(); ++a )
     {
-        const ASSETCONVERTER::CCookSettings::SAsset& asset = settings.assets[ a ];
+        const ASSETCONVERTER::CCookSettings::SAsset& asset = settings.m_assets[ a ];
         report.SelectAsset( asset.assetPath );
 
         const CORE::CString gltfPath = OGRECOMMON::CIntermediateReader::FindModelFile( asset );
@@ -311,9 +311,9 @@ COgreNextCooker::Cook( const CORE::CString& intermediateDir                 ,
         reader.AddMissingNormals( scene, report );
         reader.AddAuthoredClips( asset.assetPath, scene, report );
         OGRECOMMON::CAssetLodPlan::BakeLevelTransforms( scene );
-        for ( size_t m=0; m<scene.materials.size(); ++m )
-            scene.materials[ m ].SelectTangentFrame( UsesNormalisedTangentFrame() );
-        ASSETCONVERTER::CTextureSizeRule::Apply( scene, settings.profile, TargetName, asset.assetPath, report );
+        for ( size_t m=0; m<scene.m_materials.size(); ++m )
+            scene.m_materials[ m ].SelectTangentFrame( UsesNormalisedTangentFrame() );
+        ASSETCONVERTER::CTextureSizeRule::Apply( scene, settings.m_profile, TargetName, asset.assetPath, report );
 
         CORE::CDataNode sidecar;
         OGRECOMMON::CIntermediateReader::ReadSidecar( asset, sidecar );
@@ -328,8 +328,8 @@ COgreNextCooker::Cook( const CORE::CString& intermediateDir                 ,
         report.AddError( TargetName, registryPath, "the script names of the pack cannot be written" );
     }
 
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "assetcookerOGRENEXT: Profile " << settings.profile.name << " of pack " << settings.packId << ": " << cooked << " of "
-        << (UInt32) settings.assets.size() << " assets cooked, " << textures.GetWrittenCount() << " textures written" );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "assetcookerOGRENEXT: Profile " << settings.m_profile.m_name << " of pack " << settings.m_packId << ": " << cooked << " of "
+        << (UInt32) settings.m_assets.size() << " assets cooked, " << textures.GetWrittenCount() << " textures written" );
     if ( m_environment.IsRootOwned() )
         m_environment.Release();
     return true;

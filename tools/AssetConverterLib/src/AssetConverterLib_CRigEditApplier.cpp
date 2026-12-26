@@ -111,12 +111,12 @@ Text( const CORE::CDataNode& op, const char* name, const CORE::CString& defaultV
 void
 DepthFirstFrom( const CAssetScene& scene, UInt32 node, TUInt32List& order, UInt32 depth )
 {
-    if ( depth > scene.nodes.size() )
+    if ( depth > scene.m_nodes.size() )
         return;
     order.push_back( node );
-    const CAssetNode::TUInt32Vector& children = scene.nodes[ node ].children;
+    const CAssetNode::TUInt32Vector& children = scene.m_nodes[ node ].children;
     for ( size_t c=0; c<children.size(); ++c )
-        if ( children[ c ] < scene.nodes.size() )
+        if ( children[ c ] < scene.m_nodes.size() )
             DepthFirstFrom( scene, children[ c ], order, depth+1 );
 }
 
@@ -306,7 +306,7 @@ CRigEditApplier::Begin( const CRigEditDocument& document, CAssetScene& scene, CC
 
     if ( document.GetVersion() > CRigEditDocument::CurrentVersion )
     {
-        report.AddError( TypeName, scene.name, "the rig edit document has a newer version than this converter reads; cooked without rig edits" );
+        report.AddError( TypeName, scene.m_name, "the rig edit document has a newer version than this converter reads; cooked without rig edits" );
         return false;
     }
 
@@ -317,22 +317,22 @@ CRigEditApplier::Begin( const CRigEditDocument& document, CAssetScene& scene, CC
 
     // the skin the operations work on
     m_skinName = Text( *base, "skin" );
-    for ( size_t s=0; s<scene.skins.size() && m_skin < 0; ++s )
-        if ( !m_skinName.IsNULLOrEmpty() && scene.skins[ s ].name == m_skinName )
+    for ( size_t s=0; s<scene.m_skins.size() && m_skin < 0; ++s )
+        if ( !m_skinName.IsNULLOrEmpty() && scene.m_skins[ s ].name == m_skinName )
             m_skin = (Int32) s;
-    if ( m_skin < 0 && !scene.skins.empty() )
+    if ( m_skin < 0 && !scene.m_skins.empty() )
     {
         m_skin = 0;
         if ( !m_skinName.IsNULLOrEmpty() )
-            report.AddWarning( TypeName, scene.name, "the scene has no skin \"" + m_skinName + "\"; the edits apply to skin \"" + scene.skins[ 0 ].name + "\"" );
+            report.AddWarning( TypeName, scene.m_name, "the scene has no skin \"" + m_skinName + "\"; the edits apply to skin \"" + scene.m_skins[ 0 ].name + "\"" );
     }
 
     if ( m_skin >= 0 )
     {
-        const CAssetSkin& skin = scene.skins[ m_skin ];
+        const CAssetSkin& skin = scene.m_skins[ m_skin ];
         const UInt32 baseJoints = base->GetAttributeValueOrChildValueByName( "jointCount" ).AsUInt32( 0 );
         if ( baseJoints > 0 && baseJoints != (UInt32) skin.joints.size() )
-            report.AddWarning( TypeName, scene.name, "the skin has " + CORE::UInt32ToString( (UInt32) skin.joints.size() ) + " joints, the document was made for " +
+            report.AddWarning( TypeName, scene.m_name, "the skin has " + CORE::UInt32ToString( (UInt32) skin.joints.size() ) + " joints, the document was made for " +
                                CORE::UInt32ToString( baseJoints ) + "; operations on bones that are not there are skipped" );
 
         // the applier needs unique names: duplicates are only reachable as name#n
@@ -340,9 +340,9 @@ CRigEditApplier::Begin( const CRigEditDocument& document, CAssetScene& scene, CC
         CORE::CString::StringSet reported;
         for ( size_t j=0; j<skin.joints.size(); ++j )
         {
-            if ( skin.joints[ j ] >= scene.nodes.size() )
+            if ( skin.joints[ j ] >= scene.m_nodes.size() )
                 continue;
-            const CORE::CString& name = scene.nodes[ skin.joints[ j ] ].name;
+            const CORE::CString& name = scene.m_nodes[ skin.joints[ j ] ].name;
             if ( seen.find( name ) != seen.end() && reported.find( name ) == reported.end() )
             {
                 report.AddWarning( TypeName, name, "more than one joint has this name: address them as " + name + "#n" );
@@ -362,10 +362,10 @@ CRigEditApplier::Begin( const CRigEditDocument& document, CAssetScene& scene, CC
             const UInt32 subMesh = entry->GetAttributeValueOrChildValueByName( "subMesh" ).AsUInt32( 0 );
             const UInt32 vertexCount = entry->GetAttributeValueOrChildValueByName( "vertexCount" ).AsUInt32( 0 );
             const CORE::CString hash = Text( *entry, "positionHash" );
-            bool same = mesh < scene.meshes.size() && subMesh < scene.meshes[ mesh ].subMeshes.size();
+            bool same = mesh < scene.m_meshes.size() && subMesh < scene.m_meshes[ mesh ].subMeshes.size();
             if ( same )
             {
-                const CAssetSubMesh& current = scene.meshes[ mesh ].subMeshes[ subMesh ];
+                const CAssetSubMesh& current = scene.m_meshes[ mesh ].subMeshes[ subMesh ];
                 same = current.GetVertexCount() == vertexCount && ( hash.IsNULLOrEmpty() || hash == CRigEditDocument::ComputePositionHash( current ) );
             }
             if ( !same )
@@ -377,7 +377,7 @@ CRigEditApplier::Begin( const CRigEditDocument& document, CAssetScene& scene, CC
     }
     const CORE::CString baseSha = Text( *base, "sourceSha256" );
     if ( !baseSha.IsNULLOrEmpty() && !currentSourceSha256.IsNULLOrEmpty() && baseSha != currentSourceSha256 && m_drifted.empty() )
-        report.AddInfo( TypeName, scene.name, "source changed, topology equal" );
+        report.AddInfo( TypeName, scene.m_name, "source changed, topology equal" );
     return true;
 }
 
@@ -460,9 +460,9 @@ CRigEditApplier::DepthFirst( TUInt32Vector& order ) const
 {GUCEF_TRACE;
 
     order.clear();
-    for ( size_t r=0; r<m_scene->rootNodes.size(); ++r )
-        if ( m_scene->rootNodes[ r ] < m_scene->nodes.size() )
-            DepthFirstFrom( *m_scene, m_scene->rootNodes[ r ], order, 0 );
+    for ( size_t r=0; r<m_scene->m_rootNodes.size(); ++r )
+        if ( m_scene->m_rootNodes[ r ] < m_scene->m_nodes.size() )
+            DepthFirstFrom( *m_scene, m_scene->m_rootNodes[ r ], order, 0 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -487,9 +487,9 @@ CRigEditApplier::ResolveNode( const CORE::CString& name, CORE::CString& message 
     }
     Int32 found = -1;
     UInt32 matches = 0;
-    for ( size_t n=0; n<m_scene->nodes.size(); ++n )
+    for ( size_t n=0; n<m_scene->m_nodes.size(); ++n )
     {
-        if ( m_scene->nodes[ n ].name == name )
+        if ( m_scene->m_nodes[ n ].name == name )
         {
             if ( 0 == matches )
                 found = (Int32) n;
@@ -518,7 +518,7 @@ CRigEditApplier::ResolveNode( const CORE::CString& name, CORE::CString& message 
             Int32 seen = 0;
             for ( size_t i=0; i<order.size(); ++i )
             {
-                if ( m_scene->nodes[ order[ i ] ].name != baseName )
+                if ( m_scene->m_nodes[ order[ i ] ].name != baseName )
                     continue;
                 if ( seen == occurrence )
                     return (Int32) order[ i ];
@@ -538,7 +538,7 @@ CRigEditApplier::JointIndexOf( UInt32 node ) const
 
     if ( m_skin < 0 )
         return -1;
-    const CAssetSkin& skin = m_scene->skins[ m_skin ];
+    const CAssetSkin& skin = m_scene->m_skins[ m_skin ];
     for ( size_t j=0; j<skin.joints.size(); ++j )
         if ( skin.joints[ j ] == node )
             return (Int32) j;
@@ -552,8 +552,8 @@ CRigEditApplier::GetBindWorld( UInt32 node ) const
 {GUCEF_TRACE;
 
     const Int32 joint = JointIndexOf( node );
-    if ( joint >= 0 && (size_t) joint < m_scene->skins[ m_skin ].inverseBindMatrices.size() )
-        return m_scene->skins[ m_skin ].inverseBindMatrices[ joint ].Inverse();
+    if ( joint >= 0 && (size_t) joint < m_scene->m_skins[ m_skin ].inverseBindMatrices.size() )
+        return m_scene->m_skins[ m_skin ].inverseBindMatrices[ joint ].Inverse();
     return m_scene->GetWorldMatrix( node );
 }
 
@@ -563,9 +563,9 @@ bool
 CRigEditApplier::SetLocalFromBind( UInt32 node, const TMatrix& bindWorld )
 {GUCEF_TRACE;
 
-    const Int32 parent = m_scene->nodes[ node ].parent;
+    const Int32 parent = m_scene->m_nodes[ node ].parent;
     const TMatrix parentBind = parent >= 0 ? GetBindWorld( (UInt32) parent ) : TMatrix::Identity();
-    return ToTransform( parentBind.Inverse() * bindWorld, m_scene->nodes[ node ].transform );
+    return ToTransform( parentBind.Inverse() * bindWorld, m_scene->m_nodes[ node ].transform );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -576,18 +576,18 @@ CRigEditApplier::SetParentKeepWorld( UInt32 node, Int32 newParent )
 
     CAssetScene& scene = *m_scene;
     const TMatrix world = scene.GetWorldMatrix( node );
-    const Int32 oldParent = scene.nodes[ node ].parent;
+    const Int32 oldParent = scene.m_nodes[ node ].parent;
     if ( oldParent >= 0 )
-        RemoveValue( scene.nodes[ oldParent ].children, node );
+        RemoveValue( scene.m_nodes[ oldParent ].children, node );
     else
-        RemoveValue( scene.rootNodes, node );
-    scene.nodes[ node ].parent = newParent;
+        RemoveValue( scene.m_rootNodes, node );
+    scene.m_nodes[ node ].parent = newParent;
     if ( newParent >= 0 )
-        scene.nodes[ newParent ].children.push_back( node );
+        scene.m_nodes[ newParent ].children.push_back( node );
     else
-        scene.rootNodes.push_back( node );
+        scene.m_rootNodes.push_back( node );
     const TMatrix parentWorld = newParent >= 0 ? scene.GetWorldMatrix( (UInt32) newParent ) : TMatrix::Identity();
-    ToTransform( parentWorld.Inverse() * world, scene.nodes[ node ].transform );
+    ToTransform( parentWorld.Inverse() * world, scene.m_nodes[ node ].transform );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -608,8 +608,8 @@ CRigEditApplier::EnsureSkin( void )
     skin.skeletonRoot = (Int32) root;
     skin.joints.push_back( joint );
     skin.inverseBindMatrices.push_back( TMatrix::Identity() );
-    scene.skins.push_back( skin );
-    m_skin = (Int32) scene.skins.size() - 1;
+    scene.m_skins.push_back( skin );
+    m_skin = (Int32) scene.m_skins.size() - 1;
     m_report->AddInfo( TypeName, skinName, "the scene had no skin: added skin \"" + skinName + "\" with root joint \"" + rootJointName + "\"" );
     return true;
 }
@@ -622,7 +622,7 @@ CRigEditApplier::AddJoint( const CORE::CString& name, Int32 parent, const TMatri
 
     const UInt32 node = m_scene->AddNode( name, parent );
     SetLocalFromBind( node, bindWorld );
-    CAssetSkin& skin = m_scene->skins[ m_skin ];
+    CAssetSkin& skin = m_scene->m_skins[ m_skin ];
     skin.joints.push_back( node );
     skin.inverseBindMatrices.push_back( bindWorld.Inverse() );
     m_newBones.push_back( name );
@@ -642,7 +642,7 @@ CRigEditApplier::NearestJoint( const Float32* position, const TUInt32Vector& can
         const UInt32 node = candidates[ c ];
         const MATH::TFloat32Vector3D a = GetBindWorld( node ).GetTranslation();
         Float32 distance = SquaredSegmentDistance( position, a, a );
-        const CAssetNode::TUInt32Vector& children = m_scene->nodes[ node ].children;
+        const CAssetNode::TUInt32Vector& children = m_scene->m_nodes[ node ].children;
         for ( size_t k=0; k<children.size(); ++k )
         {
             if ( JointIndexOf( children[ k ] ) < 0 )
@@ -666,26 +666,26 @@ void
 CRigEditApplier::WidenInfluences( CAssetSubMesh& subMesh, UInt32 influences )
 {GUCEF_TRACE;
 
-    const UInt32 old = subMesh.influencesPerVertex;
+    const UInt32 old = subMesh.m_influencesPerVertex;
     if ( influences <= old )
         return;
     const UInt32 vertexCount = subMesh.GetVertexCount();
     CAssetSubMesh::TUInt32Vector joints( (size_t) vertexCount * influences, 0 );
     CAssetSubMesh::TFloatVector weights( (size_t) vertexCount * influences, 0.0f );
-    if ( old > 0 && subMesh.joints.size() == (size_t) vertexCount * old && subMesh.weights.size() == (size_t) vertexCount * old )
+    if ( old > 0 && subMesh.m_joints.size() == (size_t) vertexCount * old && subMesh.m_weights.size() == (size_t) vertexCount * old )
     {
         for ( UInt32 v=0; v<vertexCount; ++v )
         {
             for ( UInt32 k=0; k<old; ++k )
             {
-                joints[ (size_t) v * influences + k ] = subMesh.joints[ (size_t) v * old + k ];
-                weights[ (size_t) v * influences + k ] = subMesh.weights[ (size_t) v * old + k ];
+                joints[ (size_t) v * influences + k ] = subMesh.m_joints[ (size_t) v * old + k ];
+                weights[ (size_t) v * influences + k ] = subMesh.m_weights[ (size_t) v * old + k ];
             }
         }
     }
-    subMesh.joints = joints;
-    subMesh.weights = weights;
-    subMesh.influencesPerVertex = influences;
+    subMesh.m_joints = joints;
+    subMesh.m_weights = weights;
+    subMesh.m_influencesPerVertex = influences;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -694,30 +694,30 @@ void
 CRigEditApplier::AddInfluence( CAssetSubMesh& subMesh, UInt32 vertex, UInt32 joint, Float32 weight )
 {GUCEF_TRACE;
 
-    UInt32 influences = subMesh.influencesPerVertex;
+    UInt32 influences = subMesh.m_influencesPerVertex;
     for ( UInt32 k=0; k<influences; ++k )
     {
         const size_t at = (size_t) vertex * influences + k;
-        if ( subMesh.joints[ at ] == joint && subMesh.weights[ at ] > 0.0f )
+        if ( subMesh.m_joints[ at ] == joint && subMesh.m_weights[ at ] > 0.0f )
         {
-            subMesh.weights[ at ] += weight;
+            subMesh.m_weights[ at ] += weight;
             return;
         }
     }
     for ( UInt32 k=0; k<influences; ++k )
     {
         const size_t at = (size_t) vertex * influences + k;
-        if ( subMesh.weights[ at ] <= 0.0f )
+        if ( subMesh.m_weights[ at ] <= 0.0f )
         {
-            subMesh.joints[ at ] = joint;
-            subMesh.weights[ at ] = weight;
+            subMesh.m_joints[ at ] = joint;
+            subMesh.m_weights[ at ] = weight;
             return;
         }
     }
     WidenInfluences( subMesh, influences + 1 );
-    influences = subMesh.influencesPerVertex;
-    subMesh.joints[ (size_t) vertex * influences + influences - 1 ] = joint;
-    subMesh.weights[ (size_t) vertex * influences + influences - 1 ] = weight;
+    influences = subMesh.m_influencesPerVertex;
+    subMesh.m_joints[ (size_t) vertex * influences + influences - 1 ] = joint;
+    subMesh.m_weights[ (size_t) vertex * influences + influences - 1 ] = weight;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -726,14 +726,14 @@ void
 CRigEditApplier::NormaliseVertex( CAssetSubMesh& subMesh, UInt32 vertex )
 {GUCEF_TRACE;
 
-    const UInt32 influences = subMesh.influencesPerVertex;
+    const UInt32 influences = subMesh.m_influencesPerVertex;
     Float32 sum = 0.0f;
     for ( UInt32 k=0; k<influences; ++k )
-        sum += subMesh.weights[ (size_t) vertex * influences + k ];
+        sum += subMesh.m_weights[ (size_t) vertex * influences + k ];
     if ( sum <= 0.0f )
         return;
     for ( UInt32 k=0; k<influences; ++k )
-        subMesh.weights[ (size_t) vertex * influences + k ] /= sum;
+        subMesh.m_weights[ (size_t) vertex * influences + k ] /= sum;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -770,7 +770,7 @@ CRigEditApplier::AddBone( const CORE::CDataNode& op, CORE::CString& message )
     }
     EnsureSkin();
     if ( parent < 0 )
-        parent = (Int32) m_scene->skins[ m_skin ].joints[ 0 ];
+        parent = (Int32) m_scene->m_skins[ m_skin ].joints[ 0 ];
     AddJoint( name, parent, transform.ToMatrix() );
     const CORE::CString role = Text( op, "role" );
     if ( !role.IsNULLOrEmpty() )
@@ -829,7 +829,7 @@ CRigEditApplier::AddChain( const CORE::CDataNode& op, CORE::CString& message )
     }
     EnsureSkin();
     if ( parent < 0 )
-        parent = (Int32) m_scene->skins[ m_skin ].joints[ 0 ];
+        parent = (Int32) m_scene->m_skins[ m_skin ].joints[ 0 ];
     const CORE::CString role = Text( op, "role" );
     for ( size_t i=0; i<names.size(); ++i )
     {
@@ -852,7 +852,7 @@ CRigEditApplier::InsertBone( const CORE::CDataNode& op, CORE::CString& message )
     const Int32 boneJoint = JointIndexOf( (UInt32) bone );
     if ( boneJoint < 0 )
     {
-        message = "\"" + m_scene->nodes[ bone ].name + "\" is not a joint of the skin";
+        message = "\"" + m_scene->m_nodes[ bone ].name + "\" is not a joint of the skin";
         return false;
     }
     const CORE::CString name = Text( op, "name" );
@@ -876,7 +876,7 @@ CRigEditApplier::InsertBone( const CORE::CDataNode& op, CORE::CString& message )
         child = ResolveNode( childName, message );
         if ( child < 0 )
             return false;
-        if ( m_scene->nodes[ child ].parent != bone || JointIndexOf( (UInt32) child ) < 0 )
+        if ( m_scene->m_nodes[ child ].parent != bone || JointIndexOf( (UInt32) child ) < 0 )
         {
             message = "\"" + childName + "\" is not a child joint of the bone";
             return false;
@@ -884,7 +884,7 @@ CRigEditApplier::InsertBone( const CORE::CDataNode& op, CORE::CString& message )
     }
     else
     {
-        const CAssetNode::TUInt32Vector& children = m_scene->nodes[ bone ].children;
+        const CAssetNode::TUInt32Vector& children = m_scene->m_nodes[ bone ].children;
         UInt32 count = 0;
         for ( size_t c=0; c<children.size(); ++c )
         {
@@ -931,25 +931,25 @@ CRigEditApplier::InsertBone( const CORE::CDataNode& op, CORE::CString& message )
     CSkinWeightMirror::GetSkinnedMeshes( *m_scene, m_skin, meshes );
     for ( size_t m=0; m<meshes.size(); ++m )
     {
-        CAssetMesh& mesh = m_scene->meshes[ meshes[ m ] ];
+        CAssetMesh& mesh = m_scene->m_meshes[ meshes[ m ] ];
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
         {
             CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-            const UInt32 influences = subMesh.influencesPerVertex;
+            const UInt32 influences = subMesh.m_influencesPerVertex;
             if ( !subMesh.IsSkinned() )
                 continue;
             const UInt32 vertexCount = subMesh.GetVertexCount();
             for ( UInt32 v=0; v<vertexCount; ++v )
             {
-                const Float32* p = &subMesh.positions[ (size_t) v * 3 ];
+                const Float32* p = &subMesh.m_positions[ (size_t) v * 3 ];
                 const Float32 t = ( ( p[ 0 ] - a.x ) * abx + ( p[ 1 ] - a.y ) * aby + ( p[ 2 ] - a.z ) * abz ) / length2;
                 if ( t <= at )
                     continue;
                 for ( UInt32 k=0; k<influences; ++k )
                 {
                     const size_t i = (size_t) v * influences + k;
-                    if ( subMesh.joints[ i ] == (UInt32) boneJoint && subMesh.weights[ i ] > 0.0f )
-                        subMesh.joints[ i ] = newJoint;
+                    if ( subMesh.m_joints[ i ] == (UInt32) boneJoint && subMesh.m_weights[ i ] > 0.0f )
+                        subMesh.m_joints[ i ] = newJoint;
                 }
             }
         }
@@ -967,7 +967,7 @@ CRigEditApplier::DeleteBone( const CORE::CDataNode& op, CORE::CString& message, 
     if ( node < 0 )
         return false;
     CAssetScene& scene = *m_scene;
-    const CORE::CString boneName = scene.nodes[ node ].name;
+    const CORE::CString boneName = scene.m_nodes[ node ].name;
     const CORE::CString mode = Text( op, "weightsTo", "parent" );
     if ( mode != "parent" && mode != "nearest" && mode != "nearestNew" && mode != "explicit" )
     {
@@ -987,17 +987,17 @@ CRigEditApplier::DeleteBone( const CORE::CDataNode& op, CORE::CString& message, 
         }
     }
 
-    const Int32 parent = scene.nodes[ node ].parent;
+    const Int32 parent = scene.m_nodes[ node ].parent;
     Int32 parentJoint = parent;
     while ( parentJoint >= 0 && JointIndexOf( (UInt32) parentJoint ) < 0 )
-        parentJoint = scene.nodes[ parentJoint ].parent;
+        parentJoint = scene.m_nodes[ parentJoint ].parent;
 
     // the children go to the parent, with their world transforms
-    const CAssetNode::TUInt32Vector children = scene.nodes[ node ].children;
+    const CAssetNode::TUInt32Vector children = scene.m_nodes[ node ].children;
     for ( size_t c=0; c<children.size(); ++c )
         SetParentKeepWorld( children[ c ], parent );
-    if ( m_skin >= 0 && scene.skins[ m_skin ].skeletonRoot == node )
-        scene.skins[ m_skin ].skeletonRoot = parent >= 0 ? parent : ( children.empty() ? -1 : (Int32) children[ 0 ] );
+    if ( m_skin >= 0 && scene.m_skins[ m_skin ].skeletonRoot == node )
+        scene.m_skins[ m_skin ].skeletonRoot = parent >= 0 ? parent : ( children.empty() ? -1 : (Int32) children[ 0 ] );
 
     // the weights of the bone move
     const Int32 joint = JointIndexOf( (UInt32) node );
@@ -1011,17 +1011,17 @@ CRigEditApplier::DeleteBone( const CORE::CDataNode& op, CORE::CString& message, 
             message = "the bone has no parent joint: its weights went to the nearest bone";
         }
         TUInt32Vector candidates;
-        const CAssetSkin& skin = scene.skins[ m_skin ];
+        const CAssetSkin& skin = scene.m_skins[ m_skin ];
         for ( size_t j=0; j<skin.joints.size(); ++j )
             if ( (Int32) skin.joints[ j ] != node )
                 candidates.push_back( skin.joints[ j ] );
-        const CORE::CString fallback = parentJoint >= 0 ? scene.nodes[ parentJoint ].name : CORE::CString::Empty;
+        const CORE::CString fallback = parentJoint >= 0 ? scene.m_nodes[ parentJoint ].name : CORE::CString::Empty;
 
         TUInt32Vector meshes;
         CSkinWeightMirror::GetSkinnedMeshes( scene, m_skin, meshes );
         for ( size_t m=0; m<meshes.size(); ++m )
         {
-            CAssetMesh& mesh = scene.meshes[ meshes[ m ] ];
+            CAssetMesh& mesh = scene.m_meshes[ meshes[ m ] ];
             for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
             {
                 CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
@@ -1031,13 +1031,13 @@ CRigEditApplier::DeleteBone( const CORE::CDataNode& op, CORE::CString& message, 
                 for ( UInt32 v=0; v<vertexCount; ++v )
                 {
                     bool moved = false;
-                    for ( UInt32 k=0; k<subMesh.influencesPerVertex; ++k )
+                    for ( UInt32 k=0; k<subMesh.m_influencesPerVertex; ++k )
                     {
-                        const size_t i = (size_t) v * subMesh.influencesPerVertex + k;
-                        if ( subMesh.joints[ i ] != (UInt32) joint || subMesh.weights[ i ] <= 0.0f )
+                        const size_t i = (size_t) v * subMesh.m_influencesPerVertex + k;
+                        if ( subMesh.m_joints[ i ] != (UInt32) joint || subMesh.m_weights[ i ] <= 0.0f )
                             continue;
-                        const Float32 weight = subMesh.weights[ i ];
-                        subMesh.weights[ i ] = 0.0f;
+                        const Float32 weight = subMesh.m_weights[ i ];
+                        subMesh.m_weights[ i ] = 0.0f;
                         if ( how == "nearestNew" )
                         {
                             m_pendingMesh.push_back( meshes[ m ] );
@@ -1053,7 +1053,7 @@ CRigEditApplier::DeleteBone( const CORE::CDataNode& op, CORE::CString& message, 
                         else if ( how == "explicit" )
                             destination = target;
                         else
-                            destination = NearestJoint( &subMesh.positions[ (size_t) v * 3 ], candidates );
+                            destination = NearestJoint( &subMesh.m_positions[ (size_t) v * 3 ], candidates );
                         if ( destination < 0 )
                             continue;
                         AddInfluence( subMesh, v, (UInt32) JointIndexOf( (UInt32) destination ), weight );
@@ -1094,8 +1094,8 @@ CRigEditApplier::RenameBone( const CORE::CDataNode& op, CORE::CString& message )
         message = "the new name is empty or \"" + to + "\" already exists";
         return false;
     }
-    const CORE::CString from = m_scene->nodes[ node ].name;
-    m_scene->nodes[ node ].name = to;
+    const CORE::CString from = m_scene->m_nodes[ node ].name;
+    m_scene->m_nodes[ node ].name = to;
     const CORE::CVariant role = m_roles.GetAttributeValue( from );
     if ( !role.IsNULLOrEmpty() )
     {
@@ -1127,11 +1127,11 @@ CRigEditApplier::ReparentBone( const CORE::CDataNode& op, CORE::CString& message
             return false;
         if ( m_scene->IsInSubtree( (UInt32) parent, (UInt32) node ) )
         {
-            message = "\"" + parentName + "\" is \"" + m_scene->nodes[ node ].name + "\" or below it: that would make a cycle";
+            message = "\"" + parentName + "\" is \"" + m_scene->m_nodes[ node ].name + "\" or below it: that would make a cycle";
             return false;
         }
     }
-    if ( m_scene->nodes[ node ].parent != parent )
+    if ( m_scene->m_nodes[ node ].parent != parent )
         SetParentKeepWorld( (UInt32) node, parent );
     return true;
 }
@@ -1166,7 +1166,7 @@ CRigEditApplier::SetBind( const CORE::CDataNode& op, CORE::CString& message )
     {
         // the joints below move along: their binds change by the same rigid step, their node transforms stay
         const TMatrix step = bind * oldBind.Inverse();
-        CAssetSkin& skin = scene.skins[ m_skin ];
+        CAssetSkin& skin = scene.m_skins[ m_skin ];
         for ( size_t j=0; j<skin.joints.size() && j<skin.inverseBindMatrices.size(); ++j )
         {
             const UInt32 d = skin.joints[ j ];
@@ -1187,7 +1187,7 @@ CRigEditApplier::SetJointBind( UInt32 node, const TMatrix& bindWorld, const TMat
 {GUCEF_TRACE;
 
     CAssetScene& scene = *m_scene;
-    const CAssetNode::TUInt32Vector childList = scene.nodes[ node ].children;
+    const CAssetNode::TUInt32Vector childList = scene.m_nodes[ node ].children;
     GUCEF::vector< TMatrix > childWorlds;
     for ( size_t c=0; c<childList.size(); ++c )
         childWorlds.push_back( scene.GetWorldMatrix( childList[ c ] ) );
@@ -1195,13 +1195,13 @@ CRigEditApplier::SetJointBind( UInt32 node, const TMatrix& bindWorld, const TMat
     SetLocalFromBind( node, bindWorld );
     const Int32 joint = JointIndexOf( node );
     if ( joint >= 0 )
-        scene.skins[ m_skin ].inverseBindMatrices[ joint ] = inverseBind;
+        scene.m_skins[ m_skin ].inverseBindMatrices[ joint ] = inverseBind;
 
     if ( keepChildren )
     {
         const TMatrix inverseWorld = scene.GetWorldMatrix( node ).Inverse();
         for ( size_t c=0; c<childList.size(); ++c )
-            ToTransform( inverseWorld * childWorlds[ c ], scene.nodes[ childList[ c ] ].transform );
+            ToTransform( inverseWorld * childWorlds[ c ], scene.m_nodes[ childList[ c ] ].transform );
     }
 }
 
@@ -1216,9 +1216,9 @@ CRigEditApplier::SetRole( const CORE::CDataNode& op, CORE::CString& message )
         return false;
     const CORE::CString role = Text( op, "role" );
     if ( role.IsNULLOrEmpty() )
-        m_roles.DelAttribute( m_scene->nodes[ node ].name );
+        m_roles.DelAttribute( m_scene->m_nodes[ node ].name );
     else
-        m_roles.SetAttribute( m_scene->nodes[ node ].name, role );
+        m_roles.SetAttribute( m_scene->m_nodes[ node ].name, role );
     return true;
 }
 
@@ -1232,12 +1232,12 @@ CRigEditApplier::ApplyWeights( const CORE::CDataNode& op, CORE::CString& message
     if ( !m_document->GetWeightSet( Text( op, "result" ), set, message ) )
         return false;
     CAssetScene& scene = *m_scene;
-    if ( set.mesh >= scene.meshes.size() || set.subMesh >= scene.meshes[ set.mesh ].subMeshes.size() )
+    if ( set.mesh >= scene.m_meshes.size() || set.subMesh >= scene.m_meshes[ set.mesh ].subMeshes.size() )
     {
         message = "the weight set names submesh " + SubMeshKey( set.mesh, set.subMesh ) + ", which the scene does not have";
         return false;
     }
-    CAssetSubMesh& subMesh = scene.meshes[ set.mesh ].subMeshes[ set.subMesh ];
+    CAssetSubMesh& subMesh = scene.m_meshes[ set.mesh ].subMeshes[ set.subMesh ];
     CORE::CString transferMessage;
     if ( IsSubMeshDrifted( set.mesh, set.subMesh ) )
     {
@@ -1280,9 +1280,9 @@ CRigEditApplier::ApplyWeights( const CORE::CDataNode& op, CORE::CString& message
         }
     }
     EnsureSkin();
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        if ( scene.nodes[ n ].mesh == (Int32) set.mesh && scene.nodes[ n ].skin >= 0 && scene.nodes[ n ].skin != m_skin )
+        if ( scene.m_nodes[ n ].mesh == (Int32) set.mesh && scene.m_nodes[ n ].skin >= 0 && scene.m_nodes[ n ].skin != m_skin )
         {
             message = "the mesh is skinned by another skin";
             return false;
@@ -1315,16 +1315,16 @@ CRigEditApplier::ApplyWeights( const CORE::CDataNode& op, CORE::CString& message
     // a submesh that was not skinned: every vertex on the root joint until the set says otherwise
     if ( !subMesh.IsSkinned() )
     {
-        subMesh.influencesPerVertex = 0;
-        subMesh.joints.clear();
-        subMesh.weights.clear();
+        subMesh.m_influencesPerVertex = 0;
+        subMesh.m_joints.clear();
+        subMesh.m_weights.clear();
         WidenInfluences( subMesh, set.influences > 0 ? set.influences : 1 );
         for ( UInt32 v=0; v<vertexCount; ++v )
-            subMesh.weights[ (size_t) v * subMesh.influencesPerVertex ] = 1.0f;
+            subMesh.m_weights[ (size_t) v * subMesh.m_influencesPerVertex ] = 1.0f;
     }
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
-        if ( scene.nodes[ n ].mesh == (Int32) set.mesh && scene.nodes[ n ].skin < 0 )
-            scene.nodes[ n ].skin = m_skin;
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
+        if ( scene.m_nodes[ n ].mesh == (Int32) set.mesh && scene.m_nodes[ n ].skin < 0 )
+            scene.m_nodes[ n ].skin = m_skin;
     GUCEF::set< UInt32 > listed;
     WriteWeights( subMesh, set, jointOf, listed );
 
@@ -1344,11 +1344,11 @@ CRigEditApplier::WriteWeights( CAssetSubMesh& subMesh, const CRigEditWeightSet& 
     {
         const UInt32 v = set.vertices[ i ];
         listed.insert( v );
-        const UInt32 influences = subMesh.influencesPerVertex;
+        const UInt32 influences = subMesh.m_influencesPerVertex;
         for ( UInt32 k=0; k<influences; ++k )
         {
-            subMesh.joints[ (size_t) v * influences + k ] = 0;
-            subMesh.weights[ (size_t) v * influences + k ] = 0.0f;
+            subMesh.m_joints[ (size_t) v * influences + k ] = 0;
+            subMesh.m_weights[ (size_t) v * influences + k ] = 0.0f;
         }
         for ( UInt32 k=0; k<set.influences; ++k )
         {
@@ -1359,10 +1359,10 @@ CRigEditApplier::WriteWeights( CAssetSubMesh& subMesh, const CRigEditWeightSet& 
             AddInfluence( subMesh, v, (UInt32) joint, weight );
         }
         Float32 sum = 0.0f;
-        for ( UInt32 k=0; k<subMesh.influencesPerVertex; ++k )
-            sum += subMesh.weights[ (size_t) v * subMesh.influencesPerVertex + k ];
+        for ( UInt32 k=0; k<subMesh.m_influencesPerVertex; ++k )
+            sum += subMesh.m_weights[ (size_t) v * subMesh.m_influencesPerVertex + k ];
         if ( sum <= 0.0f )
-            subMesh.weights[ (size_t) v * subMesh.influencesPerVertex ] = 1.0f;
+            subMesh.m_weights[ (size_t) v * subMesh.m_influencesPerVertex ] = 1.0f;
         NormaliseVertex( subMesh, v );
     }
 }
@@ -1428,16 +1428,16 @@ CRigEditApplier::PlacePending( const GUCEF::vector< UInt8 >& place )
     UInt32 fellBack = 0;
     for ( size_t p=0; p<m_pendingVertex.size(); ++p )
     {
-        if ( 0 == place[ p ] || m_pendingMesh[ p ] >= m_scene->meshes.size() || m_pendingSubMesh[ p ] >= m_scene->meshes[ m_pendingMesh[ p ] ].subMeshes.size() )
+        if ( 0 == place[ p ] || m_pendingMesh[ p ] >= m_scene->m_meshes.size() || m_pendingSubMesh[ p ] >= m_scene->m_meshes[ m_pendingMesh[ p ] ].subMeshes.size() )
             continue;
-        CAssetSubMesh& subMesh = m_scene->meshes[ m_pendingMesh[ p ] ].subMeshes[ m_pendingSubMesh[ p ] ];
+        CAssetSubMesh& subMesh = m_scene->m_meshes[ m_pendingMesh[ p ] ].subMeshes[ m_pendingSubMesh[ p ] ];
         const UInt32 v = m_pendingVertex[ p ];
         if ( v >= subMesh.GetVertexCount() )
             continue;
         Int32 destination = -1;
         if ( !candidates.empty() )
         {
-            destination = NearestJoint( &subMesh.positions[ (size_t) v * 3 ], candidates );
+            destination = NearestJoint( &subMesh.m_positions[ (size_t) v * 3 ], candidates );
         }
         else
         {
@@ -1453,7 +1453,7 @@ CRigEditApplier::PlacePending( const GUCEF::vector< UInt8 >& place )
         NormaliseVertex( subMesh, v );
     }
     if ( fellBack > 0 && GUCEF_NULL != m_report )
-        m_report->AddApproximation( TypeName, m_scene->name, "the document added no bones for the weights of deleted bones (nearestNew): " +
+        m_report->AddApproximation( TypeName, m_scene->m_name, "the document added no bones for the weights of deleted bones (nearestNew): " +
                                     CORE::UInt32ToString( fellBack ) + " influence(s) went to the parent of the deleted bone" );
     RemovePending( place );
 }
@@ -1534,7 +1534,7 @@ CRigEditApplier::MirrorBones( const CORE::CDataNode& op, CORE::CString& message,
             return false;
         if ( JointIndexOf( (UInt32) node ) < 0 )
         {
-            message = "\"" + scene.nodes[ node ].name + "\" is not a joint of the skin";
+            message = "\"" + scene.m_nodes[ node ].name + "\" is not a joint of the skin";
             return false;
         }
         listedNodes.insert( (UInt32) node );
@@ -1556,7 +1556,7 @@ CRigEditApplier::MirrorBones( const CORE::CDataNode& op, CORE::CString& message,
         if ( listedNodes.find( node ) == listedNodes.end() )
             continue;
         ++found;
-        const CORE::CString name = scene.nodes[ node ].name;
+        const CORE::CString name = scene.m_nodes[ node ].name;
         const MATH::TFloat32Vector3D position = GetBindWorld( node ).GetTranslation();
         const Float32 p[ 3 ] = { position.x, position.y, position.z };
         const Float64 distance = plane.GetSignedDistance( p );
@@ -1642,15 +1642,15 @@ CRigEditApplier::MirrorBones( const CORE::CDataNode& op, CORE::CString& message,
     {
         const UInt32 source = sourceNodes[ i ];
         const Int32 sourceJoint = JointIndexOf( source );
-        const TMatrix sourceInverse = (size_t) sourceJoint < scene.skins[ m_skin ].inverseBindMatrices.size()
-                                        ? scene.skins[ m_skin ].inverseBindMatrices[ sourceJoint ] : GetBindWorld( source ).Inverse();
+        const TMatrix sourceInverse = (size_t) sourceJoint < scene.m_skins[ m_skin ].inverseBindMatrices.size()
+                                        ? scene.m_skins[ m_skin ].inverseBindMatrices[ sourceJoint ] : GetBindWorld( source ).Inverse();
         const TMatrix inverse = plane.MirrorInverseBind( sourceInverse, flipAxis );
         const TMatrix bind = inverse.Inverse();
         Int32 node = counterparts[ i ];
         if ( node < 0 )
         {
             // below the mirror image of the parent of the source, else below that parent
-            const Int32 parent = scene.nodes[ source ].parent;
+            const Int32 parent = scene.m_nodes[ source ].parent;
             Int32 target = parent;
             if ( parent >= 0 )
             {
@@ -1664,7 +1664,7 @@ CRigEditApplier::MirrorBones( const CORE::CDataNode& op, CORE::CString& message,
                     }
                 }
                 CORE::CString parentMirror;
-                if ( !mirroredHere && CBoneNameMirror::Mirror( scene.nodes[ parent ].name, rule, parentMirror ) )
+                if ( !mirroredHere && CBoneNameMirror::Mirror( scene.m_nodes[ parent ].name, rule, parentMirror ) )
                 {
                     CORE::CString ignored;
                     const Int32 other = ResolveNode( parentMirror, ignored );
@@ -1674,12 +1674,12 @@ CRigEditApplier::MirrorBones( const CORE::CDataNode& op, CORE::CString& message,
                     {
                         if ( !sharedParents.IsNULLOrEmpty() )
                             sharedParents += ", ";
-                        sharedParents += mirrorNames[ i ] + " under " + scene.nodes[ parent ].name;
+                        sharedParents += mirrorNames[ i ] + " under " + scene.m_nodes[ parent ].name;
                     }
                 }
             }
             node = (Int32) AddJoint( mirrorNames[ i ], target, bind );
-            scene.skins[ m_skin ].inverseBindMatrices.back() = inverse;     // the exact image, free of the inversions
+            scene.m_skins[ m_skin ].inverseBindMatrices.back() = inverse;     // the exact image, free of the inversions
             ++added;
         }
         else
@@ -1701,7 +1701,7 @@ CRigEditApplier::MirrorBones( const CORE::CDataNode& op, CORE::CString& message,
             }
         }
         mirrorNodes[ i ] = node;
-        const CORE::CString role = m_roles.GetAttributeValue( scene.nodes[ source ].name ).AsString();
+        const CORE::CString role = m_roles.GetAttributeValue( scene.m_nodes[ source ].name ).AsString();
         if ( !role.IsNULLOrEmpty() && ( counterparts[ i ] < 0 || m_roles.GetAttributeValue( mirrorNames[ i ] ).IsNULLOrEmpty() ) )
         {
             CORE::CString mirroredRole = role;
@@ -1728,7 +1728,7 @@ CRigEditApplier::MirrorBones( const CORE::CDataNode& op, CORE::CString& message,
         return true;
 
     // the pairs of joints: the mirrored ones, then every other bone whose name finds its counterpart
-    const UInt32 jointCount = (UInt32) scene.skins[ m_skin ].joints.size();
+    const UInt32 jointCount = (UInt32) scene.m_skins[ m_skin ].joints.size();
     TUInt32Vector partners( jointCount, 0 );
     CORE::CString::StringVector jointKeys;
     for ( UInt32 j=0; j<jointCount; ++j )
@@ -1748,11 +1748,11 @@ CRigEditApplier::MirrorBones( const CORE::CDataNode& op, CORE::CString& message,
     GUCEF::vector< UInt8 > lonely( jointCount, 0 );
     for ( UInt32 j=0; j<jointCount; ++j )
     {
-        const UInt32 node = scene.skins[ m_skin ].joints[ j ];
-        if ( partners[ j ] != j || node >= scene.nodes.size() )
+        const UInt32 node = scene.m_skins[ m_skin ].joints[ j ];
+        if ( partners[ j ] != j || node >= scene.m_nodes.size() )
             continue;
         CORE::CString mirrored;
-        const bool sided = CBoneNameMirror::Mirror( scene.nodes[ node ].name, rule, mirrored );
+        const bool sided = CBoneNameMirror::Mirror( scene.m_nodes[ node ].name, rule, mirrored );
         if ( sided )
         {
             CORE::CString ignored;
@@ -1782,8 +1782,8 @@ CRigEditApplier::MirrorBones( const CORE::CDataNode& op, CORE::CString& message,
         GUCEF::vector< UInt8 > place( m_pendingVertex.size(), 0 );
         for ( size_t p=0; p<m_pendingVertex.size(); ++p )
         {
-            const CAssetSubMesh& subMesh = scene.meshes[ m_pendingMesh[ p ] ].subMeshes[ m_pendingSubMesh[ p ] ];
-            place[ p ] = plane.GetSignedDistance( &subMesh.positions[ (size_t) m_pendingVertex[ p ] * 3 ] ) * sourceSide >= -band ? 1 : 0;
+            const CAssetSubMesh& subMesh = scene.m_meshes[ m_pendingMesh[ p ] ].subMeshes[ m_pendingSubMesh[ p ] ];
+            place[ p ] = plane.GetSignedDistance( &subMesh.m_positions[ (size_t) m_pendingVertex[ p ] * 3 ] ) * sourceSide >= -band ? 1 : 0;
         }
         PlacePending( place );
     }
@@ -1811,7 +1811,7 @@ CRigEditApplier::MirrorBones( const CORE::CDataNode& op, CORE::CString& message,
                 unpaired[ joint ] = 1;
         }
         GUCEF::set< UInt32 > listed;
-        WriteWeights( scene.meshes[ set.mesh ].subMeshes[ set.subMesh ], set, jointOf, listed );
+        WriteWeights( scene.m_meshes[ set.mesh ].subMeshes[ set.subMesh ], set, jointOf, listed );
         DropPending( set.mesh, set.subMesh, listed );
     }
     message += "; weights: " + CORE::UInt32ToString( statistics.mirroredCount ) + " vertices mirrored, " +
@@ -1823,7 +1823,7 @@ CRigEditApplier::MirrorBones( const CORE::CDataNode& op, CORE::CString& message,
             continue;
         if ( !kept.IsNULLOrEmpty() )
             kept += ", ";
-        kept += scene.nodes[ scene.skins[ m_skin ].joints[ j ] ].name;
+        kept += scene.m_nodes[ scene.m_skins[ m_skin ].joints[ j ] ].name;
     }
     if ( !kept.IsNULLOrEmpty() )
     {

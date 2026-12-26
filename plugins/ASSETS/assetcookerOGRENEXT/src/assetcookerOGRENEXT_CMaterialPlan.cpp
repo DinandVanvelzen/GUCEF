@@ -80,8 +80,8 @@ bool
 CMaterialPlan::IsPicture( const ASSETCONVERTER::CAssetScene& scene, const ASSETCONVERTER::CAssetTextureReference& reference )
 {GUCEF_TRACE;
 
-    return reference.IsUsed() && reference.textureIndex >= 0 && (size_t) reference.textureIndex < scene.textures.size() &&
-           !scene.textures[ reference.textureIndex ].missing && !scene.textures[ reference.textureIndex ].IsCube();
+    return reference.IsUsed() && reference.textureIndex >= 0 && (size_t) reference.textureIndex < scene.m_textures.size() &&
+           !scene.m_textures[ reference.textureIndex ].m_missing && !scene.m_textures[ reference.textureIndex ].IsCube();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -114,19 +114,19 @@ CMaterialPlan::Build( const ASSETCONVERTER::CAssetScene& scene, Int32 materialIn
 {GUCEF_TRACE;
 
     *this = CMaterialPlan();
-    if ( materialIndex < 0 || (size_t) materialIndex >= scene.materials.size() )
+    if ( materialIndex < 0 || (size_t) materialIndex >= scene.m_materials.size() )
         return;
-    const ASSETCONVERTER::CAssetMaterial& material = scene.materials[ (size_t) materialIndex ];
+    const ASSETCONVERTER::CAssetMaterial& material = scene.m_materials[ (size_t) materialIndex ];
 
     // what the submeshes with the material have
     UInt32 sourceSets = 0;
     bool skinned = false;
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
     {
-        for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
+        for ( size_t s=0; s<scene.m_meshes[ m ].subMeshes.size(); ++s )
         {
-            const ASSETCONVERTER::CAssetSubMesh& subMesh = scene.meshes[ m ].subMeshes[ s ];
-            if ( subMesh.materialIndex != materialIndex )
+            const ASSETCONVERTER::CAssetSubMesh& subMesh = scene.m_meshes[ m ].subMeshes[ s ];
+            if ( subMesh.m_materialIndex != materialIndex )
                 continue;
             sourceSets = std::max( sourceSets, subMesh.GetUvSetCount() );
             skinned = skinned || subMesh.IsSkinned();
@@ -134,24 +134,24 @@ CMaterialPlan::Build( const ASSETCONVERTER::CAssetScene& scene, Int32 materialIn
     }
 
     // a decal that multiplies or adds to the surface under it is not lit itself
-    const bool isDecal = ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL == material.domain;
-    const bool isEmissiveDecal = isDecal && ASSETCONVERTER::CAssetMaterial::DECALBLEND_EMISSIVE == material.decalBlend;
-    const bool isUnlit = material.unlit || isEmissiveDecal || ( isDecal && ASSETCONVERTER::CAssetMaterial::DECALBLEND_STAIN == material.decalBlend );
+    const bool isDecal = ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL == material.m_domain;
+    const bool isEmissiveDecal = isDecal && ASSETCONVERTER::CAssetMaterial::DECALBLEND_EMISSIVE == material.m_decalBlend;
+    const bool isUnlit = material.m_unlit || isEmissiveDecal || ( isDecal && ASSETCONVERTER::CAssetMaterial::DECALBLEND_STAIN == material.m_decalBlend );
     m_datablock = !isUnlit ? DATABLOCK_PBS : ( skinned ? DATABLOCK_PBS_EMISSIVE : DATABLOCK_UNLIT );
 
-    const ASSETCONVERTER::CAssetTextureReference& colour = isEmissiveDecal && material.emissiveTexture.IsUsed() ? material.emissiveTexture : material.baseColorTexture;
+    const ASSETCONVERTER::CAssetTextureReference& colour = isEmissiveDecal && material.m_emissiveTexture.IsUsed() ? material.m_emissiveTexture : material.m_baseColorTexture;
     if ( IsPicture( scene, colour ) )
         m_textures[ TEXTURESLOT_COLOUR ] = colour;
     if ( DATABLOCK_PBS == m_datablock )
     {
-        if ( IsPicture( scene, material.metallicRoughnessTexture ) )
-            m_textures[ TEXTURESLOT_METALROUGHNESS ] = material.metallicRoughnessTexture;
-        if ( IsPicture( scene, material.normalTexture ) )
-            m_textures[ TEXTURESLOT_NORMAL ] = material.normalTexture;
-        if ( IsPicture( scene, material.emissiveTexture ) )
-            m_textures[ TEXTURESLOT_EMISSIVE ] = material.emissiveTexture;
-        if ( IsPicture( scene, material.occlusionTexture ) && material.occlusionTexture.scale > 0.0f )
-            m_textures[ TEXTURESLOT_OCCLUSION ] = material.occlusionTexture;
+        if ( IsPicture( scene, material.m_metallicRoughnessTexture ) )
+            m_textures[ TEXTURESLOT_METALROUGHNESS ] = material.m_metallicRoughnessTexture;
+        if ( IsPicture( scene, material.m_normalTexture ) )
+            m_textures[ TEXTURESLOT_NORMAL ] = material.m_normalTexture;
+        if ( IsPicture( scene, material.m_emissiveTexture ) )
+            m_textures[ TEXTURESLOT_EMISSIVE ] = material.m_emissiveTexture;
+        if ( IsPicture( scene, material.m_occlusionTexture ) && material.m_occlusionTexture.scale > 0.0f )
+            m_textures[ TEXTURESLOT_OCCLUSION ] = material.m_occlusionTexture;
         if ( m_detailMaps.Read( material ) )
         {
             if ( IsPicture( scene, m_detailMaps.GetAlbedo() ) )
@@ -162,7 +162,7 @@ CMaterialPlan::Build( const ASSETCONVERTER::CAssetScene& scene, Int32 materialIn
                 m_textures[ TEXTURESLOT_DETAIL_MASK ] = m_detailMaps.GetMask();
         }
     }
-    PlanUvSets( sourceSets, material.name, report );
+    PlanUvSets( sourceSets, material.m_name, report );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -347,7 +347,7 @@ CMaterialPlan::ApplyUvSets( ASSETCONVERTER::CAssetSubMesh& subMesh ) const
     for ( UInt32 u=0; u<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++u )
     {
         const UInt32 sourceSet = u < m_uvSets.size() ? m_uvSets[ u ].texCoord : u;
-        const ASSETCONVERTER::CAssetSubMesh::TFloatVector& source = subMesh.uvSets[ sourceSet ];
+        const ASSETCONVERTER::CAssetSubMesh::TFloatVector& source = subMesh.m_uvSets[ sourceSet ];
         if ( source.size() < valueCount )
         {
             if ( u >= needed )
@@ -369,7 +369,7 @@ CMaterialPlan::ApplyUvSets( ASSETCONVERTER::CAssetSubMesh& subMesh ) const
         }
     }
     for ( UInt32 u=0; u<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++u )
-        subMesh.uvSets[ u ].swap( cooked[ u ] );
+        subMesh.m_uvSets[ u ].swap( cooked[ u ] );
     return complete;
 }
 

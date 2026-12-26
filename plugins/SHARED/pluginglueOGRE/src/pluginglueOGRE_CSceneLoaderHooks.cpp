@@ -245,6 +245,14 @@ StemOf( const CORE::CString& resourceName )
 
     const Int32 separator = LastSeparatorOf( resourceName );
     const CORE::CString name = separator < 0 ? resourceName : resourceName.SubstrToIndex( (UInt32) separator + 1, false );
+    const CORE::CString lower = name.Lowercase();
+    static const char* const compoundSuffixes[] = { ".gupscene.json", ".scene.json", ".gupprefab.json", GUCEF_NULL };
+    for ( size_t i = 0; GUCEF_NULL != compoundSuffixes[ i ]; ++i )
+    {
+        const CORE::CString sfx( compoundSuffixes[ i ] );
+        if ( lower.Length() > sfx.Length() && lower.EndsWith( sfx ) )
+            return name.SubstrFromRange( 0, name.Length() - sfx.Length() );
+    }
     const Int32 dot = name.HasChar( '.', false );
     return dot < 0 ? name : name.SubstrToIndex( (UInt32) dot, true );
 }
@@ -860,9 +868,9 @@ void
 CSceneLoaderHooks::CollectSubSequences( const SFX::CLevelSequenceDefinition& definition, const CORE::CString& group, UInt32 depth, SSequence& sequence )
 {GUCEF_TRACE;
 
-    for ( size_t s=0; s<definition.subSequences.size(); ++s )
+    for ( size_t s=0; s<definition.m_subSequences.size(); ++s )
     {
-        const CORE::CString& file = definition.subSequences[ s ].file;
+        const CORE::CString& file = definition.m_subSequences[ s ].file;
         if ( file.IsNULLOrEmpty() || sequence.subSequences.end() != sequence.subSequences.find( file ) )
             continue;
         if ( depth >= MaxSequenceDepth )
@@ -942,7 +950,7 @@ CSceneLoaderHooks::LoadSequences( Ogre::SceneManager& sceneManager, Ogre::SceneN
                 names += ( 0 == u ? "" : ", " ) + unresolved[ u ];
             AddProblem( "The level sequence " + files[ f ] + " names " + CORE::UInt32ToString( (UInt32) unresolved.size() ) + " things that the scene does not have, they are skipped: " + names + ( unresolved.size() > 8 ? ", ..." : "" ) );
         }
-        if ( sequence->definition.autoPlay )
+        if ( sequence->definition.m_autoPlay )
             sequence->player.Play();
         m_sequences.push_back( sequence );
     }

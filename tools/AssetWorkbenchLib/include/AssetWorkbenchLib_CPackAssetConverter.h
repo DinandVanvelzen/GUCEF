@@ -68,8 +68,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackAssetConverter
 {
     public:
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SRequest
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SRequest
     {
+        public:
+
         CORE::CString converter;        /**< the name of the importer: "unity", "godot", "unreal" */
         CORE::CString sourceFolder;     /**< the VFS folder of the source of the pack (the mount of the pack) */
         CORE::CString sourceDisk;       /**< a file of the disk that is the asset itself (a package): its folder is mounted and it is the only file included; empty for an asset in the mount */
@@ -88,8 +90,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackAssetConverter
         SRequest( void );
     };
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SResult
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SResult
     {
+        public:
+
         bool ok;
         CORE::CString problem;
         CORE::CString mainFile;         /**< the VFS path of the glTF, or of the cooked scene, in the writable mount */

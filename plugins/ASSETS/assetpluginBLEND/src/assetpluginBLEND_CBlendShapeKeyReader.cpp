@@ -147,7 +147,7 @@ CBlendShapeKeyReader::Read( const CBlendStructView& mesh, const CBlendVertexGrou
                 for ( UInt32 c=0; c<3; ++c )
                     target.positionDeltas[ (size_t) v * 3 + c ] = ( shape[ c ] - base[ c ] ) * scale;
             }
-            out.subMeshes[ s ].morphTargets.push_back( target );
+            out.subMeshes[ s ].m_morphTargets.push_back( target );
         }
         ++added;
     }

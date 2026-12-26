@@ -39,6 +39,11 @@
 #define ASSETCONVERTERLIB_CMATERIALSURFACESAMPLER_H
 #endif /* ASSETCONVERTERLIB_CMATERIALSURFACESAMPLER_H ? */
 
+#ifndef GUCEF_MATH_SCALARFUNCTIONS_H
+#include "gucefMATH_ScalarFunctions.h"
+#define GUCEF_MATH_SCALARFUNCTIONS_H
+#endif /* GUCEF_MATH_SCALARFUNCTIONS_H ? */
+
 #include "AssetConverterLib_CSurfacePicturePainter.h"
 
 /*-------------------------------------------------------------------------//
@@ -78,13 +83,6 @@ Limited( Float32 value )
 
     // written so that a value that is no number gives 0
     return value > 0.0f ? ( value < 1.0f ? value : 1.0f ) : 0.0f;
-}
-
-UInt8
-ToByte( Float32 value )
-{GUCEF_TRACE;
-
-    return (UInt8) ( Limited( value ) * 255.0f + 0.5f );
 }
 
 /** The part of the light that the surface sends to the eye, per channel; 1 for a white surface that faces the light */
@@ -190,18 +188,18 @@ CSurfacePicturePainter::SetSurfaces( const CMaterialSurfaceSampler& surfaces, CO
     for ( UInt32 s=0; s<(UInt32) mesh->subMeshes.size(); ++s )
     {
         const CAssetSubMesh& subMesh = mesh->subMeshes[ s ];
-        const UInt32 vertexCount = (UInt32) ( subMesh.positions.size() / 3 );
+        const UInt32 vertexCount = (UInt32) ( subMesh.m_positions.size() / 3 );
         const UInt32 first = m_mesh.GetVertexCount();
         for ( UInt32 v=0; v<vertexCount; ++v )
-            m_mesh.AddVertex( GEOMETRY::TFloat32TriangleMesh::TPoint( subMesh.positions[ v*3 ], subMesh.positions[ v*3+1 ], subMesh.positions[ v*3+2 ] ) );
-        for ( UInt32 t=0; t<(UInt32) ( subMesh.indices.size() / 3 ); ++t )
+            m_mesh.AddVertex( GEOMETRY::TFloat32TriangleMesh::TPoint( subMesh.m_positions[ v*3 ], subMesh.m_positions[ v*3+1 ], subMesh.m_positions[ v*3+2 ] ) );
+        for ( UInt32 t=0; t<(UInt32) ( subMesh.m_indices.size() / 3 ); ++t )
         {
-            const UInt32* corners = &subMesh.indices[ (size_t) t * 3 ];
+            const UInt32* corners = &subMesh.m_indices[ (size_t) t * 3 ];
             if ( corners[ 0 ] >= vertexCount || corners[ 1 ] >= vertexCount || corners[ 2 ] >= vertexCount )
                 continue;
             for ( UInt32 c=0; c<3; ++c )
             {
-                const Float32* p = &subMesh.positions[ (size_t) corners[ c ] * 3 ];
+                const Float32* p = &subMesh.m_positions[ (size_t) corners[ c ] * 3 ];
                 const TVector3 point( p[ 0 ], p[ 1 ], p[ 2 ] );
                 if ( !point.IsFinite() )
                 {
@@ -326,8 +324,8 @@ CSurfacePicturePainter::Draw( const CCamera& camera, UInt32 samplesPerSide, Floa
                 continue;
             UInt8* texel = &texels[ ( (size_t) y * camera.side + x ) * 4 ];
             for ( UInt32 c=0; c<3; ++c )
-                texel[ c ] = ToByte( MATH::LinearToSrgb( sum[ c ] / sum[ 3 ] ) );
-            texel[ 3 ] = ToByte( sum[ 3 ] );
+                texel[ c ] = MATH::NormalizedToByte( MATH::LinearToSrgb( sum[ c ] / sum[ 3 ] ) );
+            texel[ 3 ] = MATH::NormalizedToByte( sum[ 3 ] );
         }
     }
 }

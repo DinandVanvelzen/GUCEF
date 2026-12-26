@@ -61,13 +61,13 @@ CAssetLodGroup::SGeneratedLevel::SGeneratedLevel( void )
 /*-------------------------------------------------------------------------*/
 
 CAssetLodGroup::CAssetLodGroup( void )
-    : name()
-    , levels()
-    , generated()
-    , autoScreenSize( false )
-    , sourceGroup()
-    , nanite( false )
-    , extras( "extras" )
+    : m_name()
+    , m_levels()
+    , m_generated()
+    , m_autoScreenSize( false )
+    , m_sourceGroup()
+    , m_nanite( false )
+    , m_extras( "extras" )
 {GUCEF_TRACE;
 
 }
@@ -81,7 +81,7 @@ CAssetLodGroup::AddLevel( UInt32 node, Float32 screenRelativeHeight )
     SLevel level;
     level.node = node;
     level.screenRelativeHeight = screenRelativeHeight;
-    levels.push_back( level );
+    m_levels.push_back( level );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -90,7 +90,7 @@ UInt32
 CAssetLodGroup::GetSourceLevelCount( void ) const
 {GUCEF_TRACE;
 
-    return (UInt32) ( levels.size() + generated.size() );
+    return (UInt32) ( m_levels.size() + m_generated.size() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -99,7 +99,7 @@ bool
 CAssetLodGroup::HasGeneration( void ) const
 {GUCEF_TRACE;
 
-    return !generated.empty() || autoScreenSize || nanite || !sourceGroup.IsNULLOrEmpty() || ( extras.HasChildren() || 0 != extras.GetAttCount() );
+    return !m_generated.empty() || m_autoScreenSize || m_nanite || !m_sourceGroup.IsNULLOrEmpty() || ( m_extras.HasChildren() || 0 != m_extras.GetAttCount() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -108,12 +108,12 @@ void
 CAssetLodGroup::SerializeSettings( CORE::CDataNode& group ) const
 {GUCEF_TRACE;
 
-    if ( !generated.empty() )
+    if ( !m_generated.empty() )
     {
         CORE::CDataNode* list = group.AddChild( "generated", GUCEF_DATATYPE_ARRAY );
-        for ( size_t g=0; g<generated.size(); ++g )
+        for ( size_t g=0; g<m_generated.size(); ++g )
         {
-            const SGeneratedLevel& level = generated[ g ];
+            const SGeneratedLevel& level = m_generated[ g ];
             CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
             entry->SetAttribute( "lodIndex", level.lodIndex );
             entry->SetAttribute( "screenRelativeHeight", level.screenRelativeHeight );
@@ -127,15 +127,15 @@ CAssetLodGroup::SerializeSettings( CORE::CDataNode& group ) const
                 level.weights.Serialize( *entry->AddChild( "weights", GUCEF_DATATYPE_OBJECT ) );
         }
     }
-    if ( autoScreenSize )
+    if ( m_autoScreenSize )
         group.SetAttribute( "autoScreenSize", true );
-    if ( !sourceGroup.IsNULLOrEmpty() )
-        group.SetAttribute( "sourceGroup", sourceGroup );
-    if ( nanite )
+    if ( !m_sourceGroup.IsNULLOrEmpty() )
+        group.SetAttribute( "sourceGroup", m_sourceGroup );
+    if ( m_nanite )
         group.SetAttribute( "nanite", true );
-    if ( extras.HasChildren() || 0 != extras.GetAttCount() )
+    if ( m_extras.HasChildren() || 0 != m_extras.GetAttCount() )
     {
-        CORE::CDataNode copy( extras );
+        CORE::CDataNode copy( m_extras );
         copy.SetName( "extras" );
         group.AddChild( copy );
     }
@@ -147,7 +147,7 @@ void
 CAssetLodGroup::DeserializeSettings( const CORE::CDataNode& group )
 {GUCEF_TRACE;
 
-    generated.clear();
+    m_generated.clear();
     const CORE::CDataNode* list = group.FindChild( "generated" );
     if ( GUCEF_NULL != list )
     {
@@ -167,18 +167,18 @@ CAssetLodGroup::DeserializeSettings( const CORE::CDataNode& group )
             CORE::CString problem;
             if ( GUCEF_NULL != weights && !level.weights.Deserialize( *weights, problem ) )
                 GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetLodGroup: The weights of LOD " << level.lodIndex << ": " << problem );
-            generated.push_back( level );
+            m_generated.push_back( level );
             ++i;
         }
     }
-    autoScreenSize = group.GetAttributeValueOrChildValueByName( "autoScreenSize" ).AsBool( false );
-    sourceGroup = group.GetAttributeValueOrChildValueByName( "sourceGroup" ).AsString( CORE::CString::Empty );
-    nanite = group.GetAttributeValueOrChildValueByName( "nanite" ).AsBool( false );
+    m_autoScreenSize = group.GetAttributeValueOrChildValueByName( "autoScreenSize" ).AsBool( false );
+    m_sourceGroup = group.GetAttributeValueOrChildValueByName( "sourceGroup" ).AsString( CORE::CString::Empty );
+    m_nanite = group.GetAttributeValueOrChildValueByName( "nanite" ).AsBool( false );
     const CORE::CDataNode* copy = group.FindChild( "extras" );
     if ( GUCEF_NULL != copy )
-        extras = *copy;
+        m_extras = *copy;
     else
-        extras = CORE::CDataNode( "extras" );
+        m_extras = CORE::CDataNode( "extras" );
 }
 
 /*-------------------------------------------------------------------------//

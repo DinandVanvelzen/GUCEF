@@ -56,8 +56,10 @@ namespace ASSETWORKBENCH {
  *  elevation is positive from above. Distances are in units of the bounds radius of the content, so a rig is valid for a
  *  ring and for a building.
  */
-struct ASSETWORKBENCHLIB_PUBLIC_CPP SStageLight
+class ASSETWORKBENCHLIB_PUBLIC_CPP SStageLight
 {
+    public:
+
     enum ELightType
     {
         LIGHTTYPE_DIRECTIONAL = 0   ,

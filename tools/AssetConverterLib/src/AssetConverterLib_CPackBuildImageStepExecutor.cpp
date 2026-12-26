@@ -148,6 +148,10 @@ GetCodecModule( const CORE::CString& type )
     for ( size_t i=0; i<sizeof( BuiltInTypes ) / sizeof( BuiltInTypes[ 0 ] ); ++i )
         if ( type == BuiltInTypes[ i ] )
             return "gucefIMAGE";
+    if ( "webp" == type )
+        return "imgpluginWEBP";
+    if ( "jpg" == type || "jpeg" == type || "jpe" == type )
+        return "imgpluginJPEG";
     return "imgpluginFreeImage";
 }
 
@@ -262,15 +266,22 @@ CPackBuildImageStepExecutor::Execute( const CPackBuildStepContext& context, CPac
     result.SetContentClass( isNormalMap ? "normal" : "colour" );
     if ( targetType.IsNULLOrEmpty() )
         return Fail( context, CPackProjectProblem::CodeStepFailed, "The step names no format and the input has no extension", result );
-    if ( settings.GetAttributeValueOrChildValueByName( "quality" ).IsInitialized() )
-        Warn( context, CPackProjectProblem::CodeStepFailed, "The writers of pictures have no quality: the setting \"quality\" does nothing", result );
 
     CORE::CDynamicBuffer bytes;
     if ( !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( bytes, input, "rb" ) )
         return Fail( context, CPackProjectProblem::CodeUnreadable, "The picture cannot be read", result );
 
+    const bool hasOptimizationSettings =
+        settings.GetAttributeValueOrChildValueByName( "quality" ).IsInitialized() ||
+        settings.GetAttributeValueOrChildValueByName( "lossless" ).IsInitialized() ||
+        settings.GetAttributeValueOrChildValueByName( "compression" ).IsInitialized() ||
+        settings.GetAttributeValueOrChildValueByName( "stripOpaqueAlpha" ).IsInitialized() ||
+        settings.GetAttributeValueOrChildValueByName( "pngFilter" ).IsInitialized() ||
+        settings.GetAttributeValueOrChildValueByName( "optimizeCoding" ).IsInitialized() ||
+        settings.GetAttributeValueOrChildValueByName( "progressive" ).IsInitialized();
+
     IMAGE::CImage picture;
-    if ( sourceType == targetType )
+    if ( sourceType == targetType && !hasOptimizationSettings )
     {
         bool isFitting = 0 == maxSize;
         if ( !isFitting )
@@ -291,6 +302,31 @@ CPackBuildImageStepExecutor::Execute( const CPackBuildStepContext& context, CPac
     IMAGE::CImageConversionSettings conversion;
     conversion.SetMaxSize( maxSize );
     conversion.SetColourSpace( isNormalMap || CPackBuildMediaInput::IsLinear( settings, converted ) ? IMAGE::COLOURSPACE_LINEAR : IMAGE::COLOURSPACE_SRGB );
+    const CORE::CVariant& quality = settings.GetAttributeValueOrChildValueByName( "quality" );
+    if ( quality.IsInitialized() )
+    {
+        const Float64 rawQuality = quality.AsFloat64( 0.85 );
+        Int32 qualityInt = rawQuality <= 1.0 ? (Int32) ( rawQuality * 100.0 + 0.5 ) : (Int32) ( rawQuality + 0.5 );
+        if ( qualityInt < 0 )
+            qualityInt = 0;
+        if ( qualityInt > 100 )
+            qualityInt = 100;
+        conversion.GetEncoderParams().Set( "quality", CORE::ToString( qualityInt ) );
+    }
+    if ( settings.GetAttributeValueOrChildValueByName( "stripOpaqueAlpha" ).IsInitialized() )
+        conversion.SetStripOpaqueAlpha( CPackProject::ReadFlag( settings, "stripOpaqueAlpha", false ) );
+    if ( settings.GetAttributeValueOrChildValueByName( "lossless" ).IsInitialized() )
+        conversion.GetEncoderParams().Set( "lossless", CPackProject::ReadFlag( settings, "lossless", false ) ? CORE::CString( "true" ) : CORE::CString( "false" ) );
+    const CORE::CString compression = CPackProject::ReadText( settings, "compression" );
+    if ( !compression.IsNULLOrEmpty() )
+        conversion.GetEncoderParams().Set( "compression", compression );
+    const CORE::CString pngFilter = CPackProject::ReadText( settings, "pngFilter" ).Lowercase();
+    if ( !pngFilter.IsNULLOrEmpty() )
+        conversion.GetEncoderParams().Set( "filter", pngFilter );
+    if ( settings.GetAttributeValueOrChildValueByName( "optimizeCoding" ).IsInitialized() )
+        conversion.GetEncoderParams().Set( "optimizeCoding", CPackProject::ReadFlag( settings, "optimizeCoding", false ) ? CORE::CString( "true" ) : CORE::CString( "false" ) );
+    if ( settings.GetAttributeValueOrChildValueByName( "progressive" ).IsInitialized() )
+        conversion.GetEncoderParams().Set( "progressive", CPackProject::ReadFlag( settings, "progressive", false ) ? CORE::CString( "true" ) : CORE::CString( "false" ) );
     CORE::CDynamicBuffer file;
     IMAGE::CImageConversionResult outcome;
     {

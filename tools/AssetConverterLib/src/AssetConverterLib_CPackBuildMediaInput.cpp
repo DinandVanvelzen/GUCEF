@@ -155,14 +155,14 @@ CPackBuildMediaInput::FindPicture( const CPackBuildStepContext& context, CAssetT
         problem = "\"" + name + "\" holds " + CORE::UInt32ToString( count ) + " pictures: a texture is made of a source with one";
         return false;
     }
-    if ( !texture.Deserialize( *textures->GetFirstChild() ) || texture.IsCube() || texture.bakedPath.IsNULLOrEmpty() )
+    if ( !texture.Deserialize( *textures->GetFirstChild() ) || texture.IsCube() || texture.m_bakedPath.IsNULLOrEmpty() )
     {
         problem = "The picture of \"" + name + "\" is no plain picture";
         return false;
     }
-    path = CConversionSidecar::LocateFile( folder, texture.bakedPath );
+    path = CConversionSidecar::LocateFile( folder, texture.m_bakedPath );
     if ( path.IsNULLOrEmpty() )
-        problem = "The picture \"" + texture.bakedPath + "\" of \"" + name + "\" is not there";
+        problem = "The picture \"" + texture.m_bakedPath + "\" of \"" + name + "\" is not there";
     return !path.IsNULLOrEmpty();
 }
 

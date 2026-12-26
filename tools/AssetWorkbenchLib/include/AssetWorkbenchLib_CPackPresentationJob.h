@@ -109,8 +109,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackPresentationJob : public CIAssetLoadJob
 
     private:
 
-    struct SModel
+    class SModel
     {
+        public:
+
         CORE::CString path;             /**< the path in the pack */
         CORE::CString vfsPath;
         CORE::CString group;

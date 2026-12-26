@@ -938,8 +938,8 @@ SetUpValleyLook( CLookTestScene& test, TDefinition& definition )
     definition.ambient.hasAmbient = true;
     for ( UInt32 c=0; c<3; ++c )
         definition.ambient.colour[ c ] = 0.35f;
-    definition.screenSpace.aoIntensity = 1.0f;
-    definition.screenSpace.aoRadius = 1.0f;
+    definition.screenSpace.m_aoIntensity = 1.0f;
+    definition.screenSpace.m_aoRadius = 1.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1094,8 +1094,8 @@ TestSceneOnSurfaces( const char* renderer )
                 definition.ambient.hasAmbient = true;
                 for ( UInt32 c=0; c<3; ++c )
                     definition.ambient.colour[ c ] = 0.8f;
-                definition.screenSpace.aoIntensity = 1.0f;
-                definition.screenSpace.aoRadius = 1.5f;
+                definition.screenSpace.m_aoIntensity = 1.0f;
+                definition.screenSpace.m_aoRadius = 1.5f;
                 ASSERT_TRUE( test.Create( definition ) );
                 test.look.Enable( TLook::FEATURE_TONEMAP, false );
                 test.Draw();

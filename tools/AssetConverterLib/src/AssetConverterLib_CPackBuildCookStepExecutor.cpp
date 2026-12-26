@@ -194,13 +194,6 @@ const size_t MaxNamedErrors = 3;
 
 /*-------------------------------------------------------------------------*/
 
-VFS::CVFS&
-GetVfs( void )
-{GUCEF_TRACE;
-
-    return VFS::CVfsGlobal::Instance()->GetVfs();
-}
-
 /*-------------------------------------------------------------------------*/
 
 CAssetPluginRegistry&
@@ -291,8 +284,8 @@ MakeStoreSettingsHash( const CPackBuildSource& source, const CAssetCacheEntry& e
 
     static const CORE::CString importerPrefix = "importer:";
     TAssetImporterPtr importer;
-    CAssetCacheEntry::TPluginVersionMap::const_iterator p = entry.plugins.begin();
-    while ( p != entry.plugins.end() )
+    CAssetCacheEntry::TPluginVersionMap::const_iterator p = entry.m_plugins.begin();
+    while ( p != entry.m_plugins.end() )
     {
         if ( (*p).first.StartsWith( importerPrefix ) )
             GetPlugins().TryGetImporter( (*p).first.CutChars( importerPrefix.Length(), true ), importer );
@@ -302,9 +295,9 @@ MakeStoreSettingsHash( const CPackBuildSource& source, const CAssetCacheEntry& e
         return CORE::CString::Empty;
 
     CAssetPackManifest manifest;
-    manifest.source = "/" + CPackBuildConvertStepExecutor::GetSourceFolder( source );
-    manifest.intermediate = "/" + source.GetIntermediateVfsFolder();
-    manifest.cookProfiles.push_back( profile );
+    manifest.m_source = "/" + CPackBuildConvertStepExecutor::GetSourceFolder( source );
+    manifest.m_intermediate = "/" + source.GetIntermediateVfsFolder();
+    manifest.m_cookProfiles.push_back( profile );
 
     CORE::CDataNode defaults( "settings", GUCEF_DATATYPE_OBJECT );
     importer->GetDefaultSettings( defaults );
@@ -313,8 +306,8 @@ MakeStoreSettingsHash( const CPackBuildSource& source, const CAssetCacheEntry& e
     CImportSettingsBuilder::Build( defaults, manifest, source.GetLink().GetAssetPath(), importer->GetName(), settings, layers );
 
     UInt32 maxBones = 0;
-    p = entry.cookedBy.begin();
-    while ( p != entry.cookedBy.end() )
+    p = entry.m_cookedBy.begin();
+    while ( p != entry.m_cookedBy.end() )
     {
         TAssetCookerPtr cooker;
         const UInt32 limit = GetPlugins().TryGetCooker( (*p).first, cooker ) ? cooker->GetMaxBonesPerSubMesh() : 0;
@@ -536,11 +529,11 @@ CPackBuildCookStepExecutor::FindInStore( const CPackBuildSource& source, const C
     const CORE::CString mainPath = CVfsPaths::Normalize( CPackProject::ReadText( *cooked, "vfsPath" ) );
     CORE::CString recordedMain;
     UInt32 common = 0;
-    for ( size_t f=0; f<entry.files.size(); ++f )
+    for ( size_t f=0; f<entry.m_files.size(); ++f )
     {
-        if ( !entry.files[ f ].IsCooked() || entry.files[ f ].target != engine )
+        if ( !entry.m_files[ f ].IsCooked() || entry.m_files[ f ].target != engine )
             continue;
-        const CORE::CString recorded = CVfsPaths::Normalize( entry.files[ f ].path );
+        const CORE::CString recorded = CVfsPaths::Normalize( entry.m_files[ f ].path );
         const UInt32 length = GetCommonEnding( recorded, mainPath );
         if ( length > common )
         {
@@ -561,16 +554,16 @@ CPackBuildCookStepExecutor::FindInStore( const CPackBuildSource& source, const C
 
     typedef GUCEF::map< CORE::CString, CORE::CString > TNameMap;
     TNameMap names;
-    for ( size_t f=0; f<entry.files.size(); ++f )
+    for ( size_t f=0; f<entry.m_files.size(); ++f )
     {
-        if ( !entry.files[ f ].IsCooked() || entry.files[ f ].target != engine )
+        if ( !entry.m_files[ f ].IsCooked() || entry.m_files[ f ].target != engine )
             continue;
-        const CORE::CString recorded = CVfsPaths::Normalize( entry.files[ f ].path );
+        const CORE::CString recorded = CVfsPaths::Normalize( entry.m_files[ f ].path );
         CORE::CString rest;
         CORE::CString name;
         const bool isBelow = recordedRoot.IsNULLOrEmpty() ? true : CVfsPaths::MakeRelative( recordedRoot, recorded, rest );
         const CORE::CString path = CVfsPaths::Join( root, recordedRoot.IsNULLOrEmpty() ? recorded : rest );
-        if ( !isBelow || !GetVfs().FileExists( path ) || ( !vfsFolder.IsNULLOrEmpty() && !CVfsPaths::MakeRelative( vfsFolder, path, name ) ) )
+        if ( !isBelow || !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( path ) || ( !vfsFolder.IsNULLOrEmpty() && !CVfsPaths::MakeRelative( vfsFolder, path, name ) ) )
         {
             reason = "cooked again because the store does not have all of its files";
             return false;
@@ -580,17 +573,17 @@ CPackBuildCookStepExecutor::FindInStore( const CPackBuildSource& source, const C
 
     CORE::CDataNode references( "references", GUCEF_DATATYPE_OBJECT );
     bool hasPath = false;
-    for ( size_t f=0; f<entry.files.size(); ++f )
+    for ( size_t f=0; f<entry.m_files.size(); ++f )
     {
-        const TNameMap::const_iterator name = names.find( CVfsPaths::Normalize( entry.files[ f ].path ) );
-        if ( name == names.end() || !entry.files[ f ].IsCooked() || entry.files[ f ].target != engine )
+        const TNameMap::const_iterator name = names.find( CVfsPaths::Normalize( entry.m_files[ f ].path ) );
+        if ( name == names.end() || !entry.m_files[ f ].IsCooked() || entry.m_files[ f ].target != engine )
             continue;
         result.GetFiles().push_back( (*name).second );
         hasPath = hasPath || (*name).second == packPath;
         CORE::CString::StringVector named;
-        for ( size_t r=0; r<entry.files[ f ].references.size(); ++r )
+        for ( size_t r=0; r<entry.m_files[ f ].references.size(); ++r )
         {
-            const TNameMap::const_iterator target = names.find( CVfsPaths::Normalize( entry.files[ f ].references[ r ] ) );
+            const TNameMap::const_iterator target = names.find( CVfsPaths::Normalize( entry.m_files[ f ].references[ r ] ) );
             if ( target != names.end() )
                 named.push_back( (*target).second );
         }
@@ -637,23 +630,23 @@ CPackBuildCookStepExecutor::Execute( const CPackBuildStepContext& context, CPack
     GetPlugins().TryGetCooker( CPackProject::ReadText( settings, "engine" ), cooker );
 
     CCookSettings cook;
-    cook.target = cooker->GetTargetName();
-    cook.profile = CCookProfile( CPackProject::ReadText( settings, "cookProfile" ) );
+    cook.m_target = cooker->GetTargetName();
+    cook.m_profile = CCookProfile( CPackProject::ReadText( settings, "cookProfile" ) );
     const CORE::CDataNode* profile = settings.FindChild( "profile" );
-    if ( GUCEF_NULL != profile && !cook.profile.Deserialize( *profile ) )
+    if ( GUCEF_NULL != profile && !cook.m_profile.Deserialize( *profile ) )
         return Fail( context, CPackProjectProblem::CodeProfile, "The settings of the cook profile cannot be read", result );
     if ( GUCEF_NULL != context.GetItem() )
-        cook.packId = context.GetItem()->GetLink().GetSourcePack();
-    cook.resourcePath = CPackProject::ReadText( settings, "resourcePath" );
-    cook.variantFolder = cook.resourcePath;
-    cook.sourceRoot = CPackProject::ReadText( intermediate.GetDetails(), "sourceFolder" );
+        cook.m_packId = context.GetItem()->GetLink().GetSourcePack();
+    cook.m_resourcePath = CPackProject::ReadText( settings, "resourcePath" );
+    cook.m_variantFolder = cook.m_resourcePath;
+    cook.m_sourceRoot = CPackProject::ReadText( intermediate.GetDetails(), "sourceFolder" );
     CAssetPackManifest manifest;
     const CORE::CDataNode* rules = settings.FindChild( "rules" );
     if ( GUCEF_NULL != rules )
-        CPlatformProfileResolver::Merge( manifest.rules, *rules );
-    cook.lodPolicy = manifest.GetLodPolicy();
-    cook.colliderPolicy = manifest.GetColliderPolicy();
-    manifest.GetPackSettings( cook.settings );
+        CPlatformProfileResolver::Merge( manifest.m_rules, *rules );
+    cook.m_lodPolicy = manifest.GetLodPolicy();
+    cook.m_colliderPolicy = manifest.GetColliderPolicy();
+    manifest.GetPackSettings( cook.m_settings );
 
     CORE::CString assetPath;
     const CORE::CDataNode* assets = intermediate.GetDetails().FindChild( "assets" );
@@ -672,14 +665,14 @@ CPackBuildCookStepExecutor::Execute( const CPackBuildStepContext& context, CPack
                 asset.files.push_back( CVfsPaths::Join( intermediateFolder, files[ f ] ) );
             if ( assetPath.IsNULLOrEmpty() )
                 assetPath = asset.assetPath;
-            cook.assets.push_back( asset );
+            cook.m_assets.push_back( asset );
         }
     }
-    if ( cook.assets.empty() )
+    if ( cook.m_assets.empty() )
         return Fail( context, CPackProjectProblem::CodeStepFailed, "The intermediate has no asset to cook", result );
 
     CConversionReport report;
-    report.SetCookTarget( cook.target );
+    report.SetCookTarget( cook.m_target );
     bool cooked = false;
     {
         // one cook at a time in the process
@@ -687,7 +680,7 @@ CPackBuildCookStepExecutor::Execute( const CPackBuildStepContext& context, CPack
         lock.OnPhase( PIPELINEPHASE_COOK );
         if ( IsCancelRequested( context ) )
             return Fail( context, CPackProjectProblem::CodeStepFailed, "The step was cancelled", result );
-        GetVfs().CreateDir( context.GetOutputVfsFolder() );
+        VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( context.GetOutputVfsFolder() );
         cooked = cooker->Cook( intermediateFolder, context.GetOutputVfsFolder(), cook, report );
     }
 
@@ -708,7 +701,7 @@ CPackBuildCookStepExecutor::Execute( const CPackBuildStepContext& context, CPack
         {
             const CConversionReportFile& file = entries[ e ].files[ f ];
             CORE::CString relative;
-            if ( !CVfsPaths::MakeRelative( context.GetOutputVfsFolder(), CVfsPaths::Normalize( file.path ), relative ) || !GetVfs().FileExists( CVfsPaths::Normalize( file.path ) ) )
+            if ( !CVfsPaths::MakeRelative( context.GetOutputVfsFolder(), CVfsPaths::Normalize( file.path ), relative ) || !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( CVfsPaths::Normalize( file.path ) ) )
                 continue;
             result.GetFiles().push_back( relative );
             if ( entries[ e ].assetPath == assetPath )
@@ -728,7 +721,7 @@ CPackBuildCookStepExecutor::Execute( const CPackBuildStepContext& context, CPack
     if ( !cooked || errorCount > 0 )
     {
         result.GetFiles().clear();
-        return Fail( context, CPackProjectProblem::CodeStepFailed, "The cooker of \"" + cook.target + "\" failed for \"" + assetPath + "\"" + ( errors.IsNULLOrEmpty() ? CORE::CString::Empty : ": " + errors ), result );
+        return Fail( context, CPackProjectProblem::CodeStepFailed, "The cooker of \"" + cook.m_target + "\" failed for \"" + assetPath + "\"" + ( errors.IsNULLOrEmpty() ? CORE::CString::Empty : ": " + errors ), result );
     }
 
     // the files of the asset itself come first: a mesh of another asset is not what was asked for
@@ -744,7 +737,7 @@ CPackBuildCookStepExecutor::Execute( const CPackBuildStepContext& context, CPack
         for ( size_t i=0; i<ownFiles.size() && i<8; ++i )
             made += CORE::CString( made.IsNULLOrEmpty() ? "" : ", " ) + ownFiles[ i ];
         result.GetFiles().clear();
-        return Fail( context, CPackProjectProblem::CodeStepFailed, "The cook of \"" + assetPath + "\" for \"" + cook.target + "\" has no file for \"" + wanted + "\"; it made " +
+        return Fail( context, CPackProjectProblem::CodeStepFailed, "The cook of \"" + assetPath + "\" for \"" + cook.m_target + "\" has no file for \"" + wanted + "\"; it made " +
                                                                    ( made.IsNULLOrEmpty() ? CORE::CString( "nothing" ) : made ), result );
     }
     result.GetFiles().erase( std::remove( result.GetFiles().begin(), result.GetFiles().end(), result.GetMainFile() ), result.GetFiles().end() );

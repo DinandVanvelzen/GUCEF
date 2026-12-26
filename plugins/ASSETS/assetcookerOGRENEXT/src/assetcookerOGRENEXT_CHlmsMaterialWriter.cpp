@@ -132,7 +132,7 @@ static bool
 IsCube( const ASSETCONVERTER::CAssetScene& scene, const ASSETCONVERTER::CAssetTextureReference& reference )
 {GUCEF_TRACE;
 
-    return reference.IsUsed() && reference.textureIndex >= 0 && (size_t) reference.textureIndex < scene.textures.size() && scene.textures[ reference.textureIndex ].IsCube();
+    return reference.IsUsed() && reference.textureIndex >= 0 && (size_t) reference.textureIndex < scene.m_textures.size() && scene.m_textures[ reference.textureIndex ].IsCube();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -152,7 +152,7 @@ static Float32
 GetExtensionFloat( const ASSETCONVERTER::CAssetMaterial& material, const char* extensionName, const char* valueName, Float32 defaultValue )
 {GUCEF_TRACE;
 
-    const CORE::CDataNode* extension = material.extensions.FindChild( extensionName );
+    const CORE::CDataNode* extension = material.m_extensions.FindChild( extensionName );
     return GUCEF_NULL != extension ? extension->GetAttributeValueOrChildValueByName( valueName ).AsFloat32( defaultValue ) : defaultValue;
 }
 
@@ -240,7 +240,7 @@ void
 CHlmsMaterialWriter::Approximate( const ASSETCONVERTER::CAssetMaterial& material, const CORE::CString& message )
 {GUCEF_TRACE;
 
-    m_report.AddApproximation( COgreNextCooker::TargetName, material.name, message );
+    m_report.AddApproximation( COgreNextCooker::TargetName, material.m_name, message );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -249,9 +249,9 @@ CHlmsMaterialWriter::TBlend
 CHlmsMaterialWriter::GetBlend( const ASSETCONVERTER::CAssetMaterial& material ) const
 {GUCEF_TRACE;
 
-    if ( ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL == material.domain )
+    if ( ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL == material.m_domain )
     {
-        switch ( material.decalBlend )
+        switch ( material.m_decalBlend )
         {
             case ASSETCONVERTER::CAssetMaterial::DECALBLEND_STAIN : return BLEND_STAIN;
             case ASSETCONVERTER::CAssetMaterial::DECALBLEND_EMISSIVE : return BLEND_ADDITIVE;
@@ -259,7 +259,7 @@ CHlmsMaterialWriter::GetBlend( const ASSETCONVERTER::CAssetMaterial& material ) 
             default : return BLEND_ALPHA;
         }
     }
-    const CORE::CDataNode* extension = material.extensions.FindChild( "GUCEF_materials_blend" );
+    const CORE::CDataNode* extension = material.m_extensions.FindChild( "GUCEF_materials_blend" );
     if ( GUCEF_NULL != extension )
     {
         const CORE::CString mode = extension->GetAttributeValueOrChildValueByName( "mode" ).AsString();
@@ -272,9 +272,9 @@ CHlmsMaterialWriter::GetBlend( const ASSETCONVERTER::CAssetMaterial& material ) 
         if ( "alphaHoldout" == mode )
             return BLEND_HOLDOUT;
     }
-    if ( !material.unlit && GetExtensionFloat( material, "KHR_materials_transmission", "transmissionFactor", 0.0f ) > 0.0f )
+    if ( !material.m_unlit && GetExtensionFloat( material, "KHR_materials_transmission", "transmissionFactor", 0.0f ) > 0.0f )
         return BLEND_TRANSMISSION;
-    return ASSETCONVERTER::ALPHAMODE_BLEND == material.alphaMode ? BLEND_ALPHA : BLEND_NONE;
+    return ASSETCONVERTER::ALPHAMODE_BLEND == material.m_alphaMode ? BLEND_ALPHA : BLEND_NONE;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -283,8 +283,8 @@ void
 CHlmsMaterialWriter::ReportExtensions( const ASSETCONVERTER::CAssetMaterial& material, bool isLit )
 {GUCEF_TRACE;
 
-    CORE::CDataNode::const_iterator e = material.extensions.ConstBegin();
-    while ( e != material.extensions.ConstEnd() )
+    CORE::CDataNode::const_iterator e = material.m_extensions.ConstBegin();
+    while ( e != material.m_extensions.ConstEnd() )
     {
         const CORE::CString extension = (*e)->GetName();
         ++e;
@@ -293,7 +293,7 @@ CHlmsMaterialWriter::ReportExtensions( const ASSETCONVERTER::CAssetMaterial& mat
         if ( "GUCEF_material_graph" == extension )
         {
             if ( GUCEF_NULL == m_graphs )
-                m_report.AddWarning( COgreNextCooker::TargetName, material.name, "the material graph is not cooked: the datablock has the plain values of the material" );
+                m_report.AddWarning( COgreNextCooker::TargetName, material.m_name, "the material graph is not cooked: the datablock has the plain values of the material" );
         }
         else
             Approximate( material, "the extension " + extension + " has no counterpart in the datablock and is left out" );
@@ -334,15 +334,15 @@ CHlmsMaterialWriter::AddMaterial( const CORE::CString& materialName, Int32 mater
 {GUCEF_TRACE;
 
     ASSETCONVERTER::CAssetMaterial material;
-    if ( materialIndex >= 0 && (size_t) materialIndex < m_scene.materials.size() )
-        material = m_scene.materials[ (size_t) materialIndex ];
+    if ( materialIndex >= 0 && (size_t) materialIndex < m_scene.m_materials.size() )
+        material = m_scene.m_materials[ (size_t) materialIndex ];
     const CMaterialPlan& plan = m_materialPlans.GetPlan( materialIndex );
     CORE::CDataNode datablock( materialName, GUCEF_DATATYPE_OBJECT );
     const OGRECOMMON::CMaterialGraphCook::SCookedGraph* graph = GUCEF_NULL != m_graphs ? m_graphs->GetGraph( materialIndex ) : GUCEF_NULL;
     if ( GUCEF_NULL != graph )
     {
         // the graph is the surface: the extensions of the plain values say nothing about it
-        material.extensions.Clear();
+        material.m_extensions.Clear();
         WriteLit( datablock, material, plan );
         WriteGraph( datablock, *graph );
         OGRECOMMON::CMaterialGraphCook::AddTemplateFactors( materialName, materialIndex, *graph, m_factors );
@@ -378,14 +378,14 @@ CHlmsMaterialWriter::AddFactors( const CORE::CDataNode& datablock, Int32 materia
 
     typedef SFX::CLevelSequenceDefinition TDefinition;
     // a decal is drawn from the arrays of its scene
-    if ( materialIndex < 0 || ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL == material.domain )
+    if ( materialIndex < 0 || ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL == material.m_domain )
         return;
     const CORE::CString& materialName = datablock.GetName();
     const CMaterialPlan::TDatablock kind = plan.GetDatablock();
     if ( CMaterialPlan::DATABLOCK_PBS_EMISSIVE == kind )
     {
         // the colour is the emission of the datablock; without one its texture is not written
-        if ( !plan.GetTexture( CMaterialPlan::TEXTURESLOT_COLOUR ).IsUsed() || !IsBlack( material.baseColorFactor ) )
+        if ( !plan.GetTexture( CMaterialPlan::TEXTURESLOT_COLOUR ).IsUsed() || !IsBlack( material.m_baseColorFactor ) )
             m_factors.Add( materialIndex, TDefinition::BaseColourFactor, 0, 3, materialName, TDefinition::EmissiveFactor, 1.0f );
         if ( BLEND_NONE != GetBlend( material ) )
             m_factors.Add( materialIndex, TDefinition::BaseColourFactor, 3, 1, materialName, TDefinition::BaseColourFactor, 1.0f );
@@ -400,12 +400,12 @@ CHlmsMaterialWriter::AddFactors( const CORE::CDataNode& datablock, Int32 materia
         return;
     // a texture that its factor makes useless is not written: with another factor the surface would lack it
     const bool hasMetalRoughness = plan.GetTexture( CMaterialPlan::TEXTURESLOT_METALROUGHNESS ).IsUsed();
-    if ( !hasMetalRoughness || material.roughnessFactor > MinimumRoughness )
-        m_factors.Add( materialIndex, TDefinition::RoughnessFactor, 0, 1, materialName, TDefinition::RoughnessFactor, GetFactorScale( datablock, "roughness", material.roughnessFactor ) );
-    if ( datablock.GetAttributeValue( "workflow" ).AsString().Equals( "metallic" ) && ( !hasMetalRoughness || material.metallicFactor > 0.0f ) )
-        m_factors.Add( materialIndex, TDefinition::MetallicFactor, 0, 1, materialName, TDefinition::MetallicFactor, GetFactorScale( datablock, "metalness", material.metallicFactor ) );
-    if ( !plan.GetTexture( CMaterialPlan::TEXTURESLOT_EMISSIVE ).IsUsed() || ( !IsBlack( material.emissiveFactor ) && material.emissiveStrength > 0.0f ) )
-        m_factors.Add( materialIndex, TDefinition::EmissiveFactor, 0, 3, materialName, TDefinition::EmissiveFactor, material.emissiveStrength );
+    if ( !hasMetalRoughness || material.m_roughnessFactor > MinimumRoughness )
+        m_factors.Add( materialIndex, TDefinition::RoughnessFactor, 0, 1, materialName, TDefinition::RoughnessFactor, GetFactorScale( datablock, "roughness", material.m_roughnessFactor ) );
+    if ( datablock.GetAttributeValue( "workflow" ).AsString().Equals( "metallic" ) && ( !hasMetalRoughness || material.m_metallicFactor > 0.0f ) )
+        m_factors.Add( materialIndex, TDefinition::MetallicFactor, 0, 1, materialName, TDefinition::MetallicFactor, GetFactorScale( datablock, "metalness", material.m_metallicFactor ) );
+    if ( !plan.GetTexture( CMaterialPlan::TEXTURESLOT_EMISSIVE ).IsUsed() || ( !IsBlack( material.m_emissiveFactor ) && material.m_emissiveStrength > 0.0f ) )
+        m_factors.Add( materialIndex, TDefinition::EmissiveFactor, 0, 3, materialName, TDefinition::EmissiveFactor, material.m_emissiveStrength );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -508,16 +508,16 @@ CHlmsMaterialWriter::AddParticleMaterial( const CORE::CString& materialName, con
     const Int32 index = system.renderer.material;
     CORE::CString name;
     bool cooked = false;
-    if ( index >= 0 && (size_t) index < m_scene.materials.size() )
+    if ( index >= 0 && (size_t) index < m_scene.m_materials.size() )
     {
-        const ASSETCONVERTER::CAssetTextureReference& reference = m_scene.materials[ (size_t) index ].baseColorTexture;
+        const ASSETCONVERTER::CAssetTextureReference& reference = m_scene.m_materials[ (size_t) index ].m_baseColorTexture;
         const bool blended = ASSETCONVERTER::PARTICLEBLEND_ALPHA == system.renderer.blendMode || ASSETCONVERTER::PARTICLEBLEND_PREMULTIPLIED == system.renderer.blendMode;
         if ( CMaterialPlan::IsPicture( m_scene, reference ) )
         {
             if ( blended && m_textures.HasOpaqueAlpha( reference ) && m_textures.CookMask( reference, name ) )
             {
                 cooked = true;
-                m_report.AddApproximation( COgreNextCooker::TargetName, m_scene.materials[ (size_t) index ].name,
+                m_report.AddApproximation( COgreNextCooker::TargetName, m_scene.m_materials[ (size_t) index ].m_name,
                                            "the texture of the particles has no transparency: its red channel is their opacity" );
             }
             else
@@ -547,11 +547,11 @@ CHlmsMaterialWriter::GetSamplerName( const CORE::CString& addressU, const CORE::
 {GUCEF_TRACE;
 
     CORE::CDataNode sampler( "sampler", GUCEF_DATATYPE_OBJECT );
-    const CORE::CString filter = m_profile.generateMips ? "anisotropic" : "linear";
+    const CORE::CString filter = m_profile.m_generateMips ? "anisotropic" : "linear";
     sampler.SetAttribute( "min", filter );
     sampler.SetAttribute( "mag", filter );
-    sampler.SetAttribute( "mip", CORE::CString( m_profile.generateMips ? "linear" : "none" ) );
-    if ( m_profile.generateMips )
+    sampler.SetAttribute( "mip", CORE::CString( m_profile.m_generateMips ? "linear" : "none" ) );
+    if ( m_profile.m_generateMips )
         sampler.SetAttribute( "max_anisotropic", MaxAnisotropy );
     else
         sampler.SetAttribute( "max_lod", 0.0f );
@@ -567,10 +567,10 @@ CHlmsMaterialWriter::WriteTexture( CORE::CDataNode& slot, const CORE::CString& t
 {GUCEF_TRACE;
 
     // without a sampler OgreNext clamps the texture coordinates, so every texture names one
-    const ASSETCONVERTER::CAssetTexture& texture = m_scene.textures[ reference.textureIndex ];
+    const ASSETCONVERTER::CAssetTexture& texture = m_scene.m_textures[ reference.textureIndex ];
     const bool clamped = clamp || texture.IsCube();
-    slot.SetAttribute( "sampler", GetSamplerName( clamped ? CORE::CString( "clamp" ) : ToAddressing( texture.wrapS ),
-                                                  clamped ? CORE::CString( "clamp" ) : ToAddressing( texture.wrapT ) ) );
+    slot.SetAttribute( "sampler", GetSamplerName( clamped ? CORE::CString( "clamp" ) : ToAddressing( texture.m_wrapS ),
+                                                  clamped ? CORE::CString( "clamp" ) : ToAddressing( texture.m_wrapT ) ) );
     slot.SetAttribute( "texture", textureName );
     if ( !texture.IsCube() )
         slot.SetAttribute( "uv", uvSet );
@@ -582,7 +582,7 @@ void
 CHlmsMaterialWriter::WriteStates( CORE::CDataNode& datablock, const ASSETCONVERTER::CAssetMaterial& material, TBlend blend, bool isPbs )
 {GUCEF_TRACE;
 
-    const bool isDecal = ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL == material.domain;
+    const bool isDecal = ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL == material.m_domain;
     CORE::CDataNode macroblock( "macroblock", GUCEF_DATATYPE_OBJECT );
     if ( BLEND_NONE != blend )
         macroblock.SetAttribute( "depth_write", false );
@@ -592,7 +592,7 @@ CHlmsMaterialWriter::WriteStates( CORE::CDataNode& datablock, const ASSETCONVERT
         macroblock.SetAttribute( "depth_bias_constant", 1.0f );
         macroblock.SetAttribute( "depth_bias_slope_scale", 1.0f );
     }
-    if ( material.doubleSided )
+    if ( material.m_doubleSided )
     {
         // the PBS lights both sides and sets the cull mode for it, the shadows keep one side
         if ( isPbs )
@@ -624,10 +624,10 @@ CHlmsMaterialWriter::WriteStates( CORE::CDataNode& datablock, const ASSETCONVERT
         datablock.SetAttribute( "blendblock", m_blendblocks.GetName( blendblock ) );
     }
 
-    if ( BLEND_NONE == blend && ASSETCONVERTER::ALPHAMODE_MASK == material.alphaMode )
+    if ( BLEND_NONE == blend && ASSETCONVERTER::ALPHAMODE_MASK == material.m_alphaMode )
     {
         // the edges of the mask take the samples of a pass with MSAA; without samples it changes nothing
-        if ( m_profile.alphaToCoverage )
+        if ( m_profile.m_alphaToCoverage )
         {
             CORE::CDataNode blendblock( "blendblock", GUCEF_DATATYPE_OBJECT );
             blendblock.SetAttribute( "alpha_to_coverage", true );
@@ -635,9 +635,9 @@ CHlmsMaterialWriter::WriteStates( CORE::CDataNode& datablock, const ASSETCONVERT
         }
         // the texel is discarded where the cutoff is greater than its alpha. The PBS compares the alpha of the texture without the
         // alpha of the base colour: the cutoff has it
-        Float32 cutoff = material.alphaCutoff;
+        Float32 cutoff = material.m_alphaCutoff;
         if ( isPbs )
-            cutoff = material.baseColorFactor[ 3 ] > 0.0f ? cutoff / material.baseColorFactor[ 3 ] : cutoff + 2.0f;
+            cutoff = material.m_baseColorFactor[ 3 ] > 0.0f ? cutoff / material.m_baseColorFactor[ 3 ] : cutoff + 2.0f;
         CORE::CDataNode* alphaTest = datablock.AddChild( "alpha_test", GUCEF_DATATYPE_ARRAY );
         alphaTest->AddValueAsChild( CORE::CString( "greater" ) );
         alphaTest->AddValueAsChild( CORE::CVariant( cutoff ) );
@@ -667,11 +667,11 @@ CHlmsMaterialWriter::CookColourTexture( const ASSETCONVERTER::CAssetMaterial& ma
 
     if ( BLEND_STAIN == blend )
         return m_textures.CookPremultiplied( reference, name );
-    const bool isAlphaOpacity = BLEND_NONE != blend || ASSETCONVERTER::ALPHAMODE_MASK == material.alphaMode;
+    const bool isAlphaOpacity = BLEND_NONE != blend || ASSETCONVERTER::ALPHAMODE_MASK == material.m_alphaMode;
     // the texel is compared with the alpha of the base colour in it
-    const bool isMask = BLEND_NONE == blend && ASSETCONVERTER::ALPHAMODE_MASK == material.alphaMode && material.baseColorFactor[ 3 ] > 0.0f;
+    const bool isMask = BLEND_NONE == blend && ASSETCONVERTER::ALPHAMODE_MASK == material.m_alphaMode && material.m_baseColorFactor[ 3 ] > 0.0f;
     return m_textures.Cook( reference, isAlphaOpacity ? ASSETCONVERTER::CTextureCooker::READER_OPACITY : ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS, name,
-                            isMask ? material.alphaCutoff / material.baseColorFactor[ 3 ] : -1.0f );
+                            isMask ? material.m_alphaCutoff / material.m_baseColorFactor[ 3 ] : -1.0f );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -680,11 +680,11 @@ void
 CHlmsMaterialWriter::GetUnlitColour( const ASSETCONVERTER::CAssetMaterial& material, TBlend blend, Float32 colour[ 4 ] ) const
 {GUCEF_TRACE;
 
-    const bool isEmissiveDecal = ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL == material.domain && ASSETCONVERTER::CAssetMaterial::DECALBLEND_EMISSIVE == material.decalBlend;
-    colour[ 3 ] = material.baseColorFactor[ 3 ];
+    const bool isEmissiveDecal = ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL == material.m_domain && ASSETCONVERTER::CAssetMaterial::DECALBLEND_EMISSIVE == material.m_decalBlend;
+    colour[ 3 ] = material.m_baseColorFactor[ 3 ];
     for ( UInt32 c=0; c<3; ++c )
     {
-        colour[ c ] = isEmissiveDecal ? material.emissiveFactor[ c ] * material.emissiveStrength : material.baseColorFactor[ c ];
+        colour[ c ] = isEmissiveDecal ? material.m_emissiveFactor[ c ] * material.m_emissiveStrength : material.m_baseColorFactor[ c ];
         if ( BLEND_STAIN == blend )
             colour[ c ] *= colour[ 3 ];
     }
@@ -706,7 +706,7 @@ CHlmsMaterialWriter::WriteUnlit( CORE::CDataNode& datablock, const ASSETCONVERTE
     CORE::CString name;
     if ( !reference.IsUsed() )
     {
-        if ( IsCube( m_scene, material.baseColorTexture ) )
+        if ( IsCube( m_scene, material.m_baseColorTexture ) )
             Approximate( material, "the base colour texture is a cube map, which the Unlit cannot read: it is left out" );
         return;
     }
@@ -754,7 +754,7 @@ CHlmsMaterialWriter::WriteEmissiveOnly( CORE::CDataNode& datablock, const ASSETC
     CORE::CString name;
     if ( !reference.IsUsed() )
     {
-        if ( IsCube( m_scene, material.baseColorTexture ) )
+        if ( IsCube( m_scene, material.m_baseColorTexture ) )
             Approximate( material, "the base colour texture is a cube map, which an unlit surface cannot read: it is left out" );
         return;
     }
@@ -764,7 +764,7 @@ CHlmsMaterialWriter::WriteEmissiveOnly( CORE::CDataNode& datablock, const ASSETC
     if ( !IsBlack( colour ) )
         WriteTexture( *emissive, name, reference, uvSet );
     // the alpha is that of the diffuse texture
-    if ( BLEND_NONE != blend || ASSETCONVERTER::ALPHAMODE_MASK == material.alphaMode )
+    if ( BLEND_NONE != blend || ASSETCONVERTER::ALPHAMODE_MASK == material.m_alphaMode )
         WriteTexture( *diffuse, name, reference, uvSet );
 }
 
@@ -774,7 +774,7 @@ void
 CHlmsMaterialWriter::WriteReflectance( CORE::CDataNode& datablock, const ASSETCONVERTER::CAssetMaterial& material )
 {GUCEF_TRACE;
 
-    const CORE::CDataNode* specular = material.extensions.FindChild( "KHR_materials_specular" );
+    const CORE::CDataNode* specular = material.m_extensions.FindChild( "KHR_materials_specular" );
     const Float32 ior = GetExtensionFloat( material, "KHR_materials_ior", "ior", 1.5f );
     const Float32 factor = GetExtensionFloat( material, "KHR_materials_specular", "specularFactor", 1.0f );
     Float32 colour[ 3 ] = { 1.0f, 1.0f, 1.0f };
@@ -797,7 +797,7 @@ CHlmsMaterialWriter::WriteReflectance( CORE::CDataNode& datablock, const ASSETCO
         datablock.SetAttribute( "workflow", CORE::CString( "metallic" ) );
         return;
     }
-    if ( material.metallicFactor > 0.0f )
+    if ( material.m_metallicFactor > 0.0f )
     {
         Approximate( material, "the reflectance of KHR_materials_ior and KHR_materials_specular is left out: the metallic workflow of the PBS has a fixed one" );
         datablock.SetAttribute( "workflow", CORE::CString( "metallic" ) );
@@ -824,7 +824,7 @@ void
 CHlmsMaterialWriter::WriteClearCoat( CORE::CDataNode& datablock, const ASSETCONVERTER::CAssetMaterial& material )
 {GUCEF_TRACE;
 
-    const CORE::CDataNode* extension = material.extensions.FindChild( "KHR_materials_clearcoat" );
+    const CORE::CDataNode* extension = material.m_extensions.FindChild( "KHR_materials_clearcoat" );
     const Float32 factor = GetExtensionFloat( material, "KHR_materials_clearcoat", "clearcoatFactor", 0.0f );
     if ( GUCEF_NULL == extension || factor <= 0.0f )
         return;
@@ -879,7 +879,7 @@ CHlmsMaterialWriter::WriteLit( CORE::CDataNode& datablock, const ASSETCONVERTER:
 
     const TBlend blend = GetBlend( material );
     WriteStates( datablock, material, blend, true );
-    Float32 opacity = material.baseColorFactor[ 3 ];
+    Float32 opacity = material.m_baseColorFactor[ 3 ];
     if ( BLEND_TRANSMISSION == blend )
     {
         opacity *= std::max( 1.0f - GetExtensionFloat( material, "KHR_materials_transmission", "transmissionFactor", 0.0f ), 0.0f );
@@ -892,13 +892,13 @@ CHlmsMaterialWriter::WriteLit( CORE::CDataNode& datablock, const ASSETCONVERTER:
 
     CORE::CString name;
     CORE::CDataNode* diffuse = datablock.AddChild( "diffuse", GUCEF_DATATYPE_OBJECT );
-    AddFloats( *diffuse, "value", material.baseColorFactor, 3 );
+    AddFloats( *diffuse, "value", material.m_baseColorFactor, 3 );
     const ASSETCONVERTER::CAssetTextureReference& colour = plan.GetTexture( CMaterialPlan::TEXTURESLOT_COLOUR );
     if ( colour.IsUsed() && CookColourTexture( material, colour, blend, name ) )
         WriteTexture( *diffuse, name, colour, plan.GetUvSet( CMaterialPlan::TEXTURESLOT_COLOUR ) );
-    if ( IsCube( m_scene, material.baseColorTexture ) && m_textures.Cook( material.baseColorTexture, ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS, name ) )
+    if ( IsCube( m_scene, material.m_baseColorTexture ) && m_textures.Cook( material.m_baseColorTexture, ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS, name ) )
     {
-        WriteTexture( *datablock.AddChild( "reflection", GUCEF_DATATYPE_OBJECT ), name, material.baseColorTexture, 0 );
+        WriteTexture( *datablock.AddChild( "reflection", GUCEF_DATATYPE_OBJECT ), name, material.m_baseColorTexture, 0 );
         Approximate( material, "the base colour texture is a cube map: it is the reflection map of the datablock" );
     }
 
@@ -909,14 +909,14 @@ CHlmsMaterialWriter::WriteLit( CORE::CDataNode& datablock, const ASSETCONVERTER:
     Float32 flat = 1.0f;
     const bool isFlatRoughness = metalRoughness.IsUsed() && m_textures.IsFlatChannel( metalRoughness, CMaterialTextureDeriver::CHANNEL_GREEN, flat );
     const bool hasRoughnessMap = metalRoughness.IsUsed() && !isFlatRoughness;
-    const Float32 roughnessValue = isFlatRoughness ? material.roughnessFactor * flat : material.roughnessFactor;
+    const Float32 roughnessValue = isFlatRoughness ? material.m_roughnessFactor * flat : material.m_roughnessFactor;
     // the relief that the normal map loses with the distance makes the surface rougher; the two have to cover the same part of the surface
     const ASSETCONVERTER::CAssetTextureReference& relief = plan.GetTexture( CMaterialPlan::TEXTURESLOT_NORMAL );
     const UInt32 reliefUvSet = plan.GetUvSet( CMaterialPlan::TEXTURESLOT_NORMAL );
     const bool isPair = relief.IsUsed() && ( !hasRoughnessMap || ( reliefUvSet == metalRoughnessUvSet &&
-                        m_scene.textures[ relief.textureIndex ].wrapS == m_scene.textures[ metalRoughness.textureIndex ].wrapS &&
-                        m_scene.textures[ relief.textureIndex ].wrapT == m_scene.textures[ metalRoughness.textureIndex ].wrapT ) );
-    if ( isPair && material.roughnessFactor > MinimumRoughness &&
+                        m_scene.m_textures[ relief.textureIndex ].m_wrapS == m_scene.m_textures[ metalRoughness.textureIndex ].m_wrapS &&
+                        m_scene.m_textures[ relief.textureIndex ].m_wrapT == m_scene.m_textures[ metalRoughness.textureIndex ].m_wrapT ) );
+    if ( isPair && material.m_roughnessFactor > MinimumRoughness &&
          m_textures.CookRoughness( hasRoughnessMap ? metalRoughness : ASSETCONVERTER::CAssetTextureReference(), roughnessValue, relief, name ) )
     {
         roughness->SetAttribute( "value", 1.0f );
@@ -925,17 +925,17 @@ CHlmsMaterialWriter::WriteLit( CORE::CDataNode& datablock, const ASSETCONVERTER:
     else
     {
         roughness->SetAttribute( "value", std::max( roughnessValue, MinimumRoughness ) );
-        if ( hasRoughnessMap && material.roughnessFactor > MinimumRoughness &&
+        if ( hasRoughnessMap && material.m_roughnessFactor > MinimumRoughness &&
              m_textures.CookChannel( metalRoughness, CMaterialTextureDeriver::CHANNEL_GREEN, "roughness", name, ASSETCONVERTER::CTextureCooker::READER_ROUGHNESS ) )
             WriteTexture( *roughness, name, metalRoughness, metalRoughnessUvSet );
     }
     // without metal the slot, which is that of the specular colour as well, stays free
-    if ( material.metallicFactor > 0.0f || !datablock.GetAttributeValue( "workflow" ).AsString().Equals( "specular_ogre" ) )
+    if ( material.m_metallicFactor > 0.0f || !datablock.GetAttributeValue( "workflow" ).AsString().Equals( "specular_ogre" ) )
     {
         CORE::CDataNode* metalness = datablock.AddChild( "metalness", GUCEF_DATATYPE_OBJECT );
         const bool isFlatMetal = metalRoughness.IsUsed() && m_textures.IsFlatChannel( metalRoughness, CMaterialTextureDeriver::CHANNEL_BLUE, flat );
-        metalness->SetAttribute( "value", isFlatMetal ? material.metallicFactor * flat : material.metallicFactor );
-        if ( !isFlatMetal && metalRoughness.IsUsed() && material.metallicFactor > 0.0f && m_textures.CookChannel( metalRoughness, CMaterialTextureDeriver::CHANNEL_BLUE, "metalness", name ) )
+        metalness->SetAttribute( "value", isFlatMetal ? material.m_metallicFactor * flat : material.m_metallicFactor );
+        if ( !isFlatMetal && metalRoughness.IsUsed() && material.m_metallicFactor > 0.0f && m_textures.CookChannel( metalRoughness, CMaterialTextureDeriver::CHANNEL_BLUE, "metalness", name ) )
             WriteTexture( *metalness, name, metalRoughness, metalRoughnessUvSet );
     }
 
@@ -949,7 +949,7 @@ CHlmsMaterialWriter::WriteLit( CORE::CDataNode& datablock, const ASSETCONVERTER:
             Approximate( material, "the normal scale is the weight of the normal map: the PBS blends the map with the plain normal" );
     }
 
-    const Float32 emission[ 3 ] = { material.emissiveFactor[ 0 ] * material.emissiveStrength, material.emissiveFactor[ 1 ] * material.emissiveStrength, material.emissiveFactor[ 2 ] * material.emissiveStrength };
+    const Float32 emission[ 3 ] = { material.m_emissiveFactor[ 0 ] * material.m_emissiveStrength, material.m_emissiveFactor[ 1 ] * material.m_emissiveStrength, material.m_emissiveFactor[ 2 ] * material.m_emissiveStrength };
     if ( !IsBlack( emission ) )
     {
         // the shader would show the texture as it is with an emission of 0
@@ -958,7 +958,7 @@ CHlmsMaterialWriter::WriteLit( CORE::CDataNode& datablock, const ASSETCONVERTER:
         const ASSETCONVERTER::CAssetTextureReference& texture = plan.GetTexture( CMaterialPlan::TEXTURESLOT_EMISSIVE );
         if ( texture.IsUsed() && m_textures.Cook( texture, ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS, name ) )
             WriteTexture( *emissive, name, texture, plan.GetUvSet( CMaterialPlan::TEXTURESLOT_EMISSIVE ) );
-        if ( !IsNear( material.emissiveExposureWeight, 1.0f ) )
+        if ( !IsNear( material.m_emissiveExposureWeight, 1.0f ) )
             Approximate( material, "the emission follows the exposure like all light: its exposure weight is left out" );
     }
     WriteDetailMaps( datablock, plan );
@@ -976,7 +976,7 @@ CHlmsMaterialWriter::WriteLit( CORE::CDataNode& datablock, const ASSETCONVERTER:
         AddFloats( *slot, "scale", scale, 2 );
         WriteTexture( *slot, name, occlusion, plan.GetUvSet( CMaterialPlan::TEXTURESLOT_OCCLUSION ) );
     }
-    if ( IsCube( m_scene, material.normalTexture ) || IsCube( m_scene, material.metallicRoughnessTexture ) || IsCube( m_scene, material.emissiveTexture ) )
+    if ( IsCube( m_scene, material.m_normalTexture ) || IsCube( m_scene, material.m_metallicRoughnessTexture ) || IsCube( m_scene, material.m_emissiveTexture ) )
         Approximate( material, "a normal, metal-roughness or emissive texture is a cube map, which its slot cannot read: it is left out" );
 }
 

@@ -145,7 +145,7 @@ CORE::CDataNode*
 CMayaSceneBuilder::GetNodeFacts( UInt32 assetNode )
 {GUCEF_TRACE;
 
-    CORE::CDataNode& extras = m_out.nodes[ assetNode ].extras;
+    CORE::CDataNode& extras = m_out.m_nodes[ assetNode ].extras;
     CORE::CDataNode* facts = extras.FindChild( "maya" );
     return GUCEF_NULL != facts ? facts : extras.AddChild( "maya", GUCEF_DATATYPE_OBJECT );
 }
@@ -169,12 +169,12 @@ void
 CMayaSceneBuilder::ReadFacts( void )
 {GUCEF_TRACE;
 
-    if ( m_out.provenance.sourceFormat.IsNULLOrEmpty() )
-        m_out.provenance.sourceFormat = "maya";
-    if ( m_out.provenance.sourceFormatVersion.IsNULLOrEmpty() )
-        m_out.provenance.sourceFormatVersion = m_scene.GetVersion();
-    if ( m_out.name.IsNULLOrEmpty() )
-        m_out.name = ASSETCONVERTER::CVfsPaths::StemOf( m_vfsPath );
+    if ( m_out.m_provenance.sourceFormat.IsNULLOrEmpty() )
+        m_out.m_provenance.sourceFormat = "maya";
+    if ( m_out.m_provenance.sourceFormatVersion.IsNULLOrEmpty() )
+        m_out.m_provenance.sourceFormatVersion = m_scene.GetVersion();
+    if ( m_out.m_name.IsNULLOrEmpty() )
+        m_out.m_name = ASSETCONVERTER::CVfsPaths::StemOf( m_vfsPath );
 
     // right is +X, up is +Y and the camera looks along -Z; the unit of the lengths is the one of the file
     Float64 unitsPerMetre = m_scene.GetUnitsPerMetre();
@@ -183,7 +183,7 @@ CMayaSceneBuilder::ReadFacts( void )
         unitsPerMetre = 100.0;
         m_report.AddWarning( SourceName, m_vfsPath, "the linear unit \"" + m_scene.GetLinearUnit() + "\" is not a unit of Maya: centimetres, the default unit of Maya, are assumed" );
     }
-    m_out.coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Y, MATH::SIGNEDAXIS_NEGATIVE_Z, unitsPerMetre );
+    m_out.m_coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Y, MATH::SIGNEDAXIS_NEGATIVE_Z, unitsPerMetre );
     m_report.AddApproximation( SourceName, m_vfsPath, "the file does not state which axis is up: +Y, the default of Maya, is assumed" );
 
     m_framesPerSecond = m_scene.GetFramesPerSecond();
@@ -193,7 +193,7 @@ CMayaSceneBuilder::ReadFacts( void )
         m_report.AddWarning( SourceName, m_vfsPath, "the time unit \"" + m_scene.GetTimeUnit() + "\" is not a unit of Maya: 24 frames per second are assumed" );
     }
 
-    CORE::CDataNode* facts = m_out.extras.AddChild( "maya", GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* facts = m_out.m_extras.AddChild( "maya", GUCEF_DATATYPE_OBJECT );
     facts->SetAttribute( "version", m_scene.GetVersion() );
     facts->SetAttribute( "linearUnit", m_scene.GetLinearUnit() );
     facts->SetAttribute( "angularUnit", m_scene.GetAngularUnit() );
@@ -235,10 +235,10 @@ CMayaSceneBuilder::Build( void )
     FinishAnimation();
     ReportUnconverted();
 
-    m_report.AddInfo( SourceName, m_vfsPath, "read " + CORE::UInt32ToString( (UInt32) m_out.nodes.size() ) + " nodes, " + CORE::UInt32ToString( (UInt32) m_out.meshes.size() ) + " meshes, " +
-                      CORE::UInt32ToString( (UInt32) m_out.materials.size() ) + " materials, " + CORE::UInt32ToString( (UInt32) m_out.cameras.size() ) + " cameras, " +
-                      CORE::UInt32ToString( (UInt32) m_out.skins.size() ) + " skins and " + CORE::UInt32ToString( (UInt32) m_out.animations.size() ) + " animations" );
-    return !m_out.nodes.empty();
+    m_report.AddInfo( SourceName, m_vfsPath, "read " + CORE::UInt32ToString( (UInt32) m_out.m_nodes.size() ) + " nodes, " + CORE::UInt32ToString( (UInt32) m_out.m_meshes.size() ) + " meshes, " +
+                      CORE::UInt32ToString( (UInt32) m_out.m_materials.size() ) + " materials, " + CORE::UInt32ToString( (UInt32) m_out.m_cameras.size() ) + " cameras, " +
+                      CORE::UInt32ToString( (UInt32) m_out.m_skins.size() ) + " skins and " + CORE::UInt32ToString( (UInt32) m_out.m_animations.size() ) + " animations" );
+    return !m_out.m_nodes.empty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -260,7 +260,7 @@ CMayaSceneBuilder::ReadTransform( UInt32 mayaNode, UInt32 assetNode )
     MATH::TFloat32Transform3D transform;
     if ( !ASSETCONVERTER::CTransformChannelBuilder::FromMatrix( m_transforms.ReadMatrix( node, GUCEF_NULL, GUCEF_NULL, GUCEF_NULL ), transform ) )
         m_report.AddApproximation( SourceName, node.GetPath(), "the transform has shear, a perspective part or a zero scale: the lengths of its axes are used as the scale and the rotation is left out" );
-    m_out.nodes[ assetNode ].transform = transform;
+    m_out.m_nodes[ assetNode ].transform = transform;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -271,7 +271,7 @@ CMayaSceneBuilder::GetShapeNode( UInt32 mayaNode )
 
     const CMayaNode& shape = m_scene.GetNode( mayaNode );
     const Int32 parent = GetParentAssetNode( mayaNode );
-    if ( parent >= 0 && m_out.nodes[ (size_t) parent ].mesh < 0 && m_out.nodes[ (size_t) parent ].camera < 0 )
+    if ( parent >= 0 && m_out.m_nodes[ (size_t) parent ].mesh < 0 && m_out.m_nodes[ (size_t) parent ].camera < 0 )
         return (UInt32) parent;
     return m_out.AddNode( shape.GetName(), parent );
 }
@@ -317,8 +317,8 @@ CMayaSceneBuilder::ReadCamera( UInt32 mayaNode, UInt32 assetNode )
         m_report.AddWarning( SourceName, shape.GetPath(), "the camera has no usable lens (focal length, film aperture or orthographic width): it is left out" );
         return;
     }
-    m_out.nodes[ assetNode ].camera = (Int32) m_out.cameras.size();
-    m_out.cameras.push_back( camera );
+    m_out.m_nodes[ assetNode ].camera = (Int32) m_out.m_cameras.size();
+    m_out.m_cameras.push_back( camera );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -378,9 +378,9 @@ CMayaSceneBuilder::ReadMesh( UInt32 mayaNode, UInt32 assetNode )
                                    ( types.IsNULLOrEmpty() ? CORE::CString::Empty : ", and the history nodes of the types " + types + " are not evaluated" ) );
     }
 
-    const UInt32 meshIndex = (UInt32) m_out.meshes.size();
-    m_out.meshes.push_back( mesh );
-    m_out.nodes[ assetNode ].mesh = (Int32) meshIndex;
+    const UInt32 meshIndex = (UInt32) m_out.m_meshes.size();
+    m_out.m_meshes.push_back( mesh );
+    m_out.m_nodes[ assetNode ].mesh = (Int32) meshIndex;
     if ( skinCluster >= 0 )
         ReadSkin( (UInt32) skinCluster, assetNode, meshIndex, builder.GetSubMeshPoints(), shape.GetPath() );
 }
@@ -425,7 +425,7 @@ CMayaSceneBuilder::ReadSkin( UInt32 skinCluster, UInt32 assetNode, UInt32 meshIn
     skin.skeletonRoot = -1;
     for ( size_t j=0; j<skin.joints.size() && skin.skeletonRoot < 0; ++j )
     {
-        const Int32 parent = m_out.nodes[ skin.joints[ j ] ].parent;
+        const Int32 parent = m_out.m_nodes[ skin.joints[ j ] ].parent;
         bool parentIsJoint = false;
         for ( size_t k=0; k<skin.joints.size(); ++k )
             parentIsJoint = parentIsJoint || (Int32) skin.joints[ k ] == parent;
@@ -433,16 +433,16 @@ CMayaSceneBuilder::ReadSkin( UInt32 skinCluster, UInt32 assetNode, UInt32 meshIn
             skin.skeletonRoot = (Int32) skin.joints[ j ];
     }
 
-    ASSETCONVERTER::CAssetMesh& mesh = m_out.meshes[ meshIndex ];
+    ASSETCONVERTER::CAssetMesh& mesh = m_out.m_meshes[ meshIndex ];
     UInt32 truncated = 0;
     UInt32 unweighted = 0;
     for ( size_t s=0; s<mesh.subMeshes.size() && s<subMeshPoints.size(); ++s )
     {
         ASSETCONVERTER::CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
         const UInt32 vertexCount = subMesh.GetVertexCount();
-        subMesh.influencesPerVertex = MaxInfluences;
-        subMesh.joints.assign( (size_t) vertexCount * MaxInfluences, 0 );
-        subMesh.weights.assign( (size_t) vertexCount * MaxInfluences, 0.0f );
+        subMesh.m_influencesPerVertex = MaxInfluences;
+        subMesh.m_joints.assign( (size_t) vertexCount * MaxInfluences, 0 );
+        subMesh.m_weights.assign( (size_t) vertexCount * MaxInfluences, 0.0f );
         for ( UInt32 v=0; v<vertexCount && v<subMeshPoints[ s ].size(); ++v )
         {
             GUCEF::vector< UInt32 > influences;
@@ -473,14 +473,14 @@ CMayaSceneBuilder::ReadSkin( UInt32 skinCluster, UInt32 assetNode, UInt32 meshIn
             if ( joints.empty() || total <= 0.0f )
             {
                 ++unweighted;
-                subMesh.joints[ (size_t) v * MaxInfluences ] = 0;
-                subMesh.weights[ (size_t) v * MaxInfluences ] = 1.0f;
+                subMesh.m_joints[ (size_t) v * MaxInfluences ] = 0;
+                subMesh.m_weights[ (size_t) v * MaxInfluences ] = 1.0f;
                 continue;
             }
             for ( size_t i=0; i<joints.size(); ++i )
             {
-                subMesh.joints[ (size_t) v * MaxInfluences + i ] = joints[ i ];
-                subMesh.weights[ (size_t) v * MaxInfluences + i ] = strengths[ i ] / total;
+                subMesh.m_joints[ (size_t) v * MaxInfluences + i ] = joints[ i ];
+                subMesh.m_weights[ (size_t) v * MaxInfluences + i ] = strengths[ i ] / total;
             }
         }
     }
@@ -488,8 +488,8 @@ CMayaSceneBuilder::ReadSkin( UInt32 skinCluster, UInt32 assetNode, UInt32 meshIn
         m_report.AddApproximation( SourceName, name, CORE::UInt32ToString( truncated ) + " vertices have more than " + CORE::UInt32ToString( MaxInfluences ) + " influences: the strongest " + CORE::UInt32ToString( MaxInfluences ) + " are kept and the weights are normalised again" );
     if ( unweighted > 0 )
         m_report.AddApproximation( SourceName, name, CORE::UInt32ToString( unweighted ) + " vertices have no weights of a joint: they are bound to the first joint" );
-    m_out.nodes[ assetNode ].skin = (Int32) m_out.skins.size();
-    m_out.skins.push_back( skin );
+    m_out.m_nodes[ assetNode ].skin = (Int32) m_out.m_skins.size();
+    m_out.m_skins.push_back( skin );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -582,7 +582,7 @@ CMayaSceneBuilder::ReadAnimation( UInt32 mayaNode, UInt32 assetNode )
     {
         // a single key holds one value for ever: it is the transform of the node
         if ( 1 == keys.GetKeyCount() )
-            m_out.nodes[ assetNode ].transform = lastTransform;
+            m_out.m_nodes[ assetNode ].transform = lastTransform;
         return;
     }
     keys.AppendChannels( assetNode, m_clip );
@@ -622,13 +622,13 @@ CMayaSceneBuilder::FinishAnimation( void )
         m_report.AddSkipped( SourceName, m_vfsPath, CORE::UInt32ToString( m_otherCurves ) + " animation curves drive something other than the translation, rotation or scale of a node (visibility, blend shape weights, material values, ...): they are not converted" );
     if ( m_clip.channels.empty() )
         return;
-    m_clip.name = m_out.name.IsNULLOrEmpty() ? CORE::CString( "maya" ) : m_out.name;
+    m_clip.name = m_out.m_name.IsNULLOrEmpty() ? CORE::CString( "maya" ) : m_out.m_name;
     m_clip.sampled = false;
     m_clip.frameRate = (Float32) m_framesPerSecond;
     m_clip.firstFrame = (Float32) m_firstFrame;
     m_clip.lastFrame = (Float32) m_lastFrame;
     m_clip.loop = false;
-    m_out.animations.push_back( m_clip );
+    m_out.m_animations.push_back( m_clip );
 }
 
 /*-------------------------------------------------------------------------*/

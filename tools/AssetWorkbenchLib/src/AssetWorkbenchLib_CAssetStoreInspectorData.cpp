@@ -182,12 +182,12 @@ CAssetStoreInspectorData::FillLicence( const ASSETSTORE::CAssetLicence& licence,
 {GUCEF_TRACE;
 
     CORE::CDataNode* child = node.AddChild( "Licence" );
-    child->SetAttribute( "Name", licence.name.IsNULLOrEmpty() ? CORE::CString( "unknown" ) : licence.name );
-    child->SetAttribute( "Class", licence.licenceClass.IsNULLOrEmpty() ? CORE::CString( "unknown" ) : licence.licenceClass );
-    if ( !licence.url.IsNULLOrEmpty() )
-        child->SetAttribute( "Address", licence.url );
+    child->SetAttribute( "Name", licence.m_name.IsNULLOrEmpty() ? CORE::CString( "unknown" ) : licence.m_name );
+    child->SetAttribute( "Class", licence.m_licenceClass.IsNULLOrEmpty() ? CORE::CString( "unknown" ) : licence.m_licenceClass );
+    if ( !licence.m_url.IsNULLOrEmpty() )
+        child->SetAttribute( "Address", licence.m_url );
     // every restriction that the licence has, in words; a licence without a flag says what is allowed
-    for ( CORE::CString::StringSet::const_iterator i = licence.restrictions.begin(); i != licence.restrictions.end(); ++i )
+    for ( CORE::CString::StringSet::const_iterator i = licence.m_restrictions.begin(); i != licence.m_restrictions.end(); ++i )
     {
         CORE::CString subject, statement;
         DescribeRestriction( *i, subject, statement );
@@ -206,50 +206,50 @@ CAssetStoreInspectorData::FillPack( const ASSETSTORE::CAssetPackRecord& pack, CO
 {GUCEF_TRACE;
 
     node.SetName( "Pack" );
-    node.SetAttribute( "Title", pack.title );
-    node.SetAttribute( "Seller", pack.seller );
-    node.SetAttribute( "Source", pack.sourceId );
-    if ( !pack.sourceUrl.IsNULLOrEmpty() )
-        node.SetAttribute( "Address", pack.sourceUrl );
-    if ( !pack.sourceVersion.IsNULLOrEmpty() )
-        node.SetAttribute( "Version", pack.sourceVersion );
-    node.SetAttribute( "State", CORE::CString( ASSETSTORE::AssetPackStateToString( pack.state ) ) );
-    if ( !pack.stateReason.IsNULLOrEmpty() )
-        node.SetAttribute( "Reason", pack.stateReason );
-    node.SetAttribute( "Keeps", CORE::CString( ASSETSTORE::AssetKeepPolicyToString( pack.keep ) ) );
-    node.SetAttribute( "Location", pack.locationId );
-    node.SetAttribute( "Files", CORE::Int64ToString( pack.fileCount ) );
-    node.SetAttribute( "Assets", CORE::Int64ToString( pack.assetCount ) );
-    node.SetAttribute( "Size", CORE::Int64ToString( pack.sizeBytes ) + " bytes" );
-    AddDescription( node, pack.description, pack.sourceUrl );
+    node.SetAttribute( "Title", pack.m_title );
+    node.SetAttribute( "Seller", pack.m_seller );
+    node.SetAttribute( "Source", pack.m_sourceId );
+    if ( !pack.m_sourceUrl.IsNULLOrEmpty() )
+        node.SetAttribute( "Address", pack.m_sourceUrl );
+    if ( !pack.m_sourceVersion.IsNULLOrEmpty() )
+        node.SetAttribute( "Version", pack.m_sourceVersion );
+    node.SetAttribute( "State", CORE::CString( ASSETSTORE::AssetPackStateToString( pack.m_state ) ) );
+    if ( !pack.m_stateReason.IsNULLOrEmpty() )
+        node.SetAttribute( "Reason", pack.m_stateReason );
+    node.SetAttribute( "Keeps", CORE::CString( ASSETSTORE::AssetKeepPolicyToString( pack.m_keep ) ) );
+    node.SetAttribute( "Location", pack.m_locationId );
+    node.SetAttribute( "Files", CORE::Int64ToString( pack.m_fileCount ) );
+    node.SetAttribute( "Assets", CORE::Int64ToString( pack.m_assetCount ) );
+    node.SetAttribute( "Size", CORE::Int64ToString( pack.m_sizeBytes ) + " bytes" );
+    AddDescription( node, pack.m_description, pack.m_sourceUrl );
     CORE::CDataNode* classification = node.AddChild( "Classification" );
-    classification->SetAttribute( "Categories", Join( pack.categories ) );
-    classification->SetAttribute( "Kinds", Join( pack.kinds ) );
-    classification->SetAttribute( "Themes", Join( pack.themes ) );
-    classification->SetAttribute( "Art styles", Join( pack.artStyles ) );
-    if ( !pack.unmappedCategories.empty() )
-        classification->SetAttribute( "Not mapped", Join( pack.unmappedCategories ) );
+    classification->SetAttribute( "Categories", Join( pack.m_categories ) );
+    classification->SetAttribute( "Kinds", Join( pack.m_kinds ) );
+    classification->SetAttribute( "Themes", Join( pack.m_themes ) );
+    classification->SetAttribute( "Art styles", Join( pack.m_artStyles ) );
+    if ( !pack.m_unmappedCategories.empty() )
+        classification->SetAttribute( "Not mapped", Join( pack.m_unmappedCategories ) );
     CORE::CDataNode* formats = node.AddChild( "Formats" );
-    formats->SetAttribute( "Original", Join( pack.formatsOriginal ) );
-    formats->SetAttribute( "Converted", pack.formatsConverted.empty() ? CORE::CString( "none" ) : Join( pack.formatsConverted ) );
-    if ( pack.conversion.IsSet() )
+    formats->SetAttribute( "Original", Join( pack.m_formatsOriginal ) );
+    formats->SetAttribute( "Converted", pack.m_formatsConverted.empty() ? CORE::CString( "none" ) : Join( pack.m_formatsConverted ) );
+    if ( pack.m_conversion.IsSet() )
     {
         CORE::CDataNode* conversion = node.AddChild( "Conversion" );
-        conversion->SetAttribute( "Outcome", pack.conversion.outcome );
-        conversion->SetAttribute( "Profile", pack.conversion.profile );
-        if ( !pack.conversion.reason.IsNULLOrEmpty() )
-            conversion->SetAttribute( "Reason", pack.conversion.reason );
-        conversion->SetAttribute( "Converted", CORE::UInt32ToString( pack.conversion.convertedCount + pack.conversion.cachedCount ) );
-        if ( pack.conversion.approximatedCount > 0 )
-            conversion->SetAttribute( "Approximated", CORE::UInt32ToString( pack.conversion.approximatedCount ) );
-        if ( pack.conversion.failedCount > 0 )
-            conversion->SetAttribute( "Failed", CORE::UInt32ToString( pack.conversion.failedCount ) );
-        if ( !pack.conversion.converters.empty() )
-            conversion->SetAttribute( "Made with", Join( pack.conversion.converters ) );
-        if ( !pack.conversion.reportPath.IsNULLOrEmpty() )
-            conversion->SetAttribute( "Report", pack.conversion.reportPath );
+        conversion->SetAttribute( "Outcome", pack.m_conversion.outcome );
+        conversion->SetAttribute( "Profile", pack.m_conversion.profile );
+        if ( !pack.m_conversion.reason.IsNULLOrEmpty() )
+            conversion->SetAttribute( "Reason", pack.m_conversion.reason );
+        conversion->SetAttribute( "Converted", CORE::UInt32ToString( pack.m_conversion.convertedCount + pack.m_conversion.cachedCount ) );
+        if ( pack.m_conversion.approximatedCount > 0 )
+            conversion->SetAttribute( "Approximated", CORE::UInt32ToString( pack.m_conversion.approximatedCount ) );
+        if ( pack.m_conversion.failedCount > 0 )
+            conversion->SetAttribute( "Failed", CORE::UInt32ToString( pack.m_conversion.failedCount ) );
+        if ( !pack.m_conversion.converters.empty() )
+            conversion->SetAttribute( "Made with", Join( pack.m_conversion.converters ) );
+        if ( !pack.m_conversion.reportPath.IsNULLOrEmpty() )
+            conversion->SetAttribute( "Report", pack.m_conversion.reportPath );
     }
-    FillLicence( pack.licence, node );
+    FillLicence( pack.m_licence, node );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -259,45 +259,45 @@ CAssetStoreInspectorData::FillAsset( const ASSETSTORE::CAssetRecord& asset, CORE
 {GUCEF_TRACE;
 
     node.SetName( "Asset" );
-    node.SetAttribute( "Name", asset.name );
-    node.SetAttribute( "Kind", asset.kind );
-    if ( !asset.categoryId.IsNULLOrEmpty() )
-        node.SetAttribute( "Category", asset.categoryId );
-    node.SetAttribute( "Format", asset.sourceFormat );
-    if ( !asset.convertedFormat.IsNULLOrEmpty() )
-        node.SetAttribute( "Converted format", asset.convertedFormat );
-    if ( !asset.convertedPath.IsNULLOrEmpty() )
-        node.SetAttribute( "Converted path", asset.convertedPath );
-    node.SetAttribute( "Size", CORE::Int64ToString( asset.sizeBytes ) + " bytes" );
-    node.SetAttribute( "Path", asset.originalPath );
-    if ( asset.model.isSet )
+    node.SetAttribute( "Name", asset.m_name );
+    node.SetAttribute( "Kind", asset.m_kind );
+    if ( !asset.m_categoryId.IsNULLOrEmpty() )
+        node.SetAttribute( "Category", asset.m_categoryId );
+    node.SetAttribute( "Format", asset.m_sourceFormat );
+    if ( !asset.m_convertedFormat.IsNULLOrEmpty() )
+        node.SetAttribute( "Converted format", asset.m_convertedFormat );
+    if ( !asset.m_convertedPath.IsNULLOrEmpty() )
+        node.SetAttribute( "Converted path", asset.m_convertedPath );
+    node.SetAttribute( "Size", CORE::Int64ToString( asset.m_sizeBytes ) + " bytes" );
+    node.SetAttribute( "Path", asset.m_originalPath );
+    if ( asset.m_model.isSet )
     {
         CORE::CDataNode* model = node.AddChild( "Model" );
-        AddNumber( *model, "Triangles", asset.model.triangles );
-        AddNumber( *model, "Vertices", asset.model.vertices );
-        AddNumber( *model, "Sub meshes", asset.model.subMeshes );
-        AddNumber( *model, "Bones", asset.model.bones );
-        AddNumber( *model, "Animations", asset.model.animations );
-        AddNumber( *model, "Levels of detail", asset.model.lods );
-        model->SetAttribute( "Rigged", asset.model.rigged ? "yes" : "no" );
-        model->SetAttribute( "Collision", asset.model.hasCollision ? "yes" : "no" );
+        AddNumber( *model, "Triangles", asset.m_model.triangles );
+        AddNumber( *model, "Vertices", asset.m_model.vertices );
+        AddNumber( *model, "Sub meshes", asset.m_model.subMeshes );
+        AddNumber( *model, "Bones", asset.m_model.bones );
+        AddNumber( *model, "Animations", asset.m_model.animations );
+        AddNumber( *model, "Levels of detail", asset.m_model.lods );
+        model->SetAttribute( "Rigged", asset.m_model.rigged ? "yes" : "no" );
+        model->SetAttribute( "Collision", asset.m_model.hasCollision ? "yes" : "no" );
     }
-    if ( asset.texture.isSet )
+    if ( asset.m_texture.isSet )
     {
         CORE::CDataNode* texture = node.AddChild( "Texture" );
-        texture->SetAttribute( "Size", CORE::Int64ToString( asset.texture.width ) + " x " + CORE::Int64ToString( asset.texture.height ) );
-        if ( !asset.texture.role.IsNULLOrEmpty() )
-            texture->SetAttribute( "Role", asset.texture.role );
-        if ( !asset.texture.colourSpace.IsNULLOrEmpty() )
-            texture->SetAttribute( "Colour space", asset.texture.colourSpace );
-        if ( !asset.texture.compression.IsNULLOrEmpty() )
-            texture->SetAttribute( "Compression", asset.texture.compression );
+        texture->SetAttribute( "Size", CORE::Int64ToString( asset.m_texture.width ) + " x " + CORE::Int64ToString( asset.m_texture.height ) );
+        if ( !asset.m_texture.role.IsNULLOrEmpty() )
+            texture->SetAttribute( "Role", asset.m_texture.role );
+        if ( !asset.m_texture.colourSpace.IsNULLOrEmpty() )
+            texture->SetAttribute( "Colour space", asset.m_texture.colourSpace );
+        if ( !asset.m_texture.compression.IsNULLOrEmpty() )
+            texture->SetAttribute( "Compression", asset.m_texture.compression );
     }
-    if ( !asset.files.empty() )
+    if ( !asset.m_files.empty() )
     {
         CORE::CDataNode* files = node.AddChild( "Files" );
-        for ( size_t i=0; i<asset.files.size(); ++i )
-            files->SetAttribute( asset.files[ i ].path, CORE::Int64ToString( asset.files[ i ].sizeBytes ) + " bytes" );
+        for ( size_t i=0; i<asset.m_files.size(); ++i )
+            files->SetAttribute( asset.m_files[ i ].path, CORE::Int64ToString( asset.m_files[ i ].sizeBytes ) + " bytes" );
     }
 }
 
@@ -322,9 +322,9 @@ CAssetStoreInspectorData::FillStoreItem( const ASSETSTORE::CAssetStoreItem& item
         node.SetAttribute( "Tags", Join( item.tags ) );
 
     ASSETSTORE::CAssetLicence licence;
-    licence.name = item.licenceName;
-    licence.url = item.licenceUrl;
-    licence.restrictions = item.licenceRestrictions;
+    licence.m_name = item.licenceName;
+    licence.m_url = item.licenceUrl;
+    licence.m_restrictions = item.licenceRestrictions;
     FillLicence( licence, node );
 
     CORE::CDataNode* formats = node.AddChild( "Formats" );

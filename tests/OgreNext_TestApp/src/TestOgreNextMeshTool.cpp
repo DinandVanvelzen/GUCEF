@@ -129,7 +129,7 @@ PerformMeshToolTests( CEnvironment& env )
             Ogre::v1::MeshPtr v1Mesh = MakeGridMesh( "OgreNextTestMeshToolV1", group );
             GUCEF_TESTFW_ASSERT_TRUE( 1 == v1Mesh->getNumSubMeshes() );
             Ogre::v1::MeshSerializer v1Serializer;
-            Ogre::MemoryDataStream* v1Stream = OGRE_NEW Ogre::MemoryDataStream( "OgreNextTestMeshToolV1.mesh", 1024 * 1024 );
+            Ogre::MemoryDataStream* v1Stream = OGRE_NEW Ogre::MemoryDataStream( Ogre::String( "OgreNextTestMeshToolV1.mesh" ), 1024 * 1024 );
             Ogre::DataStreamPtr v1StreamPtr( v1Stream );
             v1Serializer.exportMesh( v1Mesh.get(), v1StreamPtr );
             const size_t v1Size = v1Stream->tell();

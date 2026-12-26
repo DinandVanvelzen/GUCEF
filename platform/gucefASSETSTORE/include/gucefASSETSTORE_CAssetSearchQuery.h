@@ -86,56 +86,56 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetSearchQuery : public CORE::CIDataNodeSer
 {
     public:
 
-    CORE::CString text;
-    bool prefixLastWord;
-    CORE::CString::StringSet kinds;
-    CORE::CString::StringSet categories;         /**< with their sub categories */
-    CORE::CString::StringSet themes;
-    CORE::CString::StringSet artStyles;
-    CORE::CString::StringSet sources;            /**< store ids, "disk" */
-    CORE::CString::StringSet sellers;
-    CORE::CString::StringSet licenceClasses;
-    CORE::CString::StringSet requireLicenceRestrictions;
-    CORE::CString::StringSet excludeLicenceRestrictions;
-    CORE::CString::StringSet formats;            /**< any format held, of the asset or its pack */
-    CORE::CString::StringSet packFormatsOnly;    /**< packs whose formats are all among these */
-    Int64 minAssetBytes;
-    Int64 maxAssetBytes;
-    Int64 minPackBytes;
-    Int64 maxPackBytes;
-    Int64 minTriangles;
-    Int64 maxTriangles;
-    Int64 minVertices;
-    Int64 maxVertices;
-    Int64 minTextureResolution;
-    Int64 maxTextureResolution;
-    Float64 minAnimationSeconds;
-    Float64 maxAnimationSeconds;
-    Int64 rigged;
-    Int64 animated;
-    Int64 hasLods;
-    Int64 hasCollision;
-    CORE::CString::StringSet pbrRoles;           /**< texture roles a pack has */
-    CORE::CString::StringSet packStates;
-    bool unclassified;                           /**< packs and assets without a category */
-    CORE::CString::StringSet packIds;            /**< only these packs */
-    CORE::CString::StringSet sourceItemIds;      /**< only the packs of these items of their stores (with sources: of those stores): the packs an item of a store became */
-    CORE::CString::StringSet groups;             /**< function groups of the pack index (scenes, characters, static-models, ...): only assets that are resources of these groups */
-    CORE::CString::StringSet subGroups;          /**< sub-groups (paths with / for nesting) of the pack index; with groups they narrow a group */
-    Int64 adjusted;
-    bool needsReview;
-    CORE::CString::StringSet filePatterns;       /**< name patterns, any of them */
-    bool filePatternsOnPath;                     /**< the patterns apply to the whole path relative to the root of the pack */
-    CORE::CString::StringSet fileExtensions;
-    Int64 minFileBytes;
-    Int64 maxFileBytes;
-    CORE::CString::StringSet fileRoles;          /**< "main", "texture", "sidecar", ... */
-    CORE::CString::StringSet fileDigests;        /**< SHA-256 in hexadecimal */
-    CORE::CString resultKind;
-    CORE::CString sort;
-    Int64 pageIndex;
-    Int64 pageSize;
-    bool withFacets;
+    CORE::CString m_text;
+    bool m_prefixLastWord;
+    CORE::CString::StringSet m_kinds;
+    CORE::CString::StringSet m_categories;         /**< with their sub categories */
+    CORE::CString::StringSet m_themes;
+    CORE::CString::StringSet m_artStyles;
+    CORE::CString::StringSet m_sources;            /**< store ids, "disk" */
+    CORE::CString::StringSet m_sellers;
+    CORE::CString::StringSet m_licenceClasses;
+    CORE::CString::StringSet m_requireLicenceRestrictions;
+    CORE::CString::StringSet m_excludeLicenceRestrictions;
+    CORE::CString::StringSet m_formats;            /**< any format held, of the asset or its pack */
+    CORE::CString::StringSet m_packFormatsOnly;    /**< packs whose formats are all among these */
+    Int64 m_minAssetBytes;
+    Int64 m_maxAssetBytes;
+    Int64 m_minPackBytes;
+    Int64 m_maxPackBytes;
+    Int64 m_minTriangles;
+    Int64 m_maxTriangles;
+    Int64 m_minVertices;
+    Int64 m_maxVertices;
+    Int64 m_minTextureResolution;
+    Int64 m_maxTextureResolution;
+    Float64 m_minAnimationSeconds;
+    Float64 m_maxAnimationSeconds;
+    Int64 m_rigged;
+    Int64 m_animated;
+    Int64 m_hasLods;
+    Int64 m_hasCollision;
+    CORE::CString::StringSet m_pbrRoles;           /**< texture roles a pack has */
+    CORE::CString::StringSet m_packStates;
+    bool m_unclassified;                           /**< packs and assets without a category */
+    CORE::CString::StringSet m_packIds;            /**< only these packs */
+    CORE::CString::StringSet m_sourceItemIds;      /**< only the packs of these items of their stores (with sources: of those stores): the packs an item of a store became */
+    CORE::CString::StringSet m_groups;             /**< function groups of the pack index (scenes, characters, static-models, ...): only assets that are resources of these groups */
+    CORE::CString::StringSet m_subGroups;          /**< sub-groups (paths with / for nesting) of the pack index; with groups they narrow a group */
+    Int64 m_adjusted;
+    bool m_needsReview;
+    CORE::CString::StringSet m_filePatterns;       /**< name patterns, any of them */
+    bool m_filePatternsOnPath;                     /**< the patterns apply to the whole path relative to the root of the pack */
+    CORE::CString::StringSet m_fileExtensions;
+    Int64 m_minFileBytes;
+    Int64 m_maxFileBytes;
+    CORE::CString::StringSet m_fileRoles;          /**< "main", "texture", "sidecar", ... */
+    CORE::CString::StringSet m_fileDigests;        /**< SHA-256 in hexadecimal */
+    CORE::CString m_resultKind;
+    CORE::CString m_sort;
+    Int64 m_pageIndex;
+    Int64 m_pageSize;
+    bool m_withFacets;
 
     static const Int64 MaxFilePageSize;
     static const Int64 MaxFileResultWindow;

@@ -257,7 +257,7 @@ CRigEditSessionJob::Load( CAssetLoadControl& control )
     else
     {
         document.SetAsset( m_assetPath );
-        document.SetBase( *base, m_sourceSha256, base->skins.empty() ? -1 : 0 );
+        document.SetBase( *base, m_sourceSha256, base->m_skins.empty() ? -1 : 0 );
     }
 
     CRigEditHistory* history = GUCEF_NEW CRigEditHistory();
@@ -291,8 +291,8 @@ CRigEditSessionJob::Load( CAssetLoadControl& control )
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CRigEditSessionJob: The bone tools cannot work on " << source << ": " << probeProblem );
     }
     control.SetProgress( 1.0f );
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CRigEditSessionJob: Read " << source << " with the " << m_importerName << " importer: " << (UInt32) scene->nodes.size() << " nodes, "
-        << (UInt32) scene->skins.size() << " skins; " << ( m_hadDocument ? "the rig edit document " + m_documentVfsPath + " applies " + CORE::UInt32ToString( history->GetCursor() ) + " operations"
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CRigEditSessionJob: Read " << source << " with the " << m_importerName << " importer: " << (UInt32) scene->m_nodes.size() << " nodes, "
+        << (UInt32) scene->m_skins.size() << " skins; " << ( m_hadDocument ? "the rig edit document " + m_documentVfsPath + " applies " + CORE::UInt32ToString( history->GetCursor() ) + " operations"
                                                                           : CORE::CString( "no rig edit document yet" ) ) );
     return true;
 }
@@ -305,7 +305,7 @@ CRigEditSessionJob::SolveWeights( CAssetLoadControl& control )
 
     m_weightSets.clear();
     m_weightOperations.clear();
-    if ( GUCEF_NULL == m_weightScene || m_weightSkin < 0 || m_weightSkin >= (Int32) m_weightScene->skins.size() )
+    if ( GUCEF_NULL == m_weightScene || m_weightSkin < 0 || m_weightSkin >= (Int32) m_weightScene->m_skins.size() )
     {
         m_problem = "The model has no skeleton to weight";
         return false;
@@ -320,9 +320,9 @@ CRigEditSessionJob::SolveWeights( CAssetLoadControl& control )
     }
     // every joint of the skin, for a submesh that nothing skins yet: it gets weights for all of them
     CORE::CString::StringVector allJoints;
-    const ASSETCONVERTER::CAssetSkin& skin = scene.skins[ m_weightSkin ];
+    const ASSETCONVERTER::CAssetSkin& skin = scene.m_skins[ m_weightSkin ];
     for ( size_t j=0; j<skin.joints.size(); ++j )
-        allJoints.push_back( scene.nodes[ skin.joints[ j ] ].name );
+        allJoints.push_back( scene.m_nodes[ skin.joints[ j ] ].name );
 
     ASSETCONVERTER::CSkinWeightSolver solver;
     SWeightProgress progress;
@@ -335,7 +335,7 @@ CRigEditSessionJob::SolveWeights( CAssetLoadControl& control )
     {
         progress.start = (Float32) i / (Float32) meshes.size();
         progress.span = 1.0f / (Float32) meshes.size();
-        const ASSETCONVERTER::CAssetSubMesh& subMesh = scene.meshes[ meshes[ i ] ].subMeshes[ subMeshes[ i ] ];
+        const ASSETCONVERTER::CAssetSubMesh& subMesh = scene.m_meshes[ meshes[ i ] ].subMeshes[ subMeshes[ i ] ];
         const bool skinned = subMesh.IsSkinned();
         const CORE::CString::StringVector& targets = skinned ? m_weightTargets : allJoints;
         const CORE::CString attach = skinned ? m_weightAttach : CORE::CString::Empty;

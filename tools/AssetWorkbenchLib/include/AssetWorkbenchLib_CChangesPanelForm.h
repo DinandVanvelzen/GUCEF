@@ -149,8 +149,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CChangesPanelForm : public GUI::CFormEx
                                        bool hasWorking, const CORE::CDynamicBuffer& working );
 
     /** One side of a comparison: the name in the diff header, the title of its line for binary content, the line when it does not exist */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SDiffSide
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SDiffSide
     {
+        public:
+
         CORE::CString name;
         CORE::CString title;
         CORE::CString missing;
@@ -179,8 +181,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CChangesPanelForm : public GUI::CFormEx
 
     private:
 
-    struct SRow
+    class SRow
     {
+        public:
+
         CORE::CString servicePath;
         CORE::CString entryKey;
         CORE::CString cells[ COLUMN_COUNT ];

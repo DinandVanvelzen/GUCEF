@@ -350,8 +350,8 @@ CCaptureTargetResolver::PlaceConverterPack( const SRequest& request, SPlaces& pl
         places.cookedFolder = ASSETCONVERTER::CVfsPaths::Join( places.cookedFolder, request.cookTarget );
     places.cookedAreaName = ASSETCONVERTER::CVfsPaths::NameOf( places.cookedFolder );
     places.profile = request.profile;
-    if ( places.profile.IsNULLOrEmpty() && !pack->manifest.cookProfiles.empty() )
-        places.profile = pack->manifest.cookProfiles[ 0 ].name;
+    if ( places.profile.IsNULLOrEmpty() && !pack->manifest.m_cookProfiles.empty() )
+        places.profile = pack->manifest.m_cookProfiles[ 0 ].m_name;
     return true;
 }
 
@@ -362,13 +362,13 @@ CCaptureTargetResolver::PlaceStoreAsset( const SRequest& request, SPlaces& place
 {GUCEF_TRACE;
 
     ASSETSTORE::CAssetRecord asset;
-    if ( ASSETSTORE::ASSETSTORE_STATUS_OK != m_service.GetAsset( request.storeAssetId, asset ) || asset.packId.IsNULLOrEmpty() )
+    if ( ASSETSTORE::ASSETSTORE_STATUS_OK != m_service.GetAsset( request.storeAssetId, asset ) || asset.m_packId.IsNULLOrEmpty() )
     {
         reason = "there is no asset with this id in the primary store";
         return false;
     }
     ASSETSTORE::CAssetPackRecord pack;
-    if ( ASSETSTORE::ASSETSTORE_STATUS_OK != m_service.GetPack( asset.packId, pack ) )
+    if ( ASSETSTORE::ASSETSTORE_STATUS_OK != m_service.GetPack( asset.m_packId, pack ) )
     {
         reason = "the pack of the asset cannot be read";
         return false;
@@ -383,7 +383,7 @@ CCaptureTargetResolver::PlaceStoreAsset( const SRequest& request, SPlaces& place
     bool online = false;
     for ( size_t i=0; i<locations.entries.size(); ++i )
     {
-        if ( locations.entries[ i ].location.locationId == pack.locationId )
+        if ( locations.entries[ i ].location.locationId == pack.m_locationId )
         {
             locationRoot = Normalize( locations.entries[ i ].location.vfsRoot );
             online = locations.entries[ i ].online;
@@ -395,10 +395,10 @@ CCaptureTargetResolver::PlaceStoreAsset( const SRequest& request, SPlaces& place
         return false;
     }
 
-    const ASSETSTORE::CPackStorageLayout layout( pack.rootPath );
+    const ASSETSTORE::CPackStorageLayout layout( pack.m_rootPath );
     places.store = true;
     places.profile = request.profile;
-    const CORE::CString profile = places.profile.IsNULLOrEmpty() ? ASSETCONVERTER::CCookProfile().name : places.profile;
+    const CORE::CString profile = places.profile.IsNULLOrEmpty() ? ASSETCONVERTER::CCookProfile().m_name : places.profile;
     places.sourceFolder = Normalize( layout.GetOriginalFolder( locationRoot ) );
     places.intermediateFolder = Normalize( layout.GetIntermediateFolder( locationRoot, profile ) );
     places.cookTarget = request.cookTarget;
@@ -413,7 +413,7 @@ CCaptureTargetResolver::PlaceStoreAsset( const SRequest& request, SPlaces& place
         places.cookedFolder = Normalize( layout.GetCookedFolder( locationRoot, profile, request.cookTarget ) );
         places.cookedAreaName = ASSETSTORE::CPackStorageLayout::GetTargetArea( request.cookTarget );
     }
-    const CORE::CString original = Normalize( layout.Resolve( locationRoot, asset.originalPath ) );
+    const CORE::CString original = Normalize( layout.Resolve( locationRoot, asset.m_originalPath ) );
     if ( !ASSETCONVERTER::CVfsPaths::MakeRelative( places.sourceFolder, original, places.assetPath ) || !IsPlainRelativeName( places.assetPath ) )
     {
         reason = "the asset has no file of its own among the sources of its pack";
@@ -466,9 +466,9 @@ CCaptureTargetResolver::CheckOtherIdentities( const CCaptureTarget& target, CORE
         for ( size_t f=0; f<target.files.size(); ++f )
         {
             const CORE::CString& path = target.files[ f ].vfsPath;
-            if ( ( sourceWithheld && !pack.manifest.source.IsNULLOrEmpty() && ( path == source || IsBelow( source, path ) ) ) ||
-                 ( otherWithheld && !pack.manifest.intermediate.IsNULLOrEmpty() && IsBelow( intermediate, path ) ) ||
-                 ( otherWithheld && !pack.manifest.output.IsNULLOrEmpty() && IsBelow( output, path ) ) )
+            if ( ( sourceWithheld && !pack.manifest.m_source.IsNULLOrEmpty() && ( path == source || IsBelow( source, path ) ) ) ||
+                 ( otherWithheld && !pack.manifest.m_intermediate.IsNULLOrEmpty() && IsBelow( intermediate, path ) ) ||
+                 ( otherWithheld && !pack.manifest.m_output.IsNULLOrEmpty() && IsBelow( output, path ) ) )
             {
                 reason = "files of the asset belong to the pack " + pack.packId + " too, which withholds its content";
                 return false;
@@ -558,7 +558,7 @@ CCaptureTargetResolver::CollectSource( const SPlaces& places, CCaptureTarget& ta
     const bool converted = LoadCacheEntry( places, entry );
     CORE::CString::StringVector others = places.companions;
     if ( converted )
-        for ( ASSETCONVERTER::CAssetCacheEntry::THashMap::const_iterator d=entry.dependencies.begin(); d!=entry.dependencies.end(); ++d )
+        for ( ASSETCONVERTER::CAssetCacheEntry::THashMap::const_iterator d=entry.m_dependencies.begin(); d!=entry.m_dependencies.end(); ++d )
             others.push_back( places.store ? ASSETSTORE::CPackStorageLayout::RelocateRecordedPath( (*d).first, folder, ASSETSTORE::CPackStorageLayout::OriginalArea, CORE::CString::Empty ) : (*d).first );
     for ( size_t i=0; i<others.size(); ++i )
     {
@@ -608,9 +608,9 @@ CCaptureTargetResolver::CollectIntermediate( const SPlaces& places, CCaptureTarg
     }
     const CORE::CString folder = places.intermediateFolder;
     CORE::CString::StringVector paths;
-    for ( size_t f=0; f<entry.files.size(); ++f )
+    for ( size_t f=0; f<entry.m_files.size(); ++f )
     {
-        const ASSETCONVERTER::CConversionReportFile& file = entry.files[ f ];
+        const ASSETCONVERTER::CConversionReportFile& file = entry.m_files[ f ];
         if ( file.IsCooked() )
             continue;
         paths.push_back( file.path );
@@ -659,16 +659,16 @@ CCaptureTargetResolver::CollectCooked( const SPlaces& places, CCaptureTarget& ta
         reason = "the asset was not converted yet";
         return false;
     }
-    if ( entry.cookPending )
+    if ( entry.m_cookPending )
     {
         reason = "the cooking of the asset did not finish";
         return false;
     }
     CORE::CString profile = places.profile;
-    for ( size_t f=0; f<entry.files.size(); ++f )
+    for ( size_t f=0; f<entry.m_files.size(); ++f )
     {
-        if ( entry.files[ f ].IsCooked() && ( profile.IsNULLOrEmpty() || ( places.profile.IsNULLOrEmpty() && ASSETCONVERTER::CCookProfile().name == entry.files[ f ].profile ) ) )
-            profile = entry.files[ f ].profile;
+        if ( entry.m_files[ f ].IsCooked() && ( profile.IsNULLOrEmpty() || ( places.profile.IsNULLOrEmpty() && ASSETCONVERTER::CCookProfile().m_name == entry.m_files[ f ].profile ) ) )
+            profile = entry.m_files[ f ].profile;
     }
     const CORE::CString folder = places.cookedFolder;
 
@@ -677,9 +677,9 @@ CCaptureTargetResolver::CollectCooked( const SPlaces& places, CCaptureTarget& ta
     CORE::CString::StringVector own;
     CORE::CString::StringSet referenced;
     GUCEF::vector< size_t > withReferences;
-    for ( size_t f=0; f<entry.files.size(); ++f )
+    for ( size_t f=0; f<entry.m_files.size(); ++f )
     {
-        const ASSETCONVERTER::CConversionReportFile& file = entry.files[ f ];
+        const ASSETCONVERTER::CConversionReportFile& file = entry.m_files[ f ];
         if ( !file.IsCooked() || file.profile != profile )
             continue;
         // the entry records the files of every target that was cooked: only those of the target asked for are shown
@@ -711,7 +711,7 @@ CCaptureTargetResolver::CollectCooked( const SPlaces& places, CCaptureTarget& ta
     bool haveRoot = false;
     for ( size_t w=0; w<withReferences.size(); ++w )
     {
-        const ASSETCONVERTER::CConversionReportFile& file = entry.files[ withReferences[ w ] ];
+        const ASSETCONVERTER::CConversionReportFile& file = entry.m_files[ withReferences[ w ] ];
         const CORE::CString path = Normalize( ASSETSTORE::CPackStorageLayout::RelocateRecordedPath( file.path, folder, places.cookedAreaName, profile ) );
         CORE::CDynamicBuffer content;
         if ( !IsInFolder( folder, path ) || !vfs.FileExists( path ) || vfs.GetFileSize( path ) > MaxScannedBytes || !vfs.LoadFile( content, path ) )
@@ -799,10 +799,10 @@ CCaptureTargetResolver::Resolve( const SRequest& request, CCaptureTarget& target
         if ( !request.packId.IsNULLOrEmpty() )
             target.converterPackId = request.packId;
         ASSETSTORE::CAssetRecord asset;
-        if ( ASSETSTORE::ASSETSTORE_STATUS_OK == m_service.GetAsset( request.storeAssetId, asset ) && !asset.packId.IsNULLOrEmpty() )
+        if ( ASSETSTORE::ASSETSTORE_STATUS_OK == m_service.GetAsset( request.storeAssetId, asset ) && !asset.m_packId.IsNULLOrEmpty() )
         {
-            target.storePackId = asset.packId;
-            target.owners.insert( "store:" + asset.packId );
+            target.storePackId = asset.m_packId;
+            target.owners.insert( "store:" + asset.m_packId );
         }
     }
     if ( !target.converterPackId.IsNULLOrEmpty() )
@@ -847,10 +847,10 @@ CCaptureTargetResolver::Resolve( const SRequest& request, CCaptureTarget& target
         {
             ASSETSTORE::CAssetPackRecord storePack;
             const ASSETSTORE::TAssetStoreStatus status = m_service.FindPackOfPath( target.files[ 0 ].vfsPath, storePack );
-            if ( ASSETSTORE::ASSETSTORE_STATUS_OK == status && !storePack.packId.IsNULLOrEmpty() )
+            if ( ASSETSTORE::ASSETSTORE_STATUS_OK == status && !storePack.m_packId.IsNULLOrEmpty() )
             {
-                target.storePackId = storePack.packId;
-                target.owners.insert( "store:" + storePack.packId );
+                target.storePackId = storePack.m_packId;
+                target.owners.insert( "store:" + storePack.m_packId );
             }
         }
         if ( !MayBeShown( target, reason ) )

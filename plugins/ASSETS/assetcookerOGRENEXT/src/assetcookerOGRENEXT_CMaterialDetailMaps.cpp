@@ -99,7 +99,7 @@ CMaterialDetailMaps::Read( const ASSETCONVERTER::CAssetMaterial& material )
 {GUCEF_TRACE;
 
     *this = CMaterialDetailMaps();
-    const CORE::CDataNode* extension = material.extensions.FindChild( ExtensionName );
+    const CORE::CDataNode* extension = material.m_extensions.FindChild( ExtensionName );
     if ( GUCEF_NULL == extension )
         return false;
     ReadTexture( *extension, "albedoTexture", m_albedo );

@@ -138,14 +138,16 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStageView : public CORE::CObserving
     };
 
     /** Which toggles of the full tool bar a provider shows, in the order of the full tool bar */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SToggleSet
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SToggleSet
     {
+        public:
+
         CORE::CString::StringVector toggleIds;      /**< the ids it shows; empty: all of them */
         Int32 skeletonChoiceCount;                  /**< the Skeleton toggle keeps its first choices only; 0 or less: all of them */
 
         SToggleSet( void );
     };
-    typedef struct SToggleSet TToggleSet;
+    typedef class SToggleSet TToggleSet;
 
     CWorkbenchStageView( CIWorkbenchStage& stage, COrbitController& controller );
 

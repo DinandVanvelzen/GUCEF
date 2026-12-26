@@ -282,9 +282,9 @@ class CRemoteWorld
         {
             Pump( 10 );
             ASSETSTORE::CAssetSearchQuery query;
-            query.text = "sword";
+            query.m_text = "sword";
             ASSETSTORE::CAssetSearchResultPage page;
-            if ( ASSETSTORE::ASSETSTORE_STATUS_OK == serverService->Search( query, page ) && page.total >= 2 )
+            if ( ASSETSTORE::ASSETSTORE_STATUS_OK == serverService->Search( query, page ) && page.m_total >= 2 )
                 return true;
         }
         return false;

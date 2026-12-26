@@ -113,23 +113,23 @@ MakeBoxGas( void )
 {GUCEF_TRACE;
 
     SFX::CGasDefinition gas;
-    gas.extents[ 0 ] = gas.extents[ 1 ] = gas.extents[ 2 ] = 2.0f;
-    gas.pivot[ 0 ] = gas.pivot[ 1 ] = gas.pivot[ 2 ] = 0.0f;
-    gas.resolutionMaxAxis = 8;
-    gas.densityRange[ 0 ] = 0.0f; gas.densityRange[ 1 ] = 1.0f;
-    gas.temperatureRange[ 0 ] = 0.0f; gas.temperatureRange[ 1 ] = 1.0f;
-    gas.densityGain = 1.0f;
-    gas.temperatureOpacityGain = 0.0f;
-    gas.densityAlbedo = 0.0f;
-    gas.temperatureColourGain = 1.0f;
-    gas.stepSizeMult = 1.0f;
-    gas.temperatureRamp.clear();
-    gas.temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 0.0f, 0.5f, 0.5f, 0.5f ) );
-    gas.temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 1.0f, 0.5f, 0.5f, 0.5f ) );
+    gas.m_extents[ 0 ] = gas.m_extents[ 1 ] = gas.m_extents[ 2 ] = 2.0f;
+    gas.m_pivot[ 0 ] = gas.m_pivot[ 1 ] = gas.m_pivot[ 2 ] = 0.0f;
+    gas.m_resolutionMaxAxis = 8;
+    gas.m_densityRange[ 0 ] = 0.0f; gas.m_densityRange[ 1 ] = 1.0f;
+    gas.m_temperatureRange[ 0 ] = 0.0f; gas.m_temperatureRange[ 1 ] = 1.0f;
+    gas.m_densityGain = 1.0f;
+    gas.m_temperatureOpacityGain = 0.0f;
+    gas.m_densityAlbedo = 0.0f;
+    gas.m_temperatureColourGain = 1.0f;
+    gas.m_stepSizeMult = 1.0f;
+    gas.m_temperatureRamp.clear();
+    gas.m_temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 0.0f, 0.5f, 0.5f, 0.5f ) );
+    gas.m_temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 1.0f, 0.5f, 0.5f, 0.5f ) );
     for ( UInt32 i=0; i<4; ++i )
-        gas.colourTint[ i ] = 1.0f;
+        gas.m_colourTint[ i ] = 1.0f;
     for ( UInt32 i=0; i<SFX::CGasDefinition::LightCount; ++i )
-        gas.lights[ i ].enabled = false;
+        gas.m_lights[ i ].enabled = false;
     return gas;
 }
 
@@ -175,7 +175,7 @@ void
 FillSolver( CGasGridSolver& solver, const SFX::CGasDefinition& gas, Float32 density, Float32 temperature )
 {GUCEF_TRACE;
 
-    solver.Reset( gas, gas.resolutionMaxAxis );
+    solver.Reset( gas, gas.m_resolutionMaxAxis );
     CGasGrid& grid = solver.GetGrid();
     for ( size_t i=0; i<grid.density.size(); ++i )
     {
@@ -302,24 +302,24 @@ MakeGasEffect( const char* id, UInt32 resolution )
 {GUCEF_TRACE;
 
     SFX::CEffectDefinition def;
-    def.id = id;
-    def.duration = 0.0f;
-    def.fadeOutTime = 0.25f;
-    def.category = "area";
+    def.m_id = id;
+    def.m_duration = 0.0f;
+    def.m_fadeOutTime = 0.25f;
+    def.m_category = "area";
     SFX::SEffectLayer layer;
     layer.name = "gas";
     layer.kind = SFX::EFFECTLAYERKIND_GAS;
     layer.attach = SFX::EFFECTATTACH_WORLD;
     layer.gas = MakeBoxGas();
-    layer.gas.resolutionMaxAxis = resolution;
-    layer.gas.temperatureBuoyancy = 2.0f;
+    layer.gas.m_resolutionMaxAxis = resolution;
+    layer.gas.m_temperatureBuoyancy = 2.0f;
     SFX::CGasDefinition::SSource sphere;
     sphere.position[ 0 ] = sphere.position[ 1 ] = sphere.position[ 2 ] = 0.0f;
     sphere.radius = 0.4f;
     sphere.density = 8.0f;
     sphere.temperature = 1.0f;
-    layer.gas.sources.push_back( sphere );
-    def.layers.push_back( layer );
+    layer.gas.m_sources.push_back( sphere );
+    def.m_layers.push_back( layer );
     return def;
 }
 
@@ -419,12 +419,12 @@ PerformGasVolumeTests( void )
             {
                 SFX::CGasDefinition gas = MakeBoxGas();
                 // emission only: no density, temperature 0.5 on the ramp key ( 0.5: 1, 0.35, 0.05 ), sigma = 1 x 0.5
-                gas.densityGain = 0.0f;
-                gas.temperatureOpacityGain = 1.0f;
-                gas.temperatureRamp.clear();
-                gas.temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 0.0f, 0.0f, 0.0f, 0.0f ) );
-                gas.temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 0.5f, 1.0f, 0.35f, 0.05f ) );
-                gas.temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 1.0f, 1.0f, 1.0f, 1.0f ) );
+                gas.m_densityGain = 0.0f;
+                gas.m_temperatureOpacityGain = 1.0f;
+                gas.m_temperatureRamp.clear();
+                gas.m_temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 0.0f, 0.0f, 0.0f, 0.0f ) );
+                gas.m_temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 0.5f, 1.0f, 0.35f, 0.05f ) );
+                gas.m_temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 1.0f, 1.0f, 1.0f, 1.0f ) );
                 CGasGridSolver solver;
                 FillSolver( solver, gas, 0.0f, 0.5f );
                 {
@@ -440,11 +440,11 @@ PerformGasVolumeTests( void )
 
                 // lit smoke: no emission, albedo 0.5, one light of colour ( 1, 0.5, 0 ); the light grid of 128 halves it
                 SFX::CGasDefinition smoke = MakeBoxGas();
-                smoke.densityAlbedo = 0.5f;
-                smoke.temperatureRamp.clear();
-                smoke.temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 0.0f, 0.0f, 0.0f, 0.0f ) );
-                smoke.temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 1.0f, 0.0f, 0.0f, 0.0f ) );
-                smoke.lights[ 0 ].enabled = true;
+                smoke.m_densityAlbedo = 0.5f;
+                smoke.m_temperatureRamp.clear();
+                smoke.m_temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 0.0f, 0.0f, 0.0f, 0.0f ) );
+                smoke.m_temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 1.0f, 0.0f, 0.0f, 0.0f ) );
+                smoke.m_lights[ 0 ].enabled = true;
                 FillSolver( solver, smoke, 1.0f, 0.0f );
                 SVolumeRig rig( "GasVolumeLit" );
                 CORE::CString problem;
@@ -565,24 +565,24 @@ PerformGasVolumeTests( void )
                     CLookTestScene scene( pass ? "GasLayerParticlesNone" : "GasLayerParticles" );
                     SFX::CEffectLibrary library;
                     SFX::CEffectDefinition def;
-                    def.id = "fx/gasparticles";
-                    def.fadeOutTime = 0.25f;
-                    def.category = "area";
+                    def.m_id = "fx/gasparticles";
+                    def.m_fadeOutTime = 0.25f;
+                    def.m_category = "area";
                     SFX::SEffectLayer particles;
                     particles.name = "sparks";
                     particles.kind = SFX::EFFECTLAYERKIND_PARTICLE;
                     particles.attach = SFX::EFFECTATTACH_WORLD;
                     particles.particleTemplate = GasParticleTemplate;
                     particles.worldSpace = false;
-                    def.layers.push_back( particles );
+                    def.m_layers.push_back( particles );
                     SFX::SEffectLayer gasLayer;
                     gasLayer.name = "gas";
                     gasLayer.kind = SFX::EFFECTLAYERKIND_GAS;
                     gasLayer.attach = SFX::EFFECTATTACH_WORLD;
                     gasLayer.gas = MakeBoxGas();
-                    gasLayer.gas.extents[ 0 ] = gasLayer.gas.extents[ 1 ] = gasLayer.gas.extents[ 2 ] = 6.0f;
-                    gasLayer.gas.pivot[ 1 ] = 2.5f;
-                    gasLayer.gas.resolutionMaxAxis = 16;
+                    gasLayer.gas.m_extents[ 0 ] = gasLayer.gas.m_extents[ 1 ] = gasLayer.gas.m_extents[ 2 ] = 6.0f;
+                    gasLayer.gas.m_pivot[ 1 ] = 2.5f;
+                    gasLayer.gas.m_resolutionMaxAxis = 16;
                     SFX::CGasDefinition::SSource source;
                     source.particleLayer = "sparks";
                     source.density = pass ? 0.0f : 5.0f;
@@ -591,8 +591,8 @@ PerformGasVolumeTests( void )
                     source.splatCellsDensity = 1;
                     source.splatCellsTemperature = 1;
                     source.splatCellsVelocity = 1;
-                    gasLayer.gas.sources.push_back( source );
-                    def.layers.push_back( gasLayer );
+                    gasLayer.gas.m_sources.push_back( source );
+                    def.m_layers.push_back( gasLayer );
                     ASSERT_TRUE( library.Add( def ) );
 
                     CEffectPlayer player;

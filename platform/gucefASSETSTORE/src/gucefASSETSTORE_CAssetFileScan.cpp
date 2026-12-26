@@ -100,11 +100,11 @@ CAssetFileScan::Run( const CAssetCatalogue& catalogue, const CAssetFileFilter& f
     CORE::CDataTableQuery query;
     query.Select( "asset_id" ).Select( "pack_id" ).Select( "path" ).Select( "size_bytes" ).Select( "digest" ).Select( "role" );
     filter.AddPredicates( query );
-    if ( filter.limitToPacks && filter.packIds.size() <= MaxIdsInQuery )
-        query.WhereIn( "pack_id", ToVariants( filter.packIds ) );
-    if ( filter.limitToAssets && filter.assetIds.size() <= MaxIdsInQuery )
+    if ( filter.m_limitToPacks && filter.m_packIds.size() <= MaxIdsInQuery )
+        query.WhereIn( "pack_id", ToVariants( filter.m_packIds ) );
+    if ( filter.m_limitToAssets && filter.m_assetIds.size() <= MaxIdsInQuery )
     {
-        query.WhereIn( "asset_id", ToVariants( filter.assetIds ) );
+        query.WhereIn( "asset_id", ToVariants( filter.m_assetIds ) );
         return ScanRows( catalogue, query, filter, visitor );
     }
 
@@ -151,15 +151,15 @@ CAssetFileScan::ScanRows( const CAssetCatalogue& catalogue, const CORE::CDataTab
             // the columns in the order of the selection
             const UInt32 row = cursor.GetCurrentRow();
             ReadText( batch->GetColumn( 0 ), row, file.assetId );
-            if ( filter.limitToAssets && filter.assetIds.end() == filter.assetIds.find( file.assetId ) )
+            if ( filter.m_limitToAssets && filter.m_assetIds.end() == filter.m_assetIds.find( file.assetId ) )
                 continue;
             ReadText( batch->GetColumn( 1 ), row, file.packId );
-            if ( filter.limitToPacks && filter.packIds.end() == filter.packIds.find( file.packId ) )
+            if ( filter.m_limitToPacks && filter.m_packIds.end() == filter.m_packIds.find( file.packId ) )
                 continue;
             ReadText( batch->GetColumn( 2 ), row, file.path );
             if ( !filter.MatchesPath( file.path ) )
                 continue;
-            file.sizeBytes = cursor.GetValue( 3, size, false ) && !size.IsNULL() ? size.AsInt64( 0 ) : 0;
+            file.sizeBytes = cursor.GetValue( 3, size, true ) && !size.IsNULL() ? size.AsInt64( 0 ) : 0;
             ReadText( batch->GetColumn( 4 ), row, file.digest );
             ReadText( batch->GetColumn( 5 ), row, file.role );
             visitor.OnAssetFile( file );

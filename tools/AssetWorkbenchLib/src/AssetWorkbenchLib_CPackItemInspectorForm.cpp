@@ -493,8 +493,8 @@ CPackItemInspectorForm::AddPartRows( const ASSETCONVERTER::CPackProjectItem& ite
         m_model->AddRow( CORE::CString::Empty, "Heads and hands", CPackValueTableModel::GetValueText( CORE::CVariant( ASSETCONVERTER::CSurfaceImportance::DefaultImportance ) ), "default" );
     for ( size_t p=0; p<parts.size(); ++p )
     {
-        const CORE::CString kind = CModelPartImportance::CPart::KindToString( parts[ p ].kind );
-        m_model->AddRow( CORE::CString( PartPrefix ) + kind + "." + parts[ p ].name, parts[ p ].name, CPackValueTableModel::GetValueText( CORE::CVariant( parts[ p ].importance ) ), kind );
+        const CORE::CString kind = CModelPartImportance::CPart::KindToString( parts[ p ].m_kind );
+        m_model->AddRow( CORE::CString( PartPrefix ) + kind + "." + parts[ p ].m_name, parts[ p ].m_name, CPackValueTableModel::GetValueText( CORE::CVariant( parts[ p ].m_importance ) ), kind );
         m_model->SetEditable( free );
     }
     m_model->AddRow( CORE::CString::Empty, "All other parts", CPackValueTableModel::GetValueText( CORE::CVariant( CModelPartImportance::DefaultImportance ) ), "default" );

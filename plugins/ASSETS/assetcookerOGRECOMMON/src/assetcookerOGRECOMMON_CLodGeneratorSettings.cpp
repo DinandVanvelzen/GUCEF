@@ -154,9 +154,9 @@ CLodGeneratorSettings::HasThinParts( const ASSETCONVERTER::CAssetScene& scene, c
 
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
-        const Int32 material = mesh.subMeshes[ s ].materialIndex;
-        if ( material >= 0 && (size_t) material < scene.materials.size() &&
-             ( scene.materials[ (size_t) material ].doubleSided || ASSETCONVERTER::ALPHAMODE_MASK == scene.materials[ (size_t) material ].alphaMode ) )
+        const Int32 material = mesh.subMeshes[ s ].m_materialIndex;
+        if ( material >= 0 && (size_t) material < scene.m_materials.size() &&
+             ( scene.m_materials[ (size_t) material ].m_doubleSided || ASSETCONVERTER::ALPHAMODE_MASK == scene.m_materials[ (size_t) material ].m_alphaMode ) )
             return true;
     }
     return false;

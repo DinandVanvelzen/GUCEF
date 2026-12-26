@@ -54,6 +54,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CATMOSPHERELUTS_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CATMOSPHERELUTS_H ? */
 
+#ifndef GUCEF_MATH_SCALARFUNCTIONS_H
+#include "gucefMATH_ScalarFunctions.h"
+#define GUCEF_MATH_SCALARFUNCTIONS_H
+#endif /* GUCEF_MATH_SCALARFUNCTIONS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -78,13 +83,6 @@ const char* const TableMaterials[ CAtmosphereLuts::TABLE_COUNT ] = { "GucefAtmos
 
 /** Metres to the kilometres of the shaders */
 /*-------------------------------------------------------------------------*/
-
-bool
-IsFiniteValue( Float32 v )
-{GUCEF_TRACE;
-
-    return v == v && v - v == 0.0f;
-}
 
 /*-------------------------------------------------------------------------*/
 
@@ -316,8 +314,8 @@ CAtmosphereLuts::Update( const Float32 sunDirection[ 3 ], Float32 cameraAltitude
         problem = "CAtmosphereLuts::Update: the tables are not created";
         return false;
     }
-    if ( !IsFiniteValue( sunDirection[ 0 ] ) || !IsFiniteValue( sunDirection[ 1 ] ) || !IsFiniteValue( sunDirection[ 2 ] ) ||
-         !IsFiniteValue( cameraAltitude ) || !IsFiniteValue( maxDistance ) )
+    if ( !MATH::IsFinite( sunDirection[ 0 ] ) || !MATH::IsFinite( sunDirection[ 1 ] ) || !MATH::IsFinite( sunDirection[ 2 ] ) ||
+         !MATH::IsFinite( cameraAltitude ) || !MATH::IsFinite( maxDistance ) )
     {
         problem = "CAtmosphereLuts::Update: the sun direction, the altitude and the distance must be finite numbers";
         return false;

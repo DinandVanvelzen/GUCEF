@@ -187,7 +187,7 @@ bool
 CAssetRigDocumentExporter::AppliesTo( const CAssetScene& scene )
 {GUCEF_TRACE;
 
-    return !scene.rigDocuments.empty();
+    return !scene.m_rigDocuments.empty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -213,9 +213,9 @@ CAssetRigDocumentExporter::Export( CAssetScene& scene, const CORE::CString& inte
     const CORE::CString codec = MakeCodecName( codecName );
     bool success = true;
     CORE::CString::StringSet taken;
-    for ( size_t d=0; d<scene.rigDocuments.size(); ++d )
+    for ( size_t d=0; d<scene.m_rigDocuments.size(); ++d )
     {
-        CAssetRigDocument& document = scene.rigDocuments[ d ];
+        CAssetRigDocument& document = scene.m_rigDocuments[ d ];
         const CORE::CString label = document.kind + " " + document.name;
         if ( !CAssetRigDocument::IsKnownKind( document.kind ) )
         {

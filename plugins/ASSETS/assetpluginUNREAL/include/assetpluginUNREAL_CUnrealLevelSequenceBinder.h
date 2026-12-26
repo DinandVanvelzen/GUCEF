@@ -129,8 +129,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLevelSequenceBinder : public CI
     CUnrealLevelSequenceBinder( const CUnrealLevelSequenceBinder& src );            /**< not implemented */
     CUnrealLevelSequenceBinder& operator=( const CUnrealLevelSequenceBinder& src ); /**< not implemented */
 
-    struct SOverride
+    class SOverride
     {
+        public:
+
         CORE::CString bindingGuid;
         CORE::CString objectPath;
         bool replacesDefault;

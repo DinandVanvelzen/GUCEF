@@ -102,8 +102,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAutomation
     typedef MATH::CTVector3D< Float32 > TVector;
 
     /** The rig edit session */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SRigEditState
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SRigEditState
     {
+        public:
+
         bool active;
         bool loading;
         bool busy;                          /**< loading, weighting, cooking or exporting */
@@ -122,8 +124,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAutomation
     };
 
     /** The session as a whole */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SSessionInfo
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SSessionInfo
     {
+        public:
+
         CORE::CString openAsset;            /**< the VFS path of what is shown, empty for nothing */
         CORE::CString mode;                 /**< the id of the mode (workspace) that is shown */
         CORE::CString::StringVector modes;  /**< the ids of the modes */
@@ -141,8 +145,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAutomation
     };
 
     /** A joint of the skeleton that is shown */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SJointInfo
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SJointInfo
     {
+        public:
+
         CORE::CString name;
         CORE::CString parent;               /**< empty for a root */
         UInt32 childCount;
@@ -155,8 +161,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAutomation
     typedef GUCEF::vector< SJointInfo > TJointInfoVector;
 
     /** An operation of the rig edit history */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SRigEditEntry
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SRigEditEntry
     {
+        public:
+
         CORE::CString op;
         CORE::CString bone;
         CORE::CString author;
@@ -167,8 +175,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAutomation
     typedef GUCEF::vector< SRigEditEntry > TRigEditEntryVector;
 
     /** A role of the rig mapping in use */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SMappingEntry
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SMappingEntry
     {
+        public:
+
         CORE::CString profile;
         CORE::CString role;
         CORE::CString::StringVector bones;  /**< one; for a chain role its bones in order */
@@ -181,8 +191,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAutomation
     typedef GUCEF::vector< SMappingEntry > TMappingEntryVector;
 
     /** The rig mapping in use */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SMappingInfo
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SMappingInfo
     {
+        public:
+
         bool mapped;                                /**< a mapping is in use */
         CORE::CString description;
         TMappingEntryVector entries;
@@ -195,8 +207,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAutomation
     };
 
     /** A change of the rig mapping: a role ("<profile>.<role>") and its bone, "<first>..<last>" for a chain, empty to clear it */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SMappingChange
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SMappingChange
     {
+        public:
+
         CORE::CString role;
         CORE::CString bone;
 
@@ -206,8 +220,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAutomation
     typedef GUCEF::vector< SMappingChange > TMappingChangeVector;
 
     /** A clip as the session knows it */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SClipInfo
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SClipInfo
     {
+        public:
+
         CORE::CString id;                   /**< authored, source:<name> or library:<VFS path> */
         CORE::CString name;
         CORE::CString source;               /**< model (a clip of the model), placeholder (a stand-in motion every humanoid mapping gets), library or draft (the clip being authored) */
@@ -225,8 +241,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAutomation
     typedef GUCEF::vector< SClipInfo > TClipInfoVector;
 
     /** The filters of SearchClips(); every one that is set has to hold */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SClipQuery
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SClipQuery
     {
+        public:
+
         CORE::CString text;                 /**< words in the name, path, tags or origin */
         CORE::CString::StringVector tags;   /**< tag prefixes, each one has to match */
         CORE::CString profile;
@@ -239,8 +257,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAutomation
     };
 
     /** A change of the clip being authored; the members each kind uses are named with it */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SClipEdit
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SClipEdit
     {
+        public:
+
         enum EKind
         {
             KIND_SET_KEY = 0            ,   /**< bone, channel, time, values: rotation as 3 degrees about x, y, z from the bind rotation or a quaternion x, y, z, w; position or scale 3 */
@@ -489,8 +509,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAutomation
      */
 
     /** A changed entry of a working copy; a copy that is publishing without a change left is one entry without a key */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SChangeEntry
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SChangeEntry
     {
+        public:
+
         CORE::CString servicePath;
         CORE::CString assetPath;
         CORE::CString assetId;

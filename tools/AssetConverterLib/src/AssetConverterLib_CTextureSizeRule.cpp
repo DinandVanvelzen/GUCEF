@@ -194,14 +194,14 @@ Measure( const CAssetSubMesh& subMesh, UInt32 uvSet, const MATH::TFloat32Matrix4
 {GUCEF_TRACE;
 
     surface = cover = 0.0;
-    const size_t vertexCount = subMesh.positions.size() / 3;
-    if ( uvSet >= CAssetSubMesh::MaxUvSets || 0 == vertexCount || subMesh.uvSets[ uvSet ].size() < vertexCount * 2 )
+    const size_t vertexCount = subMesh.m_positions.size() / 3;
+    if ( uvSet >= CAssetSubMesh::MaxUvSets || 0 == vertexCount || subMesh.m_uvSets[ uvSet ].size() < vertexCount * 2 )
         return false;
-    const CAssetSubMesh::TFloatVector& uvs = subMesh.uvSets[ uvSet ];
-    for ( size_t i=0; i+2<subMesh.indices.size(); i+=3 )
+    const CAssetSubMesh::TFloatVector& uvs = subMesh.m_uvSets[ uvSet ];
+    for ( size_t i=0; i+2<subMesh.m_indices.size(); i+=3 )
     {
-        const size_t a = subMesh.indices[ i ];
-        const size_t corners[ 2 ] = { subMesh.indices[ i + 1 ], subMesh.indices[ i + 2 ] };
+        const size_t a = subMesh.m_indices[ i ];
+        const size_t corners[ 2 ] = { subMesh.m_indices[ i + 1 ], subMesh.m_indices[ i + 2 ] };
         if ( a >= vertexCount || corners[ 0 ] >= vertexCount || corners[ 1 ] >= vertexCount )
             continue;
         Float64 edges[ 2 ][ 3 ];
@@ -210,7 +210,7 @@ Measure( const CAssetSubMesh& subMesh, UInt32 uvSet, const MATH::TFloat32Matrix4
         {
             Float64 along[ 3 ];
             for ( UInt32 c=0; c<3; ++c )
-                along[ c ] = (Float64) subMesh.positions[ corners[ e ] * 3 + c ] - subMesh.positions[ a * 3 + c ];
+                along[ c ] = (Float64) subMesh.m_positions[ corners[ e ] * 3 + c ] - subMesh.m_positions[ a * 3 + c ];
             for ( UInt32 r=0; r<3; ++r )
                 edges[ e ][ r ] = matrix( r, 0 ) * along[ 0 ] + matrix( r, 1 ) * along[ 1 ] + matrix( r, 2 ) * along[ 2 ];
             for ( UInt32 c=0; c<2; ++c )
@@ -235,11 +235,11 @@ AddPlace( const CAssetScene& scene, const CAssetMesh& mesh, const MATH::TFloat32
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
         const CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-        if ( subMesh.materialIndex < 0 || (size_t) subMesh.materialIndex >= scene.materials.size() )
+        if ( subMesh.m_materialIndex < 0 || (size_t) subMesh.m_materialIndex >= scene.m_materials.size() )
             continue;
-        isShown[ subMesh.materialIndex ] = true;
+        isShown[ subMesh.m_materialIndex ] = true;
         GUCEF::vector< const CAssetTextureReference* > references;
-        scene.materials[ subMesh.materialIndex ].GetTextureReferences( references );
+        scene.m_materials[ subMesh.m_materialIndex ].GetTextureReferences( references );
         for ( size_t r=0; r<references.size(); ++r )
         {
             const CAssetTextureReference& reference = *references[ r ];
@@ -274,11 +274,11 @@ MATH::TFloat32Matrix4D
 GetPlaceOfMesh( const CAssetScene& scene, UInt32 nodeIndex )
 {GUCEF_TRACE;
 
-    const CAssetNode& node = scene.nodes[ nodeIndex ];
-    if ( node.skin >= 0 && (size_t) node.skin < scene.skins.size() )
+    const CAssetNode& node = scene.m_nodes[ nodeIndex ];
+    if ( node.skin >= 0 && (size_t) node.skin < scene.m_skins.size() )
     {
-        const CAssetSkin& skin = scene.skins[ node.skin ];
-        if ( !skin.joints.empty() && skin.joints[ 0 ] < scene.nodes.size() )
+        const CAssetSkin& skin = scene.m_skins[ node.skin ];
+        if ( !skin.joints.empty() && skin.joints[ 0 ] < scene.m_nodes.size() )
         {
             const MATH::TFloat32Matrix4D bone = CSceneMath::GetWorld( scene, (Int32) skin.joints[ 0 ] );
             return skin.inverseBindMatrices.empty() ? bone : CSceneMath::Multiply( bone, skin.inverseBindMatrices[ 0 ] );
@@ -334,12 +334,12 @@ CTextureSizeRule::FitSide( UInt32 side, UInt32 neededSide, const CCookProfile& p
 {GUCEF_TRACE;
 
     UInt32 fitted = neededSide > 0 ? neededSide : side;
-    if ( 0 == neededSide && profile.maxTextureSize > 0 )
-        fitted = std::min( fitted, profile.maxTextureSize );
-    if ( profile.textureScale < 1.0f && fitted > LeastScaledSide )
-        fitted = std::max( (UInt32) ( (Float64) fitted * profile.textureScale + 0.5 ), (UInt32) LeastScaledSide );
-    if ( profile.maxTextureSize > 0 )
-        fitted = std::min( fitted, profile.maxTextureSize );
+    if ( 0 == neededSide && profile.m_maxTextureSize > 0 )
+        fitted = std::min( fitted, profile.m_maxTextureSize );
+    if ( profile.m_textureScale < 1.0f && fitted > LeastScaledSide )
+        fitted = std::max( (UInt32) ( (Float64) fitted * profile.m_textureScale + 0.5 ), (UInt32) LeastScaledSide );
+    if ( profile.m_maxTextureSize > 0 )
+        fitted = std::min( fitted, profile.m_maxTextureSize );
     return std::min( fitted, side );
 }
 
@@ -358,18 +358,18 @@ UInt32
 CTextureSizeRule::Apply( CAssetScene& scene, const CCookProfile& profile, const CORE::CString& reportSource, const CORE::CString& subject, CConversionReport& report )
 {GUCEF_TRACE;
 
-    if ( !( profile.pixelSizeAtNearest > 0.0f ) || scene.textures.empty() )
+    if ( !( profile.m_pixelSizeAtNearest > 0.0f ) || scene.m_textures.empty() )
         return 0;
 
-    TNeedVector needs( scene.textures.size() );
-    TFlagVector isShown( scene.materials.size(), false );
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
-        if ( scene.nodes[ n ].mesh >= 0 && (size_t) scene.nodes[ n ].mesh < scene.meshes.size() )
-            AddPlace( scene, scene.meshes[ scene.nodes[ n ].mesh ], GetPlaceOfMesh( scene, (UInt32) n ), 1.0, needs, isShown );
-    for ( size_t b=0; b<scene.instanceBatches.size(); ++b )
+    TNeedVector needs( scene.m_textures.size() );
+    TFlagVector isShown( scene.m_materials.size(), false );
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
+        if ( scene.m_nodes[ n ].mesh >= 0 && (size_t) scene.m_nodes[ n ].mesh < scene.m_meshes.size() )
+            AddPlace( scene, scene.m_meshes[ scene.m_nodes[ n ].mesh ], GetPlaceOfMesh( scene, (UInt32) n ), 1.0, needs, isShown );
+    for ( size_t b=0; b<scene.m_instanceBatches.size(); ++b )
     {
-        const CAssetInstanceBatch& batch = scene.instanceBatches[ b ];
-        if ( batch.mesh < 0 || (size_t) batch.mesh >= scene.meshes.size() || batch.node >= scene.nodes.size() )
+        const CAssetInstanceBatch& batch = scene.m_instanceBatches[ b ];
+        if ( batch.mesh < 0 || (size_t) batch.mesh >= scene.m_meshes.size() || batch.node >= scene.m_nodes.size() )
             continue;
         Float32 largest = 0.0f;
         for ( UInt32 i=0; i<batch.GetInstanceCount(); ++i )
@@ -379,76 +379,76 @@ CTextureSizeRule::Apply( CAssetScene& scene, const CCookProfile& profile, const 
             for ( UInt32 c=0; c<3; ++c )
                 largest = std::max( largest, fabsf( scale[ c ] ) );
         }
-        AddPlace( scene, scene.meshes[ batch.mesh ], CSceneMath::GetWorld( scene, (Int32) batch.node ), largest, needs, isShown );
+        AddPlace( scene, scene.m_meshes[ batch.mesh ], CSceneMath::GetWorld( scene, (Int32) batch.node ), largest, needs, isShown );
     }
 
     // a material that is drawn in another way than on a mesh, and every use beside the slots of the materials
-    TFlagVector isElsewhere( scene.materials.size(), false );
-    for ( size_t t=0; t<scene.terrains.size(); ++t )
-        for ( size_t l=0; l<scene.terrains[ t ].layers.size(); ++l )
-            Mark( isElsewhere, scene.terrains[ t ].layers[ l ].material );
-    for ( size_t d=0; d<scene.decals.size(); ++d )
-        Mark( isElsewhere, scene.decals[ d ].material );
-    for ( size_t p=0; p<scene.particleSystems.size(); ++p )
+    TFlagVector isElsewhere( scene.m_materials.size(), false );
+    for ( size_t t=0; t<scene.m_terrains.size(); ++t )
+        for ( size_t l=0; l<scene.m_terrains[ t ].layers.size(); ++l )
+            Mark( isElsewhere, scene.m_terrains[ t ].layers[ l ].material );
+    for ( size_t d=0; d<scene.m_decals.size(); ++d )
+        Mark( isElsewhere, scene.m_decals[ d ].material );
+    for ( size_t p=0; p<scene.m_particleSystems.size(); ++p )
     {
-        Mark( isElsewhere, scene.particleSystems[ p ].renderer.material );
-        Mark( isElsewhere, scene.particleSystems[ p ].renderer.trailMaterial );
-        for ( size_t o=0; o<scene.particleSystems[ p ].meshParticles.overrideMaterials.size(); ++o )
-            Mark( isElsewhere, scene.particleSystems[ p ].meshParticles.overrideMaterials[ o ] );
+        Mark( isElsewhere, scene.m_particleSystems[ p ].renderer.material );
+        Mark( isElsewhere, scene.m_particleSystems[ p ].renderer.trailMaterial );
+        for ( size_t o=0; o<scene.m_particleSystems[ p ].meshParticles.overrideMaterials.size(); ++o )
+            Mark( isElsewhere, scene.m_particleSystems[ p ].meshParticles.overrideMaterials[ o ] );
     }
-    for ( size_t g=0; g<scene.grooms.size(); ++g )
+    for ( size_t g=0; g<scene.m_grooms.size(); ++g )
     {
-        SetUnknown( needs, scene.grooms[ g ].bakedTexture );
-        for ( size_t q=0; q<scene.grooms[ g ].groups.size(); ++q )
-            Mark( isElsewhere, scene.grooms[ g ].groups[ q ].material );
+        SetUnknown( needs, scene.m_grooms[ g ].bakedTexture );
+        for ( size_t q=0; q<scene.m_grooms[ g ].groups.size(); ++q )
+            Mark( isElsewhere, scene.m_grooms[ g ].groups[ q ].material );
     }
-    for ( size_t l=0; l<scene.lights.size(); ++l )
-        Mark( isElsewhere, scene.lights[ l ].lightFunctionMaterial );
-    for ( size_t m=0; m<scene.materials.size(); ++m )
+    for ( size_t l=0; l<scene.m_lights.size(); ++l )
+        Mark( isElsewhere, scene.m_lights[ l ].lightFunctionMaterial );
+    for ( size_t m=0; m<scene.m_materials.size(); ++m )
     {
         GUCEF::vector< Int32 > graphTextures;
-        scene.materials[ m ].GetGraphTextureIndices( graphTextures );
+        scene.m_materials[ m ].GetGraphTextureIndices( graphTextures );
         for ( size_t g=0; g<graphTextures.size(); ++g )
             SetUnknown( needs, graphTextures[ g ] );
-        SetUnknownInExtension( needs, scene.materials[ m ].extensions );
+        SetUnknownInExtension( needs, scene.m_materials[ m ].m_extensions );
         if ( isShown[ m ] && !isElsewhere[ m ] )
             continue;
         GUCEF::vector< const CAssetTextureReference* > references;
-        const CAssetMaterial& material = scene.materials[ m ];
+        const CAssetMaterial& material = scene.m_materials[ m ];
         material.GetTextureReferences( references );
         for ( size_t r=0; r<references.size(); ++r )
             SetUnknown( needs, references[ r ]->textureIndex );
     }
-    SetUnknown( needs, scene.environment.skyTexture );
-    SetUnknown( needs, scene.environment.look.gradingLut );
-    SetUnknown( needs, scene.environment.sky.skyLightCubemap );
-    for ( size_t v=0; v<scene.lookVolumes.size(); ++v )
-        SetUnknown( needs, scene.lookVolumes[ v ].settings.gradingLut );
+    SetUnknown( needs, scene.m_environment.skyTexture );
+    SetUnknown( needs, scene.m_environment.look.gradingLut );
+    SetUnknown( needs, scene.m_environment.sky.m_skyLightCubemap );
+    for ( size_t v=0; v<scene.m_lookVolumes.size(); ++v )
+        SetUnknown( needs, scene.m_lookVolumes[ v ].settings.gradingLut );
 
     UInt32 count = 0;
     UInt32 withoutSize = 0;
     size_t largest = 0;
-    for ( size_t t=0; t<scene.textures.size(); ++t )
+    for ( size_t t=0; t<scene.m_textures.size(); ++t )
     {
-        CAssetTexture& texture = scene.textures[ t ];
-        if ( texture.maxSize > 0 )
+        CAssetTexture& texture = scene.m_textures[ t ];
+        if ( texture.m_maxSize > 0 )
             continue;
-        const Float64 side = needs[ t ].IsKnown() && !texture.IsCube() ? GetExactSide( needs[ t ].GetSurface(), needs[ t ].GetCover(), profile.pixelSizeAtNearest, profile.texelsPerPixel ) : 0.0;
+        const Float64 side = needs[ t ].IsKnown() && !texture.IsCube() ? GetExactSide( needs[ t ].GetSurface(), needs[ t ].GetCover(), profile.m_pixelSizeAtNearest, profile.m_texelsPerPixel ) : 0.0;
         if ( !( side > 0.0 ) || side > LargestSide )
         {
             ++withoutSize;
             continue;
         }
-        texture.maxSize = ToPowerOfTwo( side );
-        if ( 0 == count || texture.maxSize > scene.textures[ largest ].maxSize )
+        texture.m_maxSize = ToPowerOfTwo( side );
+        if ( 0 == count || texture.m_maxSize > scene.m_textures[ largest ].m_maxSize )
             largest = t;
         ++count;
     }
     if ( count > 0 )
     {
-        const UInt32 side = FitSide( scene.textures[ largest ].maxSize, scene.textures[ largest ].maxSize, profile );
+        const UInt32 side = FitSide( scene.m_textures[ largest ].m_maxSize, scene.m_textures[ largest ].m_maxSize, profile );
         CORE::CString text = "the view asks for " + CORE::UInt32ToString( side ) + " texels a side at most, " +
-                             CORE::Float64ToSignificantDigitsString( GetTexelsPerMetre( side, needs[ largest ].GetSurface(), needs[ largest ].GetCover() ), 3 ) + " texels per metre: " + scene.textures[ largest ].name + " is on " +
+                             CORE::Float64ToSignificantDigitsString( GetTexelsPerMetre( side, needs[ largest ].GetSurface(), needs[ largest ].GetCover() ), 3 ) + " texels per metre: " + scene.m_textures[ largest ].m_name + " is on " +
                              CORE::Float64ToSignificantDigitsString( needs[ largest ].GetSurface(), 3 ) + " m2 and covered " + CORE::Float64ToSignificantDigitsString( needs[ largest ].GetCover(), 3 ) + " times";
         if ( withoutSize > 0 )
             text += "; " + CORE::UInt32ToString( withoutSize ) + " texture(s) keep the size of the profile";

@@ -106,8 +106,10 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CImpostorBaker
 
     typedef GUCEF::vector< IMAGE::TPixelMapPtr > TPixelMapPtrVector;
 
-    struct GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP SSettings
+    class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP SSettings
     {
+        public:
+
         UInt32 framesPerSide;               /**< frames per side of the grid, at least 1 */
         UInt32 atlasSize;                   /**< texels per side of both atlases: a multiple of the frames per side */
         SFX::CImpostorMath::TMapping mapping;
@@ -119,8 +121,10 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CImpostorBaker
         SSettings( void );
     };
 
-    struct GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP SResult
+    class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP SResult
     {
+        public:
+
         UInt32 framesPerSide;
         UInt32 atlasSize;
         SFX::CImpostorMath::TMapping mapping;

@@ -308,18 +308,18 @@ CRemoteFileTransfer::AddPack( CIAssetStoreService& service, const CORE::CString&
     }
     CORE::CString locationRoot;
     for ( size_t i=0; i<locations.entries.size(); ++i )
-        if ( locations.entries[ i ].location.locationId == pack.locationId )
+        if ( locations.entries[ i ].location.locationId == pack.m_locationId )
             locationRoot = locations.entries[ i ].location.vfsRoot;
     if ( locationRoot.IsNULLOrEmpty() )
     {
-        message = "The pack " + pack.title + " is in a storage location that the store service does not offer";
+        message = "The pack " + pack.m_title + " is in a storage location that the store service does not offer";
         return false;
     }
-    const CPackStorageLayout layout( pack.rootPath );
+    const CPackStorageLayout layout( pack.m_rootPath );
     const CORE::CString folder = layout.GetBrowseFolder( locationRoot );
     CORE::CString name = CIRemoteFileSource::Normalize( layout.GetPackFolder() );
     if ( name.IsNULLOrEmpty() )
-        name = pack.title.IsNULLOrEmpty() ? packId : pack.title;
+        name = pack.m_title.IsNULLOrEmpty() ? packId : pack.m_title;
     AddFolder( folder, name );
 
     // the digests of the files of the assets: the catalogue has them, so the service does not hash anything for this
@@ -332,7 +332,7 @@ CRemoteFileTransfer::AddPack( CIAssetStoreService& service, const CORE::CString&
             break;
         for ( size_t a=0; a<assets.entries.size(); ++a )
         {
-            const TAssetFileRecordVector& files = assets.entries[ a ].files;
+            const TAssetFileRecordVector& files = assets.entries[ a ].m_files;
             for ( size_t f=0; f<files.size(); ++f )
             {
                 if ( files[ f ].digest.IsNULLOrEmpty() || files[ f ].sizeBytes < 0 )

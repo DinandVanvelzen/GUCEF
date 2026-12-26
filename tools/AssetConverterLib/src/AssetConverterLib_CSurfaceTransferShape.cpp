@@ -105,20 +105,20 @@ CSurfaceTransferShape::Build( const CAssetMesh& mesh, const TBoolVector& isWante
         if ( !isWanted.empty() && ( s >= isWanted.size() || !isWanted[ s ] ) )
             continue;
         const CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-        const UInt32 vertexCount = (UInt32) ( subMesh.positions.size() / 3 );
-        const UInt32 triangleCount = (UInt32) ( subMesh.indices.size() / 3 );
+        const UInt32 vertexCount = (UInt32) ( subMesh.m_positions.size() / 3 );
+        const UInt32 triangleCount = (UInt32) ( subMesh.m_indices.size() / 3 );
         const UInt32 first = m_mesh.GetVertexCount();
         m_mesh.Reserve( first + vertexCount, GetTriangleCount() + triangleCount );
         for ( UInt32 v=0; v<vertexCount; ++v )
-            m_mesh.AddVertex( TMesh::TPoint( subMesh.positions[ (size_t) v*3 ], subMesh.positions[ (size_t) v*3+1 ], subMesh.positions[ (size_t) v*3+2 ] ) );
+            m_mesh.AddVertex( TMesh::TPoint( subMesh.m_positions[ (size_t) v*3 ], subMesh.m_positions[ (size_t) v*3+1 ], subMesh.m_positions[ (size_t) v*3+2 ] ) );
         for ( UInt32 t=0; t<triangleCount; ++t )
         {
-            const UInt32* const corners = &subMesh.indices[ (size_t) t * 3 ];
+            const UInt32* const corners = &subMesh.m_indices[ (size_t) t * 3 ];
             if ( corners[ 0 ] >= vertexCount || corners[ 1 ] >= vertexCount || corners[ 2 ] >= vertexCount )
                 continue;
             for ( UInt32 c=0; c<3; ++c )
             {
-                const Float32* const p = &subMesh.positions[ (size_t) corners[ c ] * 3 ];
+                const Float32* const p = &subMesh.m_positions[ (size_t) corners[ c ] * 3 ];
                 if ( !TVector3( p[ 0 ], p[ 1 ], p[ 2 ] ).IsFinite() )
                 {
                     problem = "submesh " + CORE::UInt32ToString( s ) + " has a position that is no number";

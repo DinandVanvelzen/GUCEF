@@ -297,11 +297,11 @@ IsCookedAndCurrent( const CString& original, const CString& intermediate, const 
     }
     UInt32 meshes = 0;
     UInt32 pictures = 0;
-    for ( size_t f=0; f<entry.files.size(); ++f )
+    for ( size_t f=0; f<entry.m_files.size(); ++f )
     {
-        if ( !entry.files[ f ].IsCooked() )
+        if ( !entry.m_files[ f ].IsCooked() )
             continue;
-        const CString recorded = ASSETCONVERTER::CVfsPaths::Normalize( entry.files[ f ].path );
+        const CString recorded = ASSETCONVERTER::CVfsPaths::Normalize( entry.m_files[ f ].path );
         // recorded where it was cooked (the cooked folder, or a staging folder that was put there): the path below the cooked area
         const Int32 at = ( "/" + recorded ).HasSubstr( "/gucef-ogre3d/", false );
         if ( at < 0 )
@@ -323,7 +323,7 @@ IsCookedAndCurrent( const CString& original, const CString& intermediate, const 
         if ( "png" == extension || "dds" == extension )
             ++pictures;
     }
-    if ( 0 == meshes || entry.cookPending )
+    if ( 0 == meshes || entry.m_cookPending )
     {
         problem = "no cooked mesh, or the cooking did not finish";
         return false;
@@ -400,11 +400,11 @@ IsBothCached( CPrimaryAssetStore& store, const CString& packId, const CString& i
     UInt32 converted = 0;
     for ( size_t a=0; a<assets.size(); ++a )
     {
-        if ( assets[ a ].convertedPath.IsNULLOrEmpty() )
+        if ( assets[ a ].m_convertedPath.IsNULLOrEmpty() )
             continue;
         CString vfsPath;
         CString message;
-        if ( ASSETSTORE_STATUS_OK != store.GetAssetConvertedVfsPath( assets[ a ].assetId, vfsPath, message ) || !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( vfsPath ) )
+        if ( ASSETSTORE_STATUS_OK != store.GetAssetConvertedVfsPath( assets[ a ].m_assetId, vfsPath, message ) || !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( vfsPath ) )
             return false;
         ++converted;
     }
@@ -487,8 +487,8 @@ PerformHookArchiveMemberTests( void )
                 CAssetPackRecord pack;
                 CString assetPath;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == store->FindPackOfVfsPath( original + "/" + ArchiveFile, pack, assetPath ) );
-                packId = pack.packId;
-                const CPackStorageLayout layout( pack.rootPath );
+                packId = pack.m_packId;
+                const CPackStorageLayout layout( pack.m_rootPath );
                 intermediate = layout.GetIntermediateFolder( "membertest/main", CString::Empty );
                 cooked = layout.GetCookedFolder( "membertest/main", CString::Empty );
                 const char* const names[] = { "a.zip", "a.7z", "a.rar", "a.unitypackage", "a.mhpkg", "a.iso", "a.pak", "a.pck", "a.tar", "a.glb" };
@@ -526,7 +526,7 @@ PerformHookArchiveMemberTests( void )
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetPrimaryStore()->GetAssets( packId, assets ) );
                 UInt32 converted = 0;
                 for ( size_t a=0; a<assets.size(); ++a )
-                    if ( !assets[ a ].convertedPath.IsNULLOrEmpty() && assets[ a ].originalPath.HasSubstr( Walker ) >= 0 )
+                    if ( !assets[ a ].m_convertedPath.IsNULLOrEmpty() && assets[ a ].m_originalPath.HasSubstr( Walker ) >= 0 )
                         ++converted;
                 ASSERT_TRUE( 1 == converted );
             }
@@ -650,10 +650,10 @@ PerformHookArchiveMemberTests( void )
             try
             {
                 CAssetConversionRequest request;
-                request.pack.packId = "pkMembers";
-                request.pack.sourceId = "disk";
-                request.pack.title = "Direct members";
-                request.pack.licence.licenceClass = "owned";
+                request.pack.m_packId = "pkMembers";
+                request.pack.m_sourceId = "disk";
+                request.pack.m_title = "Direct members";
+                request.pack.m_licence.m_licenceClass = "owned";
                 request.sourceVfsPath = original;
                 request.convertedVfsFolder = "membertest/direct/intermediate";
                 request.cookedVfsFolder = "membertest/direct/cooked";
@@ -722,8 +722,8 @@ PerformHookArchiveMemberTests( void )
                 const UInt32 perOwner = host.GetMaxOpenSubArchivesPerOwner();
                 host.SetMaxOpenSubArchivesPerOwner( 1 );
                 ASSETCONVERTER::CAssetPackManifest manifest;
-                manifest.id = "members";
-                manifest.source = "/" + original;
+                manifest.m_id = "members";
+                manifest.m_source = "/" + original;
                 {
                     ASSETCONVERTER::CAssetPackContext context;
                     ASSERT_TRUE( context.Open( manifest ) );
@@ -745,7 +745,7 @@ PerformHookArchiveMemberTests( void )
                 ASSERT_TRUE( 0 == LeaseCount( original + "/" + ArchiveFile ) && 0 == LeaseCount( original + "/" + NestedFile ) );
                 {
                     // an archive file the manifest leaves out stays closed
-                    manifest.exclude.push_back( NestedFile );
+                    manifest.m_exclude.push_back( NestedFile );
                     ASSETCONVERTER::CAssetPackContext context;
                     ASSERT_TRUE( context.Open( manifest ) );
                     ASSETCONVERTER::CAssetPackContext::TImporterVector importers;
@@ -766,8 +766,8 @@ PerformHookArchiveMemberTests( void )
                 VFS::CVfsSubArchiveHost& host = vfs.GetSubArchiveHost();
                 host.UnmountAll();
                 ASSETCONVERTER::CAssetPackManifest manifest;
-                manifest.id = "zipsource";
-                manifest.source = "/" + original + "/" + ArchiveFile;
+                manifest.m_id = "zipsource";
+                manifest.m_source = "/" + original + "/" + ArchiveFile;
                 {
                     ASSETCONVERTER::CAssetPackContext context;
                     ASSERT_TRUE( context.Open( manifest ) && context.IsArchiveMounted() );
@@ -826,10 +826,10 @@ PerformHookArchiveMemberTests( void )
                 host.SetMaxOpenSubArchives( 8 );
 
                 CAssetConversionRequest request;
-                request.pack.packId = "pkMany";
-                request.pack.sourceId = "disk";
-                request.pack.title = "Many zips";
-                request.pack.licence.licenceClass = "owned";
+                request.pack.m_packId = "pkMany";
+                request.pack.m_sourceId = "disk";
+                request.pack.m_title = "Many zips";
+                request.pack.m_licence.m_licenceClass = "owned";
                 request.sourceVfsPath = many;
                 request.convertedVfsFolder = "membertest/many/intermediate";
                 request.cookedVfsFolder = "membertest/many/cooked";
@@ -921,7 +921,7 @@ PerformHookRegenerationCacheTests( void )
                 packId = result.packId;
                 CAssetPackRecord pack;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == store->GetPack( packId, pack ) );
-                intermediate = CPackStorageLayout( pack.rootPath ).GetIntermediateFolder( "regencachetest/main", CString::Empty );
+                intermediate = CPackStorageLayout( pack.m_rootPath ).GetIntermediateFolder( "regencachetest/main", CString::Empty );
                 ASSERT_TRUE( IsBothCached( *store, packId, intermediate ) );
             }
             catch ( ... )
@@ -998,7 +998,7 @@ PerformHookRegenerationCacheTests( void )
                 ASSERT_TRUE( RegenerateStored( service, CAssetPipelineOperations::PackRegenerateIntermediate, packId ) );
                 CAssetPackRecord pack;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) );
-                const CString cooked = CPackStorageLayout( pack.rootPath ).GetCookedFolder( "regencachetest/main", CString::Empty );
+                const CString cooked = CPackStorageLayout( pack.m_rootPath ).GetCookedFolder( "regencachetest/main", CString::Empty );
                 const CString mesh = cooked + "/" + packId + "/SM_Tri_01.mesh";
                 ASSERT_TRUE( vfs.FileExists( mesh ) && vfs.DeleteFile( mesh, true ) );
                 CString first;

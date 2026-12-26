@@ -69,28 +69,28 @@ typedef GUCEF::set< UInt32 > TJointSet;
 void
 CollectJoints( const CAssetSubMesh& subMesh, UInt32 vertex, TJointSet& joints )
 {
-    const UInt32 n = subMesh.influencesPerVertex;
+    const UInt32 n = subMesh.m_influencesPerVertex;
     for ( UInt32 i=0; i<n; ++i )
     {
         const size_t at = (size_t) vertex * n + i;
-        if ( at < subMesh.joints.size() && at < subMesh.weights.size() && subMesh.weights[ at ] > 0.0f )
-            joints.insert( subMesh.joints[ at ] );
+        if ( at < subMesh.m_joints.size() && at < subMesh.m_weights.size() && subMesh.m_weights[ at ] > 0.0f )
+            joints.insert( subMesh.m_joints[ at ] );
     }
 }
 
 UInt32
 GetStrongestJoint( const CAssetSubMesh& subMesh, UInt32 vertex )
 {
-    const UInt32 n = subMesh.influencesPerVertex;
+    const UInt32 n = subMesh.m_influencesPerVertex;
     UInt32 joint = 0;
     Float32 weight = 0.0f;
     for ( UInt32 i=0; i<n; ++i )
     {
         const size_t at = (size_t) vertex * n + i;
-        if ( at < subMesh.joints.size() && at < subMesh.weights.size() && ( subMesh.weights[ at ] > weight || ( subMesh.weights[ at ] == weight && weight > 0.0f && subMesh.joints[ at ] < joint ) ) )
+        if ( at < subMesh.m_joints.size() && at < subMesh.m_weights.size() && ( subMesh.m_weights[ at ] > weight || ( subMesh.m_weights[ at ] == weight && weight > 0.0f && subMesh.m_joints[ at ] < joint ) ) )
         {
-            weight = subMesh.weights[ at ];
-            joint = subMesh.joints[ at ];
+            weight = subMesh.m_weights[ at ];
+            joint = subMesh.m_joints[ at ];
         }
     }
     return joint;
@@ -113,53 +113,53 @@ BuildPart( const CAssetSubMesh& source, const GUCEF::vector< UInt32 >& triangleS
     GUCEF::vector< Int32 > remap( vertexCount, -1 );
     GUCEF::vector< UInt32 > used;
     part = CAssetSubMesh();
-    part.materialIndex = source.materialIndex;
-    part.coloursAreBaseColour = source.coloursAreBaseColour;
-    part.hiddenBy = source.hiddenBy;
-    part.influencesPerVertex = source.influencesPerVertex;
+    part.m_materialIndex = source.m_materialIndex;
+    part.m_coloursAreBaseColour = source.m_coloursAreBaseColour;
+    part.m_hiddenBy = source.m_hiddenBy;
+    part.m_influencesPerVertex = source.m_influencesPerVertex;
     for ( size_t t=0; t<triangleStarts.size(); ++t )
     {
         for ( UInt32 c=0; c<3; ++c )
         {
-            const UInt32 vertex = source.indices[ triangleStarts[ t ] + c ];
+            const UInt32 vertex = source.m_indices[ triangleStarts[ t ] + c ];
             if ( remap[ vertex ] < 0 )
             {
                 remap[ vertex ] = (Int32) used.size();
                 used.push_back( vertex );
             }
-            part.indices.push_back( (UInt32) remap[ vertex ] );
+            part.m_indices.push_back( (UInt32) remap[ vertex ] );
         }
     }
 
-    const UInt32 n = source.influencesPerVertex;
-    part.morphTargets.resize( source.morphTargets.size() );
-    for ( size_t m=0; m<source.morphTargets.size(); ++m )
+    const UInt32 n = source.m_influencesPerVertex;
+    part.m_morphTargets.resize( source.m_morphTargets.size() );
+    for ( size_t m=0; m<source.m_morphTargets.size(); ++m )
     {
-        part.morphTargets[ m ].name = source.morphTargets[ m ].name;
-        part.morphTargets[ m ].defaultWeight = source.morphTargets[ m ].defaultWeight;
+        part.m_morphTargets[ m ].name = source.m_morphTargets[ m ].name;
+        part.m_morphTargets[ m ].defaultWeight = source.m_morphTargets[ m ].defaultWeight;
     }
-    const UInt32 colourComponents = vertexCount > 0 ? (UInt32) ( source.colours.size() / vertexCount ) : 0;
+    const UInt32 colourComponents = vertexCount > 0 ? (UInt32) ( source.m_colours.size() / vertexCount ) : 0;
     for ( size_t u=0; u<used.size(); ++u )
     {
         const UInt32 v = used[ u ];
-        CopyValues( source.positions, v, 3, part.positions );
-        CopyValues( source.normals, v, 3, part.normals );
-        CopyValues( source.tangents, v, 4, part.tangents );
+        CopyValues( source.m_positions, v, 3, part.m_positions );
+        CopyValues( source.m_normals, v, 3, part.m_normals );
+        CopyValues( source.m_tangents, v, 4, part.m_tangents );
         for ( UInt32 s=0; s<CAssetSubMesh::MaxUvSets; ++s )
-            CopyValues( source.uvSets[ s ], v, 2, part.uvSets[ s ] );
-        CopyValues( source.colours, v, colourComponents, part.colours );
-        if ( source.masks.size() == (size_t) vertexCount * 4 )
-            CopyValues( source.masks, v, 4, part.masks );
+            CopyValues( source.m_uvSets[ s ], v, 2, part.m_uvSets[ s ] );
+        CopyValues( source.m_colours, v, colourComponents, part.m_colours );
+        if ( source.m_masks.size() == (size_t) vertexCount * 4 )
+            CopyValues( source.m_masks, v, 4, part.m_masks );
         if ( n > 0 )
         {
-            part.joints.insert( part.joints.end(), source.joints.begin() + (size_t) v * n, source.joints.begin() + (size_t) ( v + 1 ) * n );
-            part.weights.insert( part.weights.end(), source.weights.begin() + (size_t) v * n, source.weights.begin() + (size_t) ( v + 1 ) * n );
+            part.m_joints.insert( part.m_joints.end(), source.m_joints.begin() + (size_t) v * n, source.m_joints.begin() + (size_t) ( v + 1 ) * n );
+            part.m_weights.insert( part.m_weights.end(), source.m_weights.begin() + (size_t) v * n, source.m_weights.begin() + (size_t) ( v + 1 ) * n );
         }
-        for ( size_t m=0; m<source.morphTargets.size(); ++m )
+        for ( size_t m=0; m<source.m_morphTargets.size(); ++m )
         {
-            CopyValues( source.morphTargets[ m ].positionDeltas, v, 3, part.morphTargets[ m ].positionDeltas );
-            CopyValues( source.morphTargets[ m ].normalDeltas, v, 3, part.morphTargets[ m ].normalDeltas );
-            CopyValues( source.morphTargets[ m ].tangentDeltas, v, 3, part.morphTargets[ m ].tangentDeltas );
+            CopyValues( source.m_morphTargets[ m ].positionDeltas, v, 3, part.m_morphTargets[ m ].positionDeltas );
+            CopyValues( source.m_morphTargets[ m ].normalDeltas, v, 3, part.m_morphTargets[ m ].normalDeltas );
+            CopyValues( source.m_morphTargets[ m ].tangentDeltas, v, 3, part.m_morphTargets[ m ].tangentDeltas );
         }
     }
 }
@@ -179,14 +179,14 @@ CBoneSubsetSplitter::SplitSubMesh( const CAssetSubMesh& subMesh, UInt32 maxBones
     if ( maxBones < MinimumBoneLimit )
         maxBones = MinimumBoneLimit;
     const UInt32 vertexCount = subMesh.GetVertexCount();
-    if ( !subMesh.IsSkinned() || subMesh.GetUsedJointCount() <= maxBones || 0 == vertexCount || 0 != subMesh.indices.size() % 3 )
+    if ( !subMesh.IsSkinned() || subMesh.GetUsedJointCount() <= maxBones || 0 == vertexCount || 0 != subMesh.m_indices.size() % 3 )
     {
         parts.push_back( subMesh );
         return;
     }
-    for ( size_t i=0; i<subMesh.indices.size(); ++i )
+    for ( size_t i=0; i<subMesh.m_indices.size(); ++i )
     {
-        if ( subMesh.indices[ i ] >= vertexCount )
+        if ( subMesh.m_indices[ i ] >= vertexCount )
         {
             parts.push_back( subMesh );
             return;
@@ -195,10 +195,10 @@ CBoneSubsetSplitter::SplitSubMesh( const CAssetSubMesh& subMesh, UInt32 maxBones
 
     // the triangles in the order of the bone their first vertex is mostly weighted to: the triangles of a limb are next to each other
     GUCEF::vector< CTriangleOrder > triangles;
-    triangles.reserve( subMesh.indices.size() / 3 );
-    for ( size_t i=0; i<subMesh.indices.size(); i+=3 )
+    triangles.reserve( subMesh.m_indices.size() / 3 );
+    for ( size_t i=0; i<subMesh.m_indices.size(); i+=3 )
     {
-        triangles.push_back( CTriangleOrder( (UInt32) i, GetStrongestJoint( subMesh, subMesh.indices[ i ] ) ) );
+        triangles.push_back( CTriangleOrder( (UInt32) i, GetStrongestJoint( subMesh, subMesh.m_indices[ i ] ) ) );
     }
     std::stable_sort( triangles.begin(), triangles.end() );
 
@@ -209,7 +209,7 @@ CBoneSubsetSplitter::SplitSubMesh( const CAssetSubMesh& subMesh, UInt32 maxBones
     {
         TJointSet needed;
         for ( UInt32 c=0; c<3; ++c )
-            CollectJoints( subMesh, subMesh.indices[ triangles[ t ].GetFirstCorner() + c ], needed );
+            CollectJoints( subMesh, subMesh.m_indices[ triangles[ t ].GetFirstCorner() + c ], needed );
         UInt32 additional = 0;
         for ( TJointSet::const_iterator it = needed.begin(); it != needed.end(); ++it )
             if ( inPart.find( *it ) == inPart.end() )

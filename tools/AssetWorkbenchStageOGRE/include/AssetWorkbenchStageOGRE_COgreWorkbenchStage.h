@@ -544,8 +544,10 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreWorkbenchStage : public ASSETWORKB
 
     friend class CStageViewportListener;
 
-    struct SViewSlot
+    class SViewSlot
     {
+        public:
+
         Ogre::Camera* camera;
         Ogre::SceneNode* node;
         Ogre::Viewport* viewport;

@@ -415,12 +415,6 @@ JoinVfsPath( const CORE::CString& left, const CORE::CString& right )
     return left + "/" + right;
 }
 
-Int64
-NowMs( void )
-{
-    return (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
-}
-
 TAssetJobState
 StateOfDownload( TAssetDownloadJobState state )
 {
@@ -1277,7 +1271,7 @@ CLocalAssetStoreService::RecordChange( TAssetCatalogueChangeKind kind, const COR
         change.kind = kind;
         if ( !id.IsNULLOrEmpty() )
             change.ids.push_back( id );
-        change.timeUtcMs = NowMs();
+        change.timeUtcMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
         if ( m_journal.size() < JournalCapacity )
             m_journal.push_back( change );
         else
@@ -1544,7 +1538,7 @@ CLocalAssetStoreService::GetCatalogueChanges( UInt64 sinceRevision, UInt32 maxEn
         CAssetCatalogueChange resync;
         resync.revision = m_revision;
         resync.kind = ASSETCHANGE_RESYNC;
-        resync.timeUtcMs = NowMs();
+        resync.timeUtcMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
         result.entries.push_back( resync );
         return ASSETSTORE_STATUS_OK;
     }
@@ -1576,7 +1570,7 @@ CLocalAssetStoreService::Search( const CAssetSearchQuery& query, CAssetSearchRes
         return available;
     const UInt64 revision = GetCatalogueRevision();
     const TAssetStoreStatus status = m_store->Search( query, result );
-    result.revision = revision;
+    result.m_revision = revision;
     return status;
 }
 
@@ -1696,7 +1690,7 @@ CLocalAssetStoreService::AddTagKeywords( const CORE::CString& assetId, CAssetRec
         keyword.original = (*t);
         keyword.field = CAssetCatalogueCuration::TagField;
         keyword.weight = CIAssetMetadataNormalizer::TagWeight;
-        asset.keywords.push_back( keyword );
+        asset.m_keywords.push_back( keyword );
     }
 }
 
@@ -1732,7 +1726,7 @@ CLocalAssetStoreService::GetAsset( const CORE::CString& assetId, CAssetRecord& r
         return status;
     for ( size_t i=0; i<assets.size(); ++i )
     {
-        if ( assets[ i ].assetId == assetId )
+        if ( assets[ i ].m_assetId == assetId )
         {
             result = assets[ i ];
             AddTagKeywords( assetId, result );
@@ -1835,16 +1829,16 @@ CLocalAssetStoreService::SaveSearch( const CORE::CString& commandId, const CAsse
     TAssetStoreStatus status = NeedCatalogue( message );
     if ( ASSETSTORE_STATUS_OK != status )
         return Refuse( status, message, result );
-    if ( search.searchId.IsNULLOrEmpty() || search.name.IsNULLOrEmpty() )
+    if ( search.m_searchId.IsNULLOrEmpty() || search.m_name.IsNULLOrEmpty() )
         return Refuse( ASSETSTORE_STATUS_INVALID_ARGUMENT, "A saved search needs an id and a name", result );
-    if ( !search.query.Validate( message ) )
+    if ( !search.m_query.Validate( message ) )
         return Refuse( ASSETSTORE_STATUS_INVALID_ARGUMENT, message, result );
     status = m_store->SaveSearch( search );
     result.status = status;
-    result.id = search.searchId;
+    result.id = search.m_searchId;
     if ( ASSETSTORE_STATUS_OK == status )
     {
-        RecordChange( ASSETCHANGE_SAVED_SEARCHES, search.searchId );
+        RecordChange( ASSETCHANGE_SAVED_SEARCHES, search.m_searchId );
         result.revision = GetCatalogueRevision();
     }
     else
@@ -1893,7 +1887,7 @@ CLocalAssetStoreService::RunSavedSearch( const CORE::CString& searchId, UInt32 p
         return available;
     const UInt64 revision = GetCatalogueRevision();
     const TAssetStoreStatus status = m_store->RunSavedSearch( searchId, pageIndex, result );
-    result.revision = revision;
+    result.m_revision = revision;
     return status;
 }
 
@@ -1909,20 +1903,20 @@ CLocalAssetStoreService::GetAssetFileSet( const CORE::CString& assetId, CAssetFi
     if ( ASSETSTORE_STATUS_OK != status )
         return status;
     CAssetPackRecord pack;
-    status = m_store->GetPack( asset.packId, pack );
+    status = m_store->GetPack( asset.m_packId, pack );
     if ( ASSETSTORE_STATUS_OK != status )
         return status;
-    result.assetId = asset.assetId;
-    result.packId = asset.packId;
+    result.assetId = asset.m_assetId;
+    result.packId = asset.m_packId;
     result.mainStatus = m_store->GetAssetVfsPath( assetId, result.mainVfsPath, result.mainMessage );
     result.convertedStatus = m_store->GetAssetConvertedVfsPath( assetId, result.convertedVfsPath, result.convertedMessage );
-    const CPackStorageLayout packLayout( pack.rootPath );
-    const CORE::CString packLocationRoot = m_store->GetLocationRoot( pack.locationId );
+    const CPackStorageLayout packLayout( pack.m_rootPath );
+    const CORE::CString packLocationRoot = m_store->GetLocationRoot( pack.m_locationId );
 
     // its own files, then the main files of the assets it uses
-    for ( size_t f=0; f<asset.files.size(); ++f )
+    for ( size_t f=0; f<asset.m_files.size(); ++f )
     {
-        CAssetFileRecord file = asset.files[ f ];
+        CAssetFileRecord file = asset.m_files[ f ];
         file.path = packLayout.Resolve( packLocationRoot, file.path );
         result.totalBytes += file.sizeBytes > 0 ? (UInt64) file.sizeBytes : 0;
         result.files.push_back( file );
@@ -1969,7 +1963,7 @@ CLocalAssetStoreService::GetLicence( const CORE::CString& licenceOrPackId, CAsse
     const TAssetStoreStatus packStatus = m_store->GetPack( licenceOrPackId, pack );
     if ( ASSETSTORE_STATUS_OK == packStatus )
     {
-        result = pack.licence;
+        result = pack.m_licence;
         return ASSETSTORE_STATUS_OK;
     }
     if ( ASSETSTORE_STATUS_NOT_FOUND != packStatus )
@@ -1982,12 +1976,12 @@ CLocalAssetStoreService::GetLicence( const CORE::CString& licenceOrPackId, CAsse
         return status;
     if ( rows.empty() )
         return ASSETSTORE_STATUS_NOT_FOUND;
-    result.licenceId = CAssetCatalogue::GetText( rows[ 0 ], "licence_id" );
-    result.licenceClass = CAssetCatalogue::GetText( rows[ 0 ], "licence_class" );
-    result.name = CAssetCatalogue::GetText( rows[ 0 ], "name" );
-    result.url = CAssetCatalogue::GetText( rows[ 0 ], "url" );
-    result.text = CAssetCatalogue::GetText( rows[ 0 ], "text" );
-    result.restrictions = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( rows[ 0 ], "restrictions" ) );
+    result.m_licenceId = CAssetCatalogue::GetText( rows[ 0 ], "licence_id" );
+    result.m_licenceClass = CAssetCatalogue::GetText( rows[ 0 ], "licence_class" );
+    result.m_name = CAssetCatalogue::GetText( rows[ 0 ], "name" );
+    result.m_url = CAssetCatalogue::GetText( rows[ 0 ], "url" );
+    result.m_text = CAssetCatalogue::GetText( rows[ 0 ], "text" );
+    result.m_restrictions = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( rows[ 0 ], "restrictions" ) );
     return ASSETSTORE_STATUS_OK;
 }
 
@@ -2005,7 +1999,7 @@ CheckPackVisible( CPrimaryAssetStore& store, const CORE::CString& packId, bool f
     const TAssetStoreStatus status = store.GetPack( packId, pack );
     if ( ASSETSTORE_STATUS_OK != status )
         return status;
-    if ( forLearning && !pack.licence.AllowsMachineLearning() )
+    if ( forLearning && !pack.m_licence.AllowsMachineLearning() )
         return ASSETSTORE_STATUS_NOT_FOUND;
     return ASSETSTORE_STATUS_OK;
 }
@@ -2548,8 +2542,8 @@ CLocalAssetStoreService::GetPackName( const CORE::CString& packId ) const
 {GUCEF_TRACE;
 
     CAssetPackRecord pack;
-    if ( IsCatalogueAvailable() && !packId.IsNULLOrEmpty() && ASSETSTORE_STATUS_OK == m_store->GetPack( packId, pack ) && !pack.title.IsNULLOrEmpty() )
-        return pack.title;
+    if ( IsCatalogueAvailable() && !packId.IsNULLOrEmpty() && ASSETSTORE_STATUS_OK == m_store->GetPack( packId, pack ) && !pack.m_title.IsNULLOrEmpty() )
+        return pack.m_title;
     return "Pack " + packId.SubstrToIndex( packId.Length() > 8 ? 8 : packId.Length(), true );
 }
 
@@ -3006,7 +3000,7 @@ CLocalAssetStoreService::ControlJob( const CORE::CString& commandId, const CORE:
                     job.message = "Cancelled before it started";
                     job.waitText.Clear();
                     waitingCancelled = true;
-                    job.updatedAtMs = NowMs();
+                    job.updatedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
                     result.status = ASSETSTORE_STATUS_OK;
                     changed = true;
                 }
@@ -3128,18 +3122,18 @@ CLocalAssetStoreService::GetJobResult( const CORE::CString& jobId, const CORE::C
         if ( ASSETSTORE_STATUS_OK == m_store->GetPack( entry.packId, pack ) )
         {
             CORE::CDataNode* summary = &result.document;
-            summary->SetAttribute( "storePackId", pack.packId );
-            summary->SetAttribute( "state", CORE::CString( AssetPackStateToString( pack.state ) ) );
-            summary->SetAttribute( "assetCount", pack.assetCount );
-            summary->SetAttribute( "fileCount", pack.fileCount );
-            summary->SetAttribute( "sizeBytes", pack.sizeBytes );
-            summary->SetAttribute( "licenceClass", pack.licence.licenceClass );
-            if ( pack.conversion.IsSet() )
+            summary->SetAttribute( "storePackId", pack.m_packId );
+            summary->SetAttribute( "state", CORE::CString( AssetPackStateToString( pack.m_state ) ) );
+            summary->SetAttribute( "assetCount", pack.m_assetCount );
+            summary->SetAttribute( "fileCount", pack.m_fileCount );
+            summary->SetAttribute( "sizeBytes", pack.m_sizeBytes );
+            summary->SetAttribute( "licenceClass", pack.m_licence.m_licenceClass );
+            if ( pack.m_conversion.IsSet() )
             {
-                summary->SetAttribute( "conversion", pack.conversion.outcome );
-                summary->SetAttribute( "converted", pack.conversion.convertedCount );
-                summary->SetAttribute( "approximated", pack.conversion.approximatedCount );
-                summary->SetAttribute( "failed", pack.conversion.failedCount );
+                summary->SetAttribute( "conversion", pack.m_conversion.outcome );
+                summary->SetAttribute( "converted", pack.m_conversion.convertedCount );
+                summary->SetAttribute( "approximated", pack.m_conversion.approximatedCount );
+                summary->SetAttribute( "failed", pack.m_conversion.failedCount );
             }
         }
     }
@@ -3737,8 +3731,8 @@ CLocalAssetStoreService::NoteIngest( CORE::CICloneable* eventData, TAssetJobStat
     // the name of the pack when the store knows it by now, until then the start of the id of the ingest
     CORE::CString packTitle;
     CAssetPackRecord pack;
-    if ( !data->packId.IsNULLOrEmpty() && IsCatalogueAvailable() && ASSETSTORE_STATUS_OK == m_store->GetPack( data->packId, pack ) && !pack.title.IsNULLOrEmpty() )
-        packTitle = pack.title;
+    if ( !data->packId.IsNULLOrEmpty() && IsCatalogueAvailable() && ASSETSTORE_STATUS_OK == m_store->GetPack( data->packId, pack ) && !pack.m_title.IsNULLOrEmpty() )
+        packTitle = pack.m_title;
     {
         MT::CScopeMutex lock( m_lock );
         SIngest* ingest = GUCEF_NULL;
@@ -3749,7 +3743,7 @@ CLocalAssetStoreService::NoteIngest( CORE::CICloneable* eventData, TAssetJobStat
         {
             SIngest created;
             created.ingestId = data->ingestId;
-            created.createdAtMs = NowMs();
+            created.createdAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
             m_ingests.push_back( created );
             ingest = &m_ingests.back();
         }
@@ -3757,7 +3751,7 @@ CLocalAssetStoreService::NoteIngest( CORE::CICloneable* eventData, TAssetJobStat
         ingest->status = AssetStoreStatusFromString( data->status );
         ingest->step = data->step;
         ingest->message = data->message;
-        ingest->updatedAtMs = NowMs();
+        ingest->updatedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
         if ( !data->packId.IsNULLOrEmpty() )
             ingest->packId = data->packId;
         if ( !data->downloadJobId.IsNULLOrEmpty() )
@@ -3835,7 +3829,7 @@ CLocalAssetStoreService::FindConversionOfEventLocked( const CORE::CString& jobId
     created.key = "cv" + CORE::ToString( ++m_conversionCounter );
     created.jobId = jobId;
     created.packId = packId;
-    created.createdAtMs = NowMs();
+    created.createdAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     m_conversions.push_back( created );
     return &m_conversions.back();
 }
@@ -3889,7 +3883,7 @@ CLocalAssetStoreService::NoteConversion( CORE::CICloneable* eventData, TAssetJob
         conversion->message = data->message;
         if ( ASSETJOB_STATE_DONE == state && ASSETSTORE_STATUS_REFUSED == status )
             conversion->message = "Refused: " + data->message;
-        conversion->updatedAtMs = NowMs();
+        conversion->updatedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
         key = conversion->key;
     }
     NotifyJobChanged( ConversionJobPrefix + key );
@@ -3935,7 +3929,7 @@ CLocalAssetStoreService::StartConversionJob( const CORE::CString& packId, CORE::
     conversion.name = GetPackName( packId );
     conversion.state = ASSETJOB_STATE_QUEUED;
     conversion.message = "Waiting for its turn";
-    conversion.createdAtMs = NowMs();
+    conversion.createdAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     conversion.updatedAtMs = conversion.createdAtMs;
     {
         MT::CScopeMutex lock( m_lock );
@@ -4197,7 +4191,7 @@ CLocalAssetStoreService::QueuePipelineJob( const CORE::CString& commandId, const
         job.name = reprocessName;
     }
     job.message = "Waiting for its turn";
-    job.createdAtMs = NowMs();
+    job.createdAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     job.updatedAtMs = job.createdAtMs;
     // a reprocessing job waits in the list until DispatchReprocessJobs() admits it (a slot, its memory, its location): it holds
     // no thread of the pool while it waits
@@ -4290,14 +4284,14 @@ CLocalAssetStoreService::MakeFileConversionRequest( const CAssetPipelineRequest&
         return Refuse( ASSETSTORE_STATUS_INVALID_ARGUMENT, "The file " + request.sourcePath + " is not inside a pack of the store: only a file of a pack, or a file inside an archive file of a pack, can be converted", result );
     CAssetReprocessRequest spec = CAssetReprocessRequest::FromRequest( request );
     spec.operation = CAssetPipelineOperations::AssetRegenerateIntermediate;
-    spec.packId = pack.packId;
+    spec.packId = pack.m_packId;
     spec.assets.clear();
     spec.assets.push_back( assetPath );
     spec.cook = true;
     reprocessRequest = request;
     spec.ToRequest( reprocessRequest );
     reprocessRequest.operation = spec.operation;
-    reprocessRequest.packId = pack.packId;
+    reprocessRequest.packId = pack.m_packId;
     reprocessRequest.sourcePath = request.sourcePath;
     return ASSETSTORE_STATUS_OK;
 }
@@ -4336,7 +4330,7 @@ CLocalAssetStoreService::AdmitReprocessJob( const CAssetPipelineRequest& request
     {
         CAssetRecord asset;
         if ( ASSETSTORE_STATUS_OK == GetAsset( spec.storeAssetIds[ 0 ], asset ) )
-            spec.packId = asset.packId;
+            spec.packId = asset.m_packId;
     }
     CAssetPackRecord pack;
     if ( ASSETSTORE_STATUS_OK != m_store->GetPack( spec.packId, pack ) )
@@ -4349,13 +4343,13 @@ CLocalAssetStoreService::AdmitReprocessJob( const CAssetPipelineRequest& request
     // pack in the list of the jobs (DispatchReprocessJobs())
     const UInt32 queued = CountUnfinishedReprocessJobs();
     TAssetStoreStatus status = ASSETSTORE_STATUS_OK;
-    if ( !m_reprocessGuard.Admit( spec.packId, spec.machine, !spec.machine, queued, NowMs(), status, problem,
+    if ( !m_reprocessGuard.Admit( spec.packId, spec.machine, !spec.machine, queued, (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), status, problem,
                                   CAssetPipelineOperations::RevisionApply == request.operation ) )
     {
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CLocalAssetStoreService: The reprocessing of pack " << spec.packId << " by " << spec.caller << " is refused: " << problem );
         return Refuse( status, problem, result );
     }
-    name = spec.operation + " " + spec.packId + ( pack.title.IsNULLOrEmpty() ? CORE::CString::Empty : " \"" + pack.title + "\"" );
+    name = spec.operation + " " + spec.packId + ( pack.m_title.IsNULLOrEmpty() ? CORE::CString::Empty : " \"" + pack.m_title + "\"" );
     result.relatedId = spec.packId;
 
     // what the job is estimated to need while it runs: memory when a step converts (the largest asset of the pack tells how
@@ -4367,13 +4361,13 @@ CLocalAssetStoreService::AdmitReprocessJob( const CAssetPipelineRequest& request
         TAssetRecordVector assets;
         if ( ASSETSTORE_STATUS_OK == m_store->GetAssets( spec.packId, assets ) )
             for ( size_t a=0; a<assets.size(); ++a )
-                if ( assets[ a ].sizeBytes > 0 && (UInt64) assets[ a ].sizeBytes > largest )
-                    largest = (UInt64) assets[ a ].sizeBytes;
-        if ( 0 == largest && pack.sizeBytes > 0 )
-            largest = (UInt64) pack.sizeBytes;
+                if ( assets[ a ].m_sizeBytes > 0 && (UInt64) assets[ a ].m_sizeBytes > largest )
+                    largest = (UInt64) assets[ a ].m_sizeBytes;
+        if ( 0 == largest && pack.m_sizeBytes > 0 )
+            largest = (UInt64) pack.m_sizeBytes;
     }
     memoryMB = CAssetReprocessBudget::EstimateJobMemoryMB( m_reprocessGuard.GetSettings(), converts, largest );
-    locationId = pack.locationId;
+    locationId = pack.m_locationId;
     packId = spec.packId;
     return ASSETSTORE_STATUS_OK;
 }
@@ -4458,7 +4452,7 @@ CLocalAssetStoreService::DispatchReprocessJobs( void )
                 job.status = ASSETSTORE_STATUS_CANCELLED;
                 job.message = "Cancelled before it started";
                 job.waitText.Clear();
-                job.updatedAtMs = NowMs();
+                job.updatedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
                 changed.push_back( job.key );
                 continue;
             }
@@ -4490,7 +4484,7 @@ CLocalAssetStoreService::DispatchReprocessJobs( void )
                     job.waitText.Clear();
                     job.message = "Starting with " + CORE::ToString( threads ) + " converter thread(s)" +
                                   ( job.memoryMB > 0 ? ", estimated at " + CORE::ToString( job.memoryMB ) + " MB" : CORE::CString::Empty );
-                    job.updatedAtMs = NowMs();
+                    job.updatedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
                     started.push_back( job.key );
                     continue;
                 }
@@ -4505,7 +4499,7 @@ CLocalAssetStoreService::DispatchReprocessJobs( void )
             }
             if ( before != job.waitText + "|" + job.message )
             {
-                job.updatedAtMs = NowMs();
+                job.updatedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
                 changed.push_back( job.key );
             }
         }
@@ -4603,7 +4597,7 @@ CLocalAssetStoreService::StartSyncJob( const CORE::CString& commandId, const CAs
     job.name = ( spec.IsPlanOnly() ? "Library plan of " : "Library sync of " ) + provider->GetDisplayName();
     job.state = ASSETJOB_STATE_RUNNING;
     job.message.Clear();
-    job.createdAtMs = NowMs();
+    job.createdAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     job.updatedAtMs = job.createdAtMs;
     CAssetLibrarySyncJob* syncJob = GUCEF_NULL;
     CORE::CString runningKey;
@@ -4650,7 +4644,7 @@ CLocalAssetStoreService::StartSyncJob( const CORE::CString& commandId, const CAs
         if ( !LoadStoredSyncPlan( spec.storeId, storedPlan ) )
             reason = m_stateKept ? "no plan of the store is kept" : "the service keeps no state";
         else
-        if ( CAssetLibrarySyncPlanner::IsStoredPlanUsable( storedPlan, spec, NowMs(), ageMs, reason ) )
+        if ( CAssetLibrarySyncPlanner::IsStoredPlanUsable( storedPlan, spec, (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), ageMs, reason ) )
         {
             planNote = "using the plan of " + CAssetLibrarySyncPlanner::DescribeAge( ageMs ) + " ago (" + storedPlan.GetAttributeValueOrChildValueByName( "listed" ).AsString() + " items)";
             syncJob->UseStoredPlan( storedPlan );
@@ -4745,7 +4739,7 @@ CLocalAssetStoreService::SetSyncMarks( const CORE::CString& commandId, const COR
     }
     UInt32 set = 0;
     UInt32 removed = 0;
-    const Int64 now = (Int64) NowMs();
+    const Int64 now = (Int64) (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     status = ASSETSTORE_STATUS_OK;
     for ( size_t i=0; i<marks.entries.size() && ASSETSTORE_STATUS_OK == status; ++i )
     {
@@ -4819,7 +4813,7 @@ CLocalAssetStoreService::SetSyncProfile( const CORE::CString& commandId, const C
     result.status = ASSETSTORE_STATUS_OK;
     result.id = key;
     result.message = "The sync profile of store " + key + " is set";
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CLocalAssetStoreService: " << result.message << ( profile.enabled ? " (enabled)" : " (not enabled)" ) );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CLocalAssetStoreService: " << result.message << ( profile.m_enabled ? " (enabled)" : " (not enabled)" ) );
     RememberCommand( commandId, CAssetServiceOperations::SetSyncProfile, result );
     return ASSETSTORE_STATUS_OK;
 }
@@ -5091,7 +5085,7 @@ CLocalAssetStoreService::WriteSettingsAudit( const CORE::CString& event, const C
 
     const CORE::CString caller = request.caller.IsNULLOrEmpty() ? CORE::CString( "local" ) : request.caller;
     CORE::CDataNode entry( "entry", GUCEF_DATATYPE_OBJECT );
-    entry.SetAttribute( "timeMs", NowMs() );
+    entry.SetAttribute( "timeMs", (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() );
     entry.SetAttribute( "event", event );
     entry.SetAttribute( "caller", caller );
     entry.SetAttribute( "callerName", request.callerName );
@@ -5383,8 +5377,8 @@ CLocalAssetStoreService::OpenMembersForJob( const CAssetPipelineRequest& request
     CAssetPackRecord pack;
     if ( ASSETSTORE_STATUS_OK != m_store->GetPack( spec.packId, pack ) )
         return true;
-    const CPackStorageLayout layout( pack.rootPath );
-    const CORE::CString originalFolder = layout.GetOriginalFolder( m_store->GetLocationRoot( pack.locationId ) );
+    const CPackStorageLayout layout( pack.m_rootPath );
+    const CORE::CString originalFolder = layout.GetOriginalFolder( m_store->GetLocationRoot( pack.m_locationId ) );
     CORE::CString::StringVector paths;
     for ( size_t a=0; a<spec.assets.size(); ++a )
     {
@@ -5577,7 +5571,7 @@ CLocalAssetStoreService::SweepDownloadStaging( void )
 
     if ( GUCEF_NULL == m_manager || GUCEF_NULL == m_store || !m_store->IsOpen() )
         return 0;
-    const Int64 now = NowMs();
+    const Int64 now = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     UInt32 keepHours = 0;
     {
         MT::CScopeMutex lock( m_lock );
@@ -5793,8 +5787,8 @@ CLocalAssetStoreService::UpdateSyncSchedules( void )
         MT::CScopeMutex lock( m_lock );
         key = m_scheduleKey;
         for ( GUCEF::map< CORE::CString, CAssetLibrarySyncProfile >::const_iterator p = m_syncProfiles.begin(); p != m_syncProfiles.end(); ++p )
-            if ( (*p).second.enabled && !(*p).second.schedule.IsNULLOrEmpty() )
-                wanted[ (*p).first ] = (*p).second.schedule;
+            if ( (*p).second.m_enabled && !(*p).second.m_schedule.IsNULLOrEmpty() )
+                wanted[ (*p).first ] = (*p).second.m_schedule;
     }
     if ( key.IsNULLOrEmpty() )
         return;
@@ -5970,8 +5964,8 @@ CLocalAssetStoreService::RestoreReprocessJobs( void )
         }
         const bool wasRunning = checkpoint.GetAttributeValueOrChildValueByName( "wasRunning" ).AsBool( false, true );
         job.name = checkpoint.GetAttributeValueOrChildValueByName( "name" ).AsString();
-        job.createdAtMs = checkpoint.GetAttributeValueOrChildValueByName( "createdAtMs" ).AsInt64( NowMs(), true );
-        job.updatedAtMs = NowMs();
+        job.createdAtMs = checkpoint.GetAttributeValueOrChildValueByName( "createdAtMs" ).AsInt64( (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), true );
+        job.updatedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
         job.memoryMB = checkpoint.GetAttributeValueOrChildValueByName( "memoryMB" ).AsUInt64( 0, true );
         job.locationId = checkpoint.GetAttributeValueOrChildValueByName( "locationId" ).AsString();
         job.packId = checkpoint.GetAttributeValueOrChildValueByName( "packId" ).AsString();
@@ -6031,7 +6025,7 @@ CLocalAssetStoreService::RestoreSyncJobs( void )
         spec.ToRequest( job.request );
         job.name = ( spec.IsPlanOnly() ? "Library plan of " : "Library sync of " ) + ( knownStore ? provider->GetDisplayName() : spec.storeId );
         job.state = ASSETJOB_STATE_RUNNING;
-        job.createdAtMs = NowMs();
+        job.createdAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
         job.updatedAtMs = job.createdAtMs;
         CAssetLibrarySyncJob* syncJob = GUCEF_NEW CAssetLibrarySyncJob( *this, jobId, spec );
         {
@@ -6111,7 +6105,7 @@ CLocalAssetStoreService::OnSyncJobChanged( CORE::CNotifier* notifier, const CORE
             job.message = syncJob->GetMessage();
             job.failedCount = syncJob->GetFailedCount();
             job.resultText = AssetJobStateIsFinal( job.state ) ? syncJob->GetResultText() : CORE::CString::Empty;
-            job.updatedAtMs = NowMs();
+            job.updatedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
             noticeState = job.state;
             noticeStatus = job.status;
             noticeStore = job.request.storeId;
@@ -6271,7 +6265,7 @@ CLocalAssetStoreService::RunPipelineJob( const CORE::CString& key )
             if ( reprocess && ASSETSTORE_STATUS_NOT_SIGNED_IN == status )
                 job.state = ASSETJOB_STATE_DONE;
             job.resultText = DescribePipelineResult( job.result, status );
-            job.updatedAtMs = NowMs();
+            job.updatedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
             if ( reprocess )
             {
                 // only a job that the close of the service stopped stays for the next start
@@ -6395,9 +6389,9 @@ CLocalAssetStoreService::CheckSettingMeaning( const CORE::CString& key, const CO
             return false;
         for ( CAssetStorageScanSettings::TVendorLicenceMap::const_iterator e=entries.begin(); GUCEF_NULL != m_store && m_catalogueOpen && e!=entries.end(); ++e )
         {
-            if ( !m_store->GetVocabulary().IsLicenceClass( (*e).second.licenceClass ) )
+            if ( !m_store->GetVocabulary().IsLicenceClass( (*e).second.m_licenceClass ) )
             {
-                problem = "there is no licence class \"" + (*e).second.licenceClass + "\"";
+                problem = "there is no licence class \"" + (*e).second.m_licenceClass + "\"";
                 return false;
             }
         }
@@ -6498,13 +6492,13 @@ CLocalAssetStoreService::RunHarvestJob( const CAssetPipelineRequest& request, CI
         }
         CORE::CDataNode* entry = packs->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
         entry->SetAttribute( "packId", packId );
-        entry->SetAttribute( "title", pack.title );
+        entry->SetAttribute( "title", pack.m_title );
         entry->SetAttribute( "indexPath", info.documentPath );
         entry->SetAttribute( "generation", info.documentHash );
-        entry->SetAttribute( "licenceId", pack.licence.licenceId );
-        entry->SetAttribute( "licenceName", pack.licence.name );
-        entry->SetAttribute( "licenceClass", pack.licence.licenceClass );
-        CORE::CString::StringVector restrictions( pack.licence.restrictions.begin(), pack.licence.restrictions.end() );
+        entry->SetAttribute( "licenceId", pack.m_licence.m_licenceId );
+        entry->SetAttribute( "licenceName", pack.m_licence.m_name );
+        entry->SetAttribute( "licenceClass", pack.m_licence.m_licenceClass );
+        CORE::CString::StringVector restrictions( pack.m_licence.m_restrictions.begin(), pack.m_licence.m_restrictions.end() );
         entry->SetValuesOfChildByName( "restrictions", restrictions );
     }
     status = hook->RunPipelineOperation( harvest, observer, document );
@@ -6841,7 +6835,7 @@ CLocalAssetStoreService::UpdateScanSchedule( bool atStart )
         job.SetTitle( "Storage scan at the start" );
         job.SetTaskTypeName( CAssetStorageScanScheduleTaskConsumer::TaskType );
         job.SetPayload( payload );
-        job.SetTrigger( CORE::CJobTrigger::OnceAt( NowMs() + ScanAtStartDelayMs ) );
+        job.SetTrigger( CORE::CJobTrigger::OnceAt( (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() + ScanAtStartDelayMs ) );
         job.SetMissedRunPolicy( CORE::JOBMISSEDRUNPOLICY_RUN_ONCE );
         CORE::CString error;
         if ( !scheduler->AddJob( job, error ) )
@@ -6927,7 +6921,7 @@ CLocalAssetStoreService::StartStorageScanJob( const CORE::CString& commandId, co
     job.request = request;
     job.name = "Storage scan";
     job.message = "Waiting for its turn";
-    job.createdAtMs = NowMs();
+    job.createdAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     job.updatedAtMs = job.createdAtMs;
     job.dispatched = true;
     CORE::CString runningKey;
@@ -7733,7 +7727,7 @@ CLocalAssetStoreService::BeginSignInOnThread( SSignInCommand& command )
         return;
     }
 
-    const Int64 now = NowMs();
+    const Int64 now = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     UInt32 promptSeconds = 0;
     {
         MT::CScopeMutex lock( m_lock );
@@ -7795,7 +7789,7 @@ CLocalAssetStoreService::AnswerPromptOnThread( SSignInCommand& command )
         return;
     }
     command.id = prompt.storeId;
-    if ( prompt.expiresUtcMs > 0 && NowMs() >= prompt.expiresUtcMs )
+    if ( prompt.expiresUtcMs > 0 && (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() >= prompt.expiresUtcMs )
     {
         EndSignInRun( prompt.storeId, ASSETSTORE_SIGNINSTATE_FAILED, "The step of the sign in was not finished in time: start the sign in again" );
         command.status = ASSETSTORE_STATUS_TIMED_OUT;
@@ -7933,7 +7927,7 @@ CLocalAssetStoreService::PollSignInRuns( void )
         for ( TSignInRunMap::const_iterator r = m_signInRuns.begin(); r != m_signInRuns.end(); ++r )
             storeIds.push_back( (*r).first );
     }
-    const Int64 now = NowMs();
+    const Int64 now = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     for ( size_t i=0; i<storeIds.size(); ++i )
     {
         TAssetStoreProviderPtr provider;
@@ -8108,7 +8102,7 @@ CLocalAssetStoreService::UpdatePackMetadata( const CORE::CString& commandId, con
     TAssetStoreStatus status = NeedCatalogue( message );
     if ( ASSETSTORE_STATUS_OK != status )
         return Refuse( status, message, result );
-    if ( pack.packId.IsNULLOrEmpty() )
+    if ( pack.m_packId.IsNULLOrEmpty() )
         return Refuse( ASSETSTORE_STATUS_INVALID_ARGUMENT, "No pack is given", result );
     const UInt64 revision = GetCatalogueRevision();
     if ( 0 != expectedRevision && expectedRevision != revision )
@@ -8123,11 +8117,11 @@ CLocalAssetStoreService::UpdatePackMetadata( const CORE::CString& commandId, con
     CAssetCatalogueCuration curation( *m_store );
     status = curation.UpdatePackMetadata( pack, message );
     result.status = status;
-    result.id = pack.packId;
+    result.id = pack.m_packId;
     result.message = message;
     if ( ASSETSTORE_STATUS_OK == status )
     {
-        RecordChange( ASSETCHANGE_PACK_UPDATED, pack.packId );
+        RecordChange( ASSETCHANGE_PACK_UPDATED, pack.m_packId );
         result.revision = GetCatalogueRevision();
     }
     RememberCommand( commandId, CAssetServiceOperations::UpdatePackMetadata, result );
@@ -8751,19 +8745,19 @@ CLocalAssetStoreService::GetThumbnailDigest( const CORE::CString& id, CORE::CStr
         message = "There is no asset " + id;
         return false;
     }
-    for ( size_t f=0; f<asset.files.size(); ++f )
+    for ( size_t f=0; f<asset.m_files.size(); ++f )
     {
-        if ( "main" == asset.files[ f ].role && !asset.files[ f ].digest.IsNULLOrEmpty() )
+        if ( "main" == asset.m_files[ f ].role && !asset.m_files[ f ].digest.IsNULLOrEmpty() )
         {
-            digest = asset.files[ f ].digest.Lowercase();
+            digest = asset.m_files[ f ].digest.Lowercase();
             return true;
         }
     }
-    for ( size_t f=0; f<asset.files.size(); ++f )
+    for ( size_t f=0; f<asset.m_files.size(); ++f )
     {
-        if ( !asset.files[ f ].digest.IsNULLOrEmpty() )
+        if ( !asset.m_files[ f ].digest.IsNULLOrEmpty() )
         {
-            digest = asset.files[ f ].digest.Lowercase();
+            digest = asset.m_files[ f ].digest.Lowercase();
             return true;
         }
     }
@@ -9151,10 +9145,10 @@ CLocalAssetStoreService::RunRevisionRequest( const CORE::CString& commandId, con
         result.message = "The catalogue has no tables of asset revisions (schema version " + CORE::ToString( CAssetRevisionRecords::SchemaVersion ) + ")";
         return result.status;
     }
-    if ( !apply && CAssetRevisionRequest::ModePreview != request.mode )
+    if ( !apply && CAssetRevisionRequest::ModePreview != request.m_mode )
     {
         result.status = ASSETSTORE_STATUS_INVALID_ARGUMENT;
-        result.message = "The mode " + request.mode + " is not known (preview, apply)";
+        result.message = "The mode " + request.m_mode + " is not known (preview, apply)";
         return result.status;
     }
     if ( apply && GUCEF_NULL == GetConverterHook() )
@@ -9165,9 +9159,9 @@ CLocalAssetStoreService::RunRevisionRequest( const CORE::CString& commandId, con
     }
 
     CAssetPackRecord pack;
-    m_store->GetPack( request.packId, pack );
+    m_store->GetPack( request.m_packId, pack );
     CAssetRevisionPlan plan( *m_store, CAssetStoreGlobal::Instance()->GetAdjustmentKindTable(), CAssetStoreGlobal::Instance()->GetTargetTable() );
-    status = plan.Build( request, makeCurrent, pack.licence, result.document );
+    status = plan.Build( request, makeCurrent, pack.m_licence, result.document );
     if ( ASSETSTORE_STATUS_OK != status )
     {
         result.status = status;
@@ -9178,13 +9172,13 @@ CLocalAssetStoreService::RunRevisionRequest( const CORE::CString& commandId, con
     {
         result.status = ASSETSTORE_STATUS_OK;
         result.message = "The " + ( makeCurrent ? CORE::CString( "make-current" ) : CORE::CString( "publication" ) ) + " of " + CORE::ToString( (UInt32) plan.GetRevisions().size() ) +
-                         " asset(s) of pack " + request.packId + " needs the job " + plan.GetJobMode() + " and " + CORE::ToString( (UInt32) plan.GetMissingObjects().size() ) + " file(s) of content";
+                         " asset(s) of pack " + request.m_packId + " needs the job " + plan.GetJobMode() + " and " + CORE::ToString( (UInt32) plan.GetMissingObjects().size() ) + " file(s) of content";
         // what would refuse the apply now is told here, so that nobody is asked to allow what then fails
         CORE::CString refusal;
         if ( GUCEF_NULL == GetConverterHook() )
             refusal = "The store has no converter to put revisions in place";
         else
-            m_reprocessGuard.WouldAdmit( request.packId, request.machine, !request.machine, CountUnfinishedReprocessJobs(), NowMs(), refusal, true );
+            m_reprocessGuard.WouldAdmit( request.m_packId, request.m_machine, !request.m_machine, CountUnfinishedReprocessJobs(), (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), refusal, true );
         if ( !refusal.IsNULLOrEmpty() )
         {
             result.document.SetAttribute( "applyRefused", refusal );
@@ -9192,7 +9186,7 @@ CLocalAssetStoreService::RunRevisionRequest( const CORE::CString& commandId, con
         }
         return result.status;
     }
-    if ( request.previewDigest != plan.GetDigest() )
+    if ( request.m_previewDigest != plan.GetDigest() )
     {
         result.document.SetAttribute( "problemCode", CAssetRevisionPlan::ProblemPreviewStale );
         result.status = ASSETSTORE_STATUS_FAILED;
@@ -9209,7 +9203,7 @@ CLocalAssetStoreService::RunRevisionRequest( const CORE::CString& commandId, con
         VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
         for ( CAssetRevisionPlan::TObjectMap::const_iterator m=missing.begin(); m!=missing.end(); ++m )
         {
-            const CORE::CString source = request.sourceVfsFolder.IsNULLOrEmpty() ? CORE::CString::Empty : CPackStorageLayout::Join( request.sourceVfsFolder, (*m).first );
+            const CORE::CString source = request.m_sourceVfsFolder.IsNULLOrEmpty() ? CORE::CString::Empty : CPackStorageLayout::Join( request.m_sourceVfsFolder, (*m).first );
             if ( source.IsNULLOrEmpty() || !vfs.FileExists( source ) )
             {
                 result.status = ASSETSTORE_STATUS_NOT_FOUND;
@@ -9235,13 +9229,13 @@ CLocalAssetStoreService::RunRevisionRequest( const CORE::CString& commandId, con
     set.createdUtcMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     set.setId = CAssetRevisionSet::MakeSetId( set.packId, set.createdUtcMs );
     set.state = CAssetRevisionSet::StatePending;
-    set.authorKind = request.machine ? CAssetRevisionSet::AuthorAgent : CAssetRevisionSet::AuthorOwner;
-    set.authorDevice = request.authorDevice;
-    set.authorClient = request.authorClient;
-    set.authorCaller = request.caller.IsNULLOrEmpty() ? CORE::CString( "local" ) : request.caller;
+    set.authorKind = request.m_machine ? CAssetRevisionSet::AuthorAgent : CAssetRevisionSet::AuthorOwner;
+    set.authorDevice = request.m_authorDevice;
+    set.authorClient = request.m_authorClient;
+    set.authorCaller = request.m_caller.IsNULLOrEmpty() ? CORE::CString( "local" ) : request.m_caller;
     set.commandId = commandId;
     CAssetPipelineRequest jobRequest;
-    CAssetRevisionJob::MakeRequest( set, plan.GetRevisions(), plan.GetJobMode(), set.authorCaller, request.machine, jobRequest );
+    CAssetRevisionJob::MakeRequest( set, plan.GetRevisions(), plan.GetJobMode(), set.authorCaller, request.m_machine, jobRequest );
     CAssetServiceResult started;
     status = QueuePipelineJob( CORE::CString::Empty, jobRequest, started );
     if ( ASSETSTORE_STATUS_OK != status )
@@ -9365,14 +9359,14 @@ CLocalAssetStoreService::GetAssetRevisions( const CORE::CString& assetId, UInt32
         const CORE::CString packId = GUCEF_NULL != state ? CAssetCatalogue::GetText( *state, "pack_id" ) :
                                      ( revisions.empty() ? CORE::CString::Empty : CAssetCatalogue::GetText( revisions[ 0 ], "pack_id" ) );
         CAssetPackRecord pack;
-        if ( !packId.IsNULLOrEmpty() && ASSETSTORE_STATUS_OK == m_store->GetPack( packId, pack ) && m_store->IsLocationOnline( pack.locationId ) )
+        if ( !packId.IsNULLOrEmpty() && ASSETSTORE_STATUS_OK == m_store->GetPack( packId, pack ) && m_store->IsLocationOnline( pack.m_locationId ) )
         {
             UInt64 bytes = 0;
             UInt32 objects = 0;
-            if ( ASSETSTORE_STATUS_OK == CAssetRevisionStore( CPackStorageLayout( pack.rootPath ), m_store->GetLocationRoot( pack.locationId ) ).MeasureObjects( bytes, objects ) )
+            if ( ASSETSTORE_STATUS_OK == CAssetRevisionStore( CPackStorageLayout( pack.m_rootPath ), m_store->GetLocationRoot( pack.m_locationId ) ).MeasureObjects( bytes, objects ) )
             {
                 const UInt64 warningBytes = GetRevisionStoreWarningBytes();
-                document.SetAttribute( "packId", pack.packId );
+                document.SetAttribute( "packId", pack.m_packId );
                 document.SetAttribute( "packStoredBytes", bytes );
                 document.SetAttribute( "packStoredObjects", objects );
                 document.SetAttribute( "packStoreWarningBytes", warningBytes );
@@ -9507,17 +9501,17 @@ CLocalAssetStoreService::GetRevisionFile( const CORE::CString& assetId, Int64 re
         return result.status = status;
     }
     CAssetPackRecord pack;
-    if ( ASSETSTORE_STATUS_OK != m_store->GetPack( asset.packId, pack ) || !m_store->IsLocationOnline( pack.locationId ) )
+    if ( ASSETSTORE_STATUS_OK != m_store->GetPack( asset.m_packId, pack ) || !m_store->IsLocationOnline( pack.m_locationId ) )
     {
         result.message = "The pack of the asset is not reachable";
         return result.status = ASSETSTORE_STATUS_UNAVAILABLE;
     }
-    const CPackStorageLayout layout( pack.rootPath );
+    const CPackStorageLayout layout( pack.m_rootPath );
     const CORE::CString prefix = layout.GetOriginalPrefix() + "/";
-    CORE::CString assetPath = CAssetStoreSafeNames::NormalizeSeparators( asset.originalPath );
+    CORE::CString assetPath = CAssetStoreSafeNames::NormalizeSeparators( asset.m_originalPath );
     if ( 0 == assetPath.HasSubstr( prefix, true ) )
         assetPath = assetPath.CutChars( prefix.Length(), true );
-    CAssetRevisionStore store( layout, m_store->GetLocationRoot( pack.locationId ) );
+    CAssetRevisionStore store( layout, m_store->GetLocationRoot( pack.m_locationId ) );
     CAssetRevision document;
     if ( ASSETSTORE_STATUS_OK != store.ReadRevision( assetPath, revision, document ) )
     {
@@ -9551,7 +9545,7 @@ CLocalAssetStoreService::GetRevisionFile( const CORE::CString& assetId, Int64 re
     node.SetName( "revisionFile" );
     node.SetNodeType( GUCEF_DATATYPE_OBJECT );
     node.SetAttribute( "assetId", assetId );
-    node.SetAttribute( "packId", pack.packId );
+    node.SetAttribute( "packId", pack.m_packId );
     node.SetAttribute( "revision", revision );
     node.SetAttribute( "entry", entry );
     node.SetAttribute( "kind", file->kind );

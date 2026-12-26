@@ -65,8 +65,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLandscapeSection
     public:
 
     /** The weight of one layer over the vertices of a component */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SLayerWeights
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SLayerWeights
     {
+        public:
+
         CORE::CString layerInfoPath;        /**< the object path of the layer info as the allocation names it; empty for none */
         GUCEF::vector< UInt8 > weights;     /**< (componentSizeQuads + 1)^2 */
 
@@ -74,8 +76,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLandscapeSection
     };
     typedef GUCEF::vector< SLayerWeights > TLayerWeightsVector;
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SComponent
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SComponent
     {
+        public:
+
         Int32 sectionBaseX;                 /**< quads */
         Int32 sectionBaseY;
         UInt32 componentSizeQuads;

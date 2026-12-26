@@ -69,8 +69,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraphEvaluator
 {
     public:
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SValue
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SValue
     {
+        public:
+
         Float32 v[ 4 ];
         UInt32 count;
         CORE::CString texture;      /**< the object path of a texture object value */
@@ -159,8 +161,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraphEvaluator
         const void* stackNode;                      /**< the MaterialAttributeLayers expression of a layer or blend frame */
     };
 
-    struct SKey
+    class SKey
     {
+        public:
+
         const void* graph;
         const void* call;
         Int32 node;
@@ -173,13 +177,22 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraphEvaluator
     typedef GUCEF::map< SKey, SValue > TCache;
 
     /** The value of one attribute of a layer stack at a level, per stack expression of a call chain */
-    struct SStackKey
+    class SStackKey
     {
+        public:
+
         const void* stackNode;
         const void* call;
         UInt32 level;
         CORE::CString attribute;
         bool operator<( const SStackKey& other ) const;
+
+        SStackKey( void )
+            : stackNode( GUCEF_NULL )
+            , call( GUCEF_NULL )
+            , level( 0 )
+            , attribute()
+        {}
     };
     struct SStackResult
     {

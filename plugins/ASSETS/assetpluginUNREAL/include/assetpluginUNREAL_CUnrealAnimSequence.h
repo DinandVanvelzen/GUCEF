@@ -71,8 +71,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealAnimSequence
 {
     public:
 
-    struct STrack
+    class STrack
     {
+        public:
+
         CORE::CString boneName;
         Int32 boneTreeIndex;                    /**< the bone in the reference skeleton of the skeleton asset, -1 when the layout does not state it */
         GUCEF::vector< Float32 > positions;     /**< 3 per key (x, y, z) */
@@ -82,8 +84,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealAnimSequence
         STrack( void );
     };
 
-    struct SCurve
+    class SCurve
     {
+        public:
+
         CORE::CString name;                     /**< a morph target or material parameter name */
         GUCEF::vector< Float32 > times;         /**< seconds */
         GUCEF::vector< Float32 > values;

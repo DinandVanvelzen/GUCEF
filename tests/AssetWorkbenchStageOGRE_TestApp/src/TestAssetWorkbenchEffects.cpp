@@ -178,24 +178,24 @@ TDefinition
 MakeBurn( const char* id )
 {
     TDefinition def;
-    def.id = id;
-    def.duration = 2.0f;
-    def.fadeOutTime = 0.25f;
-    def.category = "status";
+    def.m_id = id;
+    def.m_duration = 2.0f;
+    def.m_fadeOutTime = 0.25f;
+    def.m_category = "status";
     TLayer sparks;
     sparks.name = "sparks";
     sparks.kind = SFX::EFFECTLAYERKIND_PARTICLE;
     sparks.attach = SFX::EFFECTATTACH_SOCKET;
     sparks.socket = "hand_r";
     sparks.particleTemplate = FountainTemplate;
-    def.layers.push_back( sparks );
+    def.m_layers.push_back( sparks );
     TLayer glow;
     glow.name = "glow";
     glow.kind = SFX::EFFECTLAYERKIND_LIGHT;
     glow.attach = SFX::EFFECTATTACH_SOCKET;
     glow.socket = "hand_r";
     glow.colour = MATH::TFloat32LinearColour( 1.0f, 0.5f, 0.1f, 1.0f );
-    def.layers.push_back( glow );
+    def.m_layers.push_back( glow );
     return def;
 }
 
@@ -387,20 +387,20 @@ TestEffectMeshParticles( void )
         ASSERT_TRUE( lines.empty() );
 
         TDefinition definition( *preview.GetEffect() );
-        definition.id = "test.debris";
+        definition.m_id = "test.debris";
         TLayer layer;
         layer.name = "debris";
         layer.kind = SFX::EFFECTLAYERKIND_PARTICLE;
         layer.particleTemplate = FountainTemplate;
         layer.meshes.push_back( "debris_a.mesh" );
         layer.meshes.push_back( "debris_b.mesh" );
-        definition.layers.push_back( layer );
+        definition.m_layers.push_back( layer );
         TLayer plain;
         plain.name = "dust";
         plain.kind = SFX::EFFECTLAYERKIND_PARTICLE;
         plain.particleTemplate = FountainTemplate;
-        definition.layers.push_back( plain );
-        ASSERT_TRUE( preview.ApplyDefinition( definition ) && preview.SetEffect( definition.id, COgreStageEffectPreview::EFFECTKIND_VISUAL ) );
+        definition.m_layers.push_back( plain );
+        ASSERT_TRUE( preview.ApplyDefinition( definition ) && preview.SetEffect( definition.m_id, COgreStageEffectPreview::EFFECTKIND_VISUAL ) );
         fixture.Frames( 2 );
         preview.GetMeshParticleLines( lines );
         ASSERT_TRUE( 1 == lines.size() && "mesh particles: debris: debris_a.mesh, debris_b.mesh" == lines[ 0 ] );
@@ -454,7 +454,7 @@ TestEffectsOpenAndHosts( void )
         ASSERT_TRUE( GUCEF_NULL != layers && GUCEF_NULL != sockets );
         if ( GUCEF_NULL == layers || GUCEF_NULL == sockets )
             return;
-        ASSERT_TRUE( layers->HasEffect() && 2 == layers->GetLayerCount() && EffectId == layers->GetDefinition().id && -1 == layers->GetSelectedLayer() );
+        ASSERT_TRUE( layers->HasEffect() && 2 == layers->GetLayerCount() && EffectId == layers->GetDefinition().m_id && -1 == layers->GetSelectedLayer() );
         ASSERT_TRUE( layers->GetRootWidget()->GetParentWidget() == effects->GetLayerPanel() && sockets->GetRootWidget()->GetParentWidget() == effects->GetSocketPanel() );
         ASSERT_TRUE( !layers->IsModified() && GUCEF_NULL != layers->GetInspector() && GUCEF_NULL != sockets->GetInspector() );
 
@@ -583,10 +583,10 @@ TestEffectLayerEdits( void )
         // the effect itself: its fields
         ASSERT_TRUE( inspector->GetRowCount() >= 9 && EffectId == inspector->GetValue( "@id" ) && "status" == inspector->GetValue( "@category" ) );
         ASSERT_TRUE( form->ApplyProperty( "@duration", "3", problem ) );
-        ASSERT_TRUE( Near( 3.0f, preview.GetEffect()->duration ) && form->IsModified() && Near( 3.0f, form->GetDefinition().duration ) );
+        ASSERT_TRUE( Near( 3.0f, preview.GetEffect()->m_duration ) && form->IsModified() && Near( 3.0f, form->GetDefinition().m_duration ) );
         ASSERT_FALSE( form->ApplyProperty( "@duration", "soon", problem ) || problem.IsNULLOrEmpty() );
         ASSERT_FALSE( form->ApplyProperty( "@id", "", problem ) );
-        ASSERT_TRUE( EffectId == preview.GetEffect()->id );
+        ASSERT_TRUE( EffectId == preview.GetEffect()->m_id );
         ASSERT_FALSE( form->ApplyProperty( "@size", "2", problem ) );        // a field of a layer, none is selected
 
         // a layer: a field changes the definition the preview plays
@@ -594,19 +594,19 @@ TestEffectLayerEdits( void )
         ASSERT_TRUE( inspector->GetRowCount() >= 14 && "sparks" == inspector->GetValue( "@name" ) && "particle" == inspector->GetValue( "@kind" ) );
         const SFX::CEffectDefinition* before = preview.GetEffect().GetPointer();
         ASSERT_TRUE( form->ApplyProperty( "@size", "2.5", problem ) );
-        ASSERT_TRUE( preview.GetEffect().GetPointer() != before && Near( 2.5f, preview.GetEffect()->layers[ 0 ].size ) && preview.IsPlaying() );
+        ASSERT_TRUE( preview.GetEffect().GetPointer() != before && Near( 2.5f, preview.GetEffect()->m_layers[ 0 ].size ) && preview.IsPlaying() );
         ASSERT_TRUE( form->ApplyProperty( "@colour", "0.25, 0.5, 0.75, 1", problem ) );
-        ASSERT_TRUE( Near( 0.5f, preview.GetEffect()->layers[ 0 ].colour.g ) && Near( 0.75f, preview.GetEffect()->layers[ 0 ].colour.b ) );
-        ASSERT_TRUE( form->ApplyProperty( "@offset", "0, 1.5, 0", problem ) && Near( 1.5f, preview.GetEffect()->layers[ 0 ].offset.y ) );
+        ASSERT_TRUE( Near( 0.5f, preview.GetEffect()->m_layers[ 0 ].colour.g ) && Near( 0.75f, preview.GetEffect()->m_layers[ 0 ].colour.b ) );
+        ASSERT_TRUE( form->ApplyProperty( "@offset", "0, 1.5, 0", problem ) && Near( 1.5f, preview.GetEffect()->m_layers[ 0 ].offset.y ) );
         ASSERT_FALSE( form->ApplyProperty( "@colour", "1, 0, 0", problem ) );                          // three numbers
-        ASSERT_TRUE( Near( 0.5f, preview.GetEffect()->layers[ 0 ].colour.g ) );
+        ASSERT_TRUE( Near( 0.5f, preview.GetEffect()->m_layers[ 0 ].colour.g ) );
 
         // curves: "t:v, t:v", at most 8 points
         ASSERT_TRUE( form->ApplyProperty( "@scaleCurve", "0:0.2, 0.1:1, 1:0.5", problem ) );
-        ASSERT_TRUE( 3 == preview.GetEffect()->layers[ 0 ].scaleCurve.GetPointCount() && Near( 0.1f, preview.GetEffect()->layers[ 0 ].scaleCurve.GetPointX( 1 ) ) );
-        ASSERT_TRUE( "0:0.2, 0.1:1, 1:0.5" == CEffectLayerForm::FormatCurve( preview.GetEffect()->layers[ 0 ].scaleCurve ) );
+        ASSERT_TRUE( 3 == preview.GetEffect()->m_layers[ 0 ].scaleCurve.GetPointCount() && Near( 0.1f, preview.GetEffect()->m_layers[ 0 ].scaleCurve.GetPointX( 1 ) ) );
+        ASSERT_TRUE( "0:0.2, 0.1:1, 1:0.5" == CEffectLayerForm::FormatCurve( preview.GetEffect()->m_layers[ 0 ].scaleCurve ) );
         ASSERT_FALSE( form->ApplyProperty( "@alphaCurve", "0:1, 0.1:1, 0.2:1, 0.3:1, 0.4:1, 0.5:1, 0.6:1, 0.7:1, 0.8:1", problem ) || problem.HasSubstr( "8" ) < 0 );
-        ASSERT_TRUE( 0 == preview.GetEffect()->layers[ 0 ].alphaCurve.GetPointCount() );
+        ASSERT_TRUE( 0 == preview.GetEffect()->m_layers[ 0 ].alphaCurve.GetPointCount() );
         ASSERT_FALSE( form->ApplyProperty( "@alphaCurve", "0:1, a:b", problem ) );
         ASSERT_TRUE( form->ApplyProperty( "@alphaCurve", "", problem ) );
 
@@ -617,42 +617,42 @@ TestEffectLayerEdits( void )
         // an invalid edit leaves the definition as it was
         const SFX::CEffectDefinition* stable = preview.GetEffect().GetPointer();
         ASSERT_FALSE( form->ApplyProperty( "particle@particleTemplate", "", problem ) );
-        ASSERT_TRUE( preview.GetEffect().GetPointer() == stable && "avfx_fountain" == preview.GetEffect()->layers[ 0 ].particleTemplate && !form->GetStatus().IsNULLOrEmpty() );
+        ASSERT_TRUE( preview.GetEffect().GetPointer() == stable && "avfx_fountain" == preview.GetEffect()->m_layers[ 0 ].particleTemplate && !form->GetStatus().IsNULLOrEmpty() );
         ASSERT_FALSE( form->ApplyProperty( "@name", "glow", problem ) );                               // a layer name twice
-        ASSERT_TRUE( "sparks" == preview.GetEffect()->layers[ 0 ].name );
+        ASSERT_TRUE( "sparks" == preview.GetEffect()->m_layers[ 0 ].name );
 
         // through the inspector, as a user edit: a valid value is applied, an invalid one is taken back
         ASSERT_TRUE( inspector->SetValue( "@size", "4" ) );
-        ASSERT_TRUE( Near( 4.0f, preview.GetEffect()->layers[ 0 ].size ) );
+        ASSERT_TRUE( Near( 4.0f, preview.GetEffect()->m_layers[ 0 ].size ) );
         CORE::CString refused;
         inspector->SetValue( "particle@particleTemplate", "", &refused );
-        ASSERT_TRUE( "avfx_fountain" == preview.GetEffect()->layers[ 0 ].particleTemplate && "avfx_fountain" == inspector->GetValue( "particle@particleTemplate" ) );
+        ASSERT_TRUE( "avfx_fountain" == preview.GetEffect()->m_layers[ 0 ].particleTemplate && "avfx_fountain" == inspector->GetValue( "particle@particleTemplate" ) );
         ASSERT_TRUE( inspector->SetValue( "@name", "embers" ) );
-        ASSERT_TRUE( "embers" == preview.GetEffect()->layers[ 0 ].name && "embers" == form->GetDefinition().layers[ 0 ].name );
+        ASSERT_TRUE( "embers" == preview.GetEffect()->m_layers[ 0 ].name && "embers" == form->GetDefinition().m_layers[ 0 ].name );
 
         // the kind of a layer: the fields of the new kind
         ASSERT_TRUE( form->ApplyProperty( "@kind", "beam", problem ) );
-        ASSERT_TRUE( SFX::EFFECTLAYERKIND_BEAM == preview.GetEffect()->layers[ 0 ].kind && "12" == inspector->GetValue( "beam@beamSegments" ) );
-        ASSERT_TRUE( form->ApplyProperty( "beam@beamSegments", "6", problem ) && 6 == preview.GetEffect()->layers[ 0 ].beamSegments );
+        ASSERT_TRUE( SFX::EFFECTLAYERKIND_BEAM == preview.GetEffect()->m_layers[ 0 ].kind && "12" == inspector->GetValue( "beam@beamSegments" ) );
+        ASSERT_TRUE( form->ApplyProperty( "beam@beamSegments", "6", problem ) && 6 == preview.GetEffect()->m_layers[ 0 ].beamSegments );
         ASSERT_FALSE( form->ApplyProperty( "beam@beamSegments", "0", problem ) );
-        ASSERT_TRUE( form->ApplyProperty( "@kind", "particle", problem ) && SFX::EFFECTLAYERKIND_PARTICLE == preview.GetEffect()->layers[ 0 ].kind );
+        ASSERT_TRUE( form->ApplyProperty( "@kind", "particle", problem ) && SFX::EFFECTLAYERKIND_PARTICLE == preview.GetEffect()->m_layers[ 0 ].kind );
 
         // add, copy, move, remove
         ASSERT_TRUE( 2 == form->GetLayerCount() );
         ASSERT_TRUE( form->AddLayer( SFX::EFFECTLAYERKIND_GROUNDDECAL, problem ) );
-        ASSERT_TRUE( 3 == form->GetLayerCount() && 3 == preview.GetEffect()->layers.size() && 1 == form->GetSelectedLayer() );
-        ASSERT_TRUE( SFX::EFFECTLAYERKIND_GROUNDDECAL == preview.GetEffect()->layers[ 1 ].kind && SFX::EFFECTATTACH_GROUND == preview.GetEffect()->layers[ 1 ].attach );
+        ASSERT_TRUE( 3 == form->GetLayerCount() && 3 == preview.GetEffect()->m_layers.size() && 1 == form->GetSelectedLayer() );
+        ASSERT_TRUE( SFX::EFFECTLAYERKIND_GROUNDDECAL == preview.GetEffect()->m_layers[ 1 ].kind && SFX::EFFECTATTACH_GROUND == preview.GetEffect()->m_layers[ 1 ].attach );
         form->SelectKind( SFX::EFFECTLAYERKIND_TINT );
-        ASSERT_TRUE( form->Press( "Add" ) && 4 == preview.GetEffect()->layers.size() && SFX::EFFECTLAYERKIND_TINT == preview.GetEffect()->layers[ 2 ].kind );
-        ASSERT_TRUE( form->Press( "Duplicate" ) && 5 == preview.GetEffect()->layers.size() && 3 == form->GetSelectedLayer() );
-        ASSERT_TRUE( preview.GetEffect()->layers[ 3 ].name != preview.GetEffect()->layers[ 2 ].name );
-        const CORE::CString moved = preview.GetEffect()->layers[ 3 ].name;
-        ASSERT_TRUE( form->Press( "Up" ) && moved == preview.GetEffect()->layers[ 2 ].name && 2 == form->GetSelectedLayer() );
-        ASSERT_TRUE( form->Press( "Down" ) && moved == preview.GetEffect()->layers[ 3 ].name );
+        ASSERT_TRUE( form->Press( "Add" ) && 4 == preview.GetEffect()->m_layers.size() && SFX::EFFECTLAYERKIND_TINT == preview.GetEffect()->m_layers[ 2 ].kind );
+        ASSERT_TRUE( form->Press( "Duplicate" ) && 5 == preview.GetEffect()->m_layers.size() && 3 == form->GetSelectedLayer() );
+        ASSERT_TRUE( preview.GetEffect()->m_layers[ 3 ].name != preview.GetEffect()->m_layers[ 2 ].name );
+        const CORE::CString moved = preview.GetEffect()->m_layers[ 3 ].name;
+        ASSERT_TRUE( form->Press( "Up" ) && moved == preview.GetEffect()->m_layers[ 2 ].name && 2 == form->GetSelectedLayer() );
+        ASSERT_TRUE( form->Press( "Down" ) && moved == preview.GetEffect()->m_layers[ 3 ].name );
         ASSERT_FALSE( form->MoveLayer( 0, -1, problem ) );
-        ASSERT_TRUE( form->Press( "Remove" ) && 4 == preview.GetEffect()->layers.size() );
+        ASSERT_TRUE( form->Press( "Remove" ) && 4 == preview.GetEffect()->m_layers.size() );
         ASSERT_FALSE( form->RemoveLayer( 99, problem ) );
-        ASSERT_TRUE( 4 == preview.GetEffect()->layers.size() && preview.IsPlaying() );
+        ASSERT_TRUE( 4 == preview.GetEffect()->m_layers.size() && preview.IsPlaying() );
         ASSERT_TRUE( form->SelectLayer( -1 ) && inspector->GetValue( "@id" ) == EffectId );
 
         // a definition that is still valid after all of it
@@ -695,7 +695,7 @@ TestEffectSaveAndReload( void )
         // new: one particle layer, not in a file, selected and playing
         ASSERT_TRUE( form->Press( "New" ) );
         fixture.Frames( 2 );
-        ASSERT_TRUE( "new_effect" == preview.GetEffectId() && 1 == preview.GetEffect()->layers.size() && SFX::EFFECTLAYERKIND_PARTICLE == preview.GetEffect()->layers[ 0 ].kind );
+        ASSERT_TRUE( "new_effect" == preview.GetEffectId() && 1 == preview.GetEffect()->m_layers.size() && SFX::EFFECTLAYERKIND_PARTICLE == preview.GetEffect()->m_layers[ 0 ].kind );
         ASSERT_TRUE( preview.GetPathOf( "new_effect" ).IsNULLOrEmpty() && form->IsModified() && preview.IsPlaying() );
         ASSERT_TRUE( 2 == effects->GetListedEffects().size() );
         ASSERT_TRUE( form->GetPath().HasSubstr( "new_effect.gupvfx" ) >= 0 );
@@ -717,7 +717,7 @@ TestEffectSaveAndReload( void )
         CORE::CDataNode tree;
         ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( tree, FxMount() + "/fx/saved.gupvfx", "json" ) );
         ASSERT_TRUE( SFX::CEffectLibrary::ReadDefinition( tree, onDisk ) );
-        ASSERT_TRUE( ToJson( onDisk ) == ToJson( *preview.GetEffect() ) && "aoe" == onDisk.category && onDisk.looping && Near( 1.75f, onDisk.layers[ 0 ].size ) );
+        ASSERT_TRUE( ToJson( onDisk ) == ToJson( *preview.GetEffect() ) && "aoe" == onDisk.m_category && onDisk.m_looping && Near( 1.75f, onDisk.m_layers[ 0 ].size ) );
         ASSERT_TRUE( ToJson( onDisk ) == ToJson( form->GetDefinition() ) );
 
         // read again from the mounts: the same effect, still in the list, and the form has it
@@ -733,7 +733,7 @@ TestEffectSaveAndReload( void )
         ASSERT_TRUE( form->ApplyProperty( "@priority", "7", problem ) && form->IsModified() );
         ASSERT_TRUE( form->Press( "Save" ) && !form->IsModified() );
         ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( tree, FxMount() + "/fx/saved.gupvfx", "json" ) );
-        ASSERT_TRUE( SFX::CEffectLibrary::ReadDefinition( tree, onDisk ) && 7 == onDisk.priority );
+        ASSERT_TRUE( SFX::CEffectLibrary::ReadDefinition( tree, onDisk ) && 7 == onDisk.m_priority );
 
         // an id that is taken is refused, an id that is free renames the effect in the library
         ASSERT_FALSE( form->ApplyProperty( "@id", EffectId, problem ) || problem.IsNULLOrEmpty() );

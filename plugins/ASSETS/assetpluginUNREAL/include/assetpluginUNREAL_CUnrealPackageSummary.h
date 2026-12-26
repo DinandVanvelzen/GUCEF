@@ -70,8 +70,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealPackageSummary
 {
     public:
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SEngineVersion
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SEngineVersion
     {
+        public:
+
         UInt16 major;
         UInt16 minor;
         UInt16 patch;

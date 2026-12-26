@@ -96,25 +96,25 @@ CPackPreviewPostProcessor::Process( ASSETCONVERTER::CAssetScene& scene, const CO
 
     // only the first level of every group of levels keeps its mesh
     UInt32 dropped = 0;
-    for ( size_t g=0; g<scene.lodGroups.size(); ++g )
+    for ( size_t g=0; g<scene.m_lodGroups.size(); ++g )
     {
-        const ASSETCONVERTER::CAssetLodGroup::TLevelVector& levels = scene.lodGroups[ g ].levels;
+        const ASSETCONVERTER::CAssetLodGroup::TLevelVector& levels = scene.m_lodGroups[ g ].m_levels;
         for ( size_t l=1; l<levels.size(); ++l )
         {
-            if ( levels[ l ].node < scene.nodes.size() && scene.nodes[ levels[ l ].node ].mesh >= 0 )
+            if ( levels[ l ].node < scene.m_nodes.size() && scene.m_nodes[ levels[ l ].node ].mesh >= 0 )
             {
-                scene.nodes[ levels[ l ].node ].mesh = -1;
+                scene.m_nodes[ levels[ l ].node ].mesh = -1;
                 ++dropped;
             }
         }
     }
     // the rig stays: the skins, the weights and the animations are what the character is moved by; the viewer plays them
-    report.AddInfo( GetName(), scene.name, "The preview keeps the rig: " + CORE::UInt32ToString( dropped ) + " levels of detail are left out" );
+    report.AddInfo( GetName(), scene.m_name, "The preview keeps the rig: " + CORE::UInt32ToString( dropped ) + " levels of detail are left out" );
     if ( m_merge )
     {
         UInt32 before = 0, after = 0;
         if ( MergeStaticMeshes( scene, MinimumMeshNodesToMerge, before, after ) && after < before )
-            report.AddInfo( GetName(), scene.name, "The preview merges the static geometry by material: " + CORE::UInt32ToString( before ) + " submeshes became " + CORE::UInt32ToString( after ) );
+            report.AddInfo( GetName(), scene.m_name, "The preview merges the static geometry by material: " + CORE::UInt32ToString( before ) + " submeshes became " + CORE::UInt32ToString( after ) );
     }
     return true;
 }
@@ -144,16 +144,16 @@ SMergeKey
 KeyOf( const ASSETCONVERTER::CAssetSubMesh& sub )
 {
     SMergeKey key;
-    key.material = sub.materialIndex;
+    key.material = sub.m_materialIndex;
     key.uvMask = 0;
     const UInt32 vertices = sub.GetVertexCount();
     for ( UInt32 u=0; u<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++u )
-        if ( sub.uvSets[ u ].size() == (size_t) vertices * 2 )
+        if ( sub.m_uvSets[ u ].size() == (size_t) vertices * 2 )
             key.uvMask |= 1 << u;
-    key.normals = sub.normals.size() == (size_t) vertices * 3;
-    key.tangents = sub.tangents.size() == (size_t) vertices * 4;
-    key.colours = sub.colours.size() == (size_t) vertices * 4;
-    key.tint = key.colours && sub.coloursAreBaseColour;
+    key.normals = sub.m_normals.size() == (size_t) vertices * 3;
+    key.tangents = sub.m_tangents.size() == (size_t) vertices * 4;
+    key.colours = sub.m_colours.size() == (size_t) vertices * 4;
+    key.tint = key.colours && sub.m_coloursAreBaseColour;
     return key;
 }
 
@@ -173,40 +173,40 @@ CPackPreviewPostProcessor::AppendTransformed( const ASSETCONVERTER::CAssetSubMes
     const bool mirrored = determinant < 0.0f;
     const MATH::TFloat32Matrix4D normalMatrix = world.InverseAffine().Transposed();
 
-    target.materialIndex = sub.materialIndex;
-    target.coloursAreBaseColour = sub.coloursAreBaseColour;
+    target.m_materialIndex = sub.m_materialIndex;
+    target.m_coloursAreBaseColour = sub.m_coloursAreBaseColour;
     const UInt32 vertices = sub.GetVertexCount();
     const UInt32 offset = target.GetVertexCount();
     for ( UInt32 v=0; v<vertices; ++v )
     {
-        const MATH::TFloat32Point3D p = world.TransformPoint( MATH::TFloat32Point3D( sub.positions[ v*3 ], sub.positions[ v*3+1 ], sub.positions[ v*3+2 ] ) );
-        target.positions.push_back( p.x ); target.positions.push_back( p.y ); target.positions.push_back( p.z );
-        if ( sub.normals.size() == (size_t) vertices * 3 )
+        const MATH::TFloat32Point3D p = world.TransformPoint( MATH::TFloat32Point3D( sub.m_positions[ v*3 ], sub.m_positions[ v*3+1 ], sub.m_positions[ v*3+2 ] ) );
+        target.m_positions.push_back( p.x ); target.m_positions.push_back( p.y ); target.m_positions.push_back( p.z );
+        if ( sub.m_normals.size() == (size_t) vertices * 3 )
         {
-            const MATH::TFloat32Matrix4D::TVector3 d = normalMatrix.TransformVector( MATH::TFloat32Matrix4D::TVector3( sub.normals[ v*3 ], sub.normals[ v*3+1 ], sub.normals[ v*3+2 ] ) );
+            const MATH::TFloat32Matrix4D::TVector3 d = normalMatrix.TransformVector( MATH::TFloat32Matrix4D::TVector3( sub.m_normals[ v*3 ], sub.m_normals[ v*3+1 ], sub.m_normals[ v*3+2 ] ) );
             const Float32 length = sqrtf( d.x*d.x + d.y*d.y + d.z*d.z );
             const Float32 scale = length > 1e-12f ? 1.0f / length : 1.0f;
-            target.normals.push_back( d.x * scale ); target.normals.push_back( d.y * scale ); target.normals.push_back( d.z * scale );
+            target.m_normals.push_back( d.x * scale ); target.m_normals.push_back( d.y * scale ); target.m_normals.push_back( d.z * scale );
         }
-        if ( sub.tangents.size() == (size_t) vertices * 4 )
+        if ( sub.m_tangents.size() == (size_t) vertices * 4 )
         {
-            const MATH::TFloat32Matrix4D::TVector3 d = world.TransformVector( MATH::TFloat32Matrix4D::TVector3( sub.tangents[ v*4 ], sub.tangents[ v*4+1 ], sub.tangents[ v*4+2 ] ) );
+            const MATH::TFloat32Matrix4D::TVector3 d = world.TransformVector( MATH::TFloat32Matrix4D::TVector3( sub.m_tangents[ v*4 ], sub.m_tangents[ v*4+1 ], sub.m_tangents[ v*4+2 ] ) );
             const Float32 length = sqrtf( d.x*d.x + d.y*d.y + d.z*d.z );
             const Float32 scale = length > 1e-12f ? 1.0f / length : 1.0f;
-            target.tangents.push_back( d.x * scale ); target.tangents.push_back( d.y * scale ); target.tangents.push_back( d.z * scale );
-            target.tangents.push_back( mirrored ? -sub.tangents[ v*4+3 ] : sub.tangents[ v*4+3 ] );
+            target.m_tangents.push_back( d.x * scale ); target.m_tangents.push_back( d.y * scale ); target.m_tangents.push_back( d.z * scale );
+            target.m_tangents.push_back( mirrored ? -sub.m_tangents[ v*4+3 ] : sub.m_tangents[ v*4+3 ] );
         }
-        if ( sub.colours.size() == (size_t) vertices * 4 )
-            target.colours.insert( target.colours.end(), sub.colours.begin() + (size_t) v * 4, sub.colours.begin() + (size_t) v * 4 + 4 );
+        if ( sub.m_colours.size() == (size_t) vertices * 4 )
+            target.m_colours.insert( target.m_colours.end(), sub.m_colours.begin() + (size_t) v * 4, sub.m_colours.begin() + (size_t) v * 4 + 4 );
     }
     for ( UInt32 u=0; u<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++u )
-        if ( sub.uvSets[ u ].size() == (size_t) vertices * 2 )
-            target.uvSets[ u ].insert( target.uvSets[ u ].end(), sub.uvSets[ u ].begin(), sub.uvSets[ u ].end() );
-    for ( size_t t=0; t+2<sub.indices.size(); t+=3 )
+        if ( sub.m_uvSets[ u ].size() == (size_t) vertices * 2 )
+            target.m_uvSets[ u ].insert( target.m_uvSets[ u ].end(), sub.m_uvSets[ u ].begin(), sub.m_uvSets[ u ].end() );
+    for ( size_t t=0; t+2<sub.m_indices.size(); t+=3 )
     {
-        target.indices.push_back( sub.indices[ t ] + offset );
-        target.indices.push_back( sub.indices[ mirrored ? t+2 : t+1 ] + offset );
-        target.indices.push_back( sub.indices[ mirrored ? t+1 : t+2 ] + offset );
+        target.m_indices.push_back( sub.m_indices[ t ] + offset );
+        target.m_indices.push_back( sub.m_indices[ mirrored ? t+2 : t+1 ] + offset );
+        target.m_indices.push_back( sub.m_indices[ mirrored ? t+1 : t+2 ] + offset );
     }
 }
 
@@ -221,20 +221,20 @@ CPackPreviewPostProcessor::MergeStaticMeshes( ASSETCONVERTER::CAssetScene& scene
 
     // the nodes that animations move are not static
     GUCEF::set< UInt32 > moving;
-    for ( size_t a=0; a<scene.animations.size(); ++a )
-        for ( size_t c=0; c<scene.animations[ a ].channels.size(); ++c )
-            moving.insert( scene.animations[ a ].channels[ c ].targetNode );
+    for ( size_t a=0; a<scene.m_animations.size(); ++a )
+        for ( size_t c=0; c<scene.m_animations[ a ].channels.size(); ++c )
+            moving.insert( scene.m_animations[ a ].channels[ c ].targetNode );
 
     GUCEF::vector< UInt32 > candidates;
-    for ( UInt32 n=0; n<(UInt32) scene.nodes.size(); ++n )
+    for ( UInt32 n=0; n<(UInt32) scene.m_nodes.size(); ++n )
     {
-        const ASSETCONVERTER::CAssetNode& node = scene.nodes[ n ];
-        if ( node.mesh < 0 || (size_t) node.mesh >= scene.meshes.size() || node.skin >= 0 || moving.find( n ) != moving.end() )
+        const ASSETCONVERTER::CAssetNode& node = scene.m_nodes[ n ];
+        if ( node.mesh < 0 || (size_t) node.mesh >= scene.m_meshes.size() || node.skin >= 0 || moving.find( n ) != moving.end() )
             continue;
         bool plain = true;
-        const ASSETCONVERTER::CAssetMesh& mesh = scene.meshes[ (size_t) node.mesh ];
+        const ASSETCONVERTER::CAssetMesh& mesh = scene.m_meshes[ (size_t) node.mesh ];
         for ( size_t s=0; s<mesh.subMeshes.size() && plain; ++s )
-            plain = mesh.subMeshes[ s ].morphTargets.empty() && !mesh.subMeshes[ s ].IsSkinned();
+            plain = mesh.subMeshes[ s ].m_morphTargets.empty() && !mesh.subMeshes[ s ].IsSkinned();
         if ( plain )
             candidates.push_back( n );
     }
@@ -247,12 +247,12 @@ CPackPreviewPostProcessor::MergeStaticMeshes( ASSETCONVERTER::CAssetScene& scene
     {
         const UInt32 n = candidates[ i ];
         const MATH::TFloat32Matrix4D world = scene.GetWorldMatrix( n );
-        const ASSETCONVERTER::CAssetMesh& mesh = scene.meshes[ (size_t) scene.nodes[ n ].mesh ];
+        const ASSETCONVERTER::CAssetMesh& mesh = scene.m_meshes[ (size_t) scene.m_nodes[ n ].mesh ];
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
         {
             const ASSETCONVERTER::CAssetSubMesh& sub = mesh.subMeshes[ s ];
             const UInt32 vertices = sub.GetVertexCount();
-            if ( 0 == vertices || sub.indices.empty() )
+            if ( 0 == vertices || sub.m_indices.empty() )
                 continue;
             ++submeshesBefore;
             ASSETCONVERTER::CAssetSubMesh& target = merged[ KeyOf( sub ) ];
@@ -269,10 +269,10 @@ CPackPreviewPostProcessor::MergeStaticMeshes( ASSETCONVERTER::CAssetScene& scene
         all.subMeshes.push_back( (*m).second );
     submeshesAfter = (UInt32) all.subMeshes.size();
     for ( size_t i=0; i<candidates.size(); ++i )
-        scene.nodes[ candidates[ i ] ].mesh = -1;
-    scene.meshes.push_back( all );
+        scene.m_nodes[ candidates[ i ] ].mesh = -1;
+    scene.m_meshes.push_back( all );
     const UInt32 node = scene.AddNode( "PreviewMerged", -1 );
-    scene.nodes[ node ].mesh = (Int32) scene.meshes.size() - 1;
+    scene.m_nodes[ node ].mesh = (Int32) scene.m_meshes.size() - 1;
     return true;
 }
 

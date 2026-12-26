@@ -186,9 +186,9 @@ CAssetNormaliser::ConvertCoordinateSystem( CAssetScene& scene, const MATH::CCoor
     const bool mirrored = conversion.determinant < 0.0f;
 
     // the hierarchy: every local transform re-expressed, which keeps the hierarchy consistent
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        CAssetNode& node = scene.nodes[ n ];
+        CAssetNode& node = scene.m_nodes[ n ];
         node.transform = source.ConvertTransform( target, node.transform );
 
         // colliders: the frame of a primitive moves along, its shape scales; a mirror is taken by the symmetry of the
@@ -217,39 +217,39 @@ CAssetNormaliser::ConvertCoordinateSystem( CAssetScene& scene, const MATH::CCoor
     }
 
     // the sockets: relative to their node, converted like the local transform of a child node
-    for ( size_t k=0; k<scene.sockets.size(); ++k )
-        scene.sockets[ k ].SetTransform( source.ConvertTransform( target, scene.sockets[ k ].GetTransform() ) );
+    for ( size_t k=0; k<scene.m_sockets.size(); ++k )
+        scene.m_sockets[ k ].SetTransform( source.ConvertTransform( target, scene.m_sockets[ k ].GetTransform() ) );
 
     // the poses of the retarget sources
-    ConvertRetargetSources( scene.rig, source, target );
+    ConvertRetargetSources( scene.m_rig, source, target );
 
     // the rig documents: the reference transforms and offsets of IK rigs and retargeters; a document that cannot be read is marked
     // and reported by Normalise()
-    for ( size_t r=0; r<scene.rigDocuments.size(); ++r )
+    for ( size_t r=0; r<scene.m_rigDocuments.size(); ++r )
     {
         CORE::CString problem;
-        if ( !scene.rigDocuments[ r ].ConvertSpace( conversion.p, conversion.scale, conversion.determinant, problem ) )
-            scene.rigDocuments[ r ].document.SetAttribute( "spaceConversionIncomplete", CORE::CVariant( problem ) );
+        if ( !scene.m_rigDocuments[ r ].ConvertSpace( conversion.p, conversion.scale, conversion.determinant, problem ) )
+            scene.m_rigDocuments[ r ].document.SetAttribute( "spaceConversionIncomplete", CORE::CVariant( problem ) );
     }
 
     // the geometry
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
     {
-        for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
+        for ( size_t s=0; s<scene.m_meshes[ m ].subMeshes.size(); ++s )
         {
-            CAssetSubMesh& subMesh = scene.meshes[ m ].subMeshes[ s ];
-            conversion.ApplyStream( subMesh.positions, 3, conversion.scale );
-            conversion.ApplyStream( subMesh.normals, 3, 1.0f );
-            for ( size_t t=0; t+3<subMesh.tangents.size(); t+=4 )
+            CAssetSubMesh& subMesh = scene.m_meshes[ m ].subMeshes[ s ];
+            conversion.ApplyStream( subMesh.m_positions, 3, conversion.scale );
+            conversion.ApplyStream( subMesh.m_normals, 3, 1.0f );
+            for ( size_t t=0; t+3<subMesh.m_tangents.size(); t+=4 )
             {
-                conversion.Apply( &subMesh.tangents[ t ], 1.0f );
-                subMesh.tangents[ t+3 ] *= conversion.determinant;
+                conversion.Apply( &subMesh.m_tangents[ t ], 1.0f );
+                subMesh.m_tangents[ t+3 ] *= conversion.determinant;
             }
-            for ( size_t t=0; t<subMesh.morphTargets.size(); ++t )
+            for ( size_t t=0; t<subMesh.m_morphTargets.size(); ++t )
             {
-                conversion.ApplyStream( subMesh.morphTargets[ t ].positionDeltas, 3, conversion.scale );
-                conversion.ApplyStream( subMesh.morphTargets[ t ].normalDeltas, 3, 1.0f );
-                conversion.ApplyStream( subMesh.morphTargets[ t ].tangentDeltas, 3, 1.0f );
+                conversion.ApplyStream( subMesh.m_morphTargets[ t ].positionDeltas, 3, conversion.scale );
+                conversion.ApplyStream( subMesh.m_morphTargets[ t ].normalDeltas, 3, 1.0f );
+                conversion.ApplyStream( subMesh.m_morphTargets[ t ].tangentDeltas, 3, 1.0f );
             }
             if ( mirrored )
                 subMesh.ReverseWinding();
@@ -259,16 +259,16 @@ CAssetNormaliser::ConvertCoordinateSystem( CAssetScene& scene, const MATH::CCoor
     // the skins: B' = C B C^-1 for the bind matrices, so also for their inverses
     const MATH::TFloat32Matrix4D toTarget = source.GetConversionMatrix4To< Float32 >( target );
     const MATH::TFloat32Matrix4D toSource = target.GetConversionMatrix4To< Float32 >( source );
-    for ( size_t s=0; s<scene.skins.size(); ++s )
-        for ( size_t j=0; j<scene.skins[ s ].inverseBindMatrices.size(); ++j )
-            scene.skins[ s ].inverseBindMatrices[ j ] = toTarget * scene.skins[ s ].inverseBindMatrices[ j ] * toSource;
+    for ( size_t s=0; s<scene.m_skins.size(); ++s )
+        for ( size_t j=0; j<scene.m_skins[ s ].inverseBindMatrices.size(); ++j )
+            scene.m_skins[ s ].inverseBindMatrices[ j ] = toTarget * scene.m_skins[ s ].inverseBindMatrices[ j ] * toSource;
 
     // the animations: the keys as the node transforms (also the tangents of cubic splines, the conversion is linear)
-    for ( size_t a=0; a<scene.animations.size(); ++a )
+    for ( size_t a=0; a<scene.m_animations.size(); ++a )
     {
-        for ( size_t c=0; c<scene.animations[ a ].channels.size(); ++c )
+        for ( size_t c=0; c<scene.m_animations[ a ].channels.size(); ++c )
         {
-            CAssetAnimationChannel& channel = scene.animations[ a ].channels[ c ];
+            CAssetAnimationChannel& channel = scene.m_animations[ a ].channels[ c ];
             switch ( channel.path )
             {
                 case ANIMATIONPATH_TRANSLATION:
@@ -289,76 +289,76 @@ CAssetNormaliser::ConvertCoordinateSystem( CAssetScene& scene, const MATH::CCoor
     }
 
     // ranges and source sizes of lights are distances
-    for ( size_t l=0; l<scene.lights.size(); ++l )
-        scene.lights[ l ].ScaleDistances( conversion.scale );
+    for ( size_t l=0; l<scene.m_lights.size(); ++l )
+        scene.m_lights[ l ].ScaleDistances( conversion.scale );
 
     // the clip distances, orthographic width and focus distance of cameras are distances
-    for ( size_t c=0; c<scene.cameras.size(); ++c )
-        scene.cameras[ c ].ScaleDistances( conversion.scale );
+    for ( size_t c=0; c<scene.m_cameras.size(); ++c )
+        scene.m_cameras[ c ].ScaleDistances( conversion.scale );
 
     // the focus distance tracks of sequences are distances
-    for ( size_t q=0; q<scene.sequences.size(); ++q )
-        scene.sequences[ q ].ScaleDistances( conversion.scale );
+    for ( size_t q=0; q<scene.m_sequences.size(); ++q )
+        scene.m_sequences[ q ].ScaleDistances( conversion.scale );
 
     // particle systems: their vectors, shape and distances
-    for ( size_t p=0; p<scene.particleSystems.size(); ++p )
-        scene.particleSystems[ p ].ConvertSpace( conversion.p, conversion.scale, conversion.determinant );
+    for ( size_t p=0; p<scene.m_particleSystems.size(); ++p )
+        scene.m_particleSystems[ p ].ConvertSpace( conversion.p, conversion.scale, conversion.determinant );
 
     // gas simulations: their grid, axes, lengths and accelerations
-    for ( size_t g=0; g<scene.gasSimulations.size(); ++g )
-        scene.gasSimulations[ g ].ConvertSpace( conversion.p, conversion.scale );
+    for ( size_t g=0; g<scene.m_gasSimulations.size(); ++g )
+        scene.m_gasSimulations[ g ].ConvertSpace( conversion.p, conversion.scale );
 
     // terrains: their axes, spacing, heights and the repeat lengths of the layers
-    for ( size_t t=0; t<scene.terrains.size(); ++t )
-        scene.terrains[ t ].ConvertSpace( conversion.p, conversion.scale );
+    for ( size_t t=0; t<scene.m_terrains.size(); ++t )
+        scene.m_terrains[ t ].ConvertSpace( conversion.p, conversion.scale );
 
     // foliage: the lengths and densities of the placement rules, the transforms and distances of the instance batches
-    for ( size_t f=0; f<scene.foliageTypes.size(); ++f )
-        scene.foliageTypes[ f ].ConvertSpace( conversion.scale );
-    for ( size_t g=0; g<scene.grassTypes.size(); ++g )
-        scene.grassTypes[ g ].ConvertSpace( conversion.scale );
-    for ( size_t b=0; b<scene.instanceBatches.size(); ++b )
-        scene.instanceBatches[ b ].ConvertSpace( conversion.p, conversion.scale, conversion.determinant );
+    for ( size_t f=0; f<scene.m_foliageTypes.size(); ++f )
+        scene.m_foliageTypes[ f ].ConvertSpace( conversion.scale );
+    for ( size_t g=0; g<scene.m_grassTypes.size(); ++g )
+        scene.m_grassTypes[ g ].ConvertSpace( conversion.scale );
+    for ( size_t b=0; b<scene.m_instanceBatches.size(); ++b )
+        scene.m_instanceBatches[ b ].ConvertSpace( conversion.p, conversion.scale, conversion.determinant );
 
     // decals and look volumes: their sizes and distances are lengths along the semantic axes of their node; the sky and
     // the fog of the environment are in metres already
-    for ( size_t d=0; d<scene.decals.size(); ++d )
-        scene.decals[ d ].ScaleDistances( conversion.scale );
-    for ( size_t v=0; v<scene.lookVolumes.size(); ++v )
-        scene.lookVolumes[ v ].ScaleDistances( conversion.scale );
+    for ( size_t d=0; d<scene.m_decals.size(); ++d )
+        scene.m_decals[ d ].ScaleDistances( conversion.scale );
+    for ( size_t v=0; v<scene.m_lookVolumes.size(); ++v )
+        scene.m_lookVolumes[ v ].ScaleDistances( conversion.scale );
 
     // runtime virtual texture volumes: their sizes are lengths along the local axes of their node
-    for ( size_t v=0; v<scene.runtimeVirtualTextureVolumes.size(); ++v )
-        scene.runtimeVirtualTextureVolumes[ v ].ConvertSpace( conversion.p, conversion.scale );
+    for ( size_t v=0; v<scene.m_runtimeVirtualTextureVolumes.size(); ++v )
+        scene.m_runtimeVirtualTextureVolumes[ v ].ConvertSpace( conversion.p, conversion.scale );
 
     // cloth simulations, hair and facial rigs: positions, widths and distances scale and swizzle with the axes; the
     // coordinates that are not lengths (root UVs, barycentrics, the weights) stay. A rig that cannot be converted
     // completely is marked in its extras and reported by Normalise()
-    for ( size_t c=0; c<scene.cloths.size(); ++c )
-        scene.cloths[ c ].ConvertSpace( conversion.p, conversion.scale, conversion.determinant );
-    for ( size_t g=0; g<scene.grooms.size(); ++g )
-        scene.grooms[ g ].ConvertSpace( conversion.p, conversion.scale );
-    for ( size_t r=0; r<scene.rigLogics.size(); ++r )
-        scene.rigLogics[ r ].ConvertSpace( conversion.p, conversion.scale, conversion.determinant );
+    for ( size_t c=0; c<scene.m_cloths.size(); ++c )
+        scene.m_cloths[ c ].ConvertSpace( conversion.p, conversion.scale, conversion.determinant );
+    for ( size_t g=0; g<scene.m_grooms.size(); ++g )
+        scene.m_grooms[ g ].ConvertSpace( conversion.p, conversion.scale );
+    for ( size_t r=0; r<scene.m_rigLogics.size(); ++r )
+        scene.m_rigLogics[ r ].ConvertSpace( conversion.p, conversion.scale, conversion.determinant );
 
     // baked lighting: the volumes, positions and distances of reflection probes and probe fields; the coefficients of the
     // probes stay in the axes that their field names, the uv scale and bias of the lightmap bindings are not lengths
-    scene.bakedLighting.ConvertSpace( conversion.p, conversion.scale );
+    scene.m_bakedLighting.ConvertSpace( conversion.p, conversion.scale );
 
     // audio effects: every distance of the graph (attenuation nodes, distance crossfades), and the attenuation of the
     // definition when it plays in the world. A 2D effect has the attenuation of the defaults, which is in meters
     // already and does not apply
-    for ( size_t a=0; a<scene.audioEffects.size(); ++a )
+    for ( size_t a=0; a<scene.m_audioEffects.size(); ++a )
     {
-        AUDIO::CAudioFxDefinition& definition = scene.audioEffects[ a ].definition;
+        AUDIO::CAudioFxDefinition& definition = scene.m_audioEffects[ a ].definition;
         const AUDIO::SAudioFxAttenuation unscaled = definition.attenuation;
         definition.ScaleDistances( conversion.scale );
         if ( !definition.spatial )
             definition.attenuation = unscaled;
     }
-    for ( size_t e=0; e<scene.soundEmitters.size(); ++e )
-        if ( scene.soundEmitters[ e ].overrideAttenuation )
-            scene.soundEmitters[ e ].attenuation.ScaleDistances( conversion.scale );
+    for ( size_t e=0; e<scene.m_soundEmitters.size(); ++e )
+        if ( scene.m_soundEmitters[ e ].overrideAttenuation )
+            scene.m_soundEmitters[ e ].attenuation.ScaleDistances( conversion.scale );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -368,17 +368,17 @@ CAssetNormaliser::FlipNormalMapGreen( CAssetScene& scene )
 {GUCEF_TRACE;
 
     GUCEF::set< Int32 > normalMaps;
-    for ( size_t m=0; m<scene.materials.size(); ++m )
+    for ( size_t m=0; m<scene.m_materials.size(); ++m )
     {
-        const Int32 textures[ 2 ] = { scene.materials[ m ].normalTexture.textureIndex, scene.materials[ m ].normalisedNormalTexture.textureIndex };
+        const Int32 textures[ 2 ] = { scene.m_materials[ m ].m_normalTexture.textureIndex, scene.m_materials[ m ].m_normalisedNormalTexture.textureIndex };
         for ( UInt32 t=0; t<2; ++t )
-            if ( textures[ t ] >= 0 && (size_t) textures[ t ] < scene.textures.size() )
+            if ( textures[ t ] >= 0 && (size_t) textures[ t ] < scene.m_textures.size() )
                 normalMaps.insert( textures[ t ] );
     }
     GUCEF::set< Int32 >::const_iterator i = normalMaps.begin();
     while ( i != normalMaps.end() )
     {
-        scene.textures[ *i ].AddGreenFlip();
+        scene.m_textures[ *i ].AddGreenFlip();
         ++i;
     }
     return (UInt32) normalMaps.size();
@@ -391,9 +391,9 @@ CAssetNormaliser::Normalise( CAssetScene& scene, CConversionReport& report )
 {GUCEF_TRACE;
 
     static const CORE::CString source = "Normalisation";
-    MATH::CCoordinateSystem system = scene.coordinateSystem;
+    MATH::CCoordinateSystem system = scene.m_coordinateSystem;
 
-    const CORE::CString systemText = scene.settings.GetAttributeValueOrChildValueByName( "coordinateSystem" ).AsString();
+    const CORE::CString systemText = scene.m_settings.GetAttributeValueOrChildValueByName( "coordinateSystem" ).AsString();
     if ( !systemText.IsNULLOrEmpty() )
     {
         MATH::CCoordinateSystem overridden;
@@ -402,7 +402,7 @@ CAssetNormaliser::Normalise( CAssetScene& scene, CConversionReport& report )
         else
             report.AddWarning( source, "coordinateSystem", "the setting \"" + systemText + "\" is not a coordinate system such as (+X, +Y, -Z, 1); the one of the importer is used" );
     }
-    const Float64 unitsPerMetre = scene.settings.GetAttributeValueOrChildValueByName( "unitsPerMetre" ).AsFloat64( 0.0 );
+    const Float64 unitsPerMetre = scene.m_settings.GetAttributeValueOrChildValueByName( "unitsPerMetre" ).AsFloat64( 0.0 );
     if ( unitsPerMetre > 0.0 )
         system = MATH::CCoordinateSystem( system.GetRightAxis(), system.GetUpAxis(), system.GetForwardAxis(), unitsPerMetre );
     if ( !system.IsValid() )
@@ -413,40 +413,40 @@ CAssetNormaliser::Normalise( CAssetScene& scene, CConversionReport& report )
 
     const MATH::CCoordinateSystem target = MATH::CCoordinateSystem::GucefDefault();
     const bool mirrored = system.ConversionFlipsWinding( target );
-    scene.normalisation.SetAttribute( "from", system.ToString() );
-    scene.normalisation.SetAttribute( "to", target.ToString() );
-    scene.normalisation.SetAttribute( "scale", CORE::CVariant( (Float64) system.GetConversionScale( target ) ) );
-    scene.normalisation.SetAttribute( "mirrored", mirrored );
+    scene.m_normalisation.SetAttribute( "from", system.ToString() );
+    scene.m_normalisation.SetAttribute( "to", target.ToString() );
+    scene.m_normalisation.SetAttribute( "scale", CORE::CVariant( (Float64) system.GetConversionScale( target ) ) );
+    scene.m_normalisation.SetAttribute( "mirrored", mirrored );
     if ( system != target )
     {
         ConvertCoordinateSystem( scene, system, target );
         report.AddInfo( source, "coordinateSystem", "converted from " + system.ToString() + " to " + target.ToString() + ( mirrored ? ", mirrored: winding reversed" : "" ) );
     }
-    scene.coordinateSystem = target;
+    scene.m_coordinateSystem = target;
 
-    for ( size_t r=0; r<scene.rigLogics.size(); ++r )
-        if ( scene.rigLogics[ r ].extras.GetAttributeValueOrChildValueByName( "spaceConversionIncomplete" ).AsBool( false ) )
-            report.AddWarning( source, "rigLogics", "rig logic \"" + scene.rigLogics[ r ].name + "\": joint outputs split over groups were not converted to the axes of " + target.ToString() );
+    for ( size_t r=0; r<scene.m_rigLogics.size(); ++r )
+        if ( scene.m_rigLogics[ r ].extras.GetAttributeValueOrChildValueByName( "spaceConversionIncomplete" ).AsBool( false ) )
+            report.AddWarning( source, "rigLogics", "rig logic \"" + scene.m_rigLogics[ r ].name + "\": joint outputs split over groups were not converted to the axes of " + target.ToString() );
 
-    for ( size_t d=0; d<scene.rigDocuments.size(); ++d )
+    for ( size_t d=0; d<scene.m_rigDocuments.size(); ++d )
     {
-        const CORE::CString incomplete = scene.rigDocuments[ d ].document.GetAttributeValue( "spaceConversionIncomplete" ).AsString( CORE::CString::Empty, true );
+        const CORE::CString incomplete = scene.m_rigDocuments[ d ].document.GetAttributeValue( "spaceConversionIncomplete" ).AsString( CORE::CString::Empty, true );
         if ( !incomplete.IsNULLOrEmpty() )
         {
-            report.AddWarning( source, "rigDocuments", "rig document " + scene.rigDocuments[ d ].kind + " \"" + scene.rigDocuments[ d ].name + "\" was not converted to the axes and unit of " + target.ToString() + ": " + incomplete );
-            scene.rigDocuments[ d ].document.DelAttribute( "spaceConversionIncomplete" );
+            report.AddWarning( source, "rigDocuments", "rig document " + scene.m_rigDocuments[ d ].kind + " \"" + scene.m_rigDocuments[ d ].name + "\" was not converted to the axes and unit of " + target.ToString() + ": " + incomplete );
+            scene.m_rigDocuments[ d ].document.DelAttribute( "spaceConversionIncomplete" );
         }
     }
 
     UInt32 flipped = 0;
-    if ( NORMALMAPCONVENTION_DIRECTX == scene.normalMapConvention )
+    if ( NORMALMAPCONVENTION_DIRECTX == scene.m_normalMapConvention )
     {
         flipped = FlipNormalMapGreen( scene );
-        scene.normalMapConvention = NORMALMAPCONVENTION_OPENGL;
+        scene.m_normalMapConvention = NORMALMAPCONVENTION_OPENGL;
         if ( flipped > 0 )
             report.AddInfo( source, "normal maps", "the green channel of " + CORE::UInt32ToString( flipped ) + " DirectX normal map(s) is flipped" );
     }
-    scene.normalisation.SetAttribute( "normalMapsFlipped", flipped );
+    scene.m_normalisation.SetAttribute( "normalMapsFlipped", flipped );
 
     CAssetMorphWeightBinder::Bind( scene, &report );
     return true;

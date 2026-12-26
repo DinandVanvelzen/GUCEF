@@ -233,8 +233,8 @@ PerformCookImpostorBakerTests( void )
         ASSERT_TRUE( 0 == corner[ 3 ] && 0 == Texel( result.normalDepth, 96, 3, 1, 1, 0, 0 )[ 3 ] );
         const UInt8* beside = Texel( result.albedoAlpha, 96, 3, 1, 1, 6, 16 );
         ASSERT_TRUE( 0 == beside[ 3 ] && 255 == beside[ 0 ] && 0 == beside[ 1 ] );
-        const UInt8* far = Texel( result.albedoAlpha, 96, 3, 1, 1, 2, 16 );
-        ASSERT_TRUE( 0 == far[ 3 ] && 0 == far[ 0 ] );
+        const UInt8* farPixel = Texel( result.albedoAlpha, 96, 3, 1, 1, 2, 16 );
+        ASSERT_TRUE( 0 == farPixel[ 3 ] && 0 == farPixel[ 0 ] );
 
         // frame (0,0) looks along +X from (-1,0,0): the face x = -0.5 faces it
         const TMath::TVector3 side = TMath::FrameDirection( TMath::MAPPING_HEMI_OCTAHEDRAL, 0, 0, 3 );

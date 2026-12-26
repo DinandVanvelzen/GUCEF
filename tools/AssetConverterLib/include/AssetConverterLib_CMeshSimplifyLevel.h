@@ -57,15 +57,15 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CMeshSimplifyLevel
 
     typedef GUCEF::vector< CAssetSubMesh::TUInt32Vector > TIndicesVector;
 
-    TIndicesVector indices;         /**< per submesh the vertices of its triangles; empty when none of them stay */
-    UInt32 sourceTriangles;         /**< the triangles of the full detail */
-    UInt32 targetTriangles;         /**< what was asked for; 0: only the deviation ended the reduction */
-    UInt32 triangles;               /**< the triangles of the level */
-    Float32 deviation;              /**< the largest distance from a vertex of the full detail to the level, in the units of the mesh, without the submeshes of foliage; negative: not measured */
-    UInt32 cards;                   /**< the cards of foliage, which every level has all of; 0: the mesh has none */
-    UInt32 addedVertices;           /**< the vertices that the level needed behind those of the submeshes */
-    bool crossedSeams;              /**< hard edges or seams of the texture went */
-    UInt32 movedVertices;           /**< the vertices that are not at the place of one of the full detail */
+    TIndicesVector m_indices;         /**< per submesh the vertices of its triangles; empty when none of them stay */
+    UInt32 m_sourceTriangles;         /**< the triangles of the full detail */
+    UInt32 m_targetTriangles;         /**< what was asked for; 0: only the deviation ended the reduction */
+    UInt32 m_triangles;               /**< the triangles of the level */
+    Float32 m_deviation;              /**< the largest distance from a vertex of the full detail to the level, in the units of the mesh, without the submeshes of foliage; negative: not measured */
+    UInt32 m_cards;                   /**< the cards of foliage, which every level has all of; 0: the mesh has none */
+    UInt32 m_addedVertices;           /**< the vertices that the level needed behind those of the submeshes */
+    bool m_crossedSeams;              /**< hard edges or seams of the texture went */
+    UInt32 m_movedVertices;           /**< the vertices that are not at the place of one of the full detail */
 
     CMeshSimplifyLevel( void );
 

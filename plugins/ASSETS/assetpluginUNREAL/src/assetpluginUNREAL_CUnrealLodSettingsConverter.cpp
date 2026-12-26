@@ -142,16 +142,16 @@ CUnrealLodSettingsConverter::ApplyToScene( const CORE::CDataNode& settings, cons
 
     const CORE::CDataNode* groups = settings.FindChild( "groups" );
     const UInt32 groupCount = GUCEF_NULL == groups ? 0 : (UInt32) groups->GetNrOfDirectChildNodes();
-    scene.rig.DelChild( "lodSettings" );
-    CORE::CDataNode* fact = scene.rig.AddChild( "lodSettings", GUCEF_DATATYPE_OBJECT );
+    scene.m_rig.DelChild( "lodSettings" );
+    CORE::CDataNode* fact = scene.m_rig.AddChild( "lodSettings", GUCEF_DATATYPE_OBJECT );
     *fact = settings;
     fact->SetName( "lodSettings" );
 
     // the bones each level removes
     UInt32 levelsWithRemovals = 0;
     CORE::CString::StringVector notes;
-    scene.rig.DelChild( "lodBoneRemoval" );
-    CORE::CDataNode* removal = scene.rig.AddChild( "lodBoneRemoval", GUCEF_DATATYPE_ARRAY );
+    scene.m_rig.DelChild( "lodBoneRemoval" );
+    CORE::CDataNode* removal = scene.m_rig.AddChild( "lodBoneRemoval", GUCEF_DATATYPE_ARRAY );
     const CORE::CDataNode* group = GUCEF_NULL == groups ? GUCEF_NULL : groups->GetFirstChild();
     for ( ; GUCEF_NULL != group; group = group->GetNext() )
     {
@@ -168,19 +168,19 @@ CUnrealLodSettingsConverter::ApplyToScene( const CORE::CDataNode& settings, cons
 
     // the screen sizes the mesh does not state
     UInt32 sizesTaken = 0;
-    if ( rootNode < scene.nodes.size() && scene.nodes[ rootNode ].lodGroup >= 0 && (UInt32) scene.nodes[ rootNode ].lodGroup < scene.lodGroups.size() )
+    if ( rootNode < scene.m_nodes.size() && scene.m_nodes[ rootNode ].lodGroup >= 0 && (UInt32) scene.m_nodes[ rootNode ].lodGroup < scene.m_lodGroups.size() )
     {
-        ASSETCONVERTER::CAssetLodGroup& lodGroup = scene.lodGroups[ (size_t) scene.nodes[ rootNode ].lodGroup ];
+        ASSETCONVERTER::CAssetLodGroup& lodGroup = scene.m_lodGroups[ (size_t) scene.m_nodes[ rootNode ].lodGroup ];
         const CORE::CDataNode* entry = GUCEF_NULL == groups ? GUCEF_NULL : groups->GetFirstChild();
-        for ( size_t l=0; l<lodGroup.levels.size() && GUCEF_NULL != entry; ++l, entry = entry->GetNext() )
+        for ( size_t l=0; l<lodGroup.m_levels.size() && GUCEF_NULL != entry; ++l, entry = entry->GetNext() )
         {
-            if ( lodGroup.levels[ l ].screenRelativeHeight >= 0.0f )
+            if ( lodGroup.m_levels[ l ].screenRelativeHeight >= 0.0f )
                 continue;
             const CORE::CDataNode* size = entry->FindChild( "screenSize" );
             const Float32 value = GUCEF_NULL == size ? 0.0f : size->GetAttributeValue( "default" ).AsFloat32();
             if ( value > 0.0f )
             {
-                lodGroup.levels[ l ].screenRelativeHeight = value;
+                lodGroup.m_levels[ l ].screenRelativeHeight = value;
                 ++sizesTaken;
             }
         }

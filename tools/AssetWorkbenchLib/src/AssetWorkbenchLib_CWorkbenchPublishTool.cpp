@@ -433,7 +433,7 @@ CWorkbenchPublishTool::RunPublish( COM::CMcpRequestContext& context      ,
         document.SetAttribute( "expiresUtc", COM::CMcpJobInfo::UnixEpochUtcMsToText( expires ) );
         document.SetAttribute( "written", false );
         SetNull( document, "target" );
-        document.SetAttribute( "confirmation", m_context.GetExposure().unattendedPublish ? "change-token" : "form" );
+        document.SetAttribute( "confirmation", m_context.GetExposure().m_unattendedPublish ? "change-token" : "form" );
         document.SetAttribute( "hint", "Nothing is published yet. Show the plan and the notes to the owner; apply with apply true and this changeToken, "
                                        "with the same arguments; the owner confirms the publication." );
         SetStructured( result, document );
@@ -514,7 +514,7 @@ CWorkbenchPublishTool::RunPublish( COM::CMcpRequestContext& context      ,
                          "? Notes: " + request.notes.SubstrToIndex( 300, true );
     bool confirmed = false;
     CORE::CString outcome;
-    const COM::EMcpExecuteResult confirmation = ASSETSTORE::CAssetPipelineChangeTool::ConfirmAlways( m_context, context, m_name, what, m_context.GetExposure().unattendedPublish,
+    const COM::EMcpExecuteResult confirmation = ASSETSTORE::CAssetPipelineChangeTool::ConfirmAlways( m_context, context, m_name, what, m_context.GetExposure().m_unattendedPublish,
                                                                                                       result, inputRequired, confirmed, outcome );
     m_context.AddAuditNote( context, "elicitationOutcome", outcome );
     if ( !confirmed )
@@ -720,7 +720,7 @@ CWorkbenchPublishTool::RunRebase( COM::CMcpRequestContext& context      ,
         document.SetAttribute( "changeToken", token );
         document.SetAttribute( "expiresUtc", COM::CMcpJobInfo::UnixEpochUtcMsToText( expires ) );
         SetNull( document, "target" );
-        document.SetAttribute( "confirmation", m_context.GetExposure().unattendedPublish ? "change-token" : "form" );
+        document.SetAttribute( "confirmation", m_context.GetExposure().m_unattendedPublish ? "change-token" : "form" );
         document.SetAttribute( "hint", "Nothing is changed yet. The files of 'kept' stay as they are here; those of 'replaces' were also changed in the revisions "
                                        "since the base, and the next publication replaces what is there. Show this to the owner; apply with apply true and "
                                        "this changeToken." );
@@ -747,7 +747,7 @@ CWorkbenchPublishTool::RunRebase( COM::CMcpRequestContext& context      ,
     }
     bool confirmed = false;
     CORE::CString outcome;
-    const COM::EMcpExecuteResult confirmation = ASSETSTORE::CAssetPipelineChangeTool::ConfirmAlways( m_context, context, m_name, what, m_context.GetExposure().unattendedPublish,
+    const COM::EMcpExecuteResult confirmation = ASSETSTORE::CAssetPipelineChangeTool::ConfirmAlways( m_context, context, m_name, what, m_context.GetExposure().m_unattendedPublish,
                                                                                                       result, inputRequired, confirmed, outcome );
     m_context.AddAuditNote( context, "elicitationOutcome", outcome );
     if ( !confirmed )

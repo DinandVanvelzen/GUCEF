@@ -67,19 +67,19 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetCloudLayer
         CLOUDS_LAYER2D
     };
 
-    EKind kind;
-    Float32 bottomAltitude;         /**< metres above the surface of the ground sphere */
-    Float32 thickness;              /**< metres */
-    Float32 coverage;               /**< 0..1 */
-    Float32 density;                /**< factor on the density of the cloud model */
-    Float32 shapeScale;             /**< factor on the size of the shapes of the cloud model */
-    Float32 erosion;                /**< 0..1, the strength of the detail noise */
-    Float32 windDirection[ 2 ];     /**< along the horizontal axes of the scene, not normalised */
-    Float32 windSpeed;              /**< metres per second */
-    Float32 albedo[ 3 ];            /**< linear */
-    Float32 opacity;                /**< 0..1, the layer variant */
-    bool castsShadows;
-    CORE::CString sourceMaterial;   /**< a cloud material that is not evaluated (for the report); empty: the engine default */
+    EKind m_kind;
+    Float32 m_bottomAltitude;         /**< metres above the surface of the ground sphere */
+    Float32 m_thickness;              /**< metres */
+    Float32 m_coverage;               /**< 0..1 */
+    Float32 m_density;                /**< factor on the density of the cloud model */
+    Float32 m_shapeScale;             /**< factor on the size of the shapes of the cloud model */
+    Float32 m_erosion;                /**< 0..1, the strength of the detail noise */
+    Float32 m_windDirection[ 2 ];     /**< along the horizontal axes of the scene, not normalised */
+    Float32 m_windSpeed;              /**< metres per second */
+    Float32 m_albedo[ 3 ];            /**< linear */
+    Float32 m_opacity;                /**< 0..1, the layer variant */
+    bool m_castsShadows;
+    CORE::CString m_sourceMaterial;   /**< a cloud material that is not evaluated (for the report); empty: the engine default */
 
     CAssetCloudLayer( void );
 

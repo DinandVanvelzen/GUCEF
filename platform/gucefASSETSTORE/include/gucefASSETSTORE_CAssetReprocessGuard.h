@@ -146,22 +146,30 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetReprocessGuard
 
     private:
 
-    struct SStart
+    class SStart
     {
+        public:
+
         CORE::CString packId;
         Int64 atMs;
         bool machine;
         bool redownload;
         bool publication;
+    
+        SStart( void ) : packId(), atMs( 0 ), machine( false ), redownload( false ), publication( false ) {}
     };
     typedef GUCEF::vector< SStart > TStartVector;
 
-    struct SRunning
+    class SRunning
     {
+        public:
+
         UInt32 slot;
         UInt64 memoryMB;
         UInt32 threads;
         CORE::CString locationId;
+    
+        SRunning( void ) : slot( 0 ), memoryMB( 0 ), threads( 0 ), locationId() {}
     };
     typedef GUCEF::vector< SRunning > TRunningVector;
 

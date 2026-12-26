@@ -191,10 +191,10 @@ CParticleAffectorUtils::RandomOf( const void* particle, unsigned int salt )
 /*-------------------------------------------------------------------------*/
 
 bool
-CParticleAffectorUtils::ParseKeys( const Ogre::String& text, unsigned int width, std::vector< float >& keys )
+CParticleAffectorUtils::ParseKeys( const Ogre::String& text, unsigned int width, GUCEF::vector< float >& keys )
 {
     std::istringstream in( text );
-    std::vector< float > values;
+    GUCEF::vector< float > values;
     float value = 0.0f;
     while ( in >> value )
         values.push_back( value );
@@ -215,7 +215,7 @@ CParticleAffectorUtils::ParseKeys( const Ogre::String& text, unsigned int width,
 /*-------------------------------------------------------------------------*/
 
 Ogre::String
-CParticleAffectorUtils::KeysToString( const std::vector< float >& keys )
+CParticleAffectorUtils::KeysToString( const GUCEF::vector< float >& keys )
 {
     Ogre::String text;
     for ( size_t i=0; i<keys.size(); ++i )
@@ -226,7 +226,7 @@ CParticleAffectorUtils::KeysToString( const std::vector< float >& keys )
 /*-------------------------------------------------------------------------*/
 
 void
-CParticleAffectorUtils::Evaluate( const std::vector< float >& keys, unsigned int width, float time, float* out )
+CParticleAffectorUtils::Evaluate( const GUCEF::vector< float >& keys, unsigned int width, float time, float* out )
 {
     const size_t stride = width + 1;
     const size_t count = keys.size() / stride;

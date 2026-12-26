@@ -80,7 +80,7 @@ CAssetTerrainLayer::Serialize( CORE::CDataNode& node ) const
     CORE::CDataNode* weightsNode = node.AddChild( "weights", GUCEF_DATATYPE_OBJECT );
     if ( GUCEF_NULL == weightsNode || !weights.Serialize( *weightsNode ) )
         return false;
-    if ( !height.sources.empty() )
+    if ( !height.m_sources.empty() )
     {
         CORE::CDataNode* heightNode = node.AddChild( "height", GUCEF_DATATYPE_OBJECT );
         if ( GUCEF_NULL == heightNode || !height.Serialize( *heightNode ) )

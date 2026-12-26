@@ -285,7 +285,7 @@ TestServerSettingsPage( void )
         // a member of the sync profile of the store goes through Sync/SetProfile
         ASSERT_TRUE( form->SelectKey( "sync:fakesrc:maxItemsPerDay" ) && form->EditValue( "sync:fakesrc:maxItemsPerDay", "25" ) && form->ApplySelected() );
         ASSETSTORE::CAssetLibrarySyncProfile profile;
-        ASSERT_TRUE( fixture.WaitFor( [&]() { return ASSETSTORE::ASSETSTORE_STATUS_OK == ServerOf( world ).GetSyncProfile( "fakesrc", profile ) && 25 == profile.maxItemsPerDay; } ) );
+        ASSERT_TRUE( fixture.WaitFor( [&]() { return ASSETSTORE::ASSETSTORE_STATUS_OK == ServerOf( world ).GetSyncProfile( "fakesrc", profile ) && 25 == profile.m_maxItemsPerDay; } ) );
         ASSERT_TRUE( fixture.WaitFor( [&]() { return "25" == form->GetValueText( "sync:fakesrc:maxItemsPerDay" ); } ) );
 
         // a change by another client (here the site administrator on the server) is shown

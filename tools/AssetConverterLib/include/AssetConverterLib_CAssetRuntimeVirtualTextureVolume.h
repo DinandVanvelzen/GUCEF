@@ -72,17 +72,17 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetRuntimeVirtualTextureVolume
         KIND_WORLD_HEIGHT_AND_SURFACE
     };
 
-    CORE::CString name;             /**< the name the volume is known by at run time; no spaces and no '=' (the cooked text is words) */
-    Int32 node;                     /**< the node the box is centred on */
-    Float32 size[ 3 ];              /**< full length along the local x, y, z axis of the node, in the local space of the node */
-    EKind kind;
-    Int32 terrainNode;              /**< the node that holds the terrain whose heights are the world height; -1: none */
-    UInt32 levels;                  /**< levels of the surface clipmap; 0: the default of the runtime */
-    UInt32 resolution;              /**< texels along a level of the surface clipmap; 0: the default of the runtime */
-    Float32 firstLevelSide;         /**< width in scene units of the smallest level of the surface clipmap; 0: the runtime default (the box over 2^(levels-1)) */
-    UInt32 mipCount;                /**< mipmaps of a level of the surface clipmap, 1 for the full size only; 0: the default of the runtime */
-    bool isCompressed;              /**< whether the textures may be compressed, as far as the runtime and its render system do that; true by default */
-    CORE::CDataNode extras;         /**< facts of the source that no field holds (material type, tile count, tile size, tile border, continuous update, ...) */
+    CORE::CString m_name;             /**< the name the volume is known by at run time; no spaces and no '=' (the cooked text is words) */
+    Int32 m_node;                     /**< the node the box is centred on */
+    Float32 m_size[ 3 ];              /**< full length along the local x, y, z axis of the node, in the local space of the node */
+    EKind m_kind;
+    Int32 m_terrainNode;              /**< the node that holds the terrain whose heights are the world height; -1: none */
+    UInt32 m_levels;                  /**< levels of the surface clipmap; 0: the default of the runtime */
+    UInt32 m_resolution;              /**< texels along a level of the surface clipmap; 0: the default of the runtime */
+    Float32 m_firstLevelSide;         /**< width in scene units of the smallest level of the surface clipmap; 0: the runtime default (the box over 2^(levels-1)) */
+    UInt32 m_mipCount;                /**< mipmaps of a level of the surface clipmap, 1 for the full size only; 0: the default of the runtime */
+    bool m_isCompressed;              /**< whether the textures may be compressed, as far as the runtime and its render system do that; true by default */
+    CORE::CDataNode m_extras;         /**< facts of the source that no field holds (material type, tile count, tile size, tile border, continuous update, ...) */
 
     CAssetRuntimeVirtualTextureVolume( void );
 

@@ -145,8 +145,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetLibrarySyncJob : public CORE::CTSGNotifi
     static void RegisterEvents( void );
 
     /** The download in flight of an item of the work list */
-    struct GUCEF_ASSETSTORE_PUBLIC_CPP SInFlight
+    class GUCEF_ASSETSTORE_PUBLIC_CPP SInFlight
     {
+        public:
+
         CAssetLibrarySyncPlanner::SWorkItem work;
         bool downloaded;
         bool waitingForSignIn;                      /**< the download ended because the store refused the session: retried after the sign in */
@@ -156,8 +158,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetLibrarySyncJob : public CORE::CTSGNotifi
     typedef GUCEF::map< CORE::CString, SInFlight > TInFlightMap;
 
     /** What the run did: counts of the downloads of the work list */
-    struct GUCEF_ASSETSTORE_PUBLIC_CPP SRunCounts
+    class GUCEF_ASSETSTORE_PUBLIC_CPP SRunCounts
     {
+        public:
+
         UInt32 queued;              /**< downloads queued */
         UInt32 downloaded;          /**< downloads that finished */
         UInt32 ingested;            /**< ingests that made a pack */
@@ -254,12 +258,16 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetLibrarySyncJob : public CORE::CTSGNotifi
         WAIT_SIGN_IN
     };
 
-    struct SFailure
+    class SFailure
     {
+        public:
+
         CORE::CString itemId;
         CORE::CString formatId;
         CORE::CString status;
         CORE::CString message;
+    
+        SFailure( void ) : itemId(), formatId(), status(), message() {}
     };
 
     void OnWake( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );

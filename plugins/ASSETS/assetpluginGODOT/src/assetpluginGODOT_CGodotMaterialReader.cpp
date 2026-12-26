@@ -219,15 +219,15 @@ CGodotMaterialReader::AddTexture( const CORE::CString& vfsPath, ASSETCONVERTER::
         return (*known).second;
 
     ASSETCONVERTER::CAssetTexture texture;
-    texture.name = ASSETCONVERTER::CVfsPaths::NameOf( vfsPath );
-    texture.sources.push_back( vfsPath );
-    texture.usage = usage;
-    texture.wrapS = m_wrap;
-    texture.wrapT = m_wrap;
-    m_scene.textures.push_back( texture );
-    m_textures[ key ] = (Int32) m_scene.textures.size() - 1;
+    texture.m_name = ASSETCONVERTER::CVfsPaths::NameOf( vfsPath );
+    texture.m_sources.push_back( vfsPath );
+    texture.m_usage = usage;
+    texture.m_wrapS = m_wrap;
+    texture.m_wrapT = m_wrap;
+    m_scene.m_textures.push_back( texture );
+    m_textures[ key ] = (Int32) m_scene.m_textures.size() - 1;
     m_scene.AddDependency( vfsPath );
-    return (Int32) m_scene.textures.size() - 1;
+    return (Int32) m_scene.m_textures.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -246,17 +246,17 @@ CGodotMaterialReader::AddDerivedTexture( const CORE::CString::StringVector& sour
         return (*known).second;
 
     ASSETCONVERTER::CAssetTexture texture;
-    texture.name = name;
-    texture.sources = sources;
-    texture.operations = operations;
-    texture.usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
-    texture.wrapS = m_wrap;
-    texture.wrapT = m_wrap;
-    m_scene.textures.push_back( texture );
-    m_textures[ key ] = (Int32) m_scene.textures.size() - 1;
+    texture.m_name = name;
+    texture.m_sources = sources;
+    texture.m_operations = operations;
+    texture.m_usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
+    texture.m_wrapS = m_wrap;
+    texture.m_wrapT = m_wrap;
+    m_scene.m_textures.push_back( texture );
+    m_textures[ key ] = (Int32) m_scene.m_textures.size() - 1;
     for ( size_t s=0; s<sources.size(); ++s )
         m_scene.AddDependency( sources[ s ] );
-    return (Int32) m_scene.textures.size() - 1;
+    return (Int32) m_scene.m_textures.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -294,9 +294,9 @@ CGodotMaterialReader::RecordSource( ASSETCONVERTER::CAssetMaterial& material )
     {
         CORE::CString assetPath;
         if ( ResolveFile( *m_document, property, assetPath ) )
-            material.source.textures.SetAttribute( property->GetName(), m_context.ToVfsPath( assetPath ) );
+            material.m_source.textures.SetAttribute( property->GetName(), m_context.ToVfsPath( assetPath ) );
         else
-            CGodotVariant::AddPlain( material.source.properties, property->GetName(), *property );
+            CGodotVariant::AddPlain( material.m_source.properties, property->GetName(), *property );
     }
 }
 
@@ -306,16 +306,16 @@ void
 CGodotMaterialReader::ReadMetallicRoughness( ASSETCONVERTER::CAssetMaterial& material )
 {GUCEF_TRACE;
 
-    material.metallicFactor = Clamp01( Number( "metallic", 0.0 ) );
-    material.roughnessFactor = Clamp01( Number( "roughness", 1.0 ) );
+    material.m_metallicFactor = Clamp01( Number( "metallic", 0.0 ) );
+    material.m_roughnessFactor = Clamp01( Number( "roughness", 1.0 ) );
 
     // R occlusion, G roughness, B metallic: the layout of glTF, used as it is
     const CORE::CString ormFile = TextureFile( "orm_texture" );
     if ( !ormFile.IsNULLOrEmpty() )
     {
         const Int32 index = AddTexture( ormFile, ASSETCONVERTER::TEXTUREUSAGE_MASK );
-        material.metallicRoughnessTexture = ASSETCONVERTER::CAssetTextureReference( index );
-        material.occlusionTexture = ASSETCONVERTER::CAssetTextureReference( index );
+        material.m_metallicRoughnessTexture = ASSETCONVERTER::CAssetTextureReference( index );
+        material.m_occlusionTexture = ASSETCONVERTER::CAssetTextureReference( index );
         return;
     }
 
@@ -364,7 +364,7 @@ CGodotMaterialReader::ReadMetallicRoughness( ASSETCONVERTER::CAssetMaterial& mat
         index = AddDerivedTexture( sources, operations, ASSETCONVERTER::CVfsPaths::StemOf( file ) + "_metallicRoughness" );
     }
     if ( index >= 0 )
-        material.metallicRoughnessTexture = ASSETCONVERTER::CAssetTextureReference( index );
+        material.m_metallicRoughnessTexture = ASSETCONVERTER::CAssetTextureReference( index );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -395,8 +395,8 @@ CGodotMaterialReader::ReadEmission( ASSETCONVERTER::CAssetMaterial& material )
     const CORE::CString file = TextureFile( "emission_texture" );
     if ( !file.IsNULLOrEmpty() )
     {
-        material.emissiveTexture = ASSETCONVERTER::CAssetTextureReference( AddTexture( file, ASSETCONVERTER::TEXTUREUSAGE_COLOUR ) );
-        ApplyUvTransform( material.emissiveTexture );
+        material.m_emissiveTexture = ASSETCONVERTER::CAssetTextureReference( AddTexture( file, ASSETCONVERTER::TEXTUREUSAGE_COLOUR ) );
+        ApplyUvTransform( material.m_emissiveTexture );
         const bool black = 0.0f == factor[ 0 ] && 0.0f == factor[ 1 ] && 0.0f == factor[ 2 ];
         if ( 0 == Choice( "emission_operator", 0 ) )
         {
@@ -410,8 +410,8 @@ CGodotMaterialReader::ReadEmission( ASSETCONVERTER::CAssetMaterial& material )
         }
     }
     for ( UInt32 c=0; c<3; ++c )
-        material.emissiveFactor[ c ] = factor[ c ];
-    material.emissiveStrength = (Float32) strength;
+        material.m_emissiveFactor[ c ] = factor[ c ];
+    material.m_emissiveStrength = (Float32) strength;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -424,11 +424,11 @@ CGodotMaterialReader::ReadBase( ASSETCONVERTER::CAssetMaterial& material, bool i
     Float32 colour[ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
     CGodotVariant::GetColour( Prop( "albedo_color" ), colour );
     for ( UInt32 c=0; c<3; ++c )
-        material.baseColorFactor[ c ] = CGodotVariant::SrgbToLinear( colour[ c ] );
-    material.baseColorFactor[ 3 ] = Clamp01( colour[ 3 ] );
+        material.m_baseColorFactor[ c ] = CGodotVariant::SrgbToLinear( colour[ c ] );
+    material.m_baseColorFactor[ 3 ] = Clamp01( colour[ 3 ] );
     const CORE::CString albedoFile = TextureFile( "albedo_texture" );
     if ( !albedoFile.IsNULLOrEmpty() )
-        material.baseColorTexture = ASSETCONVERTER::CAssetTextureReference( AddTexture( albedoFile, ASSETCONVERTER::TEXTUREUSAGE_COLOUR ) );
+        material.m_baseColorTexture = ASSETCONVERTER::CAssetTextureReference( AddTexture( albedoFile, ASSETCONVERTER::TEXTUREUSAGE_COLOUR ) );
 
     // transparency
     const Int32 transparency = Choice( "transparency", 0 );
@@ -436,28 +436,28 @@ CGodotMaterialReader::ReadBase( ASSETCONVERTER::CAssetMaterial& material, bool i
     {
         case 1:
         case 4:
-            material.alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
+            material.m_alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
             break;
         case 2:
-            material.alphaMode = ASSETCONVERTER::ALPHAMODE_MASK;
-            material.alphaCutoff = Clamp01( Number( "alpha_scissor_threshold", 0.5 ) );
+            material.m_alphaMode = ASSETCONVERTER::ALPHAMODE_MASK;
+            material.m_alphaCutoff = Clamp01( Number( "alpha_scissor_threshold", 0.5 ) );
             break;
         case 3:
-            material.alphaMode = ASSETCONVERTER::ALPHAMODE_MASK;
-            material.alphaCutoff = 0.5f;
+            material.m_alphaMode = ASSETCONVERTER::ALPHAMODE_MASK;
+            material.m_alphaCutoff = 0.5f;
             m_report.AddApproximation( SourceName, m_subject, "alpha hash transparency is a dither of the alpha in Godot: it is a mask with the cutoff 0.5" );
             break;
         default:
-            material.alphaMode = ASSETCONVERTER::ALPHAMODE_OPAQUE;
+            material.m_alphaMode = ASSETCONVERTER::ALPHAMODE_OPAQUE;
             break;
     }
 
     // faces and shading
     const Int32 cull = Choice( "cull_mode", 0 );
-    material.doubleSided = 2 == cull;
+    material.m_doubleSided = 2 == cull;
     if ( 1 == cull )
         m_report.AddApproximation( SourceName, m_subject, "the material culls front faces, which glTF cannot express: back faces are culled" );
-    material.unlit = 0 == Choice( "shading_mode", 1 );
+    material.m_unlit = 0 == Choice( "shading_mode", 1 );
 
     ReadMetallicRoughness( material );
 
@@ -467,14 +467,14 @@ CGodotMaterialReader::ReadBase( ASSETCONVERTER::CAssetMaterial& material, bool i
         const CORE::CString normalFile = TextureFile( "normal_texture" );
         if ( !normalFile.IsNULLOrEmpty() )
         {
-            material.normalTexture = ASSETCONVERTER::CAssetTextureReference( AddTexture( normalFile, ASSETCONVERTER::TEXTUREUSAGE_NORMAL ) );
-            material.normalTexture.scale = (Float32) Number( "normal_scale", 1.0 );
+            material.m_normalTexture = ASSETCONVERTER::CAssetTextureReference( AddTexture( normalFile, ASSETCONVERTER::TEXTUREUSAGE_NORMAL ) );
+            material.m_normalTexture.scale = (Float32) Number( "normal_scale", 1.0 );
         }
     }
 
     // the occlusion
     bool occlusionOnSecondSet = false;
-    if ( !isOrm && !material.occlusionTexture.IsUsed() && Flag( "ao_enabled", false ) )
+    if ( !isOrm && !material.m_occlusionTexture.IsUsed() && Flag( "ao_enabled", false ) )
     {
         const CORE::CString aoFile = TextureFile( "ao_texture" );
         if ( !aoFile.IsNULLOrEmpty() )
@@ -491,10 +491,10 @@ CGodotMaterialReader::ReadBase( ASSETCONVERTER::CAssetMaterial& material, bool i
                 operations.push_back( ASSETCONVERTER::CTextureOperation::Swizzle( CORE::CString( ChannelLetter( channel ) ) + "111" ) );
                 index = AddDerivedTexture( sources, operations, ASSETCONVERTER::CVfsPaths::StemOf( aoFile ) + "_occlusion" );
             }
-            material.occlusionTexture = ASSETCONVERTER::CAssetTextureReference( index );
+            material.m_occlusionTexture = ASSETCONVERTER::CAssetTextureReference( index );
             if ( Flag( "ao_on_uv2", false ) )
             {
-                material.occlusionTexture.texCoord = 1;
+                material.m_occlusionTexture.texCoord = 1;
                 occlusionOnSecondSet = true;
             }
         }
@@ -503,18 +503,18 @@ CGodotMaterialReader::ReadBase( ASSETCONVERTER::CAssetMaterial& material, bool i
     ReadEmission( material );
 
     // the tiling and offset of the first UV set
-    ApplyUvTransform( material.baseColorTexture );
-    ApplyUvTransform( material.metallicRoughnessTexture );
-    ApplyUvTransform( material.normalTexture );
+    ApplyUvTransform( material.m_baseColorTexture );
+    ApplyUvTransform( material.m_metallicRoughnessTexture );
+    ApplyUvTransform( material.m_normalTexture );
     if ( !occlusionOnSecondSet )
-        ApplyUvTransform( material.occlusionTexture );
+        ApplyUvTransform( material.m_occlusionTexture );
     if ( Flag( "uv1_triplanar", false ) )
         m_report.AddApproximation( SourceName, m_subject, "triplanar mapping is not carried: the textures use the UV coordinates of the mesh" );
 
     // clear coat
     if ( Flag( "clearcoat_enabled", false ) )
     {
-        CORE::CDataNode* clearcoat = material.extensions.AddChild( "KHR_materials_clearcoat", GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* clearcoat = material.m_extensions.AddChild( "KHR_materials_clearcoat", GUCEF_DATATYPE_OBJECT );
         clearcoat->SetAttribute( "clearcoatFactor", (Float32) Number( "clearcoat", 1.0 ) );
         clearcoat->SetAttribute( "clearcoatRoughnessFactor", (Float32) Number( "clearcoat_roughness", 0.5 ) );
     }
@@ -545,8 +545,8 @@ CGodotMaterialReader::ReadShader( ASSETCONVERTER::CAssetMaterial& material )
         if ( CGodotVariant::GetColour( Prop( prefix + colourNames[ n ] ), colour ) && CGodotVariant::IsType( Prop( prefix + colourNames[ n ] ), "Color" ) )
         {
             for ( UInt32 c=0; c<3; ++c )
-                material.baseColorFactor[ c ] = CGodotVariant::SrgbToLinear( colour[ c ] );
-            material.baseColorFactor[ 3 ] = Clamp01( colour[ 3 ] );
+                material.m_baseColorFactor[ c ] = CGodotVariant::SrgbToLinear( colour[ c ] );
+            material.m_baseColorFactor[ 3 ] = Clamp01( colour[ 3 ] );
             found = true;
             break;
         }
@@ -556,7 +556,7 @@ CGodotMaterialReader::ReadShader( ASSETCONVERTER::CAssetMaterial& material )
         const CORE::CString file = TextureFile( prefix + textureNames[ n ] );
         if ( !file.IsNULLOrEmpty() )
         {
-            material.baseColorTexture = ASSETCONVERTER::CAssetTextureReference( AddTexture( file, ASSETCONVERTER::TEXTUREUSAGE_COLOUR ) );
+            material.m_baseColorTexture = ASSETCONVERTER::CAssetTextureReference( AddTexture( file, ASSETCONVERTER::TEXTUREUSAGE_COLOUR ) );
             found = true;
             break;
         }
@@ -566,13 +566,13 @@ CGodotMaterialReader::ReadShader( ASSETCONVERTER::CAssetMaterial& material )
         const CORE::CString file = TextureFile( prefix + normalNames[ n ] );
         if ( !file.IsNULLOrEmpty() )
         {
-            material.normalTexture = ASSETCONVERTER::CAssetTextureReference( AddTexture( file, ASSETCONVERTER::TEXTUREUSAGE_NORMAL ) );
+            material.m_normalTexture = ASSETCONVERTER::CAssetTextureReference( AddTexture( file, ASSETCONVERTER::TEXTUREUSAGE_NORMAL ) );
             break;
         }
     }
-    material.metallicFactor = Clamp01( Number( prefix + "metallic", 0.0 ) );
-    material.roughnessFactor = Clamp01( Number( prefix + "roughness", 1.0 ) );
-    material.unlit = false;
+    material.m_metallicFactor = Clamp01( Number( prefix + "metallic", 0.0 ) );
+    material.m_roughnessFactor = Clamp01( Number( prefix + "roughness", 1.0 ) );
+    material.m_unlit = false;
 
     if ( found )
         m_report.AddApproximation( SourceName, m_subject, "a custom shader: only a base colour and textures found by the names of its parameters are carried, its parameters are in the sidecar" );
@@ -603,12 +603,12 @@ CGodotMaterialReader::ReadMaterial( const CGodotDocument& document, const CORE::
     m_document = &document;
     m_section = &section;
     ASSETCONVERTER::CAssetMaterial material;
-    material.name = CGodotVariant::GetString( Prop( "resource_name" ) );
-    if ( material.name.IsNULLOrEmpty() )
-        material.name = "resource" == id ? ASSETCONVERTER::CVfsPaths::StemOf( document.GetAssetPath() ) : id;
-    m_subject = material.name;
+    material.m_name = CGodotVariant::GetString( Prop( "resource_name" ) );
+    if ( material.m_name.IsNULLOrEmpty() )
+        material.m_name = "resource" == id ? ASSETCONVERTER::CVfsPaths::StemOf( document.GetAssetPath() ) : id;
+    m_subject = material.m_name;
     m_wrap = Flag( "texture_repeat", true ) ? IMAGE::WRAPMODE_REPEAT : IMAGE::WRAPMODE_CLAMP;
-    material.source.shaderName = type;
+    material.m_source.shaderName = type;
 
     if ( "ShaderMaterial" == type )
         ReadShader( material );
@@ -616,8 +616,8 @@ CGodotMaterialReader::ReadMaterial( const CGodotDocument& document, const CORE::
         ReadBase( material, "ORMMaterial3D" == type );
     RecordSource( material );
 
-    m_scene.materials.push_back( material );
-    const Int32 index = (Int32) m_scene.materials.size() - 1;
+    m_scene.m_materials.push_back( material );
+    const Int32 index = (Int32) m_scene.m_materials.size() - 1;
     m_materials[ key ] = index;
     m_document = GUCEF_NULL;
     m_section = GUCEF_NULL;

@@ -103,9 +103,9 @@ CPruneEmptyNodesPostProcessor::Process( CAssetScene& scene, const CORE::CDataNod
     while ( true )
     {
         CAssetScene::TUInt32Set empty;
-        for ( size_t n=0; n<scene.nodes.size(); ++n )
+        for ( size_t n=0; n<scene.m_nodes.size(); ++n )
         {
-            const CAssetNode& node = scene.nodes[ n ];
+            const CAssetNode& node = scene.m_nodes[ n ];
             if ( !node.children.empty() || node.mesh >= 0 || node.skin >= 0 || node.light >= 0 || node.camera >= 0 || node.particleSystem >= 0 || node.lodGroup >= 0 ||
                  !node.colliders.empty() || !node.prefabInstance.IsNULLOrEmpty() || 0 != node.extras.GetAttCount() || node.extras.HasChildren() )
                 continue;

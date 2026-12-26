@@ -95,21 +95,21 @@ JointAt( const ASSETCONVERTER::CAssetScene& scene, const char* name )
 CORE::CString
 StrongestBoneOf( const ASSETCONVERTER::CAssetScene& scene, UInt32 vertex )
 {
-    const ASSETCONVERTER::CAssetSubMesh& subMesh = scene.meshes[ 0 ].subMeshes[ 0 ];
-    if ( !subMesh.IsSkinned() || scene.skins.empty() )
+    const ASSETCONVERTER::CAssetSubMesh& subMesh = scene.m_meshes[ 0 ].subMeshes[ 0 ];
+    if ( !subMesh.IsSkinned() || scene.m_skins.empty() )
         return CORE::CString::Empty;
-    const UInt32 influences = subMesh.influencesPerVertex;
+    const UInt32 influences = subMesh.m_influencesPerVertex;
     Float32 best = -1.0f;
     UInt32 joint = 0;
     for ( UInt32 k=0; k<influences; ++k )
     {
-        if ( subMesh.weights[ (size_t) vertex * influences + k ] > best )
+        if ( subMesh.m_weights[ (size_t) vertex * influences + k ] > best )
         {
-            best = subMesh.weights[ (size_t) vertex * influences + k ];
-            joint = subMesh.joints[ (size_t) vertex * influences + k ];
+            best = subMesh.m_weights[ (size_t) vertex * influences + k ];
+            joint = subMesh.m_joints[ (size_t) vertex * influences + k ];
         }
     }
-    return scene.nodes[ scene.skins[ 0 ].joints[ joint ] ].name;
+    return scene.m_nodes[ scene.m_skins[ 0 ].joints[ joint ] ].name;
 }
 
 /** A chain of two joints straight up from 'y' */
@@ -134,24 +134,24 @@ AddTriangles( ASSETCONVERTER::CAssetScene& scene, const char* name, Int32 parent
     const Float32 corners[ 9 ] = { 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f };
     for ( UInt32 v=0; v<triangles*3; ++v )
     {
-        subMesh.positions.insert( subMesh.positions.end(), corners + ( v % 3 ) * 3, corners + ( v % 3 ) * 3 + 3 );
-        subMesh.indices.push_back( v );
+        subMesh.m_positions.insert( subMesh.m_positions.end(), corners + ( v % 3 ) * 3, corners + ( v % 3 ) * 3 + 3 );
+        subMesh.m_indices.push_back( v );
         if ( skin >= 0 )
         {
-            subMesh.joints.push_back( joint );
-            subMesh.weights.push_back( 1.0f );
+            subMesh.m_joints.push_back( joint );
+            subMesh.m_weights.push_back( 1.0f );
         }
     }
-    subMesh.influencesPerVertex = skin >= 0 ? 1 : 0;
-    subMesh.materialIndex = materialIndex;
+    subMesh.m_influencesPerVertex = skin >= 0 ? 1 : 0;
+    subMesh.m_materialIndex = materialIndex;
     ASSETCONVERTER::CAssetMesh mesh;
     mesh.name = name;
     mesh.subMeshes.push_back( subMesh );
-    scene.meshes.push_back( mesh );
+    scene.m_meshes.push_back( mesh );
     const UInt32 node = scene.AddNode( name, parent );
-    scene.nodes[ node ].transform.position.y = height;
-    scene.nodes[ node ].mesh = (Int32) scene.meshes.size() - 1;
-    scene.nodes[ node ].skin = skin;
+    scene.m_nodes[ node ].transform.position.y = height;
+    scene.m_nodes[ node ].mesh = (Int32) scene.m_meshes.size() - 1;
+    scene.m_nodes[ node ].skin = skin;
     return node;
 }
 
@@ -441,18 +441,18 @@ TestModelAsOneMesh( void )
         AddTriangles( still, "B", -1, 5.0f, 2, 0, -1, 0 );
         AddTriangles( still, "C", -1, 7.0f, 1, 1, -1, 0 );
         CSourceModelReader::MakeOneMesh( still );
-        ASSERT_TRUE( 1 == still.meshes.size() && 2 == still.meshes[ 0 ].subMeshes.size() );
-        ASSERT_TRUE( 9 == still.meshes[ 0 ].subMeshes[ 0 ].GetVertexCount() && 3 == still.meshes[ 0 ].subMeshes[ 1 ].GetVertexCount() );
-        ASSERT_TRUE( Near( still.meshes[ 0 ].subMeshes[ 0 ].positions[ 1 ], 0.0, 1e-5 ) && Near( still.meshes[ 0 ].subMeshes[ 0 ].positions[ 10 ], 5.0, 1e-5 ) );
-        ASSERT_TRUE( 3 == still.meshes[ 0 ].subMeshes[ 0 ].indices[ 3 ] && Near( still.meshes[ 0 ].subMeshes[ 1 ].positions[ 1 ], 7.0, 1e-5 ) );
+        ASSERT_TRUE( 1 == still.m_meshes.size() && 2 == still.m_meshes[ 0 ].subMeshes.size() );
+        ASSERT_TRUE( 9 == still.m_meshes[ 0 ].subMeshes[ 0 ].GetVertexCount() && 3 == still.m_meshes[ 0 ].subMeshes[ 1 ].GetVertexCount() );
+        ASSERT_TRUE( Near( still.m_meshes[ 0 ].subMeshes[ 0 ].m_positions[ 1 ], 0.0, 1e-5 ) && Near( still.m_meshes[ 0 ].subMeshes[ 0 ].m_positions[ 10 ], 5.0, 1e-5 ) );
+        ASSERT_TRUE( 3 == still.m_meshes[ 0 ].subMeshes[ 0 ].m_indices[ 3 ] && Near( still.m_meshes[ 0 ].subMeshes[ 1 ].m_positions[ 1 ], 7.0, 1e-5 ) );
         const Int32 stillNode = still.FindNode( "Model" );
-        ASSERT_TRUE( stillNode >= 0 && 0 == still.nodes[ stillNode ].mesh && still.nodes[ stillNode ].skin < 0 );
+        ASSERT_TRUE( stillNode >= 0 && 0 == still.m_nodes[ stillNode ].mesh && still.m_nodes[ stillNode ].skin < 0 );
 
         // an arm at height 1 on a root; the second skin has the same joints the other way round
         ASSETCONVERTER::CAssetScene rigged;
         const UInt32 root = rigged.AddNode( "Root", -1 );
         const UInt32 arm = rigged.AddNode( "Arm", (Int32) root );
-        rigged.nodes[ arm ].transform.position.y = 1.0f;
+        rigged.m_nodes[ arm ].transform.position.y = 1.0f;
         for ( UInt32 s=0; s<2; ++s )
         {
             ASSETCONVERTER::CAssetSkin skin;
@@ -460,40 +460,40 @@ TestModelAsOneMesh( void )
             skin.joints.push_back( 0 == s ? arm : root );
             for ( size_t j=0; j<skin.joints.size(); ++j )
                 skin.inverseBindMatrices.push_back( ASSETCONVERTER::CSceneMath::Inverse( ASSETCONVERTER::CSceneMath::GetWorld( rigged, (Int32) skin.joints[ j ] ) ) );
-            rigged.skins.push_back( skin );
+            rigged.m_skins.push_back( skin );
         }
         AddTriangles( rigged, "Gloves", -1, 0.0f, 1, 1, 1, 0 );
         AddTriangles( rigged, "Body", -1, 0.0f, 3, 0, 0, 1 );
         const UInt32 hat = AddTriangles( rigged, "Hat", (Int32) arm, 2.0f, 1, 2, -1, 0 );
         const UInt32 farHat = AddTriangles( rigged, "HatFar", (Int32) arm, 2.0f, 5, 2, -1, 0 );
         ASSETCONVERTER::CAssetLodGroup levels;
-        levels.name = "Hat";
+        levels.m_name = "Hat";
         levels.AddLevel( hat, 0.5f );
         levels.AddLevel( farHat, 0.1f );
-        rigged.lodGroups.push_back( levels );
-        rigged.nodes[ hat ].lodGroup = 0;
+        rigged.m_lodGroups.push_back( levels );
+        rigged.m_nodes[ hat ].lodGroup = 0;
         CSourceModelReader::MakeOneMesh( rigged );
-        ASSERT_TRUE( 2 == rigged.meshes.size() && 3 == rigged.meshes[ 0 ].subMeshes.size() && 1 == rigged.lodGroups.size() && 2 == rigged.lodGroups[ 0 ].levels.size() );
-        ASSERT_TRUE( Near( rigged.lodGroups[ 0 ].levels[ 1 ].screenRelativeHeight, 0.1, 1e-5 ) && 1 == rigged.nodes[ rigged.lodGroups[ 0 ].levels[ 1 ].node ].mesh );
+        ASSERT_TRUE( 2 == rigged.m_meshes.size() && 3 == rigged.m_meshes[ 0 ].subMeshes.size() && 1 == rigged.m_lodGroups.size() && 2 == rigged.m_lodGroups[ 0 ].m_levels.size() );
+        ASSERT_TRUE( Near( rigged.m_lodGroups[ 0 ].m_levels[ 1 ].screenRelativeHeight, 0.1, 1e-5 ) && 1 == rigged.m_nodes[ rigged.m_lodGroups[ 0 ].m_levels[ 1 ].node ].mesh );
         // what is in no group is in each level
-        ASSERT_TRUE( 3 == rigged.meshes[ 1 ].subMeshes.size() && 9 == rigged.meshes[ 1 ].subMeshes[ 1 ].GetVertexCount() && 15 == rigged.meshes[ 1 ].subMeshes[ 2 ].GetVertexCount() );
+        ASSERT_TRUE( 3 == rigged.m_meshes[ 1 ].subMeshes.size() && 9 == rigged.m_meshes[ 1 ].subMeshes[ 1 ].GetVertexCount() && 15 == rigged.m_meshes[ 1 ].subMeshes[ 2 ].GetVertexCount() );
         const Int32 node = rigged.FindNode( "Model" );
-        ASSERT_TRUE( node >= 0 && 0 == rigged.nodes[ node ].skin );
-        const ASSETCONVERTER::CAssetSubMesh& gloves = rigged.meshes[ 0 ].subMeshes[ 0 ];
-        const ASSETCONVERTER::CAssetSubMesh& body = rigged.meshes[ 0 ].subMeshes[ 1 ];
-        const ASSETCONVERTER::CAssetSubMesh& hatPart = rigged.meshes[ 0 ].subMeshes[ 2 ];
+        ASSERT_TRUE( node >= 0 && 0 == rigged.m_nodes[ node ].skin );
+        const ASSETCONVERTER::CAssetSubMesh& gloves = rigged.m_meshes[ 0 ].subMeshes[ 0 ];
+        const ASSETCONVERTER::CAssetSubMesh& body = rigged.m_meshes[ 0 ].subMeshes[ 1 ];
+        const ASSETCONVERTER::CAssetSubMesh& hatPart = rigged.m_meshes[ 0 ].subMeshes[ 2 ];
         // the arm is the first joint of the skin of the gloves and the second one of the skin of the mesh
-        ASSERT_TRUE( gloves.IsSkinned() && 3 == gloves.GetVertexCount() && 1 == gloves.joints[ 0 ] && Near( gloves.positions[ 1 ], 0.0, 1e-5 ) );
-        ASSERT_TRUE( 9 == body.GetVertexCount() && 1 == body.joints[ 0 ] );
-        ASSERT_TRUE( hatPart.IsSkinned() && 3 == hatPart.GetVertexCount() && 1 == hatPart.joints[ 0 ] && Near( hatPart.weights[ 0 ], 1.0, 1e-5 ) && Near( hatPart.positions[ 1 ], 3.0, 1e-5 ) );
+        ASSERT_TRUE( gloves.IsSkinned() && 3 == gloves.GetVertexCount() && 1 == gloves.m_joints[ 0 ] && Near( gloves.m_positions[ 1 ], 0.0, 1e-5 ) );
+        ASSERT_TRUE( 9 == body.GetVertexCount() && 1 == body.m_joints[ 0 ] );
+        ASSERT_TRUE( hatPart.IsSkinned() && 3 == hatPart.GetVertexCount() && 1 == hatPart.m_joints[ 0 ] && Near( hatPart.m_weights[ 0 ], 1.0, 1e-5 ) && Near( hatPart.m_positions[ 1 ], 3.0, 1e-5 ) );
         size_t shown = 0;
-        for ( size_t n=0; n<rigged.nodes.size(); ++n )
-            shown += rigged.nodes[ n ].mesh >= 0 ? 1 : 0;
+        for ( size_t n=0; n<rigged.m_nodes.size(); ++n )
+            shown += rigged.m_nodes[ n ].mesh >= 0 ? 1 : 0;
         ASSERT_TRUE( 2 == shown );
 
         ASSETCONVERTER::CAssetScene empty;
         CSourceModelReader::MakeOneMesh( empty );
-        ASSERT_TRUE( empty.meshes.empty() );
+        ASSERT_TRUE( empty.m_meshes.empty() );
     }
     catch ( ... )
     {

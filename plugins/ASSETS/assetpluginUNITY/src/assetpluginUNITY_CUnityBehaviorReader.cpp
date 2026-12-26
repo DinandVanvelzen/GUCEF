@@ -445,16 +445,16 @@ CUnityBehaviorReader::ConvertToScene( const BEHAVETREE::CBehaveSourceNode& root,
 
     ASSETCONVERTER::CAssetScene& scene = m_project.GetScene();
     ASSETCONVERTER::CAssetDataObject tree( name, ASSETCONVERTER::CAssetDataObject::KindBehaviorTree );
-    tree.className = className;
-    tree.sourcePath = m_project.Describe( m_project.GetAssetPath() );
+    tree.m_className = className;
+    tree.m_sourcePath = m_project.Describe( m_project.GetAssetPath() );
     ASSETCONVERTER::CAssetReference::Normalise( m_references );
-    tree.references = m_references;
-    if ( !result.GetTree().SaveConfig( tree.payload ) )
+    tree.m_references = m_references;
+    if ( !result.GetTree().SaveConfig( tree.m_payload ) )
     {
         report.AddError( source, name, "The behavior tree cannot be written" );
         return false;
     }
-    scene.dataObjects.push_back( tree );
+    scene.m_dataObjects.push_back( tree );
 
     const CORE::CIConfigurable* const documents[] = { &result.GetBlackboard(), &result.GetViewData(), &result.GetTypes() };
     const CORE::CString kinds[] = { ASSETCONVERTER::CAssetDataObject::KindBlackboard, ASSETCONVERTER::CAssetDataObject::KindBehaviorTreeView, ASSETCONVERTER::CAssetDataObject::KindBehaviorTypes };
@@ -465,9 +465,9 @@ CUnityBehaviorReader::ConvertToScene( const BEHAVETREE::CBehaveSourceNode& root,
         if ( !isPresent[ d ] )
             continue;
         ASSETCONVERTER::CAssetDataObject object( name, kinds[ d ] );
-        object.sourcePath = tree.sourcePath;
-        if ( documents[ d ]->SaveConfig( object.payload ) )
-            scene.dataObjects.push_back( object );
+        object.m_sourcePath = tree.m_sourcePath;
+        if ( documents[ d ]->SaveConfig( object.m_payload ) )
+            scene.m_dataObjects.push_back( object );
         else
             report.AddWarning( source, name, "The " + kinds[ d ] + " of the behavior tree cannot be written" );
     }

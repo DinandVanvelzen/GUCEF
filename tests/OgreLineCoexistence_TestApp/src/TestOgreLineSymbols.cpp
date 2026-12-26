@@ -99,6 +99,7 @@ bool
 ReadExportedNames( const CORE::CString& libraryPath, CORE::CString::StringVector& names )
 {GUCEF_TRACE;
 
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
     const CORE::CString command = "nm -D --defined-only \"" + libraryPath + "\" 2>/dev/null";
     FILE* pipe = popen( command.C_String(), "r" );
     if ( GUCEF_NULL == pipe )
@@ -123,6 +124,11 @@ ReadExportedNames( const CORE::CString& libraryPath, CORE::CString::StringVector
             names.push_back( parts[ parts.size() - 1 ] );
     }
     return true;
+    #else
+    (void) libraryPath;
+    (void) names;
+    return false;
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/

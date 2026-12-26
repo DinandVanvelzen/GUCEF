@@ -258,7 +258,7 @@ CInstanceExpansionCook::CInstanceExpansionCook( const ASSETCONVERTER::CAssetScen
     , m_manifestFile()
     , m_codec( OGRECOMMON::CDataObjectCook::DefaultCodec )
     , m_batchMetadata()
-    , m_foliageTypes( scene.foliageTypes )
+    , m_foliageTypes( scene.m_foliageTypes )
     , m_sceneMeshNames()
     , m_notMeshAssets()
     , m_nodeNames()
@@ -431,7 +431,7 @@ bool
 CInstanceExpansionCook::ResolveBatch( UInt32 index, const CORE::CString::StringVector& materialNames, CBatchPlan& plan )
 {GUCEF_TRACE;
 
-    const ASSETCONVERTER::CAssetInstanceBatch& own = m_scene.instanceBatches[ index ];
+    const ASSETCONVERTER::CAssetInstanceBatch& own = m_scene.m_instanceBatches[ index ];
     const ASSETCONVERTER::CAssetInstanceBatch& batch = index < m_batchMetadata.size() ? m_batchMetadata[ index ] : own;
     const CORE::CString subject = batch.name.IsNULLOrEmpty() ? CORE::CString( "instance batch " + CORE::UInt32ToString( index ) ) : batch.name;
 
@@ -447,8 +447,8 @@ CInstanceExpansionCook::ResolveBatch( UInt32 index, const CORE::CString::StringV
     for ( size_t o=0; o<batch.overrideMaterials.size(); ++o )
     {
         CORE::CString cooked;
-        for ( size_t m=0; m<m_scene.materials.size() && m<materialNames.size() && cooked.IsNULLOrEmpty(); ++m )
-            if ( !batch.overrideMaterials[ o ].IsNULLOrEmpty() && m_scene.materials[ m ].name == batch.overrideMaterials[ o ] )
+        for ( size_t m=0; m<m_scene.m_materials.size() && m<materialNames.size() && cooked.IsNULLOrEmpty(); ++m )
+            if ( !batch.overrideMaterials[ o ].IsNULLOrEmpty() && m_scene.m_materials[ m ].m_name == batch.overrideMaterials[ o ] )
                 cooked = materialNames[ m ];
         if ( cooked.IsNULLOrEmpty() && !batch.overrideMaterials[ o ].IsNULLOrEmpty() )
             m_report.AddApproximation( SourceName, subject, "the material " + batch.overrideMaterials[ o ] + " of the instances is not a material of this asset: the instances keep the material of their mesh" );
@@ -497,7 +497,7 @@ CInstanceExpansionCook::ResolveBatch( UInt32 index, const CORE::CString::StringV
         }
     }
     else
-    if ( batch.mesh >= 0 && (size_t) batch.mesh < m_scene.meshes.size() && (size_t) batch.mesh < m_sceneMeshNames.size() && !m_sceneMeshNames[ batch.mesh ].IsNULLOrEmpty() )
+    if ( batch.mesh >= 0 && (size_t) batch.mesh < m_scene.m_meshes.size() && (size_t) batch.mesh < m_sceneMeshNames.size() && !m_sceneMeshNames[ batch.mesh ].IsNULLOrEmpty() )
     {
         plan.m_mesh = m_sceneMeshNames[ batch.mesh ];
         ofThisScene = true;
@@ -519,11 +519,11 @@ CInstanceExpansionCook::ResolveBatch( UInt32 index, const CORE::CString::StringV
         if ( ofThisScene )
         {
             ASSETCONVERTER::CAssetMesh merged;
-            ASSETCONVERTER::CMeshPreparation::MergeSubMeshesByMaterial( m_scene.meshes[ batch.mesh ], merged );
+            ASSETCONVERTER::CMeshPreparation::MergeSubMeshesByMaterial( m_scene.m_meshes[ batch.mesh ], merged );
             for ( size_t s=0; s<merged.subMeshes.size(); ++s )
             {
                 CORE::CString material = s < overrides.size() ? overrides[ s ] : CORE::CString::Empty;
-                const Int32 slot = merged.subMeshes[ s ].materialIndex;
+                const Int32 slot = merged.subMeshes[ s ].m_materialIndex;
                 if ( material.IsNULLOrEmpty() && slot >= 0 && (size_t) slot < materialNames.size() )
                     material = CMeshCooker::GetTintedMaterialName( materialNames[ slot ], merged.subMeshes[ s ] );
                 plan.m_managerNames.push_back( plan.m_token + "/" + CORE::UInt32ToString( (UInt32) s ) );
@@ -618,7 +618,7 @@ CInstanceExpansionCook::Cook( const CORE::CString::StringVector& materialNames, 
 
     m_files.clear();
     m_manifestFile = CORE::CString::Empty;
-    if ( !IsExpansionWanted() || m_scene.instanceBatches.empty() )
+    if ( !IsExpansionWanted() || m_scene.m_instanceBatches.empty() )
         return true;
 
     const CORE::CString stem = m_names.GetAssetStem();
@@ -630,8 +630,8 @@ CInstanceExpansionCook::Cook( const CORE::CString::StringVector& materialNames, 
     }
 
     UInt32 total = 0;
-    for ( size_t b=0; b<m_scene.instanceBatches.size(); ++b )
-        total += m_scene.instanceBatches[ b ].GetInstanceCount();
+    for ( size_t b=0; b<m_scene.m_instanceBatches.size(); ++b )
+        total += m_scene.m_instanceBatches[ b ].GetInstanceCount();
     const bool inlineCells = OUTPUT_EXPANDED == m_settings.output && total <= m_settings.chunkInstances;
 
     CORE::CDataNode manifest( ManifestFormat, GUCEF_DATATYPE_OBJECT );
@@ -648,9 +648,9 @@ CInstanceExpansionCook::Cook( const CORE::CString::StringVector& materialNames, 
     UInt32 expanded = 0;
     UInt32 chunkCount = 0;
     CORE::CString::StringVector chunkFiles;
-    for ( size_t b=0; b<m_scene.instanceBatches.size(); ++b )
+    for ( size_t b=0; b<m_scene.m_instanceBatches.size(); ++b )
     {
-        const ASSETCONVERTER::CAssetInstanceBatch& own = m_scene.instanceBatches[ b ];
+        const ASSETCONVERTER::CAssetInstanceBatch& own = m_scene.m_instanceBatches[ b ];
         if ( 0 == own.GetInstanceCount() )
             continue;
         CBatchPlan plan;

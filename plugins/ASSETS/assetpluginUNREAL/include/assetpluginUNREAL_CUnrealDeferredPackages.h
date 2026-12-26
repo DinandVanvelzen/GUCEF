@@ -87,12 +87,21 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealDeferredPackages
 
     private:
 
-    struct SPackage
+    class SPackage
     {
+        public:
+
         CORE::CString className;
         CORE::CString objectName;
         CORE::CString packageFile;
         CORE::CString unreadableNote;
+
+        SPackage( void )
+            : className()
+            , objectName()
+            , packageFile()
+            , unreadableNote()
+        {}
     };
 
     typedef GUCEF::vector< SPackage > TPackageVector;

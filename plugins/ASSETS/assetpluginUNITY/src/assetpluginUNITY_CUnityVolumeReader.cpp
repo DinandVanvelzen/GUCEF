@@ -331,9 +331,9 @@ CUnityVolumeReader::ReadDefaultProfile( void )
         CAssetLookSettings look;
         CUnityVolumeEnvironmentConverter::TComponentVector environment;
         ConvertComponents( components, subject, profileName, look, environment );
-        CUnityPostProcessConverter::MergeGroups( look, scene.environment.look );
+        CUnityPostProcessConverter::MergeGroups( look, scene.m_environment.look );
         CUnityVolumeEnvironmentConverter environmentConverter( m_project );
-        environmentConverter.Convert( environment, subject, scene.environment );
+        environmentConverter.Convert( environment, subject, scene.m_environment );
         m_project.Info( subject, "the default volume profile " + profileName + " of HDRP applies below the volumes of the scene" );
         return true;
     }
@@ -347,7 +347,7 @@ CUnityVolumeReader::ReadShape( const CVolumeSource& source, const CORE::CString&
 {GUCEF_TRACE;
 
     CAssetScene& scene = m_project.GetScene();
-    const CAssetNode& node = scene.nodes[ source.GetNode() ];
+    const CAssetNode& node = scene.m_nodes[ source.GetNode() ];
     const CAssetCollider* shape = GUCEF_NULL;
     UInt32 others = 0;
     for ( size_t c=0; c<node.colliders.size(); ++c )
@@ -384,11 +384,11 @@ CUnityVolumeReader::ReadShape( const CVolumeSource& source, const CORE::CString&
 
     // the lossy scale of the node: the volume of the look has no scale of its own
     Float32 scale[ 3 ] = { 1.0f, 1.0f, 1.0f };
-    for ( Int32 n = (Int32) source.GetNode(); n >= 0; n = scene.nodes[ n ].parent )
+    for ( Int32 n = (Int32) source.GetNode(); n >= 0; n = scene.m_nodes[ n ].parent )
     {
-        scale[ 0 ] *= fabsf( scene.nodes[ n ].transform.scale.x );
-        scale[ 1 ] *= fabsf( scene.nodes[ n ].transform.scale.y );
-        scale[ 2 ] *= fabsf( scene.nodes[ n ].transform.scale.z );
+        scale[ 0 ] *= fabsf( scene.m_nodes[ n ].transform.scale.x );
+        scale[ 1 ] *= fabsf( scene.m_nodes[ n ].transform.scale.y );
+        scale[ 2 ] *= fabsf( scene.m_nodes[ n ].transform.scale.z );
     }
     if ( COLLIDERSHAPE_BOX == shape->shape )
     {
@@ -411,7 +411,7 @@ CUnityVolumeReader::ReadShape( const CVolumeSource& source, const CORE::CString&
     if ( fabsf( x ) > 1e-6f || fabsf( y ) > 1e-6f || fabsf( z ) > 1e-6f )
     {
         const UInt32 child = scene.AddNode( node.name + ".volume", (Int32) source.GetNode() );
-        scene.nodes[ child ].transform.position = MATH::TFloat32Transform3D::TPositionVector( x, y, z );
+        scene.m_nodes[ child ].transform.position = MATH::TFloat32Transform3D::TPositionVector( x, y, z );
         volume.node = (Int32) child;
     }
     return true;
@@ -430,7 +430,7 @@ CUnityVolumeReader::ReadVolumes( const TVolumeSourceVector& volumes, const GUCEF
     for ( TVolumeSourceVector::size_type v=0; v<volumes.size(); ++v )
     {
         const CVolumeSource& source = volumes[ v ];
-        const CORE::CString subject = scene.nodes[ source.GetNode() ].name + ".Volume";
+        const CORE::CString subject = scene.m_nodes[ source.GetNode() ].name + ".Volume";
         if ( inactive.find( (Int64) source.GetNode() ) != inactive.end() )
         {
             m_project.Info( subject, "the volume is on an object that is not active in Unity: it is left out" );
@@ -487,7 +487,7 @@ CUnityVolumeReader::ReadVolumes( const TVolumeSourceVector& volumes, const GUCEF
         CConvertedVolume& item = *globals[ g ];
         if ( item.weight >= 1.0f && !blended )
         {
-            CUnityPostProcessConverter::MergeGroups( item.look, scene.environment.look );
+            CUnityPostProcessConverter::MergeGroups( item.look, scene.m_environment.look );
             m_project.Info( item.subject, "the global volume with the profile " + item.profileName + " and the priority " + CORE::FloatToString( item.priority ) + " sets the look of the scene" );
         }
         else
@@ -505,7 +505,7 @@ CUnityVolumeReader::ReadVolumes( const TVolumeSourceVector& volumes, const GUCEF
                 volume.weight = item.weight > 1.0f ? 1.0f : item.weight;
                 volume.falloff = item.isPostProcessingV2 ? CAssetLookVolume::FALLOFF_QUADRATIC_HALVED_DISTANCE : CAssetLookVolume::FALLOFF_QUADRATIC;
                 volume.settings = item.look;
-                scene.lookVolumes.push_back( volume );
+                scene.m_lookVolumes.push_back( volume );
             }
             if ( item.weight < 1.0f )
                 m_project.Approximate( item.subject, "the weight " + CORE::FloatToString( item.weight ) + " of a global volume blends it with the volumes below it: its look is a look volume of " + CORE::FloatToString( GlobalVolumeExtent ) +
@@ -513,15 +513,15 @@ CUnityVolumeReader::ReadVolumes( const TVolumeSourceVector& volumes, const GUCEF
             else
                 m_project.Info( item.subject, "the global volume with the profile " + item.profileName + " has a higher priority than a volume with a weight below 1: it is a look volume of " + CORE::FloatToString( GlobalVolumeExtent ) + " m, which keeps the order" );
         }
-        environmentConverter.Convert( item.environment, item.subject, scene.environment );
+        environmentConverter.Convert( item.environment, item.subject, scene.m_environment );
     }
 
     // HDRP without an exposure override anywhere: its default is a fixed exposure of EV100 0
-    if ( hdrp && 0 == ( scene.environment.look.overrides & CAssetLookSettings::OVERRIDE_EXPOSURE ) )
+    if ( hdrp && 0 == ( scene.m_environment.look.overrides & CAssetLookSettings::OVERRIDE_EXPOSURE ) )
     {
-        scene.environment.look.overrides |= CAssetLookSettings::OVERRIDE_EXPOSURE;
-        scene.environment.look.exposureMode = CAssetLookSettings::EXPOSUREMODE_FIXED;
-        scene.environment.look.exposureEv100 = 0.0f;
+        scene.m_environment.look.overrides |= CAssetLookSettings::OVERRIDE_EXPOSURE;
+        scene.m_environment.look.exposureMode = CAssetLookSettings::EXPOSUREMODE_FIXED;
+        scene.m_environment.look.exposureEv100 = 0.0f;
         m_project.Info( "Volume", "no volume of the HDRP scene overrides the exposure: the default of HDRP, a fixed EV100 of 0, applies" );
     }
 
@@ -547,7 +547,7 @@ CUnityVolumeReader::ReadVolumes( const TVolumeSourceVector& volumes, const GUCEF
         volume.weight = item.weight > 1.0f ? 1.0f : item.weight;
         volume.falloff = item.isPostProcessingV2 ? CAssetLookVolume::FALLOFF_QUADRATIC_HALVED_DISTANCE : CAssetLookVolume::FALLOFF_QUADRATIC;
         volume.settings = item.look;
-        scene.lookVolumes.push_back( volume );
+        scene.m_lookVolumes.push_back( volume );
         ++count;
         m_project.Info( item.subject, "the local volume with the profile " + item.profileName + " becomes a look volume of " + CORE::FloatToString( volume.extents[ 0 ] ) + " x " +
                         CORE::FloatToString( volume.extents[ 1 ] ) + " x " + CORE::FloatToString( volume.extents[ 2 ] ) + " m with the blend distance " + CORE::FloatToString( volume.blendDistance ) );

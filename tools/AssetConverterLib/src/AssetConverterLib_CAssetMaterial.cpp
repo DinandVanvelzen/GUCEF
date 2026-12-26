@@ -92,33 +92,33 @@ GetReference( const CORE::CDataNode& node, const char* name, CAssetTextureRefere
 //-------------------------------------------------------------------------*/
 
 CAssetMaterial::CAssetMaterial( void )
-    : name()
-    , baseColorTexture()
-    , metallicFactor( 1.0f )
-    , roughnessFactor( 1.0f )
-    , metallicRoughnessTexture()
-    , normalTexture()
-    , normalisedNormalTexture()
-    , occlusionTexture()
-    , emissiveTexture()
-    , masks()
-    , emissiveStrength( 1.0f )
-    , alphaMode( ALPHAMODE_OPAQUE )
-    , alphaCutoff( 0.5f )
-    , doubleSided( false )
-    , unlit( false )
-    , domain( DOMAIN_SURFACE )
-    , decalBlend( DECALBLEND_TRANSLUCENT )
-    , decalAffects( CAssetDecal::AffectsDefault )
-    , emissiveExposureWeight( 1.0f )
-    , extensions( "extensions", GUCEF_DATATYPE_OBJECT )
-    , source()
+    : m_name()
+    , m_baseColorTexture()
+    , m_metallicFactor( 1.0f )
+    , m_roughnessFactor( 1.0f )
+    , m_metallicRoughnessTexture()
+    , m_normalTexture()
+    , m_normalisedNormalTexture()
+    , m_occlusionTexture()
+    , m_emissiveTexture()
+    , m_masks()
+    , m_emissiveStrength( 1.0f )
+    , m_alphaMode( ALPHAMODE_OPAQUE )
+    , m_alphaCutoff( 0.5f )
+    , m_doubleSided( false )
+    , m_unlit( false )
+    , m_domain( DOMAIN_SURFACE )
+    , m_decalBlend( DECALBLEND_TRANSLUCENT )
+    , m_decalAffects( CAssetDecal::AffectsDefault )
+    , m_emissiveExposureWeight( 1.0f )
+    , m_extensions( "extensions", GUCEF_DATATYPE_OBJECT )
+    , m_source()
 {GUCEF_TRACE;
 
     for ( UInt32 i=0; i<4; ++i )
-        baseColorFactor[ i ] = 1.0f;
+        m_baseColorFactor[ i ] = 1.0f;
     for ( UInt32 i=0; i<3; ++i )
-        emissiveFactor[ i ] = 0.0f;
+        m_emissiveFactor[ i ] = 0.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -154,24 +154,24 @@ CAssetMaterial::HasSameAppearance( const CAssetMaterial& other ) const
 {GUCEF_TRACE;
 
     for ( UInt32 i=0; i<4; ++i )
-        if ( baseColorFactor[ i ] != other.baseColorFactor[ i ] )
+        if ( m_baseColorFactor[ i ] != other.m_baseColorFactor[ i ] )
             return false;
     for ( UInt32 i=0; i<3; ++i )
-        if ( emissiveFactor[ i ] != other.emissiveFactor[ i ] )
+        if ( m_emissiveFactor[ i ] != other.m_emissiveFactor[ i ] )
             return false;
-    if ( metallicFactor != other.metallicFactor || roughnessFactor != other.roughnessFactor || emissiveStrength != other.emissiveStrength ||
-         alphaMode != other.alphaMode || doubleSided != other.doubleSided || unlit != other.unlit )
+    if ( m_metallicFactor != other.m_metallicFactor || m_roughnessFactor != other.m_roughnessFactor || m_emissiveStrength != other.m_emissiveStrength ||
+         m_alphaMode != other.m_alphaMode || m_doubleSided != other.m_doubleSided || m_unlit != other.m_unlit )
         return false;
-    if ( domain != other.domain || decalBlend != other.decalBlend || decalAffects != other.decalAffects || emissiveExposureWeight != other.emissiveExposureWeight )
+    if ( m_domain != other.m_domain || m_decalBlend != other.m_decalBlend || m_decalAffects != other.m_decalAffects || m_emissiveExposureWeight != other.m_emissiveExposureWeight )
         return false;
-    if ( ALPHAMODE_MASK == alphaMode && alphaCutoff != other.alphaCutoff )
+    if ( ALPHAMODE_MASK == m_alphaMode && m_alphaCutoff != other.m_alphaCutoff )
         return false;
-    if ( baseColorTexture != other.baseColorTexture || metallicRoughnessTexture != other.metallicRoughnessTexture ||
-         normalTexture != other.normalTexture || normalisedNormalTexture != other.normalisedNormalTexture || occlusionTexture != other.occlusionTexture || emissiveTexture != other.emissiveTexture )
+    if ( m_baseColorTexture != other.m_baseColorTexture || m_metallicRoughnessTexture != other.m_metallicRoughnessTexture ||
+         m_normalTexture != other.m_normalTexture || m_normalisedNormalTexture != other.m_normalisedNormalTexture || m_occlusionTexture != other.m_occlusionTexture || m_emissiveTexture != other.m_emissiveTexture )
         return false;
-    if ( masks != other.masks )
+    if ( m_masks != other.m_masks )
         return false;
-    return CCanonicalJson::ToJson( extensions ) == CCanonicalJson::ToJson( other.extensions );
+    return CCanonicalJson::ToJson( m_extensions ) == CCanonicalJson::ToJson( other.m_extensions );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -180,11 +180,11 @@ bool
 CAssetMaterial::SelectTangentFrame( bool isNormalised )
 {GUCEF_TRACE;
 
-    if ( !normalisedNormalTexture.IsUsed() )
+    if ( !m_normalisedNormalTexture.IsUsed() )
         return false;
     if ( isNormalised )
-        normalTexture = normalisedNormalTexture;
-    normalisedNormalTexture = CAssetTextureReference();
+        m_normalTexture = m_normalisedNormalTexture;
+    m_normalisedNormalTexture = CAssetTextureReference();
     return true;
 }
 
@@ -194,9 +194,9 @@ const CAssetMaterialMask*
 CAssetMaterial::FindMask( const CORE::CString& maskName ) const
 {GUCEF_TRACE;
 
-    for ( size_t m=0; m<masks.size(); ++m )
-        if ( masks[ m ].name == maskName )
-            return &masks[ m ];
+    for ( size_t m=0; m<m_masks.size(); ++m )
+        if ( m_masks[ m ].m_name == maskName )
+            return &m_masks[ m ];
     return GUCEF_NULL;
 }
 
@@ -207,14 +207,14 @@ CAssetMaterial::GetTextureReferences( GUCEF::vector< const CAssetTextureReferenc
 {GUCEF_TRACE;
 
     references.clear();
-    references.push_back( &baseColorTexture );
-    references.push_back( &metallicRoughnessTexture );
-    references.push_back( &normalTexture );
-    references.push_back( &occlusionTexture );
-    references.push_back( &emissiveTexture );
-    references.push_back( &normalisedNormalTexture );
-    for ( size_t m=0; m<masks.size(); ++m )
-        references.push_back( &masks[ m ].texture );
+    references.push_back( &m_baseColorTexture );
+    references.push_back( &m_metallicRoughnessTexture );
+    references.push_back( &m_normalTexture );
+    references.push_back( &m_occlusionTexture );
+    references.push_back( &m_emissiveTexture );
+    references.push_back( &m_normalisedNormalTexture );
+    for ( size_t m=0; m<m_masks.size(); ++m )
+        references.push_back( &m_masks[ m ].m_texture );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -224,14 +224,14 @@ CAssetMaterial::GetTextureReferences( GUCEF::vector< CAssetTextureReference* >& 
 {GUCEF_TRACE;
 
     references.clear();
-    references.push_back( &baseColorTexture );
-    references.push_back( &metallicRoughnessTexture );
-    references.push_back( &normalTexture );
-    references.push_back( &occlusionTexture );
-    references.push_back( &emissiveTexture );
-    references.push_back( &normalisedNormalTexture );
-    for ( size_t m=0; m<masks.size(); ++m )
-        references.push_back( &masks[ m ].texture );
+    references.push_back( &m_baseColorTexture );
+    references.push_back( &m_metallicRoughnessTexture );
+    references.push_back( &m_normalTexture );
+    references.push_back( &m_occlusionTexture );
+    references.push_back( &m_emissiveTexture );
+    references.push_back( &m_normalisedNormalTexture );
+    for ( size_t m=0; m<m_masks.size(); ++m )
+        references.push_back( &m_masks[ m ].m_texture );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -241,7 +241,7 @@ CAssetMaterial::GetGraphTextureIndices( GUCEF::vector< Int32 >& indices ) const
 {GUCEF_TRACE;
 
     indices.clear();
-    const CORE::CDataNode* extension = extensions.FindChild( "GUCEF_material_graph" );
+    const CORE::CDataNode* extension = m_extensions.FindChild( "GUCEF_material_graph" );
     const CORE::CDataNode* bindings = GUCEF_NULL != extension ? extension->FindChild( "textureBindings" ) : GUCEF_NULL;
     if ( GUCEF_NULL == bindings )
         return;
@@ -255,7 +255,7 @@ void
 CAssetMaterial::RemapGraphTextureIndices( const GUCEF::vector< Int32 >& map )
 {GUCEF_TRACE;
 
-    CORE::CDataNode* extension = extensions.FindChild( "GUCEF_material_graph" );
+    CORE::CDataNode* extension = m_extensions.FindChild( "GUCEF_material_graph" );
     CORE::CDataNode* bindings = GUCEF_NULL != extension ? extension->FindChild( "textureBindings" ) : GUCEF_NULL;
     if ( GUCEF_NULL == bindings )
         return;
@@ -282,49 +282,49 @@ bool
 CAssetMaterial::Serialize( CORE::CDataNode& node ) const
 {GUCEF_TRACE;
 
-    node.SetAttribute( "name", name );
-    SetFloats( node, "baseColorFactor", baseColorFactor, 4 );
-    SetReference( node, "baseColorTexture", baseColorTexture );
-    node.SetAttribute( "metallicFactor", metallicFactor );
-    node.SetAttribute( "roughnessFactor", roughnessFactor );
-    SetReference( node, "metallicRoughnessTexture", metallicRoughnessTexture );
-    SetReference( node, "normalTexture", normalTexture );
-    SetReference( node, "normalisedNormalTexture", normalisedNormalTexture );
-    SetReference( node, "occlusionTexture", occlusionTexture );
-    SetFloats( node, "emissiveFactor", emissiveFactor, 3 );
-    SetReference( node, "emissiveTexture", emissiveTexture );
-    if ( !masks.empty() )
+    node.SetAttribute( "name", m_name );
+    SetFloats( node, "baseColorFactor", m_baseColorFactor, 4 );
+    SetReference( node, "baseColorTexture", m_baseColorTexture );
+    node.SetAttribute( "metallicFactor", m_metallicFactor );
+    node.SetAttribute( "roughnessFactor", m_roughnessFactor );
+    SetReference( node, "metallicRoughnessTexture", m_metallicRoughnessTexture );
+    SetReference( node, "normalTexture", m_normalTexture );
+    SetReference( node, "normalisedNormalTexture", m_normalisedNormalTexture );
+    SetReference( node, "occlusionTexture", m_occlusionTexture );
+    SetFloats( node, "emissiveFactor", m_emissiveFactor, 3 );
+    SetReference( node, "emissiveTexture", m_emissiveTexture );
+    if ( !m_masks.empty() )
     {
         CORE::CDataNode* const list = node.AddChild( "masks", GUCEF_DATATYPE_ARRAY );
-        for ( size_t m=0; m<masks.size(); ++m )
+        for ( size_t m=0; m<m_masks.size(); ++m )
         {
             CORE::CDataNode* const mask = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-            mask->SetAttribute( "name", masks[ m ].name );
-            SetReference( *mask, "texture", masks[ m ].texture );
+            mask->SetAttribute( "name", m_masks[ m ].m_name );
+            SetReference( *mask, "texture", m_masks[ m ].m_texture );
         }
     }
-    node.SetAttribute( "emissiveStrength", emissiveStrength );
-    node.SetAttribute( "alphaMode", ToString( alphaMode ) );
-    node.SetAttribute( "alphaCutoff", alphaCutoff );
-    node.SetAttribute( "doubleSided", doubleSided );
-    node.SetAttribute( "unlit", unlit );
-    if ( DOMAIN_DECAL == domain )
+    node.SetAttribute( "emissiveStrength", m_emissiveStrength );
+    node.SetAttribute( "alphaMode", ToString( m_alphaMode ) );
+    node.SetAttribute( "alphaCutoff", m_alphaCutoff );
+    node.SetAttribute( "doubleSided", m_doubleSided );
+    node.SetAttribute( "unlit", m_unlit );
+    if ( DOMAIN_DECAL == m_domain )
     {
         node.SetAttribute( "domain", "decal" );
-        node.SetAttribute( "decalBlend", GetDecalBlendName( decalBlend ) );
-        node.SetAttribute( "decalAffects", decalAffects );
+        node.SetAttribute( "decalBlend", GetDecalBlendName( m_decalBlend ) );
+        node.SetAttribute( "decalAffects", m_decalAffects );
     }
-    if ( 1.0f != emissiveExposureWeight )
-        node.SetAttribute( "emissiveExposureWeight", emissiveExposureWeight );
-    if ( 0 != extensions.GetAttCount() || extensions.HasChildren() )
+    if ( 1.0f != m_emissiveExposureWeight )
+        node.SetAttribute( "emissiveExposureWeight", m_emissiveExposureWeight );
+    if ( 0 != m_extensions.GetAttCount() || m_extensions.HasChildren() )
     {
-        CORE::CDataNode* ext = node.AddChild( extensions );
+        CORE::CDataNode* ext = node.AddChild( m_extensions );
         ext->SetName( "extensions" );
     }
-    if ( !source.IsEmpty() )
+    if ( !m_source.IsEmpty() )
     {
         CORE::CDataNode* src = node.AddChild( "source", GUCEF_DATATYPE_OBJECT );
-        source.Serialize( *src );
+        m_source.Serialize( *src );
     }
     return true;
 }
@@ -336,43 +336,43 @@ CAssetMaterial::Deserialize( const CORE::CDataNode& node )
 {GUCEF_TRACE;
 
     CAssetMaterial material;
-    material.name = node.GetAttributeValueOrChildValueByName( "name" ).AsString();
-    GetFloats( node, "baseColorFactor", material.baseColorFactor, 4 );
-    GetReference( node, "baseColorTexture", material.baseColorTexture );
-    material.metallicFactor = node.GetAttributeValueOrChildValueByName( "metallicFactor" ).AsFloat32( 1.0f );
-    material.roughnessFactor = node.GetAttributeValueOrChildValueByName( "roughnessFactor" ).AsFloat32( 1.0f );
-    GetReference( node, "metallicRoughnessTexture", material.metallicRoughnessTexture );
-    GetReference( node, "normalTexture", material.normalTexture );
-    GetReference( node, "normalisedNormalTexture", material.normalisedNormalTexture );
-    GetReference( node, "occlusionTexture", material.occlusionTexture );
-    GetFloats( node, "emissiveFactor", material.emissiveFactor, 3 );
-    GetReference( node, "emissiveTexture", material.emissiveTexture );
+    material.m_name = node.GetAttributeValueOrChildValueByName( "name" ).AsString();
+    GetFloats( node, "baseColorFactor", material.m_baseColorFactor, 4 );
+    GetReference( node, "baseColorTexture", material.m_baseColorTexture );
+    material.m_metallicFactor = node.GetAttributeValueOrChildValueByName( "metallicFactor" ).AsFloat32( 1.0f );
+    material.m_roughnessFactor = node.GetAttributeValueOrChildValueByName( "roughnessFactor" ).AsFloat32( 1.0f );
+    GetReference( node, "metallicRoughnessTexture", material.m_metallicRoughnessTexture );
+    GetReference( node, "normalTexture", material.m_normalTexture );
+    GetReference( node, "normalisedNormalTexture", material.m_normalisedNormalTexture );
+    GetReference( node, "occlusionTexture", material.m_occlusionTexture );
+    GetFloats( node, "emissiveFactor", material.m_emissiveFactor, 3 );
+    GetReference( node, "emissiveTexture", material.m_emissiveTexture );
     const CORE::CDataNode* const list = node.FindChild( "masks" );
     for ( const CORE::CDataNode* entry = GUCEF_NULL != list ? list->GetFirstChild() : GUCEF_NULL; GUCEF_NULL != entry; entry = entry->GetNext() )
     {
         CAssetMaterialMask mask;
-        mask.name = entry->GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
-        GetReference( *entry, "texture", mask.texture );
-        material.masks.push_back( mask );
+        mask.m_name = entry->GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
+        GetReference( *entry, "texture", mask.m_texture );
+        material.m_masks.push_back( mask );
     }
-    material.emissiveStrength = node.GetAttributeValueOrChildValueByName( "emissiveStrength" ).AsFloat32( 1.0f );
-    FromString( node.GetAttributeValueOrChildValueByName( "alphaMode" ).AsString(), material.alphaMode );
-    material.alphaCutoff = node.GetAttributeValueOrChildValueByName( "alphaCutoff" ).AsFloat32( 0.5f );
-    material.doubleSided = node.GetAttributeValueOrChildValueByName( "doubleSided" ).AsBool( false );
-    material.unlit = node.GetAttributeValueOrChildValueByName( "unlit" ).AsBool( false );
+    material.m_emissiveStrength = node.GetAttributeValueOrChildValueByName( "emissiveStrength" ).AsFloat32( 1.0f );
+    FromString( node.GetAttributeValueOrChildValueByName( "alphaMode" ).AsString(), material.m_alphaMode );
+    material.m_alphaCutoff = node.GetAttributeValueOrChildValueByName( "alphaCutoff" ).AsFloat32( 0.5f );
+    material.m_doubleSided = node.GetAttributeValueOrChildValueByName( "doubleSided" ).AsBool( false );
+    material.m_unlit = node.GetAttributeValueOrChildValueByName( "unlit" ).AsBool( false );
     if ( node.GetAttributeValueOrChildValueByName( "domain" ).AsString() == "decal" )
     {
-        material.domain = DOMAIN_DECAL;
-        FindDecalBlend( node.GetAttributeValueOrChildValueByName( "decalBlend" ).AsString(), material.decalBlend );
-        material.decalAffects = node.GetAttributeValueOrChildValueByName( "decalAffects" ).AsUInt32( CAssetDecal::AffectsDefault );
+        material.m_domain = DOMAIN_DECAL;
+        FindDecalBlend( node.GetAttributeValueOrChildValueByName( "decalBlend" ).AsString(), material.m_decalBlend );
+        material.m_decalAffects = node.GetAttributeValueOrChildValueByName( "decalAffects" ).AsUInt32( CAssetDecal::AffectsDefault );
     }
-    material.emissiveExposureWeight = node.GetAttributeValueOrChildValueByName( "emissiveExposureWeight" ).AsFloat32( 1.0f );
+    material.m_emissiveExposureWeight = node.GetAttributeValueOrChildValueByName( "emissiveExposureWeight" ).AsFloat32( 1.0f );
     const CORE::CDataNode* ext = node.FindChild( "extensions" );
     if ( GUCEF_NULL != ext )
-        material.extensions = *ext;
+        material.m_extensions = *ext;
     const CORE::CDataNode* src = node.FindChild( "source" );
     if ( GUCEF_NULL != src )
-        material.source.Deserialize( *src );
+        material.m_source.Deserialize( *src );
     *this = material;
     return true;
 }

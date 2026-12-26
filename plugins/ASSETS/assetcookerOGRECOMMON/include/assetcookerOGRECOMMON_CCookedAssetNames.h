@@ -65,9 +65,14 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CCookedAssetNames
 
     /**
      *  The resource name of the scene of an asset: <folder>/<stem>.<extension>, the extension of the scene files of the cooker
-     *  (DotScene "scene", the SceneFormat of OgreNext "scene.json"); empty for an empty asset path
+     *  (DotScene "scene", the SceneFormat of OgreNext "scene.json", canonical "gupscene.json"); empty for an empty asset path
      */
     static CORE::CString SceneOf( const CORE::CString& resourcePath, const CORE::CString& assetVfsPath, const CORE::CString& extension = "scene" );
+
+    /**
+     *  The resource name of the canonical gucefSCENE file of an asset: <folder>/<stem>.gupscene.json (or .gupscene when codec is empty)
+     */
+    static CORE::CString GupSceneOf( const CORE::CString& resourcePath, const CORE::CString& assetVfsPath, const CORE::CString& codec = "json" );
 
     /**
      *  The resource name of a mesh of an asset: <folder>/<mesh name>.mesh; the stem of the asset path when 'meshName' is empty

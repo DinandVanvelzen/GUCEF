@@ -455,7 +455,7 @@ CWorkbenchSurfaceInspection::MakeSubjectOfShown( CSurfaceInspectionSubject& subj
         subject.SetResult( reduction->GetResultFile(), "/" + CPackAssetConverter::GetCacheMountPoint( request ) + "/intermediate", request.assetPath );
         ASSETCONVERTER::CSurfaceTransferSettings settings;
         const bool isRead = settings.Deserialize( request.transfer, reason );
-        subject.SetWantedDensity( isRead && settings.pixelSizeAtNearest > 0.0f ? settings.quality / settings.pixelSizeAtNearest : 0.0f );
+        subject.SetWantedDensity( isRead && settings.m_pixelSizeAtNearest > 0.0f ? settings.m_quality / settings.m_pixelSizeAtNearest : 0.0f );
     }
     return true;
 }
@@ -977,7 +977,7 @@ CWorkbenchSurfaceInspection::ReadParts( void )
         return;
     CModelPartImportance::GetPartsOfModel( model->GetScene(), m_named, m_parts );
     if ( hasPicked )
-        m_pickedPart = CModelPartImportance::Find( m_parts, picked.kind, picked.name );
+        m_pickedPart = CModelPartImportance::Find( m_parts, picked.m_kind, picked.m_name );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -993,7 +993,7 @@ CWorkbenchSurfaceInspection::PickPart( Int32 part, CORE::CString& problem )
     }
     m_pickedPart = part < 0 ? -1 : part;
     if ( m_pickedPart >= 0 && GUCEF_NULL != m_form )
-        m_form->SetImportance( CPackValueTableModel::GetValueText( CORE::CVariant( m_parts[ m_pickedPart ].importance ) ) );
+        m_form->SetImportance( CPackValueTableModel::GetValueText( CORE::CVariant( m_parts[ m_pickedPart ].m_importance ) ) );
     // the part is shown in the view of the importance only
     if ( m_pickedPart >= 0 )
         m_paint = CSurfacePainter::VIEW_IMPORTANCE;
@@ -1198,7 +1198,7 @@ CWorkbenchSurfaceInspection::RefreshForm( void )
     m_form->SetCamera( m_distance, m_elevation );
     m_form->SetParts( m_parts, m_pickedPart );
     const bool hasPicked = m_pickedPart >= 0;
-    m_form->SetState( hasPicked && CanSetParts(), hasPicked && CModelPartImportance::Find( m_named, m_parts[ m_pickedPart ].kind, m_parts[ m_pickedPart ].name ) >= 0, !GetContactSheet().IsNULLOrEmpty() );
+    m_form->SetState( hasPicked && CanSetParts(), hasPicked && CModelPartImportance::Find( m_named, m_parts[ m_pickedPart ].m_kind, m_parts[ m_pickedPart ].m_name ) >= 0, !GetContactSheet().IsNULLOrEmpty() );
     CORE::CString::StringVector scale;
     const CSurfacePainter::CFacts* facts = GetFacts( CSurfaceInspectionJob::SIDE_RESULT );
     if ( GUCEF_NULL == facts )
@@ -1252,9 +1252,9 @@ CWorkbenchSurfaceInspection::OnFormAction( CORE::CNotifier* notifier, const CORE
     {
         const CModelPartImportance::CPart part = m_parts[ m_pickedPart ];
         if ( CSurfaceInspectionForm::ActionRemovePart == action )
-            isDone = RemovePartImportance( part.kind, part.name, problem );
+            isDone = RemovePartImportance( part.m_kind, part.m_name, problem );
         else
-            isDone = SetPartImportance( part.kind, part.name, CORE::StringToFloat( m_form->GetImportance(), -1.0f ), problem );
+            isDone = SetPartImportance( part.m_kind, part.m_name, CORE::StringToFloat( m_form->GetImportance(), -1.0f ), problem );
     }
     if ( !isDone )
     {

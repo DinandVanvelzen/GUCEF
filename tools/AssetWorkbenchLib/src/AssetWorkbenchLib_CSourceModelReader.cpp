@@ -147,12 +147,12 @@ bool
 CanMerge( const CAssetSubMesh& a, const CAssetSubMesh& b )
 {GUCEF_TRACE;
 
-    if ( a.materialIndex != b.materialIndex || a.HasNormals() != b.HasNormals() || a.HasTangents() != b.HasTangents() || a.colours.empty() != b.colours.empty() )
+    if ( a.m_materialIndex != b.m_materialIndex || a.HasNormals() != b.HasNormals() || a.HasTangents() != b.HasTangents() || a.m_colours.empty() != b.m_colours.empty() )
         return false;
-    if ( !a.colours.empty() && a.coloursAreBaseColour != b.coloursAreBaseColour )
+    if ( !a.m_colours.empty() && a.m_coloursAreBaseColour != b.m_coloursAreBaseColour )
         return false;
     for ( UInt32 u=0; u<CAssetSubMesh::MaxUvSets; ++u )
-        if ( a.uvSets[ u ].empty() != b.uvSets[ u ].empty() )
+        if ( a.m_uvSets[ u ].empty() != b.m_uvSets[ u ].empty() )
             return false;
     return true;
 }
@@ -164,8 +164,8 @@ Int32
 GetSkinOfNode( const CAssetScene& scene, size_t node )
 {GUCEF_TRACE;
 
-    const Int32 skin = scene.nodes[ node ].skin;
-    return skin >= 0 && (size_t) skin < scene.skins.size() && !scene.skins[ skin ].joints.empty() ? skin : -1;
+    const Int32 skin = scene.m_nodes[ node ].skin;
+    return skin >= 0 && (size_t) skin < scene.m_skins.size() && !scene.m_skins[ skin ].joints.empty() ? skin : -1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -200,12 +200,12 @@ FindJointAbove( const CAssetScene& scene, const CAssetSkin& skin, size_t node )
 {GUCEF_TRACE;
 
     Int32 current = (Int32) node;
-    for ( size_t depth=0; depth<=scene.nodes.size() && current >= 0 && (size_t) current < scene.nodes.size(); ++depth )
+    for ( size_t depth=0; depth<=scene.m_nodes.size() && current >= 0 && (size_t) current < scene.m_nodes.size(); ++depth )
     {
         const Int32 joint = FindJoint( skin, (UInt32) current );
         if ( joint >= 0 )
             return (UInt32) joint;
-        current = scene.nodes[ current ].parent;
+        current = scene.m_nodes[ current ].parent;
     }
     return 0;
 }
@@ -220,11 +220,11 @@ AppendSkinned( const CAssetScene& scene, const CAssetSubMesh& subMesh, Int32 own
     if ( ownSkin == skin )
     {
         mesh.subMeshes.push_back( subMesh );
-        mesh.subMeshes.back().morphTargets.clear();
+        mesh.subMeshes.back().m_morphTargets.clear();
         return;
     }
-    const CAssetSkin& own = scene.skins[ ownSkin ];
-    const CAssetSkin& target = scene.skins[ skin ];
+    const CAssetSkin& own = scene.m_skins[ ownSkin ];
+    const CAssetSkin& target = scene.m_skins[ skin ];
     GUCEF::vector< UInt32 > joints;
     for ( size_t j=0; j<own.joints.size(); ++j )
         joints.push_back( FindJointAbove( scene, target, own.joints[ j ] ) );
@@ -232,11 +232,11 @@ AppendSkinned( const CAssetScene& scene, const CAssetSubMesh& subMesh, Int32 own
     mesh.subMeshes.push_back( CAssetSubMesh() );
     CAssetSubMesh& result = mesh.subMeshes.back();
     CPackPreviewPostProcessor::AppendTransformed( subMesh, toMesh, result );
-    result.influencesPerVertex = subMesh.influencesPerVertex;
-    result.weights = subMesh.weights;
-    result.joints = subMesh.joints;
-    for ( size_t i=0; i<result.joints.size(); ++i )
-        result.joints[ i ] = result.joints[ i ] < joints.size() ? joints[ result.joints[ i ] ] : 0;
+    result.m_influencesPerVertex = subMesh.m_influencesPerVertex;
+    result.m_weights = subMesh.m_weights;
+    result.m_joints = subMesh.m_joints;
+    for ( size_t i=0; i<result.m_joints.size(); ++i )
+        result.m_joints[ i ] = result.m_joints[ i ] < joints.size() ? joints[ result.m_joints[ i ] ] : 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -247,9 +247,9 @@ IsInLevel( const CAssetScene& scene, size_t node, size_t level )
 {GUCEF_TRACE;
 
     bool isInGroup = false;
-    for ( size_t g=0; g<scene.lodGroups.size(); ++g )
+    for ( size_t g=0; g<scene.m_lodGroups.size(); ++g )
     {
-        const ASSETCONVERTER::CAssetLodGroup::TLevelVector& levels = scene.lodGroups[ g ].levels;
+        const ASSETCONVERTER::CAssetLodGroup::TLevelVector& levels = scene.m_lodGroups[ g ].m_levels;
         for ( size_t l=0; l<levels.size(); ++l )
         {
             if ( levels[ l ].node != node )
@@ -271,17 +271,17 @@ MakeLevel( const CAssetScene& scene, size_t level, Int32 skin, ASSETCONVERTER::C
 
     // the geometry without a skin, in the space of the mesh, merged by material; each vertex moves with one joint
     GUCEF::vector< CAssetSubMesh > rigid;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        const Int32 meshIndex = IsInLevel( scene, n, level ) ? scene.nodes[ n ].mesh : -1;
-        if ( meshIndex < 0 || (size_t) meshIndex >= scene.meshes.size() )
+        const Int32 meshIndex = IsInLevel( scene, n, level ) ? scene.m_nodes[ n ].mesh : -1;
+        if ( meshIndex < 0 || (size_t) meshIndex >= scene.m_meshes.size() )
             continue;
         const Int32 nodeSkin = GetSkinOfNode( scene, n );
-        const ASSETCONVERTER::CAssetMesh& mesh = scene.meshes[ meshIndex ];
+        const ASSETCONVERTER::CAssetMesh& mesh = scene.m_meshes[ meshIndex ];
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
         {
             const CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-            if ( 0 == subMesh.GetVertexCount() || subMesh.indices.empty() )
+            if ( 0 == subMesh.GetVertexCount() || subMesh.m_indices.empty() )
                 continue;
             if ( skin >= 0 && nodeSkin >= 0 && subMesh.IsSkinned() )
             {
@@ -292,8 +292,8 @@ MakeLevel( const CAssetScene& scene, size_t level, Int32 skin, ASSETCONVERTER::C
             UInt32 joint = 0;
             if ( skin >= 0 )
             {
-                joint = FindJointAbove( scene, scene.skins[ skin ], n );
-                place = CSceneMath::Multiply( CSceneMath::Inverse( GetRestMatrix( scene, scene.skins[ skin ], joint ) ), place );
+                joint = FindJointAbove( scene, scene.m_skins[ skin ], n );
+                place = CSceneMath::Multiply( CSceneMath::Inverse( GetRestMatrix( scene, scene.m_skins[ skin ], joint ) ), place );
             }
             size_t target = 0;
             while ( target < rigid.size() && !CanMerge( rigid[ target ], subMesh ) )
@@ -303,9 +303,9 @@ MakeLevel( const CAssetScene& scene, size_t level, Int32 skin, ASSETCONVERTER::C
             CPackPreviewPostProcessor::AppendTransformed( subMesh, place, rigid[ target ] );
             if ( skin >= 0 )
             {
-                rigid[ target ].influencesPerVertex = 1;
-                rigid[ target ].joints.insert( rigid[ target ].joints.end(), subMesh.GetVertexCount(), joint );
-                rigid[ target ].weights.insert( rigid[ target ].weights.end(), subMesh.GetVertexCount(), 1.0f );
+                rigid[ target ].m_influencesPerVertex = 1;
+                rigid[ target ].m_joints.insert( rigid[ target ].m_joints.end(), subMesh.GetVertexCount(), joint );
+                rigid[ target ].m_weights.insert( rigid[ target ].m_weights.end(), subMesh.GetVertexCount(), 1.0f );
             }
         }
     }
@@ -368,10 +368,10 @@ CSourceModelReader::FindImporterName( const CORE::CString& vfsPath, CORE::CStrin
     const CORE::CString source = ASSETCONVERTER::CVfsPaths::Normalize( vfsPath );
     const CORE::CString name = ASSETCONVERTER::CVfsPaths::NameOf( source );
     ASSETCONVERTER::CAssetPackManifest manifest;
-    manifest.id = "importer";
-    manifest.title = manifest.id;
-    manifest.source = "/" + ASSETCONVERTER::CVfsPaths::FolderOf( source );
-    manifest.include.push_back( name );
+    manifest.m_id = "importer";
+    manifest.m_title = manifest.m_id;
+    manifest.m_source = "/" + ASSETCONVERTER::CVfsPaths::FolderOf( source );
+    manifest.m_include.push_back( name );
     ASSETCONVERTER::CAssetPackContext context;
     CORE::CString missing;
     if ( !context.Open( manifest ) || !context.AddRequestedFile( name, missing ) )
@@ -406,13 +406,13 @@ CSourceModelReader::Import( const CORE::CString& vfsPath, const CORE::CString& p
     const CORE::CString source = ASSETCONVERTER::CVfsPaths::Normalize( vfsPath );
     const CORE::CString name = ASSETCONVERTER::CVfsPaths::NameOf( source );
     ASSETCONVERTER::CAssetPackManifest manifest;
-    manifest.id = packId;
-    manifest.title = manifest.id;
-    manifest.source = "/" + ASSETCONVERTER::CVfsPaths::FolderOf( source );
-    manifest.include.push_back( name );
+    manifest.m_id = packId;
+    manifest.m_title = manifest.m_id;
+    manifest.m_source = "/" + ASSETCONVERTER::CVfsPaths::FolderOf( source );
+    manifest.m_include.push_back( name );
     // the importer writes the pictures that are inside the model file here
     const CORE::CString pictures = CSourceModelFolder::GetPictureFolder( ASSETCONVERTER::CVfsPaths::FolderOf( source ) );
-    manifest.intermediate = pictures.IsNULLOrEmpty() ? pictures : "/" + pictures;
+    manifest.m_intermediate = pictures.IsNULLOrEmpty() ? pictures : "/" + pictures;
     ASSETCONVERTER::CAssetPackContext context;
     if ( !context.Open( manifest ) )
     {
@@ -440,7 +440,7 @@ CSourceModelReader::Import( const CORE::CString& vfsPath, const CORE::CString& p
         return false;
     }
 
-    importer->GetDefaultSettings( scene.settings );
+    importer->GetDefaultSettings( scene.m_settings );
     ASSETCONVERTER::CConversionReport report;
     report.SelectAsset( name );
     report.SetCancellationCheck( &IsImportCancelled, control );
@@ -485,13 +485,13 @@ CSourceModelReader::Read( const CORE::CString& vfsPath, const CORE::CString& coo
     if ( !Import( vfsPath, "quicklook", control, scene, importerName, problem ) )
         return false;
     MakeOneMesh( scene );
-    if ( scene.meshes.empty() )
+    if ( scene.m_meshes.empty() )
     {
         problem = "The model has no geometry";
         return false;
     }
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CSourceModelReader: Read " << vfsPath << " with the " << importerName << " importer: " << (UInt32) scene.meshes[ 0 ].subMeshes.size()
-        << " submeshes, " << scene.meshes[ 0 ].GetVertexCount() << " vertices, " << scene.meshes[ 0 ].GetTriangleCount() << " triangles" );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CSourceModelReader: Read " << vfsPath << " with the " << importerName << " importer: " << (UInt32) scene.m_meshes[ 0 ].subMeshes.size()
+        << " submeshes, " << scene.m_meshes[ 0 ].GetVertexCount() << " vertices, " << scene.m_meshes[ 0 ].GetTriangleCount() << " triangles" );
     return !IsImportCancelled( control );
 }
 
@@ -503,20 +503,20 @@ CSourceModelReader::MakeOneMesh( CAssetScene& scene )
 
     // the group with the most levels gives the levels of the mesh
     size_t levelGroup = 0;
-    for ( size_t g=1; g<scene.lodGroups.size(); ++g )
-        if ( scene.lodGroups[ g ].levels.size() > scene.lodGroups[ levelGroup ].levels.size() )
+    for ( size_t g=1; g<scene.m_lodGroups.size(); ++g )
+        if ( scene.m_lodGroups[ g ].m_levels.size() > scene.m_lodGroups[ levelGroup ].m_levels.size() )
             levelGroup = g;
-    const size_t levelCount = scene.lodGroups.empty() || scene.lodGroups[ levelGroup ].levels.empty() ? 1 : scene.lodGroups[ levelGroup ].levels.size();
+    const size_t levelCount = scene.m_lodGroups.empty() || scene.m_lodGroups[ levelGroup ].m_levels.empty() ? 1 : scene.m_lodGroups[ levelGroup ].m_levels.size();
 
     // the skin of the mesh is the one with the most vertices
-    GUCEF::vector< UInt32 > skinVertices( scene.skins.size(), 0 );
+    GUCEF::vector< UInt32 > skinVertices( scene.m_skins.size(), 0 );
     Int32 skin = -1;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
         const Int32 nodeSkin = GetSkinOfNode( scene, n );
-        if ( nodeSkin < 0 || !IsInLevel( scene, n, 0 ) || scene.nodes[ n ].mesh < 0 || (size_t) scene.nodes[ n ].mesh >= scene.meshes.size() )
+        if ( nodeSkin < 0 || !IsInLevel( scene, n, 0 ) || scene.m_nodes[ n ].mesh < 0 || (size_t) scene.m_nodes[ n ].mesh >= scene.m_meshes.size() )
             continue;
-        const ASSETCONVERTER::CAssetMesh& mesh = scene.meshes[ scene.nodes[ n ].mesh ];
+        const ASSETCONVERTER::CAssetMesh& mesh = scene.m_meshes[ scene.m_nodes[ n ].mesh ];
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
             if ( mesh.subMeshes[ s ].IsSkinned() )
                 skinVertices[ nodeSkin ] += mesh.subMeshes[ s ].GetVertexCount();
@@ -529,17 +529,17 @@ CSourceModelReader::MakeOneMesh( CAssetScene& scene )
         MakeLevel( scene, l, skin, levels[ l ] );
 
     ASSETCONVERTER::CAssetLodGroup group;
-    group.name = scene.name;
+    group.m_name = scene.m_name;
     GUCEF::vector< Float32 > heights;
     for ( size_t l=0; l<levelCount && levelCount > 1; ++l )
-        heights.push_back( scene.lodGroups[ levelGroup ].levels[ l ].screenRelativeHeight );
-    scene.lodGroups.clear();
-    scene.meshes.clear();
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+        heights.push_back( scene.m_lodGroups[ levelGroup ].m_levels[ l ].screenRelativeHeight );
+    scene.m_lodGroups.clear();
+    scene.m_meshes.clear();
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        scene.nodes[ n ].mesh = -1;
-        scene.nodes[ n ].lodGroup = -1;
-        scene.nodes[ n ].morphWeights.clear();
+        scene.m_nodes[ n ].mesh = -1;
+        scene.m_nodes[ n ].lodGroup = -1;
+        scene.m_nodes[ n ].morphWeights.clear();
     }
     if ( levels[ 0 ].subMeshes.empty() )
         return;
@@ -547,19 +547,19 @@ CSourceModelReader::MakeOneMesh( CAssetScene& scene )
     {
         if ( levels[ l ].subMeshes.empty() )
             break;      // the last levels of a group can show nothing
-        levels[ l ].name = scene.name + ( 0 == l ? CORE::CString::Empty : "_level" + CORE::UInt32ToString( (UInt32) l ) );
+        levels[ l ].name = scene.m_name + ( 0 == l ? CORE::CString::Empty : "_level" + CORE::UInt32ToString( (UInt32) l ) );
         const UInt32 node = scene.AddNode( 0 == l ? CORE::CString( "Model" ) : "ModelLevel" + CORE::UInt32ToString( (UInt32) l ), -1 );
-        scene.nodes[ node ].mesh = (Int32) scene.meshes.size();
-        scene.nodes[ node ].skin = skin;
-        scene.meshes.push_back( levels[ l ] );
+        scene.m_nodes[ node ].mesh = (Int32) scene.m_meshes.size();
+        scene.m_nodes[ node ].skin = skin;
+        scene.m_meshes.push_back( levels[ l ] );
         if ( l < heights.size() )
             group.AddLevel( node, heights[ l ] );
     }
-    if ( group.levels.size() > 1 )
+    if ( group.m_levels.size() > 1 )
     {
-        for ( size_t l=0; l<group.levels.size(); ++l )
-            scene.nodes[ group.levels[ l ].node ].lodGroup = 0;
-        scene.lodGroups.push_back( group );
+        for ( size_t l=0; l<group.m_levels.size(); ++l )
+            scene.m_nodes[ group.m_levels[ l ].node ].lodGroup = 0;
+        scene.m_lodGroups.push_back( group );
     }
 }
 

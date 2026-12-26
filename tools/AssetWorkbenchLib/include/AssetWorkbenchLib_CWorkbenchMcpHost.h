@@ -101,8 +101,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchMcpHost : public CORE::CObservingNo
 
     static void RegisterEvents( void );
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SSettings
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SSettings
     {
+        public:
+
         CORE::CString serverName;                       /**< "gucef-asset-workbench" */
         CWorkbenchToolRuntime::SSettings session;
         ASSETSTORE::CAssetToolSetSettings tools;

@@ -275,8 +275,8 @@ CWeightPaintTool::Start( CORE::CString& problem )
     if ( m_jointEdit.GetDisplayedSkin( mesh, skin ) )
     {
         const ASSETCONVERTER::CAssetScene& scene = m_session.GetScene();
-        for ( size_t s=0; mesh<scene.meshes.size() && s<scene.meshes[ mesh ].subMeshes.size(); ++s )
-            skinned = skinned || scene.meshes[ mesh ].subMeshes[ s ].IsSkinned();
+        for ( size_t s=0; mesh<scene.m_meshes.size() && s<scene.m_meshes[ mesh ].subMeshes.size(); ++s )
+            skinned = skinned || scene.m_meshes[ mesh ].subMeshes[ s ].IsSkinned();
     }
     if ( !skinned )
     {
@@ -535,25 +535,25 @@ CWeightPaintTool::ReadBones( void )
     m_boneNames.clear();
     m_parentJoints.clear();
     const ASSETCONVERTER::CAssetScene& scene = m_session.GetScene();
-    if ( m_skin >= (UInt32) scene.skins.size() )
+    if ( m_skin >= (UInt32) scene.m_skins.size() )
         return;
-    const ASSETCONVERTER::CAssetSkin& skin = scene.skins[ m_skin ];
-    GUCEF::vector< Int32 > jointOfNode( scene.nodes.size(), -1 );
+    const ASSETCONVERTER::CAssetSkin& skin = scene.m_skins[ m_skin ];
+    GUCEF::vector< Int32 > jointOfNode( scene.m_nodes.size(), -1 );
     for ( size_t j=0; j<skin.joints.size(); ++j )
-        if ( skin.joints[ j ] < scene.nodes.size() )
+        if ( skin.joints[ j ] < scene.m_nodes.size() )
             jointOfNode[ skin.joints[ j ] ] = (Int32) j;
     for ( size_t j=0; j<skin.joints.size(); ++j )
     {
         CORE::CString name;
         Int32 parent = -1;
-        if ( skin.joints[ j ] < scene.nodes.size() )
+        if ( skin.joints[ j ] < scene.m_nodes.size() )
         {
-            name = scene.nodes[ skin.joints[ j ] ].name;
-            Int32 node = scene.nodes[ skin.joints[ j ] ].parent;
-            while ( node >= 0 && (size_t) node < scene.nodes.size() && parent < 0 )
+            name = scene.m_nodes[ skin.joints[ j ] ].name;
+            Int32 node = scene.m_nodes[ skin.joints[ j ] ].parent;
+            while ( node >= 0 && (size_t) node < scene.m_nodes.size() && parent < 0 )
             {
                 parent = jointOfNode[ node ];
-                node = scene.nodes[ node ].parent;
+                node = scene.m_nodes[ node ].parent;
             }
         }
         m_boneNames.push_back( name );

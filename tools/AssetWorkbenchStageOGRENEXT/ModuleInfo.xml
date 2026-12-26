@@ -43,6 +43,8 @@
             <Dependency Name="OgreNext.CommonInclude" />
             <Dependency Name="OgreNextMain" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefSCENE" />
+            <Dependency Name="scenebridgeOGRENEXT" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -73,6 +75,8 @@
             <Dependency Name="OgreNextSceneFormat" />
             <Dependency Name="OgreNextMain" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefSCENE" />
+            <Dependency Name="scenebridgeOGRENEXT" />
         </Linker>
         <Preprocessor>
             <Define String="ASSETWORKBENCHSTAGEOGRENEXT_BUILD_MODULE" />

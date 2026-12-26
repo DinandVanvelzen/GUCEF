@@ -373,7 +373,9 @@ CUnityNodeCanvasReader::Import( CUnityProject& project, const CORE::CDataNode& b
 
     const CORE::CString text = GetGraphText( body );
     CORE::CDataNode graph;
-    CORE::CDynamicBuffer bytes( text.C_String(), text.ByteSize() - 1 );
+    CORE::CDynamicBuffer bytes;
+    if ( text.ByteSize() > 1 )
+        bytes.LinkTo( text.C_String(), text.ByteSize() - 1 );
     if ( !ASSETCONVERTER::CDataFileCodec::FromBuffer( bytes, "object.json", graph ) )
     {
         project.GetReport().AddError( CUnityProject::SourceName, name, "The behaviour tree cannot be read: its JSON text is not valid" );

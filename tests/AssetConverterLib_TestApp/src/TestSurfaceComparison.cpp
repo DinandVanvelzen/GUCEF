@@ -96,14 +96,14 @@ void
 AddVertex( CAssetSubMesh& subMesh, Float32 x, Float32 y, Float32 z, Float32 nx, Float32 ny, Float32 nz, Float32 u, Float32 v )
 {GUCEF_TRACE;
 
-    subMesh.positions.push_back( x );
-    subMesh.positions.push_back( y );
-    subMesh.positions.push_back( z );
-    subMesh.normals.push_back( nx );
-    subMesh.normals.push_back( ny );
-    subMesh.normals.push_back( nz );
-    subMesh.uvSets[ 0 ].push_back( u );
-    subMesh.uvSets[ 0 ].push_back( v );
+    subMesh.m_positions.push_back( x );
+    subMesh.m_positions.push_back( y );
+    subMesh.m_positions.push_back( z );
+    subMesh.m_normals.push_back( nx );
+    subMesh.m_normals.push_back( ny );
+    subMesh.m_normals.push_back( nz );
+    subMesh.m_uvSets[ 0 ].push_back( u );
+    subMesh.m_uvSets[ 0 ].push_back( v );
 }
 
 /** A ball around the origin with smooth normals */
@@ -128,10 +128,10 @@ AddBall( CAssetMesh& mesh, Float32 radius, UInt32 columns, UInt32 rows )
         {
             const UInt32 a = r * ( columns + 1 ) + c;
             const UInt32 corners[ 6 ] = { a, a + columns + 1, a + columns + 2, a, a + columns + 2, a + 1 };
-            subMesh.indices.insert( subMesh.indices.end(), corners, corners + 6 );
+            subMesh.m_indices.insert( subMesh.m_indices.end(), corners, corners + 6 );
         }
     }
-    subMesh.materialIndex = 0;
+    subMesh.m_materialIndex = 0;
     mesh.subMeshes.push_back( subMesh );
 }
 
@@ -150,7 +150,7 @@ AddSquare( CAssetMesh& mesh, UInt32 axis, Float32 x, Float32 y, Float32 z, Float
         p[ ( axis + 2 ) % 3 ] += halfSide * corners[ c ][ 1 ];
         AddVertex( subMesh, p[ 0 ], p[ 1 ], p[ 2 ], 0 == axis ? 1.0f : 0.0f, 1 == axis ? 1.0f : 0.0f, 2 == axis ? 1.0f : 0.0f, 0.5f + 0.5f * corners[ c ][ 0 ], 0.5f - 0.5f * corners[ c ][ 1 ] );
     }
-    subMesh.indices.assign( indices, indices + 6 );
+    subMesh.m_indices.assign( indices, indices + 6 );
     mesh.subMeshes.push_back( subMesh );
 }
 
@@ -228,15 +228,15 @@ MakeScene( CAssetScene& scene )
     for ( UInt32 m=0; m<2; ++m )
     {
         CAssetMaterial material;
-        material.name = 0 == m ? "red" : "green";
-        material.baseColorFactor[ 0 ] = 0 == m ? 0.8f : 0.1f;
-        material.baseColorFactor[ 1 ] = 0 == m ? 0.1f : 0.8f;
-        material.baseColorFactor[ 2 ] = 0.1f;
-        scene.materials.push_back( material );
+        material.m_name = 0 == m ? "red" : "green";
+        material.m_baseColorFactor[ 0 ] = 0 == m ? 0.8f : 0.1f;
+        material.m_baseColorFactor[ 1 ] = 0 == m ? 0.1f : 0.8f;
+        material.m_baseColorFactor[ 2 ] = 0.1f;
+        scene.m_materials.push_back( material );
     }
     CAssetMesh mesh;
     AddBall( mesh, 0.5f, 24, 12 );
-    scene.meshes.push_back( mesh );
+    scene.m_meshes.push_back( mesh );
 }
 
 }
@@ -297,8 +297,8 @@ PerformSurfaceComparisonTests( void )
         // a knob of a quarter of the size beside the body: 1/16 of its area
         CAssetMesh knob;
         AddBall( knob, 0.25f, 24, 12 );
-        for ( size_t p=0; p<knob.subMeshes[ 0 ].positions.size(); p+=3 )
-            knob.subMeshes[ 0 ].positions[ p ] += 1.2f;
+        for ( size_t p=0; p<knob.subMeshes[ 0 ].m_positions.size(); p+=3 )
+            knob.subMeshes[ 0 ].m_positions[ p ] += 1.2f;
         whole.subMeshes.push_back( knob.subMeshes[ 0 ] );
         const TComparison::CSettings settings;
         TComparison::CResult comparison;
@@ -633,22 +633,22 @@ PerformSurfaceComparisonTests( void )
     {
         CAssetScene scene;
         MakeScene( scene );
-        CAssetMesh green = scene.meshes[ 0 ];
-        green.subMeshes[ 0 ].materialIndex = 1;
+        CAssetMesh green = scene.m_meshes[ 0 ];
+        green.subMeshes[ 0 ].m_materialIndex = 1;
         TComparison::CSettings settings = OneView( 50.0f );
         TComparison::CResult comparison;
         CConversionReport report;
         CORE::CString problem;
-        ASSERT_TRUE( TComparison::Compare( scene, scene.meshes[ 0 ], scene, scene.meshes[ 0 ], settings, comparison, report, problem ) && 0.0f == comparison.difference );
-        ASSERT_TRUE( TComparison::Compare( scene, scene.meshes[ 0 ], scene, green, settings, comparison, report, problem ) && comparison.difference > 0.3f );
-        ASSERT_TRUE( !TComparison::Compare( scene, scene.meshes[ 0 ], scene, CAssetMesh(), settings, comparison, report, problem ) && problem.HasSubstr( "the result cannot be drawn" ) >= 0 );
+        ASSERT_TRUE( TComparison::Compare( scene, scene.m_meshes[ 0 ], scene, scene.m_meshes[ 0 ], settings, comparison, report, problem ) && 0.0f == comparison.difference );
+        ASSERT_TRUE( TComparison::Compare( scene, scene.m_meshes[ 0 ], scene, green, settings, comparison, report, problem ) && comparison.difference > 0.3f );
+        ASSERT_TRUE( !TComparison::Compare( scene, scene.m_meshes[ 0 ], scene, CAssetMesh(), settings, comparison, report, problem ) && problem.HasSubstr( "the result cannot be drawn" ) >= 0 );
         ASSERT_TRUE( comparison.views.empty() );
         ASSERT_TRUE( !TComparison::Compare( scene, CAssetMesh(), scene, green, settings, comparison, report, problem ) && problem.HasSubstr( "the source cannot be drawn" ) >= 0 );
         CAssetMesh broken = green;
-        broken.subMeshes[ 0 ].indices.assign( 3, 100000 );
+        broken.subMeshes[ 0 ].m_indices.assign( 3, 100000 );
         ASSERT_FALSE( TComparison::Compare( scene, green, scene, broken, settings, comparison, report, problem ) );
         broken = green;
-        broken.subMeshes[ 0 ].positions[ 4 ] = sqrtf( -1.0f );
+        broken.subMeshes[ 0 ].m_positions[ 4 ] = sqrtf( -1.0f );
         ASSERT_TRUE( !TComparison::Compare( scene, green, scene, broken, settings, comparison, report, problem ) && problem.HasSubstr( "no number" ) >= 0 );
         TSampler empty;
         ASSERT_FALSE( TComparison::Compare( empty, empty, settings, comparison, problem ) );

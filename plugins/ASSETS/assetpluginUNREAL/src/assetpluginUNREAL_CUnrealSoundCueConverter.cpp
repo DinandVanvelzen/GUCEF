@@ -2140,8 +2140,8 @@ CUnrealSoundConverter::AddToScene( const CUnrealObjectPathResolver& resolver   ,
 {GUCEF_TRACE;
 
     audioEffect = -1;
-    for ( size_t e=0; e<scene.audioEffects.size(); ++e )
-        if ( scene.audioEffects[ e ].source == soundObjectPath )
+    for ( size_t e=0; e<scene.m_audioEffects.size(); ++e )
+        if ( scene.m_audioEffects[ e ].source == soundObjectPath )
         {
             audioEffect = (Int32) e;
             return true;
@@ -2205,8 +2205,8 @@ CUnrealSoundConverter::AddToScene( const CUnrealObjectPathResolver& resolver   ,
     for ( UInt32 suffix=2; ; ++suffix )
     {
         bool taken = false;
-        for ( size_t e=0; e<scene.audioEffects.size() && !taken; ++e )
-            taken = scene.audioEffects[ e ].name == name;
+        for ( size_t e=0; e<scene.m_audioEffects.size() && !taken; ++e )
+            taken = scene.m_audioEffects[ e ].name == name;
         if ( !taken )
             break;
         name = baseName + "_" + CORE::UInt32ToString( suffix );
@@ -2214,8 +2214,8 @@ CUnrealSoundConverter::AddToScene( const CUnrealObjectPathResolver& resolver   ,
     effect.name = name;
     effect.source = soundObjectPath;
     effect.definition.id = name;
-    scene.audioEffects.push_back( effect );
-    audioEffect = (Int32) scene.audioEffects.size() - 1;
+    scene.m_audioEffects.push_back( effect );
+    audioEffect = (Int32) scene.m_audioEffects.size() - 1;
     return true;
 }
 

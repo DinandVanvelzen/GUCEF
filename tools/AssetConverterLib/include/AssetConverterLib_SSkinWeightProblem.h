@@ -67,13 +67,17 @@ class CAssetSubMesh;
  *  - 'region': the vertices the solver may change. Empty: the default region (see CSkinWeightSolver).
  *  - The submesh must outlive the problem; the problem holds no copy of it.
  */
-struct ASSETCONVERTERLIB_PUBLIC_CPP SSkinWeightProblem
+class ASSETCONVERTERLIB_PUBLIC_CPP SSkinWeightProblem
 {
+    public:
+
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
 
     /** One bone as a segment in bind space */
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SBone
+    class ASSETCONVERTERLIB_PUBLIC_CPP SBone
     {
+        public:
+
         CORE::CString name;
         Int32 joint;                /**< index in the joints of the skin, -1 for a bone the skin does not have */
         Float64 head[ 3 ];
@@ -85,8 +89,10 @@ struct ASSETCONVERTERLIB_PUBLIC_CPP SSkinWeightProblem
     typedef GUCEF::vector< SBone > TBoneVector;
 
     /** The settings of a solve; they are stored in the autoWeights operation next to its result */
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SParameters
+    class ASSETCONVERTERLIB_PUBLIC_CPP SParameters
     {
+        public:
+
         CORE::CString method;       /**< the registered method, "envelopeVisibility" by default */
         Float64 power;              /**< envelope falloff: weight 1 / distance^power, 4 by default */
         UInt32 smoothPasses;        /**< Laplacian passes over the welded edge graph inside the region, 2 by default */

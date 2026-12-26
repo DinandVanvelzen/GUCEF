@@ -107,84 +107,84 @@ CAssetSceneSummary::Compute( const CAssetScene& scene )
 {GUCEF_TRACE;
 
     *this = CAssetSceneSummary();
-    nodeCount = (UInt32) scene.nodes.size();
-    meshCount = (UInt32) scene.meshes.size();
-    materialCount = (UInt32) scene.materials.size();
-    textureCount = (UInt32) scene.textures.size();
-    skinCount = (UInt32) scene.skins.size();
-    lodGroupCount = (UInt32) scene.lodGroups.size();
-    lightCount = (UInt32) scene.lights.size();
-    prefabCount = (UInt32) scene.prefabs.size();
-    particleSystemCount = (UInt32) scene.particleSystems.size();
-    audioEffectCount = (UInt32) scene.audioEffects.size();
-    terrainCount = (UInt32) scene.terrains.size();
-    for ( size_t t=0; t<scene.terrains.size(); ++t )
+    nodeCount = (UInt32) scene.m_nodes.size();
+    meshCount = (UInt32) scene.m_meshes.size();
+    materialCount = (UInt32) scene.m_materials.size();
+    textureCount = (UInt32) scene.m_textures.size();
+    skinCount = (UInt32) scene.m_skins.size();
+    lodGroupCount = (UInt32) scene.m_lodGroups.size();
+    lightCount = (UInt32) scene.m_lights.size();
+    prefabCount = (UInt32) scene.m_prefabs.size();
+    particleSystemCount = (UInt32) scene.m_particleSystems.size();
+    audioEffectCount = (UInt32) scene.m_audioEffects.size();
+    terrainCount = (UInt32) scene.m_terrains.size();
+    for ( size_t t=0; t<scene.m_terrains.size(); ++t )
     {
-        terrainLayerCount += (UInt32) scene.terrains[ t ].layers.size();
-        terrainDetailLayerCount += (UInt32) scene.terrains[ t ].details.size();
-        terrainGrassMapCount += (UInt32) scene.terrains[ t ].grassMaps.size();
+        terrainLayerCount += (UInt32) scene.m_terrains[ t ].layers.size();
+        terrainDetailLayerCount += (UInt32) scene.m_terrains[ t ].details.size();
+        terrainGrassMapCount += (UInt32) scene.m_terrains[ t ].grassMaps.size();
     }
-    foliageTypeCount = (UInt32) scene.foliageTypes.size();
-    grassTypeCount = (UInt32) scene.grassTypes.size();
-    instanceBatchCount = (UInt32) scene.instanceBatches.size();
-    for ( size_t b=0; b<scene.instanceBatches.size(); ++b )
-        instanceCount += scene.instanceBatches[ b ].GetInstanceCount();
-    cameraCount = (UInt32) scene.cameras.size();
-    sequenceCount = (UInt32) scene.sequences.size();
-    decalCount = (UInt32) scene.decals.size();
-    physicalMaterialCount = (UInt32) scene.physicalMaterials.size();
-    subsurfaceProfileCount = (UInt32) scene.subsurfaceProfiles.size();
-    lightProfileCount = (UInt32) scene.lightProfiles.size();
-    parameterCollectionCount = (UInt32) scene.parameterCollections.size();
-    curveCount = (UInt32) scene.curves.size();
-    materialGraphCount = (UInt32) scene.materialGraphs.size();
-    lookVolumeCount = (UInt32) scene.lookVolumes.size();
-    runtimeVirtualTextureVolumeCount = (UInt32) scene.runtimeVirtualTextureVolumes.size();
-    clothCount = (UInt32) scene.cloths.size();
-    groomCount = (UInt32) scene.grooms.size();
-    for ( size_t g=0; g<scene.grooms.size(); ++g )
-        groomStrandCount += scene.grooms[ g ].GetStrandCount();
-    rigLogicCount = (UInt32) scene.rigLogics.size();
-    lightmapPageCount = (UInt32) scene.bakedLighting.pages.size();
-    lightmapBindingCount = (UInt32) scene.bakedLighting.bindings.size();
-    lightProbeFieldCount = (UInt32) scene.bakedLighting.probeFields.size();
-    for ( size_t f=0; f<scene.bakedLighting.probeFields.size(); ++f )
-        lightProbeCount += scene.bakedLighting.probeFields[ f ].GetProbeCount();
-    reflectionProbeCount = (UInt32) scene.bakedLighting.reflectionProbes.size();
-    dataObjectCount = (UInt32) scene.dataObjects.size();
-    for ( size_t d=0; d<scene.dataObjects.size(); ++d )
-        ++dataObjectKinds[ scene.dataObjects[ d ].kind ];
+    foliageTypeCount = (UInt32) scene.m_foliageTypes.size();
+    grassTypeCount = (UInt32) scene.m_grassTypes.size();
+    instanceBatchCount = (UInt32) scene.m_instanceBatches.size();
+    for ( size_t b=0; b<scene.m_instanceBatches.size(); ++b )
+        instanceCount += scene.m_instanceBatches[ b ].GetInstanceCount();
+    cameraCount = (UInt32) scene.m_cameras.size();
+    sequenceCount = (UInt32) scene.m_sequences.size();
+    decalCount = (UInt32) scene.m_decals.size();
+    physicalMaterialCount = (UInt32) scene.m_physicalMaterials.size();
+    subsurfaceProfileCount = (UInt32) scene.m_subsurfaceProfiles.size();
+    lightProfileCount = (UInt32) scene.m_lightProfiles.size();
+    parameterCollectionCount = (UInt32) scene.m_parameterCollections.size();
+    curveCount = (UInt32) scene.m_curves.size();
+    materialGraphCount = (UInt32) scene.m_materialGraphs.size();
+    lookVolumeCount = (UInt32) scene.m_lookVolumes.size();
+    runtimeVirtualTextureVolumeCount = (UInt32) scene.m_runtimeVirtualTextureVolumes.size();
+    clothCount = (UInt32) scene.m_cloths.size();
+    groomCount = (UInt32) scene.m_grooms.size();
+    for ( size_t g=0; g<scene.m_grooms.size(); ++g )
+        groomStrandCount += scene.m_grooms[ g ].GetStrandCount();
+    rigLogicCount = (UInt32) scene.m_rigLogics.size();
+    lightmapPageCount = (UInt32) scene.m_bakedLighting.pages.size();
+    lightmapBindingCount = (UInt32) scene.m_bakedLighting.bindings.size();
+    lightProbeFieldCount = (UInt32) scene.m_bakedLighting.probeFields.size();
+    for ( size_t f=0; f<scene.m_bakedLighting.probeFields.size(); ++f )
+        lightProbeCount += scene.m_bakedLighting.probeFields[ f ].GetProbeCount();
+    reflectionProbeCount = (UInt32) scene.m_bakedLighting.reflectionProbes.size();
+    dataObjectCount = (UInt32) scene.m_dataObjects.size();
+    for ( size_t d=0; d<scene.m_dataObjects.size(); ++d )
+        ++dataObjectKinds[ scene.m_dataObjects[ d ].m_kind ];
 
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
     {
-        subMeshCount += (UInt32) scene.meshes[ m ].subMeshes.size();
-        vertexCount += scene.meshes[ m ].GetVertexCount();
-        triangleCount += scene.meshes[ m ].GetTriangleCount();
-        for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
-            morphTargetCount += (UInt32) scene.meshes[ m ].subMeshes[ s ].morphTargets.size();
+        subMeshCount += (UInt32) scene.m_meshes[ m ].subMeshes.size();
+        vertexCount += scene.m_meshes[ m ].GetVertexCount();
+        triangleCount += scene.m_meshes[ m ].GetTriangleCount();
+        for ( size_t s=0; s<scene.m_meshes[ m ].subMeshes.size(); ++s )
+            morphTargetCount += (UInt32) scene.m_meshes[ m ].subMeshes[ s ].m_morphTargets.size();
     }
 
     GUCEF::set< UInt32 > bones;
-    for ( size_t s=0; s<scene.skins.size(); ++s )
-        for ( size_t j=0; j<scene.skins[ s ].joints.size(); ++j )
-            bones.insert( scene.skins[ s ].joints[ j ] );
+    for ( size_t s=0; s<scene.m_skins.size(); ++s )
+        for ( size_t j=0; j<scene.m_skins[ s ].joints.size(); ++j )
+            bones.insert( scene.m_skins[ s ].joints[ j ] );
     boneCount = (UInt32) bones.size();
 
-    for ( size_t g=0; g<scene.lodGroups.size(); ++g )
-        lodLevelCount += (UInt32) scene.lodGroups[ g ].levels.size();
+    for ( size_t g=0; g<scene.m_lodGroups.size(); ++g )
+        lodLevelCount += (UInt32) scene.m_lodGroups[ g ].m_levels.size();
 
     // the bounds of the vertices where the nodes put them
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        colliderCount += (UInt32) scene.nodes[ n ].colliders.size();
-        const Int32 meshIndex = scene.nodes[ n ].mesh;
-        if ( meshIndex < 0 || (size_t) meshIndex >= scene.meshes.size() )
+        colliderCount += (UInt32) scene.m_nodes[ n ].colliders.size();
+        const Int32 meshIndex = scene.m_nodes[ n ].mesh;
+        if ( meshIndex < 0 || (size_t) meshIndex >= scene.m_meshes.size() )
             continue;
         const MATH::TFloat32Matrix4D world = scene.GetWorldMatrix( (UInt32) n );
-        const CAssetMesh& mesh = scene.meshes[ meshIndex ];
+        const CAssetMesh& mesh = scene.m_meshes[ meshIndex ];
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
         {
-            const CAssetSubMesh::TFloatVector& positions = mesh.subMeshes[ s ].positions;
+            const CAssetSubMesh::TFloatVector& positions = mesh.subMeshes[ s ].m_positions;
             for ( size_t v=0; v+2<positions.size(); v+=3 )
             {
                 const MATH::TFloat32Point3D p = world.TransformPoint( MATH::TFloat32Point3D( positions[ v ], positions[ v+1 ], positions[ v+2 ] ) );
@@ -201,14 +201,14 @@ CAssetSceneSummary::Compute( const CAssetScene& scene )
         }
     }
 
-    for ( size_t a=0; a<scene.animations.size(); ++a )
+    for ( size_t a=0; a<scene.m_animations.size(); ++a )
     {
         SClip clip;
-        clip.name = scene.animations[ a ].name;
-        clip.duration = scene.animations[ a ].GetDuration();
-        clip.loop = scene.animations[ a ].loop;
-        clip.eventCount = (UInt32) scene.animations[ a ].events.size();
-        clip.syncMarkerCount = (UInt32) scene.animations[ a ].syncMarkers.size();
+        clip.name = scene.m_animations[ a ].name;
+        clip.duration = scene.m_animations[ a ].GetDuration();
+        clip.loop = scene.m_animations[ a ].loop;
+        clip.eventCount = (UInt32) scene.m_animations[ a ].events.size();
+        clip.syncMarkerCount = (UInt32) scene.m_animations[ a ].syncMarkers.size();
         clips.push_back( clip );
     }
 }

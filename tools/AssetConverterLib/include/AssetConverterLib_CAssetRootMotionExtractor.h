@@ -84,8 +84,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetRootMotionExtractor
         MODE_AUTO               /**< split off when the clip ends further from its start than the threshold */
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SSettings
+    class ASSETCONVERTERLIB_PUBLIC_CPP SSettings
     {
+        public:
+
         EMode planar;                   /**< "xz", default auto */
         EMode vertical;                 /**< "y", default off: jumps and crouches stay on the root role */
         EMode yaw;                      /**< "yaw", default auto */

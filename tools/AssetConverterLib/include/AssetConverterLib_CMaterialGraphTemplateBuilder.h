@@ -77,8 +77,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CMaterialGraphTemplateBuilder
     public:
 
     /** A texture of the graph and the texture of the scene it is */
-    struct ASSETCONVERTERLIB_PUBLIC_CPP STextureBinding
+    class ASSETCONVERTERLIB_PUBLIC_CPP STextureBinding
     {
+        public:
+
         CORE::CString name;
         Int32 textureIndex;
 

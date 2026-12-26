@@ -88,8 +88,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolBase : public COM::CIMcpTool
     public:
 
     /** What a call collects besides its result */
-    struct GUCEF_ASSETSTORE_PUBLIC_CPP SCallState
+    class GUCEF_ASSETSTORE_PUBLIC_CPP SCallState
     {
+        public:
+
         CAssetToolContext::TContentTagVector tags;
         bool finished;
 

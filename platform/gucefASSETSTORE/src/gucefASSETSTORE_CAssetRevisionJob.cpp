@@ -111,13 +111,6 @@ namespace ASSETSTORE {
 
 namespace {
 
-Int64
-NowUtcMs( void )
-{GUCEF_TRACE;
-
-    return (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
-}
-
 /** Holds the journal of the revisions of a pack for the life of the job (CPrimaryAssetStore::HoldRevisionJournal()) */
 class CRevisionJournalHold
 {
@@ -352,7 +345,7 @@ CAssetRevisionJob::Fail( const CORE::CString& code, const CORE::CString& problem
 
     m_set.state = CAssetRevisionSet::StateFailed;
     m_set.problem = code + ": " + problem;
-    m_set.finishedUtcMs = NowUtcMs();
+    m_set.finishedUtcMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     if ( !stored )
         m_set.revisions.clear();
     CPrimaryAssetStore* store = m_service.GetPrimaryStore();
@@ -410,14 +403,14 @@ CAssetRevisionJob::Run( CAssetServiceDocument& result )
         result.message = "there is no pack " + m_set.packId + " in the catalogue";
         return ASSETSTORE_STATUS_NOT_FOUND;
     }
-    if ( !store->IsLocationOnline( pack.locationId ) )
+    if ( !store->IsLocationOnline( pack.m_locationId ) )
     {
-        result.message = "the storage location " + pack.locationId + " of pack " + pack.packId + " is not reachable";
+        result.message = "the storage location " + pack.m_locationId + " of pack " + pack.m_packId + " is not reachable";
         return ASSETSTORE_STATUS_UNAVAILABLE;
     }
-    m_rootPath = pack.rootPath;
-    m_locationRoot = store->GetLocationRoot( pack.locationId );
-    CRevisionJournalHold journalHold( *store, pack.packId );
+    m_rootPath = pack.m_rootPath;
+    m_locationRoot = store->GetLocationRoot( pack.m_locationId );
+    CRevisionJournalHold journalHold( *store, pack.m_packId );
     const CPackStorageLayout layout( m_rootPath );
     const CAssetAdjustmentKindTable& kinds = CAssetStoreGlobal::Instance()->GetAdjustmentKindTable();
     const CAssetTargetTable& targets = CAssetStoreGlobal::Instance()->GetTargetTable();
@@ -434,7 +427,7 @@ CAssetRevisionJob::Run( CAssetServiceDocument& result )
         UInt32 recovered = 0;
         CORE::CString note;
         MT::CScopeMutex indexLock( store->GetIndexLock() );
-        CAssetRevisionRecovery( layout, m_locationRoot ).Recover( &store->GetCatalogue(), pack.packId, recovered, note, m_set.setId );
+        CAssetRevisionRecovery( layout, m_locationRoot ).Recover( &store->GetCatalogue(), pack.m_packId, recovered, note, m_set.setId );
         if ( recovered > 0 )
             document.SetAttribute( "recovered", note );
     }
@@ -532,7 +525,7 @@ CAssetRevisionJob::Run( CAssetServiceDocument& result )
         // no file changes: the set is applied as it is
         writer.MarkJournal( m_set, CAssetRevisionStore::JournalSwapped, problem );
         m_set.state = CAssetRevisionSet::StateApplied;
-        m_set.finishedUtcMs = NowUtcMs();
+        m_set.finishedUtcMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
         MT::CScopeMutex indexLock( store->GetIndexLock() );
         if ( ASSETSTORE_STATUS_OK != writer.FinishSet( store->GetCatalogue(), m_set, OriginOf( m_set ), problem ) )
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetRevisionJob: " << m_jobId << ": the set " << m_set.setId << " is applied, its record waits for the recovery: " << problem );
@@ -580,7 +573,7 @@ CAssetRevisionJob::Run( CAssetServiceDocument& result )
     made.SetAttribute( "jobId", m_jobId );
     made.SetAttribute( "caller", m_set.authorCaller );
     made.SetAttribute( "machine", CAssetRevisionSet::AuthorAgent == m_set.authorKind );
-    made.SetAttribute( "atMs", NowUtcMs() );
+    made.SetAttribute( "atMs", (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() );
     made.SetAttribute( "arguments", "set=" + m_set.setId );
     CAssetConversionOutcome outcome;
     const TAssetStoreStatus status = regeneration.Regenerate( m_set.packId, intermediate ? CAssetPackRegeneration::MODE_INTERMEDIATE : CAssetPackRegeneration::MODE_TARGET,
@@ -608,7 +601,7 @@ CAssetRevisionJob::Run( CAssetServiceDocument& result )
         CORE::CString note;
         {
             MT::CScopeMutex indexLock( store->GetIndexLock() );
-            CAssetRevisionRecovery( layout, m_locationRoot ).Recover( &store->GetCatalogue(), pack.packId, recovered, note );
+            CAssetRevisionRecovery( layout, m_locationRoot ).Recover( &store->GetCatalogue(), pack.m_packId, recovered, note );
         }
         revisionStore.ReadSet( m_set.setId, m_set );
         ReloadIndex();

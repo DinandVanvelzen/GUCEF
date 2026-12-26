@@ -188,12 +188,21 @@ class ASSETWORKBENCHSTAGEOGRE_LINE_PUBLIC_CPP COgreStageParticlePreview : public
     /** Adds the box of the particles as they are now to what was seen */
     void Observe( void ) const;
 
-    struct SSystem
+    class SSystem
     {
+        public:
+
         Ogre::ParticleSystem* system;
         Float32 prewarm;
         bool owned;
         TStageLineParticleStepping::SState stepping;
+
+        SSystem( void )
+            : system( GUCEF_NULL )
+            , prewarm( 0.0f )
+            , owned( false )
+            , stepping()
+        {}
     };
     typedef GUCEF::vector< SSystem > TSystemVector;
 

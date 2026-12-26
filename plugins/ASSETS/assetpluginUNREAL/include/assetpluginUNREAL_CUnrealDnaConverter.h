@@ -82,8 +82,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealDnaConverter
     typedef GUCEF::vector< Float32 > TFloatVector;
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SFaceResult
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SFaceResult
     {
+        public:
+
         UInt32 rootNode;                    /**< the node the face hangs under */
         UInt32 skinIndex;                   /**< the skin the face is skinned on */
         UInt32 holderNode;                  /**< the node that holds the levels of the face */

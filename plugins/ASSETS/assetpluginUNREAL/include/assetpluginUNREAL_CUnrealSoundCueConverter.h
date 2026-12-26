@@ -203,8 +203,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CIUnrealSoundCueServices
     public:
 
     /** A converted SoundWave as a cue plays it */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SWave
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SWave
     {
+        public:
+
         CORE::CString clip;                         /**< the VFS path of the lossless audio file */
         Float32 volume;
         Float32 pitch;

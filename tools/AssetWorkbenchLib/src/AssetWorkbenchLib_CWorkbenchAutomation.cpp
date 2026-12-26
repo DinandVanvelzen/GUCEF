@@ -534,15 +534,15 @@ CWorkbenchAutomation::GetSessionInfo( SSessionInfo& info, CORE::CString& message
     {
         // the joints of every skin that deforms a mesh, as the rig checks count them
         const ASSETCONVERTER::CAssetScene& scene = m_shell.GetRigEditSession().GetScene();
-        GUCEF::vector< UInt8 > counted( scene.skins.size(), 0 );
+        GUCEF::vector< UInt8 > counted( scene.m_skins.size(), 0 );
         info.boneCount = 0;
-        for ( size_t n=0; n<scene.nodes.size(); ++n )
+        for ( size_t n=0; n<scene.m_nodes.size(); ++n )
         {
-            const ASSETCONVERTER::CAssetNode& node = scene.nodes[ n ];
-            if ( node.mesh < 0 || node.skin < 0 || (size_t) node.skin >= scene.skins.size() || 0 != counted[ node.skin ] )
+            const ASSETCONVERTER::CAssetNode& node = scene.m_nodes[ n ];
+            if ( node.mesh < 0 || node.skin < 0 || (size_t) node.skin >= scene.m_skins.size() || 0 != counted[ node.skin ] )
                 continue;
             counted[ node.skin ] = 1;
-            info.boneCount += (Int32) scene.skins[ node.skin ].joints.size();
+            info.boneCount += (Int32) scene.m_skins[ node.skin ].joints.size();
         }
     }
     info.selectedJoints = m_shell.GetRigSelection().GetSelected();

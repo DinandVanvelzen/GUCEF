@@ -66,13 +66,13 @@ AddTestQuad( CAssetSubMesh& subMesh, const TVec& centre, const TVec& x, const TV
         const Float32 s = 0 == ( c & 1 ) ? -1.0f : 1.0f, t = 0 == ( c & 2 ) ? -1.0f : 1.0f;
         const TVec p = centre + x * s + y * t;
         const Float32 position[ 3 ] = { p.x, p.y, p.z }, n[ 3 ] = { normal.x, normal.y, normal.z };
-        subMesh.positions.insert( subMesh.positions.end(), position, position + 3 );
-        subMesh.normals.insert( subMesh.normals.end(), n, n + 3 );
-        subMesh.uvSets[ 0 ].push_back( 0.5f + 0.5f * s );
-        subMesh.uvSets[ 0 ].push_back( 0.5f - 0.5f * t );
+        subMesh.m_positions.insert( subMesh.m_positions.end(), position, position + 3 );
+        subMesh.m_normals.insert( subMesh.m_normals.end(), n, n + 3 );
+        subMesh.m_uvSets[ 0 ].push_back( 0.5f + 0.5f * s );
+        subMesh.m_uvSets[ 0 ].push_back( 0.5f - 0.5f * t );
     }
     const UInt32 corners[ 6 ] = { first, first+1, first+2, first+2, first+1, first+3 };
-    subMesh.indices.insert( subMesh.indices.end(), corners, corners + 6 );
+    subMesh.m_indices.insert( subMesh.m_indices.end(), corners, corners + 6 );
 }
 
 
@@ -112,48 +112,48 @@ MakeTestTree( CAssetScene& scene, const CORE::CString& leaves, UInt32 cards, boo
 {GUCEF_TRACE;
 
     CAssetTexture picture;
-    picture.name = "leaves";
-    picture.sources.push_back( leaves );
-    picture.usage = TEXTUREUSAGE_COLOUR;
-    scene.textures.push_back( picture );
+    picture.m_name = "leaves";
+    picture.m_sources.push_back( leaves );
+    picture.m_usage = TEXTUREUSAGE_COLOUR;
+    scene.m_textures.push_back( picture );
     CAssetMaterial bark, leaf;
-    bark.name = "bark";
-    bark.baseColorFactor[ 0 ] = 0.2f;
-    bark.baseColorFactor[ 1 ] = 0.13f;
-    bark.baseColorFactor[ 2 ] = 0.08f;
-    bark.metallicFactor = 0.0f;
-    leaf.name = "leaf";
-    leaf.baseColorTexture = CAssetTextureReference( 0, 0 );
-    leaf.metallicFactor = 0.0f;
-    leaf.roughnessFactor = 0.7f;
-    leaf.alphaMode = ALPHAMODE_MASK;
-    leaf.alphaCutoff = 0.5f;
-    leaf.doubleSided = true;
-    scene.materials.push_back( bark );
-    scene.materials.push_back( leaf );
+    bark.m_name = "bark";
+    bark.m_baseColorFactor[ 0 ] = 0.2f;
+    bark.m_baseColorFactor[ 1 ] = 0.13f;
+    bark.m_baseColorFactor[ 2 ] = 0.08f;
+    bark.m_metallicFactor = 0.0f;
+    leaf.m_name = "leaf";
+    leaf.m_baseColorTexture = CAssetTextureReference( 0, 0 );
+    leaf.m_metallicFactor = 0.0f;
+    leaf.m_roughnessFactor = 0.7f;
+    leaf.m_alphaMode = ALPHAMODE_MASK;
+    leaf.m_alphaCutoff = 0.5f;
+    leaf.m_doubleSided = true;
+    scene.m_materials.push_back( bark );
+    scene.m_materials.push_back( leaf );
 
     CAssetMesh tree;
     tree.name = isConifer ? "conifer" : "broadleaf";
     tree.subMeshes.resize( 2 );
     CAssetSubMesh& trunk = tree.subMeshes[ 0 ];
-    trunk.materialIndex = 0;
+    trunk.m_materialIndex = 0;
     for ( UInt32 r=0; r<=10; ++r )
         for ( UInt32 c=0; c<=16; ++c )
         {
             const Float32 turn = 2.0f * Pi * (Float32) c / 16.0f, up = (Float32) r / 10.0f, thick = 0.22f - 0.17f * up;
             const Float32 position[ 3 ] = { thick * cosf( turn ), 6.0f * up, thick * sinf( turn ) }, normal[ 3 ] = { cosf( turn ), 0.0f, sinf( turn ) };
-            trunk.positions.insert( trunk.positions.end(), position, position + 3 );
-            trunk.normals.insert( trunk.normals.end(), normal, normal + 3 );
-            trunk.uvSets[ 0 ].push_back( (Float32) c / 16.0f );
-            trunk.uvSets[ 0 ].push_back( up );
+            trunk.m_positions.insert( trunk.m_positions.end(), position, position + 3 );
+            trunk.m_normals.insert( trunk.m_normals.end(), normal, normal + 3 );
+            trunk.m_uvSets[ 0 ].push_back( (Float32) c / 16.0f );
+            trunk.m_uvSets[ 0 ].push_back( up );
             if ( r < 10 && c < 16 )
             {
                 const UInt32 a = r * 17 + c, corners[ 6 ] = { a, a+17, a+1, a+1, a+17, a+18 };
-                trunk.indices.insert( trunk.indices.end(), corners, corners + 6 );
+                trunk.m_indices.insert( trunk.m_indices.end(), corners, corners + 6 );
             }
         }
     CAssetSubMesh& crown = tree.subMeshes[ 1 ];
-    crown.materialIndex = 1;
+    crown.m_materialIndex = 1;
     UInt32 seed = 777;
     for ( UInt32 card=0; card<cards; ++card )
     {
@@ -180,12 +180,12 @@ MakeTestTree( CAssetScene& scene, const CORE::CString& leaves, UInt32 cards, boo
             AddTestQuad( crown, TVec( 0.0f, 4.6f, 0.0f ) + from * ( 2.1f * powf( 0.2f + 0.8f * mixed[ 3 ], 1.0f / 3.0f ) ), x * 0.45f, facing.Cross( x ) * 0.45f, from );
         }
     }
-    scene.meshes.push_back( tree );
+    scene.m_meshes.push_back( tree );
     CAssetNode node;
     node.name = "Tree";
     node.mesh = 0;
-    scene.nodes.push_back( node );
-    scene.rootNodes.push_back( 0 );
+    scene.m_nodes.push_back( node );
+    scene.m_rootNodes.push_back( 0 );
 }
 
 /*-------------------------------------------------------------------------*/

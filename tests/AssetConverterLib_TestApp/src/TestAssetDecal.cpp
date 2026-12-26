@@ -104,12 +104,12 @@ CAssetMaterial
 MakeDecalMaterial( const char* name )
 {
     CAssetMaterial material;
-    material.name = name;
-    material.domain = CAssetMaterial::DOMAIN_DECAL;
-    material.decalBlend = CAssetMaterial::DECALBLEND_STAIN;
-    material.decalAffects = CAssetDecal::AFFECTS_BASECOLOUR | CAssetDecal::AFFECTS_NORMAL | CAssetDecal::AFFECTS_ROUGHNESS;
-    material.alphaMode = ALPHAMODE_BLEND;
-    material.emissiveExposureWeight = 0.5f;
+    material.m_name = name;
+    material.m_domain = CAssetMaterial::DOMAIN_DECAL;
+    material.m_decalBlend = CAssetMaterial::DECALBLEND_STAIN;
+    material.m_decalAffects = CAssetDecal::AFFECTS_BASECOLOUR | CAssetDecal::AFFECTS_NORMAL | CAssetDecal::AFFECTS_ROUGHNESS;
+    material.m_alphaMode = ALPHAMODE_BLEND;
+    material.m_emissiveExposureWeight = 0.5f;
     return material;
 }
 
@@ -167,15 +167,15 @@ PerformAssetDecalTests( void )
         ASSERT_TRUE( CCanonicalJson::Parse( CCanonicalJson::ToJson( node ), parsed ) );
         CAssetMaterial back;
         ASSERT_TRUE( back.Deserialize( parsed ) );
-        ASSERT_TRUE( CAssetMaterial::DOMAIN_DECAL == back.domain && CAssetMaterial::DECALBLEND_STAIN == back.decalBlend && 7 == back.decalAffects );
-        ASSERT_TRUE( Near( 0.5f, back.emissiveExposureWeight ) && ALPHAMODE_BLEND == back.alphaMode );
+        ASSERT_TRUE( CAssetMaterial::DOMAIN_DECAL == back.m_domain && CAssetMaterial::DECALBLEND_STAIN == back.m_decalBlend && 7 == back.m_decalAffects );
+        ASSERT_TRUE( Near( 0.5f, back.m_emissiveExposureWeight ) && ALPHAMODE_BLEND == back.m_alphaMode );
         ASSERT_FALSE( material.HasSameAppearance( CAssetMaterial() ) );
         CAssetMaterial other = material;
         ASSERT_TRUE( material.HasSameAppearance( other ) );
-        other.decalBlend = CAssetMaterial::DECALBLEND_EMISSIVE;
+        other.m_decalBlend = CAssetMaterial::DECALBLEND_EMISSIVE;
         ASSERT_FALSE( material.HasSameAppearance( other ) );
         other = material;
-        other.emissiveExposureWeight = 1.0f;
+        other.m_emissiveExposureWeight = 1.0f;
         ASSERT_FALSE( material.HasSameAppearance( other ) );
 
         CAssetMaterial surface;
@@ -200,10 +200,10 @@ PerformAssetDecalTests( void )
         CAssetScene scene;
         scene.AddNode( "Root" );
         const UInt32 child = scene.AddNode( "Wall.decal", 0 );
-        scene.materials.push_back( CAssetMaterial() );
-        scene.materials.push_back( MakeDecalMaterial( "Dirt" ) );
-        scene.decals.push_back( MakeDecal() );
-        scene.nodes[ child ].decal = 0;
+        scene.m_materials.push_back( CAssetMaterial() );
+        scene.m_materials.push_back( MakeDecalMaterial( "Dirt" ) );
+        scene.m_decals.push_back( MakeDecal() );
+        scene.m_nodes[ child ].decal = 0;
 
         CConversionReportEntry entry;
         CAssetPackContext context;
@@ -226,7 +226,7 @@ PerformAssetDecalTests( void )
         ASSERT_TRUE( GUCEF_NULL != materials );
         CAssetMaterial material;
         ASSERT_TRUE( material.Deserialize( *materials->GetFirstChild()->GetNext() ) );
-        ASSERT_TRUE( CAssetMaterial::DOMAIN_DECAL == material.domain && 7 == material.decalAffects );
+        ASSERT_TRUE( CAssetMaterial::DOMAIN_DECAL == material.m_domain && 7 == material.m_decalAffects );
 
         // a scene without decals writes no list
         CAssetScene plain;
@@ -247,7 +247,7 @@ PerformAssetDecalTests( void )
     try
     {
         CAssetScene scene;
-        scene.coordinateSystem = MakeStaticMeshSystem();
+        scene.m_coordinateSystem = MakeStaticMeshSystem();
         scene.AddNode( "Root" );
         CAssetDecal decal;
         decal.size[ 0 ] = 512.0f; decal.size[ 1 ] = 256.0f; decal.size[ 2 ] = 128.0f;
@@ -255,13 +255,13 @@ PerformAssetDecalTests( void )
         decal.drawDistance = 100000.0f;
         decal.opacity = 0.5f;
         decal.uvScale[ 0 ] = 3.0f;
-        scene.decals.push_back( decal );
+        scene.m_decals.push_back( decal );
         CConversionReport report;
         report.SelectAsset( "decal.stub" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
-        ASSERT_TRUE( Near( 5.12f, scene.decals[ 0 ].size[ 0 ] ) && Near( 2.56f, scene.decals[ 0 ].size[ 1 ] ) && Near( 1.28f, scene.decals[ 0 ].size[ 2 ] ) );
-        ASSERT_TRUE( Near( 0.64f, scene.decals[ 0 ].offset[ 2 ] ) && Near( 1000.0f, scene.decals[ 0 ].drawDistance ) );
-        ASSERT_TRUE( Near( 0.5f, scene.decals[ 0 ].opacity ) && Near( 3.0f, scene.decals[ 0 ].uvScale[ 0 ] ) );
+        ASSERT_TRUE( Near( 5.12f, scene.m_decals[ 0 ].size[ 0 ] ) && Near( 2.56f, scene.m_decals[ 0 ].size[ 1 ] ) && Near( 1.28f, scene.m_decals[ 0 ].size[ 2 ] ) );
+        ASSERT_TRUE( Near( 0.64f, scene.m_decals[ 0 ].offset[ 2 ] ) && Near( 1000.0f, scene.m_decals[ 0 ].drawDistance ) );
+        ASSERT_TRUE( Near( 0.5f, scene.m_decals[ 0 ].opacity ) && Near( 3.0f, scene.m_decals[ 0 ].uvScale[ 0 ] ) );
     }
     catch ( ... )
     {
@@ -276,38 +276,38 @@ PerformAssetDecalTests( void )
         scene.AddNode( "Root" );
         const UInt32 holder = scene.AddNode( "Holder", 0 );
         const UInt32 decalNode = scene.AddNode( "Holder.decal", holder );
-        scene.materials.push_back( CAssetMaterial() );
-        scene.materials.push_back( MakeDecalMaterial( "Dirt" ) );
-        scene.materials.push_back( CAssetMaterial() );
+        scene.m_materials.push_back( CAssetMaterial() );
+        scene.m_materials.push_back( MakeDecalMaterial( "Dirt" ) );
+        scene.m_materials.push_back( CAssetMaterial() );
         CAssetDecal decal;
         decal.material = 1;
-        scene.decals.push_back( decal );
-        scene.nodes[ decalNode ].decal = 0;
+        scene.m_decals.push_back( decal );
+        scene.m_nodes[ decalNode ].decal = 0;
 
         UInt32 copy = 0;
         ASSERT_TRUE( scene.CloneSubtree( holder, 0, copy ) );
         const Int32 copiedDecalNode = scene.FindNode( "Holder.decal" );
         ASSERT_TRUE( copiedDecalNode >= 0 );
         UInt32 decalNodes = 0;
-        for ( size_t n=0; n<scene.nodes.size(); ++n )
-            if ( 0 == scene.nodes[ n ].decal )
+        for ( size_t n=0; n<scene.m_nodes.size(); ++n )
+            if ( 0 == scene.m_nodes[ n ].decal )
                 ++decalNodes;
-        ASSERT_TRUE( 2 == decalNodes && 1 == scene.decals.size() );
+        ASSERT_TRUE( 2 == decalNodes && 1 == scene.m_decals.size() );
 
         // unused materials: the surface materials go, the decal material stays and its index follows
         ASSERT_TRUE( 2 == scene.RemoveUnusedMaterials() );
-        ASSERT_TRUE( 1 == scene.materials.size() && CAssetMaterial::DOMAIN_DECAL == scene.materials[ 0 ].domain && 0 == scene.decals[ 0 ].material );
+        ASSERT_TRUE( 1 == scene.m_materials.size() && CAssetMaterial::DOMAIN_DECAL == scene.m_materials[ 0 ].m_domain && 0 == scene.m_decals[ 0 ].material );
 
         // a replaced material is followed too
-        scene.materials.push_back( MakeDecalMaterial( "Other" ) );
+        scene.m_materials.push_back( MakeDecalMaterial( "Other" ) );
         scene.ReplaceMaterial( 0, 1 );
-        ASSERT_TRUE( 1 == scene.decals[ 0 ].material );
+        ASSERT_TRUE( 1 == scene.m_decals[ 0 ].material );
         CAssetScene::TUInt32Set removeFirst;
         removeFirst.insert( 0 );
-        ASSERT_TRUE( 1 == scene.RemoveMaterials( removeFirst ) && 0 == scene.decals[ 0 ].material );
+        ASSERT_TRUE( 1 == scene.RemoveMaterials( removeFirst ) && 0 == scene.m_decals[ 0 ].material );
         CAssetScene::TUInt32Set removeLast;
         removeLast.insert( 0 );
-        ASSERT_TRUE( 1 == scene.RemoveMaterials( removeLast ) && -1 == scene.decals[ 0 ].material );
+        ASSERT_TRUE( 1 == scene.RemoveMaterials( removeLast ) && -1 == scene.m_decals[ 0 ].material );
     }
     catch ( ... )
     {
@@ -322,14 +322,14 @@ PerformAssetDecalTests( void )
         scene.AddNode( "Root" );
         const UInt32 first = scene.AddNode( "A.decal", 0 );
         const UInt32 second = scene.AddNode( "B.decal", 0 );
-        scene.decals.push_back( CAssetDecal() );
-        scene.decals.push_back( CAssetDecal() );
-        scene.nodes[ first ].decal = 0;
-        scene.nodes[ second ].decal = 1;
+        scene.m_decals.push_back( CAssetDecal() );
+        scene.m_decals.push_back( CAssetDecal() );
+        scene.m_nodes[ first ].decal = 0;
+        scene.m_nodes[ second ].decal = 1;
         CAssetScene::TUInt32Set remove;
         remove.insert( first );
         ASSERT_TRUE( 1 == scene.RemoveNodes( remove ) );
-        ASSERT_TRUE( 2 == scene.nodes.size() && "B.decal" == scene.nodes[ 1 ].name && 1 == scene.nodes[ 1 ].decal );
+        ASSERT_TRUE( 2 == scene.m_nodes.size() && "B.decal" == scene.m_nodes[ 1 ].name && 1 == scene.m_nodes[ 1 ].decal );
     }
     catch ( ... )
     {

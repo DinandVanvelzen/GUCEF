@@ -40,6 +40,11 @@
 #define GUCEF_PLUGINGLUE_OGRECOMMON_SFXCONVERSION_H
 #endif /* GUCEF_PLUGINGLUE_OGRECOMMON_SFXCONVERSION_H ? */
 
+#ifndef GUCEF_MATH_SCALARFUNCTIONS_H
+#include "gucefMATH_ScalarFunctions.h"
+#define GUCEF_MATH_SCALARFUNCTIONS_H
+#endif /* GUCEF_MATH_SCALARFUNCTIONS_H ? */
+
 #include "gucefSFX_CIEffectSocketSource.h"
 #include "gucefSFX_CIEffectGroundProbe.h"
 #include "pluginglueOGRE_CEffectPlayerImpl.h"
@@ -158,8 +163,8 @@ HasLights( const SFX::CEffectLibrary& library )
     for ( size_t i=0; i<ids.size(); ++i )
     {
         const SFX::TEffectDefinitionPtr definition = library.Find( ids[ i ] );
-        for ( size_t l=0; !definition.IsNULL() && l<definition->layers.size(); ++l )
-            if ( SFX::EFFECTLAYERKIND_LIGHT == definition->layers[ l ].kind )
+        for ( size_t l=0; !definition.IsNULL() && l<definition->m_layers.size(); ++l )
+            if ( SFX::EFFECTLAYERKIND_LIGHT == definition->m_layers[ l ].kind )
                 return true;
     }
     return false;
@@ -222,13 +227,6 @@ LayerRotation( const SFX::SEffectLayer& layer )
 }
 
 /*-------------------------------------------------------------------------*/
-
-Float32
-Clamp01( Float32 value )
-{GUCEF_TRACE;
-
-    return value < 0.0f ? 0.0f : ( value > 1.0f ? 1.0f : value );
-}
 
 }
 
@@ -1144,22 +1142,22 @@ void
 CEffectPlayerImpl::BindGasSources( SEffectInstance& instance, const SFX::CEffectDefinition& definition )
 {GUCEF_TRACE;
 
-    for ( size_t g=0; g<instance.layers.size() && g<definition.layers.size(); ++g )
+    for ( size_t g=0; g<instance.layers.size() && g<definition.m_layers.size(); ++g )
     {
-        const SFX::SEffectLayer& gasLayer = definition.layers[ g ];
+        const SFX::SEffectLayer& gasLayer = definition.m_layers[ g ];
         if ( SFX::EFFECTLAYERKIND_GAS != gasLayer.kind || GUCEF_NULL == instance.layers[ g ].instance )
             continue;
 
         GUCEF::vector< CIEffectLayerInstance* > sources;
-        for ( size_t s=0; s<gasLayer.gas.sources.size(); ++s )
+        for ( size_t s=0; s<gasLayer.gas.m_sources.size(); ++s )
         {
             CIEffectLayerInstance* source = GUCEF_NULL;
-            const CORE::CString& name = gasLayer.gas.sources[ s ].particleLayer;
+            const CORE::CString& name = gasLayer.gas.m_sources[ s ].particleLayer;
             if ( !name.IsNULLOrEmpty() )
             {
-                for ( size_t i=0; i<definition.layers.size() && i<instance.layers.size(); ++i )
+                for ( size_t i=0; i<definition.m_layers.size() && i<instance.layers.size(); ++i )
                 {
-                    if ( SFX::EFFECTLAYERKIND_PARTICLE == definition.layers[ i ].kind && definition.layers[ i ].name == name )
+                    if ( SFX::EFFECTLAYERKIND_PARTICLE == definition.m_layers[ i ].kind && definition.m_layers[ i ].name == name )
                     {
                         source = instance.layers[ i ].instance;
                         if ( GUCEF_NULL != source )
@@ -1183,11 +1181,11 @@ CEffectPlayerImpl::ResolveSockets( SEffectInstance& instance )
     SEffectTargetState* target = FindTarget( instance.target );
     const SFX::CIEffectSocketSource* sockets = GUCEF_NULL != target ? target->description.sockets : GUCEF_NULL;
     const SFX::CEffectDefinition& definition = *instance.definition;
-    for ( size_t i=0; i<instance.layers.size() && i<definition.layers.size(); ++i )
+    for ( size_t i=0; i<instance.layers.size() && i<definition.m_layers.size(); ++i )
     {
         SEffectLayerRuntime& runtime = instance.layers[ i ];
         runtime.socketIndex = SFX::CIEffectSocketSource::InvalidSocket;
-        const SFX::SEffectLayer& layer = definition.layers[ i ];
+        const SFX::SEffectLayer& layer = definition.m_layers[ i ];
         if ( GUCEF_NULL == sockets || SFX::EFFECTATTACH_SOCKET != layer.attach )
             continue;
         const CORE::CString& name = instance.socketOverride.IsNULLOrEmpty() ? layer.socket : instance.socketOverride;
@@ -1234,8 +1232,8 @@ CEffectPlayerImpl::FindLayer( TEffectHandle handle, const CORE::CString& layer )
     const SEffectInstance* instance = FindInstance( handle );
     if ( GUCEF_NULL == instance || instance->definition.IsNULL() )
         return GUCEF_NULL;
-    for ( size_t i=0; i<instance->layers.size() && i<instance->definition->layers.size(); ++i )
-        if ( instance->definition->layers[ i ].name == layer )
+    for ( size_t i=0; i<instance->layers.size() && i<instance->definition->m_layers.size(); ++i )
+        if ( instance->definition->m_layers[ i ].name == layer )
             return &instance->layers[ i ];
     return GUCEF_NULL;
 }
@@ -1406,7 +1404,7 @@ CEffectPlayerImpl::BeginFade( SEffectInstance& instance, TEffectEndReason reason
         return;
     instance.fading = true;
     instance.endReason = reason;
-    instance.fade = instance.definition->fadeOutTime > 0.0f ? 1.0f : 0.0f;
+    instance.fade = instance.definition->m_fadeOutTime > 0.0f ? 1.0f : 0.0f;
     for ( size_t i=0; i<instance.layers.size(); ++i )
     {
         SEffectLayerRuntime& runtime = instance.layers[ i ];
@@ -1467,9 +1465,9 @@ CEffectPlayerImpl::StepInstance( SEffectInstance& instance, Float32 delta )
     // the lifetime of the effect
     if ( wasFading )
     {
-        if ( definition.fadeOutTime > 0.0f )
+        if ( definition.m_fadeOutTime > 0.0f )
         {
-            instance.fade -= delta / definition.fadeOutTime;
+            instance.fade -= delta / definition.m_fadeOutTime;
             if ( instance.fade < 0.0f )
                 instance.fade = 0.0f;
         }
@@ -1478,11 +1476,11 @@ CEffectPlayerImpl::StepInstance( SEffectInstance& instance, Float32 delta )
             instance.fade = 0.0f;
         }
     }
-    else if ( definition.duration > 0.0f && instance.age >= definition.duration )
+    else if ( definition.m_duration > 0.0f && instance.age >= definition.m_duration )
     {
-        if ( definition.looping )
+        if ( definition.m_looping )
         {
-            instance.age = fmodf( instance.age, definition.duration );
+            instance.age = fmodf( instance.age, definition.m_duration );
             RestartLayers( instance );
         }
         else
@@ -1498,17 +1496,17 @@ CEffectPlayerImpl::StepInstance( SEffectInstance& instance, Float32 delta )
     {
         const Ogre::Vector3 camera = m_camera->getDerivedPosition();
         instance.distance = ( instance.position - camera ).length();
-        if ( definition.lodDistance > 0.0f )
+        if ( definition.m_lodDistance > 0.0f )
         {
             // 10% hysteresis: reduced above 110% of the distance, back to full below 90%
-            const Float32 limit = definition.lodDistance * m_qualityScale;
+            const Float32 limit = definition.m_lodDistance * m_qualityScale;
             instance.lodReduced = instance.lodReduced ? !( instance.distance < limit * 0.9f ) : ( instance.distance > limit * 1.1f );
         }
         else
         {
             instance.lodReduced = false;
         }
-        instance.culled = definition.cullDistance > 0.0f && instance.distance > definition.cullDistance * m_qualityScale;
+        instance.culled = definition.m_cullDistance > 0.0f && instance.distance > definition.m_cullDistance * m_qualityScale;
     }
     else
     {
@@ -1522,21 +1520,21 @@ CEffectPlayerImpl::StepInstance( SEffectInstance& instance, Float32 delta )
     // the layers
     SEffectTargetState* target = FindTarget( instance.target );
     const Float32 effectLength = definition.GetLength();
-    for ( size_t i=0; i<instance.layers.size() && i<definition.layers.size(); ++i )
+    for ( size_t i=0; i<instance.layers.size() && i<definition.m_layers.size(); ++i )
     {
         SEffectLayerRuntime& runtime = instance.layers[ i ];
         if ( GUCEF_NULL == runtime.instance || runtime.ended )
             continue;
-        const SFX::SEffectLayer& layer = definition.layers[ i ];
+        const SFX::SEffectLayer& layer = definition.m_layers[ i ];
         const Float32 layerAge = instance.age - layer.startTime;
 
         SEffectLayerFrame frame;
         frame.effectAge = instance.age;
         frame.layerAge = layerAge > 0.0f ? layerAge : 0.0f;
         if ( layer.duration > 0.0f )
-            frame.layerNormalizedTime = Clamp01( frame.layerAge / layer.duration );
+            frame.layerNormalizedTime = MATH::Clamp01( frame.layerAge / layer.duration );
         else if ( effectLength > 0.0f )
-            frame.layerNormalizedTime = Clamp01( frame.layerAge / effectLength );
+            frame.layerNormalizedTime = MATH::Clamp01( frame.layerAge / effectLength );
         else
             frame.layerNormalizedTime = 0.0f;
         frame.fade = instance.fade;
@@ -1632,13 +1630,13 @@ CEffectPlayerImpl::AdmitBudget( SEffectInstance& candidate )
 {GUCEF_TRACE;
 
     const SFX::CEffectDefinition& definition = *candidate.definition;
-    TBudgetMap::const_iterator found = m_budgets.find( definition.category );
+    TBudgetMap::const_iterator found = m_budgets.find( definition.m_category );
     if ( found == m_budgets.end() )
         return true;
     const CEffectPlayer::SBudget budget = (*found).second;
 
     // an effect that is over the budget on its own is refused, unless it may not be stopped by the budget
-    if ( !definition.neverEvict )
+    if ( !definition.m_neverEvict )
     {
         if ( ( 0 != budget.maxParticles && candidate.particleCost > budget.maxParticles ) ||
              ( 0 != budget.maxLights && candidate.lightCost > budget.maxLights )           )
@@ -1652,7 +1650,7 @@ CEffectPlayerImpl::AdmitBudget( SEffectInstance& candidate )
         UInt32 lights = candidate.lightCost;
         for ( size_t i=0; i<m_active.size(); ++i )
         {
-            if ( m_active[ i ]->definition->category == definition.category )
+            if ( m_active[ i ]->definition->m_category == definition.m_category )
             {
                 ++instances;
                 particles += m_active[ i ]->particleCost;
@@ -1673,7 +1671,7 @@ CEffectPlayerImpl::AdmitBudget( SEffectInstance& candidate )
         for ( size_t i=0; i<=m_active.size(); ++i )
         {
             SEffectInstance* entry = i < m_active.size() ? m_active[ i ] : &candidate;
-            if ( entry->definition->category != definition.category || entry->definition->neverEvict )
+            if ( entry->definition->m_category != definition.m_category || entry->definition->m_neverEvict )
                 continue;
             if ( !overInstances && !( overParticles && entry->particleCost > 0 ) && !( overLights && entry->lightCost > 0 ) )
                 continue;
@@ -1694,7 +1692,7 @@ CEffectPlayerImpl::AdmitBudget( SEffectInstance& candidate )
         }
 
         if ( GUCEF_NULL == victim )
-            return definition.neverEvict;           // nothing may be stopped: only a play that the budget may not stop goes on
+            return definition.m_neverEvict;           // nothing may be stopped: only a play that the budget may not stop goes on
         if ( victim == &candidate )
             return false;
         EndInstance( *victim, EFFECTENDREASON_EVICTED );
@@ -1726,8 +1724,8 @@ CEffectPlayerImpl::Play( const SFX::TEffectDefinitionPtr& definition, TEffectTar
     instance->radius = params.radius;
     instance->stacks = params.stacks;
     instance->timeScale = params.timeScale > 0.0f ? params.timeScale : 0.0f;
-    instance->seed = 0 != params.seed ? params.seed : MakeDefaultSeed( definition->id, instance->target );
-    instance->priority = definition->priority + params.priorityBias;
+    instance->seed = 0 != params.seed ? params.seed : MakeDefaultSeed( definition->m_id, instance->target );
+    instance->priority = definition->m_priority + params.priorityBias;
     instance->socketOverride = ( GUCEF_NULL != params.socketOverride && '\0' != params.socketOverride[ 0 ] ) ? CORE::CString( params.socketOverride ) : CORE::CString::Empty;
     instance->rotation = params.rotation;
     instance->rotation.normalise();
@@ -1750,10 +1748,10 @@ CEffectPlayerImpl::Play( const SFX::TEffectDefinitionPtr& definition, TEffectTar
     instance->anchorPosition = instance->position;
 
     // the layers; the ones of kinds that have no implementation are skipped
-    for ( size_t i=0; i<definition->layers.size(); ++i )
+    for ( size_t i=0; i<definition->m_layers.size(); ++i )
     {
         SEffectLayerRuntime runtime;
-        runtime.instance = CreateLayerInstance( definition->layers[ i ] );
+        runtime.instance = CreateLayerInstance( definition->m_layers[ i ] );
         runtime.seed = MakeLayerSeed( instance->seed, (UInt32) i );
         if ( GUCEF_NULL == runtime.instance )
             runtime.ended = true;
@@ -1761,7 +1759,7 @@ CEffectPlayerImpl::Play( const SFX::TEffectDefinitionPtr& definition, TEffectTar
         {
             if ( GUCEF_NULL != params.trackedLayers )
                 for ( size_t t=0; t<params.trackedLayers->size(); ++t )
-                    if ( (*params.trackedLayers)[ t ] == definition->layers[ i ].name )
+                    if ( (*params.trackedLayers)[ t ] == definition->m_layers[ i ].name )
                         runtime.instance->SetParticleTracking( true );
             instance->particleCost += runtime.instance->GetParticleQuota();
             instance->lightCost += runtime.instance->GetLightCount();
@@ -1791,9 +1789,9 @@ CEffectPlayerImpl::Play( const SFX::TEffectDefinitionPtr& definition, TEffectTar
     // a non-looping effect started past its duration is stepped to its duration first, so that it stops emitting
     // there and fades from there, as it would have in continuous play
     const Float32 startAge = params.startAge > 0.0f ? params.startAge : 0.0f;
-    const Float32 duration = definition->duration;
+    const Float32 duration = definition->m_duration;
     bool ended = false;
-    if ( !definition->looping && duration > 0.0f && startAge > duration )
+    if ( !definition->m_looping && duration > 0.0f && startAge > duration )
     {
         ended = StepInstance( *instance, duration );
         if ( !ended )
@@ -2124,9 +2122,9 @@ CEffectPlayerImpl::PreloadMeshes( const CORE::CString& effectId, GUCEF::vector< 
         return false;
 
     bool allLoaded = true;
-    for ( size_t i=0; i<definition->layers.size(); ++i )
+    for ( size_t i=0; i<definition->m_layers.size(); ++i )
     {
-        const SFX::SEffectLayer& layer = definition->layers[ i ];
+        const SFX::SEffectLayer& layer = definition->m_layers[ i ];
         if ( SFX::EFFECTLAYERKIND_PARTICLE != layer.kind )
             continue;
         for ( size_t m=0; m<layer.meshes.size(); ++m )
@@ -2173,9 +2171,9 @@ CEffectPlayerImpl::Prewarm( const CORE::CString& effectId, UInt32 instances )
     // what the layers acquire, per pooled kind and resource
     typedef std::pair< Int32, CORE::CString > TKey;
     GUCEF::map< TKey, UInt32 > wanted;
-    for ( size_t i=0; i<definition->layers.size(); ++i )
+    for ( size_t i=0; i<definition->m_layers.size(); ++i )
     {
-        const SFX::SEffectLayer& layer = definition->layers[ i ];
+        const SFX::SEffectLayer& layer = definition->m_layers[ i ];
         switch ( layer.kind )
         {
             case SFX::EFFECTLAYERKIND_PARTICLE:      wanted[ TKey( (Int32) EFFECTPOOLEDKIND_PARTICLESYSTEM, layer.particleTemplate ) ] += instances; break;

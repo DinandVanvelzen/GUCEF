@@ -92,12 +92,6 @@ WithoutExtension( const CORE::CString& path )
     return ( dot > slash + 1 ) ? path.SubstrFromRange( 0, (UInt32) dot ) : path;
 }
 
-Int64
-NowUtcMs( void )
-{
-    return (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
-}
-
 }
 
 /*-------------------------------------------------------------------------//
@@ -469,7 +463,7 @@ CAssetRevisionWriter::FinishSet( CAssetCatalogue& catalogue, const CAssetRevisio
 
     CAssetRevisionSet finished( set );
     if ( 0 == finished.finishedUtcMs )
-        finished.finishedUtcMs = NowUtcMs();
+        finished.finishedUtcMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     TAssetStoreStatus status = m_store.WriteSet( finished, problem );
     if ( ASSETSTORE_STATUS_OK != status )
         return status;
@@ -477,7 +471,7 @@ CAssetRevisionWriter::FinishSet( CAssetCatalogue& catalogue, const CAssetRevisio
     if ( ASSETSTORE_STATUS_OK != status )
         return status;
     CAssetCatalogue::TRowVector history( 1 );
-    CAssetRevisionRecords::MakeHistoryRow( finished, origin, NowUtcMs(), history[ 0 ] );
+    CAssetRevisionRecords::MakeHistoryRow( finished, origin, (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), history[ 0 ] );
     status = catalogue.Write( "ingest_history", history );
     if ( ASSETSTORE_STATUS_OK != status )
     {
@@ -569,7 +563,7 @@ CAssetRevisionWriter::RecordReviewState( CAssetCatalogue& catalogue             
     if ( ASSETSTORE_STATUS_OK != status || flagged.revisions.empty() )
         return status;
 
-    const Int64 now = NowUtcMs();
+    const Int64 now = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     flagged.packId = packId;
     flagged.jobId = jobId;
     flagged.state = CAssetRevision::StateNeedsReview;

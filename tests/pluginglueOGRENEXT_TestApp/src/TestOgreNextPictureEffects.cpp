@@ -194,8 +194,8 @@ TestAmbientOcclusion( const char* renderer )
                 CLookTestScene test;
                 AddCorner( test );
                 TDefinition definition;
-                definition.screenSpace.aoIntensity = 1.0f;
-                definition.screenSpace.aoRadius = 1.5f;
+                definition.screenSpace.m_aoIntensity = 1.0f;
+                definition.screenSpace.m_aoRadius = 1.5f;
                 definition.ambient.hasAmbient = true;
                 for ( UInt32 c=0; c<3; ++c )
                     definition.ambient.colour[ c ] = 0 == pass ? 0.8f : 0.0f;
@@ -205,15 +205,15 @@ TestAmbientOcclusion( const char* renderer )
                 test.look.Enable( TLook::FEATURE_TONEMAP, false );
                 test.Draw();
                 test.Draw();
-                const Float32 corner = Linear( test, -0.95f, 0.3f ), near = Linear( test, -0.7f, 0.3f ), open = Linear( test, 1.0f, 0.3f );
+                const Float32 corner = Linear( test, -0.95f, 0.3f ), nearWall = Linear( test, -0.7f, 0.3f ), open = Linear( test, 1.0f, 0.3f );
                 test.look.Enable( TLook::FEATURE_AMBIENT_OCCLUSION, false );
                 test.Draw();
                 test.Draw();
                 const Float32 cornerWithout = Linear( test, -0.95f, 0.3f ), openWithout = Linear( test, 1.0f, 0.3f );
-                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Picture effect tests on " << renderer << ": the corner has " << corner << ", beside it " << near << ", the open wall " << open << ", without the occlusion " << cornerWithout << " and " << openWithout );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Picture effect tests on " << renderer << ": the corner has " << corner << ", beside it " << nearWall << ", the open wall " << open << ", without the occlusion " << cornerWithout << " and " << openWithout );
                 ASSERT_TRUE( openWithout > 0.1f && fabsf( cornerWithout - openWithout ) < 0.02f && fabsf( open - openWithout ) < 0.02f * openWithout + 0.005f );
                 if ( 0 == pass )
-                    ASSERT_TRUE( corner > 0.4f * open && corner < 0.75f * open && near > corner * 1.05f && near < open );
+                    ASSERT_TRUE( corner > 0.4f * open && corner < 0.75f * open && nearWall > corner * 1.05f && nearWall < open );
                 if ( 1 == pass )
                     ASSERT_TRUE( fabsf( corner - open ) < 0.01f );
             }
@@ -242,10 +242,10 @@ TestReflection( const char* renderer )
             Ogre::Node* lamp = test.AddLamp( TVector( 0.6f, 0.3f, 0.1f ), 0.0f, 0.0f, 1.5f )->getParentNode();
             lamp->setPosition( 0.0f, 0.0f, -2.0f );
             TDefinition definition;
-            definition.screenSpace.ssrIntensity = 1.0f;
-            definition.screenSpace.ssrMaxDistance = 12.0f;
-            definition.screenSpace.ssrThickness = 0.5f;
-            definition.screenSpace.ssrStepCount = 48;
+            definition.screenSpace.m_ssrIntensity = 1.0f;
+            definition.screenSpace.m_ssrMaxDistance = 12.0f;
+            definition.screenSpace.m_ssrThickness = 0.5f;
+            definition.screenSpace.m_ssrStepCount = 48;
             ASSERT_TRUE( test.Create( definition ) );
             test.look.Enable( TLook::FEATURE_TONEMAP, false );
             for ( UInt32 i=0; i<3; ++i )
@@ -276,18 +276,18 @@ TestLens( const char* renderer )
             test.AddLamp( TVector( 0.8f, 0.8f, 0.8f ), 4.0f, 0.0f, 8.0f );
             test.AddLamp( TVector( 0.0f, 0.0f, 0.0f ), -4.0f, 0.0f, 8.0f );
             TDefinition definition;
-            definition.screenSpace.dofFocalLength = 200.0f;
-            definition.screenSpace.dofFStop = 1.0f;
-            definition.screenSpace.dofSensorWidth = 50.0f;
-            definition.screenSpace.dofMaxBlurRadius = 14.0f;
-            definition.screenSpace.dofTapCount = 128;
+            definition.screenSpace.m_dofFocalLength = 200.0f;
+            definition.screenSpace.m_dofFStop = 1.0f;
+            definition.screenSpace.m_dofSensorWidth = 50.0f;
+            definition.screenSpace.m_dofMaxBlurRadius = 14.0f;
+            definition.screenSpace.m_dofTapCount = 128;
             for ( UInt32 i=0; i<2; ++i )
             {
-                definition.screenSpace.dofFocusDistance = 0 == i ? 6.0f : 3.0f;
+                definition.screenSpace.m_dofFocusDistance = 0 == i ? 6.0f : 3.0f;
                 ASSERT_TRUE( test.Create( definition ) );
                 test.look.Enable( TLook::FEATURE_TONEMAP, false );
                 test.Draw();
-                const Float32 radius = (Float32) ( 0.5 * MATERIAL::CScreenSpaceSettings::CircleOfConfusionDiameter( 200.0, 1.0, 1000.0 * definition.screenSpace.dofFocusDistance, 6000.0 ) / 50.0 * 128.0 );
+                const Float32 radius = (Float32) ( 0.5 * MATERIAL::CScreenSpaceSettings::CircleOfConfusionDiameter( 200.0, 1.0, 1000.0 * definition.screenSpace.m_dofFocusDistance, 6000.0 ) / 50.0 * 128.0 );
                 if ( 0 == i )
                     ASSERT_TRUE( radius < 0.01f );
                 for ( Int32 d=-12; d<12; d+=3 )
@@ -310,8 +310,8 @@ TestLens( const char* renderer )
             test.AddLamp( TVector( 0.8f, 0.8f, 0.8f ), 4.0f, 0.0f, 8.0f );
             test.AddLamp( TVector( 0.0f, 0.0f, 0.0f ), -4.0f, 0.0f, 8.0f );
             TDefinition definition;
-            definition.screenSpace.motionBlurShutter = 0.5f;
-            definition.screenSpace.motionBlurSampleCount = 40;
+            definition.screenSpace.m_motionBlurShutter = 0.5f;
+            definition.screenSpace.m_motionBlurSampleCount = 40;
             ASSERT_TRUE( test.Create( definition ) );
             test.look.Enable( TLook::FEATURE_TONEMAP, false );
             test.Draw( 0.1f );

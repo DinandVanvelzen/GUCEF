@@ -80,18 +80,18 @@ MakeSquare( CAssetSubMesh& subMesh, Float32 size, Int32 material )
     for ( UInt32 v=0; v<4; ++v )
     {
         const Float32 u = (Float32) ( v & 1 ), w = (Float32) ( v >> 1 );
-        subMesh.positions.push_back( u * size );
-        subMesh.positions.push_back( w * size );
-        subMesh.positions.push_back( 0.0f );
-        subMesh.normals.push_back( 0.0f );
-        subMesh.normals.push_back( 0.0f );
-        subMesh.normals.push_back( 1.0f );
-        subMesh.uvSets[ 0 ].push_back( u );
-        subMesh.uvSets[ 0 ].push_back( w );
+        subMesh.m_positions.push_back( u * size );
+        subMesh.m_positions.push_back( w * size );
+        subMesh.m_positions.push_back( 0.0f );
+        subMesh.m_normals.push_back( 0.0f );
+        subMesh.m_normals.push_back( 0.0f );
+        subMesh.m_normals.push_back( 1.0f );
+        subMesh.m_uvSets[ 0 ].push_back( u );
+        subMesh.m_uvSets[ 0 ].push_back( w );
     }
     const UInt32 corners[ 6 ] = { 0, 1, 2, 2, 1, 3 };
-    subMesh.indices.insert( subMesh.indices.end(), corners, corners + 6 );
-    subMesh.materialIndex = material;
+    subMesh.m_indices.insert( subMesh.m_indices.end(), corners, corners + 6 );
+    subMesh.m_materialIndex = material;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -102,13 +102,13 @@ GetCorners( const CAssetScene& scene, Float32 low[ 3 ], Float32 high[ 3 ] )
 {GUCEF_TRACE;
 
     bool isFirst = true;
-    for ( size_t s=0; s<scene.meshes[ 0 ].subMeshes.size(); ++s )
+    for ( size_t s=0; s<scene.m_meshes[ 0 ].subMeshes.size(); ++s )
     {
-        const CAssetSubMesh& subMesh = scene.meshes[ 0 ].subMeshes[ s ];
-        for ( size_t i=0; i<subMesh.indices.size(); ++i, isFirst=false )
+        const CAssetSubMesh& subMesh = scene.m_meshes[ 0 ].subMeshes[ s ];
+        for ( size_t i=0; i<subMesh.m_indices.size(); ++i, isFirst=false )
             for ( UInt32 a=0; a<3; ++a )
             {
-                const Float32 value = subMesh.positions[ (size_t) subMesh.indices[ i ] * 3 + a ];
+                const Float32 value = subMesh.m_positions[ (size_t) subMesh.m_indices[ i ] * 3 + a ];
                 low[ a ] = isFirst || value < low[ a ] ? value : low[ a ];
                 high[ a ] = isFirst || value > high[ a ] ? value : high[ a ];
             }
@@ -133,11 +133,11 @@ bool
 IsFacingItsNormal( const CAssetSubMesh& subMesh )
 {GUCEF_TRACE;
 
-    const Float32* a = &subMesh.positions[ (size_t) subMesh.indices[ 0 ] * 3 ];
-    const Float32* b = &subMesh.positions[ (size_t) subMesh.indices[ 1 ] * 3 ];
-    const Float32* c = &subMesh.positions[ (size_t) subMesh.indices[ 2 ] * 3 ];
+    const Float32* a = &subMesh.m_positions[ (size_t) subMesh.m_indices[ 0 ] * 3 ];
+    const Float32* b = &subMesh.m_positions[ (size_t) subMesh.m_indices[ 1 ] * 3 ];
+    const Float32* c = &subMesh.m_positions[ (size_t) subMesh.m_indices[ 2 ] * 3 ];
     const Float32 u[ 3 ] = { b[ 0 ]-a[ 0 ], b[ 1 ]-a[ 1 ], b[ 2 ]-a[ 2 ] }, v[ 3 ] = { c[ 0 ]-a[ 0 ], c[ 1 ]-a[ 1 ], c[ 2 ]-a[ 2 ] };
-    const Float32* n = &subMesh.normals[ (size_t) subMesh.indices[ 0 ] * 3 ];
+    const Float32* n = &subMesh.m_normals[ (size_t) subMesh.m_indices[ 0 ] * 3 ];
     return ( u[ 1 ]*v[ 2 ]-u[ 2 ]*v[ 1 ] ) * n[ 0 ] + ( u[ 2 ]*v[ 0 ]-u[ 0 ]*v[ 2 ] ) * n[ 1 ] + ( u[ 0 ]*v[ 1 ]-u[ 1 ]*v[ 0 ] ) * n[ 2 ] > 0.0f;
 }
 
@@ -152,24 +152,24 @@ MakeShelf( CAssetScene& scene )
 {GUCEF_TRACE;
 
     scene = CAssetScene();
-    scene.name = "shelf";
-    scene.materials.resize( 2 );
-    scene.materials[ 0 ].name = "Wood";
-    scene.materials[ 1 ].name = "Metal";
-    scene.meshes.resize( 3 );
+    scene.m_name = "shelf";
+    scene.m_materials.resize( 2 );
+    scene.m_materials[ 0 ].m_name = "Wood";
+    scene.m_materials[ 1 ].m_name = "Metal";
+    scene.m_meshes.resize( 3 );
     for ( UInt32 m=0; m<3; ++m )
     {
-        scene.meshes[ m ].subMeshes.resize( 1 );
-        MakeSquare( scene.meshes[ m ].subMeshes[ 0 ], 2 == m ? 2.0f : 1.0f, 1 == m ? 1 : 0 );
+        scene.m_meshes[ m ].subMeshes.resize( 1 );
+        MakeSquare( scene.m_meshes[ m ].subMeshes[ 0 ], 2 == m ? 2.0f : 1.0f, 1 == m ? 1 : 0 );
     }
     const UInt32 left = scene.AddNode( "Left" );
     const UInt32 trim = scene.AddNode( "Left_Trim", (Int32) left );
     const UInt32 right = scene.AddNode( "Right" );
-    scene.nodes[ left ].mesh = 0;
-    scene.nodes[ trim ].mesh = 1;
-    scene.nodes[ right ].mesh = 2;
-    scene.nodes[ trim ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 1.0f, 0.0f );
-    scene.nodes[ right ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 10.0f, 0.0f, 0.0f );
+    scene.m_nodes[ left ].mesh = 0;
+    scene.m_nodes[ trim ].mesh = 1;
+    scene.m_nodes[ right ].mesh = 2;
+    scene.m_nodes[ trim ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 1.0f, 0.0f );
+    scene.m_nodes[ right ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 10.0f, 0.0f, 0.0f );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -183,7 +183,7 @@ Arrange( const char* settingsAsJson, CAssetScene& scene, CConversionReport& repo
     CORE::CDataNode settings;
     if ( !CCanonicalJson::Parse( settingsAsJson, settings ) )
         return false;
-    report.SelectAsset( scene.name );
+    report.SelectAsset( scene.m_name );
     CArrangeModelPostProcessor postProcessor;
     return postProcessor.IsActiveFor( scene, settings ) && postProcessor.Process( scene, settings, report );
 }
@@ -212,23 +212,23 @@ PerformArrangeModelTests( void )
             matrix( 0, 0 ) = -2.0f;
             matrix( 1, 3 ) = 5.0f;
             subMesh.Transform( matrix );
-            ASSERT_TRUE( Near( subMesh.positions[ 3 ], -2.0f ) && Near( subMesh.positions[ 4 ], 5.0f ) );
-            ASSERT_TRUE( Near( subMesh.normals[ 2 ], 1.0f ) && IsFacingItsNormal( subMesh ) );
+            ASSERT_TRUE( Near( subMesh.m_positions[ 3 ], -2.0f ) && Near( subMesh.m_positions[ 4 ], 5.0f ) );
+            ASSERT_TRUE( Near( subMesh.m_normals[ 2 ], 1.0f ) && IsFacingItsNormal( subMesh ) );
 
             // the normal of a slope that is stretched stays perpendicular to it
             CAssetSubMesh slope;
             MakeSquare( slope, 1.0f, 0 );
             for ( UInt32 v=0; v<4; ++v )
             {
-                slope.positions[ v*3+2 ] = slope.positions[ v*3 ];
-                slope.normals[ v*3 ] = -0.70710678f;
-                slope.normals[ v*3+2 ] = 0.70710678f;
+                slope.m_positions[ v*3+2 ] = slope.m_positions[ v*3 ];
+                slope.m_normals[ v*3 ] = -0.70710678f;
+                slope.m_normals[ v*3+2 ] = 0.70710678f;
             }
             matrix = CSceneMath::ToMatrix( MATH::TFloat32Transform3D() );
             matrix( 0, 0 ) = 3.0f;
             slope.Transform( matrix );
-            const Float32 along = ( slope.positions[ 3 ] - slope.positions[ 0 ] ) * slope.normals[ 0 ] + ( slope.positions[ 5 ] - slope.positions[ 2 ] ) * slope.normals[ 2 ];
-            ASSERT_TRUE( Near( along, 0.0f ) && Near( slope.normals[ 0 ]*slope.normals[ 0 ] + slope.normals[ 2 ]*slope.normals[ 2 ], 1.0f ) );
+            const Float32 along = ( slope.m_positions[ 3 ] - slope.m_positions[ 0 ] ) * slope.m_normals[ 0 ] + ( slope.m_positions[ 5 ] - slope.m_positions[ 2 ] ) * slope.m_normals[ 2 ];
+            ASSERT_TRUE( Near( along, 0.0f ) && Near( slope.m_normals[ 0 ]*slope.m_normals[ 0 ] + slope.m_normals[ 2 ]*slope.m_normals[ 2 ], 1.0f ) );
         }
         catch ( ... )
         {
@@ -244,9 +244,9 @@ PerformArrangeModelTests( void )
             MakeSquare( second, 2.0f, 0 );
             MakeSquare( other, 1.0f, 1 );
             MakeSquare( plain, 1.0f, 0 );
-            plain.uvSets[ 0 ].clear();
+            plain.m_uvSets[ 0 ].clear();
             ASSERT_TRUE( first.Append( second ) );
-            ASSERT_TRUE( 8 == first.GetVertexCount() && 4 == first.GetTriangleCount() && 4 == first.indices[ 6 ] && 16 == first.uvSets[ 0 ].size() );
+            ASSERT_TRUE( 8 == first.GetVertexCount() && 4 == first.GetTriangleCount() && 4 == first.m_indices[ 6 ] && 16 == first.m_uvSets[ 0 ].size() );
             ASSERT_FALSE( first.Append( other ) );
             ASSERT_FALSE( first.Append( plain ) );
             ASSERT_TRUE( 8 == first.GetVertexCount() && 4 == first.GetTriangleCount() );
@@ -266,19 +266,19 @@ PerformArrangeModelTests( void )
             subMesh.Clip( low, high );
             ASSERT_TRUE( subMesh.GetTriangleCount() > 1 );
             Float32 area = 0.0f;
-            for ( size_t i=0; i+2<subMesh.indices.size(); i+=3 )
+            for ( size_t i=0; i+2<subMesh.m_indices.size(); i+=3 )
             {
-                const Float32* a = &subMesh.positions[ (size_t) subMesh.indices[ i ] * 3 ];
-                const Float32* b = &subMesh.positions[ (size_t) subMesh.indices[ i+1 ] * 3 ];
-                const Float32* c = &subMesh.positions[ (size_t) subMesh.indices[ i+2 ] * 3 ];
+                const Float32* a = &subMesh.m_positions[ (size_t) subMesh.m_indices[ i ] * 3 ];
+                const Float32* b = &subMesh.m_positions[ (size_t) subMesh.m_indices[ i+1 ] * 3 ];
+                const Float32* c = &subMesh.m_positions[ (size_t) subMesh.m_indices[ i+2 ] * 3 ];
                 area += 0.5f * ( ( b[ 0 ]-a[ 0 ] ) * ( c[ 1 ]-a[ 1 ] ) - ( b[ 1 ]-a[ 1 ] ) * ( c[ 0 ]-a[ 0 ] ) );
             }
             ASSERT_TRUE( Near( area, 0.25f ) );
-            for ( size_t i=0; i<subMesh.indices.size(); ++i )
+            for ( size_t i=0; i<subMesh.m_indices.size(); ++i )
             {
-                const size_t v = subMesh.indices[ i ];
-                ASSERT_TRUE( subMesh.positions[ v*3 ] > 0.2499f && subMesh.positions[ v*3 ] < 0.7501f && subMesh.positions[ v*3+1 ] < 0.5001f );
-                ASSERT_TRUE( Near( subMesh.positions[ v*3 ], subMesh.uvSets[ 0 ][ v*2 ] ) && Near( subMesh.positions[ v*3+1 ], subMesh.uvSets[ 0 ][ v*2+1 ] ) );
+                const size_t v = subMesh.m_indices[ i ];
+                ASSERT_TRUE( subMesh.m_positions[ v*3 ] > 0.2499f && subMesh.m_positions[ v*3 ] < 0.7501f && subMesh.m_positions[ v*3+1 ] < 0.5001f );
+                ASSERT_TRUE( Near( subMesh.m_positions[ v*3 ], subMesh.m_uvSets[ 0 ][ v*2 ] ) && Near( subMesh.m_positions[ v*3+1 ], subMesh.m_uvSets[ 0 ][ v*2+1 ] ) );
             }
             const Float32 farLow[ 3 ] = { 5.0f, 5.0f, 5.0f }, farHigh[ 3 ] = { 6.0f, 6.0f, 6.0f };
             subMesh.Clip( farLow, farHigh );
@@ -296,17 +296,17 @@ PerformArrangeModelTests( void )
             CAssetScene scene;
             CConversionReport report;
             ASSERT_TRUE( Arrange( "{\"nodes\":[\"Left\"]}", scene, report ) );
-            ASSERT_TRUE( 1 == scene.nodes.size() && 1 == scene.meshes.size() && 2 == scene.meshes[ 0 ].subMeshes.size() && 2 == scene.materials.size() );
+            ASSERT_TRUE( 1 == scene.m_nodes.size() && 1 == scene.m_meshes.size() && 2 == scene.m_meshes[ 0 ].subMeshes.size() && 2 == scene.m_materials.size() );
             ASSERT_TRUE( HasCorners( scene, -0.5f, 0.0f, 0.0f, 0.5f, 2.0f, 0.0f ) );
-            ASSERT_TRUE( GUCEF_NULL != scene.extras.FindChild( CArrangeModelPostProcessor::ExtrasName ) );
+            ASSERT_TRUE( GUCEF_NULL != scene.m_extras.FindChild( CArrangeModelPostProcessor::ExtrasName ) );
 
             // all of it: the two of wood are one submesh
             ASSERT_TRUE( Arrange( "{\"origin\":\"source\"}", scene, report ) );
-            ASSERT_TRUE( 2 == scene.meshes[ 0 ].subMeshes.size() && 6 == scene.meshes[ 0 ].GetTriangleCount() && HasCorners( scene, 0.0f, 0.0f, 0.0f, 12.0f, 2.0f, 0.0f ) );
+            ASSERT_TRUE( 2 == scene.m_meshes[ 0 ].subMeshes.size() && 6 == scene.m_meshes[ 0 ].GetTriangleCount() && HasCorners( scene, 0.0f, 0.0f, 0.0f, 12.0f, 2.0f, 0.0f ) );
             ASSERT_TRUE( Arrange( "{\"nodes\":[\"Left*\"],\"withoutNodes\":[\"*_Trim\"]}", scene, report ) );
-            ASSERT_TRUE( 1 == scene.meshes[ 0 ].subMeshes.size() && 1 == scene.materials.size() && HasCorners( scene, -0.5f, 0.0f, 0.0f, 0.5f, 1.0f, 0.0f ) );
+            ASSERT_TRUE( 1 == scene.m_meshes[ 0 ].subMeshes.size() && 1 == scene.m_materials.size() && HasCorners( scene, -0.5f, 0.0f, 0.0f, 0.5f, 1.0f, 0.0f ) );
             ASSERT_TRUE( Arrange( "{\"withoutMaterials\":[\"Wood\"]}", scene, report ) );
-            ASSERT_TRUE( 2 == scene.meshes[ 0 ].GetTriangleCount() && 1 == scene.materials.size() && "Metal" == scene.materials[ 0 ].name && 0 == scene.meshes[ 0 ].subMeshes[ 0 ].materialIndex );
+            ASSERT_TRUE( 2 == scene.m_meshes[ 0 ].GetTriangleCount() && 1 == scene.m_materials.size() && "Metal" == scene.m_materials[ 0 ].m_name && 0 == scene.m_meshes[ 0 ].subMeshes[ 0 ].m_materialIndex );
             ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_ERROR ) );
         }
         catch ( ... )
@@ -322,7 +322,7 @@ PerformArrangeModelTests( void )
             CConversionReport report;
             // about y the width becomes the length
             ASSERT_TRUE( Arrange( "{\"nodes\":[\"Right\"],\"turn\":90}", scene, report ) && HasCorners( scene, 0.0f, 0.0f, -1.0f, 0.0f, 2.0f, 1.0f ) );
-            ASSERT_TRUE( IsFacingItsNormal( scene.meshes[ 0 ].subMeshes[ 0 ] ) && Near( scene.meshes[ 0 ].subMeshes[ 0 ].normals[ 0 ], 1.0f ) );
+            ASSERT_TRUE( IsFacingItsNormal( scene.m_meshes[ 0 ].subMeshes[ 0 ] ) && Near( scene.m_meshes[ 0 ].subMeshes[ 0 ].m_normals[ 0 ], 1.0f ) );
             ASSERT_TRUE( Arrange( "{\"nodes\":[\"Right\"],\"turn\":[90,0,0],\"origin\":\"centre\"}", scene, report ) && HasCorners( scene, -1.0f, 0.0f, -1.0f, 1.0f, 0.0f, 1.0f ) );
             ASSERT_TRUE( Arrange( "{\"clip\":{\"low\":[10.5,0,-1],\"high\":[11,2,1]}}", scene, report ) && HasCorners( scene, -0.25f, 0.0f, 0.0f, 0.25f, 2.0f, 0.0f ) );
             ASSERT_TRUE( Arrange( "{\"nodes\":[\"Right\"],\"origin\":[10,1,0]}", scene, report ) && HasCorners( scene, 0.0f, -1.0f, 0.0f, 2.0f, 1.0f, 0.0f ) );
@@ -347,7 +347,7 @@ PerformArrangeModelTests( void )
                 CConversionReport report;
                 GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ArrangeModelTests: " << wrong[ w ] );
                 ASSERT_FALSE( Arrange( wrong[ w ], scene, report ) );
-                ASSERT_TRUE( report.GetItemCount( REPORTITEM_ERROR ) > 0 && 3 == scene.nodes.size() && 3 == scene.meshes.size() );
+                ASSERT_TRUE( report.GetItemCount( REPORTITEM_ERROR ) > 0 && 3 == scene.m_nodes.size() && 3 == scene.m_meshes.size() );
             }
 
             // nothing is asked for: the asset stays a scene

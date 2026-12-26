@@ -117,13 +117,6 @@ const UInt64 AbandonedAfterInMs = (UInt64) 24 * 60 * 60 * 1000;
 
 /*-------------------------------------------------------------------------*/
 
-VFS::CVFS&
-GetVfs( void )
-{GUCEF_TRACE;
-
-    return VFS::CVfsGlobal::Instance()->GetVfs();
-}
-
 /*-------------------------------------------------------------------------*/
 
 UInt64
@@ -141,7 +134,7 @@ WriteTime( const CORE::CString& folder )
 
     CORE::CDynamicBuffer text;
     text.CopyFrom( CORE::UInt64ToString( GetNow() ), 0, false );
-    return GetVfs().StoreAsFile( CVfsPaths::Join( folder, UsedFileName ), text, 0, true );
+    return VFS::CVfsGlobal::Instance()->GetVfs().StoreAsFile( CVfsPaths::Join( folder, UsedFileName ), text, 0, true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -151,7 +144,7 @@ ReadTime( const CORE::CString& folder )
 {GUCEF_TRACE;
 
     CORE::CDynamicBuffer text;
-    if ( !GetVfs().LoadFile( text, CVfsPaths::Join( folder, UsedFileName ), "rb" ) || 0 == text.GetDataSize() )
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( text, CVfsPaths::Join( folder, UsedFileName ), "rb" ) || 0 == text.GetDataSize() )
         return 0;
     return CORE::StringToUInt64( CORE::CString( static_cast< const char* >( text.GetConstBufferPtr() ), text.GetDataSize() ), 0 );
 }
@@ -245,7 +238,7 @@ CPackBuildCache::Open( const CORE::CString& vfsFolder, UInt64 limitInBytes )
     m_limitInBytes = limitInBytes;
     m_isSwept = false;
     const CORE::CString folder = CVfsPaths::Normalize( vfsFolder );
-    if ( folder.IsNULLOrEmpty() || !GetVfs().IsWriteable( folder ) )
+    if ( folder.IsNULLOrEmpty() || !VFS::CVfsGlobal::Instance()->GetVfs().IsWriteable( folder ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "PackBuildCache: The folder \"" << vfsFolder << "\" cannot be written to" );
         return false;
@@ -274,7 +267,7 @@ CPackBuildCache::LoadEntry( const CORE::CString& key, CPackBuildCacheEntry& entr
         return false;
     const CORE::CString folder = GetEntryFolder( key );
     const CORE::CString document = CVfsPaths::Join( folder, EntryFileName );
-    if ( !GetVfs().FileExists( document ) )
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( document ) )
         return false;
     CORE::CDataNode node;
     if ( !CCanonicalJson::Load( document, node ) || !entry.Deserialize( node ) || entry.GetKey() != key )
@@ -301,9 +294,9 @@ CPackBuildCache::Peek( const CORE::CString& key, CPackBuildCacheEntry& entry ) c
     while ( i != entry.GetFiles().AttributeEnd() )
     {
         const CORE::CString path = CVfsPaths::Join( entry.GetVfsFolder(), (*i).first );
-        if ( !GetVfs().FileExists( path ) )
+        if ( !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( path ) )
             return false;
-        size += GetVfs().GetFileSize( path );
+        size += VFS::CVfsGlobal::Instance()->GetVfs().GetFileSize( path );
         ++i;
     }
     return size == entry.GetSizeInBytes();
@@ -318,7 +311,7 @@ CPackBuildCache::Find( const CORE::CString& key, CPackBuildCacheEntry& entry )
     if ( m_vfsFolder.IsNULLOrEmpty() || !IsKey( key ) )
         return false;
     const CORE::CString folder = GetEntryFolder( key );
-    if ( !GetVfs().DirExists( folder ) )
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().DirExists( folder ) )
         return false;
 
     CORE::CString damaged;
@@ -337,7 +330,7 @@ CPackBuildCache::Find( const CORE::CString& key, CPackBuildCacheEntry& entry )
     GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "PackBuildCache: The entry " << key << " is damaged at \"" << damaged << "\" and is dropped" );
     entry = CPackBuildCacheEntry();
     MT::CObjectScopeLock lock( &m_lock );
-    GetVfs().DeleteDir( folder, true );
+    VFS::CVfsGlobal::Instance()->GetVfs().DeleteDir( folder, true );
     return false;
 }
 
@@ -352,17 +345,17 @@ CPackBuildCache::RemoveAbandoned( void )
         return;
     m_isSwept = true;
     const CORE::CString folder = CVfsPaths::Join( m_vfsFolder, TemporaryFolderName );
-    if ( !GetVfs().DirExists( folder ) )
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().DirExists( folder ) )
         return;
     VFS::CVFS::TStringVector names;
-    GetVfs().GetDirList( names, folder, false, false, CORE::CString::Empty );
+    VFS::CVfsGlobal::Instance()->GetVfs().GetDirList( names, folder, false, false, CORE::CString::Empty );
     const UInt64 now = GetNow();
     for ( size_t i=0; i<names.size(); ++i )
     {
         const CORE::CString path = CVfsPaths::Join( folder, CVfsPaths::NameOf( CVfsPaths::Normalize( names[ i ] ) ) );
         const UInt64 time = ReadTime( path );
         if ( time > 0 && time + AbandonedAfterInMs < now )
-            GetVfs().DeleteDir( path, true );
+            VFS::CVfsGlobal::Instance()->GetVfs().DeleteDir( path, true );
     }
 }
 
@@ -386,10 +379,10 @@ CPackBuildCache::BeginEntry( const CORE::CString& key, CORE::CString& temporaryV
     RemoveAbandoned();
     const CORE::CString folder = CVfsPaths::Join( CVfsPaths::Join( m_vfsFolder, TemporaryFolderName ), name );
     const CORE::CString files = CVfsPaths::Join( folder, FilesFolderName );
-    if ( !GetVfs().CreateDir( files ) || !WriteTime( folder ) )
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( files ) || !WriteTime( folder ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "PackBuildCache: The folder \"" << files << "\" cannot be made" );
-        GetVfs().DeleteDir( folder, true );
+        VFS::CVfsGlobal::Instance()->GetVfs().DeleteDir( folder, true );
         return false;
     }
     temporaryVfsFolder = files;
@@ -419,18 +412,18 @@ CPackBuildCache::CommitEntry( const CORE::CString& key, const CORE::CString& tem
             return false;
         }
         if ( GUCEF_NULL == entry.GetFiles().GetAttribute( result.GetFiles()[ i ] ) )
-            entry.SetSizeInBytes( entry.GetSizeInBytes() + ( GetVfs().GetFileSize( path ) ) );
+            entry.SetSizeInBytes( entry.GetSizeInBytes() + ( VFS::CVfsGlobal::Instance()->GetVfs().GetFileSize( path ) ) );
         entry.GetFiles().SetAttribute( result.GetFiles()[ i ], digest );
     }
 
     // every other file that the step left is not part of the result
     VFS::CVFS::TStringVector present;
-    GetVfs().GetFileList( present, temporaryVfsFolder, true, true, CORE::CString::Empty );
+    VFS::CVfsGlobal::Instance()->GetVfs().GetFileList( present, temporaryVfsFolder, true, true, CORE::CString::Empty );
     for ( size_t i=0; i<present.size(); ++i )
     {
         CORE::CString relative;
         if ( CVfsPaths::MakeRelative( temporaryVfsFolder, CVfsPaths::Normalize( present[ i ] ), relative ) && GUCEF_NULL == entry.GetFiles().GetAttribute( relative ) )
-            GetVfs().DeleteFile( present[ i ], true );
+            VFS::CVfsGlobal::Instance()->GetVfs().DeleteFile( present[ i ], true );
     }
 
     const CORE::CString temporary = CVfsPaths::FolderOf( temporaryVfsFolder );
@@ -442,8 +435,8 @@ CPackBuildCache::CommitEntry( const CORE::CString& key, const CORE::CString& tem
     bool moved = false;
     {
         MT::CObjectScopeLock lock( &m_lock );
-        GetVfs().CreateDir( CVfsPaths::FolderOf( folder ) );
-        moved = !GetVfs().DirExists( folder ) && GetVfs().MoveDir( temporary, folder );
+        VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( CVfsPaths::FolderOf( folder ) );
+        moved = !VFS::CVfsGlobal::Instance()->GetVfs().DirExists( folder ) && VFS::CVfsGlobal::Instance()->GetVfs().MoveDir( temporary, folder );
     }
     if ( !moved )
     {
@@ -471,7 +464,7 @@ CPackBuildCache::AbandonEntry( const CORE::CString& temporaryVfsFolder )
     CORE::CString relative;
     if ( m_vfsFolder.IsNULLOrEmpty() || !CVfsPaths::MakeRelative( CVfsPaths::Join( m_vfsFolder, TemporaryFolderName ), folder, relative ) || relative.IsNULLOrEmpty() )
         return;
-    GetVfs().DeleteDir( folder, true );
+    VFS::CVfsGlobal::Instance()->GetVfs().DeleteDir( folder, true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -484,7 +477,7 @@ CPackBuildCache::MarkUsed( const CORE::CString& key )
         return;
     const CORE::CString folder = GetEntryFolder( key );
     MT::CObjectScopeLock lock( &m_lock );
-    if ( GetVfs().DirExists( folder ) )
+    if ( VFS::CVfsGlobal::Instance()->GetVfs().DirExists( folder ) )
         WriteTime( folder );
 }
 
@@ -494,7 +487,7 @@ UInt32
 CPackBuildCache::Trim( const CORE::CString::StringVector& keysInUse )
 {GUCEF_TRACE;
 
-    if ( m_vfsFolder.IsNULLOrEmpty() || 0 == m_limitInBytes || !GetVfs().DirExists( m_vfsFolder ) )
+    if ( m_vfsFolder.IsNULLOrEmpty() || 0 == m_limitInBytes || !VFS::CVfsGlobal::Instance()->GetVfs().DirExists( m_vfsFolder ) )
         return 0;
 
     GUCEF::set< CORE::CString > inUse;
@@ -505,14 +498,14 @@ CPackBuildCache::Trim( const CORE::CString::StringVector& keysInUse )
     UInt64 total = 0;
     GUCEF::vector< CEntryUse > entries;
     VFS::CVFS::TStringVector groups;
-    GetVfs().GetDirList( groups, m_vfsFolder, false, false, CORE::CString::Empty );
+    VFS::CVfsGlobal::Instance()->GetVfs().GetDirList( groups, m_vfsFolder, false, false, CORE::CString::Empty );
     for ( size_t g=0; g<groups.size(); ++g )
     {
         const CORE::CString group = CVfsPaths::NameOf( CVfsPaths::Normalize( groups[ g ] ) );
         if ( 2 != group.Length() )
             continue;
         VFS::CVFS::TStringVector keys;
-        GetVfs().GetDirList( keys, CVfsPaths::Join( m_vfsFolder, group ), false, false, CORE::CString::Empty );
+        VFS::CVfsGlobal::Instance()->GetVfs().GetDirList( keys, CVfsPaths::Join( m_vfsFolder, group ), false, false, CORE::CString::Empty );
         for ( size_t k=0; k<keys.size(); ++k )
         {
             const CORE::CString key = CVfsPaths::NameOf( CVfsPaths::Normalize( keys[ k ] ) );
@@ -531,7 +524,7 @@ CPackBuildCache::Trim( const CORE::CString::StringVector& keysInUse )
     std::sort( entries.begin(), entries.end() );
     for ( size_t i=0; i<entries.size() && total > m_limitInBytes; ++i )
     {
-        if ( !GetVfs().DeleteDir( GetEntryFolder( entries[ i ].GetKey() ), true ) )
+        if ( !VFS::CVfsGlobal::Instance()->GetVfs().DeleteDir( GetEntryFolder( entries[ i ].GetKey() ), true ) )
             continue;
         total -= entries[ i ].GetSize();
         ++removed;
@@ -563,7 +556,7 @@ CPackBuildCache::LoadKeyParts( const CORE::CString& stepName, CORE::CDataNode& k
     if ( m_vfsFolder.IsNULLOrEmpty() || stepName.IsNULLOrEmpty() )
         return false;
     const CORE::CString path = CVfsPaths::Join( CVfsPaths::Join( m_vfsFolder, StepsFolderName ), CContentHash::HashText( stepName ) + ".json" );
-    return GetVfs().FileExists( path ) && CCanonicalJson::Load( path, keyParts );
+    return VFS::CVfsGlobal::Instance()->GetVfs().FileExists( path ) && CCanonicalJson::Load( path, keyParts );
 }
 
 /*-------------------------------------------------------------------------*/

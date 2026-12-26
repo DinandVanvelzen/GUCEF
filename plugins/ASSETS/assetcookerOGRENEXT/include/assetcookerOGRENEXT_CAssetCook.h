@@ -100,6 +100,11 @@
 #define GUCEF_ASSETCOOKER_OGRENEXT_CSCENEFORMATWRITER_H
 #endif /* GUCEF_ASSETCOOKER_OGRENEXT_CSCENEFORMATWRITER_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CGUPSCENEWRITER_H
+#include "assetcookerOGRECOMMON_CGupSceneWriter.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CGUPSCENEWRITER_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CGUPSCENEWRITER_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRENEXT_CSCENEEXTRASWRITER_H
 #include "assetcookerOGRENEXT_CSceneExtrasWriter.h"
 #define GUCEF_ASSETCOOKER_OGRENEXT_CSCENEEXTRASWRITER_H
@@ -292,6 +297,7 @@ class GUCEF_HIDDEN CAssetCook
     bool m_skyTextureCooked;
     bool m_areBatchesWritten;                   /**< the instance batches have files of their own */
     bool m_ok;
+    OGRECOMMON::CGupSceneWriter* m_gupScene;    /**< active during Cook() to emit canonical .gupscene.json alongside SceneFormat */
 };
 
 /*-------------------------------------------------------------------------//

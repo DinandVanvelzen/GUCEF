@@ -70,8 +70,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetLibrarySyncAdmission
     public:
 
     /** What a sync has in flight when it asks to queue one more */
-    struct GUCEF_ASSETSTORE_PUBLIC_CPP SLoad
+    class GUCEF_ASSETSTORE_PUBLIC_CPP SLoad
     {
+        public:
+
         UInt32 inFlightItems;           /**< queued, downloading or downloaded and not ingested */
         UInt32 pendingIngests;          /**< downloaded and not ingested */
         UInt64 inFlightBytes;           /**< estimate of every download in flight */

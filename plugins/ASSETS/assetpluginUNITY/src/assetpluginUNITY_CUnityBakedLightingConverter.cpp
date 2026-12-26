@@ -68,7 +68,7 @@ CUnityBakedLightingConverter::AddScene( const CUnityLightingData& lighting, cons
                                         ASSETCONVERTER::CAssetScene& scene, CORE::CString::StringVector& notes )
 {GUCEF_TRACE;
 
-    ASSETCONVERTER::CAssetBakedLighting& baked = scene.bakedLighting;
+    ASSETCONVERTER::CAssetBakedLighting& baked = scene.m_bakedLighting;
     const size_t lightmapCount = lighting.lightmaps.size();
     if ( lightmapFiles.size() < lightmapCount )
     {
@@ -82,14 +82,14 @@ CUnityBakedLightingConverter::AddScene( const CUnityLightingData& lighting, cons
     for ( size_t l=0; l<lightmapCount; ++l )
     {
         ASSETCONVERTER::CAssetLightmapPage page;
-        page.file = lightmapFiles[ l ];
+        page.m_file = lightmapFiles[ l ];
         if ( l < directionFiles.size() && !directionFiles[ l ].IsNULLOrEmpty() && 1 == lighting.lightmapsMode )
         {
-            page.encoding = ASSETCONVERTER::CAssetLightmapPage::ENCODING_LINEAR_DIRECTIONAL;
-            page.directionFile = directionFiles[ l ];
+            page.m_encoding = ASSETCONVERTER::CAssetLightmapPage::ENCODING_LINEAR_DIRECTIONAL;
+            page.m_directionFile = directionFiles[ l ];
         }
         else
-            page.encoding = ASSETCONVERTER::CAssetLightmapPage::ENCODING_LINEAR;
+            page.m_encoding = ASSETCONVERTER::CAssetLightmapPage::ENCODING_LINEAR;
         baked.pages.push_back( page );
     }
     for ( size_t l=0; l<lightmapCount; ++l )
@@ -97,8 +97,8 @@ CUnityBakedLightingConverter::AddScene( const CUnityLightingData& lighting, cons
         if ( l < shadowMaskFiles.size() && !shadowMaskFiles[ l ].IsNULLOrEmpty() )
         {
             ASSETCONVERTER::CAssetLightmapPage page;
-            page.encoding = ASSETCONVERTER::CAssetLightmapPage::ENCODING_SHADOWMASK;
-            page.file = shadowMaskFiles[ l ];
+            page.m_encoding = ASSETCONVERTER::CAssetLightmapPage::ENCODING_SHADOWMASK;
+            page.m_file = shadowMaskFiles[ l ];
             shadowPageOf[ l ] = (Int32) baked.pages.size();
             baked.pages.push_back( page );
         }
@@ -110,12 +110,12 @@ CUnityBakedLightingConverter::AddScene( const CUnityLightingData& lighting, cons
     {
         const CUnityLightingData::SLight& source = lighting.lights[ l ];
         TObjectNodeMap::const_iterator found = objectNodes.find( source.targetObject );
-        if ( found == objectNodes.end() || (*found).second < 0 || (size_t) (*found).second >= scene.nodes.size() )
+        if ( found == objectNodes.end() || (*found).second < 0 || (size_t) (*found).second >= scene.m_nodes.size() )
             continue;
-        const Int32 light = scene.nodes[ (*found).second ].light;
-        if ( light < 0 || (size_t) light >= scene.lights.size() )
+        const Int32 light = scene.m_nodes[ (*found).second ].light;
+        if ( light < 0 || (size_t) light >= scene.m_lights.size() )
             continue;
-        ASSETCONVERTER::CAssetLight& target = scene.lights[ light ];
+        ASSETCONVERTER::CAssetLight& target = scene.m_lights[ light ];
         target.bakeMode = 2 == source.lightmapBakeType ? ASSETCONVERTER::CAssetLight::BAKEMODE_BAKED :
                           ( 1 == source.lightmapBakeType ? ASSETCONVERTER::CAssetLight::BAKEMODE_MIXED : ASSETCONVERTER::CAssetLight::BAKEMODE_REALTIME );
         target.shadowChannel = source.occlusionMaskChannel;
@@ -136,7 +136,7 @@ CUnityBakedLightingConverter::AddScene( const CUnityLightingData& lighting, cons
             continue;
         }
         TObjectNodeMap::const_iterator found = objectNodes.find( renderer.targetObject );
-        if ( found == objectNodes.end() || (*found).second < 0 || (size_t) (*found).second >= scene.nodes.size() )
+        if ( found == objectNodes.end() || (*found).second < 0 || (size_t) (*found).second >= scene.m_nodes.size() )
         {
             ++missing;
             continue;
@@ -154,9 +154,9 @@ CUnityBakedLightingConverter::AddScene( const CUnityLightingData& lighting, cons
                 binding.shadowChannelLight[ c ] = lightOfChannel[ c ];
         }
         baked.bindings.push_back( binding );
-        const Int32 mesh = scene.nodes[ binding.node ].mesh;
-        if ( mesh >= 0 && (size_t) mesh < scene.meshes.size() )
-            scene.meshes[ mesh ].lightmapUvSet = 1;
+        const Int32 mesh = scene.m_nodes[ binding.node ].mesh;
+        if ( mesh >= 0 && (size_t) mesh < scene.m_meshes.size() )
+            scene.m_meshes[ mesh ].lightmapUvSet = 1;
     }
     if ( missing > 0 )
         notes.push_back( CORE::UInt32ToString( missing ) + " lightmapped renderer(s) of the lighting data are not in the scene: they have no binding" );
@@ -182,9 +182,9 @@ CUnityBakedLightingConverter::AddScene( const CUnityLightingData& lighting, cons
     // the ambient probe
     if ( lighting.hasAmbientProbe )
     {
-        scene.environment.hasAmbientSH = true;
+        scene.m_environment.hasAmbientSH = true;
         for ( UInt32 i=0; i<27; ++i )
-            scene.environment.ambientSH[ i ] = lighting.bakedAmbientProbe[ i ];
+            scene.m_environment.ambientSH[ i ] = lighting.bakedAmbientProbe[ i ];
     }
 
     // the baked reflection probes: the cube that the lighting data names for a probe component goes to the probe of the scene at its node

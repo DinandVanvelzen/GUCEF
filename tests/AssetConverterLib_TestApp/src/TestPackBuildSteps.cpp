@@ -685,6 +685,15 @@ TestImageStep( void )
 
             ASSERT_TRUE( RunTwice( CPackBuildStep::OperationImage, "{\"format\":\"png\",\"maxSize\":200}", "work/steps/picture.png", result, path ) );
             ASSERT_TRUE( CContentHash::HashFile( path ) == CContentHash::HashFile( "work/steps/picture.png" ) );
+
+            // optional optimization settings bypass fast-copy and reach encoders
+            ASSERT_TRUE( RunTwice( CPackBuildStep::OperationImage, "{\"format\":\"gupimg\",\"stripOpaqueAlpha\":true,\"compression\":\"none\"}", "work/steps/picture.png", result, path ) );
+            ASSERT_TRUE( "picture.gupimg" == result.GetMainFile() && LoadImageFile( path, "gupimg", image, picture ) );
+            ASSERT_TRUE( !picture->GetHasAlpha() && ( IMAGE::PSF_RGB == picture->GetPixelStorageFormat() || IMAGE::PSF_BGR == picture->GetPixelStorageFormat() ) );
+
+            ASSERT_TRUE( RunTwice( CPackBuildStep::OperationImage, "{\"format\":\"png\",\"pngFilter\":\"adaptive\"}", "work/steps/picture.png", result, path ) );
+            ASSERT_TRUE( "picture.png" == result.GetMainFile() && LoadImageFile( path, "png", image, picture ) );
+            ASSERT_TRUE( 200 == picture->GetWidthInPixels() && 100 == picture->GetHeightInPixels() );
         }
         catch( const std::exception& e )
         {
@@ -935,6 +944,48 @@ TestVideoStep( void )
 
             ASSERT_TRUE( RunStep( CPackBuildStep::OperationVideo, "{\"format\":\"webm\",\"maxWidth\":1920,\"maxHeight\":1080,\"maxFps\":60,\"quality\":0.5,\"speed\":8}", "work/steps/video.webm", "steps-first", result ) );
             ASSERT_TRUE( DecodeVideo( "work/steps-first/video.webm", format, pictures, soundSeconds ) && 256 == format.GetWidth() && 128 == format.GetHeight() && 100 == pictures );
+        }
+        catch( const std::exception& e )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "Exception: " << e.what() );
+            ERRORHERE;
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "a flipbook image converts to webm:vp9 deterministically and decodes back" )
+        try
+        {
+            MakeWorkFolder( "steps" );
+            IMAGE::TPixelMapPtr first = MakeGradient( 64, 48, true );
+            IMAGE::CImage flipbook( first );
+            flipbook.SetFrameDurationInMs( 0, 50 );
+            for ( UInt32 i=1; i<6; ++i )
+            {
+                IMAGE::TPixelMapPtr next = MakeGradient( 64, 48, true );
+                UInt8* data = static_cast< UInt8* >( next->GetDataPtr() );
+                for ( UInt32 p=0; p<next->GetPixelCount(); ++p )
+                    data[ (size_t) p * 4 + 0 ] = (UInt8) ( ( data[ (size_t) p * 4 + 0 ] + i * 35 ) & 255 );
+                flipbook.AddFrame( next, 50 );
+            }
+            CORE::CDynamicBuffer gupBytes;
+            CORE::CDynamicBufferAccess gupAccess( &gupBytes, false );
+            ASSERT_TRUE( flipbook.Save( gupAccess, "gupimg" ) );
+            ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().StoreAsFile( "work/steps/flip.gupimg", gupBytes, 0, true ) );
+
+            CPackBuildStepResult result;
+            CORE::CString path;
+            ASSERT_TRUE( RunTwice( CPackBuildStep::OperationVideo, "{\"format\":\"webm:vp9\",\"speed\":8,\"quality\":0.8}", "work/steps/flip.gupimg", result, path ) );
+            ASSERT_TRUE( "flip.webm" == result.GetMainFile() && "video" == result.GetContentClass() );
+            VIDEO::CVideoFormat format;
+            UInt32 pictures = 0;
+            Float64 soundSeconds = 0.0;
+            ASSERT_TRUE( DecodeVideo( path, format, pictures, soundSeconds ) );
+            ASSERT_TRUE( 64 == format.GetWidth() && 48 == format.GetHeight() && 6 == pictures );
+            ASSERT_TRUE( IsNearRatio( format.GetFrameRate(), 20.0, 0.001 ) );
         }
         catch( const std::exception& e )
         {

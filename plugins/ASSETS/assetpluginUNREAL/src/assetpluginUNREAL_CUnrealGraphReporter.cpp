@@ -476,9 +476,9 @@ CUnrealGraphReporter::AddToScene( CUnrealPackage& package                     ,
         return false;
 
     ASSETCONVERTER::CAssetDataObject object( name + "_graphReport", ASSETCONVERTER::CAssetDataObject::KindGraphReport );
-    object.className = className;
-    object.sourcePath = sourcePath;
-    CORE::CDataNode& payload = object.payload;
+    object.m_className = className;
+    object.m_sourcePath = sourcePath;
+    CORE::CDataNode& payload = object.m_payload;
     payload.SetAttribute( "blueprint", name );
     payload.SetAttribute( "blueprintClass", className );
     payload.SetAttribute( "nodeCount", reporter.GetNodeCount() );
@@ -512,9 +512,9 @@ CUnrealGraphReporter::AddToScene( CUnrealPackage& package                     ,
     WriteCounts( reporter.GetVariablesRead(), "name", *payload.AddChild( "variablesRead", GUCEF_DATATYPE_ARRAY ) );
     WriteCounts( reporter.GetVariablesWritten(), "name", *payload.AddChild( "variablesWritten", GUCEF_DATATYPE_ARRAY ) );
 
-    object.references = reporter.GetReferences();
+    object.m_references = reporter.GetReferences();
     for ( size_t r=0; r<reporter.m_exporter.GetReferences().size(); ++r )
-        object.references.push_back( reporter.m_exporter.GetReferences()[ r ] );
+        object.m_references.push_back( reporter.m_exporter.GetReferences()[ r ] );
     for ( size_t n=0; n<reporter.m_exporter.GetNotes().size(); ++n )
         report.AddInfo( "unreal", name, reporter.m_exporter.GetNotes()[ n ] );
     for ( size_t n=0; n<reporter.GetNotes().size(); ++n )
@@ -538,7 +538,7 @@ CUnrealGraphReporter::AddToScene( CUnrealPackage& package                     ,
     if ( reporter.GetUnreadNodeCount() > 0 )
         report.AddWarning( "unreal", name, CORE::UInt32ToString( reporter.GetUnreadNodeCount() ) + " graph nodes cannot be read: they are counted by class only" );
 
-    scene.dataObjects.push_back( object );
+    scene.m_dataObjects.push_back( object );
     return true;
 }
 

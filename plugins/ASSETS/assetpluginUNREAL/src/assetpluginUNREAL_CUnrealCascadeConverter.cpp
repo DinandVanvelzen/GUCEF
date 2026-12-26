@@ -205,7 +205,7 @@ KeyTimes( const TCurve* curves, UInt32 count, GUCEF::vector< Float32 >& times )
 void
 ApplyBlend( const ASSETCONVERTER::CAssetScene& scene, Int32 material, TSystem& out )
 {
-    const CORE::CString blend = scene.materials[ (size_t) material ].source.properties.GetAttributeValue( "blendMode" ).AsString( CORE::CString::Empty, true );
+    const CORE::CString blend = scene.m_materials[ (size_t) material ].m_source.properties.GetAttributeValue( "blendMode" ).AsString( CORE::CString::Empty, true );
     if ( blend == "BLEND_Additive" )
         out.renderer.blendMode = ASSETCONVERTER::PARTICLEBLEND_ADDITIVE;
     else
@@ -986,7 +986,7 @@ CMapper::MapMeshTypeData( const CUnrealObjectProperties& typeData, const CUnreal
 
     // the materials: the material of the emitter when it overrides those of the mesh, else a ParticleModuleMeshMaterial, else the mesh's own
     GUCEF::vector< Int32 > materials;
-    const size_t subMeshes = scene.meshes[ (size_t) mesh ].subMeshes.size();
+    const size_t subMeshes = scene.m_meshes[ (size_t) mesh ].subMeshes.size();
     if ( typeData.GetBool( "bOverrideMaterial", false ) )
         materials.assign( subMeshes, emitterMaterial );
     else
@@ -1128,7 +1128,7 @@ CUnrealCascadeConverter::AddToScene( CUnrealPackage& package, const CUnrealCasca
 
     CUnrealExportPropertyCache cache;
     CUnrealParticleMeshCache meshCache( resolver, provider, scene, report );
-    scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+    scene.m_coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
     rootNode = scene.AddNode( cascade.name );
     UInt32 converted = 0;
 
@@ -1205,8 +1205,8 @@ CUnrealCascadeConverter::AddToScene( CUnrealPackage& package, const CUnrealCasca
         }
 
         const UInt32 node = scene.AddNode( emitter.name, (Int32) rootNode );
-        scene.particleSystems.push_back( out );
-        scene.nodes[ node ].particleSystem = (Int32) scene.particleSystems.size() - 1;
+        scene.m_particleSystems.push_back( out );
+        scene.m_nodes[ node ].particleSystem = (Int32) scene.m_particleSystems.size() - 1;
         UInt32 drawn = 1;
 
         // the light of the particles is one light at the emitter
@@ -1217,8 +1217,8 @@ CUnrealCascadeConverter::AddToScene( CUnrealPackage& package, const CUnrealCasca
             const Float32 size = out.startSize.GetAverage();
             light.renderer.lightRadius = ( size > 0.0f ? size : DEFAULT_LIGHT_RADIUS ) * mapper.m_lightRadiusScale;
             const UInt32 lightNode = scene.AddNode( emitter.name + "_light", (Int32) rootNode );
-            scene.particleSystems.push_back( light );
-            scene.nodes[ lightNode ].particleSystem = (Int32) scene.particleSystems.size() - 1;
+            scene.m_particleSystems.push_back( light );
+            scene.m_nodes[ lightNode ].particleSystem = (Int32) scene.m_particleSystems.size() - 1;
             ++drawn;
         }
 

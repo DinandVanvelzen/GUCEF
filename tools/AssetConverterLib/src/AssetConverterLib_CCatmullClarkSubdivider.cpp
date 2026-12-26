@@ -270,12 +270,12 @@ bool
 BuildPolygons( const CAssetSubMesh& source, const TUInt32Vector& faceOfTriangle, const TUInt32Vector& welded, CPolygonMesh& mesh, UInt32 uvCount, bool hasColours, UInt32 weldedCount )
 {GUCEF_TRACE;
 
-    const UInt32 triangleCount = (UInt32) source.indices.size() / 3;
+    const UInt32 triangleCount = (UInt32) source.m_indices.size() / 3;
     mesh.stride = uvCount * 2 + ( hasColours ? 4 : 0 );
     mesh.positions.assign( (size_t) weldedCount * 3, 0.0f );
     for ( UInt32 v=0; v<(UInt32) welded.size(); ++v )
         for ( UInt32 c=0; c<3; ++c )
-            mesh.positions[ (size_t) welded[ v ] * 3 + c ] = source.positions[ (size_t) v * 3 + c ];
+            mesh.positions[ (size_t) welded[ v ] * 3 + c ] = source.m_positions[ (size_t) v * 3 + c ];
 
     UInt32 t = 0;
     while ( t < triangleCount )
@@ -293,7 +293,7 @@ BuildPolygons( const CAssetSubMesh& source, const TUInt32Vector& faceOfTriangle,
             UInt32 sv[ 3 ], w[ 3 ];
             for ( UInt32 c=0; c<3; ++c )
             {
-                sv[ c ] = source.indices[ (size_t) g * 3 + c ];
+                sv[ c ] = source.m_indices[ (size_t) g * 3 + c ];
                 w[ c ] = welded[ sv[ c ] ];
             }
             if ( w[ 0 ] == w[ 1 ] || w[ 1 ] == w[ 2 ] || w[ 0 ] == w[ 2 ] )
@@ -345,12 +345,12 @@ BuildPolygons( const CAssetSubMesh& source, const TUInt32Vector& faceOfTriangle,
             mesh.corners.push_back( loop[ c ] );
             for ( UInt32 s=0; s<uvCount; ++s )
             {
-                mesh.attributes.push_back( source.uvSets[ s ][ (size_t) sv * 2 ] );
-                mesh.attributes.push_back( source.uvSets[ s ][ (size_t) sv * 2 + 1 ] );
+                mesh.attributes.push_back( source.m_uvSets[ s ][ (size_t) sv * 2 ] );
+                mesh.attributes.push_back( source.m_uvSets[ s ][ (size_t) sv * 2 + 1 ] );
             }
             if ( hasColours )
                 for ( UInt32 k=0; k<4; ++k )
-                    mesh.attributes.push_back( source.colours[ (size_t) sv * 4 + k ] );
+                    mesh.attributes.push_back( source.m_colours[ (size_t) sv * 4 + k ] );
         }
         mesh.faceStart.push_back( (UInt32) mesh.corners.size() );
         t = end;
@@ -393,26 +393,26 @@ CCatmullClarkSubdivider::Subdivide( const CAssetSubMesh& source, const TUInt32Ve
 {GUCEF_TRACE;
 
     const UInt32 vertexCount = source.GetVertexCount();
-    const UInt32 triangleCount = (UInt32) source.indices.size() / 3;
+    const UInt32 triangleCount = (UInt32) source.m_indices.size() / 3;
     if ( 0 == levels || 0 == triangleCount || 0 == vertexCount || ( !faceOfTriangle.empty() && faceOfTriangle.size() != triangleCount ) )
         return 0;
-    for ( size_t i=0; i<source.indices.size(); ++i )
-        if ( source.indices[ i ] >= vertexCount )
+    for ( size_t i=0; i<source.m_indices.size(); ++i )
+        if ( source.m_indices[ i ] >= vertexCount )
             return 0;
     for ( size_t i=0; i<(size_t) vertexCount * 3; ++i )
-        if ( !( source.positions[ i ] == source.positions[ i ] ) )
+        if ( !( source.m_positions[ i ] == source.m_positions[ i ] ) )
             return 0;                                           // not a number: the order of the positions is not defined
 
     // weld the vertices that share a position
     TUInt32Vector order( vertexCount );
     for ( UInt32 v=0; v<vertexCount; ++v )
         order[ v ] = v;
-    std::sort( order.begin(), order.end(), CPositionLess( source.positions ) );
+    std::sort( order.begin(), order.end(), CPositionLess( source.m_positions ) );
     TUInt32Vector welded( vertexCount, 0 );
     UInt32 weldedCount = 0;
     for ( UInt32 o=0; o<vertexCount; ++o )
     {
-        if ( o > 0 && !CPositionLess( source.positions )( order[ o - 1 ], order[ o ] ) )
+        if ( o > 0 && !CPositionLess( source.m_positions )( order[ o - 1 ], order[ o ] ) )
             welded[ order[ o ] ] = weldedCount - 1;
         else
             welded[ order[ o ] ] = weldedCount++;
@@ -430,7 +430,7 @@ CCatmullClarkSubdivider::Subdivide( const CAssetSubMesh& source, const TUInt32Ve
             if ( 0xFFFFFFFFu == first )
                 first = v;
             else
-            if ( 0 != memcmp( &source.normals[ (size_t) first * 3 ], &source.normals[ (size_t) v * 3 ], 12 ) )
+            if ( 0 != memcmp( &source.m_normals[ (size_t) first * 3 ], &source.m_normals[ (size_t) v * 3 ], 12 ) )
                 isUniform[ welded[ v ] ] = 0;
         }
         UInt32 uniform = 0;
@@ -440,7 +440,7 @@ CCatmullClarkSubdivider::Subdivide( const CAssetSubMesh& source, const TUInt32Ve
     }
 
     const UInt32 uvCount = source.GetUvSetCount();
-    const bool hasColours = source.colours.size() == (size_t) vertexCount * 4;
+    const bool hasColours = source.m_colours.size() == (size_t) vertexCount * 4;
     CPolygonMesh current;
     TUInt32Vector singles;
     if ( !BuildPolygons( source, faceOfTriangle, welded, current, uvCount, hasColours, weldedCount ) )
@@ -467,9 +467,9 @@ CCatmullClarkSubdivider::Subdivide( const CAssetSubMesh& source, const TUInt32Ve
 
     // the result: a vertex per corner attribute set and normal
     result = CAssetSubMesh();
-    result.materialIndex = source.materialIndex;
-    result.coloursAreBaseColour = source.coloursAreBaseColour;
-    result.hiddenBy = source.hiddenBy;
+    result.m_materialIndex = source.m_materialIndex;
+    result.m_coloursAreBaseColour = source.m_coloursAreBaseColour;
+    result.m_hiddenBy = source.m_hiddenBy;
     const UInt32 faceCount = current.GetFaceCount();
     const UInt32 resultVertices = (UInt32) current.positions.size() / 3;
     TFloatVector vertexNormals;
@@ -531,23 +531,23 @@ CCatmullClarkSubdivider::Subdivide( const CAssetSubMesh& source, const TUInt32Ve
                 firstVariant[ vertex ] = found;
                 variantCorner.push_back( corner );
                 variantFace.push_back( f );
-                result.positions.push_back( current.positions[ (size_t) vertex * 3 ] );
-                result.positions.push_back( current.positions[ (size_t) vertex * 3 + 1 ] );
-                result.positions.push_back( current.positions[ (size_t) vertex * 3 + 2 ] );
-                result.normals.push_back( normal[ 0 ] ); result.normals.push_back( normal[ 1 ] ); result.normals.push_back( normal[ 2 ] );
+                result.m_positions.push_back( current.positions[ (size_t) vertex * 3 ] );
+                result.m_positions.push_back( current.positions[ (size_t) vertex * 3 + 1 ] );
+                result.m_positions.push_back( current.positions[ (size_t) vertex * 3 + 2 ] );
+                result.m_normals.push_back( normal[ 0 ] ); result.m_normals.push_back( normal[ 1 ] ); result.m_normals.push_back( normal[ 2 ] );
                 for ( UInt32 s=0; s<uvCount; ++s )
                 {
-                    result.uvSets[ s ].push_back( current.attributes[ (size_t) corner * stride + s * 2 ] );
-                    result.uvSets[ s ].push_back( current.attributes[ (size_t) corner * stride + s * 2 + 1 ] );
+                    result.m_uvSets[ s ].push_back( current.attributes[ (size_t) corner * stride + s * 2 ] );
+                    result.m_uvSets[ s ].push_back( current.attributes[ (size_t) corner * stride + s * 2 + 1 ] );
                 }
                 if ( hasColours )
                     for ( UInt32 k=0; k<4; ++k )
-                        result.colours.push_back( current.attributes[ (size_t) corner * stride + uvCount * 2 + k ] );
+                        result.m_colours.push_back( current.attributes[ (size_t) corner * stride + uvCount * 2 + k ] );
             }
             quad[ i ] = (UInt32) found;
         }
-        result.indices.push_back( quad[ 0 ] ); result.indices.push_back( quad[ 1 ] ); result.indices.push_back( quad[ 2 ] );
-        result.indices.push_back( quad[ 0 ] ); result.indices.push_back( quad[ 2 ] ); result.indices.push_back( quad[ 3 ] );
+        result.m_indices.push_back( quad[ 0 ] ); result.m_indices.push_back( quad[ 1 ] ); result.m_indices.push_back( quad[ 2 ] );
+        result.m_indices.push_back( quad[ 0 ] ); result.m_indices.push_back( quad[ 2 ] ); result.m_indices.push_back( quad[ 3 ] );
         resultFaceOfTriangle.push_back( f );
         resultFaceOfTriangle.push_back( f );
     }

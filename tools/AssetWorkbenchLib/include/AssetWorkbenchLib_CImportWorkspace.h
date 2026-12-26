@@ -224,8 +224,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CImportWorkspace : public GUI::CWorkspace
     typedef CORE::CTEventHandlerFunctor< CImportWorkspace > TEventCallback;
 
     /** A form of the shell the mode shows while it is active: where it was and what it looked like, to give it back */
-    struct SBorrowed
+    class SBorrowed
     {
+        public:
+
         GUI::CWidget* widget;
         GUI::CWidget* home;
         bool window;                    /**< a window hosted without its title bar: the properties below come back */
@@ -240,6 +242,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CImportWorkspace : public GUI::CWorkspace
         CORE::CString contentPosition;
         CORE::CString contentSize;
         CORE::CString closeVisible;
+    
+        SBorrowed( void ) : widget( GUCEF_NULL ), home( GUCEF_NULL ), window( false ), wasVisible( false ), position(), size(), titleVisible(), movable(), collapsible(), minSize(), maxSize(), contentPosition(), contentSize(), closeVisible() {}
     };
     typedef GUCEF::vector< SBorrowed > TBorrowedVector;
 

@@ -183,19 +183,19 @@ CWeightPaintSurface::Capture( const ASSETCONVERTER::CAssetScene& scene, UInt32 m
 {GUCEF_TRACE;
 
     Clear();
-    if ( mesh >= (UInt32) scene.meshes.size() )
+    if ( mesh >= (UInt32) scene.m_meshes.size() )
     {
         problem = "the scene has no such mesh";
         return false;
     }
     m_meshIndex = mesh;
-    const ASSETCONVERTER::CAssetMesh& source = scene.meshes[ mesh ];
+    const ASSETCONVERTER::CAssetMesh& source = scene.m_meshes[ mesh ];
     size_t vertexCount = 0;
     size_t indexCount = 0;
     for ( size_t s=0; s<source.subMeshes.size(); ++s )
     {
         vertexCount += source.subMeshes[ s ].GetVertexCount();
-        indexCount += source.subMeshes[ s ].indices.size();
+        indexCount += source.subMeshes[ s ].m_indices.size();
     }
     if ( 0 == vertexCount || 0 == indexCount )
     {
@@ -213,14 +213,14 @@ CWeightPaintSurface::Capture( const ASSETCONVERTER::CAssetScene& scene, UInt32 m
         span.count = subMesh.GetVertexCount();
         span.paintable = subMesh.IsSkinned();
         m_spans.push_back( span );
-        m_positions.insert( m_positions.end(), subMesh.positions.begin(), subMesh.positions.begin() + (size_t) span.count * 3 );
-        for ( size_t t=0; t+2<subMesh.indices.size(); t+=3 )
+        m_positions.insert( m_positions.end(), subMesh.m_positions.begin(), subMesh.m_positions.begin() + (size_t) span.count * 3 );
+        for ( size_t t=0; t+2<subMesh.m_indices.size(); t+=3 )
         {
-            if ( subMesh.indices[ t ] >= span.count || subMesh.indices[ t + 1 ] >= span.count || subMesh.indices[ t + 2 ] >= span.count )
+            if ( subMesh.m_indices[ t ] >= span.count || subMesh.m_indices[ t + 1 ] >= span.count || subMesh.m_indices[ t + 2 ] >= span.count )
                 continue;
-            m_indices.push_back( first + subMesh.indices[ t ] );
-            m_indices.push_back( first + subMesh.indices[ t + 1 ] );
-            m_indices.push_back( first + subMesh.indices[ t + 2 ] );
+            m_indices.push_back( first + subMesh.m_indices[ t ] );
+            m_indices.push_back( first + subMesh.m_indices[ t + 1 ] );
+            m_indices.push_back( first + subMesh.m_indices[ t + 2 ] );
         }
         first += span.count;
     }

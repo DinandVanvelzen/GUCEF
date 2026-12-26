@@ -923,18 +923,18 @@ PerformAssetConverterPackIndexTests( void )
 
         // convert: the answer of the gate is the answer of CompareWith(), plus the licence and the forcing
         CAssetCacheEntry storedEntry;
-        storedEntry.assetPath = "a/x.fbx";
-        storedEntry.sourceHash = "s1";
-        storedEntry.settingsHash = "t1";
-        storedEntry.plugins[ "importer:x" ] = 1;
+        storedEntry.m_assetPath = "a/x.fbx";
+        storedEntry.m_sourceHash = "s1";
+        storedEntry.m_settingsHash = "t1";
+        storedEntry.m_plugins[ "importer:x" ] = 1;
         storedEntry.ComputeKey();
         CAssetCacheEntry now = storedEntry;
         ASSERT_TRUE( CPackWorkGate::DecideConvert( &storedEntry, now, false, CORE::CString::Empty, none ).IsFresh() );
         ASSERT_TRUE( CPackGateDecision::OUTCOME_MISSING == CPackWorkGate::DecideConvert( GUCEF_NULL, now, false, CORE::CString::Empty, none ).outcome );
         CAssetCacheEntry changes[ 3 ] = { storedEntry, storedEntry, storedEntry };
-        changes[ 0 ].sourceHash = "s2"; changes[ 0 ].ComputeKey();
-        changes[ 1 ].settingsHash = "t2"; changes[ 1 ].ComputeKey();
-        changes[ 2 ].plugins[ "importer:x" ] = 2; changes[ 2 ].ComputeKey();
+        changes[ 0 ].m_sourceHash = "s2"; changes[ 0 ].ComputeKey();
+        changes[ 1 ].m_settingsHash = "t2"; changes[ 1 ].ComputeKey();
+        changes[ 2 ].m_plugins[ "importer:x" ] = 2; changes[ 2 ].ComputeKey();
         for ( int i=0; i<3; ++i )
         {
             CORE::CString detail;

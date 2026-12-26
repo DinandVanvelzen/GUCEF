@@ -226,7 +226,7 @@ PlanAsset( const CPipelineOperationCall& call, const CConverterPack& pack, const
     ASSETCONVERTER::CAssetPipelineOptions options;
     ASSETSTORE::CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().GetAuthoredInputPlacements( options.authoredInputPlacements );
     options.assetGlobs.push_back( assetPath );
-    options.bypassLicence = !pack.licence.conversionAllowed && call.IsLicenceBypassed( pack.licence, pack.manifest.store );
+    options.bypassLicence = !pack.licence.conversionAllowed && call.IsLicenceBypassed( pack.licence, pack.manifest.m_store );
     ASSETCONVERTER::CAssetPipeline pipeline;
     if ( !pipeline.PlanPack( pack.manifest, options, plan ) )
         return false;
@@ -449,7 +449,7 @@ CPipelineInspectionOperations::PackList( CPipelineOperationCall& call )
     {
         if ( !rootId.IsNULLOrEmpty() && 0 != packs[ i ].manifestRooted.HasSubstr( rootId + ":", true ) )
             continue;
-        if ( !ContainsNoCase( packs[ i ].packId, text ) && !ContainsNoCase( packs[ i ].manifest.title, text ) && !ContainsNoCase( packs[ i ].manifest.store, text ) )
+        if ( !ContainsNoCase( packs[ i ].packId, text ) && !ContainsNoCase( packs[ i ].manifest.m_title, text ) && !ContainsNoCase( packs[ i ].manifest.m_store, text ) )
             continue;
         selected.push_back( &packs[ i ] );
     }
@@ -463,8 +463,8 @@ CPipelineInspectionOperations::PackList( CPipelineOperationCall& call )
         const CConverterPack& pack = *selected[ i ];
         CORE::CDataNode* item = items->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
         item->SetAttribute( "packId", pack.packId );
-        item->SetAttribute( "title", pack.manifest.title );
-        item->SetAttribute( "store", pack.manifest.store );
+        item->SetAttribute( "title", pack.manifest.m_title );
+        item->SetAttribute( "store", pack.manifest.m_store );
         item->SetAttribute( "manifest", pack.manifestRooted );
         item->SetAttribute( "ambiguous", pack.ambiguous );
         item->SetAttribute( "runnable", pack.runnable );
@@ -473,11 +473,11 @@ CPipelineInspectionOperations::PackList( CPipelineOperationCall& call )
         AddLastRun( pack, *item );
         item->SetAttribute( "intermediateExists", pack.HasIntermediate() );
         CORE::CDataNode* profiles = item->AddChild( "outputProfiles", GUCEF_DATATYPE_ARRAY );
-        for ( size_t p=0; p<pack.manifest.cookProfiles.size(); ++p )
+        for ( size_t p=0; p<pack.manifest.m_cookProfiles.size(); ++p )
         {
-            const CORE::CString folder = pack.FindProfileFolder( pack.manifest.cookProfiles[ p ].name );
+            const CORE::CString folder = pack.FindProfileFolder( pack.manifest.m_cookProfiles[ p ].m_name );
             if ( !folder.IsNULLOrEmpty() && vfs.DirExists( folder ) )
-                profiles->AddValueAsChild( pack.manifest.cookProfiles[ p ].name );
+                profiles->AddValueAsChild( pack.manifest.m_cookProfiles[ p ].m_name );
         }
     }
     call.FinishPage( first, shown, (UInt32) selected.size() );
@@ -506,11 +506,11 @@ CPipelineInspectionOperations::PackGet( CPipelineOperationCall& call )
     manifestNode->SetName( "manifest" );
     call.SetRooted( *manifestNode, "source", pack.manifest.GetSourcePath() );
     call.SetRooted( *manifestNode, "intermediate", pack.manifest.GetIntermediatePath() );
-    if ( pack.manifest.output.IsNULLOrEmpty() )
+    if ( pack.manifest.m_output.IsNULLOrEmpty() )
         manifestNode->SetAttribute( "output", CORE::CVariant() );
     else
         call.SetRooted( *manifestNode, "output", pack.manifest.GetOutputPath() );
-    if ( pack.manifest.overrides.IsNULLOrEmpty() )
+    if ( pack.manifest.m_overrides.IsNULLOrEmpty() )
         manifestNode->SetAttribute( "overrides", CORE::CVariant() );
     else
         call.SetRooted( *manifestNode, "overrides", pack.manifest.GetOverridesPath() );
@@ -518,8 +518,8 @@ CPipelineInspectionOperations::PackGet( CPipelineOperationCall& call )
 
     AddLicence( call, pack, true, document );
     CORE::CDataNode* profiles = document.AddChild( "cookProfiles", GUCEF_DATATYPE_ARRAY );
-    for ( size_t p=0; p<pack.manifest.cookProfiles.size(); ++p )
-        pack.manifest.cookProfiles[ p ].Serialize( *profiles->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+    for ( size_t p=0; p<pack.manifest.m_cookProfiles.size(); ++p )
+        pack.manifest.m_cookProfiles[ p ].Serialize( *profiles->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
     AddLastRun( pack, document );
 
     AddLink( document, ASSETSTORE::CAssetToolUris::ForPack( pack.packId, "manifest" ), "manifest", "application/json" );
@@ -755,15 +755,15 @@ CPipelineInspectionOperations::AssetReport( CPipelineOperationCall& call )
         else
         {
             CORE::CDataNode* node = document.AddChild( "cache", GUCEF_DATATYPE_OBJECT );
-            node->SetAttribute( "key", cache.key );
-            node->SetAttribute( "sourceHash", cache.sourceHash );
-            node->SetAttribute( "settingsHash", cache.settingsHash );
-            node->SetAttribute( "cookPending", cache.cookPending );
+            node->SetAttribute( "key", cache.m_key );
+            node->SetAttribute( "sourceHash", cache.m_sourceHash );
+            node->SetAttribute( "settingsHash", cache.m_settingsHash );
+            node->SetAttribute( "cookPending", cache.m_cookPending );
             CORE::CDataNode* plugins = node->AddChild( "plugins", GUCEF_DATATYPE_OBJECT );
-            for ( ASSETCONVERTER::CAssetCacheEntry::TPluginVersionMap::const_iterator p=cache.plugins.begin(); p!=cache.plugins.end(); ++p )
+            for ( ASSETCONVERTER::CAssetCacheEntry::TPluginVersionMap::const_iterator p=cache.m_plugins.begin(); p!=cache.m_plugins.end(); ++p )
                 plugins->SetAttribute( (*p).first, (*p).second );
             CORE::CDataNode* dependencies = node->AddChild( "dependencies", GUCEF_DATATYPE_OBJECT );
-            for ( ASSETCONVERTER::CAssetCacheEntry::THashMap::const_iterator d=cache.dependencies.begin(); d!=cache.dependencies.end(); ++d )
+            for ( ASSETCONVERTER::CAssetCacheEntry::THashMap::const_iterator d=cache.m_dependencies.begin(); d!=cache.m_dependencies.end(); ++d )
                 dependencies->SetAttribute( (*d).first, (*d).second );
         }
     }
@@ -905,8 +905,8 @@ CPipelineInspectionOperations::CookOutputs( CPipelineOperationCall& call )
     if ( !call.FindRequestPack( pack, false ) )
         return call.result.status;
     CORE::CString profile = call.GetArgument( "profile" );
-    if ( profile.IsNULLOrEmpty() && !pack.manifest.cookProfiles.empty() )
-        profile = pack.manifest.cookProfiles[ 0 ].name;
+    if ( profile.IsNULLOrEmpty() && !pack.manifest.m_cookProfiles.empty() )
+        profile = pack.manifest.m_cookProfiles[ 0 ].m_name;
     const CORE::CString sort = call.GetArgument( "sort" );
     if ( !sort.IsNULLOrEmpty() && "inclusive-size" != sort && "name" != sort )
         return call.Fail( CPipelineOperationCall::ErrorInvalidArguments, "sort is inclusive-size or name" );
@@ -919,11 +919,11 @@ CPipelineInspectionOperations::CookOutputs( CPipelineOperationCall& call )
     // the targets that have files of the profile; without a name the first of them is shown
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     CORE::CString::StringVector targets;
-    for ( size_t t=0; t<pack.manifest.cookTargets.size(); ++t )
+    for ( size_t t=0; t<pack.manifest.m_cookTargets.size(); ++t )
     {
-        const CORE::CString own = pack.FindProfileFolder( profile, pack.manifest.cookTargets[ t ] );
+        const CORE::CString own = pack.FindProfileFolder( profile, pack.manifest.m_cookTargets[ t ] );
         if ( !own.IsNULLOrEmpty() && vfs.FileExists( ASSETCONVERTER::CVfsPaths::Join( own, "references.json" ) ) )
-            targets.push_back( pack.manifest.cookTargets[ t ] );
+            targets.push_back( pack.manifest.m_cookTargets[ t ] );
     }
     CORE::CString target = call.GetArgument( "target" );
     if ( target.IsNULLOrEmpty() && !targets.empty() )

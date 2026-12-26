@@ -95,8 +95,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CCookedOutputResolver
         STALEREASON_INCOMPLETE          /**< the conversion did not finish: a cooked file is gone or the cooking was interrupted */
     };
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SOptions
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SOptions
     {
+        public:
+
         CORE::CString profile;      /**< the cook profile whose files are wanted: "desktop" */
         CORE::CString cookTarget;   /**< the cook target whose files are wanted: "ogre" (the target of the window the answer is for) */
         CORE::CString cookedArea;   /**< the area of the cook target in a location: empty takes the area of the enabled target from the target table of the store */
@@ -104,8 +106,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CCookedOutputResolver
     };
 
     /** What was found for an asset */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SCookedOutput
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SCookedOutput
     {
+        public:
+
         EState state;
         bool verified;                          /**< Verify() has run (a located output that was not verified is current only provisionally) */
         bool sourceVerified;                    /**< the source could be read and was compared; false for a source that is gone (a pack that kept only its converted files) */

@@ -42,19 +42,19 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 CAssetSubMesh::CAssetSubMesh( void )
-    : positions()
-    , normals()
-    , tangents()
-    , colours()
-    , masks()
-    , joints()
-    , weights()
-    , influencesPerVertex( 0 )
-    , indices()
-    , materialIndex( -1 )
-    , morphTargets()
-    , coloursAreBaseColour( false )
-    , hiddenBy( 0 )
+    : m_positions()
+    , m_normals()
+    , m_tangents()
+    , m_colours()
+    , m_masks()
+    , m_joints()
+    , m_weights()
+    , m_influencesPerVertex( 0 )
+    , m_indices()
+    , m_materialIndex( -1 )
+    , m_morphTargets()
+    , m_coloursAreBaseColour( false )
+    , m_hiddenBy( 0 )
 {GUCEF_TRACE;
 
 }
@@ -65,7 +65,7 @@ UInt32
 CAssetSubMesh::GetVertexCount( void ) const
 {GUCEF_TRACE;
 
-    return (UInt32) ( positions.size() / 3 );
+    return (UInt32) ( m_positions.size() / 3 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -74,7 +74,7 @@ UInt32
 CAssetSubMesh::GetTriangleCount( void ) const
 {GUCEF_TRACE;
 
-    return (UInt32) ( indices.size() / 3 );
+    return (UInt32) ( m_indices.size() / 3 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -85,7 +85,7 @@ CAssetSubMesh::GetUvSetCount( void ) const
 
     UInt32 count = 0;
     for ( UInt32 i=0; i<MaxUvSets; ++i )
-        if ( !uvSets[ i ].empty() )
+        if ( !m_uvSets[ i ].empty() )
             count = i+1;
     return count;
 }
@@ -96,7 +96,7 @@ bool
 CAssetSubMesh::HasNormals( void ) const
 {GUCEF_TRACE;
 
-    return !normals.empty() && normals.size() == positions.size();
+    return !m_normals.empty() && m_normals.size() == m_positions.size();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -105,7 +105,7 @@ bool
 CAssetSubMesh::HasTangents( void ) const
 {GUCEF_TRACE;
 
-    return !tangents.empty() && tangents.size() / 4 == positions.size() / 3;
+    return !m_tangents.empty() && m_tangents.size() / 4 == m_positions.size() / 3;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -114,10 +114,10 @@ bool
 CAssetSubMesh::HasBaseColourTint( void ) const
 {GUCEF_TRACE;
 
-    if ( !coloursAreBaseColour )
+    if ( !m_coloursAreBaseColour )
         return false;
-    for ( size_t c=0; c<colours.size(); ++c )
-        if ( colours[ c ] < 1.0f )
+    for ( size_t c=0; c<m_colours.size(); ++c )
+        if ( m_colours[ c ] < 1.0f )
             return true;
     return false;
 }
@@ -128,7 +128,7 @@ bool
 CAssetSubMesh::IsSkinned( void ) const
 {GUCEF_TRACE;
 
-    return influencesPerVertex > 0 && !joints.empty();
+    return m_influencesPerVertex > 0 && !m_joints.empty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -138,9 +138,9 @@ CAssetSubMesh::GetUsedJointCount( void ) const
 {GUCEF_TRACE;
 
     GUCEF::set< UInt32 > used;
-    for ( size_t i=0; i<joints.size() && i<weights.size(); ++i )
-        if ( weights[ i ] > 0.0f )
-            used.insert( joints[ i ] );
+    for ( size_t i=0; i<m_joints.size() && i<m_weights.size(); ++i )
+        if ( m_weights[ i ] > 0.0f )
+            used.insert( m_joints[ i ] );
     return (UInt32) used.size();
 }
 
@@ -150,11 +150,11 @@ void
 CAssetSubMesh::ReverseWinding( void )
 {GUCEF_TRACE;
 
-    for ( size_t i=0; i+2<indices.size(); i+=3 )
+    for ( size_t i=0; i+2<m_indices.size(); i+=3 )
     {
-        const UInt32 swap = indices[ i+1 ];
-        indices[ i+1 ] = indices[ i+2 ];
-        indices[ i+2 ] = swap;
+        const UInt32 swap = m_indices[ i+1 ];
+        m_indices[ i+1 ] = m_indices[ i+2 ];
+        m_indices[ i+2 ] = swap;
     }
 }
 
@@ -201,19 +201,19 @@ CAssetSubMesh::Transform( const MATH::TFloat32Matrix4D& matrix )
         for ( UInt32 c=0; c<3; ++c )
             normalMatrix( r, c ) *= scale;
 
-    TransformStream( matrix, positions, 3, true, false );
-    TransformStream( normalMatrix, normals, 3, false, true );
-    TransformStream( matrix, tangents, 4, false, true );
-    for ( size_t m=0; m<morphTargets.size(); ++m )
+    TransformStream( matrix, m_positions, 3, true, false );
+    TransformStream( normalMatrix, m_normals, 3, false, true );
+    TransformStream( matrix, m_tangents, 4, false, true );
+    for ( size_t m=0; m<m_morphTargets.size(); ++m )
     {
-        TransformStream( matrix, morphTargets[ m ].positionDeltas, 3, false, false );
-        TransformStream( normalMatrix, morphTargets[ m ].normalDeltas, 3, false, false );
-        TransformStream( matrix, morphTargets[ m ].tangentDeltas, 3, false, false );
+        TransformStream( matrix, m_morphTargets[ m ].positionDeltas, 3, false, false );
+        TransformStream( normalMatrix, m_morphTargets[ m ].normalDeltas, 3, false, false );
+        TransformStream( matrix, m_morphTargets[ m ].tangentDeltas, 3, false, false );
     }
     if ( isMirrored )
     {
-        for ( size_t v=3; v<tangents.size(); v+=4 )
-            tangents[ v ] = -tangents[ v ];
+        for ( size_t v=3; v<m_tangents.size(); v+=4 )
+            m_tangents[ v ] = -m_tangents[ v ];
         ReverseWinding();
     }
 }
@@ -236,30 +236,30 @@ CAssetSubMesh::Append( const CAssetSubMesh& other )
 
     const UInt32 vertices = GetVertexCount();
     const UInt32 added = other.GetVertexCount();
-    if ( this == &other || materialIndex != other.materialIndex || coloursAreBaseColour != other.coloursAreBaseColour || hiddenBy != other.hiddenBy ||
-         influencesPerVertex != other.influencesPerVertex || !morphTargets.empty() || !other.morphTargets.empty() || 0 == vertices || 0 == added )
+    if ( this == &other || m_materialIndex != other.m_materialIndex || m_coloursAreBaseColour != other.m_coloursAreBaseColour || m_hiddenBy != other.m_hiddenBy ||
+         m_influencesPerVertex != other.m_influencesPerVertex || !m_morphTargets.empty() || !other.m_morphTargets.empty() || 0 == vertices || 0 == added )
         return false;
-    bool isSame = IsSameWidth( normals, vertices, other.normals, added ) && IsSameWidth( tangents, vertices, other.tangents, added ) &&
-                  IsSameWidth( colours, vertices, other.colours, added ) && IsSameWidth( masks, vertices, other.masks, added ) &&
-                  joints.size() == (size_t) vertices * influencesPerVertex && other.joints.size() == (size_t) added * influencesPerVertex &&
-                  weights.size() == joints.size() && other.weights.size() == other.joints.size();
+    bool isSame = IsSameWidth( m_normals, vertices, other.m_normals, added ) && IsSameWidth( m_tangents, vertices, other.m_tangents, added ) &&
+                  IsSameWidth( m_colours, vertices, other.m_colours, added ) && IsSameWidth( m_masks, vertices, other.m_masks, added ) &&
+                  m_joints.size() == (size_t) vertices * m_influencesPerVertex && other.m_joints.size() == (size_t) added * m_influencesPerVertex &&
+                  m_weights.size() == m_joints.size() && other.m_weights.size() == other.m_joints.size();
     for ( UInt32 u=0; u<MaxUvSets; ++u )
-        isSame = isSame && IsSameWidth( uvSets[ u ], vertices, other.uvSets[ u ], added );
+        isSame = isSame && IsSameWidth( m_uvSets[ u ], vertices, other.m_uvSets[ u ], added );
     if ( !isSame )
         return false;
 
-    positions.insert( positions.end(), other.positions.begin(), other.positions.end() );
-    normals.insert( normals.end(), other.normals.begin(), other.normals.end() );
-    tangents.insert( tangents.end(), other.tangents.begin(), other.tangents.end() );
+    m_positions.insert( m_positions.end(), other.m_positions.begin(), other.m_positions.end() );
+    m_normals.insert( m_normals.end(), other.m_normals.begin(), other.m_normals.end() );
+    m_tangents.insert( m_tangents.end(), other.m_tangents.begin(), other.m_tangents.end() );
     for ( UInt32 u=0; u<MaxUvSets; ++u )
-        uvSets[ u ].insert( uvSets[ u ].end(), other.uvSets[ u ].begin(), other.uvSets[ u ].end() );
-    colours.insert( colours.end(), other.colours.begin(), other.colours.end() );
-    masks.insert( masks.end(), other.masks.begin(), other.masks.end() );
-    joints.insert( joints.end(), other.joints.begin(), other.joints.end() );
-    weights.insert( weights.end(), other.weights.begin(), other.weights.end() );
-    indices.reserve( indices.size() + other.indices.size() );
-    for ( size_t i=0; i<other.indices.size(); ++i )
-        indices.push_back( vertices + other.indices[ i ] );
+        m_uvSets[ u ].insert( m_uvSets[ u ].end(), other.m_uvSets[ u ].begin(), other.m_uvSets[ u ].end() );
+    m_colours.insert( m_colours.end(), other.m_colours.begin(), other.m_colours.end() );
+    m_masks.insert( m_masks.end(), other.m_masks.begin(), other.m_masks.end() );
+    m_joints.insert( m_joints.end(), other.m_joints.begin(), other.m_joints.end() );
+    m_weights.insert( m_weights.end(), other.m_weights.begin(), other.m_weights.end() );
+    m_indices.reserve( m_indices.size() + other.m_indices.size() );
+    for ( size_t i=0; i<other.m_indices.size(); ++i )
+        m_indices.push_back( vertices + other.m_indices[ i ] );
     return true;
 }
 
@@ -269,22 +269,22 @@ void
 CAssetSubMesh::Clip( const Float32 low[ 3 ], const Float32 high[ 3 ] )
 {GUCEF_TRACE;
 
-    joints.clear();
-    weights.clear();
-    influencesPerVertex = 0;
-    morphTargets.clear();
+    m_joints.clear();
+    m_weights.clear();
+    m_influencesPerVertex = 0;
+    m_morphTargets.clear();
     const UInt32 vertices = GetVertexCount();
     if ( 0 == vertices )
         return;
 
     // the streams of the vertices, with what one vertex has of each
-    TFloatVector* streams[ 5 + MaxUvSets ] = { &positions, &normals, &tangents, &colours, &masks };
+    TFloatVector* streams[ 5 + MaxUvSets ] = { &m_positions, &m_normals, &m_tangents, &m_colours, &m_masks };
     size_t widths[ 5 + MaxUvSets ];
     size_t width = 0;
     for ( UInt32 s=0; s<5+MaxUvSets; ++s )
     {
         if ( s >= 5 )
-            streams[ s ] = &uvSets[ s-5 ];
+            streams[ s ] = &m_uvSets[ s-5 ];
         widths[ s ] = streams[ s ]->size() / vertices;
         width += widths[ s ];
     }
@@ -305,11 +305,11 @@ CAssetSubMesh::Clip( const Float32 low[ 3 ], const Float32 high[ 3 ] )
     typedef GUCEF::map< UInt32, UInt32 > TCornerMap;
     typedef GUCEF::map< UInt32, TCornerMap > TEdgeMap;
     TEdgeMap cuts[ 6 ];
-    for ( size_t t=0; t+2<indices.size(); t+=3 )
+    for ( size_t t=0; t+2<m_indices.size(); t+=3 )
     {
-        if ( indices[ t ] >= vertices || indices[ t+1 ] >= vertices || indices[ t+2 ] >= vertices )
+        if ( m_indices[ t ] >= vertices || m_indices[ t+1 ] >= vertices || m_indices[ t+2 ] >= vertices )
             continue;
-        polygon.assign( indices.begin() + t, indices.begin() + t + 3 );
+        polygon.assign( m_indices.begin() + t, m_indices.begin() + t + 3 );
         for ( UInt32 p=0; p<6 && !polygon.empty(); ++p )
         {
             const UInt32 axis = p / 2;
@@ -353,7 +353,7 @@ CAssetSubMesh::Clip( const Float32 low[ 3 ], const Float32 high[ 3 ] )
 
     for ( UInt32 s=0; s<5+MaxUvSets; ++s )
         streams[ s ]->clear();
-    indices.clear();
+    m_indices.clear();
     const UInt32 unused = (UInt32) -1;
     TUInt32Vector numbers( corners.size() / width, unused );
     UInt32 count = 0;
@@ -368,22 +368,22 @@ CAssetSubMesh::Clip( const Float32 low[ 3 ], const Float32 high[ 3 ] )
                 for ( size_t c=0; c<widths[ s ]; ++c )
                     streams[ s ]->push_back( corners[ at++ ] );
         }
-        indices.push_back( numbers[ corner ] );
+        m_indices.push_back( numbers[ corner ] );
     }
 
     // the blend of two directions is shorter than they are
-    for ( size_t n=0; n+2<normals.size(); n+=3 )
+    for ( size_t n=0; n+2<m_normals.size(); n+=3 )
     {
-        const Float32 length = sqrtf( normals[ n ] * normals[ n ] + normals[ n+1 ] * normals[ n+1 ] + normals[ n+2 ] * normals[ n+2 ] );
+        const Float32 length = sqrtf( m_normals[ n ] * m_normals[ n ] + m_normals[ n+1 ] * m_normals[ n+1 ] + m_normals[ n+2 ] * m_normals[ n+2 ] );
         for ( UInt32 c=0; c<3 && length > 0.0f; ++c )
-            normals[ n+c ] /= length;
+            m_normals[ n+c ] /= length;
     }
-    for ( size_t n=0; n+3<tangents.size(); n+=4 )
+    for ( size_t n=0; n+3<m_tangents.size(); n+=4 )
     {
-        const Float32 length = sqrtf( tangents[ n ] * tangents[ n ] + tangents[ n+1 ] * tangents[ n+1 ] + tangents[ n+2 ] * tangents[ n+2 ] );
+        const Float32 length = sqrtf( m_tangents[ n ] * m_tangents[ n ] + m_tangents[ n+1 ] * m_tangents[ n+1 ] + m_tangents[ n+2 ] * m_tangents[ n+2 ] );
         for ( UInt32 c=0; c<3 && length > 0.0f; ++c )
-            tangents[ n+c ] /= length;
-        tangents[ n+3 ] = tangents[ n+3 ] < 0.0f ? -1.0f : 1.0f;
+            m_tangents[ n+c ] /= length;
+        m_tangents[ n+3 ] = m_tangents[ n+3 ] < 0.0f ? -1.0f : 1.0f;
     }
 }
 
@@ -407,64 +407,64 @@ CAssetSubMesh::ExtractTriangles( const TUInt32Vector& triangles, CAssetSubMesh& 
 {GUCEF_TRACE;
 
     out = CAssetSubMesh();
-    out.materialIndex = materialIndex;
-    out.coloursAreBaseColour = coloursAreBaseColour;
-    out.hiddenBy = hiddenBy;
-    out.influencesPerVertex = influencesPerVertex;
+    out.m_materialIndex = m_materialIndex;
+    out.m_coloursAreBaseColour = m_coloursAreBaseColour;
+    out.m_hiddenBy = m_hiddenBy;
+    out.m_influencesPerVertex = m_influencesPerVertex;
     const UInt32 vertexCount = GetVertexCount();
-    const UInt32 colourWidth = 0 == vertexCount ? 0 : (UInt32) ( colours.size() / vertexCount );
-    const UInt32 influences = influencesPerVertex;
-    for ( size_t t=0; t<morphTargets.size(); ++t )
+    const UInt32 colourWidth = 0 == vertexCount ? 0 : (UInt32) ( m_colours.size() / vertexCount );
+    const UInt32 influences = m_influencesPerVertex;
+    for ( size_t t=0; t<m_morphTargets.size(); ++t )
     {
         CAssetMorphTarget target;
-        target.name = morphTargets[ t ].name;
-        target.defaultWeight = morphTargets[ t ].defaultWeight;
-        out.morphTargets.push_back( target );
+        target.name = m_morphTargets[ t ].name;
+        target.defaultWeight = m_morphTargets[ t ].defaultWeight;
+        out.m_morphTargets.push_back( target );
     }
 
     GUCEF::map< UInt32, UInt32 > newIndex;
     for ( size_t i=0; i<triangles.size(); ++i )
     {
         const size_t first = (size_t) triangles[ i ] * 3;
-        if ( first + 2 >= indices.size() )
+        if ( first + 2 >= m_indices.size() )
             continue;
         for ( UInt32 c=0; c<3; ++c )
         {
-            const UInt32 vertex = indices[ first + c ];
+            const UInt32 vertex = m_indices[ first + c ];
             GUCEF::map< UInt32, UInt32 >::iterator found = newIndex.find( vertex );
             if ( found != newIndex.end() )
             {
-                out.indices.push_back( (*found).second );
+                out.m_indices.push_back( (*found).second );
                 continue;
             }
             const UInt32 index = out.GetVertexCount();
             newIndex[ vertex ] = index;
-            out.indices.push_back( index );
-            CopyVertex( positions, out.positions, vertex, 3, vertexCount );
-            CopyVertex( normals, out.normals, vertex, 3, vertexCount );
-            CopyVertex( tangents, out.tangents, vertex, 4, vertexCount );
+            out.m_indices.push_back( index );
+            CopyVertex( m_positions, out.m_positions, vertex, 3, vertexCount );
+            CopyVertex( m_normals, out.m_normals, vertex, 3, vertexCount );
+            CopyVertex( m_tangents, out.m_tangents, vertex, 4, vertexCount );
             for ( UInt32 u=0; u<MaxUvSets; ++u )
-                CopyVertex( uvSets[ u ], out.uvSets[ u ], vertex, 2, vertexCount );
-            CopyVertex( colours, out.colours, vertex, colourWidth, vertexCount );
-            CopyVertex( masks, out.masks, vertex, 4, vertexCount );
-            if ( influences > 0 && joints.size() == (size_t) vertexCount * influences && weights.size() == (size_t) vertexCount * influences )
+                CopyVertex( m_uvSets[ u ], out.m_uvSets[ u ], vertex, 2, vertexCount );
+            CopyVertex( m_colours, out.m_colours, vertex, colourWidth, vertexCount );
+            CopyVertex( m_masks, out.m_masks, vertex, 4, vertexCount );
+            if ( influences > 0 && m_joints.size() == (size_t) vertexCount * influences && m_weights.size() == (size_t) vertexCount * influences )
             {
                 for ( UInt32 k=0; k<influences; ++k )
                 {
-                    out.joints.push_back( joints[ (size_t) vertex * influences + k ] );
-                    out.weights.push_back( weights[ (size_t) vertex * influences + k ] );
+                    out.m_joints.push_back( m_joints[ (size_t) vertex * influences + k ] );
+                    out.m_weights.push_back( m_weights[ (size_t) vertex * influences + k ] );
                 }
             }
-            for ( size_t t=0; t<morphTargets.size(); ++t )
+            for ( size_t t=0; t<m_morphTargets.size(); ++t )
             {
-                CopyVertex( morphTargets[ t ].positionDeltas, out.morphTargets[ t ].positionDeltas, vertex, 3, vertexCount );
-                CopyVertex( morphTargets[ t ].normalDeltas, out.morphTargets[ t ].normalDeltas, vertex, 3, vertexCount );
-                CopyVertex( morphTargets[ t ].tangentDeltas, out.morphTargets[ t ].tangentDeltas, vertex, 3, vertexCount );
+                CopyVertex( m_morphTargets[ t ].positionDeltas, out.m_morphTargets[ t ].positionDeltas, vertex, 3, vertexCount );
+                CopyVertex( m_morphTargets[ t ].normalDeltas, out.m_morphTargets[ t ].normalDeltas, vertex, 3, vertexCount );
+                CopyVertex( m_morphTargets[ t ].tangentDeltas, out.m_morphTargets[ t ].tangentDeltas, vertex, 3, vertexCount );
             }
         }
     }
-    if ( out.joints.empty() )
-        out.influencesPerVertex = 0;
+    if ( out.m_joints.empty() )
+        out.m_influencesPerVertex = 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -474,42 +474,42 @@ CAssetSubMesh::GenerateFlatNormals( void )
 {GUCEF_TRACE;
 
     const UInt32 vertexCount = GetVertexCount();
-    if ( 0 == vertexCount || indices.size() < 3 )
+    if ( 0 == vertexCount || m_indices.size() < 3 )
         return;
-    for ( size_t i=0; i<indices.size(); ++i )
-        if ( indices[ i ] >= vertexCount )
+    for ( size_t i=0; i<m_indices.size(); ++i )
+        if ( m_indices[ i ] >= vertexCount )
             return;
 
     const CAssetSubMesh source( *this );
-    const UInt32 colourWidth = (UInt32) ( source.colours.size() / vertexCount );
-    const UInt32 influences = source.influencesPerVertex;
-    const bool skinned = influences > 0 && source.joints.size() == (size_t) vertexCount * influences &&
-                         source.weights.size() == (size_t) vertexCount * influences;
-    positions.clear();
-    normals.clear();
-    tangents.clear();
+    const UInt32 colourWidth = (UInt32) ( source.m_colours.size() / vertexCount );
+    const UInt32 influences = source.m_influencesPerVertex;
+    const bool skinned = influences > 0 && source.m_joints.size() == (size_t) vertexCount * influences &&
+                         source.m_weights.size() == (size_t) vertexCount * influences;
+    m_positions.clear();
+    m_normals.clear();
+    m_tangents.clear();
     for ( UInt32 u=0; u<MaxUvSets; ++u )
-        uvSets[ u ].clear();
-    colours.clear();
-    masks.clear();
-    joints.clear();
-    weights.clear();
-    indices.clear();
-    for ( size_t t=0; t<morphTargets.size(); ++t )
+        m_uvSets[ u ].clear();
+    m_colours.clear();
+    m_masks.clear();
+    m_joints.clear();
+    m_weights.clear();
+    m_indices.clear();
+    for ( size_t t=0; t<m_morphTargets.size(); ++t )
     {
-        morphTargets[ t ].positionDeltas.clear();
-        morphTargets[ t ].normalDeltas.clear();
-        morphTargets[ t ].tangentDeltas.clear();
+        m_morphTargets[ t ].positionDeltas.clear();
+        m_morphTargets[ t ].normalDeltas.clear();
+        m_morphTargets[ t ].tangentDeltas.clear();
     }
 
     // the vertices made of a vertex of the source, one per normal
     GUCEF::map< UInt32, TUInt32Vector > made;
-    const size_t cornerCount = ( source.indices.size() / 3 ) * 3;
+    const size_t cornerCount = ( source.m_indices.size() / 3 ) * 3;
     for ( size_t i=0; i<cornerCount; i+=3 )
     {
-        const Float32* a = &source.positions[ (size_t) source.indices[ i ] * 3 ];
-        const Float32* b = &source.positions[ (size_t) source.indices[ i+1 ] * 3 ];
-        const Float32* c = &source.positions[ (size_t) source.indices[ i+2 ] * 3 ];
+        const Float32* a = &source.m_positions[ (size_t) source.m_indices[ i ] * 3 ];
+        const Float32* b = &source.m_positions[ (size_t) source.m_indices[ i+1 ] * 3 ];
+        const Float32* c = &source.m_positions[ (size_t) source.m_indices[ i+2 ] * 3 ];
         const Float64 ab[ 3 ] = { b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ], b[ 2 ] - a[ 2 ] };
         const Float64 ac[ 3 ] = { c[ 0 ] - a[ 0 ], c[ 1 ] - a[ 1 ], c[ 2 ] - a[ 2 ] };
         const Float64 n[ 3 ] = { ab[ 1 ] * ac[ 2 ] - ab[ 2 ] * ac[ 1 ], ab[ 2 ] * ac[ 0 ] - ab[ 0 ] * ac[ 2 ], ab[ 0 ] * ac[ 1 ] - ab[ 1 ] * ac[ 0 ] };
@@ -520,44 +520,44 @@ CAssetSubMesh::GenerateFlatNormals( void )
                                       length > 0.0 ? (Float32) ( n[ 2 ] / length ) : 1.0f };
         for ( UInt32 corner=0; corner<3; ++corner )
         {
-            const UInt32 vertex = source.indices[ i + corner ];
+            const UInt32 vertex = source.m_indices[ i + corner ];
             TUInt32Vector& candidates = made[ vertex ];
             UInt32 index = GetVertexCount();
             for ( size_t k=0; k<candidates.size(); ++k )
             {
-                const Float32* other = &normals[ (size_t) candidates[ k ] * 3 ];
+                const Float32* other = &m_normals[ (size_t) candidates[ k ] * 3 ];
                 if ( other[ 0 ] * normal[ 0 ] + other[ 1 ] * normal[ 1 ] + other[ 2 ] * normal[ 2 ] > 0.99999f )
                 {
                     index = candidates[ k ];
                     break;
                 }
             }
-            indices.push_back( index );
+            m_indices.push_back( index );
             if ( index < GetVertexCount() )
                 continue;
             candidates.push_back( index );
-            CopyVertex( source.positions, positions, vertex, 3, vertexCount );
-            normals.push_back( normal[ 0 ] );
-            normals.push_back( normal[ 1 ] );
-            normals.push_back( normal[ 2 ] );
+            CopyVertex( source.m_positions, m_positions, vertex, 3, vertexCount );
+            m_normals.push_back( normal[ 0 ] );
+            m_normals.push_back( normal[ 1 ] );
+            m_normals.push_back( normal[ 2 ] );
             for ( UInt32 u=0; u<MaxUvSets; ++u )
-                CopyVertex( source.uvSets[ u ], uvSets[ u ], vertex, 2, vertexCount );
-            CopyVertex( source.colours, colours, vertex, colourWidth, vertexCount );
-            CopyVertex( source.masks, masks, vertex, 4, vertexCount );
+                CopyVertex( source.m_uvSets[ u ], m_uvSets[ u ], vertex, 2, vertexCount );
+            CopyVertex( source.m_colours, m_colours, vertex, colourWidth, vertexCount );
+            CopyVertex( source.m_masks, m_masks, vertex, 4, vertexCount );
             if ( skinned )
             {
                 for ( UInt32 k=0; k<influences; ++k )
                 {
-                    joints.push_back( source.joints[ (size_t) vertex * influences + k ] );
-                    weights.push_back( source.weights[ (size_t) vertex * influences + k ] );
+                    m_joints.push_back( source.m_joints[ (size_t) vertex * influences + k ] );
+                    m_weights.push_back( source.m_weights[ (size_t) vertex * influences + k ] );
                 }
             }
-            for ( size_t t=0; t<morphTargets.size(); ++t )
-                CopyVertex( source.morphTargets[ t ].positionDeltas, morphTargets[ t ].positionDeltas, vertex, 3, vertexCount );
+            for ( size_t t=0; t<m_morphTargets.size(); ++t )
+                CopyVertex( source.m_morphTargets[ t ].positionDeltas, m_morphTargets[ t ].positionDeltas, vertex, 3, vertexCount );
         }
     }
-    if ( joints.empty() )
-        influencesPerVertex = 0;
+    if ( m_joints.empty() )
+        m_influencesPerVertex = 0;
 }
 
 /*-------------------------------------------------------------------------//

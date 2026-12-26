@@ -138,24 +138,24 @@ BindSubMesh( const ASSETCONVERTER::CHairRootBinder& binder, const ASSETCONVERTER
 
     ASSETCONVERTER::CHairRootBinder::TUInt32Vector triangles;
     ASSETCONVERTER::CHairRootBinder::TFloatVector barycentrics, moved, distances;
-    if ( !binder.Bind( subMesh.positions, MeshInfluences, triangles, barycentrics, subMesh.joints, subMesh.weights, moved, distances, problem ) )
+    if ( !binder.Bind( subMesh.m_positions, MeshInfluences, triangles, barycentrics, subMesh.m_joints, subMesh.m_weights, moved, distances, problem ) )
         return false;
-    subMesh.influencesPerVertex = MeshInfluences;
-    const UInt32 vertexCount = (UInt32) ( subMesh.positions.size() / 3 );
+    subMesh.m_influencesPerVertex = MeshInfluences;
+    const UInt32 vertexCount = (UInt32) ( subMesh.m_positions.size() / 3 );
     if ( GUCEF_NULL != source )
     {
-        const bool tangentsOfFour = subMesh.tangents.size() == (size_t) vertexCount * 4;
-        const bool tangentsOfThree = subMesh.tangents.size() == (size_t) vertexCount * 3;
-        const bool hasNormals = subMesh.normals.size() == (size_t) vertexCount * 3;
+        const bool tangentsOfFour = subMesh.m_tangents.size() == (size_t) vertexCount * 4;
+        const bool tangentsOfThree = subMesh.m_tangents.size() == (size_t) vertexCount * 3;
+        const bool hasNormals = subMesh.m_normals.size() == (size_t) vertexCount * 3;
         const size_t tangentStride = tangentsOfFour ? 4 : 3;
         for ( UInt32 v=0; v<vertexCount; ++v )
         {
-            Float32* normal = hasNormals ? &subMesh.normals[ (size_t) v * 3 ] : GUCEF_NULL;
-            Float32* tangent = ( tangentsOfFour || tangentsOfThree ) ? &subMesh.tangents[ (size_t) v * tangentStride ] : GUCEF_NULL;
+            Float32* normal = hasNormals ? &subMesh.m_normals[ (size_t) v * 3 ] : GUCEF_NULL;
+            Float32* tangent = ( tangentsOfFour || tangentsOfThree ) ? &subMesh.m_tangents[ (size_t) v * tangentStride ] : GUCEF_NULL;
             ASSETCONVERTER::CHairRootBinder::TransferDirections( *source, target, triangles[ v ], normal, tangent );
         }
     }
-    subMesh.positions = moved;
+    subMesh.m_positions = moved;
     return true;
 }
 
@@ -167,8 +167,8 @@ AddTexture( const CORE::CString& objectPath, const CUnrealObjectPathResolver& re
 {GUCEF_TRACE;
 
     const CORE::CString name = CUnrealObjectPathResolver::ObjectNameOf( objectPath );
-    for ( size_t t=0; t<scene.textures.size(); ++t )
-        if ( !name.IsNULLOrEmpty() && scene.textures[ t ].name == name )
+    for ( size_t t=0; t<scene.m_textures.size(); ++t )
+        if ( !name.IsNULLOrEmpty() && scene.m_textures[ t ].m_name == name )
             return (Int32) t;
     CORE::CString vfsPath;
     if ( !resolver.ResolveReference( objectPath, ASSETCONVERTER::CAssetReference::KindUsesTexture, vfsPath ) )
@@ -215,7 +215,7 @@ CUnrealGroomMeshImporter::AddMeshes( const CUnrealGroomReader& groom            
                                      ASSETCONVERTER::CConversionReport& report             )
 {GUCEF_TRACE;
 
-    if ( groomIndex < 0 || (size_t) groomIndex >= scene.grooms.size() )
+    if ( groomIndex < 0 || (size_t) groomIndex >= scene.m_grooms.size() )
         return 0;
     const CORE::CString& name = groom.GetName();
     const CUnrealObjectProperties values( groom.GetProperties() );
@@ -229,12 +229,12 @@ CUnrealGroomMeshImporter::AddMeshes( const CUnrealGroomReader& groom            
     bool bind = false;
     if ( binding.mesh >= 0 )
     {
-        if ( (size_t) binding.mesh >= scene.meshes.size() || binding.subMesh < 0 || (size_t) binding.subMesh >= scene.meshes[ (size_t) binding.mesh ].subMeshes.size() )
+        if ( (size_t) binding.mesh >= scene.m_meshes.size() || binding.subMesh < 0 || (size_t) binding.subMesh >= scene.m_meshes[ (size_t) binding.mesh ].subMeshes.size() )
         {
             report.AddError( SourceName, name, "The groom " + name + ": the submesh the hair cards are to be bound to is not in the scene" );
             return 0;
         }
-        target = scene.meshes[ (size_t) binding.mesh ].subMeshes[ (size_t) binding.subMesh ];
+        target = scene.m_meshes[ (size_t) binding.mesh ].subMeshes[ (size_t) binding.subMesh ];
         CORE::CString problem;
         if ( !binder.SetTarget( target, binding.source, problem ) )
         {
@@ -260,7 +260,7 @@ CUnrealGroomMeshImporter::AddMeshes( const CUnrealGroomReader& groom            
             const CORE::CString subject = name + " " + property + "[" + CORE::UInt32ToString( i ) + "]";
 
             // the groom keeps one list of levels, that of group 0, with one mesh per group
-            const ASSETCONVERTER::CAssetGroom& groomNow = scene.grooms[ (size_t) groomIndex ];
+            const ASSETCONVERTER::CAssetGroom& groomNow = scene.m_grooms[ (size_t) groomIndex ];
             if ( group < 0 || (size_t) group >= groomNow.groups.size() )
             {
                 report.AddSkipped( SourceName, subject, "The source names group " + CORE::Int32ToString( group ) + ", the groom has " + CORE::UInt64ToString( groomNow.groups.size() ) + " groups: not imported" );
@@ -328,14 +328,14 @@ CUnrealGroomMeshImporter::AddMeshes( const CUnrealGroomReader& groom            
                 }
                 GUCEF::vector< Int32 > slotMaterials;
                 CUnrealMaterialImporter::AddMaterialsOfSlots( package, mesh.materialSlots, resolver, scene, report, slotMaterials );
-                first = (Int32) scene.meshes.size();
+                first = (Int32) scene.m_meshes.size();
                 UInt32 rootNode = 0;
                 if ( !CUnrealStaticMeshConverter::AddToScene( mesh, slotMaterials, scene, report, rootNode ) )
                 {
                     first = -1;
                     continue;
                 }
-                const Int32 last = (Int32) scene.meshes.size();
+                const Int32 last = (Int32) scene.m_meshes.size();
                 if ( last <= first )
                 {
                     first = -1;
@@ -347,10 +347,10 @@ CUnrealGroomMeshImporter::AddMeshes( const CUnrealGroomReader& groom            
                     UInt32 boundVertices = 0;
                     for ( Int32 m=first; m<last; ++m )
                     {
-                        for ( size_t s=0; s<scene.meshes[ (size_t) m ].subMeshes.size(); ++s )
+                        for ( size_t s=0; s<scene.m_meshes[ (size_t) m ].subMeshes.size(); ++s )
                         {
                             CORE::CString problem;
-                            ASSETCONVERTER::CAssetSubMesh& subMesh = scene.meshes[ (size_t) m ].subMeshes[ s ];
+                            ASSETCONVERTER::CAssetSubMesh& subMesh = scene.m_meshes[ (size_t) m ].subMeshes[ s ];
                             if ( !BindSubMesh( binder, target, binding.source, subMesh, problem ) )
                             {
                                 report.AddError( SourceName, subject, "The mesh " + path + " cannot be bound: " + problem );
@@ -359,10 +359,10 @@ CUnrealGroomMeshImporter::AddMeshes( const CUnrealGroomReader& groom            
                             boundVertices += subMesh.GetVertexCount();
                         }
                     }
-                    for ( size_t n=0; n<scene.nodes.size(); ++n )
-                        if ( scene.nodes[ n ].mesh >= first && scene.nodes[ n ].mesh < last )
-                            scene.nodes[ n ].skin = binding.skin;
-                    report.AddInfo( SourceName, subject, "Mesh " + mesh.name + ": " + CORE::UInt32ToString( boundVertices ) + " vertices bound to submesh " + CORE::Int32ToString( binding.subMesh ) + " of " + scene.meshes[ (size_t) binding.mesh ].name +
+                    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
+                        if ( scene.m_nodes[ n ].mesh >= first && scene.m_nodes[ n ].mesh < last )
+                            scene.m_nodes[ n ].skin = binding.skin;
+                    report.AddInfo( SourceName, subject, "Mesh " + mesh.name + ": " + CORE::UInt32ToString( boundVertices ) + " vertices bound to submesh " + CORE::Int32ToString( binding.subMesh ) + " of " + scene.m_meshes[ (size_t) binding.mesh ].name +
                                     " with " + CORE::UInt32ToString( MeshInfluences ) + " influences" + ( GUCEF_NULL != binding.source ? ", carried from the template source mesh (positions through the frame of the root triangle, normals and tangents through its deformation gradient)" : "" ) );
                 }
                 else
@@ -370,7 +370,7 @@ CUnrealGroomMeshImporter::AddMeshes( const CUnrealGroomReader& groom            
             }
             if ( first < 0 )
                 continue;
-            scene.grooms[ (size_t) groomIndex ].lods[ (size_t) lod ].groupMeshes[ (size_t) group ] = first;
+            scene.m_grooms[ (size_t) groomIndex ].lods[ (size_t) lod ].groupMeshes[ (size_t) group ] = first;
             ++placed;
         }
     }
@@ -386,17 +386,17 @@ CUnrealGroomMeshImporter::AddMaterials( Int32 groomIndex                        
                                         ASSETCONVERTER::CConversionReport& report            )
 {GUCEF_TRACE;
 
-    if ( groomIndex < 0 || (size_t) groomIndex >= scene.grooms.size() )
+    if ( groomIndex < 0 || (size_t) groomIndex >= scene.m_grooms.size() )
         return;
-    for ( size_t g=0; g<scene.grooms[ (size_t) groomIndex ].groups.size(); ++g )
+    for ( size_t g=0; g<scene.m_grooms[ (size_t) groomIndex ].groups.size(); ++g )
     {
-        const CORE::CString path = scene.grooms[ (size_t) groomIndex ].groups[ g ].extras.GetAttributeValue( "material" ).AsString();
-        const CORE::CString slot = scene.grooms[ (size_t) groomIndex ].groups[ g ].extras.GetAttributeValue( "materialSlot" ).AsString();
+        const CORE::CString path = scene.m_grooms[ (size_t) groomIndex ].groups[ g ].extras.GetAttributeValue( "material" ).AsString();
+        const CORE::CString slot = scene.m_grooms[ (size_t) groomIndex ].groups[ g ].extras.GetAttributeValue( "materialSlot" ).AsString();
         if ( path.IsNULLOrEmpty() || "None" == path )
             continue;
         const Int32 material = CUnrealMaterialImporter::AddMaterialOfPath( path, slot, resolver, scene, report );
         if ( material >= 0 )
-            scene.grooms[ (size_t) groomIndex ].groups[ g ].extras.SetAttribute( "materialIndex", material );
+            scene.m_grooms[ (size_t) groomIndex ].groups[ g ].extras.SetAttribute( "materialIndex", material );
     }
 }
 
@@ -413,19 +413,19 @@ CUnrealGroomMeshImporter::AddTextures( Int32 groomIndex                         
                                        ASSETCONVERTER::CConversionReport& report             )
 {GUCEF_TRACE;
 
-    if ( groomIndex < 0 || (size_t) groomIndex >= scene.grooms.size() )
+    if ( groomIndex < 0 || (size_t) groomIndex >= scene.m_grooms.size() )
         return;
     if ( !bakedTexture.IsNULLOrEmpty() )
     {
         const Int32 index = AddTexture( bakedTexture, resolver, provider, folder, scene, report );
         if ( index >= 0 )
-            scene.grooms[ (size_t) groomIndex ].bakedTexture = index;
+            scene.m_grooms[ (size_t) groomIndex ].bakedTexture = index;
     }
     if ( !highlightsMask.IsNULLOrEmpty() )
     {
         const Int32 index = AddTexture( highlightsMask, resolver, provider, folder, scene, report );
         if ( index >= 0 )
-            scene.grooms[ (size_t) groomIndex ].extras.SetAttribute( "highlightsMaskTexture", index );
+            scene.m_grooms[ (size_t) groomIndex ].extras.SetAttribute( "highlightsMaskTexture", index );
     }
 }
 

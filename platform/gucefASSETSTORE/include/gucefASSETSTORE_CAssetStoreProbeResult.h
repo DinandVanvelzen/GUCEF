@@ -65,8 +65,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreProbeResult : public CORE::CIClonea
 {
     public:
 
-    struct SCheck
+    class SCheck
     {
+        public:
+
         CORE::CString name;         /**< what was checked, for example "library listing" */
         CORE::CString outcome;      /**< what was found, as a short text without values of the store */
         bool passed;
@@ -74,7 +76,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreProbeResult : public CORE::CIClonea
         SCheck( void );
         SCheck( const CORE::CString& checkName, const CORE::CString& checkOutcome, bool checkPassed );
     };
-    typedef struct SCheck TCheck;
+    typedef class SCheck TCheck;
     typedef GUCEF::vector< TCheck > TCheckVector;
 
     TCheckVector checks;

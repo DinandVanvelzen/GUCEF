@@ -249,7 +249,7 @@ CRigEditPostProcessor::Process( CAssetScene& scene, const CORE::CDataNode& setti
     const CORE::CString intermediateDir = settings.GetAttributeValueOrChildValueByName( SettingIntermediateDir ).AsString( CORE::CString::Empty, true );
     if ( !CVfsPaths::MakeRelative( intermediateDir, path, documentName ) )
         documentName = CVfsPaths::NameOf( path );
-    CORE::CDataNode* edits = scene.rig.FindOrAddChild( "edits", GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* edits = scene.m_rig.FindOrAddChild( "edits", GUCEF_DATATYPE_OBJECT );
     edits->SetAttribute( "document", documentName );
     edits->SetAttribute( "sha256", CContentHash::HashFile( path ) );
 
@@ -259,7 +259,7 @@ CRigEditPostProcessor::Process( CAssetScene& scene, const CORE::CDataNode& setti
     {
         edits->SetAttribute( "problem", problem );
         report.AddSkipped( TypeName, documentName, "the rig edits are not applied, the asset is converted without them: " + problem );
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "RigEditPostProcessor: " << scene.provenance.assetPath << ": the document " << path << " is not applied: " << problem );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "RigEditPostProcessor: " << scene.m_provenance.assetPath << ": the document " << path << " is not applied: " << problem );
         return true;
     }
 
@@ -278,13 +278,13 @@ CRigEditPostProcessor::Process( CAssetScene& scene, const CORE::CDataNode& setti
     operations->SetNodeType( GUCEF_DATATYPE_ARRAY );
     if ( 0 != applier.GetRoles().GetAttCount() )
     {
-        CORE::CDataNode* roles = scene.rig.FindOrAddChild( "roles", GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* roles = scene.m_rig.FindOrAddChild( "roles", GUCEF_DATATYPE_OBJECT );
         const CORE::CDataNode& found = applier.GetRoles();
         for ( CORE::CDataNode::TAttributeMap::const_iterator r=found.AttributeBegin(); r!=found.AttributeEnd(); ++r )
             roles->SetAttribute( (*r).first, (*r).second );
     }
 
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RigEditPostProcessor: " << scene.provenance.assetPath << ": " << applier.GetAppliedCount() << " operation(s) applied, " <<
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RigEditPostProcessor: " << scene.m_provenance.assetPath << ": " << applier.GetAppliedCount() << " operation(s) applied, " <<
         applier.GetSkippedCount() << " skipped, " << applier.GetDegradedCount() << " degraded from " << documentName );
     return true;
 }

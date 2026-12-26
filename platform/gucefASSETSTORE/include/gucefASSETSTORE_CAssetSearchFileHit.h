@@ -60,24 +60,24 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetSearchFileHit : public CORE::CIDataNodeS
 {
     public:
 
-    CORE::CString assetId;
-    CORE::CString assetName;
-    CORE::CString kind;                          /**< of the asset */
-    CORE::CString categoryId;                    /**< of the asset */
-    CORE::CString packId;
-    CORE::CString packTitle;
-    CORE::CString sourceId;
-    CORE::CString seller;
-    CORE::CString licenceClass;
-    CORE::CString locationId;
-    CORE::CString path;
-    CORE::CString name;
-    CORE::CString digest;                        /**< SHA-256, lower case hexadecimal */
-    CORE::CString role;
-    CORE::CString vfsPath;
-    Int64 sizeBytes;
-    Int64 score;
-    bool available;
+    CORE::CString m_assetId;
+    CORE::CString m_assetName;
+    CORE::CString m_kind;                          /**< of the asset */
+    CORE::CString m_categoryId;                    /**< of the asset */
+    CORE::CString m_packId;
+    CORE::CString m_packTitle;
+    CORE::CString m_sourceId;
+    CORE::CString m_seller;
+    CORE::CString m_licenceClass;
+    CORE::CString m_locationId;
+    CORE::CString m_path;
+    CORE::CString m_name;
+    CORE::CString m_digest;                        /**< SHA-256, lower case hexadecimal */
+    CORE::CString m_role;
+    CORE::CString m_vfsPath;
+    Int64 m_sizeBytes;
+    Int64 m_score;
+    bool m_available;
 
     CAssetSearchFileHit( void );
     virtual ~CAssetSearchFileHit() GUCEF_VIRTUAL_OVERRIDE;

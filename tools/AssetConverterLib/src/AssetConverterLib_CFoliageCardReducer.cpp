@@ -161,9 +161,9 @@ bool
 HasSameUv( const CAssetSubMesh& subMesh, UInt32 a, UInt32 b )
 {GUCEF_TRACE;
 
-    if ( subMesh.uvSets[ 0 ].empty() )
+    if ( subMesh.m_uvSets[ 0 ].empty() )
         return true;
-    const CAssetSubMesh::TFloatVector& uvs = subMesh.uvSets[ 0 ];
+    const CAssetSubMesh::TFloatVector& uvs = subMesh.m_uvSets[ 0 ];
     return fabsf( uvs[ a*2 ] - uvs[ b*2 ] ) <= 0.0001f && fabsf( uvs[ a*2+1 ] - uvs[ b*2+1 ] ) <= 0.0001f;
 }
 
@@ -318,10 +318,10 @@ CFoliageCardReducer::CFoliageCardReducer( const CAssetSubMesh& subMesh, const TU
     , m_isFoliage( false )
 {GUCEF_TRACE;
 
-    if ( CMeshSimplifySettings::FOLIAGE_OFF == settings.foliage || ( CMeshSimplifySettings::FOLIAGE_AUTO == settings.foliage && MATERIAL_SOLID == material ) )
+    if ( CMeshSimplifySettings::FOLIAGE_OFF == settings.m_foliage || ( CMeshSimplifySettings::FOLIAGE_AUTO == settings.m_foliage && MATERIAL_SOLID == material ) )
         return;
-    FindCards( subMesh, indices, places, CMeshSimplifySettings::FOLIAGE_AUTO == settings.foliage && MATERIAL_UNKNOWN == material );
-    if ( CMeshSimplifySettings::FOLIAGE_ON == settings.foliage )
+    FindCards( subMesh, indices, places, CMeshSimplifySettings::FOLIAGE_AUTO == settings.m_foliage && MATERIAL_UNKNOWN == material );
+    if ( CMeshSimplifySettings::FOLIAGE_ON == settings.m_foliage )
         m_isFoliage = m_cards.size() > 1;
     else
         m_isFoliage = m_cards.size() >= MinCards && m_cardTriangles * 6 >= indices.size();
@@ -405,7 +405,7 @@ CFoliageCardReducer::FindCards( const CAssetSubMesh& subMesh, const TUInt32Vecto
         Float64 corners[ 3 ][ 3 ];
         for ( UInt32 c=0; c<3; ++c )
             for ( UInt32 a=0; a<3; ++a )
-                corners[ c ][ a ] = (Float64) subMesh.positions[ indices[ i+c ] * 3 + a ] - subMesh.positions[ part * 3 + a ];
+                corners[ c ][ a ] = (Float64) subMesh.m_positions[ indices[ i+c ] * 3 + a ] - subMesh.m_positions[ part * 3 + a ];
         Float64 u[ 3 ], v[ 3 ];
         for ( UInt32 a=0; a<3; ++a )
         {
@@ -453,9 +453,9 @@ CFoliageCardReducer::MeasureCard( const CAssetSubMesh& subMesh, CCard& card ) co
         card.centre[ a ] = card.normal[ a ] = 0.0;
     for ( size_t i=0; i+2<card.indices.size(); i+=3 )
     {
-        const Float32* p0 = &subMesh.positions[ card.indices[ i ] * 3 ];
-        const Float32* p1 = &subMesh.positions[ card.indices[ i+1 ] * 3 ];
-        const Float32* p2 = &subMesh.positions[ card.indices[ i+2 ] * 3 ];
+        const Float32* p0 = &subMesh.m_positions[ card.indices[ i ] * 3 ];
+        const Float32* p1 = &subMesh.m_positions[ card.indices[ i+1 ] * 3 ];
+        const Float32* p2 = &subMesh.m_positions[ card.indices[ i+2 ] * 3 ];
         Float64 u[ 3 ], v[ 3 ];
         for ( UInt32 a=0; a<3; ++a )
         {
@@ -477,7 +477,7 @@ CFoliageCardReducer::MeasureCard( const CAssetSubMesh& subMesh, CCard& card ) co
     for ( UInt32 a=0; a<3; ++a )
     {
         card.normal[ a ] = length > 0.0 ? card.normal[ a ] / length : 0.0;
-        card.centre[ a ] = card.area > 0.0 ? card.centre[ a ] / card.area : (Float64) subMesh.positions[ card.indices[ 0 ] * 3 + a ];
+        card.centre[ a ] = card.area > 0.0 ? card.centre[ a ] / card.area : (Float64) subMesh.m_positions[ card.indices[ 0 ] * 3 + a ];
     }
 }
 
@@ -487,7 +487,7 @@ void
 CFoliageCardReducer::MakeSteps( const CAssetSubMesh& subMesh, const TUInt32Vector& places, bool hasCopies )
 {GUCEF_TRACE;
 
-    const bool hasUvs = !subMesh.uvSets[ 0 ].empty();
+    const bool hasUvs = !subMesh.m_uvSets[ 0 ].empty();
     TFacetVector facets;
     TUInt32Vector front, back, sources, backSources, sheet, reduced;
     GUCEF::vector< Float32 > positions, uvs;
@@ -541,10 +541,10 @@ CFoliageCardReducer::MakeSteps( const CAssetSubMesh& subMesh, const TUInt32Vecto
                 sources.push_back( vertex );
                 backSources.push_back( hasBack ? facets[ back[ t ] ].vertices[ ( 3-k ) % 3 ] : vertex );
                 for ( UInt32 a=0; a<3; ++a )
-                    positions.push_back( subMesh.positions[ vertex*3+a ] );
+                    positions.push_back( subMesh.m_positions[ vertex*3+a ] );
                 for ( UInt32 a=0; a<2; ++a )
                 {
-                    const Float32 uv = hasUvs ? subMesh.uvSets[ 0 ][ vertex*2+a ] : 0.0f;
+                    const Float32 uv = hasUvs ? subMesh.m_uvSets[ 0 ][ vertex*2+a ] : 0.0f;
                     uvs.push_back( uv );
                     low[ a ] = 0 == local ? uv : std::min( low[ a ], uv );
                     high[ a ] = 0 == local ? uv : std::max( high[ a ], uv );

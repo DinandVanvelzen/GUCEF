@@ -26,6 +26,11 @@
 
 #include "assetcookerOGRECOMMON_CLodSettingsFacts.h"
 
+#ifndef GUCEF_MATH_SCALARFUNCTIONS_H
+#include "gucefMATH_ScalarFunctions.h"
+#define GUCEF_MATH_SCALARFUNCTIONS_H
+#endif /* GUCEF_MATH_SCALARFUNCTIONS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -41,12 +46,6 @@ namespace OGRECOMMON {
 //      UTILITIES                                                          //
 //                                                                         //
 //-------------------------------------------------------------------------*/
-
-static Float32
-Clamp01( Float32 value )
-{
-    return value < 0.0f ? 0.0f : ( value > 1.0f ? 1.0f : value );
-}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -129,7 +128,7 @@ CLodSettingsFacts::FindPlatformValue( const CORE::CDataNode& valueNode, const AS
     const CORE::CDataNode* platforms = valueNode.FindChild( "platforms" );
     if ( GUCEF_NULL == platforms )
         return false;
-    const CORE::CString key = ( profile.platform.IsNULLOrEmpty() ? profile.name : profile.platform ).Lowercase();
+    const CORE::CString key = ( profile.m_platform.IsNULLOrEmpty() ? profile.m_name : profile.m_platform ).Lowercase();
     for ( UInt32 a=0; GUCEF_NULL != platforms->GetAttribute( a ); ++a )
     {
         const CORE::CDataNode::TKeyValuePair* attribute = platforms->GetAttribute( a );
@@ -158,11 +157,11 @@ CLodSettingsFacts::GetMinLod( const ASSETCONVERTER::CCookProfile& profile ) cons
 
     const CORE::CDataNode* minLod = m_settings.FindChild( "minLod" );
     if ( GUCEF_NULL == minLod )
-        return profile.minLod;
+        return profile.m_minLod;
     CORE::CVariant value;
     if ( FindPlatformValue( *minLod, profile, value ) )
         return value.AsUInt32( 0 );
-    return minLod->GetAttributeValueOrChildValueByName( "default" ).AsUInt32( profile.minLod );
+    return minLod->GetAttributeValueOrChildValueByName( "default" ).AsUInt32( profile.m_minLod );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -209,14 +208,14 @@ CLodSettingsFacts::BuildReductionTable( const ASSETCONVERTER::CCookProfile& prof
             continue;
 
         const CORE::CString criterion = reduction->GetAttributeValueOrChildValueByName( "terminationCriterion" ).AsString();
-        const Float32 trianglesKept = Clamp01( reduction->GetAttributeValueOrChildValueByName( "trianglesPercentage" ).AsFloat32( 1.0f ) );
-        const Float32 verticesKept = Clamp01( reduction->GetAttributeValueOrChildValueByName( "verticesPercentage" ).AsFloat32( 1.0f ) );
+        const Float32 trianglesKept = MATH::Clamp01( reduction->GetAttributeValueOrChildValueByName( "trianglesPercentage" ).AsFloat32( 1.0f ) );
+        const Float32 verticesKept = MATH::Clamp01( reduction->GetAttributeValueOrChildValueByName( "verticesPercentage" ).AsFloat32( 1.0f ) );
         const Float32 maxTriangles = reduction->GetAttributeValueOrChildValueByName( "maxTriangles" ).AsFloat32( 0.0f );
         const Float32 maxVertices = reduction->GetAttributeValueOrChildValueByName( "maxVertices" ).AsFloat32( 0.0f );
 
         // a maximum that the settings do not state is -1: the other one decides
-        const Float32 byVertices = baseVertices > 0 && maxVertices > 0.0f ? Clamp01( maxVertices / (Float32) baseVertices ) : -1.0f;
-        const Float32 byTriangles = baseTriangles > 0 && maxTriangles > 0.0f ? Clamp01( maxTriangles / (Float32) baseTriangles ) : -1.0f;
+        const Float32 byVertices = baseVertices > 0 && maxVertices > 0.0f ? MATH::Clamp01( maxVertices / (Float32) baseVertices ) : -1.0f;
+        const Float32 byTriangles = baseTriangles > 0 && maxTriangles > 0.0f ? MATH::Clamp01( maxTriangles / (Float32) baseTriangles ) : -1.0f;
         Float32 kept = 1.0f;
         if ( criterion.HasSubstr( "AbsTriangleOrVert" ) >= 0 )
         {

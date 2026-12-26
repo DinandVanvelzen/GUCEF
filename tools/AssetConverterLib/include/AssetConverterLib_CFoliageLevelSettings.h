@@ -73,17 +73,17 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CFoliageLevelSettings
 {
     public:
 
-    bool enabled;
-    Float32 minRadius;
-    Float32 screenRelativeHeight;
-    UInt32 triangles;
-    UInt32 maxClusters;
-    UInt32 atlasSize;
-    Float32 texelsPerUnit;
-    UInt32 maxCorners;
-    Float32 lowestElevation;
-    bool removesUnseen;
-    bool isMatte;
+    bool m_enabled;
+    Float32 m_minRadius;
+    Float32 m_screenRelativeHeight;
+    UInt32 m_triangles;
+    UInt32 m_maxClusters;
+    UInt32 m_atlasSize;
+    Float32 m_texelsPerUnit;
+    UInt32 m_maxCorners;
+    Float32 m_lowestElevation;
+    bool m_removesUnseen;
+    bool m_isMatte;
 
     CFoliageLevelSettings( void );
 

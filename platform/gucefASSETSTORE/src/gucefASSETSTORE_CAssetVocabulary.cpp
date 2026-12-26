@@ -85,12 +85,6 @@ SetOf( const CORE::CDataNode& node, const char* name )
     return CAssetCatalogue::JoinSet( values );
 }
 
-CORE::CString
-JoinPath( const CORE::CString& parent, const CORE::CString& id )
-{
-    return parent.IsNULLOrEmpty() ? id : parent + "/" + id;
-}
-
 }
 
 /*-------------------------------------------------------------------------//
@@ -145,7 +139,8 @@ void
 CAssetVocabulary::AddCategoryRows( const CORE::CDataNode& node, const CORE::CString& parentId, const CORE::CString& axis, CAssetCatalogue::TRowVector& rows, Int64& order ) const
 {GUCEF_TRACE;
 
-    const CORE::CString id = JoinPath( parentId, TextOf( node, "id" ) );
+    const CORE::CString childId = TextOf( node, "id" );
+    const CORE::CString id = parentId.IsNULLOrEmpty() ? childId : parentId + "/" + childId;
     CAssetCatalogue::TRow row;
     row[ "category_id" ] = CORE::CVariant( id );
     row[ "axis" ] = CORE::CVariant( axis );
@@ -724,9 +719,9 @@ void
 CAssetVocabulary::ClassifyLicence( CAssetLicence& licence ) const
 {GUCEF_TRACE;
 
-    const CORE::CString name = CAssetKeywordNormalizer::Fold( licence.name );
-    const CORE::CString text = CAssetKeywordNormalizer::Fold( licence.text );
-    const bool needsClass = licence.licenceClass.IsNULLOrEmpty() || licence.licenceClass == "unknown";
+    const CORE::CString name = CAssetKeywordNormalizer::Fold( licence.m_name );
+    const CORE::CString text = CAssetKeywordNormalizer::Fold( licence.m_text );
+    const bool needsClass = licence.m_licenceClass.IsNULLOrEmpty() || licence.m_licenceClass == "unknown";
     const SRule* best = GUCEF_NULL;
     {
         MT::CScopeMutex lock( m_lock );
@@ -736,17 +731,17 @@ CAssetVocabulary::ClassifyLicence( CAssetLicence& licence ) const
             const CORE::CString& subject = rule.matchOn == "text" ? text : name;
             if ( subject.IsNULLOrEmpty() || !subject.WildcardEquals( rule.pattern, '*', true ) )
                 continue;
-            licence.restrictions.insert( rule.restrictions.begin(), rule.restrictions.end() );
+            licence.m_restrictions.insert( rule.restrictions.begin(), rule.restrictions.end() );
             if ( !rule.licenceClass.IsNULLOrEmpty() && ( GUCEF_NULL == best || rule.priority > best->priority ) )
                 best = &rule;
         }
         if ( needsClass )
-            licence.licenceClass = GUCEF_NULL != best ? best->licenceClass : CORE::CString( "unknown" );
+            licence.m_licenceClass = GUCEF_NULL != best ? best->licenceClass : CORE::CString( "unknown" );
     }
-    const CORE::CString::StringSet classRestrictions = GetClassRestrictions( licence.licenceClass );
-    licence.restrictions.insert( classRestrictions.begin(), classRestrictions.end() );
-    if ( licence.licenceId.IsNULLOrEmpty() )
-        licence.licenceId = licence.MakeLicenceId();
+    const CORE::CString::StringSet classRestrictions = GetClassRestrictions( licence.m_licenceClass );
+    licence.m_restrictions.insert( classRestrictions.begin(), classRestrictions.end() );
+    if ( licence.m_licenceId.IsNULLOrEmpty() )
+        licence.m_licenceId = licence.MakeLicenceId();
 }
 
 /*-------------------------------------------------------------------------*/

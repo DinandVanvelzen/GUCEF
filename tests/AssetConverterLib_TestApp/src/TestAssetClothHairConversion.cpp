@@ -95,25 +95,25 @@ MakeScene( CAssetScene& scene )
     skin.joints.push_back( 3 );
     skin.joints.push_back( 1 );
     skin.joints.push_back( 2 );
-    scene.skins.push_back( skin );
+    scene.m_skins.push_back( skin );
     CAssetMesh mesh;
     mesh.name = "skirtMesh";
     mesh.subMeshes.resize( 3 );
-    scene.meshes.push_back( mesh );
+    scene.m_meshes.push_back( mesh );
     CAssetMaterial skinMaterial;
-    skinMaterial.name = "skin";
-    scene.materials.push_back( skinMaterial );
+    skinMaterial.m_name = "skin";
+    scene.m_materials.push_back( skinMaterial );
     CAssetMaterial hairMaterial;
-    hairMaterial.name = "hairMaterial";
-    scene.materials.push_back( hairMaterial );
+    hairMaterial.m_name = "hairMaterial";
+    scene.m_materials.push_back( hairMaterial );
     CAssetTexture first;
-    first.name = "albedo";
-    scene.textures.push_back( first );
+    first.m_name = "albedo";
+    scene.m_textures.push_back( first );
     CAssetTexture baked;
-    baked.name = "bakedHair";
-    scene.textures.push_back( baked );
+    baked.m_name = "bakedHair";
+    scene.m_textures.push_back( baked );
 
-    CAssetNode& node = scene.nodes[ thigh ];
+    CAssetNode& node = scene.m_nodes[ thigh ];
     CAssetCollider capsule;
     capsule.name = "leg";
     capsule.shape = COLLIDERSHAPE_CAPSULE;
@@ -311,7 +311,7 @@ PerformAssetClothHairConversionTests( void )
     {
         CAssetScene scene;
         MakeScene( scene );
-        scene.cloths.push_back( MakeCloth() );
+        scene.m_cloths.push_back( MakeCloth() );
         CConversionReport report;
         ANIMATION::CClothDefinition definition;
         ASSERT_TRUE( CClothConverter::ToDefinition( scene, 0, definition, report, "test" ) );
@@ -441,7 +441,7 @@ PerformAssetClothHairConversionTests( void )
             ASSERT_TRUE( 1 == CountItems( report, REPORTITEM_ERROR, "collider node 9" ) );
         }
         {
-            scene.cloths.push_back( MakeCloth() );
+            scene.m_cloths.push_back( MakeCloth() );
             CConversionReport report;
             ANIMATION::CClothDefinition definition;
             ASSERT_FALSE( CClothConverter::ToDefinition( scene, 5, definition, report, "test" ) );
@@ -459,7 +459,7 @@ PerformAssetClothHairConversionTests( void )
     {
         CAssetScene scene;
         MakeScene( scene );
-        scene.cloths.push_back( MakeCloth() );
+        scene.m_cloths.push_back( MakeCloth() );
         CConversionReport report;
         ANIMATION::CClothDefinition definition;
         ASSERT_TRUE( CClothConverter::ToDefinition( scene, 0, definition, report, "test" ) );
@@ -504,7 +504,7 @@ PerformAssetClothHairConversionTests( void )
     {
         CAssetScene scene;
         MakeScene( scene );
-        scene.grooms.push_back( MakeGroom() );
+        scene.m_grooms.push_back( MakeGroom() );
         CConversionReport report;
         ANIMATION::CHairStrandsDefinition definition;
         ASSERT_TRUE( CHairConverter::ToDefinition( scene, 0, definition, report, "test" ) );
@@ -564,7 +564,7 @@ PerformAssetClothHairConversionTests( void )
     {
         CAssetScene scene;
         MakeScene( scene );
-        scene.grooms.push_back( MakeGroom() );
+        scene.m_grooms.push_back( MakeGroom() );
         ANIMATION::CHairStrandsDefinition definition;
         {
             CAssetGroom groom = MakeGroom();
@@ -705,7 +705,7 @@ PerformAssetClothHairConversionTests( void )
     {
         CAssetScene scene;
         MakeScene( scene );
-        scene.grooms.push_back( MakeGroom() );
+        scene.m_grooms.push_back( MakeGroom() );
         CConversionReport report;
         ANIMATION::CHairStrandsDefinition definition;
         ASSERT_TRUE( CHairConverter::ToDefinition( scene, 0, definition, report, "test" ) );

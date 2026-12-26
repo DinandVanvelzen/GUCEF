@@ -265,13 +265,13 @@ MakeRotationTrack( const SKeys& keys, const SOffset& offset, ANIMATION::CRotatio
 void
 CollectSkinnedNodes( const CAssetScene& scene, const CAssetClipBuilder::TUInt32Vector& skins, CAssetClipBuilder::TUInt32Vector& nodes )
 {
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        if ( scene.nodes[ n ].skin < 0 || scene.nodes[ n ].mesh < 0 || (size_t) scene.nodes[ n ].mesh >= scene.meshes.size() )
+        if ( scene.m_nodes[ n ].skin < 0 || scene.m_nodes[ n ].mesh < 0 || (size_t) scene.m_nodes[ n ].mesh >= scene.m_meshes.size() )
             continue;
         for ( size_t s=0; s<skins.size(); ++s )
         {
-            if ( skins[ s ] == (UInt32) scene.nodes[ n ].skin )
+            if ( skins[ s ] == (UInt32) scene.m_nodes[ n ].skin )
             {
                 nodes.push_back( (UInt32) n );
                 break;
@@ -284,8 +284,8 @@ CORE::CString
 GetMorphName( const CAssetMesh& mesh, UInt32 target )
 {
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-        if ( target < mesh.subMeshes[ s ].morphTargets.size() && !mesh.subMeshes[ s ].morphTargets[ target ].name.IsNULLOrEmpty() )
-            return mesh.subMeshes[ s ].morphTargets[ target ].name;
+        if ( target < mesh.subMeshes[ s ].m_morphTargets.size() && !mesh.subMeshes[ s ].m_morphTargets[ target ].name.IsNULLOrEmpty() )
+            return mesh.subMeshes[ s ].m_morphTargets[ target ].name;
     return "morph" + CORE::UInt32ToString( target );
 }
 
@@ -304,7 +304,7 @@ AddMorphTracks( const CAssetScene& scene, const TChannelMap& channels, const CAs
         SKeys keys;
         if ( !ReadKeys( channel, targets, keys ) )
             continue;
-        const CAssetNode& node = scene.nodes[ nodes[ n ] ];
+        const CAssetNode& node = scene.m_nodes[ nodes[ n ] ];
         const UInt32 count = keys.GetCount();
         for ( UInt32 t=0; t<targets; ++t )
         {
@@ -333,7 +333,7 @@ AddMorphTracks( const CAssetScene& scene, const TChannelMap& channels, const CAs
             else
                 made = track.SetKeyedLinear( &keys.times[ 0 ], &values[ 0 ], count );
             if ( made )
-                clip.AddScalarTrack( node.name + "/" + GetMorphName( scene.meshes[ node.mesh ], t ), track );
+                clip.AddScalarTrack( node.name + "/" + GetMorphName( scene.m_meshes[ node.mesh ], t ), track );
         }
     }
 }
@@ -553,7 +553,7 @@ CAssetClipBuilder::Build( const CAssetScene& scene                         ,
     for ( UInt32 b=0; b<skeleton.GetBoneCount(); ++b )
     {
         const CAssetSkeletonBuilder::SJoint& joint = joints[ b ];
-        if ( joint.node >= scene.nodes.size() )
+        if ( joint.node >= scene.m_nodes.size() )
             continue;
         const CORE::CString& name = skeleton.GetBone( b ).name;
         const MATH::TFloat32Transform3D& bind = skeleton.GetBone( b ).bindLocal;
@@ -580,7 +580,7 @@ CAssetClipBuilder::Build( const CAssetScene& scene                         ,
             own = (*found).second;
         if ( !exact && own.HasTransform() )
             ++approximated;
-        const MATH::TFloat32Transform3D& rest = scene.nodes[ joint.node ].transform;
+        const MATH::TFloat32Transform3D& rest = scene.m_nodes[ joint.node ].transform;
 
         // translation
         SKeys keys;
@@ -651,7 +651,7 @@ CAssetClipBuilder::Build( const CAssetScene& scene                         ,
         {
             CORE::CString names;
             for ( GUCEF::set< UInt32 >::const_iterator n = animatedBetween.begin(); n != animatedBetween.end(); ++n )
-                names += ( names.IsNULLOrEmpty() ? "" : ", " ) + scene.nodes[ *n ].name;
+                names += ( names.IsNULLOrEmpty() ? "" : ", " ) + scene.m_nodes[ *n ].name;
             report->AddApproximation( ClipSource, info.name, "the animation of nodes that are no joints is not carried over, they hold their rest transform: " + names );
         }
     }

@@ -75,8 +75,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAgentConfirmation : public ASSETSTO
         KIND_CONFIRM        /**< asked by Confirm() */
     };
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SRequest
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SRequest
     {
+        public:
+
         EKind kind;
         COM::CMcpRequestContextPtr context;
         CORE::CString tool;

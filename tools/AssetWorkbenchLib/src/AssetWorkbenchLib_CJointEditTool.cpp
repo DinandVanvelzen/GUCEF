@@ -289,7 +289,7 @@ CJointEditTool::CopyMaterials( void )
     ReleaseMaterialCopies();
     const ASSETCONVERTER::CAssetScene& scene = m_session.GetScene();
     const CIStageModel& stageModel = m_model.GetStageModel();
-    const size_t count = scene.materials.size();
+    const size_t count = scene.m_materials.size();
     m_materialCopies.assign( count, CORE::CString::Empty );
     m_materialCopyGroups.assign( count, CORE::CString::Empty );
     if ( !stageModel.IsLoaded() )
@@ -297,12 +297,12 @@ CJointEditTool::CopyMaterials( void )
     const UInt32 subMeshes = stageModel.GetSubMeshCount();
     // the material of the shown submesh in the order of the submeshes of the scene
     GUCEF::vector< Int32 > byOrder;
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
-        for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
-            byOrder.push_back( scene.meshes[ m ].subMeshes[ s ].materialIndex );
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
+        for ( size_t s=0; s<scene.m_meshes[ m ].subMeshes.size(); ++s )
+            byOrder.push_back( scene.m_meshes[ m ].subMeshes[ s ].m_materialIndex );
     for ( size_t i=0; i<count; ++i )
     {
-        const CORE::CString wanted = scene.materials[ i ].name;
+        const CORE::CString wanted = scene.m_materials[ i ].m_name;
         Int32 found = -1;
         for ( UInt32 e=0; e<subMeshes && found < 0 && !wanted.IsNULLOrEmpty(); ++e )
         {
@@ -341,7 +341,7 @@ CJointEditTool::BuildFromScene( const ASSETCONVERTER::CAssetScene& scene, CORE::
     options.SetName( "options" );
     options.SetAttribute( "name", "rigedit" + CORE::UInt32ToString( ++m_buildSerial ) );
     CORE::CDataNode* materials = options.AddChild( "materials", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<scene.materials.size(); ++i )
+    for ( size_t i=0; i<scene.m_materials.size(); ++i )
         materials->AddChild( CORE::CString::Empty )->SetValue( i < m_materialCopies.size() ? m_materialCopies[ i ] : CORE::CString::Empty );
 
     CORE::CDataNode built;

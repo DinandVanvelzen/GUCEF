@@ -397,7 +397,7 @@ CBlendActionReader::AddAction( const CBlendStructView& action, Int64 slot, Int32
     if ( !builder.Finish( animation ) )
         return;
     animation.name = UniqueName( name );
-    m_scene.animations.push_back( animation );
+    m_scene.m_animations.push_back( animation );
     ++m_clipCount;
 }
 

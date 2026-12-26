@@ -152,8 +152,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStoreConnection : public CORE::CObs
     static const CORE::CString DefaultSlot;             /**< "assetstore": the account of the credentials in the credential store */
 
     /** A service that was found on the local network */
-    struct SDiscoveredService
+    class SDiscoveredService
     {
+        public:
+
         CORE::CString instanceId;
         CORE::CString displayName;
         CORE::CString endpoint;             /**< "host:port" of its session listener, as announced */
@@ -166,8 +168,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStoreConnection : public CORE::CObs
     typedef GUCEF::vector< SDiscoveredService > TDiscoveredVector;
 
     /** What the connection is made from; the application sets it from its preferences (CWorkbenchPreferences) */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SSettings
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SSettings
     {
+        public:
+
         CORE::CString endpoint;             /**< "host:port" or "tcp://host:port"; empty: the endpoints of the credentials, else a look on the network */
         UInt32 pairingPort;                 /**< the port of the pairing listener on the host of the endpoint; 47401 */
         bool lanDiscovery;                  /**< look on the local network; default true */

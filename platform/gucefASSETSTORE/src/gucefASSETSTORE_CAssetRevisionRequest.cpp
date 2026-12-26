@@ -51,18 +51,18 @@ const CORE::CString CAssetRevisionRequest::ModeApply = "apply";
 
 CAssetRevisionRequest::CAssetRevisionRequest( void )
     : CORE::CIDataNodeSerializable()
-    , mode( ModePreview )
-    , packId()
-    , notes()
-    , groupId()
-    , assets()
-    , previewDigest()
-    , uploadId()
-    , sourceVfsFolder()
-    , caller()
-    , machine( false )
-    , authorDevice()
-    , authorClient()
+    , m_mode( ModePreview )
+    , m_packId()
+    , m_notes()
+    , m_groupId()
+    , m_assets()
+    , m_previewDigest()
+    , m_uploadId()
+    , m_sourceVfsFolder()
+    , m_caller()
+    , m_machine( false )
+    , m_authorDevice()
+    , m_authorClient()
 {GUCEF_TRACE;
 
 }
@@ -89,7 +89,7 @@ bool
 CAssetRevisionRequest::IsApply( void ) const
 {GUCEF_TRACE;
 
-    return ModeApply == mode;
+    return ModeApply == m_mode;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -98,9 +98,9 @@ const CAssetRevision*
 CAssetRevisionRequest::FindAsset( const CORE::CString& assetId ) const
 {GUCEF_TRACE;
 
-    for ( size_t a=0; a<assets.size(); ++a )
-        if ( assets[ a ].assetId == assetId )
-            return &assets[ a ];
+    for ( size_t a=0; a<m_assets.size(); ++a )
+        if ( m_assets[ a ].assetId == assetId )
+            return &m_assets[ a ];
     return GUCEF_NULL;
 }
 
@@ -112,24 +112,24 @@ CAssetRevisionRequest::Serialize( CORE::CDataNode& domRootNode                  
 {GUCEF_TRACE;
 
     bool success = true;
-    success = domRootNode.SetAttribute( "mode", mode ) && success;
-    success = domRootNode.SetAttribute( "packId", packId ) && success;
-    success = domRootNode.SetAttribute( "notes", notes ) && success;
-    success = domRootNode.SetAttribute( "groupId", groupId ) && success;
-    success = domRootNode.SetAttribute( "previewDigest", previewDigest ) && success;
-    success = domRootNode.SetAttribute( "uploadId", uploadId ) && success;
-    success = domRootNode.SetAttribute( "sourceVfsFolder", sourceVfsFolder ) && success;
-    success = domRootNode.SetAttribute( "caller", caller ) && success;
-    success = domRootNode.SetAttribute( "machine", machine ) && success;
-    success = domRootNode.SetAttribute( "authorDevice", authorDevice ) && success;
-    success = domRootNode.SetAttribute( "authorClient", authorClient ) && success;
+    success = domRootNode.SetAttribute( "mode", m_mode ) && success;
+    success = domRootNode.SetAttribute( "packId", m_packId ) && success;
+    success = domRootNode.SetAttribute( "notes", m_notes ) && success;
+    success = domRootNode.SetAttribute( "groupId", m_groupId ) && success;
+    success = domRootNode.SetAttribute( "previewDigest", m_previewDigest ) && success;
+    success = domRootNode.SetAttribute( "uploadId", m_uploadId ) && success;
+    success = domRootNode.SetAttribute( "sourceVfsFolder", m_sourceVfsFolder ) && success;
+    success = domRootNode.SetAttribute( "caller", m_caller ) && success;
+    success = domRootNode.SetAttribute( "machine", m_machine ) && success;
+    success = domRootNode.SetAttribute( "authorDevice", m_authorDevice ) && success;
+    success = domRootNode.SetAttribute( "authorClient", m_authorClient ) && success;
     CORE::CDataNode* assetsNode = domRootNode.AddChild( "assets", GUCEF_DATATYPE_ARRAY );
     if ( GUCEF_NULL == assetsNode )
         return false;
-    for ( size_t a=0; a<assets.size(); ++a )
+    for ( size_t a=0; a<m_assets.size(); ++a )
     {
         CORE::CDataNode* assetNode = assetsNode->AddChild( "asset", GUCEF_DATATYPE_OBJECT );
-        success = GUCEF_NULL != assetNode && assets[ a ].Serialize( *assetNode, settings ) && success;
+        success = GUCEF_NULL != assetNode && m_assets[ a ].Serialize( *assetNode, settings ) && success;
     }
     return success;
 }
@@ -142,18 +142,18 @@ CAssetRevisionRequest::Deserialize( const CORE::CDataNode& domRootNode          
 {GUCEF_TRACE;
 
     CAssetRevisionRequest defaults;
-    mode = domRootNode.GetAttributeValueOrChildValueByName( "mode" ).AsString( defaults.mode, true );
-    packId = domRootNode.GetAttributeValueOrChildValueByName( "packId" ).AsString( defaults.packId, true );
-    notes = domRootNode.GetAttributeValueOrChildValueByName( "notes" ).AsString( defaults.notes, true );
-    groupId = domRootNode.GetAttributeValueOrChildValueByName( "groupId" ).AsString( defaults.groupId, true );
-    previewDigest = domRootNode.GetAttributeValueOrChildValueByName( "previewDigest" ).AsString( defaults.previewDigest, true );
-    uploadId = domRootNode.GetAttributeValueOrChildValueByName( "uploadId" ).AsString( defaults.uploadId, true );
-    sourceVfsFolder = domRootNode.GetAttributeValueOrChildValueByName( "sourceVfsFolder" ).AsString( defaults.sourceVfsFolder, true );
-    caller = domRootNode.GetAttributeValueOrChildValueByName( "caller" ).AsString( defaults.caller, true );
-    machine = domRootNode.GetAttributeValueOrChildValueByName( "machine" ).AsBool( defaults.machine, true );
-    authorDevice = domRootNode.GetAttributeValueOrChildValueByName( "authorDevice" ).AsString( defaults.authorDevice, true );
-    authorClient = domRootNode.GetAttributeValueOrChildValueByName( "authorClient" ).AsString( defaults.authorClient, true );
-    assets.clear();
+    m_mode = domRootNode.GetAttributeValueOrChildValueByName( "mode" ).AsString( defaults.m_mode, true );
+    m_packId = domRootNode.GetAttributeValueOrChildValueByName( "packId" ).AsString( defaults.m_packId, true );
+    m_notes = domRootNode.GetAttributeValueOrChildValueByName( "notes" ).AsString( defaults.m_notes, true );
+    m_groupId = domRootNode.GetAttributeValueOrChildValueByName( "groupId" ).AsString( defaults.m_groupId, true );
+    m_previewDigest = domRootNode.GetAttributeValueOrChildValueByName( "previewDigest" ).AsString( defaults.m_previewDigest, true );
+    m_uploadId = domRootNode.GetAttributeValueOrChildValueByName( "uploadId" ).AsString( defaults.m_uploadId, true );
+    m_sourceVfsFolder = domRootNode.GetAttributeValueOrChildValueByName( "sourceVfsFolder" ).AsString( defaults.m_sourceVfsFolder, true );
+    m_caller = domRootNode.GetAttributeValueOrChildValueByName( "caller" ).AsString( defaults.m_caller, true );
+    m_machine = domRootNode.GetAttributeValueOrChildValueByName( "machine" ).AsBool( defaults.m_machine, true );
+    m_authorDevice = domRootNode.GetAttributeValueOrChildValueByName( "authorDevice" ).AsString( defaults.m_authorDevice, true );
+    m_authorClient = domRootNode.GetAttributeValueOrChildValueByName( "authorClient" ).AsString( defaults.m_authorClient, true );
+    m_assets.clear();
     const CORE::CDataNode* assetsNode = domRootNode.FindChild( "assets" );
     if ( GUCEF_NULL != assetsNode )
     {
@@ -163,7 +163,7 @@ CAssetRevisionRequest::Deserialize( const CORE::CDataNode& domRootNode          
             CAssetRevision item;
             item.Deserialize( *(*i), settings );
             if ( !item.assetId.IsNULLOrEmpty() )
-                assets.push_back( item );
+                m_assets.push_back( item );
         }
     }
     return true;

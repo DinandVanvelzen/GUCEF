@@ -316,16 +316,16 @@ bool
 FindClip( CPrimaryAssetStore& store, const CString& packId, const CString& text, CAssetSearchHit& hit )
 {
     CAssetSearchQuery query;
-    query.packIds.insert( packId );
-    query.kinds.insert( CAssetClipRecords::Kind );
-    query.text = text;
+    query.m_packIds.insert( packId );
+    query.m_kinds.insert( CAssetClipRecords::Kind );
+    query.m_text = text;
     CAssetSearchResultPage page;
-    if ( ASSETSTORE_STATUS_OK != store.Search( query, page ) || 1 != page.hits.size() )
+    if ( ASSETSTORE_STATUS_OK != store.Search( query, page ) || 1 != page.m_hits.size() )
     {
-        GUCEF_ERROR_LOG( LOGLEVEL_NORMAL, "TestHookPackIndex: " << page.hits.size() << " clips of pack " << packId );
+        GUCEF_ERROR_LOG( LOGLEVEL_NORMAL, "TestHookPackIndex: " << page.m_hits.size() << " clips of pack " << packId );
         return false;
     }
-    hit = page.hits[ 0 ];
+    hit = page.m_hits[ 0 ];
     return true;
 }
 
@@ -386,7 +386,7 @@ RunHookPackIndexSuite( SHookIndexFixture& fixture )
                 // the files of the pack that the store holds as assets have the ids of the store; the descriptor of the pack is a resource and no asset
                 bool isAsset = false;
                 for ( size_t a=0; a<assets.size(); ++a )
-                    isAsset = isAsset || assets[ a ].assetId == id;
+                    isAsset = isAsset || assets[ a ].m_assetId == id;
                 ASSERT_TRUE( isAsset == ( "pack.json" != resource.path ) );
                 ASSERT_TRUE( isAsset ? row.assetId == id : row.assetId.IsNULLOrEmpty() );
             }
@@ -572,7 +572,7 @@ RunHookPackIndexSuite( SHookIndexFixture& fixture )
             noLicenceId = result.packId;
             ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == store.GetPackIndexInfo( noLicenceId, false, info ) );
             CAssetPackRecord pack;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( noLicenceId, pack ) && ASSETPACK_STATE_CONVERSION_REFUSED == pack.state );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( noLicenceId, pack ) && ASSETPACK_STATE_CONVERSION_REFUSED == pack.m_state );
             CAssetPackIndexOptions derive;
             derive.derive = true;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.IndexPack( noLicenceId, derive, outcome ) && outcome.built && outcome.derived );
@@ -591,7 +591,7 @@ RunHookPackIndexSuite( SHookIndexFixture& fixture )
             {
                 bool matches = false;
                 for ( size_t a=0; a<assets.size(); ++a )
-                    matches = matches || ( assets[ a ].assetId == CAssetPackIndexLoader::MakeResourceId( noLicenceId, document.resources[ r ].path ) && assets[ a ].digest == document.resources[ r ].digest );
+                    matches = matches || ( assets[ a ].m_assetId == CAssetPackIndexLoader::MakeResourceId( noLicenceId, document.resources[ r ].path ) && assets[ a ].m_digest == document.resources[ r ].digest );
                 ASSERT_TRUE( matches );
             }
         }
@@ -625,15 +625,15 @@ RunHookPackIndexSuite( SHookIndexFixture& fixture )
 
             // the models: the glTF files of the packs
             CAssetSearchQuery query;
-            query.pageSize = 100;
-            query.groups.insert( "static-models" );
+            query.m_pageSize = 100;
+            query.m_groups.insert( "static-models" );
             CAssetSearchResultPage page;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 7 == page.hits.size() );
-            query.packIds.insert( onlyId );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 3 == page.hits.size() );
-            query.groups.clear();
-            query.groups.insert( "textures" );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.hits.size() && "tex" == page.hits[ 0 ].name );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 7 == page.m_hits.size() );
+            query.m_packIds.insert( onlyId );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 3 == page.m_hits.size() );
+            query.m_groups.clear();
+            query.m_groups.insert( "textures" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.m_hits.size() && "tex" == page.m_hits[ 0 ].m_name );
         }
         catch ( ... )
         {
@@ -653,30 +653,30 @@ RunHookPackIndexSuite( SHookIndexFixture& fixture )
 
             CAssetSearchHit hit;
             ASSERT_TRUE( FindClip( store, packId, "run", hit ) );
-            ASSERT_TRUE( CAssetClipRecords::Kind == hit.kind && "Run_Forward" == hit.name && vfs.FileExists( hit.vfsPath ) && hit.vfsPath.EndsWith( ".gucanim" ) );
-            ASSERT_TRUE( hit.vfsPath.HasSubstr( "/intermediate/disk/Idx_Animated/Models/hero.clips/" ) >= 0 && (UInt64) hit.sizeBytes == vfs.GetFileSize( hit.vfsPath ) );
+            ASSERT_TRUE( CAssetClipRecords::Kind == hit.m_kind && "Run_Forward" == hit.m_name && vfs.FileExists( hit.m_vfsPath ) && hit.m_vfsPath.EndsWith( ".gucanim" ) );
+            ASSERT_TRUE( hit.m_vfsPath.HasSubstr( "/intermediate/disk/Idx_Animated/Models/hero.clips/" ) >= 0 && (UInt64) hit.m_sizeBytes == vfs.GetFileSize( hit.m_vfsPath ) );
 
             CAssetRecord record;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == CAssetClipRecords::GetRecord( store.GetCatalogue(), hit.assetId, record ) );
-            ASSERT_TRUE( record.animation.isSet && "role" == record.animation.clipSpace && "humanoid" == record.animation.rigProfile );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == CAssetClipRecords::GetRecord( store.GetCatalogue(), hit.m_assetId, record ) );
+            ASSERT_TRUE( record.m_animation.isSet && "role" == record.m_animation.clipSpace && "humanoid" == record.m_animation.rigProfile );
             // the tag the converter suggested for the take "Run_Forward": among the properties and found by a search
-            ASSERT_TRUE( 1 == record.animation.tags.size() && "humanoid/locomotion/run" == record.animation.tags[ 0 ] );
+            ASSERT_TRUE( 1 == record.m_animation.tags.size() && "humanoid/locomotion/run" == record.m_animation.tags[ 0 ] );
             CAssetSearchHit tagged;
-            ASSERT_TRUE( FindClip( store, packId, "locomotion", tagged ) && tagged.assetId == hit.assetId );
-            ASSERT_TRUE( record.animation.lengthSeconds > 0.99 && record.animation.lengthSeconds < 1.01 && record.animation.frameRate >= 30.0 );
-            ASSERT_TRUE( record.animation.rootMotion.HasSubstr( "xz" ) >= 0 && "none" == record.animation.additive );
-            ASSERT_TRUE( CAssetPackIndexLoader::MakeResourceId( packId, "Models/hero.gltf" ) == record.animation.sourceAssetId );
-            ASSERT_TRUE( 64 == record.digest.Length() && !record.animation.skeleton.IsNULLOrEmpty() );
+            ASSERT_TRUE( FindClip( store, packId, "locomotion", tagged ) && tagged.m_assetId == hit.m_assetId );
+            ASSERT_TRUE( record.m_animation.lengthSeconds > 0.99 && record.m_animation.lengthSeconds < 1.01 && record.m_animation.frameRate >= 30.0 );
+            ASSERT_TRUE( record.m_animation.rootMotion.HasSubstr( "xz" ) >= 0 && "none" == record.m_animation.additive );
+            ASSERT_TRUE( CAssetPackIndexLoader::MakeResourceId( packId, "Models/hero.gltf" ) == record.m_animation.sourceAssetId );
+            ASSERT_TRUE( 64 == record.m_digest.Length() && !record.m_animation.skeleton.IsNULLOrEmpty() );
             TAssetFileRecordVector companions;
             UInt32 followed = 0;
             bool truncated = false;
             bool source = false;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetCompanionFiles( hit.assetId, companions, followed, truncated ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetCompanionFiles( hit.m_assetId, companions, followed, truncated ) );
             for ( size_t f=0; f<companions.size(); ++f )
                 source = source || companions[ f ].path.EndsWith( "/Models/hero.gltf" );
             ASSERT_TRUE( source );
             CString::StringSet flags;
-            ASSERT_TRUE( store.GetRestrictionsOfVfsPath( hit.vfsPath, flags ) && flags.end() != flags.find( CAssetLicence::NoMachineLearning ) );
+            ASSERT_TRUE( store.GetRestrictionsOfVfsPath( hit.m_vfsPath, flags ) && flags.end() != flags.find( CAssetLicence::NoMachineLearning ) );
 
             // the index built again from the intermediate
             CAssetPackIndexOptions rebuild;
@@ -685,7 +685,7 @@ RunHookPackIndexSuite( SHookIndexFixture& fixture )
             CAssetPackIndexOutcome outcome;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.IndexPack( packId, rebuild, outcome ) );
             CAssetSearchHit again;
-            ASSERT_TRUE( FindClip( store, packId, CString::Empty, again ) && again.assetId == hit.assetId );
+            ASSERT_TRUE( FindClip( store, packId, CString::Empty, again ) && again.m_assetId == hit.m_assetId );
 
             // and derived from the catalogue where the document is gone: the clips come from the sidecars of the intermediate
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPackIndexInfo( packId, false, info ) );
@@ -694,12 +694,12 @@ RunHookPackIndexSuite( SHookIndexFixture& fixture )
             derive.derive = true;
             derive.force = true;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.IndexPack( packId, derive, outcome ) && outcome.derived );
-            ASSERT_TRUE( FindClip( store, packId, CString::Empty, again ) && again.assetId == hit.assetId && vfs.FileExists( again.vfsPath ) );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == CAssetClipRecords::GetRecord( store.GetCatalogue(), again.assetId, record ) && "role" == record.animation.clipSpace );
-            ASSERT_TRUE( 1 == record.animation.tags.size() && "humanoid/locomotion/run" == record.animation.tags[ 0 ] );
+            ASSERT_TRUE( FindClip( store, packId, CString::Empty, again ) && again.m_assetId == hit.m_assetId && vfs.FileExists( again.m_vfsPath ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == CAssetClipRecords::GetRecord( store.GetCatalogue(), again.m_assetId, record ) && "role" == record.m_animation.clipSpace );
+            ASSERT_TRUE( 1 == record.m_animation.tags.size() && "humanoid/locomotion/run" == record.m_animation.tags[ 0 ] );
 
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.RemovePack( packId, true ) );
-            ASSERT_TRUE( 0 == CountRows( store, "asset_clip_props" ) && !vfs.FileExists( hit.vfsPath ) );
+            ASSERT_TRUE( 0 == CountRows( store, "asset_clip_props" ) && !vfs.FileExists( hit.m_vfsPath ) );
         }
         catch ( ... )
         {

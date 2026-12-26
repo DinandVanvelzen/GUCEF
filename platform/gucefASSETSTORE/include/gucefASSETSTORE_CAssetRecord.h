@@ -87,26 +87,26 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetRecord : public CORE::CIDataNodeSerializ
 {
     public:
 
-    CORE::CString assetId;
-    CORE::CString packId;
-    CORE::CString kind;                     /**< an id of the kinds of the vocabulary: "static-model", "texture", ... */
-    CORE::CString name;                     /**< the file name without its extension */
-    CORE::CString originalPath;             /**< relative to the root of the pack */
-    CORE::CString convertedPath;            /**< logical path of the layout of the pack ("intermediate/a.gltf", "gucef-ogre3d/Species/a/a.scene"), empty when not converted */
-    CORE::CString sourceFormat;             /**< a format id: "fbx", "gltf", "png", ... */
-    CORE::CString convertedFormat;
-    Int64 sizeBytes;
-    CORE::CString digest;                   /**< SHA-256 of the original file */
-    CORE::CString categoryId;               /**< empty when the asset has no category of its own */
-    TAssetFileRecordVector files;
-    TAssetKeywordVector keywords;           /**< the keywords of the asset itself: its name and what was derived */
-    CAssetModelProps model;
-    CAssetTextureProps texture;
-    CAssetMaterialProps material;
-    CAssetAnimationProps animation;
-    CAssetAudioProps audio;
-    bool analysed;
-    CORE::CString::StringSet analyzers;     /**< "name/version" of the analysers that looked at it */
+    CORE::CString m_assetId;
+    CORE::CString m_packId;
+    CORE::CString m_kind;                     /**< an id of the kinds of the vocabulary: "static-model", "texture", ... */
+    CORE::CString m_name;                     /**< the file name without its extension */
+    CORE::CString m_originalPath;             /**< relative to the root of the pack */
+    CORE::CString m_convertedPath;            /**< logical path of the layout of the pack ("intermediate/a.gltf", "gucef-ogre3d/Species/a/a.scene"), empty when not converted */
+    CORE::CString m_sourceFormat;             /**< a format id: "fbx", "gltf", "png", ... */
+    CORE::CString m_convertedFormat;
+    Int64 m_sizeBytes;
+    CORE::CString m_digest;                   /**< SHA-256 of the original file */
+    CORE::CString m_categoryId;               /**< empty when the asset has no category of its own */
+    TAssetFileRecordVector m_files;
+    TAssetKeywordVector m_keywords;           /**< the keywords of the asset itself: its name and what was derived */
+    CAssetModelProps m_model;
+    CAssetTextureProps m_texture;
+    CAssetMaterialProps m_material;
+    CAssetAnimationProps m_animation;
+    CAssetAudioProps m_audio;
+    bool m_analysed;
+    CORE::CString::StringSet m_analyzers;     /**< "name/version" of the analysers that looked at it */
 
     CAssetRecord( void );
     virtual ~CAssetRecord() GUCEF_VIRTUAL_OVERRIDE;

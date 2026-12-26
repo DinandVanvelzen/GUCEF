@@ -148,8 +148,8 @@ CMaterialGraphCook::CMaterialGraphCook( const ASSETCONVERTER::CAssetScene& scene
     , m_codec( CDataObjectCook::DefaultCodec )
     , m_addFile( GUCEF_NULL )
     , m_context( GUCEF_NULL )
-    , m_collections( scene.parameterCollections )
-    , m_profiles( scene.subsurfaceProfiles )
+    , m_collections( scene.m_parameterCollections )
+    , m_profiles( scene.m_subsurfaceProfiles )
     , m_written()
 {GUCEF_TRACE;
 
@@ -198,7 +198,7 @@ bool
 CMaterialGraphCook::HasGraph( const ASSETCONVERTER::CAssetMaterial& material )
 {GUCEF_TRACE;
 
-    return GUCEF_NULL != material.extensions.FindChild( ExtensionName );
+    return GUCEF_NULL != material.m_extensions.FindChild( ExtensionName );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -207,7 +207,7 @@ bool
 CMaterialGraphCook::HasValue( const ASSETCONVERTER::CAssetMaterial& material, const CORE::CString& extensionName, const CORE::CString& member, Float32 neutral )
 {GUCEF_TRACE;
 
-    const CORE::CDataNode* extension = material.extensions.FindChild( extensionName );
+    const CORE::CDataNode* extension = material.m_extensions.FindChild( extensionName );
     return GUCEF_NULL != extension && extension->GetAttributeValueOrChildValueByName( member ).AsFloat32( neutral ) != neutral;
 }
 
@@ -217,7 +217,7 @@ bool
 CMaterialGraphCook::HasColour( const ASSETCONVERTER::CAssetMaterial& material, const CORE::CString& extensionName, const CORE::CString& member, Float32 neutral )
 {GUCEF_TRACE;
 
-    const CORE::CDataNode* extension = material.extensions.FindChild( extensionName );
+    const CORE::CDataNode* extension = material.m_extensions.FindChild( extensionName );
     CORE::CDataNode::TVariantVector values;
     if ( GUCEF_NULL == extension || !extension->GetValuesOfChildByName( member, values ) )
         return false;
@@ -233,7 +233,7 @@ bool
 CMaterialGraphCook::HasMember( const ASSETCONVERTER::CAssetMaterial& material, const CORE::CString& extensionName, const CORE::CString& member )
 {GUCEF_TRACE;
 
-    const CORE::CDataNode* extension = material.extensions.FindChild( extensionName );
+    const CORE::CDataNode* extension = material.m_extensions.FindChild( extensionName );
     return GUCEF_NULL != extension && ( GUCEF_NULL != extension->FindChild( member ) || extension->GetAttributeValueOrChildValueByName( member ).IsInitialized() );
 }
 
@@ -244,11 +244,11 @@ CMaterialGraphCook::LoadGraph( const ASSETCONVERTER::CAssetScene& scene, const C
 {GUCEF_TRACE;
 
     const CORE::CString hash = extension.GetAttributeValueOrChildValueByName( "hash" ).AsString();
-    for ( size_t g=0; g<scene.materialGraphs.size(); ++g )
+    for ( size_t g=0; g<scene.m_materialGraphs.size(); ++g )
     {
-        if ( scene.materialGraphs[ g ].GetHash() == hash )
+        if ( scene.m_materialGraphs[ g ].GetHash() == hash )
         {
-            graph = scene.materialGraphs[ g ];
+            graph = scene.m_materialGraphs[ g ];
             return true;
         }
     }
@@ -333,12 +333,12 @@ CMaterialGraphCook::CookTextures( const CORE::CString& materialName, const CORE:
         for ( const CORE::CDataNode* b = GUCEF_NULL != bindings ? bindings->GetFirstChild() : GUCEF_NULL; GUCEF_NULL != b && index < 0; b = b->GetNext() )
             if ( b->GetAttributeValueOrChildValueByName( "name" ).AsString() == name )
                 index = b->GetAttributeValueOrChildValueByName( "texture" ).AsInt32( -1 );
-        if ( index < 0 || (size_t) index >= m_scene.textures.size() )
+        if ( index < 0 || (size_t) index >= m_scene.m_textures.size() )
         {
             m_report.AddApproximation( m_sourceName, materialName, "the texture " + name + " of the material graph is bound to no texture of the asset: it stays unbound" );
             continue;
         }
-        const ASSETCONVERTER::CAssetTexture& source = m_scene.textures[ (size_t) index ];
+        const ASSETCONVERTER::CAssetTexture& source = m_scene.m_textures[ (size_t) index ];
         STexture entry;
         if ( !m_textures.Cook( source, entry.cookedName, m_report, ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS ) )
         {
@@ -348,8 +348,8 @@ CMaterialGraphCook::CookTextures( const CORE::CString& materialName, const CORE:
         entry.unitName = name;
         entry.isCube = source.IsCube();
         entry.isArray = !entry.isCube && "2dArray" == texture->GetAttributeValueOrChildValueByName( "kind" ).AsString();
-        entry.wrapS = source.wrapS;
-        entry.wrapT = source.wrapT;
+        entry.wrapS = source.m_wrapS;
+        entry.wrapT = source.m_wrapT;
         // the address of the graph texture is the sampler of the graph (fixed by the material): it wins over the address of the texture
         CORE::CString::StringVector address;
         texture->GetValuesOfChildByName( "address", address );
@@ -566,18 +566,18 @@ CMaterialGraphCook::GetWindDisableDistance( const ASSETCONVERTER::CAssetMaterial
 {GUCEF_TRACE;
 
     Float32 distance = extension.GetAttributeValueOrChildValueByName( "windDisableDistance" ).AsFloat32( 0.0f );
-    for ( size_t m=0; m<m_scene.materials.size(); ++m )
+    for ( size_t m=0; m<m_scene.m_materials.size(); ++m )
     {
-        if ( m_scene.materials[ m ].name != material.name )
+        if ( m_scene.m_materials[ m ].m_name != material.m_name )
             continue;
-        for ( size_t b=0; b<m_scene.instanceBatches.size(); ++b )
+        for ( size_t b=0; b<m_scene.m_instanceBatches.size(); ++b )
         {
-            const ASSETCONVERTER::CAssetInstanceBatch& batch = m_scene.instanceBatches[ b ];
-            if ( batch.windDisableDistance <= distance || batch.mesh < 0 || (size_t) batch.mesh >= m_scene.meshes.size() )
+            const ASSETCONVERTER::CAssetInstanceBatch& batch = m_scene.m_instanceBatches[ b ];
+            if ( batch.windDisableDistance <= distance || batch.mesh < 0 || (size_t) batch.mesh >= m_scene.m_meshes.size() )
                 continue;
-            const ASSETCONVERTER::CAssetMesh& mesh = m_scene.meshes[ (size_t) batch.mesh ];
+            const ASSETCONVERTER::CAssetMesh& mesh = m_scene.m_meshes[ (size_t) batch.mesh ];
             for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-                if ( mesh.subMeshes[ s ].materialIndex == (Int32) m )
+                if ( mesh.subMeshes[ s ].m_materialIndex == (Int32) m )
                     distance = batch.windDisableDistance;
         }
     }
@@ -622,7 +622,7 @@ bool
 CMaterialGraphCook::IsTerrainLayer( const ASSETCONVERTER::CAssetMaterial& material )
 {GUCEF_TRACE;
 
-    const CORE::CDataNode* extension = material.extensions.FindChild( ExtensionName );
+    const CORE::CDataNode* extension = material.m_extensions.FindChild( ExtensionName );
     return GUCEF_NULL != extension && extension->GetAttributeValueOrChildValueByName( "terrainLayer" ).AsBool( false );
 }
 
@@ -636,7 +636,7 @@ CMaterialGraphCook::Cook( const CORE::CString& materialName, const ASSETCONVERTE
     if ( IsTerrainLayer( material ) )
         return false;
     ASSETCONVERTER::CAssetMaterialGraph graph;
-    const CORE::CDataNode* extension = material.extensions.FindChild( ExtensionName );
+    const CORE::CDataNode* extension = material.m_extensions.FindChild( ExtensionName );
     if ( GUCEF_NULL != extension )
         return LoadOwnGraph( materialName, *extension, graph ) && CookGraph( materialName, material, *extension, graph, false, cooked );
     CORE::CDataNode made( ExtensionName, GUCEF_DATATYPE_OBJECT );
@@ -666,7 +666,7 @@ bool
 CMaterialGraphCook::BuildTemplate( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, ASSETCONVERTER::CAssetMaterialGraph& graph, CORE::CDataNode& extension )
 {GUCEF_TRACE;
 
-    if ( ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL == material.domain || !m_checker.NeedsTemplate( material ) )
+    if ( ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL == material.m_domain || !m_checker.NeedsTemplate( material ) )
         return false;
 
     // what is left out, in this order, of a graph that the runtime does not draw: an extension, or one member of it
@@ -687,7 +687,7 @@ CMaterialGraphCook::BuildTemplate( const CORE::CString& materialName, const ASSE
         if ( ASSETCONVERTER::CMaterialGraphTemplateBuilder::Build( reduced, graph, bindings, remarks ) )
         {
             // light bends in a volume: the wall of a surface without a thickness lets it straight through
-            const CORE::CDataNode* volume = reduced.extensions.FindChild( "KHR_materials_volume" );
+            const CORE::CDataNode* volume = reduced.m_extensions.FindChild( "KHR_materials_volume" );
             if ( GUCEF_NULL == volume || volume->GetAttributeValueOrChildValueByName( "thicknessFactor" ).AsFloat32( 0.0f ) <= 0.0f )
                 graph.outputs.erase( "refraction" );
             if ( m_checker.CheckGraph( graph, problem ) && m_checker.CheckPixelStage( graph, problem ) )
@@ -699,7 +699,7 @@ CMaterialGraphCook::BuildTemplate( const CORE::CString& materialName, const ASSE
         CORE::CDataNode* holder = GUCEF_NULL;
         for ( ; part<partCount; ++part )
         {
-            holder = reduced.extensions.FindChild( parts[ part ][ 0 ] );
+            holder = reduced.m_extensions.FindChild( parts[ part ][ 0 ] );
             if ( GUCEF_NULL != holder && ( GUCEF_NULL == parts[ part ][ 1 ] || GUCEF_NULL != holder->FindChild( parts[ part ][ 1 ] ) ) )
                 break;
         }
@@ -709,7 +709,7 @@ CMaterialGraphCook::BuildTemplate( const CORE::CString& materialName, const ASSE
             return false;
         }
         if ( GUCEF_NULL == parts[ part ][ 1 ] )
-            reduced.extensions.DelChild( parts[ part ][ 0 ] );
+            reduced.m_extensions.DelChild( parts[ part ][ 0 ] );
         else
             holder->DelChild( parts[ part ][ 1 ] );
         dropped.push_back( CORE::CString( parts[ part ][ 0 ] ) + ( GUCEF_NULL == parts[ part ][ 1 ] ? CORE::CString::Empty : CORE::CString( "/" ) + parts[ part ][ 1 ] ) + " is left out: " + problem );
@@ -722,7 +722,7 @@ CMaterialGraphCook::BuildTemplate( const CORE::CString& materialName, const ASSE
         "KHR_materials_ior", "KHR_materials_emissive_strength", "KHR_materials_unlit", "KHR_texture_transform", "GUCEF_materials_shading", "GUCEF_materials_blend",
         "GUCEF_materials_parallax", "GUCEF_materials_detail"
     };
-    for ( const CORE::CDataNode* e = material.extensions.GetFirstChild(); GUCEF_NULL != e; e = e->GetNext() )
+    for ( const CORE::CDataNode* e = material.m_extensions.GetFirstChild(); GUCEF_NULL != e; e = e->GetNext() )
     {
         bool isCarried = e->GetName().IsNULLOrEmpty();
         for ( size_t c=0; c<sizeof( carried ) / sizeof( carried[ 0 ] ) && !isCarried; ++c )
@@ -772,7 +772,7 @@ CMaterialGraphCook::CookTerrainLayer( const CORE::CString& materialName, const A
 
     cooked = SCookedGraph();
     ASSETCONVERTER::CAssetMaterialGraph graph;
-    const CORE::CDataNode* extension = material.extensions.FindChild( ExtensionName );
+    const CORE::CDataNode* extension = material.m_extensions.FindChild( ExtensionName );
     return GUCEF_NULL != extension && LoadOwnGraph( materialName, *extension, graph ) && CookGraph( materialName, material, *extension, graph, true, cooked );
 }
 

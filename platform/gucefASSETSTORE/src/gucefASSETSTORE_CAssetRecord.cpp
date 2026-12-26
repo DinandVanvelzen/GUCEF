@@ -46,26 +46,26 @@ namespace ASSETSTORE {
 
 CAssetRecord::CAssetRecord( void )
     : CORE::CIDataNodeSerializable()
-    , assetId()
-    , packId()
-    , kind()
-    , name()
-    , originalPath()
-    , convertedPath()
-    , sourceFormat()
-    , convertedFormat()
-    , sizeBytes( 0 )
-    , digest()
-    , categoryId()
-    , files()
-    , keywords()
-    , model()
-    , texture()
-    , material()
-    , animation()
-    , audio()
-    , analysed( false )
-    , analyzers()
+    , m_assetId()
+    , m_packId()
+    , m_kind()
+    , m_name()
+    , m_originalPath()
+    , m_convertedPath()
+    , m_sourceFormat()
+    , m_convertedFormat()
+    , m_sizeBytes( 0 )
+    , m_digest()
+    , m_categoryId()
+    , m_files()
+    , m_keywords()
+    , m_model()
+    , m_texture()
+    , m_material()
+    , m_animation()
+    , m_audio()
+    , m_analysed( false )
+    , m_analyzers()
 {GUCEF_TRACE;
 
 }
@@ -84,37 +84,37 @@ CAssetRecord::Serialize( CORE::CDataNode& domRootNode                        ,
                          const CORE::CDataNodeSerializableSettings& settings ) const
 {GUCEF_TRACE;
 
-    bool success = domRootNode.SetAttribute( "assetId", assetId );
-    success = domRootNode.SetAttribute( "packId", packId ) && success;
-    success = domRootNode.SetAttribute( "kind", kind ) && success;
-    success = domRootNode.SetAttribute( "name", name ) && success;
-    success = domRootNode.SetAttribute( "originalPath", originalPath ) && success;
-    success = domRootNode.SetAttribute( "convertedPath", convertedPath ) && success;
-    success = domRootNode.SetAttribute( "sourceFormat", sourceFormat ) && success;
-    success = domRootNode.SetAttribute( "convertedFormat", convertedFormat ) && success;
-    success = domRootNode.SetAttribute( "sizeBytes", sizeBytes ) && success;
-    success = domRootNode.SetAttribute( "digest", digest ) && success;
-    success = domRootNode.SetAttribute( "categoryId", categoryId ) && success;
-    success = domRootNode.SetAttribute( "analysed", analysed ) && success;
-    success = domRootNode.SetValuesOfChildByName( "analyzers", analyzers ) && success;
+    bool success = domRootNode.SetAttribute( "assetId", m_assetId );
+    success = domRootNode.SetAttribute( "packId", m_packId ) && success;
+    success = domRootNode.SetAttribute( "kind", m_kind ) && success;
+    success = domRootNode.SetAttribute( "name", m_name ) && success;
+    success = domRootNode.SetAttribute( "originalPath", m_originalPath ) && success;
+    success = domRootNode.SetAttribute( "convertedPath", m_convertedPath ) && success;
+    success = domRootNode.SetAttribute( "sourceFormat", m_sourceFormat ) && success;
+    success = domRootNode.SetAttribute( "convertedFormat", m_convertedFormat ) && success;
+    success = domRootNode.SetAttribute( "sizeBytes", m_sizeBytes ) && success;
+    success = domRootNode.SetAttribute( "digest", m_digest ) && success;
+    success = domRootNode.SetAttribute( "categoryId", m_categoryId ) && success;
+    success = domRootNode.SetAttribute( "analysed", m_analysed ) && success;
+    success = domRootNode.SetValuesOfChildByName( "analyzers", m_analyzers ) && success;
 
     CORE::CDataNode* filesNode = domRootNode.AddChild( "files", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; GUCEF_NULL != filesNode && i<files.size(); ++i )
-        success = files[ i ].Serialize( *filesNode->AddChild( "file", GUCEF_DATATYPE_OBJECT ), settings ) && success;
+    for ( size_t i=0; GUCEF_NULL != filesNode && i<m_files.size(); ++i )
+        success = m_files[ i ].Serialize( *filesNode->AddChild( "file", GUCEF_DATATYPE_OBJECT ), settings ) && success;
     CORE::CDataNode* keywordsNode = domRootNode.AddChild( "keywords", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; GUCEF_NULL != keywordsNode && i<keywords.size(); ++i )
-        success = keywords[ i ].Serialize( *keywordsNode->AddChild( "keyword", GUCEF_DATATYPE_OBJECT ), settings ) && success;
+    for ( size_t i=0; GUCEF_NULL != keywordsNode && i<m_keywords.size(); ++i )
+        success = m_keywords[ i ].Serialize( *keywordsNode->AddChild( "keyword", GUCEF_DATATYPE_OBJECT ), settings ) && success;
 
-    if ( model.isSet )
-        success = model.Serialize( *domRootNode.AddChild( "model", GUCEF_DATATYPE_OBJECT ), settings ) && success;
-    if ( texture.isSet )
-        success = texture.Serialize( *domRootNode.AddChild( "texture", GUCEF_DATATYPE_OBJECT ), settings ) && success;
-    if ( material.isSet )
-        success = material.Serialize( *domRootNode.AddChild( "material", GUCEF_DATATYPE_OBJECT ), settings ) && success;
-    if ( animation.isSet )
-        success = animation.Serialize( *domRootNode.AddChild( "animation", GUCEF_DATATYPE_OBJECT ), settings ) && success;
-    if ( audio.isSet )
-        success = audio.Serialize( *domRootNode.AddChild( "audio", GUCEF_DATATYPE_OBJECT ), settings ) && success;
+    if ( m_model.isSet )
+        success = m_model.Serialize( *domRootNode.AddChild( "model", GUCEF_DATATYPE_OBJECT ), settings ) && success;
+    if ( m_texture.isSet )
+        success = m_texture.Serialize( *domRootNode.AddChild( "texture", GUCEF_DATATYPE_OBJECT ), settings ) && success;
+    if ( m_material.isSet )
+        success = m_material.Serialize( *domRootNode.AddChild( "material", GUCEF_DATATYPE_OBJECT ), settings ) && success;
+    if ( m_animation.isSet )
+        success = m_animation.Serialize( *domRootNode.AddChild( "animation", GUCEF_DATATYPE_OBJECT ), settings ) && success;
+    if ( m_audio.isSet )
+        success = m_audio.Serialize( *domRootNode.AddChild( "audio", GUCEF_DATATYPE_OBJECT ), settings ) && success;
     return success;
 }
 
@@ -126,19 +126,19 @@ CAssetRecord::Deserialize( const CORE::CDataNode& domRootNode                  ,
 {GUCEF_TRACE;
 
     *this = CAssetRecord();
-    assetId = domRootNode.GetAttributeValueOrChildValueByName( "assetId" ).AsString();
-    packId = domRootNode.GetAttributeValueOrChildValueByName( "packId" ).AsString();
-    kind = domRootNode.GetAttributeValueOrChildValueByName( "kind" ).AsString();
-    name = domRootNode.GetAttributeValueOrChildValueByName( "name" ).AsString();
-    originalPath = domRootNode.GetAttributeValueOrChildValueByName( "originalPath" ).AsString();
-    convertedPath = domRootNode.GetAttributeValueOrChildValueByName( "convertedPath" ).AsString();
-    sourceFormat = domRootNode.GetAttributeValueOrChildValueByName( "sourceFormat" ).AsString();
-    convertedFormat = domRootNode.GetAttributeValueOrChildValueByName( "convertedFormat" ).AsString();
-    sizeBytes = domRootNode.GetAttributeValueOrChildValueByName( "sizeBytes" ).AsInt64( 0, true );
-    digest = domRootNode.GetAttributeValueOrChildValueByName( "digest" ).AsString();
-    categoryId = domRootNode.GetAttributeValueOrChildValueByName( "categoryId" ).AsString();
-    analysed = domRootNode.GetAttributeValueOrChildValueByName( "analysed" ).AsBool( false, true );
-    domRootNode.GetValuesOfChildByName( "analyzers", analyzers );
+    m_assetId = domRootNode.GetAttributeValueOrChildValueByName( "assetId" ).AsString();
+    m_packId = domRootNode.GetAttributeValueOrChildValueByName( "packId" ).AsString();
+    m_kind = domRootNode.GetAttributeValueOrChildValueByName( "kind" ).AsString();
+    m_name = domRootNode.GetAttributeValueOrChildValueByName( "name" ).AsString();
+    m_originalPath = domRootNode.GetAttributeValueOrChildValueByName( "originalPath" ).AsString();
+    m_convertedPath = domRootNode.GetAttributeValueOrChildValueByName( "convertedPath" ).AsString();
+    m_sourceFormat = domRootNode.GetAttributeValueOrChildValueByName( "sourceFormat" ).AsString();
+    m_convertedFormat = domRootNode.GetAttributeValueOrChildValueByName( "convertedFormat" ).AsString();
+    m_sizeBytes = domRootNode.GetAttributeValueOrChildValueByName( "sizeBytes" ).AsInt64( 0, true );
+    m_digest = domRootNode.GetAttributeValueOrChildValueByName( "digest" ).AsString();
+    m_categoryId = domRootNode.GetAttributeValueOrChildValueByName( "categoryId" ).AsString();
+    m_analysed = domRootNode.GetAttributeValueOrChildValueByName( "analysed" ).AsBool( false, true );
+    domRootNode.GetValuesOfChildByName( "analyzers", m_analyzers );
 
     const CORE::CDataNode* filesNode = domRootNode.FindChild( "files" );
     if ( GUCEF_NULL != filesNode )
@@ -148,7 +148,7 @@ CAssetRecord::Deserialize( const CORE::CDataNode& domRootNode                  ,
         {
             CAssetFileRecord file;
             if ( file.Deserialize( *(*i), settings ) )
-                files.push_back( file );
+                m_files.push_back( file );
             ++i;
         }
     }
@@ -160,26 +160,26 @@ CAssetRecord::Deserialize( const CORE::CDataNode& domRootNode                  ,
         {
             CAssetKeyword keyword;
             if ( keyword.Deserialize( *(*i), settings ) )
-                keywords.push_back( keyword );
+                m_keywords.push_back( keyword );
             ++i;
         }
     }
     const CORE::CDataNode* node = domRootNode.FindChild( "model" );
     if ( GUCEF_NULL != node )
-        model.Deserialize( *node, settings );
+        m_model.Deserialize( *node, settings );
     node = domRootNode.FindChild( "texture" );
     if ( GUCEF_NULL != node )
-        texture.Deserialize( *node, settings );
+        m_texture.Deserialize( *node, settings );
     node = domRootNode.FindChild( "material" );
     if ( GUCEF_NULL != node )
-        material.Deserialize( *node, settings );
+        m_material.Deserialize( *node, settings );
     node = domRootNode.FindChild( "animation" );
     if ( GUCEF_NULL != node )
-        animation.Deserialize( *node, settings );
+        m_animation.Deserialize( *node, settings );
     node = domRootNode.FindChild( "audio" );
     if ( GUCEF_NULL != node )
-        audio.Deserialize( *node, settings );
-    return !assetId.IsNULLOrEmpty();
+        m_audio.Deserialize( *node, settings );
+    return !m_assetId.IsNULLOrEmpty();
 }
 
 /*-------------------------------------------------------------------------*/

@@ -71,8 +71,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealAnimBlueprint
     public:
 
     /** A node of a graph: the name of its class, its properties with the tagged "Node" struct and its pins */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SPoseNode
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SPoseNode
     {
+        public:
+
         CORE::CString className;
         Int32 exportIndex;
         CORE::CDataNode node;               /**< the properties of the export, the tagged 'Node' struct among them */
@@ -81,8 +83,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealAnimBlueprint
         SPoseNode( void );
     };
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SState
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SState
     {
+        public:
+
         CORE::CString name;
         Int32 exportIndex;
         Int32 resultNode;                   /**< export index of the AnimGraphNode_StateResult of the state graph, -1 for none */
@@ -95,8 +99,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealAnimBlueprint
         SState( void );
     };
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP STransition
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP STransition
     {
+        public:
+
         Int32 exportIndex;
         Int32 fromState;                    /**< index into the states of the machine */
         Int32 toState;
@@ -112,8 +118,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealAnimBlueprint
         STransition( void );
     };
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SStateMachine
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SStateMachine
     {
+        public:
+
         CORE::CString name;
         Int32 exportIndex;
         Int32 entryState;
@@ -123,8 +131,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealAnimBlueprint
         SStateMachine( void );
     };
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SVariable
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SVariable
     {
+        public:
+
         CORE::CString name;
         CORE::CString category;
         CORE::CString subCategory;

@@ -85,9 +85,9 @@ CUsdSceneBuilder::SetUpScene( void )
 
     ASSETCONVERTER::CAssetScene& scene = m_context->GetScene();
     const CUsdStage& stage = m_context->GetStage();
-    scene.name = ASSETCONVERTER::CVfsPaths::StemOf( m_context->GetSourcePath() );
-    scene.normalMapConvention = ASSETCONVERTER::NORMALMAPCONVENTION_OPENGL;
-    scene.provenance.sourceFormat = "usd";
+    scene.m_name = ASSETCONVERTER::CVfsPaths::StemOf( m_context->GetSourcePath() );
+    scene.m_normalMapConvention = ASSETCONVERTER::NORMALMAPCONVENTION_OPENGL;
+    scene.m_provenance.sourceFormat = "usd";
 
     const Float64 metersPerUnit = stage.GetMetersPerUnit();
     Float64 unitsPerMetre = metersPerUnit > 0.0 ? 1.0 / metersPerUnit : 1.0;
@@ -96,11 +96,11 @@ CUsdSceneBuilder::SetUpScene( void )
         unitsPerMetre = rounded;
     m_isZUp = 'Z' == stage.GetUpAxis();
     if ( m_isZUp )
-        scene.coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Z, MATH::SIGNEDAXIS_POSITIVE_Y, unitsPerMetre );
+        scene.m_coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Z, MATH::SIGNEDAXIS_POSITIVE_Y, unitsPerMetre );
     else
-        scene.coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Y, MATH::SIGNEDAXIS_NEGATIVE_Z, unitsPerMetre );
-    scene.settings.SetAttribute( "usdMetersPerUnit", CORE::ToString( metersPerUnit ) );
-    scene.settings.SetAttribute( "usdUpAxis", m_isZUp ? "Z" : "Y" );
+        scene.m_coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Y, MATH::SIGNEDAXIS_NEGATIVE_Z, unitsPerMetre );
+    scene.m_settings.SetAttribute( "usdMetersPerUnit", CORE::ToString( metersPerUnit ) );
+    scene.m_settings.SetAttribute( "usdUpAxis", m_isZUp ? "Z" : "Y" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -156,7 +156,7 @@ CUsdSceneBuilder::AddNodeFor( const CUsdPrim& prim, Int32 parentNode )
     MATH::TFloat32Transform3D transform;
     if ( !CUsdXformReader::ToTransform( local, transform ) )
         m_context->ApproximatedOnce( "shear", subject, "The transform of the prim has a shear or a zero scale, which translation, rotation and scale cannot hold: the axes are kept without the shear" );
-    scene.nodes[ node ].transform = transform;
+    scene.m_nodes[ node ].transform = transform;
     if ( CUsdXformReader::IsAnimated( prim ) )
         m_animatedNodes[ prim.GetPath().GetText() ] = node;
     return node;
@@ -172,9 +172,9 @@ CUsdSceneBuilder::AddAimNode( UInt32 node )
     if ( !m_isZUp )
         return node;
     // looking along -Z with +Y up becomes looking along +Y with +Z up: a turn of -90 degrees about X
-    const UInt32 aim = scene.AddNode( scene.nodes[ node ].name + "_aim", (Int32) node );
+    const UInt32 aim = scene.AddNode( scene.m_nodes[ node ].name + "_aim", (Int32) node );
     const Float32 half = 0.70710678118654752f;
-    scene.nodes[ aim ].transform.rotation = MATH::TFloat32Quaternion::FromXYZW( -half, 0.0f, 0.0f, half );
+    scene.m_nodes[ aim ].transform.rotation = MATH::TFloat32Quaternion::FromXYZW( -half, 0.0f, 0.0f, half );
     return aim;
 }
 
@@ -201,11 +201,11 @@ CUsdSceneBuilder::ConvertMesh( const CUsdPrim& prim, UInt32 node )
         GUCEF::vector< GUCEF::vector< UInt32 > > pointIndices;
         if ( !m_geom.ReadMesh( prim, mesh, pointIndices ) )
             return;
-        scene.meshes.push_back( mesh );
-        index = (Int32) scene.meshes.size() - 1;
+        scene.m_meshes.push_back( mesh );
+        index = (Int32) scene.m_meshes.size() - 1;
         m_context->Remember( CUsdImportContext::CACHE_MESH, key, index );
     }
-    scene.nodes[ node ].mesh = index;
+    scene.m_nodes[ node ].mesh = index;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -218,8 +218,8 @@ CUsdSceneBuilder::ConvertCamera( const CUsdPrim& prim, UInt32 node )
     ASSETCONVERTER::CAssetCamera camera;
     if ( !m_geom.ReadCamera( prim, camera ) )
         return;
-    scene.cameras.push_back( camera );
-    scene.nodes[ AddAimNode( node ) ].camera = (Int32) scene.cameras.size() - 1;
+    scene.m_cameras.push_back( camera );
+    scene.m_nodes[ AddAimNode( node ) ].camera = (Int32) scene.m_cameras.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -237,8 +237,8 @@ CUsdSceneBuilder::ConvertLight( const CUsdPrim& prim, UInt32 node )
     ASSETCONVERTER::CAssetLight light;
     if ( !m_lux.ReadLight( prim, light ) )
         return;
-    scene.lights.push_back( light );
-    scene.nodes[ AddAimNode( node ) ].light = (Int32) scene.lights.size() - 1;
+    scene.m_lights.push_back( light );
+    scene.m_nodes[ AddAimNode( node ) ].light = (Int32) scene.m_lights.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -283,7 +283,7 @@ CUsdSceneBuilder::Visit( const CUsdPrim& prim, Int32 parentNode, UInt32 depth )
     else if ( "PointInstancer" == type )
     {
         if ( m_instancer.Read( prim, node ) )
-            scene.nodes[ node ].extras.SetAttribute( "usdPointInstancer", "true" );
+            scene.m_nodes[ node ].extras.SetAttribute( "usdPointInstancer", "true" );
         return;
     }
     else if ( !type.IsNULLOrEmpty() && "Xform" != type && "Scope" != type && "SkelRoot" != type )
@@ -335,10 +335,10 @@ CUsdSceneBuilder::ConvertBoundMeshes( void )
                 skin = -1;
         }
         const UInt32 shapes = m_skel.ReadBlendShapes( prim, mesh, pointIndices );
-        scene.meshes.push_back( mesh );
-        const Int32 meshIndex = (Int32) scene.meshes.size() - 1;
-        scene.nodes[ it->second ].mesh = meshIndex;
-        scene.nodes[ it->second ].skin = skin;
+        scene.m_meshes.push_back( mesh );
+        const Int32 meshIndex = (Int32) scene.m_meshes.size() - 1;
+        scene.m_nodes[ it->second ].mesh = meshIndex;
+        scene.m_nodes[ it->second ].skin = skin;
         if ( shapes > 0 )
             m_morphNodes[ skeletonPath ].push_back( it->second );
     }
@@ -370,7 +370,7 @@ CUsdSceneBuilder::ConvertTransformAnimations( void )
         return;
     const Float64 rate = m_context->GetStage().GetTimeCodesPerSecond();
     ASSETCONVERTER::CAssetAnimation animation;
-    animation.name = m_context->GetScene().name;
+    animation.name = m_context->GetScene().m_name;
     Float64 first = 1.0e300;
     Float64 last = -1.0e300;
     for ( TNodeMap::const_iterator it = m_animatedNodes.begin(); it != m_animatedNodes.end(); ++it )
@@ -424,7 +424,7 @@ CUsdSceneBuilder::ConvertTransformAnimations( void )
     animation.lastFrame = (Float32) last;
     animation.frameRate = (Float32) rate;
     animation.sampled = false;
-    m_context->GetScene().animations.push_back( animation );
+    m_context->GetScene().m_animations.push_back( animation );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -452,10 +452,10 @@ CUsdSceneBuilder::Build( void )
     const CORE::CString::StringVector& warnings = stage.GetWarnings();
     for ( size_t w=0; w<warnings.size(); ++w )
         m_context->Warning( stage.GetRootIdentifier(), warnings[ w ] );
-    m_context->Info( m_context->GetSourcePath(), "Converted " + CORE::UInt32ToString( (UInt32) scene.nodes.size() ) + " nodes, " + CORE::UInt32ToString( (UInt32) scene.meshes.size() ) + " meshes, " +
-                     CORE::UInt32ToString( (UInt32) scene.materials.size() ) + " materials, " + CORE::UInt32ToString( (UInt32) scene.skins.size() ) + " skins, " +
-                     CORE::UInt32ToString( (UInt32) scene.lights.size() ) + " lights, " + CORE::UInt32ToString( (UInt32) scene.cameras.size() ) + " cameras, " +
-                     CORE::UInt32ToString( (UInt32) scene.animations.size() ) + " animations and " + CORE::UInt32ToString( (UInt32) scene.instanceBatches.size() ) + " instance batches" );
+    m_context->Info( m_context->GetSourcePath(), "Converted " + CORE::UInt32ToString( (UInt32) scene.m_nodes.size() ) + " nodes, " + CORE::UInt32ToString( (UInt32) scene.m_meshes.size() ) + " meshes, " +
+                     CORE::UInt32ToString( (UInt32) scene.m_materials.size() ) + " materials, " + CORE::UInt32ToString( (UInt32) scene.m_skins.size() ) + " skins, " +
+                     CORE::UInt32ToString( (UInt32) scene.m_lights.size() ) + " lights, " + CORE::UInt32ToString( (UInt32) scene.m_cameras.size() ) + " cameras, " +
+                     CORE::UInt32ToString( (UInt32) scene.m_animations.size() ) + " animations and " + CORE::UInt32ToString( (UInt32) scene.m_instanceBatches.size() ) + " instance batches" );
 }
 
 /*-------------------------------------------------------------------------//

@@ -297,23 +297,23 @@ PerformAssetFoliageTests( void )
     try
     {
         CAssetScene scene;
-        scene.coordinateSystem = MakeStaticMeshSystem();
+        scene.m_coordinateSystem = MakeStaticMeshSystem();
         CAssetFoliageType type;
         type.radius = 50.0f;
         type.density = 0.0001f;
         type.cullEnd = 20000.0f;
         type.heightMax = 1000.0f;
-        scene.foliageTypes.push_back( type );
+        scene.m_foliageTypes.push_back( type );
         CAssetGrassType grass;
         grass.varieties.push_back( type );
-        scene.grassTypes.push_back( grass );
+        scene.m_grassTypes.push_back( grass );
         scene.AddNode( "Root" );
         CConversionReport report;
         report.SelectAsset( "foliage.stub" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
-        ASSERT_TRUE( Near( 0.5f, scene.foliageTypes[ 0 ].radius ) && Near( 1.0f, scene.foliageTypes[ 0 ].density ) );
-        ASSERT_TRUE( Near( 200.0f, scene.foliageTypes[ 0 ].cullEnd ) && Near( 10.0f, scene.foliageTypes[ 0 ].heightMax ) );
-        ASSERT_TRUE( Near( 0.5f, scene.grassTypes[ 0 ].varieties[ 0 ].radius ) && Near( 1.0f, scene.grassTypes[ 0 ].varieties[ 0 ].density ) );
+        ASSERT_TRUE( Near( 0.5f, scene.m_foliageTypes[ 0 ].radius ) && Near( 1.0f, scene.m_foliageTypes[ 0 ].density ) );
+        ASSERT_TRUE( Near( 200.0f, scene.m_foliageTypes[ 0 ].cullEnd ) && Near( 10.0f, scene.m_foliageTypes[ 0 ].heightMax ) );
+        ASSERT_TRUE( Near( 0.5f, scene.m_grassTypes[ 0 ].varieties[ 0 ].radius ) && Near( 1.0f, scene.m_grassTypes[ 0 ].varieties[ 0 ].density ) );
     }
     catch ( ... )
     {
@@ -325,33 +325,33 @@ PerformAssetFoliageTests( void )
     try
     {
         CAssetScene scene;
-        scene.coordinateSystem = MakeStaticMeshSystem();
+        scene.m_coordinateSystem = MakeStaticMeshSystem();
         const UInt32 batchNode = scene.AddNode( "Batch" );
         const UInt32 reference = scene.AddNode( "Reference" );
         const Float32 t[ 3 ] = { 100.0f, 200.0f, 300.0f };
         const Float32 r[ 4 ] = { 0.0f, 0.0f, 0.7071068f, 0.7071068f };
         const Float32 s[ 3 ] = { 1.0f, 2.0f, 3.0f };
-        scene.nodes[ reference ].transform.position = MATH::TFloat32Transform3D::TPositionVector( t[ 0 ], t[ 1 ], t[ 2 ] );
-        scene.nodes[ reference ].transform.rotation = MATH::TFloat32Quaternion::FromXYZW( r[ 0 ], r[ 1 ], r[ 2 ], r[ 3 ] );
-        scene.nodes[ reference ].transform.scale = MATH::TFloat32Vector3D( s[ 0 ], s[ 1 ], s[ 2 ] );
+        scene.m_nodes[ reference ].transform.position = MATH::TFloat32Transform3D::TPositionVector( t[ 0 ], t[ 1 ], t[ 2 ] );
+        scene.m_nodes[ reference ].transform.rotation = MATH::TFloat32Quaternion::FromXYZW( r[ 0 ], r[ 1 ], r[ 2 ], r[ 3 ] );
+        scene.m_nodes[ reference ].transform.scale = MATH::TFloat32Vector3D( s[ 0 ], s[ 1 ], s[ 2 ] );
         CAssetInstanceBatch batch;
         batch.node = batchNode;
         batch.cullEnd = 30000.0f;
         batch.windDisableDistance = 10000.0f;
         batch.AddInstance( t, r, s );
-        scene.instanceBatches.push_back( batch );
+        scene.m_instanceBatches.push_back( batch );
 
         CConversionReport report;
         report.SelectAsset( "foliage.stub" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
-        ASSERT_TRUE( 1 == scene.instanceBatches.size() && 1 == scene.instanceBatches[ 0 ].GetInstanceCount() );
+        ASSERT_TRUE( 1 == scene.m_instanceBatches.size() && 1 == scene.m_instanceBatches[ 0 ].GetInstanceCount() );
         Float32 ct[ 3 ], cr[ 4 ], cs[ 3 ];
-        scene.instanceBatches[ 0 ].GetInstance( 0, ct, cr, cs );
-        const MATH::TFloat32Transform3D& expected = scene.nodes[ reference ].transform;
+        scene.m_instanceBatches[ 0 ].GetInstance( 0, ct, cr, cs );
+        const MATH::TFloat32Transform3D& expected = scene.m_nodes[ reference ].transform;
         ASSERT_TRUE( Near( expected.position.x, ct[ 0 ] ) && Near( expected.position.y, ct[ 1 ] ) && Near( expected.position.z, ct[ 2 ] ) );
         ASSERT_TRUE( SameQuaternion( cr, expected.rotation ) );
         ASSERT_TRUE( Near( expected.scale.x, cs[ 0 ], 1e-6f ) && Near( expected.scale.y, cs[ 1 ], 1e-6f ) && Near( expected.scale.z, cs[ 2 ], 1e-6f ) );
-        ASSERT_TRUE( Near( 300.0f, scene.instanceBatches[ 0 ].cullEnd ) && Near( 100.0f, scene.instanceBatches[ 0 ].windDisableDistance ) );
+        ASSERT_TRUE( Near( 300.0f, scene.m_instanceBatches[ 0 ].cullEnd ) && Near( 100.0f, scene.m_instanceBatches[ 0 ].windDisableDistance ) );
     }
     catch ( ... )
     {
@@ -372,19 +372,19 @@ PerformAssetFoliageTests( void )
         CAssetInstanceBatch batchC;
         batchC.name = "onC";
         batchC.node = c;
-        scene.instanceBatches.push_back( batchB );
-        scene.instanceBatches.push_back( batchC );
+        scene.m_instanceBatches.push_back( batchB );
+        scene.m_instanceBatches.push_back( batchC );
 
         CAssetScene::TUInt32Set removal;
         removal.insert( a );
         ASSERT_TRUE( 1 == scene.RemoveNodes( removal ) );
-        ASSERT_TRUE( 2 == scene.instanceBatches.size() && 0 == scene.instanceBatches[ 0 ].node && 1 == scene.instanceBatches[ 1 ].node );
+        ASSERT_TRUE( 2 == scene.m_instanceBatches.size() && 0 == scene.m_instanceBatches[ 0 ].node && 1 == scene.m_instanceBatches[ 1 ].node );
         ASSERT_TRUE( scene.IsInstanceBatchNode( 0 ) && scene.IsInstanceBatchNode( 1 ) );
 
         removal.clear();
         removal.insert( 0 );
         ASSERT_TRUE( 1 == scene.RemoveNodes( removal ) );
-        ASSERT_TRUE( 1 == scene.instanceBatches.size() && "onC" == scene.instanceBatches[ 0 ].name && 0 == scene.instanceBatches[ 0 ].node );
+        ASSERT_TRUE( 1 == scene.m_instanceBatches.size() && "onC" == scene.m_instanceBatches[ 0 ].name && 0 == scene.m_instanceBatches[ 0 ].node );
         ASSERT_FALSE( scene.IsInstanceBatchNode( 1 ) );
     }
     catch ( ... )
@@ -398,16 +398,16 @@ PerformAssetFoliageTests( void )
     {
         CAssetScene scene;
         const UInt32 node = scene.AddNode( "Root" );
-        scene.meshes.push_back( CAssetMesh() );
-        scene.meshes.push_back( CAssetMesh() );
+        scene.m_meshes.push_back( CAssetMesh() );
+        scene.m_meshes.push_back( CAssetMesh() );
         CAssetInstanceBatch batch;
         batch.node = node;
         batch.mesh = 1;
-        scene.instanceBatches.push_back( batch );
+        scene.m_instanceBatches.push_back( batch );
         ASSERT_FALSE( scene.IsMeshUsed( 0 ) );
         ASSERT_TRUE( scene.IsMeshUsed( 1 ) );
         ASSERT_TRUE( 1 == scene.RemoveUnusedMeshes() );
-        ASSERT_TRUE( 1 == scene.meshes.size() && 0 == scene.instanceBatches[ 0 ].mesh );
+        ASSERT_TRUE( 1 == scene.m_meshes.size() && 0 == scene.m_instanceBatches[ 0 ].mesh );
     }
     catch ( ... )
     {
@@ -424,13 +424,13 @@ PerformAssetFoliageTests( void )
         scene.AddNode( "Empty", (Int32) root );
         CAssetInstanceBatch batch;
         batch.node = batchNode;
-        scene.instanceBatches.push_back( batch );
+        scene.m_instanceBatches.push_back( batch );
         CPruneEmptyNodesPostProcessor prune;
         CConversionReport report;
         report.SelectAsset( "foliage.stub" );
         ASSERT_TRUE( prune.Process( scene, CORE::CDataNode(), report ) );
-        ASSERT_TRUE( 2 == scene.nodes.size() && scene.FindNode( "Batch" ) >= 0 && scene.FindNode( "Empty" ) < 0 );
-        ASSERT_TRUE( 1 == scene.instanceBatches.size() && (Int32) scene.instanceBatches[ 0 ].node == scene.FindNode( "Batch" ) );
+        ASSERT_TRUE( 2 == scene.m_nodes.size() && scene.FindNode( "Batch" ) >= 0 && scene.FindNode( "Empty" ) < 0 );
+        ASSERT_TRUE( 1 == scene.m_instanceBatches.size() && (Int32) scene.m_instanceBatches[ 0 ].node == scene.FindNode( "Batch" ) );
     }
     catch ( ... )
     {
@@ -449,16 +449,16 @@ PerformAssetFoliageTests( void )
         ASSERT_TRUE( empty.Serialize( emptyNode ) );
         ASSERT_FALSE( emptyNode.IsAttribute( "foliageTypes" ) || emptyNode.IsAttribute( "grassTypes" ) || emptyNode.IsAttribute( "instanceBatches" ) || emptyNode.IsAttribute( "instances" ) );
 
-        scene.foliageTypes.push_back( CAssetFoliageType() );
-        scene.foliageTypes.push_back( CAssetFoliageType() );
-        scene.grassTypes.push_back( CAssetGrassType() );
+        scene.m_foliageTypes.push_back( CAssetFoliageType() );
+        scene.m_foliageTypes.push_back( CAssetFoliageType() );
+        scene.m_grassTypes.push_back( CAssetGrassType() );
         CAssetInstanceBatch batch;
         const Float32 t[ 3 ] = { 0.0f, 0.0f, 0.0f }, r[ 4 ] = { 0.0f, 0.0f, 0.0f, 1.0f }, s[ 3 ] = { 1.0f, 1.0f, 1.0f };
         batch.AddInstance( t, r, s );
         batch.AddInstance( t, r, s );
         batch.AddInstance( t, r, s );
-        scene.instanceBatches.push_back( batch );
-        scene.instanceBatches.push_back( batch );
+        scene.m_instanceBatches.push_back( batch );
+        scene.m_instanceBatches.push_back( batch );
         CAssetSceneSummary summary;
         summary.Compute( scene );
         ASSERT_TRUE( 2 == summary.foliageTypeCount && 1 == summary.grassTypeCount && 2 == summary.instanceBatchCount && 6 == summary.instanceCount );
@@ -481,12 +481,12 @@ PerformAssetFoliageTests( void )
         CAssetScene scene;
         scene.AddNode( "Root" );
         const UInt32 batchNode = scene.AddNode( "Bushes", 0 );
-        scene.foliageTypes.push_back( MakeFoliageType() );
+        scene.m_foliageTypes.push_back( MakeFoliageType() );
         CAssetGrassType grass;
         grass.name = "Meadow";
         grass.varieties.push_back( MakeFoliageType() );
         grass.varieties.push_back( CAssetFoliageType() );
-        scene.grassTypes.push_back( grass );
+        scene.m_grassTypes.push_back( grass );
         CAssetInstanceBatch batch;
         batch.name = "Bushes";
         batch.node = batchNode;
@@ -498,7 +498,7 @@ PerformAssetFoliageTests( void )
         batch.AddInstance( t, r, s );
         batch.AddInstance( t, r, s );
         batch.AddInstance( t, r, s );
-        scene.instanceBatches.push_back( batch );
+        scene.m_instanceBatches.push_back( batch );
 
         CConversionReportEntry entry;
         CAssetPackContext context;

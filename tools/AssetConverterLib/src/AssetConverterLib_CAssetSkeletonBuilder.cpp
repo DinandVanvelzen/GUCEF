@@ -125,8 +125,8 @@ struct SSkinOrder
 
     bool operator()( UInt32 a, UInt32 b ) const
     {
-        const size_t countA = scene->skins[ a ].joints.size();
-        const size_t countB = scene->skins[ b ].joints.size();
+        const size_t countA = scene->m_skins[ a ].joints.size();
+        const size_t countB = scene->m_skins[ b ].joints.size();
         if ( countA != countB )
             return countA > countB;
         return a < b;
@@ -152,7 +152,7 @@ CAssetSkeletonBuilder::GroupSkins( const CAssetScene& scene, TSkinGroupVector& g
 {GUCEF_TRACE;
 
     groups.clear();
-    const UInt32 skinCount = (UInt32) scene.skins.size();
+    const UInt32 skinCount = (UInt32) scene.m_skins.size();
     GUCEF::vector< UInt32 > parents( skinCount, 0 );
     TNodeIndexMap skinOfJoint;
     GUCEF::vector< UInt8 > valid( skinCount, 0 );
@@ -160,11 +160,11 @@ CAssetSkeletonBuilder::GroupSkins( const CAssetScene& scene, TSkinGroupVector& g
         parents[ s ] = s;
     for ( UInt32 s=0; s<skinCount; ++s )
     {
-        const CAssetSkin& skin = scene.skins[ s ];
+        const CAssetSkin& skin = scene.m_skins[ s ];
         for ( size_t j=0; j<skin.joints.size(); ++j )
         {
             const UInt32 node = skin.joints[ j ];
-            if ( node >= scene.nodes.size() )
+            if ( node >= scene.m_nodes.size() )
                 continue;
             valid[ s ] = 1;
             TNodeIndexMap::const_iterator found = skinOfJoint.find( node );
@@ -178,9 +178,9 @@ CAssetSkeletonBuilder::GroupSkins( const CAssetScene& scene, TSkinGroupVector& g
     // a joint below a joint of another skin belongs to the same armature
     for ( TNodeIndexMap::const_iterator j = skinOfJoint.begin(); j != skinOfJoint.end(); ++j )
     {
-        Int32 ancestor = scene.nodes[ (*j).first ].parent;
+        Int32 ancestor = scene.m_nodes[ (*j).first ].parent;
         UInt32 guard = 0;
-        while ( ancestor >= 0 && (size_t) ancestor < scene.nodes.size() && guard++ < scene.nodes.size() )
+        while ( ancestor >= 0 && (size_t) ancestor < scene.m_nodes.size() && guard++ < scene.m_nodes.size() )
         {
             TNodeIndexMap::const_iterator found = skinOfJoint.find( (UInt32) ancestor );
             if ( found != skinOfJoint.end() )
@@ -188,7 +188,7 @@ CAssetSkeletonBuilder::GroupSkins( const CAssetScene& scene, TSkinGroupVector& g
                 parents[ FindRoot( parents, (*j).second ) ] = FindRoot( parents, (*found).second );
                 break;
             }
-            ancestor = scene.nodes[ ancestor ].parent;
+            ancestor = scene.m_nodes[ ancestor ].parent;
         }
     }
 
@@ -217,9 +217,9 @@ CAssetSkeletonBuilder::GroupSkins( const CAssetScene& scene, TSkinGroupVector& g
         GUCEF::set< UInt32 > unique;
         for ( size_t s=0; s<found[ g ].skins.size(); ++s )
         {
-            const CAssetSkin& skin = scene.skins[ found[ g ].skins[ s ] ];
+            const CAssetSkin& skin = scene.m_skins[ found[ g ].skins[ s ] ];
             for ( size_t j=0; j<skin.joints.size(); ++j )
-                if ( skin.joints[ j ] < scene.nodes.size() )
+                if ( skin.joints[ j ] < scene.m_nodes.size() )
                     unique.insert( skin.joints[ j ] );
         }
         found[ g ].joints = unique.size();
@@ -267,9 +267,9 @@ ApplyRigFacts( const CAssetScene& scene, const ANIMATION::CSkeletonDefinitionBui
     typedef GUCEF::map< CORE::CString, UInt32 > TBoneByNode;
     TBoneByNode boneOfNode;
     for ( size_t i=0; i<inputJoints.size(); ++i )
-        boneOfNode[ scene.nodes[ inputJoints[ i ].node ].name ] = oldToNew[ i ];
+        boneOfNode[ scene.m_nodes[ inputJoints[ i ].node ].name ] = oldToNew[ i ];
 
-    const CORE::CDataNode* modes = scene.rig.FindChild( "translationRetarget" );
+    const CORE::CDataNode* modes = scene.m_rig.FindChild( "translationRetarget" );
     if ( GUCEF_NULL != modes )
     {
         for ( UInt32 a=0; a<modes->GetAttCount(); ++a )
@@ -285,7 +285,7 @@ ApplyRigFacts( const CAssetScene& scene, const ANIMATION::CSkeletonDefinitionBui
         }
     }
 
-    const CORE::CDataNode* sources = scene.rig.FindChild( "retargetSources" );
+    const CORE::CDataNode* sources = scene.m_rig.FindChild( "retargetSources" );
     if ( GUCEF_NULL != sources )
     {
         for ( const CORE::CDataNode* source = sources->GetFirstChild(); GUCEF_NULL != source; source = source->GetNext() )
@@ -312,7 +312,7 @@ ApplyRigFacts( const CAssetScene& scene, const ANIMATION::CSkeletonDefinitionBui
     }
 
     // the bones each level of detail does not evaluate: an array per level of bone names
-    const CORE::CDataNode* removal = scene.rig.FindChild( "lodBoneRemoval" );
+    const CORE::CDataNode* removal = scene.m_rig.FindChild( "lodBoneRemoval" );
     if ( GUCEF_NULL != removal )
     {
         UInt32 lod = 0;
@@ -376,9 +376,9 @@ CAssetSkeletonBuilder::Build( const CAssetScene& scene                 ,
     UInt32 disagreeing = 0;
     for ( size_t s=0; s<skins.size(); ++s )
     {
-        if ( skins[ s ] >= scene.skins.size() )
+        if ( skins[ s ] >= scene.m_skins.size() )
             continue;
-        const CAssetSkin& skin = scene.skins[ skins[ s ] ];
+        const CAssetSkin& skin = scene.m_skins[ skins[ s ] ];
         if ( subject.IsNULLOrEmpty() )
             subject = skin.name;
 
@@ -398,7 +398,7 @@ CAssetSkeletonBuilder::Build( const CAssetScene& scene                 ,
         for ( size_t j=0; j<skin.joints.size(); ++j )
         {
             const UInt32 node = skin.joints[ j ];
-            if ( node >= scene.nodes.size() )
+            if ( node >= scene.m_nodes.size() )
                 continue;
             TMatrix world;
             const bool hasMatrix = j < skin.inverseBindMatrices.size() && skin.inverseBindMatrices[ j ].TryInverse( world, 0.0f );
@@ -429,7 +429,7 @@ CAssetSkeletonBuilder::Build( const CAssetScene& scene                 ,
     }
 
     // the roles of bones that rig edits set are the role hints
-    const CORE::CDataNode* roles = scene.rig.FindChild( "roles" );
+    const CORE::CDataNode* roles = scene.m_rig.FindChild( "roles" );
 
     ANIMATION::CSkeletonDefinitionBuilder builder;
     builder.SetId( skeletonId );
@@ -444,9 +444,9 @@ CAssetSkeletonBuilder::Build( const CAssetScene& scene                 ,
 
         Int32 parentJoint = -1;
         TMatrix offset = TMatrix::Identity();
-        Int32 ancestor = scene.nodes[ joint.node ].parent;
+        Int32 ancestor = scene.m_nodes[ joint.node ].parent;
         UInt32 guard = 0;
-        while ( ancestor >= 0 && (size_t) ancestor < scene.nodes.size() && guard++ < scene.nodes.size() )
+        while ( ancestor >= 0 && (size_t) ancestor < scene.m_nodes.size() && guard++ < scene.m_nodes.size() )
         {
             TNodeIndexMap::const_iterator found = jointOfNode.find( (UInt32) ancestor );
             if ( found != jointOfNode.end() )
@@ -454,9 +454,9 @@ CAssetSkeletonBuilder::Build( const CAssetScene& scene                 ,
                 parentJoint = (Int32) (*found).second;
                 break;
             }
-            offset = scene.nodes[ ancestor ].transform.ToMatrix() * offset;
+            offset = scene.m_nodes[ ancestor ].transform.ToMatrix() * offset;
             joint.offsetNodes.push_back( (UInt32) ancestor );
-            ancestor = scene.nodes[ ancestor ].parent;
+            ancestor = scene.m_nodes[ ancestor ].parent;
         }
         joint.parentOffset = IsNearIdentity( offset ) ? TMatrix::Identity() : offset;
 
@@ -471,7 +471,7 @@ CAssetSkeletonBuilder::Build( const CAssetScene& scene                 ,
         if ( !ToTransform( local, bindLocal ) )
             ++sheared;
 
-        CORE::CString name = scene.nodes[ joint.node ].name;
+        CORE::CString name = scene.m_nodes[ joint.node ].name;
         if ( name.IsNULLOrEmpty() )
             name = "bone" + CORE::UInt32ToString( (UInt32) i );
         CORE::CString unique = name;
@@ -484,7 +484,7 @@ CAssetSkeletonBuilder::Build( const CAssetScene& scene                 ,
             builder.SetInverseBind( index, inverseBind );
         if ( GUCEF_NULL != roles )
         {
-            const CORE::CString role = roles->GetAttributeValue( scene.nodes[ joint.node ].name ).AsString();
+            const CORE::CString role = roles->GetAttributeValue( scene.m_nodes[ joint.node ].name ).AsString();
             if ( !role.IsNULLOrEmpty() )
                 builder.SetRoleHint( index, role );
         }

@@ -68,8 +68,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleSystem
 {
     public:
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SBurst
+    class ASSETCONVERTERLIB_PUBLIC_CPP SBurst
     {
+        public:
+
         Float32 time;                   /**< seconds into the cycle */
         CAssetParticleCurve count;
         UInt32 cycles;                  /**< 0: repeats for ever */
@@ -80,8 +82,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleSystem
     };
     typedef GUCEF::vector< SBurst > TBurstVector;
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SShape
+    class ASSETCONVERTERLIB_PUBLIC_CPP SShape
     {
+        public:
+
         TParticleShape type;
         Float32 position[ 3 ];
         Float32 rotation[ 4 ];          /**< quaternion x, y, z, w: turns the canonical shape (axis +Y) into place */
@@ -107,8 +111,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleSystem
         void GetAxis( Float32 axis[ 3 ] ) const;
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SVectorCurves
+    class ASSETCONVERTERLIB_PUBLIC_CPP SVectorCurves
     {
+        public:
+
         bool enabled;
         CAssetParticleCurve x;
         CAssetParticleCurve y;
@@ -123,8 +129,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleSystem
         void GetAverage( Float32 out[ 3 ] ) const;
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SNoise
+    class ASSETCONVERTERLIB_PUBLIC_CPP SNoise
     {
+        public:
+
         bool enabled;
         CAssetParticleCurve strength;
         Float32 frequency;
@@ -134,8 +142,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleSystem
         SNoise( void );
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SPlane
+    class ASSETCONVERTERLIB_PUBLIC_CPP SPlane
     {
+        public:
+
         Float32 point[ 3 ];
         Float32 normal[ 3 ];
 
@@ -143,8 +153,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleSystem
     };
     typedef GUCEF::vector< SPlane > TPlaneVector;
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SCollision
+    class ASSETCONVERTERLIB_PUBLIC_CPP SCollision
     {
+        public:
+
         bool enabled;
         bool world;                     /**< collides with the scene, not with planes */
         TPlaneVector planes;
@@ -155,8 +167,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleSystem
         SCollision( void );
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP STextureSheet
+    class ASSETCONVERTERLIB_PUBLIC_CPP STextureSheet
     {
+        public:
+
         bool enabled;
         UInt32 tilesX;
         UInt32 tilesY;
@@ -170,8 +184,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleSystem
         STextureSheet( void );
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SRenderer
+    class ASSETCONVERTERLIB_PUBLIC_CPP SRenderer
     {
+        public:
+
         TParticleRenderMode mode;
         TParticleAlignment alignment;
         Int32 material;
@@ -194,8 +210,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleSystem
     };
 
     /** One mesh a mesh particle can show; the entry is chosen per particle by the weights */
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SMeshEntry
+    class ASSETCONVERTERLIB_PUBLIC_CPP SMeshEntry
     {
+        public:
+
         Int32 mesh;                     /**< index into the meshes of the scene, -1 for none */
         Float32 weight;                 /**< relative chance of the entry */
         Float32 scale[ 3 ];             /**< of the mesh vertices, before the rotation; a negative value mirrors */
@@ -205,8 +223,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleSystem
     };
     typedef GUCEF::vector< SMeshEntry > TMeshEntryVector;
     /** The settings of the mesh particles of a PARTICLERENDER_MESH renderer */
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SMeshParticles
+    class ASSETCONVERTERLIB_PUBLIC_CPP SMeshParticles
     {
+        public:
+
         TMeshEntryVector meshes;        /**< renderer.mesh stays the mesh of the first entry for readers of the single mesh field */
         GUCEF::vector< Int32 > overrideMaterials;   /**< material per submesh, -1: the material of the mesh; empty: renderer.material for all, or those of the mesh */
         TParticleMeshFacing facing;
@@ -224,8 +244,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleSystem
         bool scaleUniform;              /**< one random factor for the three axes */
         SMeshParticles( void );
     };
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SSubEmitter
+    class ASSETCONVERTERLIB_PUBLIC_CPP SSubEmitter
     {
+        public:
+
         Int32 system;                   /**< index into the particle systems of the scene */
         TParticleTrigger trigger;
         Float32 probability;
@@ -235,8 +257,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleSystem
     };
     typedef GUCEF::vector< SSubEmitter > TSubEmitterVector;
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP STrails
+    class ASSETCONVERTERLIB_PUBLIC_CPP STrails
     {
+        public:
+
         bool enabled;
         CAssetParticleCurve lifetime;
         CAssetParticleCurve widthOverTrail;

@@ -166,7 +166,7 @@ class CConstantSampler : public MATERIAL::CMaterialGraphEvaluator::CITextureSamp
 CORE::CDataNode*
 AddExtension( CAssetMaterial& material, const char* name )
 {
-    return material.extensions.AddChild( name, GUCEF_DATATYPE_OBJECT );
+    return material.m_extensions.AddChild( name, GUCEF_DATATYPE_OBJECT );
 }
 
 void
@@ -199,11 +199,11 @@ CAssetMaterial
 MakeCoatedMaterial( void )
 {
     CAssetMaterial material;
-    material.name = "Coated";
-    material.baseColorFactor[ 0 ] = 1.0f; material.baseColorFactor[ 1 ] = 0.5f; material.baseColorFactor[ 2 ] = 0.25f; material.baseColorFactor[ 3 ] = 1.0f;
-    material.baseColorTexture = CAssetTextureReference( 3 );
-    material.metallicFactor = 0.2f;
-    material.roughnessFactor = 0.6f;
+    material.m_name = "Coated";
+    material.m_baseColorFactor[ 0 ] = 1.0f; material.m_baseColorFactor[ 1 ] = 0.5f; material.m_baseColorFactor[ 2 ] = 0.25f; material.m_baseColorFactor[ 3 ] = 1.0f;
+    material.m_baseColorTexture = CAssetTextureReference( 3 );
+    material.m_metallicFactor = 0.2f;
+    material.m_roughnessFactor = 0.6f;
     CORE::CDataNode* coat = AddExtension( material, "KHR_materials_clearcoat" );
     coat->SetAttribute( "clearcoatFactor", 0.7f );
     coat->SetAttribute( "clearcoatRoughnessFactor", 0.3f );
@@ -282,9 +282,9 @@ PerformAssetMaterialDataTests( void )
     {
         CAssetMaterial plain;
         ASSERT_FALSE( CMaterialGraphTemplateBuilder::NeedsGraph( plain ) );
-        plain.normalTexture = CAssetTextureReference( 1 );
+        plain.m_normalTexture = CAssetTextureReference( 1 );
         ASSERT_FALSE( CMaterialGraphTemplateBuilder::NeedsGraph( plain ) );
-        plain.normalTexture.scale = 2.0f;
+        plain.m_normalTexture.scale = 2.0f;
         ASSERT_TRUE( CMaterialGraphTemplateBuilder::NeedsGraph( plain ) );
         ASSERT_TRUE( CMaterialGraphTemplateBuilder::NeedsGraph( MakeCoatedMaterial() ) );
 
@@ -344,7 +344,7 @@ PerformAssetMaterialDataTests( void )
     try
     {
         CAssetMaterial material;
-        material.name = "Glass";
+        material.m_name = "Glass";
         CORE::CDataNode* transmission = AddExtension( material, "KHR_materials_transmission" );
         transmission->SetAttribute( "transmissionFactor", 0.25f );
         AddExtension( material, "KHR_materials_ior" )->SetAttribute( "ior", 1.5f );
@@ -393,8 +393,8 @@ PerformAssetMaterialDataTests( void )
 
         // the blend extension and the alpha mode
         CAssetMaterial blended;
-        blended.alphaMode = ALPHAMODE_MASK;
-        blended.alphaCutoff = 0.3f;
+        blended.m_alphaMode = ALPHAMODE_MASK;
+        blended.m_alphaCutoff = 0.3f;
         AddExtension( blended, "GUCEF_materials_blend" )->SetAttribute( "mode", "additive" );
         CAssetMaterialGraph blendedGraph;
         problems.clear();
@@ -413,8 +413,8 @@ PerformAssetMaterialDataTests( void )
         for ( UInt32 mode=0; mode<2; ++mode )
         {
             CAssetMaterial material;
-            material.baseColorTexture = CAssetTextureReference( 1 );
-            material.normalTexture = CAssetTextureReference( 2 );
+            material.m_baseColorTexture = CAssetTextureReference( 1 );
+            material.m_normalTexture = CAssetTextureReference( 2 );
             CORE::CDataNode* parallax = AddExtension( material, "GUCEF_materials_parallax" );
             parallax->SetAttribute( "texture", 5 );
             parallax->SetAttribute( "scale", 0.04f );
@@ -676,22 +676,22 @@ PerformAssetMaterialDataTests( void )
     {
         CAssetScene scene;
         scene.AddNode( "Root" );
-        scene.materials.push_back( CAssetMaterial() );
-        scene.materials.push_back( CAssetMaterial() );
-        scene.materials[ 1 ].name = "Gobo";
-        scene.subsurfaceProfiles.push_back( CAssetSubsurfaceProfile() );
-        scene.subsurfaceProfiles[ 0 ].name = "Skin";
-        scene.lightProfiles.push_back( MakeLightProfile( "Lamp" ) );
-        scene.parameterCollections.push_back( CAssetParameterCollection() );
-        scene.parameterCollections[ 0 ].name = "Weather";
-        scene.curves.push_back( MakeRamp() );
+        scene.m_materials.push_back( CAssetMaterial() );
+        scene.m_materials.push_back( CAssetMaterial() );
+        scene.m_materials[ 1 ].m_name = "Gobo";
+        scene.m_subsurfaceProfiles.push_back( CAssetSubsurfaceProfile() );
+        scene.m_subsurfaceProfiles[ 0 ].name = "Skin";
+        scene.m_lightProfiles.push_back( MakeLightProfile( "Lamp" ) );
+        scene.m_parameterCollections.push_back( CAssetParameterCollection() );
+        scene.m_parameterCollections[ 0 ].name = "Weather";
+        scene.m_curves.push_back( MakeRamp() );
         scene.AddMaterialGraph( MakeGraph( "Flat", 0.5f ) );
         CAssetLight light;
         light.name = "Spot";
         light.lightProfile = 0;
         light.profileBrightness = 2.0f;
         light.lightFunctionMaterial = 1;
-        scene.lights.push_back( light );
+        scene.m_lights.push_back( light );
 
         CConversionReportEntry entry;
         CAssetPackContext context;
@@ -723,7 +723,7 @@ PerformAssetMaterialDataTests( void )
         // a scene without them writes no list, a light without them no new member
         CAssetScene plain;
         plain.AddNode( "Root" );
-        plain.lights.push_back( CAssetLight() );
+        plain.m_lights.push_back( CAssetLight() );
         CORE::CDataNode plainSidecar;
         CConversionSidecar::Build( plain, entry, CORE::CString::StringVector(), "licence", context, "intermediate", plainSidecar );
         ASSERT_TRUE( GUCEF_NULL == plainSidecar.FindChild( "subsurfaceProfiles" ) && GUCEF_NULL == plainSidecar.FindChild( "lightProfiles" ) );
@@ -745,61 +745,61 @@ PerformAssetMaterialDataTests( void )
     {
         CAssetScene scene;
         scene.AddNode( "Root" );
-        scene.materials.resize( 3 );
-        scene.materials[ 0 ].name = "Unused";
-        scene.materials[ 1 ].name = "Gobo";
-        scene.materials[ 2 ].name = "Skin";
-        scene.subsurfaceProfiles.resize( 3 );
-        scene.subsurfaceProfiles[ 0 ].name = "A";
-        scene.subsurfaceProfiles[ 1 ].name = "B";
-        scene.subsurfaceProfiles[ 2 ].name = "C";
-        AddExtension( scene.materials[ 2 ], "GUCEF_materials_shading" )->SetAttribute( "subsurfaceProfile", 2 );
-        scene.lightProfiles.push_back( MakeLightProfile( "Unlit" ) );
-        scene.lightProfiles.push_back( MakeLightProfile( "Used" ) );
+        scene.m_materials.resize( 3 );
+        scene.m_materials[ 0 ].m_name = "Unused";
+        scene.m_materials[ 1 ].m_name = "Gobo";
+        scene.m_materials[ 2 ].m_name = "Skin";
+        scene.m_subsurfaceProfiles.resize( 3 );
+        scene.m_subsurfaceProfiles[ 0 ].name = "A";
+        scene.m_subsurfaceProfiles[ 1 ].name = "B";
+        scene.m_subsurfaceProfiles[ 2 ].name = "C";
+        AddExtension( scene.m_materials[ 2 ], "GUCEF_materials_shading" )->SetAttribute( "subsurfaceProfile", 2 );
+        scene.m_lightProfiles.push_back( MakeLightProfile( "Unlit" ) );
+        scene.m_lightProfiles.push_back( MakeLightProfile( "Used" ) );
         CAssetLight light;
         light.lightProfile = 1;
         light.lightFunctionMaterial = 1;
-        scene.lights.push_back( light );
+        scene.m_lights.push_back( light );
 
         // the graph that gives the profile as the constant of its diffusionProfile output
         CAssetMaterialGraph graph;
         const Float32 profileIndex = 2.0f;
         graph.outputs[ "diffusionProfile" ] = graph.AddConstant( &profileIndex, 1 );
         scene.SetMaterialGraph( 2, graph );
-        ASSERT_TRUE( 1 == scene.materialGraphs.size() );
+        ASSERT_TRUE( 1 == scene.m_materialGraphs.size() );
 
-        scene.meshes.resize( 1 );
-        scene.meshes[ 0 ].subMeshes.resize( 1 );
-        scene.meshes[ 0 ].subMeshes[ 0 ].materialIndex = 2;
+        scene.m_meshes.resize( 1 );
+        scene.m_meshes[ 0 ].subMeshes.resize( 1 );
+        scene.m_meshes[ 0 ].subMeshes[ 0 ].m_materialIndex = 2;
 
         // materials: the one nothing uses goes, the light function material stays and its index follows
         ASSERT_TRUE( 1 == scene.RemoveUnusedMaterials() );
-        ASSERT_TRUE( 2 == scene.materials.size() && "Gobo" == scene.materials[ 0 ].name && 0 == scene.lights[ 0 ].lightFunctionMaterial );
+        ASSERT_TRUE( 2 == scene.m_materials.size() && "Gobo" == scene.m_materials[ 0 ].m_name && 0 == scene.m_lights[ 0 ].lightFunctionMaterial );
         // a replaced material is followed too
-        scene.materials.push_back( CAssetMaterial() );
+        scene.m_materials.push_back( CAssetMaterial() );
         scene.ReplaceMaterial( 0, 2 );
-        ASSERT_TRUE( 2 == scene.lights[ 0 ].lightFunctionMaterial );
+        ASSERT_TRUE( 2 == scene.m_lights[ 0 ].lightFunctionMaterial );
 
         // the profiles: only the ones that are named stay, and the names follow
         ASSERT_TRUE( 2 == scene.RemoveUnusedSubsurfaceProfiles() );
-        ASSERT_TRUE( 1 == scene.subsurfaceProfiles.size() && "C" == scene.subsurfaceProfiles[ 0 ].name );
-        ASSERT_TRUE( 0 == scene.materials[ 1 ].extensions.FindChild( "GUCEF_materials_shading" )->GetAttributeValueOrChildValueByName( "subsurfaceProfile" ).AsInt32( -1 ) );
-        const CAssetMaterialGraph::SNode& constant = scene.materialGraphs[ 0 ].nodes[ scene.materialGraphs[ 0 ].outputs[ "diffusionProfile" ] ];
+        ASSERT_TRUE( 1 == scene.m_subsurfaceProfiles.size() && "C" == scene.m_subsurfaceProfiles[ 0 ].name );
+        ASSERT_TRUE( 0 == scene.m_materials[ 1 ].m_extensions.FindChild( "GUCEF_materials_shading" )->GetAttributeValueOrChildValueByName( "subsurfaceProfile" ).AsInt32( -1 ) );
+        const CAssetMaterialGraph::SNode& constant = scene.m_materialGraphs[ 0 ].nodes[ scene.m_materialGraphs[ 0 ].outputs[ "diffusionProfile" ] ];
         CORE::CDataNode::TVariantVector values;
         const bool haveValues = constant.attributes.GetValuesOfChildByName( "value", values );
         ASSERT_TRUE( haveValues && 1 == values.size() && Near( 0.0f, values[ 0 ].AsFloat32( -1.0f ) ) );
-        ASSERT_TRUE( 1 == scene.RemoveUnusedLightProfiles() && 1 == scene.lightProfiles.size() && "Used" == scene.lightProfiles[ 0 ].name && 0 == scene.lights[ 0 ].lightProfile );
+        ASSERT_TRUE( 1 == scene.RemoveUnusedLightProfiles() && 1 == scene.m_lightProfiles.size() && "Used" == scene.m_lightProfiles[ 0 ].name && 0 == scene.m_lights[ 0 ].lightProfile );
         ASSERT_TRUE( 0 == scene.RemoveUnusedSubsurfaceProfiles() && 0 == scene.RemoveUnusedLightProfiles() );
 
         // the graphs: a graph that renders the same is one graph, one that no material names goes
         scene.SetMaterialGraph( 0, MakeGraph( "A", 0.4f ) );
         scene.SetMaterialGraph( 1, MakeGraph( "B", 0.4f ) );
-        ASSERT_TRUE( 2 == scene.materialGraphs.size() );
-        ASSERT_TRUE( scene.materials[ 0 ].extensions.FindChild( "GUCEF_material_graph" )->GetAttributeValueOrChildValueByName( "hash" ).AsString() ==
-                     scene.materials[ 1 ].extensions.FindChild( "GUCEF_material_graph" )->GetAttributeValueOrChildValueByName( "hash" ).AsString() );
+        ASSERT_TRUE( 2 == scene.m_materialGraphs.size() );
+        ASSERT_TRUE( scene.m_materials[ 0 ].m_extensions.FindChild( "GUCEF_material_graph" )->GetAttributeValueOrChildValueByName( "hash" ).AsString() ==
+                     scene.m_materials[ 1 ].m_extensions.FindChild( "GUCEF_material_graph" )->GetAttributeValueOrChildValueByName( "hash" ).AsString() );
         scene.AddMaterialGraph( MakeGraph( "Orphan", 0.9f ) );
-        ASSERT_TRUE( 3 == scene.materialGraphs.size() );                       // the graph of the profile is named by no material any more
-        ASSERT_TRUE( 2 == scene.RemoveUnusedMaterialGraphs() && 1 == scene.materialGraphs.size() );
+        ASSERT_TRUE( 3 == scene.m_materialGraphs.size() );                       // the graph of the profile is named by no material any more
+        ASSERT_TRUE( 2 == scene.RemoveUnusedMaterialGraphs() && 1 == scene.m_materialGraphs.size() );
         ASSERT_FALSE( scene.SetMaterialGraph( 99, MakeGraph( "Nowhere", 0.1f ) ) );
     }
     catch ( ... )
@@ -818,19 +818,19 @@ PerformAssetMaterialDataTests( void )
 
         CAssetScene scene;
         scene.AddNode( "Root" );
-        scene.materials.resize( 2 );
-        scene.materials[ 0 ].name = "Flat";
-        scene.materials[ 1 ].name = "Coated";
+        scene.m_materials.resize( 2 );
+        scene.m_materials[ 0 ].m_name = "Flat";
+        scene.m_materials[ 1 ].m_name = "Coated";
         scene.SetMaterialGraph( 0, MakeGraph( "Flat", 0.5f ) );
-        scene.textures.resize( 5 );
-        scene.materials[ 1 ] = MakeCoatedMaterial();
+        scene.m_textures.resize( 5 );
+        scene.m_materials[ 1 ] = MakeCoatedMaterial();
         ASSERT_TRUE( CMaterialGraphExporter::AppliesTo( scene ) );
         ASSERT_TRUE( CMaterialGraphExporter::Export( scene, folder, "props/crate.stub", report ) );
 
-        const CORE::CString hash = scene.materialGraphs[ 0 ].GetHash();
+        const CORE::CString hash = scene.m_materialGraphs[ 0 ].GetHash();
         const CORE::CString path = CMaterialGraphExporter::GetGraphPath( folder, "props/crate.stub", hash );
         ASSERT_TRUE( path.EndsWith( hash + ".gupmatgraph.json" ) );
-        const CORE::CDataNode* extension = scene.materials[ 0 ].extensions.FindChild( "GUCEF_material_graph" );
+        const CORE::CDataNode* extension = scene.m_materials[ 0 ].m_extensions.FindChild( "GUCEF_material_graph" );
         ASSERT_TRUE( GUCEF_NULL != extension && path == extension->GetAttributeValueOrChildValueByName( "graph" ).AsString() && hash == extension->GetAttributeValueOrChildValueByName( "hash" ).AsString() );
         ASSERT_FALSE( ReadVfsText( path ).IsNULLOrEmpty() );
         CORE::CDataNode loaded;
@@ -839,11 +839,11 @@ PerformAssetMaterialDataTests( void )
         ASSERT_TRUE( back.Deserialize( loaded ) && hash == back.GetHash() );
 
         // the coated material has no graph unless the asset asks for the template graphs
-        ASSERT_TRUE( GUCEF_NULL == scene.materials[ 1 ].extensions.FindChild( "GUCEF_material_graph" ) );
-        scene.settings.SetAttribute( "materialGraphTemplates", true );
+        ASSERT_TRUE( GUCEF_NULL == scene.m_materials[ 1 ].m_extensions.FindChild( "GUCEF_material_graph" ) );
+        scene.m_settings.SetAttribute( "materialGraphTemplates", true );
         ASSERT_TRUE( CMaterialGraphExporter::Export( scene, folder, "props/crate.stub", report ) );
-        const CORE::CDataNode* coated = scene.materials[ 1 ].extensions.FindChild( "GUCEF_material_graph" );
-        ASSERT_TRUE( GUCEF_NULL != coated && 2 == scene.materialGraphs.size() );
+        const CORE::CDataNode* coated = scene.m_materials[ 1 ].m_extensions.FindChild( "GUCEF_material_graph" );
+        ASSERT_TRUE( GUCEF_NULL != coated && 2 == scene.m_materialGraphs.size() );
         const CORE::CDataNode* bindings = coated->FindChild( "textureBindings" );
         ASSERT_TRUE( GUCEF_NULL != bindings && GUCEF_NULL != bindings->GetFirstChild() );
         ASSERT_FALSE( ReadVfsText( coated->GetAttributeValueOrChildValueByName( "graph" ).AsString() ).IsNULLOrEmpty() );
@@ -851,7 +851,7 @@ PerformAssetMaterialDataTests( void )
         // a graph that does not validate is an error and no file
         CAssetScene broken;
         broken.AddNode( "Root" );
-        broken.materials.resize( 1 );
+        broken.m_materials.resize( 1 );
         CAssetMaterialGraph invalid = MakeGraph( "Broken", 0.5f );
         invalid.domain = "nonsense";
         broken.SetMaterialGraph( 0, invalid );
@@ -876,13 +876,13 @@ PerformAssetMaterialDataTests( void )
         for ( UInt32 i=0; i<5; ++i )
         {
             CAssetTexture texture;
-            texture.name = "T" + CORE::UInt32ToString( i );
-            scene.textures.push_back( texture );
+            texture.m_name = "T" + CORE::UInt32ToString( i );
+            scene.m_textures.push_back( texture );
         }
-        scene.materials.resize( 1 );
-        scene.materials[ 0 ].baseColorTexture = CAssetTextureReference( 1 );
+        scene.m_materials.resize( 1 );
+        scene.m_materials[ 0 ].m_baseColorTexture = CAssetTextureReference( 1 );
         scene.SetMaterialGraph( 0, MakeGraph( "Bound", 0.5f ) );
-        CORE::CDataNode* extension = scene.materials[ 0 ].extensions.FindChild( "GUCEF_material_graph" );
+        CORE::CDataNode* extension = scene.m_materials[ 0 ].m_extensions.FindChild( "GUCEF_material_graph" );
         CORE::CDataNode* list = extension->AddChild( "textureBindings", GUCEF_DATATYPE_ARRAY );
         const char* const names[ 3 ] = { "Detail", "Mask", "Missing" };
         const Int32 indices[ 3 ] = { 3, 1, 9 };         // 9 is no texture of the scene
@@ -893,21 +893,21 @@ PerformAssetMaterialDataTests( void )
             entry->SetAttribute( "texture", indices[ b ] );
         }
         GUCEF::vector< Int32 > bound;
-        scene.materials[ 0 ].GetGraphTextureIndices( bound );
+        scene.m_materials[ 0 ].GetGraphTextureIndices( bound );
         ASSERT_TRUE( 3 == bound.size() && 3 == bound[ 0 ] && 1 == bound[ 1 ] && 9 == bound[ 2 ] );
 
         // textures 0, 2 and 4 are used by nothing; 3 only by the graph
         ASSERT_TRUE( 3 == scene.RemoveUnusedTextures() );
-        ASSERT_TRUE( 2 == scene.textures.size() && "T1" == scene.textures[ 0 ].name && "T3" == scene.textures[ 1 ].name );
-        ASSERT_TRUE( 0 == scene.materials[ 0 ].baseColorTexture.textureIndex );
-        scene.materials[ 0 ].GetGraphTextureIndices( bound );
+        ASSERT_TRUE( 2 == scene.m_textures.size() && "T1" == scene.m_textures[ 0 ].m_name && "T3" == scene.m_textures[ 1 ].m_name );
+        ASSERT_TRUE( 0 == scene.m_materials[ 0 ].m_baseColorTexture.textureIndex );
+        scene.m_materials[ 0 ].GetGraphTextureIndices( bound );
         ASSERT_TRUE( 2 == bound.size() && 1 == bound[ 0 ] && 0 == bound[ 1 ] );        // the binding to no texture is gone
-        const CORE::CDataNode* first = scene.materials[ 0 ].extensions.FindChild( "GUCEF_material_graph" )->FindChild( "textureBindings" )->GetFirstChild();
+        const CORE::CDataNode* first = scene.m_materials[ 0 ].m_extensions.FindChild( "GUCEF_material_graph" )->FindChild( "textureBindings" )->GetFirstChild();
         ASSERT_TRUE( "Detail" == first->GetAttributeValueOrChildValueByName( "name" ).AsString() );
 
         // the bindings survive Serialize and Deserialize and the remap reads them back
         CORE::CDataNode node;
-        ASSERT_TRUE( scene.materials[ 0 ].Serialize( node ) );
+        ASSERT_TRUE( scene.m_materials[ 0 ].Serialize( node ) );
         CAssetMaterial back;
         ASSERT_TRUE( back.Deserialize( node ) );
         GUCEF::vector< Int32 > map;
@@ -921,7 +921,7 @@ PerformAssetMaterialDataTests( void )
         CAssetMaterial plain;
         plain.RemapGraphTextureIndices( map );
         plain.GetGraphTextureIndices( bound );
-        ASSERT_TRUE( bound.empty() && GUCEF_NULL == plain.extensions.FindChild( "GUCEF_material_graph" ) );
+        ASSERT_TRUE( bound.empty() && GUCEF_NULL == plain.m_extensions.FindChild( "GUCEF_material_graph" ) );
     }
     catch ( ... )
     {
@@ -996,15 +996,15 @@ PerformAssetMaterialDataTests( void )
         CAssetPhysicalMaterial rubber;
         rubber.name = "Rubber";
         rubber.restitution = 0.9f;
-        scene.physicalMaterials.push_back( wood );
-        scene.physicalMaterials.push_back( rubber );
+        scene.m_physicalMaterials.push_back( wood );
+        scene.m_physicalMaterials.push_back( rubber );
         CAssetCollider named;
         named.name = "Body";
         named.physicalMaterial = 1;
         CAssetCollider plainCollider;
         plainCollider.name = "Trigger";
-        scene.nodes[ root ].colliders.push_back( named );
-        scene.nodes[ root ].colliders.push_back( plainCollider );
+        scene.m_nodes[ root ].colliders.push_back( named );
+        scene.m_nodes[ root ].colliders.push_back( plainCollider );
 
         CConversionReportEntry entry;
         CAssetPackContext context;
@@ -1015,7 +1015,7 @@ PerformAssetMaterialDataTests( void )
 
         CAssetPhysicalMaterial::TPhysicalMaterialVector materials;
         ASSERT_TRUE( CConversionSidecar::ReadPhysicalMaterials( parsed, materials ) && 2 == materials.size() );
-        ASSERT_TRUE( "Rubber" == materials[ 1 ].name && Near( 0.9f, materials[ 1 ].restitution ) && scene.physicalMaterials[ 0 ].HasSameValues( materials[ 0 ] ) );
+        ASSERT_TRUE( "Rubber" == materials[ 1 ].name && Near( 0.9f, materials[ 1 ].restitution ) && scene.m_physicalMaterials[ 0 ].HasSameValues( materials[ 0 ] ) );
         const CORE::CDataNode* colliders = parsed.FindChild( "colliders" );
         ASSERT_TRUE( GUCEF_NULL != colliders && 2 == colliders->GetNrOfDirectChildNodes() );
         const CORE::CDataNode* first = colliders->GetFirstChild();
@@ -1026,7 +1026,7 @@ PerformAssetMaterialDataTests( void )
         // without physical materials: no list, no collider member, no summary member
         CAssetScene plain;
         const UInt32 plainRoot = plain.AddNode( "Root" );
-        plain.nodes[ plainRoot ].colliders.push_back( plainCollider );
+        plain.m_nodes[ plainRoot ].colliders.push_back( plainCollider );
         CORE::CDataNode plainSidecar;
         CConversionSidecar::Build( plain, entry, CORE::CString::StringVector(), "licence", context, "intermediate", plainSidecar );
         ASSERT_TRUE( GUCEF_NULL == plainSidecar.FindChild( "physicalMaterials" ) );

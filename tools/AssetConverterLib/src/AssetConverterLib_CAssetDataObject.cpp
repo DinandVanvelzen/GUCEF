@@ -66,13 +66,13 @@ const CORE::CString CAssetDataObject::FileExtension = "gupassetdata";
 //-------------------------------------------------------------------------*/
 
 CAssetDataObject::CAssetDataObject( void )
-    : name()
-    , kind()
-    , className()
-    , classPath()
-    , sourcePath()
-    , payload( "payload", GUCEF_DATATYPE_OBJECT )
-    , references()
+    : m_name()
+    , m_kind()
+    , m_className()
+    , m_classPath()
+    , m_sourcePath()
+    , m_payload( "payload", GUCEF_DATATYPE_OBJECT )
+    , m_references()
 {GUCEF_TRACE;
 
 }
@@ -80,13 +80,13 @@ CAssetDataObject::CAssetDataObject( void )
 /*-------------------------------------------------------------------------*/
 
 CAssetDataObject::CAssetDataObject( const CORE::CString& objectName, const CORE::CString& objectKind )
-    : name( objectName )
-    , kind( objectKind )
-    , className()
-    , classPath()
-    , sourcePath()
-    , payload( "payload", GUCEF_DATATYPE_OBJECT )
-    , references()
+    : m_name( objectName )
+    , m_kind( objectKind )
+    , m_className()
+    , m_classPath()
+    , m_sourcePath()
+    , m_payload( "payload", GUCEF_DATATYPE_OBJECT )
+    , m_references()
 {GUCEF_TRACE;
 
 }
@@ -118,21 +118,21 @@ bool
 CAssetDataObject::Serialize( CORE::CDataNode& node ) const
 {GUCEF_TRACE;
 
-    node.SetAttribute( "name", name );
-    node.SetAttribute( "kind", kind );
-    if ( !className.IsNULLOrEmpty() )
-        node.SetAttribute( "className", className );
-    if ( !classPath.IsNULLOrEmpty() )
-        node.SetAttribute( "classPath", classPath );
-    if ( !sourcePath.IsNULLOrEmpty() )
-        node.SetAttribute( "sourcePath", sourcePath );
-    CORE::CDataNode* payloadNode = node.AddChild( payload );
+    node.SetAttribute( "name", m_name );
+    node.SetAttribute( "kind", m_kind );
+    if ( !m_className.IsNULLOrEmpty() )
+        node.SetAttribute( "className", m_className );
+    if ( !m_classPath.IsNULLOrEmpty() )
+        node.SetAttribute( "classPath", m_classPath );
+    if ( !m_sourcePath.IsNULLOrEmpty() )
+        node.SetAttribute( "sourcePath", m_sourcePath );
+    CORE::CDataNode* payloadNode = node.AddChild( m_payload );
     if ( GUCEF_NULL == payloadNode )
         return false;
     payloadNode->SetName( "payload" );
     payloadNode->SetNodeType( GUCEF_DATATYPE_OBJECT );
-    if ( !references.empty() )
-        CAssetReference::SerializeList( references, node, "references" );
+    if ( !m_references.empty() )
+        CAssetReference::SerializeList( m_references, node, "references" );
     return true;
 }
 
@@ -143,19 +143,19 @@ CAssetDataObject::Deserialize( const CORE::CDataNode& node )
 {GUCEF_TRACE;
 
     CAssetDataObject read;
-    read.name = node.GetAttributeValueOrChildValueByName( "name" ).AsString();
-    read.kind = node.GetAttributeValueOrChildValueByName( "kind" ).AsString();
-    if ( read.name.IsNULLOrEmpty() || read.kind.IsNULLOrEmpty() )
+    read.m_name = node.GetAttributeValueOrChildValueByName( "name" ).AsString();
+    read.m_kind = node.GetAttributeValueOrChildValueByName( "kind" ).AsString();
+    if ( read.m_name.IsNULLOrEmpty() || read.m_kind.IsNULLOrEmpty() )
         return false;
-    read.className = node.GetAttributeValueOrChildValueByName( "className" ).AsString();
-    read.classPath = node.GetAttributeValueOrChildValueByName( "classPath" ).AsString();
-    read.sourcePath = node.GetAttributeValueOrChildValueByName( "sourcePath" ).AsString();
+    read.m_className = node.GetAttributeValueOrChildValueByName( "className" ).AsString();
+    read.m_classPath = node.GetAttributeValueOrChildValueByName( "classPath" ).AsString();
+    read.m_sourcePath = node.GetAttributeValueOrChildValueByName( "sourcePath" ).AsString();
     const CORE::CDataNode* payloadNode = node.FindChild( "payload" );
     if ( GUCEF_NULL != payloadNode )
-        read.payload = *payloadNode;
-    read.payload.SetName( "payload" );
-    read.payload.SetNodeType( GUCEF_DATATYPE_OBJECT );
-    if ( !CAssetReference::DeserializeList( node, "references", read.references ) )
+        read.m_payload = *payloadNode;
+    read.m_payload.SetName( "payload" );
+    read.m_payload.SetNodeType( GUCEF_DATATYPE_OBJECT );
+    if ( !CAssetReference::DeserializeList( node, "references", read.m_references ) )
         return false;
     *this = read;
     return true;
@@ -170,13 +170,13 @@ CAssetDataObject::BuildDocument( CORE::CDataNode& document ) const
     document = CORE::CDataNode( "document", GUCEF_DATATYPE_OBJECT );
     document.SetAttribute( "format", FormatId );
     document.SetAttribute( "version", FormatVersion );
-    document.SetAttribute( "kind", kind );
-    document.SetAttribute( "name", name );
-    if ( !className.IsNULLOrEmpty() )
-        document.SetAttribute( "className", className );
-    if ( !sourcePath.IsNULLOrEmpty() )
-        document.SetAttribute( "source", sourcePath );
-    CORE::CDataNode* payloadNode = document.AddChild( payload );
+    document.SetAttribute( "kind", m_kind );
+    document.SetAttribute( "name", m_name );
+    if ( !m_className.IsNULLOrEmpty() )
+        document.SetAttribute( "className", m_className );
+    if ( !m_sourcePath.IsNULLOrEmpty() )
+        document.SetAttribute( "source", m_sourcePath );
+    CORE::CDataNode* payloadNode = document.AddChild( m_payload );
     if ( GUCEF_NULL != payloadNode )
     {
         payloadNode->SetName( "payload" );
@@ -196,17 +196,17 @@ CAssetDataObject::ParseDocument( const CORE::CDataNode& document )
         return false;
 
     CAssetDataObject read;
-    read.name = document.GetAttributeValueOrChildValueByName( "name" ).AsString();
-    read.kind = document.GetAttributeValueOrChildValueByName( "kind" ).AsString();
-    if ( read.name.IsNULLOrEmpty() || read.kind.IsNULLOrEmpty() )
+    read.m_name = document.GetAttributeValueOrChildValueByName( "name" ).AsString();
+    read.m_kind = document.GetAttributeValueOrChildValueByName( "kind" ).AsString();
+    if ( read.m_name.IsNULLOrEmpty() || read.m_kind.IsNULLOrEmpty() )
         return false;
-    read.className = document.GetAttributeValueOrChildValueByName( "className" ).AsString();
-    read.sourcePath = document.GetAttributeValueOrChildValueByName( "source" ).AsString();
+    read.m_className = document.GetAttributeValueOrChildValueByName( "className" ).AsString();
+    read.m_sourcePath = document.GetAttributeValueOrChildValueByName( "source" ).AsString();
     const CORE::CDataNode* payloadNode = document.FindChild( "payload" );
     if ( GUCEF_NULL != payloadNode )
-        read.payload = *payloadNode;
-    read.payload.SetName( "payload" );
-    read.payload.SetNodeType( GUCEF_DATATYPE_OBJECT );
+        read.m_payload = *payloadNode;
+    read.m_payload.SetName( "payload" );
+    read.m_payload.SetNodeType( GUCEF_DATATYPE_OBJECT );
     *this = read;
     return true;
 }

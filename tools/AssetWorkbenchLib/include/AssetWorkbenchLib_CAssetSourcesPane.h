@@ -568,8 +568,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
 
     private:
 
-    struct SOnlineStore
+    class SOnlineStore
     {
+        public:
+
         CORE::CString providerId;
         ASSETSTORE::TAssetStoreProviderPtr provider;   /**< the handle of the service for the browsing of the library */
         ASSETSTORE::CAssetStoreLibraryFileSystemAccess* library;
@@ -581,6 +583,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
         bool signInAsked;               /**< SessionExpiredEvent was raised since the person (or a sign in) last signed in: the retry is used */
         bool sessionEnded;              /**< the store told that the session is over */
         CORE::CString retryItemId;      /**< the details of this item are asked again after the sign in */
+    
+        SOnlineStore( void ) : providerId(), provider(), library( GUCEF_NULL ), access(), browser( GUCEF_NULL ), thumbnails( GUCEF_NULL ), host( GUCEF_NULL ), message(), signInAsked( false ), sessionEnded( false ), retryItemId() {}
     };
     typedef GUCEF::vector< SOnlineStore* > TOnlineVector;
 
@@ -724,8 +728,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
     bool m_hasConverter;                         /**< of a service that is not the local one: what its info said */
     UInt32 m_packSetRevision;                    /**< GetPackSetRevision() */
 
-    struct SRemoteOpen
+    class SRemoteOpen
     {
+        public:
+
         bool active;                             /**< an open of a result of a remote store is under way */
         CORE::CString key;
         CORE::CString assetId;

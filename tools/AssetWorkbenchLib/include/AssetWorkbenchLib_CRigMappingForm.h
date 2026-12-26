@@ -127,12 +127,16 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigMappingForm : public GUI::CFormEx
 
     typedef CORE::CTEventHandlerFunctor< CRigMappingForm > TEventCallback;
 
-    struct SRow
+    class SRow
     {
+        public:
+
         CORE::CString profileId;
         CORE::CString role;
         bool chain;
         bool required;
+    
+        SRow( void ) : profileId(), role(), chain( false ), required( false ) {}
     };
     typedef GUCEF::vector< SRow > TRowVector;
 

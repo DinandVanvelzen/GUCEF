@@ -101,7 +101,7 @@ CUnityProject::CUnityProject( ASSETCONVERTER::CAssetPackContext& context, ASSETC
     , m_reported()
 {GUCEF_TRACE;
 
-    const CORE::CDataNode* own = scene.settings.FindChild( SettingsName );
+    const CORE::CDataNode* own = scene.m_settings.FindChild( SettingsName );
     if ( GUCEF_NULL != own && GUCEF_DATATYPE_OBJECT == own->GetNodeType() )
         m_settings = *own;
 }
@@ -412,9 +412,9 @@ void
 CUnityProject::AddNestedReferences( const ASSETCONVERTER::CAssetScene& nested )
 {GUCEF_TRACE;
 
-    for ( size_t r=0; r<nested.references.size(); ++r )
+    for ( size_t r=0; r<nested.m_references.size(); ++r )
     {
-        const ASSETCONVERTER::CAssetReference& reference = nested.references[ r ];
+        const ASSETCONVERTER::CAssetReference& reference = nested.m_references[ r ];
         if ( !reference.IsResolved() )
             m_scene.AddUnresolvedReference( reference.kind, reference.via, reference.optional );
         else

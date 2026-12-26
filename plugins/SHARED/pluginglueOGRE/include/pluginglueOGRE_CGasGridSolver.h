@@ -66,8 +66,10 @@ enum EGasStage
 typedef enum EGasStage TGasStage;
 
 /** Gas put into the grid at a position: the amounts are added as given (the caller scales them by the time step) */
-struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SGasSplat
+class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SGasSplat
 {
+    public:
+
     Float32 position[ 3 ];          /**< metres from the minimum corner of the grid */
     Float32 density;
     Float32 temperature;

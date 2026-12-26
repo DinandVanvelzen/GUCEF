@@ -206,13 +206,6 @@ CStorePlace::GetFolder( const CORE::CString& areaName ) const
 
 /*-------------------------------------------------------------------------*/
 
-VFS::CVFS&
-GetVfs( void )
-{GUCEF_TRACE;
-
-    return VFS::CVfsGlobal::Instance()->GetVfs();
-}
-
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
@@ -232,7 +225,7 @@ SplitStorePath( const CORE::CString& root, const CORE::CString& relativePath, bo
     const CORE::CString::StringVector parts = relativePath.ParseElements( '/', false );
     if ( parts.size() < 3 )
         return false;
-    const VFS::CVFS& vfs = GetVfs();
+    const VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     place.SetRoot( root );
     place.SetArea( parts[ 0 ] );
     const CORE::CString intermediate = CVfsPaths::Join( root, IntermediateAreaName );
@@ -317,10 +310,10 @@ LocateRecordedFile( const CORE::CString& recordedPath, const CORE::CString& prof
 
     const CORE::CString rest = GetRecordedRest( recordedPath, area, pack, assetPath );
     const CORE::CString path = CVfsPaths::Join( folder, rest );
-    if ( profile.IsNULLOrEmpty() || GetVfs().FileExists( path ) )
+    if ( profile.IsNULLOrEmpty() || VFS::CVfsGlobal::Instance()->GetVfs().FileExists( path ) )
         return path;
     const CORE::CString inProfile = CVfsPaths::Join( CVfsPaths::Join( folder, profile ), rest );
-    return GetVfs().FileExists( inProfile ) ? inProfile : path;
+    return VFS::CVfsGlobal::Instance()->GetVfs().FileExists( inProfile ) ? inProfile : path;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -331,14 +324,14 @@ MatchEntry( const CORE::CString& entryPath, const CStorePlace& place, const CORE
 {GUCEF_TRACE;
 
     CAssetCacheEntry loaded;
-    if ( !loaded.Load( entryPath ) || loaded.assetPath.IsNULLOrEmpty() )
+    if ( !loaded.Load( entryPath ) || loaded.m_assetPath.IsNULLOrEmpty() )
         return false;
-    for ( size_t f=0; f<loaded.files.size(); ++f )
+    for ( size_t f=0; f<loaded.m_files.size(); ++f )
     {
-        if ( IsRecordedFile( loaded.files[ f ], place, loaded.assetPath, target ) )
+        if ( IsRecordedFile( loaded.m_files[ f ], place, loaded.m_assetPath, target ) )
         {
             entry = loaded;
-            fileTarget = loaded.files[ f ].target;
+            fileTarget = loaded.m_files[ f ].target;
             return true;
         }
     }
@@ -352,7 +345,7 @@ bool
 FindEntryOfFile( const CStorePlace& place, const CORE::CString& target, CAssetCacheEntry& entry, CORE::CString& fileTarget, CORE::CString& reason )
 {GUCEF_TRACE;
 
-    const VFS::CVFS& vfs = GetVfs();
+    const VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     const CORE::CString cacheFolder = CVfsPaths::Join( place.GetFolder( IntermediateAreaName ), CacheFolderName );
     if ( !vfs.DirExists( cacheFolder ) )
     {
@@ -392,7 +385,7 @@ FindEntryOfFile( const CStorePlace& place, const CORE::CString& target, CAssetCa
             entry = candidate;
             fileTarget = candidateTarget;
         }
-        owners.insert( candidate.assetPath );
+        owners.insert( candidate.m_assetPath );
     }
     if ( 1 == owners.size() )
         return true;
@@ -417,7 +410,7 @@ ReadSidecarAsset( const CORE::CString& intermediateFolder, const CORE::CString& 
 
     const CORE::CString path = CConversionSidecar::GetPath( intermediateFolder, rest );
     CORE::CDataNode document;
-    if ( !GetVfs().FileExists( path ) || !CCanonicalJson::Load( path, document ) )
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( path ) || !CCanonicalJson::Load( path, document ) )
         return false;
     const CORE::CDataNode* provenance = document.FindChild( "provenance" );
     if ( GUCEF_NULL == provenance )
@@ -440,14 +433,14 @@ GetAreaOfTarget( const CORE::CDataNode& areas, const CStorePlace& place, const C
             return CPackProject::ReadText( *(*a), "area" );
         ++a;
     }
-    const VFS::CVFS& vfs = GetVfs();
+    const VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     VFS::CVFS::TStringVector folders;
     vfs.GetDirList( folders, place.GetRoot(), false, false, CORE::CString::EmptyStringSet, GUCEF_UINT32MAX );
-    for ( size_t f=0; f<entry.files.size(); ++f )
+    for ( size_t f=0; f<entry.m_files.size(); ++f )
     {
-        if ( !entry.files[ f ].IsCooked() || !entry.files[ f ].target.Equals( target, false ) )
+        if ( !entry.m_files[ f ].IsCooked() || !entry.m_files[ f ].target.Equals( target, false ) )
             continue;
-        const CORE::CString path = "/" + CVfsPaths::Normalize( entry.files[ f ].path );
+        const CORE::CString path = "/" + CVfsPaths::Normalize( entry.m_files[ f ].path );
         VFS::CVFS::TStringVector::const_iterator i = folders.begin();
         while ( i != folders.end() )
         {
@@ -467,7 +460,7 @@ void
 DescribeOutputs( const CORE::CDataNode& areas, const CStorePlace& place, const CORE::CString& originalVfsPath, CPackBuildSource& source )
 {GUCEF_TRACE;
 
-    VFS::CVFS& vfs = GetVfs();
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     const CORE::CString& assetPath = source.GetLink().GetAssetPath();
     const CORE::CString folder = place.GetFolder( IntermediateAreaName );
     if ( !vfs.DirExists( folder ) )
@@ -498,11 +491,11 @@ DescribeOutputs( const CORE::CDataNode& areas, const CStorePlace& place, const C
 
     CORE::CString model;
     CORE::CString other;
-    for ( size_t f=0; f<entry.files.size(); ++f )
+    for ( size_t f=0; f<entry.m_files.size(); ++f )
     {
-        if ( entry.files[ f ].IsCooked() || entry.files[ f ].path.EndsWith( ".conversion.json" ) )
+        if ( entry.m_files[ f ].IsCooked() || entry.m_files[ f ].path.EndsWith( ".conversion.json" ) )
             continue;
-        const CORE::CString path = LocateRecordedFile( entry.files[ f ].path, CORE::CString::Empty, folder, IntermediateAreaName, place.GetPack(), assetPath );
+        const CORE::CString path = LocateRecordedFile( entry.m_files[ f ].path, CORE::CString::Empty, folder, IntermediateAreaName, place.GetPack(), assetPath );
         if ( !vfs.FileExists( path ) )
             continue;
         const CORE::CString extension = CVfsPaths::ExtensionOf( path );
@@ -520,9 +513,9 @@ DescribeOutputs( const CORE::CDataNode& areas, const CStorePlace& place, const C
 
     // per cook target: the scene, else the mesh that no other cooked file names, else the first file nothing names
     CORE::CString::StringSet targets;
-    for ( size_t f=0; f<entry.files.size(); ++f )
-        if ( entry.files[ f ].IsCooked() && !entry.files[ f ].target.IsNULLOrEmpty() )
-            targets.insert( entry.files[ f ].target );
+    for ( size_t f=0; f<entry.m_files.size(); ++f )
+        if ( entry.m_files[ f ].IsCooked() && !entry.m_files[ f ].target.IsNULLOrEmpty() )
+            targets.insert( entry.m_files[ f ].target );
     CORE::CString::StringSet::const_iterator t = targets.begin();
     while ( t != targets.end() )
     {
@@ -530,16 +523,16 @@ DescribeOutputs( const CORE::CDataNode& areas, const CStorePlace& place, const C
         const CORE::CString area = GetAreaOfTarget( areas, place, entry, target );
         const CORE::CString cookedFolder = place.GetFolder( area );
         CORE::CString::StringSet named;
-        for ( size_t f=0; f<entry.files.size(); ++f )
-            for ( size_t r=0; entry.files[ f ].IsCooked() && r<entry.files[ f ].references.size(); ++r )
-                named.insert( CVfsPaths::Normalize( entry.files[ f ].references[ r ] ) );
+        for ( size_t f=0; f<entry.m_files.size(); ++f )
+            for ( size_t r=0; entry.m_files[ f ].IsCooked() && r<entry.m_files[ f ].references.size(); ++r )
+                named.insert( CVfsPaths::Normalize( entry.m_files[ f ].references[ r ] ) );
         CORE::CString main;
         CORE::CString profile;
         UInt32 best = 0;
         bool missing = false;
-        for ( size_t f=0; f<entry.files.size(); ++f )
+        for ( size_t f=0; f<entry.m_files.size(); ++f )
         {
-            const CConversionReportFile& file = entry.files[ f ];
+            const CConversionReportFile& file = entry.m_files[ f ];
             if ( !file.IsCooked() || file.target != target )
                 continue;
             const CORE::CString path = LocateRecordedFile( file.path, file.profile, cookedFolder, area, place.GetPack(), assetPath );
@@ -562,15 +555,15 @@ DescribeOutputs( const CORE::CDataNode& areas, const CStorePlace& place, const C
         if ( main.IsNULLOrEmpty() )
             continue;
         UInt32 cookerVersion = 0;
-        const CAssetCacheEntry::TPluginVersionMap::const_iterator v = entry.cookedBy.find( target );
-        if ( v != entry.cookedBy.end() )
+        const CAssetCacheEntry::TPluginVersionMap::const_iterator v = entry.m_cookedBy.find( target );
+        if ( v != entry.m_cookedBy.end() )
             cookerVersion = (*v).second;
         UInt32 currentVersion = 0;
         const bool otherCooker = judgePlugins && CAssetPipeline::GetCurrentPluginVersion( "cooker:" + target, currentVersion ) && currentVersion != cookerVersion;
         CORE::CDataNode* node = source.GetCooked().AddChild( target );
         node->SetAttribute( "vfsPath", main );
-        node->SetAttribute( "stale", stale || missing || entry.cookPending || otherCooker );
-        node->SetAttribute( "settingsHash", entry.settingsHash );
+        node->SetAttribute( "stale", stale || missing || entry.m_cookPending || otherCooker );
+        node->SetAttribute( "settingsHash", entry.m_settingsHash );
         node->SetAttribute( "cookerVersion", cookerVersion );
         node->SetAttribute( "resourcePath", place.GetPack() );
         CPackProject::WriteText( *node, "profile", profile );
@@ -682,7 +675,7 @@ CPackBuildFolderSourceResolver::Trace( const CORE::CString& mount, const CORE::C
 
     link = CPackProjectLink();
     reason.Clear();
-    const VFS::CVFS& vfs = GetVfs();
+    const VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     const CORE::CString wanted = CVfsPaths::Normalize( path );
     CORE::CDataNode::const_iterator r = m_roots.ConstBegin();
     bool known = false;
@@ -763,8 +756,8 @@ CPackBuildFolderSourceResolver::Trace( const CORE::CString& mount, const CORE::C
                 CORE::CString recordedHash;
                 if ( FindEntryOfFile( place, target, entry, fileTarget, reason ) )
                 {
-                    traced.SetAssetPath( CVfsPaths::Normalize( entry.assetPath ) );
-                    recordedHash = entry.sourceHash;
+                    traced.SetAssetPath( CVfsPaths::Normalize( entry.m_assetPath ) );
+                    recordedHash = entry.m_sourceHash;
                 }
                 else
                 if ( PACKASSETSTAGE_INTERMEDIATE == traced.GetPickedStage() )
@@ -825,7 +818,7 @@ CPackBuildFolderSourceResolver::Resolve( const CPackProjectLink& link, CPackBuil
     source = CPackBuildSource();
     source.SetLink( link );
     source.SetLicence( link.GetLicence() );
-    const VFS::CVFS& vfs = GetVfs();
+    const VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     bool known = false;
     CORE::CDataNode::const_iterator r = m_roots.ConstBegin();
     while ( r != m_roots.ConstEnd() )
@@ -927,12 +920,12 @@ CPackBuildFolderSourceResolver::Suggest( const CPackProjectItem& item, UInt32 ma
         ++r;
         // of a store only the originals: the other stages are found through them
         const CORE::CString folder = CPackProject::ReadText( root, "folder" );
-        const bool store = CPackProject::ReadFlag( root, "store", false ) || GetVfs().DirExists( CVfsPaths::Join( folder, IntermediateAreaName ) );
+        const bool store = CPackProject::ReadFlag( root, "store", false ) || VFS::CVfsGlobal::Instance()->GetVfs().DirExists( CVfsPaths::Join( folder, IntermediateAreaName ) );
         const CORE::CString searched = store ? CVfsPaths::Join( folder, OriginalAreaName ) : folder;
-        if ( !GetVfs().DirExists( searched ) )
+        if ( !VFS::CVfsGlobal::Instance()->GetVfs().DirExists( searched ) )
             continue;
         VFS::CVFS::TStringVector files;
-        GetVfs().GetFileList( files, searched, true, true, CORE::CString::Empty, MaxSuggestionFiles );
+        VFS::CVfsGlobal::Instance()->GetVfs().GetFileList( files, searched, true, true, CORE::CString::Empty, MaxSuggestionFiles );
         for ( size_t f=0; f<files.size(); ++f )
         {
             const CORE::CString kind = CAssetKindRegistry::GetKindId( kinds.GetKindOfPath( files[ f ] ) );

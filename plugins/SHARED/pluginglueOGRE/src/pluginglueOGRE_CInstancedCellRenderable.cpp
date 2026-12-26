@@ -387,13 +387,13 @@ CInstancedCellRenderable::~CInstancedCellRenderable()
 {GUCEF_TRACE;
 
     for ( size_t i=0; i<m_parts.size(); ++i )
-        delete m_parts[ i ];
+        GUCEF_DELETE m_parts[ i ];
     m_parts.clear();
     for ( size_t i=0; i<m_shadowParts.size(); ++i )
-        delete m_shadowParts[ i ];
+        GUCEF_DELETE m_shadowParts[ i ];
     m_shadowParts.clear();
     for ( size_t i=0; i<m_vertexData.size(); ++i )
-        delete m_vertexData[ i ];
+        OGRE_DELETE m_vertexData[ i ];
     m_vertexData.clear();
 }
 

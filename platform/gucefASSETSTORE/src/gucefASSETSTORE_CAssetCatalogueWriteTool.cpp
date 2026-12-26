@@ -92,9 +92,9 @@ CORE::CString::StringSet
 TagsOf( const CAssetRecord& asset )
 {
     CORE::CString::StringSet tags;
-    for ( size_t k=0; k<asset.keywords.size(); ++k )
-        if ( CAssetCatalogueCuration::TagField == asset.keywords[ k ].field && !asset.keywords[ k ].original.IsNULLOrEmpty() )
-            tags.insert( asset.keywords[ k ].original );
+    for ( size_t k=0; k<asset.m_keywords.size(); ++k )
+        if ( CAssetCatalogueCuration::TagField == asset.m_keywords[ k ].field && !asset.m_keywords[ k ].original.IsNULLOrEmpty() )
+            tags.insert( asset.m_keywords[ k ].original );
     return tags;
 }
 
@@ -272,11 +272,11 @@ CAssetCatalogueWriteTool::PreviewPackMetadata( const CORE::CDataNode& arguments,
     document.SetAttribute( "storePackId", packId );
     document.SetAttribute( "catalogueRevision", page.revision );
     CORE::CDataNode* current = document.AddChild( "current", GUCEF_DATATYPE_OBJECT );
-    current->AddChild( MakeUntrusted( "store-title", pack.title ) )->SetName( "title" );
+    current->AddChild( MakeUntrusted( "store-title", pack.m_title ) )->SetName( "title" );
     if ( HasArgument( arguments, "description" ) )
-        current->AddChild( MakeUntrusted( "store-description", pack.description ) )->SetName( "description" );
+        current->AddChild( MakeUntrusted( "store-description", pack.m_description ) )->SetName( "description" );
     if ( HasArgument( arguments, "sourceTags" ) )
-        current->SetValuesOfChildByName( "sourceTags", pack.sourceTags );
+        current->SetValuesOfChildByName( "sourceTags", pack.m_sourceTags );
     CORE::CDataNode* proposed = document.AddChild( "new", GUCEF_DATATYPE_OBJECT );
     if ( HasArgument( arguments, "title" ) )
         proposed->SetAttribute( "title", GetStringArgument( arguments, "title" ) );
@@ -284,7 +284,7 @@ CAssetCatalogueWriteTool::PreviewPackMetadata( const CORE::CDataNode& arguments,
         proposed->SetAttribute( "descriptionChars", GetStringArgument( arguments, "description" ).Length() );
     if ( HasArgument( arguments, "sourceTags" ) )
         proposed->SetValuesOfChildByName( "sourceTags", tags );
-    what = "Change the metadata of pack " + packId + " (" + pack.title.SubstrToIndex( 60, true ) + ")?";
+    what = "Change the metadata of pack " + packId + " (" + pack.m_title.SubstrToIndex( 60, true ) + ")?";
     return true;
 }
 
@@ -354,7 +354,7 @@ CAssetCatalogueWriteTool::PreviewAssetTags( const CORE::CDataNode& arguments, CO
     SetList( document, "before", before );
     SetList( document, "after", after );
     document.SetAttribute( "changes", before != after );
-    what = "Change the tags of asset " + assetId + " (" + asset.name.SubstrToIndex( 60, true ) + ")?";
+    what = "Change the tags of asset " + assetId + " (" + asset.m_name.SubstrToIndex( 60, true ) + ")?";
     return true;
 }
 
@@ -374,11 +374,11 @@ CAssetCatalogueWriteTool::PreviewPackRemoval( const CORE::CDataNode& arguments, 
         return false;
     }
     document.SetAttribute( "storePackId", packId );
-    document.AddChild( MakeUntrusted( "store-title", pack.title ) )->SetName( "title" );
-    document.SetAttribute( "store", pack.sourceId );
-    document.SetAttribute( "assetCount", pack.assetCount );
-    document.SetAttribute( "fileCount", pack.fileCount );
-    document.SetAttribute( "sizeBytes", pack.sizeBytes );
+    document.AddChild( MakeUntrusted( "store-title", pack.m_title ) )->SetName( "title" );
+    document.SetAttribute( "store", pack.m_sourceId );
+    document.SetAttribute( "assetCount", pack.m_assetCount );
+    document.SetAttribute( "fileCount", pack.m_fileCount );
+    document.SetAttribute( "sizeBytes", pack.m_sizeBytes );
     document.SetAttribute( "deleteFiles", deleteFiles );
     document.SetAttribute( "removes", deleteFiles ? CORE::CString( "the rows of the catalogue, the files of the pack and every revision of its assets" )
                                                   : CORE::CString( "the rows of the catalogue (the files stay where they are; revisions are no longer listed)" ) );
@@ -397,7 +397,7 @@ CAssetCatalogueWriteTool::PreviewPackRemoval( const CORE::CDataNode& arguments, 
             for ( size_t a=0; a<assets.entries.size(); ++a )
             {
                 CAssetServiceDocument history;
-                if ( ASSETSTORE_STATUS_OK != m_context.GetService().GetAssetRevisions( assets.entries[ a ].assetId, 0, 1, history ) )
+                if ( ASSETSTORE_STATUS_OK != m_context.GetService().GetAssetRevisions( assets.entries[ a ].m_assetId, 0, 1, history ) )
                     continue;
                 const UInt64 total = history.document.GetAttributeValueOrChildValueByName( "total" ).AsUInt64( 0, true );
                 if ( total > 0 )
@@ -415,7 +415,7 @@ CAssetCatalogueWriteTool::PreviewPackRemoval( const CORE::CDataNode& arguments, 
             node->SetAttribute( "assetsTotal", assets.total );
         }
     }
-    what = "Remove pack " + packId + " (" + pack.title.SubstrToIndex( 60, true ) + ", " + CORE::ToString( pack.assetCount ) + " assets) from the catalogue" +
+    what = "Remove pack " + packId + " (" + pack.m_title.SubstrToIndex( 60, true ) + ", " + CORE::ToString( pack.m_assetCount ) + " assets) from the catalogue" +
            ( deleteFiles ? CORE::CString( " and delete its files and revisions" ) : CORE::CString::Empty ) + "?";
     return true;
 }
@@ -529,11 +529,11 @@ CAssetCatalogueWriteTool::Apply( const COM::CMcpPrincipal& principal, const CORE
             return false;
         }
         if ( HasArgument( arguments, "title" ) )
-            pack.title = GetStringArgument( arguments, "title" );
+            pack.m_title = GetStringArgument( arguments, "title" );
         if ( HasArgument( arguments, "description" ) )
-            pack.description = GetStringArgument( arguments, "description" );
+            pack.m_description = GetStringArgument( arguments, "description" );
         if ( HasArgument( arguments, "sourceTags" ) )
-            GetStringListArgument( arguments, "sourceTags", pack.sourceTags );
+            GetStringListArgument( arguments, "sourceTags", pack.m_sourceTags );
         const UInt64 expected = arguments.GetAttributeValueOrChildValueByName( "expectedRevision" ).AsUInt64( 0, true );
         CAssetServiceResult outcome;
         status = service.UpdatePackMetadata( commandId, pack, expected, outcome );
@@ -640,7 +640,7 @@ CAssetCatalogueWriteTool::Compute( COM::CMcpRequestContext& context      ,
 
     const COM::CMcpPrincipal& principal = context.GetPrincipal();
     const bool always = IsAlwaysConfirmed( m_name );
-    const bool unattended = m_context.GetExposure().unattendedPublish;
+    const bool unattended = m_context.GetExposure().m_unattendedPublish;
 
     if ( !GetBoolArgument( arguments, "apply", false ) )
     {

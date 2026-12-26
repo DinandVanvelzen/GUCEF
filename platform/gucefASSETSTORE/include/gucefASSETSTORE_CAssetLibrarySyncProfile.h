@@ -79,33 +79,33 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetLibrarySyncProfile : public CORE::CIData
     static const CORE::CString OrderSmallest;       /**< "smallest" */
     static const CORE::CString OrderStore;          /**< "store": the order of the listing */
 
-    bool enabled;                                   /**< the store takes part in scheduled syncs (a sync that is ordered runs regardless) */
-    CORE::CString schedule;                         /**< when the scheduled sync runs, a cron expression in UTC; empty: no scheduled sync */
-    CAssetFormatPolicy formats;                     /**< the order of the formats of an item; with onlyPreferred the others are left out */
-    CORE::CString::StringSet listingTypes;          /**< the listing types that are synced, empty for all */
-    CORE::CString::StringSet licenceClasses;        /**< the licence classes that are synced, empty for all ("unknown" included) */
-    UInt64 maxItemBytes;                            /**< items above are filtered, 0: no maximum */
-    UInt64 minItemBytes;                            /**< items below are filtered, 0: no minimum */
-    bool skipUnknownSize;                           /**< items whose size is not known are filtered */
-    CORE::CString onStale;                          /**< "keep" or "report" */
-    CORE::CString order;                            /**< "newest", "oldest", "smallest" or "store" */
-    bool adoptExisting;                             /**< packs from before the facts were kept get them from the first run that sees them */
-    UInt32 maxSyncAttempts;                         /**< failed downloads of an item before it is left out until a retry of the failed ones, 0: no maximum */
-    UInt32 retryBackoffMinutes;                     /**< the first wait after a failure, doubling up to 24 hours */
-    UInt32 maxInFlightPerStore;                     /**< items queued and not ingested at a time; 0: max( 4, 2 x the downloads per store of the manager ) */
-    UInt32 reservePercent;                          /**< free space kept on the volume of the location, in percent of its size, 0: none */
-    UInt64 reserveBytes;                            /**< free space kept on the volume of the location; the larger of the two applies, 0: none */
-    Float64 diskFactor;                             /**< the bytes of an item on disk while it is staged and converted, as a factor of its size */
-    UInt64 unknownSizeEstimateBytes;                /**< the estimate of an item whose size is not known when the store has no known sizes */
-    UInt32 maxItemsPerHour;                         /**< 0: no maximum */
-    UInt32 maxItemsPerDay;                          /**< 0: no maximum */
-    UInt64 maxBytesPerDay;                          /**< 0: no maximum */
-    UInt64 maxStagedBytes;                          /**< downloaded and not ingested, 0: no maximum */
-    UInt32 maxPendingIngests;                       /**< downloaded and not ingested, 0: no maximum */
-    UInt32 enrichInFlight;                          /**< GetItem calls of the store at a time when the listing is not enough */
-    bool indexAfter;                                /**< the run ends with a job index-pack over the packs without an index */
-    UInt32 planMaxAgeMinutes;                       /**< a run uses the stored plan of the store (the last "plan") when it is younger than this and made with the same plan members; 0: a run always lists */
-    UInt32 detailsMaxAgeDays;                       /**< the details of an item asked of the store are reused by later plans for this many days while its library entry is unchanged; 0: always asked */
+    bool m_enabled;                                 /**< the store takes part in scheduled syncs (a sync that is ordered runs regardless) */
+    CORE::CString m_schedule;                       /**< when the scheduled sync runs, a cron expression in UTC; empty: no scheduled sync */
+    CAssetFormatPolicy m_formats;                   /**< the order of the formats of an item; with onlyPreferred the others are left out */
+    CORE::CString::StringSet m_listingTypes;        /**< the listing types that are synced, empty for all */
+    CORE::CString::StringSet m_licenceClasses;      /**< the licence classes that are synced, empty for all ("unknown" included) */
+    UInt64 m_maxItemBytes;                          /**< items above are filtered, 0: no maximum */
+    UInt64 m_minItemBytes;                          /**< items below are filtered, 0: no minimum */
+    bool m_skipUnknownSize;                         /**< items whose size is not known are filtered */
+    CORE::CString m_onStale;                        /**< "keep" or "report" */
+    CORE::CString m_order;                          /**< "newest", "oldest", "smallest" or "store" */
+    bool m_adoptExisting;                           /**< packs from before the facts were kept get them from the first run that sees them */
+    UInt32 m_maxSyncAttempts;                       /**< failed downloads of an item before it is left out until a retry of the failed ones, 0: no maximum */
+    UInt32 m_retryBackoffMinutes;                   /**< the first wait after a failure, doubling up to 24 hours */
+    UInt32 m_maxInFlightPerStore;                   /**< items queued and not ingested at a time; 0: max( 4, 2 x the downloads per store of the manager ) */
+    UInt32 m_reservePercent;                        /**< free space kept on the volume of the location, in percent of its size, 0: none */
+    UInt64 m_reserveBytes;                          /**< free space kept on the volume of the location; the larger of the two applies, 0: none */
+    Float64 m_diskFactor;                           /**< the bytes of an item on disk while it is staged and converted, as a factor of its size */
+    UInt64 m_unknownSizeEstimateBytes;              /**< the estimate of an item whose size is not known when the store has no known sizes */
+    UInt32 m_maxItemsPerHour;                       /**< 0: no maximum */
+    UInt32 m_maxItemsPerDay;                        /**< 0: no maximum */
+    UInt64 m_maxBytesPerDay;                        /**< 0: no maximum */
+    UInt64 m_maxStagedBytes;                        /**< downloaded and not ingested, 0: no maximum */
+    UInt32 m_maxPendingIngests;                     /**< downloaded and not ingested, 0: no maximum */
+    UInt32 m_enrichInFlight;                        /**< GetItem calls of the store at a time when the listing is not enough */
+    bool m_indexAfter;                              /**< the run ends with a job index-pack over the packs without an index */
+    UInt32 m_planMaxAgeMinutes;                     /**< a run uses the stored plan of the store (the last "plan") when it is younger than this and made with the same plan members; 0: a run always lists */
+    UInt32 m_detailsMaxAgeDays;                     /**< the details of an item asked of the store are reused by later plans for this many days while its library entry is unchanged; 0: always asked */
 
     CAssetLibrarySyncProfile( void );
     virtual ~CAssetLibrarySyncProfile() GUCEF_VIRTUAL_OVERRIDE;

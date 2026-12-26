@@ -384,7 +384,7 @@ TestStageAndCapture( void )
         COgreStageBloom bloom;
         ASSERT_FALSE( bloom.IsEnabled() );
         ASSERT_TRUE( 0 == bloom.GetAttachedCount() );
-        ASSERT_TRUE( 0.675f == bloom.GetSettings().bloomIntensity && 1.0f == bloom.GetSettings().bloomThreshold && 0.7f == bloom.GetSettings().bloomScatter );
+        ASSERT_TRUE( 0.675f == bloom.GetSettings().m_bloomIntensity && 1.0f == bloom.GetSettings().m_bloomThreshold && 0.7f == bloom.GetSettings().m_bloomScatter );
         ASSERT_FALSE( bloom.Attach( GUCEF_NULL ) );
 
         Ogre::MeshPtr quad;

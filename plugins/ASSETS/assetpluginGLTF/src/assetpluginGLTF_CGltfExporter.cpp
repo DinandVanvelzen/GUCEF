@@ -129,7 +129,7 @@ CGltfExporter::Export( const ASSETCONVERTER::CAssetScene& scene, const CORE::CSt
 
     static const char* const source = "gltf";
 
-    const CORE::CString name = scene.name.IsNULLOrEmpty() ? CORE::CString( "scene" ) : scene.name;
+    const CORE::CString name = scene.m_name.IsNULLOrEmpty() ? CORE::CString( "scene" ) : scene.m_name;
     const CORE::CString gltfPath = ASSETCONVERTER::CVfsPaths::Join( vfsDir, name + ".gltf" );
     const CORE::CString binPath = ASSETCONVERTER::CVfsPaths::Join( vfsDir, name + ".bin" );
 
@@ -175,9 +175,9 @@ CGltfExporter::Export( const ASSETCONVERTER::CAssetScene& scene, const CORE::CSt
     CORE::CString::StringVector references;
     if ( hasBinary )
         references.push_back( binPath );
-    for ( size_t t=0; t<scene.textures.size(); ++t )
-        if ( !scene.textures[ t ].bakedPath.IsNULLOrEmpty() )
-            references.push_back( scene.textures[ t ].bakedPath );
+    for ( size_t t=0; t<scene.m_textures.size(); ++t )
+        if ( !scene.m_textures[ t ].m_bakedPath.IsNULLOrEmpty() )
+            references.push_back( scene.m_textures[ t ].m_bakedPath );
     report.AddOutputFile( gltfPath, references );
     if ( hasBinary )
         report.AddOutputFile( binPath, CORE::CString::StringVector() );

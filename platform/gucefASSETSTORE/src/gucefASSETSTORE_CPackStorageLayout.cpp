@@ -81,20 +81,13 @@ namespace ASSETSTORE {
 
 namespace {
 
-inline UInt32
-ByteLengthOf( const CORE::CString& text )
-{
-    const UInt32 size = text.ByteSize();
-    return size > 0 ? size - 1 : 0;
-}
-
 CORE::CString
 Normalize( const CORE::CString& path )
 {
     CORE::CString normalized = path.ReplaceChar( '\\', '/' );
-    while ( ByteLengthOf( normalized ) > 0 && '/' == normalized.C_String()[ 0 ] )
+    while ( CAssetStoreSafeNames::ByteLengthOf( normalized ) > 0 && '/' == normalized.C_String()[ 0 ] )
         normalized = normalized.CutChars( 1, true );
-    while ( ByteLengthOf( normalized ) > 0 && '/' == normalized.C_String()[ ByteLengthOf( normalized )-1 ] )
+    while ( CAssetStoreSafeNames::ByteLengthOf( normalized ) > 0 && '/' == normalized.C_String()[ CAssetStoreSafeNames::ByteLengthOf( normalized )-1 ] )
         normalized = normalized.CutChars( 1, false );
     return normalized;
 }
@@ -285,7 +278,7 @@ CPackStorageLayout::MakePackFolderName( const CORE::CString& sourceName )
 
     // the last part of a path, and no leading dots or blanks
     CORE::CString name = Normalize( sourceName );
-    const UInt32 nameLength = ByteLengthOf( name );
+    const UInt32 nameLength = CAssetStoreSafeNames::ByteLengthOf( name );
     const char* chars = name.C_String();
     UInt32 start = 0;
     for ( UInt32 i=0; i<nameLength; ++i )
@@ -317,7 +310,7 @@ CPackStorageLayout::MakePackFolderName( const CORE::CString& sourceName )
     const UInt32 stemEnd = extension.IsNULLOrEmpty() ? end : dot;
     const CORE::CString stem = start < stemEnd ? CORE::CString( chars + start, stemEnd - start ) : CORE::CString::Empty;
 
-    const UInt32 extensionBytes = ByteLengthOf( extension );
+    const UInt32 extensionBytes = CAssetStoreSafeNames::ByteLengthOf( extension );
     const CORE::CString safeStem = CAssetStoreSafeNames::MakeSafePart( stem.IsNULLOrEmpty() ? CORE::CString( "pack" ) : stem, MaxFolderNameBytes - extensionBytes );
     return safeStem + extension;
 }
@@ -330,14 +323,14 @@ CPackStorageLayout::MakeShortId( const CORE::CString& packId )
 
     const CORE::CString lower = packId.Lowercase();
     const char* chars = lower.C_String();
-    const UInt32 length = ByteLengthOf( lower );
+    const UInt32 length = CAssetStoreSafeNames::ByteLengthOf( lower );
     CORE::CString hex;
-    for ( UInt32 i=0; i<length && ByteLengthOf( hex ) < 8; ++i )
+    for ( UInt32 i=0; i<length && CAssetStoreSafeNames::ByteLengthOf( hex ) < 8; ++i )
     {
         if ( IsLowerHex( chars[ i ] ) )
             hex += CORE::CString( chars + i, 1 );
     }
-    if ( ByteLengthOf( hex ) < 8 )
+    if ( CAssetStoreSafeNames::ByteLengthOf( hex ) < 8 )
         return CAssetStoreSafeNames::MakeSafePart( packId, 40 );
     return hex;
 }
@@ -377,7 +370,7 @@ CPackStorageLayout::MakeSiteFolderName( const CORE::CString& siteName )
 
     // a name of nothing but dots and blanks is no name
     const char* siteChars = siteName.C_String();
-    const UInt32 siteLength = ByteLengthOf( siteName );
+    const UInt32 siteLength = CAssetStoreSafeNames::ByteLengthOf( siteName );
     UInt32 named = 0;
     for ( UInt32 i=0; i<siteLength; ++i )
         if ( '.' != siteChars[ i ] && ' ' != siteChars[ i ] )
@@ -387,7 +380,7 @@ CPackStorageLayout::MakeSiteFolderName( const CORE::CString& siteName )
 
     // a host name in lower case: the shares are not case sensitive everywhere
     CORE::CString name = CAssetStoreSafeNames::MakeSafePart( siteName.Lowercase(), MaxSiteFolderNameBytes );
-    const UInt32 length = ByteLengthOf( name );
+    const UInt32 length = CAssetStoreSafeNames::ByteLengthOf( name );
     const char* chars = name.C_String();
     UInt32 start = 0;
     while ( start < length && ( '.' == chars[ start ] || ' ' == chars[ start ] ) )
@@ -480,10 +473,10 @@ CPackStorageLayout::CPackStorageLayout( const CORE::CString& storedRootPath )
     , m_legacyRoot()
 {GUCEF_TRACE;
 
-    if ( 0 == storedRootPath.HasSubstr( RootPathMarker, true ) && ByteLengthOf( storedRootPath ) > ByteLengthOf( RootPathMarker ) )
+    if ( 0 == storedRootPath.HasSubstr( RootPathMarker, true ) && CAssetStoreSafeNames::ByteLengthOf( storedRootPath ) > CAssetStoreSafeNames::ByteLengthOf( RootPathMarker ) )
     {
         m_version = LayoutAreas;
-        m_packFolder = storedRootPath.CutChars( ByteLengthOf( RootPathMarker ), true );
+        m_packFolder = storedRootPath.CutChars( CAssetStoreSafeNames::ByteLengthOf( RootPathMarker ), true );
     }
     else
         m_legacyRoot = Normalize( storedRootPath );
@@ -566,7 +559,7 @@ CPackStorageLayout::Resolve( const CORE::CString& locationRoot, const CORE::CStr
     // the first part names the area; paths of the earlier layout that were moved along ("converted/...") live in the intermediate area
     const CORE::CString path = Normalize( logicalPath );
     const char* chars = path.C_String();
-    const UInt32 length = ByteLengthOf( path );
+    const UInt32 length = CAssetStoreSafeNames::ByteLengthOf( path );
     UInt32 slash = length;
     for ( UInt32 i=0; i<length; ++i )
     {

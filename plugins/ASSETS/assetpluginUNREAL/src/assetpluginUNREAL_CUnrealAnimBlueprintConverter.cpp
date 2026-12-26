@@ -1350,7 +1350,7 @@ CUnrealAnimBlueprintConverter::AddToScene( const CUnrealAnimBlueprint& blueprint
     CConversion conversion( blueprint, package, resolver, report );
     if ( !conversion.Run() )
         return false;
-    scene.animationGraphs.push_back( conversion.Graph() );
+    scene.m_animationGraphs.push_back( conversion.Graph() );
     return true;
 }
 

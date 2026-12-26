@@ -227,20 +227,20 @@ CSkinWeightTransfer::AddSourceSubMesh( const CAssetSubMesh& subMesh, const CORE:
         return false;
     }
     const UInt32 count = subMesh.GetVertexCount();
-    const UInt32 influences = subMesh.influencesPerVertex;
-    if ( !subMesh.IsSkinned() || 0 == influences || subMesh.joints.size() < (size_t) count * influences || subMesh.weights.size() < (size_t) count * influences )
+    const UInt32 influences = subMesh.m_influencesPerVertex;
+    if ( !subMesh.IsSkinned() || 0 == influences || subMesh.m_joints.size() < (size_t) count * influences || subMesh.m_weights.size() < (size_t) count * influences )
     {
         problem = "the source submesh has no influences";
         return false;
     }
-    if ( subMesh.indices.size() < 3 )
+    if ( subMesh.m_indices.size() < 3 )
     {
         problem = "the source submesh has no triangles";
         return false;
     }
-    for ( size_t i=0; i<subMesh.indices.size(); ++i )
+    for ( size_t i=0; i<subMesh.m_indices.size(); ++i )
     {
-        if ( subMesh.indices[ i ] >= count )
+        if ( subMesh.m_indices[ i ] >= count )
         {
             problem = "the source submesh has a triangle index past its vertices";
             return false;
@@ -248,9 +248,9 @@ CSkinWeightTransfer::AddSourceSubMesh( const CAssetSubMesh& subMesh, const CORE:
     }
     for ( size_t i=0; i<(size_t) count * influences; ++i )
     {
-        if ( subMesh.weights[ i ] > 0.0f && subMesh.joints[ i ] >= jointNames.size() )
+        if ( subMesh.m_weights[ i ] > 0.0f && subMesh.m_joints[ i ] >= jointNames.size() )
         {
-            problem = "joint " + CORE::ToString( subMesh.joints[ i ] ) + " of the source submesh has no name";
+            problem = "joint " + CORE::ToString( subMesh.m_joints[ i ] ) + " of the source submesh has no name";
             return false;
         }
     }
@@ -265,22 +265,22 @@ CSkinWeightTransfer::AddSourceSubMesh( const CAssetSubMesh& subMesh, const CORE:
     for ( UInt32 v=0; v<count; ++v )
     {
         Float64 p[ 3 ];
-        TransformPoint( toSource, &subMesh.positions[ (size_t) v * 3 ], p );
+        TransformPoint( toSource, &subMesh.m_positions[ (size_t) v * 3 ], p );
         m_mesh.vertices.push_back( TPoint( p[ 0 ], p[ 1 ], p[ 2 ] ) );
         for ( UInt32 k=0; k<influences; ++k )
         {
-            const Float32 weight = subMesh.weights[ (size_t) v * influences + k ];
+            const Float32 weight = subMesh.m_weights[ (size_t) v * influences + k ];
             if ( weight <= 0.0f )
                 continue;
-            m_bones[ (size_t) ( base + v ) * m_width + k ] = BoneIndex( jointNames[ subMesh.joints[ (size_t) v * influences + k ] ] );
+            m_bones[ (size_t) ( base + v ) * m_width + k ] = BoneIndex( jointNames[ subMesh.m_joints[ (size_t) v * influences + k ] ] );
             m_weights[ (size_t) ( base + v ) * m_width + k ] = weight;
         }
     }
-    for ( size_t t=0; t+2<subMesh.indices.size(); t+=3 )
+    for ( size_t t=0; t+2<subMesh.m_indices.size(); t+=3 )
     {
-        m_mesh.indices.push_back( base + subMesh.indices[ t ] );
-        m_mesh.indices.push_back( base + subMesh.indices[ t + 1 ] );
-        m_mesh.indices.push_back( base + subMesh.indices[ t + 2 ] );
+        m_mesh.indices.push_back( base + subMesh.m_indices[ t ] );
+        m_mesh.indices.push_back( base + subMesh.m_indices[ t + 1 ] );
+        m_mesh.indices.push_back( base + subMesh.m_indices[ t + 2 ] );
     }
     return true;
 }
@@ -497,7 +497,7 @@ CSkinWeightTransfer::Transfer( const CAssetSubMesh& target, UInt32 mesh, UInt32 
         }
 
         Float64 p[ 3 ];
-        TransformPoint( targetToSource, &target.positions[ (size_t) v * 3 ], p );
+        TransformPoint( targetToSource, &target.m_positions[ (size_t) v * 3 ], p );
         const TPoint point( p[ 0 ], p[ 1 ], p[ 2 ] );
         Float64 distance = 0.0;
         bool matched = false;
@@ -672,7 +672,7 @@ CSkinWeightTransfer::GetBounds( const CAssetSubMesh& subMesh, const TMatrix& tra
     for ( UInt32 v=0; v<count; ++v )
     {
         Float64 p[ 3 ];
-        TransformPoint( transform, &subMesh.positions[ (size_t) v * 3 ], p );
+        TransformPoint( transform, &subMesh.m_positions[ (size_t) v * 3 ], p );
         for ( UInt32 i=0; i<3; ++i )
         {
             if ( 0 == v || p[ i ] < lo[ i ] ) lo[ i ] = p[ i ];

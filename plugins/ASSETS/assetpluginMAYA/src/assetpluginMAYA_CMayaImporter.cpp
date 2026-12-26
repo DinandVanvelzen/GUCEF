@@ -133,8 +133,8 @@ bool
 CMayaImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPackContext& context, ASSETCONVERTER::CAssetScene& out, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
 
-    out.provenance.importerName = GetName();
-    out.provenance.importerVersion = GetVersion();
+    out.m_provenance.importerName = GetName();
+    out.m_provenance.importerVersion = GetVersion();
 
     GUCEF::vector< UInt8 > bytes;
     CORE::CString error;
@@ -162,7 +162,7 @@ CMayaImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPackC
         report.AddError( SourceName, vfsPath, "the file is no Maya scene: it holds no node, attribute or connection that can be read" );
         return false;
     }
-    out.provenance.sourceFormat = isBinary ? "mb" : "ma";
+    out.m_provenance.sourceFormat = isBinary ? "mb" : "ma";
     CMayaSceneBuilder builder( scene, vfsPath, context, out, report );
     return builder.Build();
 }

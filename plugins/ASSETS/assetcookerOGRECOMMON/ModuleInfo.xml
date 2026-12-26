@@ -26,6 +26,7 @@
             <Dependency Name="gucefANIMATION" />
             <Dependency Name="gucefINPUT" />
             <Dependency Name="gucefBEHAVETREE" />
+            <Dependency Name="gucefSCENE" />
             <Dependency Name="AssetConverterLib" />
         </Dependencies>
         <Linker>
@@ -41,6 +42,7 @@
             <Dependency Name="gucefANIMATION" />
             <Dependency Name="gucefINPUT" />
             <Dependency Name="gucefBEHAVETREE" />
+            <Dependency Name="gucefSCENE" />
             <Dependency Name="AssetConverterLib" />
         </Linker>
     </Module>

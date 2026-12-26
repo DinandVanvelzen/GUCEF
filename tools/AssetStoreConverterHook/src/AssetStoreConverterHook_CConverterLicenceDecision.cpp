@@ -88,14 +88,14 @@ CConverterLicenceDecision::Evaluate( const ASSETCONVERTER::CAssetPackManifest& m
 {GUCEF_TRACE;
 
     *this = CConverterLicenceDecision();
-    recordId = manifest.licenceRecord;
+    recordId = manifest.m_licenceRecord;
     if ( recordId.IsNULLOrEmpty() )
     {
         reason = "the manifest names no licence record";
         Decide();
         return;
     }
-    EvaluateRecord( manifest.licenceRecord, manifest.GetLicenceRecordPath() );
+    EvaluateRecord( manifest.m_licenceRecord, manifest.GetLicenceRecordPath() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -116,9 +116,9 @@ CConverterLicenceDecision::EvaluateRecord( const CORE::CString& id, const CORE::
         return;
     }
     recordFound = true;
-    if ( record.id != id )
+    if ( record.m_id != id )
     {
-        reason = "the licence record " + fileName + " has the identifier " + record.id + ", not " + id;
+        reason = "the licence record " + fileName + " has the identifier " + record.m_id + ", not " + id;
         Decide();
         return;
     }
@@ -174,17 +174,17 @@ CConverterLicenceDecision::GetMissingFields( CORE::CString::StringVector& fields
         fields.push_back( "record" );
         return;
     }
-    if ( record.store.IsNULLOrEmpty() )
+    if ( record.m_store.IsNULLOrEmpty() )
         fields.push_back( "store" );
-    if ( record.product.IsNULLOrEmpty() )
+    if ( record.m_product.IsNULLOrEmpty() )
         fields.push_back( "product" );
-    if ( record.licenceName.IsNULLOrEmpty() )
+    if ( record.m_licenceName.IsNULLOrEmpty() )
         fields.push_back( "licenceName" );
-    if ( record.licenceUrl.IsNULLOrEmpty() )
+    if ( record.m_licenceUrl.IsNULLOrEmpty() )
         fields.push_back( "licenceUrl" );
-    if ( record.checked.IsNULLOrEmpty() )
+    if ( record.m_checked.IsNULLOrEmpty() )
         fields.push_back( "checked" );
-    if ( 0 == record.seats )
+    if ( 0 == record.m_seats )
         fields.push_back( "seats" );
 }
 
@@ -207,7 +207,7 @@ CConverterLicenceDecision::ToDataNode( CORE::CDataNode& node, bool details, bool
         node.SetAttribute( "reason", reason );
     CORE::CDataNode* list = node.AddChild( "restrictions", GUCEF_DATATYPE_ARRAY );
     if ( recordFound )
-        for ( CORE::CString::StringSet::const_iterator r=record.restrictions.begin(); r!=record.restrictions.end(); ++r )
+        for ( CORE::CString::StringSet::const_iterator r=record.m_restrictions.begin(); r!=record.m_restrictions.end(); ++r )
             list->AddValueAsChild( (*r) );
     node.SetAttribute( "contentExposure", contentExposure );
     if ( exposureReason.IsNULLOrEmpty() )
@@ -216,20 +216,20 @@ CConverterLicenceDecision::ToDataNode( CORE::CDataNode& node, bool details, bool
         node.SetAttribute( "exposureReason", exposureReason );
     if ( !details )
         return;
-    node.SetAttribute( "licenceName", recordFound ? record.licenceName : CORE::CString::Empty );
-    node.SetAttribute( "licenceUrl", recordFound ? record.licenceUrl : CORE::CString::Empty );
-    node.SetAttribute( "checked", recordFound ? record.checked : CORE::CString::Empty );
-    node.SetAttribute( "store", recordFound ? record.store : CORE::CString::Empty );
-    node.SetAttribute( "product", recordFound ? record.product : CORE::CString::Empty );
-    node.SetAttribute( "seats", recordFound ? record.seats : (UInt32) 0 );
-    node.SetAttribute( "ueOnly", recordFound && record.ueOnly );
-    node.SetAttribute( "referenceOnly", recordFound && record.referenceOnly );
-    node.SetAttribute( "restrictedOrNonStandard", recordFound && record.restrictedOrNonStandard );
-    node.SetAttribute( "humbleOneSeat", recordFound && record.humbleOneSeat );
-    node.SetAttribute( "reviewed", recordFound && record.reviewed );
-    if ( recordFound && !record.notes.IsNULLOrEmpty() )
+    node.SetAttribute( "licenceName", recordFound ? record.m_licenceName : CORE::CString::Empty );
+    node.SetAttribute( "licenceUrl", recordFound ? record.m_licenceUrl : CORE::CString::Empty );
+    node.SetAttribute( "checked", recordFound ? record.m_checked : CORE::CString::Empty );
+    node.SetAttribute( "store", recordFound ? record.m_store : CORE::CString::Empty );
+    node.SetAttribute( "product", recordFound ? record.m_product : CORE::CString::Empty );
+    node.SetAttribute( "seats", recordFound ? record.m_seats : (UInt32) 0 );
+    node.SetAttribute( "ueOnly", recordFound && record.m_ueOnly );
+    node.SetAttribute( "referenceOnly", recordFound && record.m_referenceOnly );
+    node.SetAttribute( "restrictedOrNonStandard", recordFound && record.m_restrictedOrNonStandard );
+    node.SetAttribute( "humbleOneSeat", recordFound && record.m_humbleOneSeat );
+    node.SetAttribute( "reviewed", recordFound && record.m_reviewed );
+    if ( recordFound && !record.m_notes.IsNULLOrEmpty() )
     {
-        CORE::CDataNode notes = COM::CMcpSchemaBuilder::MakeUntrustedTextValue( "licence-text", record.notes, maxUntrustedTextChars );
+        CORE::CDataNode notes = COM::CMcpSchemaBuilder::MakeUntrustedTextValue( "licence-text", record.m_notes, maxUntrustedTextChars );
         notes.SetName( "notes" );
         node.AddChild( notes );
     }
@@ -237,8 +237,8 @@ CConverterLicenceDecision::ToDataNode( CORE::CDataNode& node, bool details, bool
         node.SetAttribute( "notes", CORE::CVariant() );
     if ( exposePurchaseDetails && recordFound )
     {
-        node.SetAttribute( "purchaser", record.purchaser );
-        node.SetAttribute( "orderReference", record.orderReference );
+        node.SetAttribute( "purchaser", record.m_purchaser );
+        node.SetAttribute( "orderReference", record.m_orderReference );
     }
 }
 

@@ -320,6 +320,13 @@ CheckWithOgreNext( const CConversionReport& report )
 {GUCEF_TRACE;
 
     ASSERT_TRUE( !FindCookedFile( report, "work/cook/out", "house.scene.json" ).IsNULLOrEmpty() );
+    // Verify canonical .gupscene.json is emitted alongside OgreNext SceneFormat .scene.json
+    const CORE::CString gupSceneFile = FindCookedFile( report, "work/cook/out", "house.gupscene.json" );
+    ASSERT_TRUE( !gupSceneFile.IsNULLOrEmpty() );
+    const CORE::CString gupSceneText = ReadTestText( "work/cook/out/" + gupSceneFile );
+    ASSERT_TRUE( gupSceneText.HasSubstr( "\"gupscene\"" ) >= 0 );
+    ASSERT_TRUE( gupSceneText.HasSubstr( "\"House\"" ) >= 0 );
+    ASSERT_TRUE( gupSceneText.HasSubstr( "\"Lamp\"" ) >= 0 );
 
     // the files name each other relative to the folder above the folder of the pack
     Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();

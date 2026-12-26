@@ -146,28 +146,28 @@ CAssetSequence::SSubSequence::SSubSequence( void )
 /*-------------------------------------------------------------------------*/
 
 CAssetSequence::CAssetSequence( void )
-    : name()
-    , node( -1 )
-    , animation( -1 )
-    , start( 0.0f )
-    , end( 0.0f )
-    , frameRate( 30.0f )
-    , autoPlay( false )
-    , loopCount( 0 )
-    , playRate( 1.0f )
-    , startTime( 0.0f )
-    , randomStartTime( false )
-    , restoreState( false )
-    , disableCameraCuts( false )
-    , pauseAtEnd( false )
-    , properties()
-    , materials()
-    , cameraCuts()
-    , events()
-    , audio()
-    , clips()
-    , subSequences()
-    , extras( "extras", GUCEF_DATATYPE_OBJECT )
+    : m_name()
+    , m_node( -1 )
+    , m_animation( -1 )
+    , m_start( 0.0f )
+    , m_end( 0.0f )
+    , m_frameRate( 30.0f )
+    , m_autoPlay( false )
+    , m_loopCount( 0 )
+    , m_playRate( 1.0f )
+    , m_startTime( 0.0f )
+    , m_randomStartTime( false )
+    , m_restoreState( false )
+    , m_disableCameraCuts( false )
+    , m_pauseAtEnd( false )
+    , m_properties()
+    , m_materials()
+    , m_cameraCuts()
+    , m_events()
+    , m_audio()
+    , m_clips()
+    , m_subSequences()
+    , m_extras( "extras", GUCEF_DATATYPE_OBJECT )
 {GUCEF_TRACE;
 
 }
@@ -268,61 +268,61 @@ void
 CAssetSequence::RemapNodes( const GUCEF::vector< Int32 >& oldToNew )
 {GUCEF_TRACE;
 
-    const Int32 actor = RemapReference( oldToNew, node );
-    node = actor < 0 ? -1 : actor;
+    const Int32 actor = RemapReference( oldToNew, m_node );
+    m_node = actor < 0 ? -1 : actor;
 
     // a track of a removed node goes; a reference to no node stays as it is
     TPropertyTrackVector tracks;
-    for ( size_t t=0; t<properties.size(); ++t )
+    for ( size_t t=0; t<m_properties.size(); ++t )
     {
-        const Int32 mapped = RemapReference( oldToNew, properties[ t ].node );
+        const Int32 mapped = RemapReference( oldToNew, m_properties[ t ].node );
         if ( -2 == mapped )
             continue;
-        tracks.push_back( properties[ t ] );
+        tracks.push_back( m_properties[ t ] );
         tracks.back().node = mapped;
     }
-    properties = tracks;
+    m_properties = tracks;
 
     // a cut to a removed camera goes: the camera before it stays on
     TCameraCutVector cuts;
-    for ( size_t c=0; c<cameraCuts.size(); ++c )
+    for ( size_t c=0; c<m_cameraCuts.size(); ++c )
     {
-        const Int32 mapped = RemapReference( oldToNew, cameraCuts[ c ].cameraNode );
+        const Int32 mapped = RemapReference( oldToNew, m_cameraCuts[ c ].cameraNode );
         if ( -2 == mapped )
             continue;
-        cuts.push_back( cameraCuts[ c ] );
+        cuts.push_back( m_cameraCuts[ c ] );
         cuts.back().cameraNode = mapped;
     }
-    cameraCuts = cuts;
+    m_cameraCuts = cuts;
 
     // an event keeps firing without its node
-    for ( size_t e=0; e<events.size(); ++e )
+    for ( size_t e=0; e<m_events.size(); ++e )
     {
-        const Int32 mapped = RemapReference( oldToNew, events[ e ].node );
-        events[ e ].node = mapped < 0 ? -1 : mapped;
+        const Int32 mapped = RemapReference( oldToNew, m_events[ e ].node );
+        m_events[ e ].node = mapped < 0 ? -1 : mapped;
     }
 
     TAudioVector sounds;
-    for ( size_t a=0; a<audio.size(); ++a )
+    for ( size_t a=0; a<m_audio.size(); ++a )
     {
-        const Int32 mapped = RemapReference( oldToNew, audio[ a ].node );
+        const Int32 mapped = RemapReference( oldToNew, m_audio[ a ].node );
         if ( -2 == mapped )
             continue;
-        sounds.push_back( audio[ a ] );
+        sounds.push_back( m_audio[ a ] );
         sounds.back().node = mapped;
     }
-    audio = sounds;
+    m_audio = sounds;
 
     TClipVector kept;
-    for ( size_t c=0; c<clips.size(); ++c )
+    for ( size_t c=0; c<m_clips.size(); ++c )
     {
-        const Int32 mapped = RemapReference( oldToNew, clips[ c ].node );
+        const Int32 mapped = RemapReference( oldToNew, m_clips[ c ].node );
         if ( -2 == mapped )
             continue;
-        kept.push_back( clips[ c ] );
+        kept.push_back( m_clips[ c ] );
         kept.back().node = mapped;
     }
-    clips = kept;
+    m_clips = kept;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -332,15 +332,15 @@ CAssetSequence::RemapMaterials( const GUCEF::vector< Int32 >& oldToNew )
 {GUCEF_TRACE;
 
     TMaterialTrackVector tracks;
-    for ( size_t t=0; t<materials.size(); ++t )
+    for ( size_t t=0; t<m_materials.size(); ++t )
     {
-        const Int32 mapped = RemapReference( oldToNew, materials[ t ].material );
+        const Int32 mapped = RemapReference( oldToNew, m_materials[ t ].material );
         if ( -2 == mapped )
             continue;
-        tracks.push_back( materials[ t ] );
+        tracks.push_back( m_materials[ t ] );
         tracks.back().material = mapped;
     }
-    materials = tracks;
+    m_materials = tracks;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -349,8 +349,8 @@ bool
 CAssetSequence::HasTrackOfMaterial( UInt32 material ) const
 {GUCEF_TRACE;
 
-    for ( size_t t=0; t<materials.size(); ++t )
-        if ( materials[ t ].material == (Int32) material )
+    for ( size_t t=0; t<m_materials.size(); ++t )
+        if ( m_materials[ t ].material == (Int32) material )
             return true;
     return false;
 }
@@ -361,10 +361,10 @@ void
 CAssetSequence::ScaleDistances( Float32 scale )
 {GUCEF_TRACE;
 
-    for ( size_t t=0; t<properties.size(); ++t )
+    for ( size_t t=0; t<m_properties.size(); ++t )
     {
-        if ( properties[ t ].property.Equals( "focusDistance", false ) )
-            ScaleKeys( properties[ t ].keys, scale );
+        if ( m_properties[ t ].property.Equals( "focusDistance", false ) )
+            ScaleKeys( m_properties[ t ].keys, scale );
     }
 }
 
@@ -374,124 +374,124 @@ bool
 CAssetSequence::Serialize( CORE::CDataNode& dataNode ) const
 {GUCEF_TRACE;
 
-    dataNode.SetAttribute( "name", name );
-    dataNode.SetAttribute( "node", node );
-    dataNode.SetAttribute( "animation", animation );
-    dataNode.SetAttribute( "start", start );
-    dataNode.SetAttribute( "end", end );
-    dataNode.SetAttribute( "frameRate", frameRate );
-    dataNode.SetAttribute( "autoPlay", autoPlay );
-    dataNode.SetAttribute( "loopCount", loopCount );
-    dataNode.SetAttribute( "playRate", playRate );
-    dataNode.SetAttribute( "startTime", startTime );
-    dataNode.SetAttribute( "randomStartTime", randomStartTime );
-    dataNode.SetAttribute( "restoreState", restoreState );
-    dataNode.SetAttribute( "disableCameraCuts", disableCameraCuts );
-    dataNode.SetAttribute( "pauseAtEnd", pauseAtEnd );
+    dataNode.SetAttribute( "name", m_name );
+    dataNode.SetAttribute( "node", m_node );
+    dataNode.SetAttribute( "animation", m_animation );
+    dataNode.SetAttribute( "start", m_start );
+    dataNode.SetAttribute( "end", m_end );
+    dataNode.SetAttribute( "frameRate", m_frameRate );
+    dataNode.SetAttribute( "autoPlay", m_autoPlay );
+    dataNode.SetAttribute( "loopCount", m_loopCount );
+    dataNode.SetAttribute( "playRate", m_playRate );
+    dataNode.SetAttribute( "startTime", m_startTime );
+    dataNode.SetAttribute( "randomStartTime", m_randomStartTime );
+    dataNode.SetAttribute( "restoreState", m_restoreState );
+    dataNode.SetAttribute( "disableCameraCuts", m_disableCameraCuts );
+    dataNode.SetAttribute( "pauseAtEnd", m_pauseAtEnd );
 
-    if ( !properties.empty() )
+    if ( !m_properties.empty() )
     {
         CORE::CDataNode* list = dataNode.AddChild( "properties", GUCEF_DATATYPE_ARRAY );
-        for ( size_t t=0; t<properties.size(); ++t )
+        for ( size_t t=0; t<m_properties.size(); ++t )
         {
             CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-            entry->SetAttribute( "node", properties[ t ].node );
-            entry->SetAttribute( "property", properties[ t ].property );
-            WriteKeys( *entry, "keys", properties[ t ].keys );
+            entry->SetAttribute( "node", m_properties[ t ].node );
+            entry->SetAttribute( "property", m_properties[ t ].property );
+            WriteKeys( *entry, "keys", m_properties[ t ].keys );
         }
     }
 
-    if ( !materials.empty() )
+    if ( !m_materials.empty() )
     {
         CORE::CDataNode* list = dataNode.AddChild( "materials", GUCEF_DATATYPE_ARRAY );
-        for ( size_t t=0; t<materials.size(); ++t )
+        for ( size_t t=0; t<m_materials.size(); ++t )
         {
             CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-            entry->SetAttribute( "material", materials[ t ].material );
-            entry->SetAttribute( "collection", materials[ t ].collection );
-            entry->SetAttribute( "parameter", materials[ t ].parameter );
-            entry->SetAttribute( "component", materials[ t ].component );
-            WriteKeys( *entry, "keys", materials[ t ].keys );
+            entry->SetAttribute( "material", m_materials[ t ].material );
+            entry->SetAttribute( "collection", m_materials[ t ].collection );
+            entry->SetAttribute( "parameter", m_materials[ t ].parameter );
+            entry->SetAttribute( "component", m_materials[ t ].component );
+            WriteKeys( *entry, "keys", m_materials[ t ].keys );
         }
     }
 
-    if ( !cameraCuts.empty() )
+    if ( !m_cameraCuts.empty() )
     {
         CORE::CDataNode* list = dataNode.AddChild( "cameraCuts", GUCEF_DATATYPE_ARRAY );
-        for ( size_t c=0; c<cameraCuts.size(); ++c )
+        for ( size_t c=0; c<m_cameraCuts.size(); ++c )
         {
             CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-            entry->SetAttribute( "time", cameraCuts[ c ].time );
-            entry->SetAttribute( "cameraNode", cameraCuts[ c ].cameraNode );
+            entry->SetAttribute( "time", m_cameraCuts[ c ].time );
+            entry->SetAttribute( "cameraNode", m_cameraCuts[ c ].cameraNode );
         }
     }
 
-    if ( !events.empty() )
+    if ( !m_events.empty() )
     {
         CORE::CDataNode* list = dataNode.AddChild( "events", GUCEF_DATATYPE_ARRAY );
-        for ( size_t e=0; e<events.size(); ++e )
+        for ( size_t e=0; e<m_events.size(); ++e )
         {
             CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-            entry->SetAttribute( "time", events[ e ].time );
-            entry->SetAttribute( "endTime", events[ e ].endTime );
-            entry->SetAttribute( "name", events[ e ].name );
-            entry->SetAttribute( "node", events[ e ].node );
-            entry->SetAttribute( "forwards", events[ e ].forwards );
-            entry->SetAttribute( "backwards", events[ e ].backwards );
-            WriteExtras( *entry, "payload", events[ e ].payload );
+            entry->SetAttribute( "time", m_events[ e ].time );
+            entry->SetAttribute( "endTime", m_events[ e ].endTime );
+            entry->SetAttribute( "name", m_events[ e ].name );
+            entry->SetAttribute( "node", m_events[ e ].node );
+            entry->SetAttribute( "forwards", m_events[ e ].forwards );
+            entry->SetAttribute( "backwards", m_events[ e ].backwards );
+            WriteExtras( *entry, "payload", m_events[ e ].payload );
         }
     }
 
-    if ( !audio.empty() )
+    if ( !m_audio.empty() )
     {
         CORE::CDataNode* list = dataNode.AddChild( "audio", GUCEF_DATATYPE_ARRAY );
-        for ( size_t a=0; a<audio.size(); ++a )
+        for ( size_t a=0; a<m_audio.size(); ++a )
         {
             CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-            entry->SetAttribute( "start", audio[ a ].start );
-            entry->SetAttribute( "end", audio[ a ].end );
-            entry->SetAttribute( "offset", audio[ a ].offset );
-            entry->SetAttribute( "node", audio[ a ].node );
-            entry->SetAttribute( "audioEffect", audio[ a ].audioEffect );
-            if ( !audio[ a ].volume.empty() )
-                WriteKeys( *entry, "volume", audio[ a ].volume );
-            if ( !audio[ a ].pitch.empty() )
-                WriteKeys( *entry, "pitch", audio[ a ].pitch );
+            entry->SetAttribute( "start", m_audio[ a ].start );
+            entry->SetAttribute( "end", m_audio[ a ].end );
+            entry->SetAttribute( "offset", m_audio[ a ].offset );
+            entry->SetAttribute( "node", m_audio[ a ].node );
+            entry->SetAttribute( "audioEffect", m_audio[ a ].audioEffect );
+            if ( !m_audio[ a ].volume.empty() )
+                WriteKeys( *entry, "volume", m_audio[ a ].volume );
+            if ( !m_audio[ a ].pitch.empty() )
+                WriteKeys( *entry, "pitch", m_audio[ a ].pitch );
         }
     }
 
-    if ( !clips.empty() )
+    if ( !m_clips.empty() )
     {
         CORE::CDataNode* list = dataNode.AddChild( "clips", GUCEF_DATATYPE_ARRAY );
-        for ( size_t c=0; c<clips.size(); ++c )
+        for ( size_t c=0; c<m_clips.size(); ++c )
         {
             CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-            entry->SetAttribute( "start", clips[ c ].start );
-            entry->SetAttribute( "end", clips[ c ].end );
-            entry->SetAttribute( "offset", clips[ c ].offset );
-            entry->SetAttribute( "playRate", clips[ c ].playRate );
-            entry->SetAttribute( "reverse", clips[ c ].reverse );
-            entry->SetAttribute( "node", clips[ c ].node );
-            entry->SetAttribute( "clip", clips[ c ].clip );
+            entry->SetAttribute( "start", m_clips[ c ].start );
+            entry->SetAttribute( "end", m_clips[ c ].end );
+            entry->SetAttribute( "offset", m_clips[ c ].offset );
+            entry->SetAttribute( "playRate", m_clips[ c ].playRate );
+            entry->SetAttribute( "reverse", m_clips[ c ].reverse );
+            entry->SetAttribute( "node", m_clips[ c ].node );
+            entry->SetAttribute( "clip", m_clips[ c ].clip );
         }
     }
 
-    if ( !subSequences.empty() )
+    if ( !m_subSequences.empty() )
     {
         CORE::CDataNode* list = dataNode.AddChild( "subSequences", GUCEF_DATATYPE_ARRAY );
-        for ( size_t s=0; s<subSequences.size(); ++s )
+        for ( size_t s=0; s<m_subSequences.size(); ++s )
         {
             CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-            entry->SetAttribute( "start", subSequences[ s ].start );
-            entry->SetAttribute( "end", subSequences[ s ].end );
-            entry->SetAttribute( "offset", subSequences[ s ].offset );
-            entry->SetAttribute( "timeScale", subSequences[ s ].timeScale );
-            entry->SetAttribute( "sequence", subSequences[ s ].sequence );
-            entry->SetAttribute( "source", subSequences[ s ].source );
+            entry->SetAttribute( "start", m_subSequences[ s ].start );
+            entry->SetAttribute( "end", m_subSequences[ s ].end );
+            entry->SetAttribute( "offset", m_subSequences[ s ].offset );
+            entry->SetAttribute( "timeScale", m_subSequences[ s ].timeScale );
+            entry->SetAttribute( "sequence", m_subSequences[ s ].sequence );
+            entry->SetAttribute( "source", m_subSequences[ s ].source );
         }
     }
 
-    WriteExtras( dataNode, "extras", extras );
+    WriteExtras( dataNode, "extras", m_extras );
     return true;
 }
 
@@ -505,20 +505,20 @@ CAssetSequence::Deserialize( const CORE::CDataNode& dataNode )
     *this = defaults;
     bool ok = true;
 
-    name = dataNode.GetAttributeValueOrChildValueByName( "name" ).AsString();
-    node = dataNode.GetAttributeValueOrChildValueByName( "node" ).AsInt32( defaults.node );
-    animation = dataNode.GetAttributeValueOrChildValueByName( "animation" ).AsInt32( defaults.animation );
-    start = dataNode.GetAttributeValueOrChildValueByName( "start" ).AsFloat32( defaults.start );
-    end = dataNode.GetAttributeValueOrChildValueByName( "end" ).AsFloat32( defaults.end );
-    frameRate = dataNode.GetAttributeValueOrChildValueByName( "frameRate" ).AsFloat32( defaults.frameRate );
-    autoPlay = dataNode.GetAttributeValueOrChildValueByName( "autoPlay" ).AsBool( defaults.autoPlay );
-    loopCount = dataNode.GetAttributeValueOrChildValueByName( "loopCount" ).AsInt32( defaults.loopCount );
-    playRate = dataNode.GetAttributeValueOrChildValueByName( "playRate" ).AsFloat32( defaults.playRate );
-    startTime = dataNode.GetAttributeValueOrChildValueByName( "startTime" ).AsFloat32( defaults.startTime );
-    randomStartTime = dataNode.GetAttributeValueOrChildValueByName( "randomStartTime" ).AsBool( defaults.randomStartTime );
-    restoreState = dataNode.GetAttributeValueOrChildValueByName( "restoreState" ).AsBool( defaults.restoreState );
-    disableCameraCuts = dataNode.GetAttributeValueOrChildValueByName( "disableCameraCuts" ).AsBool( defaults.disableCameraCuts );
-    pauseAtEnd = dataNode.GetAttributeValueOrChildValueByName( "pauseAtEnd" ).AsBool( defaults.pauseAtEnd );
+    m_name = dataNode.GetAttributeValueOrChildValueByName( "name" ).AsString();
+    m_node = dataNode.GetAttributeValueOrChildValueByName( "node" ).AsInt32( defaults.m_node );
+    m_animation = dataNode.GetAttributeValueOrChildValueByName( "animation" ).AsInt32( defaults.m_animation );
+    m_start = dataNode.GetAttributeValueOrChildValueByName( "start" ).AsFloat32( defaults.m_start );
+    m_end = dataNode.GetAttributeValueOrChildValueByName( "end" ).AsFloat32( defaults.m_end );
+    m_frameRate = dataNode.GetAttributeValueOrChildValueByName( "frameRate" ).AsFloat32( defaults.m_frameRate );
+    m_autoPlay = dataNode.GetAttributeValueOrChildValueByName( "autoPlay" ).AsBool( defaults.m_autoPlay );
+    m_loopCount = dataNode.GetAttributeValueOrChildValueByName( "loopCount" ).AsInt32( defaults.m_loopCount );
+    m_playRate = dataNode.GetAttributeValueOrChildValueByName( "playRate" ).AsFloat32( defaults.m_playRate );
+    m_startTime = dataNode.GetAttributeValueOrChildValueByName( "startTime" ).AsFloat32( defaults.m_startTime );
+    m_randomStartTime = dataNode.GetAttributeValueOrChildValueByName( "randomStartTime" ).AsBool( defaults.m_randomStartTime );
+    m_restoreState = dataNode.GetAttributeValueOrChildValueByName( "restoreState" ).AsBool( defaults.m_restoreState );
+    m_disableCameraCuts = dataNode.GetAttributeValueOrChildValueByName( "disableCameraCuts" ).AsBool( defaults.m_disableCameraCuts );
+    m_pauseAtEnd = dataNode.GetAttributeValueOrChildValueByName( "pauseAtEnd" ).AsBool( defaults.m_pauseAtEnd );
 
     const CORE::CDataNode* list = dataNode.FindChild( "properties" );
     if ( GUCEF_NULL != list )
@@ -529,7 +529,7 @@ CAssetSequence::Deserialize( const CORE::CDataNode& dataNode )
             track.node = entry->GetAttributeValueOrChildValueByName( "node" ).AsInt32( -1 );
             track.property = entry->GetAttributeValueOrChildValueByName( "property" ).AsString();
             ok = ReadKeys( *entry, "keys", track.keys ) && ok;
-            properties.push_back( track );
+            m_properties.push_back( track );
         }
     }
 
@@ -545,7 +545,7 @@ CAssetSequence::Deserialize( const CORE::CDataNode& dataNode )
             const Int32 component = entry->GetAttributeValueOrChildValueByName( "component" ).AsInt32( 0 );
             ok = ReadKeys( *entry, "keys", track.keys ) && component >= 0 && component <= 3 && ok;
             track.component = component >= 0 && component <= 3 ? (UInt32) component : 0;
-            materials.push_back( track );
+            m_materials.push_back( track );
         }
     }
 
@@ -557,7 +557,7 @@ CAssetSequence::Deserialize( const CORE::CDataNode& dataNode )
             SCameraCut cut;
             cut.time = entry->GetAttributeValueOrChildValueByName( "time" ).AsFloat32( 0.0f );
             cut.cameraNode = entry->GetAttributeValueOrChildValueByName( "cameraNode" ).AsInt32( -1 );
-            cameraCuts.push_back( cut );
+            m_cameraCuts.push_back( cut );
         }
     }
 
@@ -579,7 +579,7 @@ CAssetSequence::Deserialize( const CORE::CDataNode& dataNode )
                 event.payload = *payload;
                 event.payload.SetName( "payload" );
             }
-            events.push_back( event );
+            m_events.push_back( event );
         }
     }
 
@@ -596,7 +596,7 @@ CAssetSequence::Deserialize( const CORE::CDataNode& dataNode )
             sound.audioEffect = entry->GetAttributeValueOrChildValueByName( "audioEffect" ).AsInt32( -1 );
             ok = ReadKeys( *entry, "volume", sound.volume ) && ok;
             ok = ReadKeys( *entry, "pitch", sound.pitch ) && ok;
-            audio.push_back( sound );
+            m_audio.push_back( sound );
         }
     }
 
@@ -613,7 +613,7 @@ CAssetSequence::Deserialize( const CORE::CDataNode& dataNode )
             clip.reverse = entry->GetAttributeValueOrChildValueByName( "reverse" ).AsBool( false );
             clip.node = entry->GetAttributeValueOrChildValueByName( "node" ).AsInt32( -1 );
             clip.clip = entry->GetAttributeValueOrChildValueByName( "clip" ).AsString();
-            clips.push_back( clip );
+            m_clips.push_back( clip );
         }
     }
 
@@ -629,15 +629,15 @@ CAssetSequence::Deserialize( const CORE::CDataNode& dataNode )
             sub.timeScale = entry->GetAttributeValueOrChildValueByName( "timeScale" ).AsFloat32( 1.0f );
             sub.sequence = entry->GetAttributeValueOrChildValueByName( "sequence" ).AsInt32( -1 );
             sub.source = entry->GetAttributeValueOrChildValueByName( "source" ).AsString();
-            subSequences.push_back( sub );
+            m_subSequences.push_back( sub );
         }
     }
 
     const CORE::CDataNode* source = dataNode.FindChild( "extras" );
     if ( GUCEF_NULL != source )
     {
-        extras = *source;
-        extras.SetName( "extras" );
+        m_extras = *source;
+        m_extras.SetName( "extras" );
     }
     return ok;
 }

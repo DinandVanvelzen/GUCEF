@@ -84,8 +84,10 @@ class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CSpecialEffectPlayer
 
     typedef UInt32 THandle;                     /**< 0 is never a valid handle */
 
-    struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SPlayParams
+    class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SPlayParams
     {
+        public:
+
         CEffectPlayer::SPlayParams visual;      /**< for the visual parts; its startAge is the start age of the special effect */
         Float32 volume;                         /**< multiplies the volume of every audio part */
         UInt32 seed;                            /**< variations, volume and pitch of the audio parts; 0: from the effect id */
@@ -143,8 +145,10 @@ class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CSpecialEffectPlayer
 
     private:
 
-    struct SPartState
+    class SPartState
     {
+        public:
+
         bool started;
         UInt32 handle;                          /**< TEffectHandle or CAudioFxPlayer::THandle by the kind of the part */
         Ogre::Vector3 anchor;                   /**< AFX that do not follow: where they started */
@@ -157,8 +161,10 @@ class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CSpecialEffectPlayer
         SPartState( void );
     };
 
-    struct SPlay
+    class SPlay
     {
+        public:
+
         SFX::TSpecialEffectDefinitionPtr definition;
         SPlayParams params;
         TEffectTargetId target;                 /**< 0: a play at a world point */
@@ -171,6 +177,21 @@ class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CSpecialEffectPlayer
         Float32 stopLength;                     /**< the last key time of the volumeAfterStop curves of the started audio parts */
         UInt32 loops;                           /**< passes of a looping play that are over */
         GUCEF::vector< SPartState > parts;
+
+        SPlay( void )
+            : definition()
+            , params()
+            , target()
+            , position()
+            , orientation()
+            , age( 0.0f )
+            , totalAge( 0.0f )
+            , stopping( false )
+            , stopAge( 0.0f )
+            , stopLength( 0.0f )
+            , loops( 0 )
+            , parts()
+        {}
     };
 
     typedef GUCEF::map< THandle, SPlay > TPlayMap;

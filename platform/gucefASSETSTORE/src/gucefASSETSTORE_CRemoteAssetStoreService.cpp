@@ -371,11 +371,11 @@ CRemoteAssetStoreService::Open( void )
     m_store = m_config.credentialStore;
     GUCEF_DELETE m_ownStore;
     m_ownStore = GUCEF_NULL;
-    if ( !m_settings.credentialsDirectory.IsNULLOrEmpty() )
+    if ( !m_settings.m_credentialsDirectory.IsNULLOrEmpty() )
     {
-        AUTH::CFileCredentialStore* fileStore = GUCEF_NEW AUTH::CFileCredentialStore( m_settings.credentialsDirectory );
-        if ( !m_settings.credentialsKeyFile.IsNULLOrEmpty() )
-            fileStore->SetKeyFile( m_settings.credentialsKeyFile );
+        AUTH::CFileCredentialStore* fileStore = GUCEF_NEW AUTH::CFileCredentialStore( m_settings.m_credentialsDirectory );
+        if ( !m_settings.m_credentialsKeyFile.IsNULLOrEmpty() )
+            fileStore->SetKeyFile( m_settings.m_credentialsKeyFile );
         m_ownStore = fileStore;
         m_store = fileStore;
     }
@@ -386,9 +386,9 @@ CRemoteAssetStoreService::Open( void )
     }
     DRNUTILS::CDeviceCredentials credentials;
     CORE::CString error;
-    if ( !credentials.LoadFromStore( *m_store, m_settings.credentialsSlot, error ) || !credentials.IsComplete() )
+    if ( !credentials.LoadFromStore( *m_store, m_settings.m_credentialsSlot, error ) || !credentials.IsComplete() )
     {
-        const CORE::CString message = "this device is not paired with an asset store service (no credentials \"" + m_settings.credentialsSlot + "\"): pair it first";
+        const CORE::CString message = "this device is not paired with an asset store service (no credentials \"" + m_settings.m_credentialsSlot + "\"): pair it first";
         SetStatusMessage( message );
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "RemoteAssetStoreService: " << message );
         credentials.Wipe();
@@ -398,7 +398,7 @@ CRemoteAssetStoreService::Open( void )
     DRNUTILS::CRemoteServiceConnectionSettings connectionSettings;
     m_settings.GetConnectionSettings( connectionSettings );
     DRNUTILS::CRemoteServiceConnection* connection = GUCEF_NEW DRNUTILS::CRemoteServiceConnection( GetPulseGenerator(), connectionSettings );
-    connection->SetCredentialStore( m_store, m_settings.credentialsSlot );
+    connection->SetCredentialStore( m_store, m_settings.m_credentialsSlot );
     {
         MT::CScopeMutex lock( m_lock );
         m_connection = connection;
@@ -580,7 +580,7 @@ CRemoteAssetStoreService::GetFilesChannel( DRNUTILS::CRemoteServiceConnection& c
 {GUCEF_TRACE;
 
     // the bulk link when it is attached, the control link (which binds the files contract too) until then
-    if ( m_settings.bulkChannels > 0 && connection.IsBulkChannelReady( 1 ) )
+    if ( m_settings.m_bulkChannels > 0 && connection.IsBulkChannelReady( 1 ) )
         return 1;
     return 0;
 }
@@ -700,7 +700,7 @@ CRemoteAssetStoreService::ExecuteAsync( const CAssetServiceCall& call )
             searchesFiles = m_serverInfo.HasCapability( "search.files" );
         }
         CAssetSavedSearch saved;
-        if ( !searchesFiles && CAssetServiceOperations::SaveSearch == call.operation && call.GetRecord( "search", saved ) && saved.query.IsFileSearch() )
+        if ( !searchesFiles && CAssetServiceOperations::SaveSearch == call.operation && call.GetRecord( "search", saved ) && saved.m_query.IsFileSearch() )
         {
             ReleaseConnection();
             return Refuse( call.operation, ASSETSTORE_STATUS_UNSUPPORTED, NoFileSearchMessage );
@@ -933,7 +933,7 @@ CRemoteAssetStoreService::Decode( SPendingCall& pending )
     if ( pending.expectFiles && ASSETSTORE_STATUS_OK == pending.status && GUCEF_NULL != pending.result )
     {
         CAssetSearchResultPage* page = static_cast< CAssetSearchResultPage* >( pending.result );
-        if ( page->resultKind != "files" )
+        if ( page->m_resultKind != "files" )
         {
             page->Clear();
             pending.status = ASSETSTORE_STATUS_UNSUPPORTED;
@@ -1035,8 +1035,8 @@ CRemoteAssetStoreService::CheckSavedSearch( SPendingCall& pending )
     {
         for ( size_t i=0; i<page->entries.size() && !found; ++i )
         {
-            found = page->entries[ i ].searchId == pending.savedSearchId;
-            filesSearch = found && page->entries[ i ].query.IsFileSearch();
+            found = page->entries[ i ].m_searchId == pending.savedSearchId;
+            filesSearch = found && page->entries[ i ].m_query.IsFileSearch();
         }
         next = page->nextPageToken;
     }
@@ -1128,7 +1128,7 @@ CRemoteAssetStoreService::ProcessPending( void )
             }
             // the events before the answer first (at most eventWaitMs, and not while the events cannot arrive)
             const bool eventsIn = 0 == pending.eventSeq || lastEventSeq + 1 >= pending.eventSeq;
-            if ( !eventsIn && connected && now - pending.decodedAtMs < m_settings.eventWaitMs )
+            if ( !eventsIn && connected && now - pending.decodedAtMs < m_settings.m_eventWaitMs )
             {
                 ++i;
                 continue;
@@ -2163,13 +2163,13 @@ TAssetStoreStatus
 CRemoteAssetStoreService::PublishRevision( const CORE::CString& commandId, const CAssetRevisionRequest& request, CAssetServiceDocument& result )
 {GUCEF_TRACE;
 
-    if ( !request.IsApply() || request.sourceVfsFolder.IsNULLOrEmpty() )
+    if ( !request.IsApply() || request.m_sourceVfsFolder.IsNULLOrEmpty() )
         return Await( PublishRevisionAsync( commandId, request ), result );
 
     // the content the server does not hold goes up first, named by its SHA-256
     CAssetRevisionRequest preview( request );
-    preview.mode = CAssetRevisionRequest::ModePreview;
-    preview.sourceVfsFolder.Clear();
+    preview.m_mode = CAssetRevisionRequest::ModePreview;
+    preview.m_sourceVfsFolder.Clear();
     CAssetServiceDocument planned;
     TAssetStoreStatus status = Await( PublishRevisionAsync( CORE::CString::Empty, preview ), planned );
     if ( ASSETSTORE_STATUS_OK != status )
@@ -2178,7 +2178,7 @@ CRemoteAssetStoreService::PublishRevision( const CORE::CString& commandId, const
         return status;
     }
     CAssetRevisionRequest apply( request );
-    apply.sourceVfsFolder.Clear();
+    apply.m_sourceVfsFolder.Clear();
     CAssetFileStatPage files;
     CORE::CDataNode none( "missingObjects", GUCEF_DATATYPE_ARRAY );
     const CORE::CDataNode* missing = planned.document.FindChild( "missingObjects" );
@@ -2195,7 +2195,7 @@ CRemoteAssetStoreService::PublishRevision( const CORE::CString& commandId, const
     if ( !files.entries.empty() )
     {
         CAssetServiceResult begun;
-        status = BeginUploadFiles( CORE::CString::Empty, "revision:" + request.packId, files, begun );
+        status = BeginUploadFiles( CORE::CString::Empty, "revision:" + request.m_packId, files, begun );
         if ( ASSETSTORE_STATUS_OK != status )
         {
             result.Clear();
@@ -2207,13 +2207,13 @@ CRemoteAssetStoreService::PublishRevision( const CORE::CString& commandId, const
         for ( size_t f=0; f<files.entries.size(); ++f )
         {
             CORE::CDynamicBuffer content;
-            if ( !vfs.LoadFile( content, request.sourceVfsFolder + "/" + files.entries[ f ].path, "rb" ) )
+            if ( !vfs.LoadFile( content, request.m_sourceVfsFolder + "/" + files.entries[ f ].path, "rb" ) )
             {
                 CAssetServiceResult aborted;
                 AbortUpload( CORE::CString::Empty, begun.id, aborted );
                 result.Clear();
                 result.status = ASSETSTORE_STATUS_NOT_FOUND;
-                result.message = "MISSING_OBJECT: the content " + files.entries[ f ].path + " is not in " + request.sourceVfsFolder;
+                result.message = "MISSING_OBJECT: the content " + files.entries[ f ].path + " is not in " + request.m_sourceVfsFolder;
                 return result.status;
             }
             CAssetServiceResult written;
@@ -2228,7 +2228,7 @@ CRemoteAssetStoreService::PublishRevision( const CORE::CString& commandId, const
                 return status;
             }
         }
-        apply.uploadId = begun.id;
+        apply.m_uploadId = begun.id;
     }
     return Await( PublishRevisionAsync( commandId, apply ), result );
 }

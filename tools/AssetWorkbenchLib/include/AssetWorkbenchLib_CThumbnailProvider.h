@@ -133,11 +133,15 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CThumbnailProvider : public GUI::CIThumbnailP
     CThumbnailProvider( const CThumbnailProvider& src );
     CThumbnailProvider& operator=( const CThumbnailProvider& src );
 
-    struct SRequest
+    class SRequest
     {
+        public:
+
         CORE::CString path;
         UInt32 size;
         bool existingOnly;
+    
+        SRequest( void ) : path(), size( 0 ), existingOnly( false ) {}
     };
     typedef GUCEF::vector< SRequest > TRequestVector;
 

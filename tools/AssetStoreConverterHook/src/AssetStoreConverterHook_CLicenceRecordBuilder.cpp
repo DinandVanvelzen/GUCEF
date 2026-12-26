@@ -43,7 +43,7 @@ CORE::CString
 CLicenceRecordBuilder::GetRecordId( const ASSETSTORE::CAssetPackRecord& pack )
 {GUCEF_TRACE;
 
-    return pack.licence.licenceId.IsNULLOrEmpty() ? pack.licence.MakeLicenceId() : pack.licence.licenceId;
+    return pack.m_licence.m_licenceId.IsNULLOrEmpty() ? pack.m_licence.MakeLicenceId() : pack.m_licence.m_licenceId;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -54,35 +54,35 @@ CLicenceRecordBuilder::Build( const ASSETSTORE::CAssetPackRecord& pack, const CC
 {GUCEF_TRACE;
 
     record = ASSETCONVERTER::CLicenceRecord();
-    const ASSETSTORE::CAssetLicence& licence = pack.licence;
-    const bool unknownWithoutDetails = "unknown" == licence.licenceClass && licence.name.IsNULLOrEmpty() && licence.url.IsNULLOrEmpty() && licence.text.IsNULLOrEmpty();
-    if ( licence.licenceClass.IsNULLOrEmpty() || unknownWithoutDetails )
+    const ASSETSTORE::CAssetLicence& licence = pack.m_licence;
+    const bool unknownWithoutDetails = "unknown" == licence.m_licenceClass && licence.m_name.IsNULLOrEmpty() && licence.m_url.IsNULLOrEmpty() && licence.m_text.IsNULLOrEmpty();
+    if ( licence.m_licenceClass.IsNULLOrEmpty() || unknownWithoutDetails )
     {
         problem = "the pack has no licence record in the catalogue";
         return false;
     }
 
-    record.id = GetRecordId( pack );
-    record.store = pack.sourceId;
-    record.product = pack.title;
-    record.licenceName = licence.name.IsNULLOrEmpty() ? licence.licenceClass : licence.name;
-    record.licenceUrl = licence.url;
-    record.seats = 1;
-    record.ueOnly = licence.HasRestriction( "ueOnly" );
-    record.referenceOnly = licence.HasRestriction( "referenceOnly" );
-    record.humbleOneSeat = licence.HasRestriction( "humbleOneSeat" );
-    record.reviewed = licence.HasRestriction( "reviewed" );
-    record.restrictedOrNonStandard = licence.HasRestriction( "restrictedOrNonStandard" ) ||
-                                     settings.nonStandardLicenceClasses.end() != settings.nonStandardLicenceClasses.find( licence.licenceClass );
-    record.notes = "made from the licence of the pack in the catalogue of the primary store (licence class " + licence.licenceClass + ")";
+    record.m_id = GetRecordId( pack );
+    record.m_store = pack.m_sourceId;
+    record.m_product = pack.m_title;
+    record.m_licenceName = licence.m_name.IsNULLOrEmpty() ? licence.m_licenceClass : licence.m_name;
+    record.m_licenceUrl = licence.m_url;
+    record.m_seats = 1;
+    record.m_ueOnly = licence.HasRestriction( "ueOnly" );
+    record.m_referenceOnly = licence.HasRestriction( "referenceOnly" );
+    record.m_humbleOneSeat = licence.HasRestriction( "humbleOneSeat" );
+    record.m_reviewed = licence.HasRestriction( "reviewed" );
+    record.m_restrictedOrNonStandard = licence.HasRestriction( "restrictedOrNonStandard" ) ||
+                                     settings.nonStandardLicenceClasses.end() != settings.nonStandardLicenceClasses.find( licence.m_licenceClass );
+    record.m_notes = "made from the licence of the pack in the catalogue of the primary store (licence class " + licence.m_licenceClass + ")";
 
     // the other restriction flags (noMachineLearning, attributionRequired, ...) carry over by name
-    CORE::CString::StringSet::const_iterator r = licence.restrictions.begin();
-    while ( r != licence.restrictions.end() )
+    CORE::CString::StringSet::const_iterator r = licence.m_restrictions.begin();
+    while ( r != licence.m_restrictions.end() )
     {
         const CORE::CString& flag = (*r);
         if ( "ueOnly" != flag && "referenceOnly" != flag && "humbleOneSeat" != flag && "reviewed" != flag && "restrictedOrNonStandard" != flag )
-            record.restrictions.insert( flag );
+            record.m_restrictions.insert( flag );
         ++r;
     }
     return true;

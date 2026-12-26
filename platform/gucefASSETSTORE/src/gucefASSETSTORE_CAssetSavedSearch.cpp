@@ -46,11 +46,11 @@ namespace ASSETSTORE {
 
 CAssetSavedSearch::CAssetSavedSearch( void )
     : CORE::CIDataNodeSerializable()
-    , searchId()
-    , name()
-    , query()
-    , precanned( false )
-    , sortOrder( 0 )
+    , m_searchId()
+    , m_name()
+    , m_query()
+    , m_precanned( false )
+    , m_sortOrder( 0 )
 {GUCEF_TRACE;
 
 }
@@ -79,12 +79,12 @@ CAssetSavedSearch::Serialize( CORE::CDataNode& domRootNode                      
 {GUCEF_TRACE;
 
     bool success = true;
-    success = domRootNode.SetAttribute( "searchId", searchId ) && success;
-    success = domRootNode.SetAttribute( "name", name ) && success;
+    success = domRootNode.SetAttribute( "searchId", m_searchId ) && success;
+    success = domRootNode.SetAttribute( "name", m_name ) && success;
     CORE::CDataNode* queryNode = domRootNode.AddChild( "query", GUCEF_DATATYPE_OBJECT );
-    success = GUCEF_NULL != queryNode && query.Serialize( *queryNode, settings ) && success;
-    success = domRootNode.SetAttribute( "precanned", precanned ) && success;
-    success = domRootNode.SetAttribute( "sortOrder", sortOrder ) && success;
+    success = GUCEF_NULL != queryNode && m_query.Serialize( *queryNode, settings ) && success;
+    success = domRootNode.SetAttribute( "precanned", m_precanned ) && success;
+    success = domRootNode.SetAttribute( "sortOrder", m_sortOrder ) && success;
     return success;
 }
 
@@ -96,13 +96,13 @@ CAssetSavedSearch::Deserialize( const CORE::CDataNode& domRootNode              
 {GUCEF_TRACE;
 
     Clear();
-    searchId = domRootNode.GetAttributeValueOrChildValueByName( "searchId" ).AsString( searchId );
-    name = domRootNode.GetAttributeValueOrChildValueByName( "name" ).AsString( name );
+    m_searchId = domRootNode.GetAttributeValueOrChildValueByName( "searchId" ).AsString( m_searchId );
+    m_name = domRootNode.GetAttributeValueOrChildValueByName( "name" ).AsString( m_name );
     const CORE::CDataNode* queryNode = domRootNode.FindChild( "query" );
     if ( GUCEF_NULL != queryNode )
-        query.Deserialize( *queryNode, settings );
-    precanned = domRootNode.GetAttributeValueOrChildValueByName( "precanned" ).AsBool( precanned, true );
-    sortOrder = domRootNode.GetAttributeValueOrChildValueByName( "sortOrder" ).AsInt64( sortOrder, true );
+        m_query.Deserialize( *queryNode, settings );
+    m_precanned = domRootNode.GetAttributeValueOrChildValueByName( "precanned" ).AsBool( m_precanned, true );
+    m_sortOrder = domRootNode.GetAttributeValueOrChildValueByName( "sortOrder" ).AsInt64( m_sortOrder, true );
     return true;
 }
 

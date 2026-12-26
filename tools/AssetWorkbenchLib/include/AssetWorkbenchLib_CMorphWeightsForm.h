@@ -122,8 +122,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CMorphWeightsForm : public GUI::CFormEx
 
     typedef CORE::CTEventHandlerFunctor< CMorphWeightsForm > TEventCallback;
 
-    struct SRow
+    class SRow
     {
+        public:
+
         CORE::CString name;
         GUI::CWidget* panel;
         GUI::CWidget* label;

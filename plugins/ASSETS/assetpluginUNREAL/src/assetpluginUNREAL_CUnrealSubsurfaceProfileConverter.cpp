@@ -243,8 +243,8 @@ Int32
 CUnrealSubsurfaceProfileConverter::FindProfile( const ASSETCONVERTER::CAssetScene& scene, const CORE::CString& objectPath )
 {GUCEF_TRACE;
 
-    for ( size_t p=0; p<scene.subsurfaceProfiles.size(); ++p )
-        if ( scene.subsurfaceProfiles[ p ].name == objectPath )
+    for ( size_t p=0; p<scene.m_subsurfaceProfiles.size(); ++p )
+        if ( scene.m_subsurfaceProfiles[ p ].name == objectPath )
             return (Int32) p;
     return -1;
 }
@@ -267,15 +267,15 @@ CUnrealSubsurfaceProfileConverter::AddToScene( CUnrealPackage& package          
 
     ASSETCONVERTER::CAssetSubsurfaceProfile profile;
     CORE::CString problem;
-    if ( !Read( package, exportIndex, scene.settings.FindChild( DefaultsSettingName ), profile, problem ) )
+    if ( !Read( package, exportIndex, scene.m_settings.FindChild( DefaultsSettingName ), profile, problem ) )
     {
         report.AddSkipped( "unreal", objectPath, "Class SubsurfaceProfile: not converted: " + problem );
         return -1;
     }
-    scene.subsurfaceProfiles.push_back( profile );
+    scene.m_subsurfaceProfiles.push_back( profile );
     report.AddInfo( "unreal", objectPath, "Subsurface profile: Burley, mean free path (" + CORE::FloatToString( profile.meanFreePath[ 0 ] * 100.0f ) + ", " +
                     CORE::FloatToString( profile.meanFreePath[ 1 ] * 100.0f ) + ", " + CORE::FloatToString( profile.meanFreePath[ 2 ] * 100.0f ) + ") cm" );
-    return (Int32) scene.subsurfaceProfiles.size() - 1;
+    return (Int32) scene.m_subsurfaceProfiles.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -312,13 +312,13 @@ CUnrealSubsurfaceProfileConverter::AddProfileOfPath( const CORE::CString& object
         if ( !package.GetExports()[ e ].outerIndex.IsNull() || ProfileClass != package.GetClassName( package.GetExports()[ e ] ) || package.GetExportPath( (UInt32) e ) != objectPath )
             continue;
         ASSETCONVERTER::CAssetSubsurfaceProfile profile;
-        if ( !Read( package, (UInt32) e, scene.settings.FindChild( DefaultsSettingName ), profile, problem ) )
+        if ( !Read( package, (UInt32) e, scene.m_settings.FindChild( DefaultsSettingName ), profile, problem ) )
         {
             problem = "the subsurface profile " + objectPath + ": " + problem;
             return -1;
         }
-        scene.subsurfaceProfiles.push_back( profile );
-        return (Int32) scene.subsurfaceProfiles.size() - 1;
+        scene.m_subsurfaceProfiles.push_back( profile );
+        return (Int32) scene.m_subsurfaceProfiles.size() - 1;
     }
     problem = "the package holds no SubsurfaceProfile of the object path " + objectPath;
     return -1;

@@ -395,9 +395,9 @@ CPackAssetConverter::CopyModel( const SRequest& request, const CORE::CString& de
         if ( vfs.LoadFile( buffer, "/" + path, "rb" ) && buffer.GetDataSize() > 0 )
         {
             const char* bytes = static_cast< const char* >( buffer.GetConstBufferPtr() );
-            GUCEF::vector< char > text( bytes, bytes + buffer.GetDataSize() );
-            text.push_back( '\0' );
-            model += CORE::CString( &text[ 0 ], (UInt32) text.size(), true );
+            CORE::CString chunk;
+            chunk.Set( bytes, buffer.GetDataSize() );
+            model += chunk;
         }
     }
     bool hasModel = false;
@@ -491,37 +491,37 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
 
     const CORE::CString cacheRoot = "/" + GetCacheMountPoint( request );
     ASSETCONVERTER::CAssetPackManifest manifest;
-    manifest.id = "wbpack_" + request.id;
-    manifest.title = manifest.id;
-    manifest.importer = request.converter;
-    manifest.exporter = "gltf";
-    manifest.intermediate = cacheRoot + "/intermediate";
-    manifest.output = cacheRoot + "/out";
+    manifest.m_id = "wbpack_" + request.id;
+    manifest.m_title = manifest.m_id;
+    manifest.m_importer = request.converter;
+    manifest.m_exporter = "gltf";
+    manifest.m_intermediate = cacheRoot + "/intermediate";
+    manifest.m_output = cacheRoot + "/out";
     if ( request.sourceDisk.IsNULLOrEmpty() )
     {
-        manifest.source = request.sourceFolder.IsNULLOrEmpty() || '/' == request.sourceFolder[ 0 ] ? request.sourceFolder : "/" + request.sourceFolder;
+        manifest.m_source = request.sourceFolder.IsNULLOrEmpty() || '/' == request.sourceFolder[ 0 ] ? request.sourceFolder : "/" + request.sourceFolder;
     }
     else
     {
-        manifest.source = "/" + GetSourceMountPoint( request );
-        manifest.include.push_back( request.assetPath );
+        manifest.m_source = "/" + GetSourceMountPoint( request );
+        manifest.m_include.push_back( request.assetPath );
     }
 
     if ( request.simplify.AttributeBegin() != request.simplify.AttributeEnd() )
     {
-        manifest.rules.SetNodeType( GUCEF_DATATYPE_OBJECT );
-        CORE::CDataNode* simplify = manifest.rules.AddChild( ASSETCONVERTER::CSimplifyMeshesPostProcessor::TypeName, GUCEF_DATATYPE_OBJECT );
+        manifest.m_rules.SetNodeType( GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* simplify = manifest.m_rules.AddChild( ASSETCONVERTER::CSimplifyMeshesPostProcessor::TypeName, GUCEF_DATATYPE_OBJECT );
         ASSETCONVERTER::CImportSettingsBuilder::Merge( *simplify, request.simplify );
         if ( request.importance.HasChildren() )
         {
-            manifest.rules.DelChild( ASSETCONVERTER::CSurfaceImportance::SettingsName );
-            ASSETCONVERTER::CImportSettingsBuilder::Merge( *manifest.rules.AddChild( ASSETCONVERTER::CSurfaceImportance::SettingsName, GUCEF_DATATYPE_OBJECT ), request.importance );
+            manifest.m_rules.DelChild( ASSETCONVERTER::CSurfaceImportance::SettingsName );
+            ASSETCONVERTER::CImportSettingsBuilder::Merge( *manifest.m_rules.AddChild( ASSETCONVERTER::CSurfaceImportance::SettingsName, GUCEF_DATATYPE_OBJECT ), request.importance );
         }
         if ( request.transfer.AttributeBegin() != request.transfer.AttributeEnd() )
         {
-            CORE::CDataNode* transfer = manifest.rules.FindChild( ASSETCONVERTER::CTransferSurfacePostProcessor::TypeName );
+            CORE::CDataNode* transfer = manifest.m_rules.FindChild( ASSETCONVERTER::CTransferSurfacePostProcessor::TypeName );
             if ( GUCEF_NULL == transfer )
-                transfer = manifest.rules.AddChild( ASSETCONVERTER::CTransferSurfacePostProcessor::TypeName, GUCEF_DATATYPE_OBJECT );
+                transfer = manifest.m_rules.AddChild( ASSETCONVERTER::CTransferSurfacePostProcessor::TypeName, GUCEF_DATATYPE_OBJECT );
             ASSETCONVERTER::CImportSettingsBuilder::Merge( *transfer, request.transfer );
         }
     }
@@ -539,7 +539,7 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
         ASSETCONVERTER::CPluginStackEntry::TEntryVector stack;
         for ( size_t i=0; i<names.size(); ++i )
             stack.push_back( ASSETCONVERTER::CPluginStackEntry( names[ i ] ) );
-        manifest.postProcessors[ ASSETCONVERTER::CAssetPackManifest::AnySourceFormat ] = stack;
+        manifest.m_postProcessors[ ASSETCONVERTER::CAssetPackManifest::AnySourceFormat ] = stack;
     }
 
     ASSETCONVERTER::CAssetPackContext context;
@@ -652,12 +652,12 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
         // the files of the cache entry that are cooked output, by the target whose folder holds them
         GUCEF::vector< CORE::CString::StringVector > entryFiles( cookTargets.size() );
         if ( job.cached && !job.cookPending && !request.force )
-            for ( size_t f=0; f<job.cacheEntry.files.size(); ++f )
-                if ( job.cacheEntry.files[ f ].IsCooked() )
+            for ( size_t f=0; f<job.cacheEntry.m_files.size(); ++f )
+                if ( job.cacheEntry.m_files[ f ].IsCooked() )
                 {
-                    const Int32 owner = FindFolderOfPath( folders, job.cacheEntry.files[ f ].path );
+                    const Int32 owner = FindFolderOfPath( folders, job.cacheEntry.m_files[ f ].path );
                     if ( owner >= 0 )
-                        entryFiles[ (size_t) owner ].push_back( job.cacheEntry.files[ f ].path );
+                        entryFiles[ (size_t) owner ].push_back( job.cacheEntry.m_files[ f ].path );
                 }
 
         // what is found current is used when all of it is there for every target (the work is done once); otherwise every target is cooked
@@ -669,7 +669,7 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
             for ( size_t f=0; f<entryFiles[ t ].size(); ++f )
             {
                 reuse = reuse && vfs.FileExists( entryFiles[ t ][ f ] );
-                if ( sceneOfTarget[ t ].IsNULLOrEmpty() && CAssetTypeResolver::IsCookedScene( entryFiles[ t ][ f ] ) )
+                if ( CAssetTypeResolver::IsPreferredCookedScene( entryFiles[ t ][ f ], sceneOfTarget[ t ] ) )
                     sceneOfTarget[ t ] = entryFiles[ t ][ f ];
             }
             reuse = reuse && !sceneOfTarget[ t ].IsNULLOrEmpty();
@@ -690,20 +690,20 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
         for ( size_t t=0; t<cookTargets.size() && !reuse; ++t )
         {
             ASSETCONVERTER::CCookSettings settings;
-            settings.target = cookTargets[ t ];
-            settings.profile = ASSETCONVERTER::CCookProfile( "desktop" );
-            settings.packId = manifest.id;
-            settings.sourceRoot = context.GetSourceRoot();
-            settings.lodPolicy = manifest.GetLodPolicy();
-            settings.colliderPolicy = manifest.GetColliderPolicy();
-            settings.force = true;
-            manifest.GetPackSettings( settings.settings );
+            settings.m_target = cookTargets[ t ];
+            settings.m_profile = ASSETCONVERTER::CCookProfile( "desktop" );
+            settings.m_packId = manifest.m_id;
+            settings.m_sourceRoot = context.GetSourceRoot();
+            settings.m_lodPolicy = manifest.GetLodPolicy();
+            settings.m_colliderPolicy = manifest.GetColliderPolicy();
+            settings.m_force = true;
+            manifest.GetPackSettings( settings.m_settings );
             ASSETCONVERTER::CCookSettings::SAsset asset;
             asset.assetPath = request.assetPath;
             asset.sidecarFile = result.sidecarFile;
             for ( size_t f=0; f<intermediateFiles.size(); ++f )
                 asset.files.push_back( intermediateFiles[ f ] );
-            settings.assets.push_back( asset );
+            settings.m_assets.push_back( asset );
             cookedAny = true;
             // one cook at a time in the process: a conversion of the asset store can run in another task
             ASSETCONVERTER::CCookPhaseLock cookLock;
@@ -750,7 +750,7 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
                     if ( !now )
                         continue;
                     result.files.push_back( cooked[ i ].files[ f ].path );
-                    if ( sceneOfTarget[ (size_t) owner ].IsNULLOrEmpty() && CAssetTypeResolver::IsCookedScene( cooked[ i ].files[ f ].path ) )
+                    if ( CAssetTypeResolver::IsPreferredCookedScene( cooked[ i ].files[ f ].path, sceneOfTarget[ (size_t) owner ] ) )
                         sceneOfTarget[ (size_t) owner ] = cooked[ i ].files[ f ].path;
                 }
             }

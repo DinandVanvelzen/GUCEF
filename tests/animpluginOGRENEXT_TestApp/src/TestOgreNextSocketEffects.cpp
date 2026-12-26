@@ -128,9 +128,9 @@ MakeEffect( const char* id, Float32 duration, Float32 fadeOutTime, const char* s
 {GUCEF_TRACE;
 
     TDefinition def;
-    def.id = id;
-    def.duration = duration;
-    def.fadeOutTime = fadeOutTime;
+    def.m_id = id;
+    def.m_duration = duration;
+    def.m_fadeOutTime = fadeOutTime;
     TLayer layer;
     layer.name = "glow";
     layer.kind = SFX::EFFECTLAYERKIND_LIGHT;
@@ -140,7 +140,7 @@ MakeEffect( const char* id, Float32 duration, Float32 fadeOutTime, const char* s
     layer.lightRange = 5.0f;
     layer.lightFlicker = 0.5f;
     layer.lightFlickerRate = 7.0f;
-    def.layers.push_back( layer );
+    def.m_layers.push_back( layer );
     return def;
 }
 

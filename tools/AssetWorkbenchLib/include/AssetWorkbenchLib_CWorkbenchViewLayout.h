@@ -79,8 +79,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchViewLayout
         DIRECTION_TOP
     };
 
-    struct SCell
+    class SCell
     {
+        public:
+
         CORE::CString name;
         Float32 left;           /**< the part of the width of the surface where the cell starts, 0 to 1 */
         Float32 top;

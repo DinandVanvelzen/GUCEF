@@ -250,15 +250,15 @@ void
 WriteEffectFields( const TDefinition& definition, CORE::CDataNode& root, TDescriptorMap& descriptors )
 {
     const CORE::CString none;
-    Field( root, descriptors, none, "id", definition.id, TDescriptor::Text(), "The name the effect is played by; unique in the library" );
-    Field( root, descriptors, none, "duration", FloatText( definition.duration ), NumberField().WithUnit( "s" ), "Seconds the layers play; 0 or less: until stopped" );
-    Field( root, descriptors, none, "looping", BoolText( definition.looping ), TDescriptor::Boolean(), "Restarts after its duration" );
-    Field( root, descriptors, none, "fadeOutTime", FloatText( definition.fadeOutTime ), NumberField().WithUnit( "s" ), "Seconds a stop that is not immediate takes: emitters off, alpha to 0" );
-    Field( root, descriptors, none, "priority", CORE::Int32ToString( definition.priority ), WholeField(), "Higher wins when the budget is exceeded" );
-    Field( root, descriptors, none, "neverEvict", BoolText( definition.neverEvict ), TDescriptor::Boolean(), "The budget never stops it (gameplay telegraphs)" );
-    Field( root, descriptors, none, "category", definition.category, TDescriptor::Text(), "The budget category: status, aoe, tower, feedback ..." );
-    Field( root, descriptors, none, "lodDistance", FloatText( definition.lodDistance ), NumberField().WithUnit( "m" ), "Beyond this camera distance only icon and tint layers play; 0 or less: no LOD" );
-    Field( root, descriptors, none, "cullDistance", FloatText( definition.cullDistance ), NumberField().WithUnit( "m" ), "Beyond this camera distance nothing plays; 0 or less: never" );
+    Field( root, descriptors, none, "id", definition.m_id, TDescriptor::Text(), "The name the effect is played by; unique in the library" );
+    Field( root, descriptors, none, "duration", FloatText( definition.m_duration ), NumberField().WithUnit( "s" ), "Seconds the layers play; 0 or less: until stopped" );
+    Field( root, descriptors, none, "looping", BoolText( definition.m_looping ), TDescriptor::Boolean(), "Restarts after its duration" );
+    Field( root, descriptors, none, "fadeOutTime", FloatText( definition.m_fadeOutTime ), NumberField().WithUnit( "s" ), "Seconds a stop that is not immediate takes: emitters off, alpha to 0" );
+    Field( root, descriptors, none, "priority", CORE::Int32ToString( definition.m_priority ), WholeField(), "Higher wins when the budget is exceeded" );
+    Field( root, descriptors, none, "neverEvict", BoolText( definition.m_neverEvict ), TDescriptor::Boolean(), "The budget never stops it (gameplay telegraphs)" );
+    Field( root, descriptors, none, "category", definition.m_category, TDescriptor::Text(), "The budget category: status, aoe, tower, feedback ..." );
+    Field( root, descriptors, none, "lodDistance", FloatText( definition.m_lodDistance ), NumberField().WithUnit( "m" ), "Beyond this camera distance only icon and tint layers play; 0 or less: no LOD" );
+    Field( root, descriptors, none, "cullDistance", FloatText( definition.m_cullDistance ), NumberField().WithUnit( "m" ), "Beyond this camera distance nothing plays; 0 or less: never" );
 }
 
 void
@@ -368,31 +368,31 @@ ApplyEffectValue( TDefinition& definition, const CORE::CString& path, const CORE
         return false;
     }
     if ( "id" == member )
-        definition.id = value.Trim( true ).Trim( false );
+        definition.m_id = value.Trim( true ).Trim( false );
     else
     if ( "duration" == member )
-        return ReadFloat( value, definition.duration, problem );
+        return ReadFloat( value, definition.m_duration, problem );
     else
     if ( "looping" == member )
-        return ReadBool( value, definition.looping, problem );
+        return ReadBool( value, definition.m_looping, problem );
     else
     if ( "fadeOutTime" == member )
-        return ReadFloat( value, definition.fadeOutTime, problem );
+        return ReadFloat( value, definition.m_fadeOutTime, problem );
     else
     if ( "priority" == member )
-        return ReadInt( value, definition.priority, problem );
+        return ReadInt( value, definition.m_priority, problem );
     else
     if ( "neverEvict" == member )
-        return ReadBool( value, definition.neverEvict, problem );
+        return ReadBool( value, definition.m_neverEvict, problem );
     else
     if ( "category" == member )
-        definition.category = value;
+        definition.m_category = value;
     else
     if ( "lodDistance" == member )
-        return ReadFloat( value, definition.lodDistance, problem );
+        return ReadFloat( value, definition.m_lodDistance, problem );
     else
     if ( "cullDistance" == member )
-        return ReadFloat( value, definition.cullDistance, problem );
+        return ReadFloat( value, definition.m_cullDistance, problem );
     else
     {
         problem = "\"" + path + "\" is not a field of the effect";
@@ -807,7 +807,7 @@ UInt32
 CEffectLayerForm::GetLayerCount( void ) const
 {GUCEF_TRACE;
 
-    return (UInt32) m_edit.layers.size();
+    return (UInt32) m_edit.m_layers.size();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -825,7 +825,7 @@ bool
 CEffectLayerForm::SelectLayer( Int32 index )
 {GUCEF_TRACE;
 
-    if ( !m_hasEffect || index < -1 || index >= (Int32) m_edit.layers.size() )
+    if ( !m_hasEffect || index < -1 || index >= (Int32) m_edit.m_layers.size() )
         return false;
     if ( index == m_selected )
         return true;
@@ -890,13 +890,13 @@ CEffectLayerForm::SuggestPath( void )
         SetPath( CORE::CString::Empty );
         return;
     }
-    CORE::CString path = m_preview.GetPathOf( m_edit.id );
+    CORE::CString path = m_preview.GetPathOf( m_edit.m_id );
     const CAssetMounter& mounter = m_shell.GetMounter();
     for ( UInt32 m=0; path.IsNULLOrEmpty() && m<mounter.GetMountCount(); ++m )
     {
         const CAssetMounter::SMount& mount = mounter.GetMount( m );
         if ( !mount.storeLocation && !mount.remote )
-            path = mount.mountPoint + "/" + m_edit.id + "." + TDefinition::FileExtension;
+            path = mount.mountPoint + "/" + m_edit.m_id + "." + TDefinition::FileExtension;
     }
     SetPath( path );
 }
@@ -910,7 +910,7 @@ CEffectLayerForm::ShowHeader( void )
     GUI::CWidget* title = GetWidget( "Title" );
     if ( GUCEF_NULL == title )
         return;
-    title->SetProperty( GUI::EWidgetProperty_Text, m_hasEffect ? "Effect: " + m_edit.id + ( m_modified ? " *" : "" ) : CORE::CString( "No effect selected" ) );
+    title->SetProperty( GUI::EWidgetProperty_Text, m_hasEffect ? "Effect: " + m_edit.m_id + ( m_modified ? " *" : "" ) : CORE::CString( "No effect selected" ) );
     const char* const enabledButtons[] = { "Add", "Remove", "Duplicate", "Up", "Down", "New", "Save", "SaveAs" };
     for ( UInt32 i=0; i<ButtonCount; ++i )
     {
@@ -924,7 +924,7 @@ CEffectLayerForm::ShowHeader( void )
         if ( CORE::CString( "Up" ) == enabledButtons[ i ] )
             enabled = enabled && layerRow && m_selected > 0;
         if ( CORE::CString( "Down" ) == enabledButtons[ i ] )
-            enabled = enabled && layerRow && m_selected + 1 < (Int32) m_edit.layers.size();
+            enabled = enabled && layerRow && m_selected + 1 < (Int32) m_edit.m_layers.size();
         button->SetEnabled( enabled );
     }
 }
@@ -941,9 +941,9 @@ CEffectLayerForm::ShowLayers( void )
     CORE::CString::StringVector lines;
     if ( m_hasEffect )
     {
-        lines.push_back( "(effect) " + m_edit.id );
-        for ( size_t i=0; i<m_edit.layers.size(); ++i )
-            lines.push_back( CORE::UInt32ToString( (UInt32) i + 1 ) + ". " + m_edit.layers[ i ].name + " (" + LayerKindName( m_edit.layers[ i ].kind ) + ")" );
+        lines.push_back( "(effect) " + m_edit.m_id );
+        for ( size_t i=0; i<m_edit.m_layers.size(); ++i )
+            lines.push_back( CORE::UInt32ToString( (UInt32) i + 1 ) + ". " + m_edit.m_layers[ i ].name + " (" + LayerKindName( m_edit.m_layers[ i ].kind ) + ")" );
     }
     m_updating = true;
     list->SetItems( lines );
@@ -967,8 +967,8 @@ CEffectLayerForm::ShowProperties( void )
         if ( m_selected < 0 )
             WriteEffectFields( m_edit, data, descriptors );
         else
-        if ( m_selected < (Int32) m_edit.layers.size() )
-            WriteLayerFields( m_edit.layers[ (size_t) m_selected ], data, descriptors );
+        if ( m_selected < (Int32) m_edit.m_layers.size() )
+            WriteLayerFields( m_edit.m_layers[ (size_t) m_selected ], data, descriptors );
     }
     m_updating = true;
     m_inspector->ClearDescriptors();
@@ -985,10 +985,10 @@ CEffectLayerForm::Commit( const SFX::CEffectDefinition& edited, CORE::CString& p
 
     if ( !edited.Validate( problem ) )
         return false;
-    const bool idChanged = edited.id != m_edit.id;
-    if ( idChanged && m_preview.GetLibrary().Contains( edited.id ) )
+    const bool idChanged = edited.m_id != m_edit.m_id;
+    if ( idChanged && m_preview.GetLibrary().Contains( edited.m_id ) )
     {
-        problem = "an effect with the id \"" + edited.id + "\" exists already";
+        problem = "an effect with the id \"" + edited.m_id + "\" exists already";
         return false;
     }
     if ( !m_preview.ApplyDefinition( edited ) )
@@ -998,10 +998,10 @@ CEffectLayerForm::Commit( const SFX::CEffectDefinition& edited, CORE::CString& p
     }
     if ( idChanged )
     {
-        m_preview.SetEffect( edited.id );
+        m_preview.SetEffect( edited.m_id );
         // an effect that is not in a file leaves no trace under its old id
-        if ( m_preview.GetPathOf( m_edit.id ).IsNULLOrEmpty() )
-            m_preview.GetLibrary().Remove( m_edit.id );
+        if ( m_preview.GetPathOf( m_edit.m_id ).IsNULLOrEmpty() )
+            m_preview.GetLibrary().Remove( m_edit.m_id );
     }
     m_edit = edited;
     m_basis = m_preview.GetEffect();
@@ -1024,7 +1024,7 @@ CEffectLayerForm::ApplyProperty( const CORE::CString& path, const CORE::CString&
     }
     TDefinition edited = m_edit;
     const bool ok = m_selected < 0 ? ApplyEffectValue( edited, path, value, problem )
-                                   : ApplyLayerValue( m_shell.GetBackend(), edited.layers[ (size_t) m_selected ], path, value, problem );
+                                   : ApplyLayerValue( m_shell.GetBackend(), edited.m_layers[ (size_t) m_selected ], path, value, problem );
     if ( !ok || !Commit( edited, problem ) )
     {
         SetStatus( problem );
@@ -1075,8 +1075,8 @@ CEffectLayerForm::AddLayer( SFX::TEffectLayerKind kind, CORE::CString& problem )
         layer.mesh = DefaultMesh;
     if ( SFX::EFFECTLAYERKIND_GROUNDDECAL == kind )
         layer.attach = SFX::EFFECTATTACH_GROUND;
-    const size_t at = m_selected >= 0 ? (size_t) m_selected + 1 : edited.layers.size();
-    edited.layers.insert( edited.layers.begin() + at, layer );
+    const size_t at = m_selected >= 0 ? (size_t) m_selected + 1 : edited.m_layers.size();
+    edited.m_layers.insert( edited.m_layers.begin() + at, layer );
     if ( !Commit( edited, problem ) )
     {
         SetStatus( problem );
@@ -1095,19 +1095,19 @@ bool
 CEffectLayerForm::RemoveLayer( UInt32 index, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    if ( !m_hasEffect || index >= m_edit.layers.size() )
+    if ( !m_hasEffect || index >= m_edit.m_layers.size() )
     {
         problem = "there is no such layer";
         return false;
     }
     TDefinition edited = m_edit;
-    edited.layers.erase( edited.layers.begin() + index );
+    edited.m_layers.erase( edited.m_layers.begin() + index );
     if ( !Commit( edited, problem ) )
     {
         SetStatus( problem );
         return false;
     }
-    m_selected = m_selected >= (Int32) edited.layers.size() ? (Int32) edited.layers.size() - 1 : m_selected;
+    m_selected = m_selected >= (Int32) edited.m_layers.size() ? (Int32) edited.m_layers.size() - 1 : m_selected;
     SetStatus( CORE::CString::Empty );
     ShowLayers();
     ShowProperties();
@@ -1120,15 +1120,15 @@ bool
 CEffectLayerForm::DuplicateLayer( UInt32 index, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    if ( !m_hasEffect || index >= m_edit.layers.size() )
+    if ( !m_hasEffect || index >= m_edit.m_layers.size() )
     {
         problem = "there is no such layer";
         return false;
     }
     TDefinition edited = m_edit;
-    TLayer copy = edited.layers[ index ];
+    TLayer copy = edited.m_layers[ index ];
     copy.name = UniqueLayerName( edited, copy.name + "_copy" );
-    edited.layers.insert( edited.layers.begin() + index + 1, copy );
+    edited.m_layers.insert( edited.m_layers.begin() + index + 1, copy );
     if ( !Commit( edited, problem ) )
     {
         SetStatus( problem );
@@ -1148,15 +1148,15 @@ CEffectLayerForm::MoveLayer( UInt32 index, Int32 delta, CORE::CString& problem )
 {GUCEF_TRACE;
 
     const Int32 target = (Int32) index + delta;
-    if ( !m_hasEffect || index >= m_edit.layers.size() || target < 0 || target >= (Int32) m_edit.layers.size() )
+    if ( !m_hasEffect || index >= m_edit.m_layers.size() || target < 0 || target >= (Int32) m_edit.m_layers.size() )
     {
         problem = "the layer cannot move there";
         return false;
     }
     TDefinition edited = m_edit;
-    const TLayer layer = edited.layers[ index ];
-    edited.layers[ index ] = edited.layers[ (size_t) target ];
-    edited.layers[ (size_t) target ] = layer;
+    const TLayer layer = edited.m_layers[ index ];
+    edited.m_layers[ index ] = edited.m_layers[ (size_t) target ];
+    edited.m_layers[ (size_t) target ] = layer;
     if ( !Commit( edited, problem ) )
     {
         SetStatus( problem );
@@ -1175,16 +1175,16 @@ CEffectLayerForm::NewEffect( CORE::CString& problem )
 {GUCEF_TRACE;
 
     TDefinition definition;
-    definition.id = NewEffectId;
-    for ( UInt32 n=2; m_preview.GetLibrary().Contains( definition.id ) && n<10000; ++n )
-        definition.id = CORE::CString( NewEffectId ) + CORE::UInt32ToString( n );
-    definition.duration = 2.0f;
+    definition.m_id = NewEffectId;
+    for ( UInt32 n=2; m_preview.GetLibrary().Contains( definition.m_id ) && n<10000; ++n )
+        definition.m_id = CORE::CString( NewEffectId ) + CORE::UInt32ToString( n );
+    definition.m_duration = 2.0f;
     TLayer layer;
     layer.kind = SFX::EFFECTLAYERKIND_PARTICLE;
     layer.name = "particles";
     layer.particleTemplate = FirstParticleTemplate( m_shell.GetBackend() );
-    definition.layers.push_back( layer );
-    if ( !definition.Validate( problem ) || !m_preview.ApplyDefinition( definition ) || !m_preview.SetEffect( definition.id ) )
+    definition.m_layers.push_back( layer );
+    if ( !definition.Validate( problem ) || !m_preview.ApplyDefinition( definition ) || !m_preview.SetEffect( definition.m_id ) )
     {
         if ( problem.IsNULLOrEmpty() )
             problem = "the effect cannot be made";
@@ -1278,7 +1278,7 @@ CEffectLayerForm::Press( const CORE::CString& button )
     else
     if ( "Save" == button || "SaveAs" == button )
     {
-        CORE::CString path = "Save" == button ? m_preview.GetPathOf( m_edit.id ) : CORE::CString::Empty;
+        CORE::CString path = "Save" == button ? m_preview.GetPathOf( m_edit.m_id ) : CORE::CString::Empty;
         if ( path.IsNULLOrEmpty() )
             path = GetPath();
         done = Save( path, problem );

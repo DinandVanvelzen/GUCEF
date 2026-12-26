@@ -209,8 +209,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreServiceHost : public CORE::CObservi
     typedef CORE::CTEventHandlerFunctor< CAssetStoreServiceHost > TEventCallback;
     typedef COMCORE::CTRpcMethodHandler< CAssetStoreServiceHost > THandler;
 
-    struct SJobThrottle
+    class SJobThrottle
     {
+        public:
+
         TAssetJobState state;
         UInt64 lastSentMs;
         bool pending;

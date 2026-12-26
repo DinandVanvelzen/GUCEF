@@ -199,8 +199,8 @@ CUnrealParticleMeshCache::GetMesh( CUnrealPackage& package, const CORE::CString&
     }
     if ( lod != lodLevel && lodLevel > 0 )
         m_report.AddApproximation( SourceName, subject, "the mesh " + objectPath + " has no authored level of detail " + CORE::UInt32ToString( lodLevel ) + ": level " + CORE::UInt32ToString( lod ) + " is drawn" );
-    m_scene.meshes.push_back( assetMesh );
-    entry.index = (Int32) m_scene.meshes.size() - 1;
+    m_scene.m_meshes.push_back( assetMesh );
+    entry.index = (Int32) m_scene.m_meshes.size() - 1;
     m_entries[ key ] = entry;
     if ( GUCEF_NULL != slotMaterials )
         *slotMaterials = entry.slotMaterials;

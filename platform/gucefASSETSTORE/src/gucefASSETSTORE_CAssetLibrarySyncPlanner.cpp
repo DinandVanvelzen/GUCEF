@@ -318,14 +318,14 @@ CAssetLibrarySyncPlanner::ClassifyLicence( const CAssetStoreItem& item ) const
     }
     else
     {
-        licence.name = item.licenceName;
-        licence.url = item.licenceUrl;
-        licence.text = item.licenceText;
-        licence.restrictions = item.licenceRestrictions;
+        licence.m_name = item.licenceName;
+        licence.m_url = item.licenceUrl;
+        licence.m_text = item.licenceText;
+        licence.m_restrictions = item.licenceRestrictions;
         m_vocabulary->ClassifyLicence( licence );
     }
     m_licenceSettings.ApplyAcquisitionTerms( licence, *m_vocabulary );
-    return licence.licenceClass.IsNULLOrEmpty() ? CORE::CString( "unknown" ) : licence.licenceClass;
+    return licence.m_licenceClass.IsNULLOrEmpty() ? CORE::CString( "unknown" ) : licence.m_licenceClass;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -350,7 +350,7 @@ CAssetLibrarySyncPlanner::Reduce( const CAssetStoreItem& item, SListed& listed )
     listed.allFormatCount = (UInt32) item.formats.size();
     listed.formats.clear();
     CORE::CString::StringVector ranked;
-    m_spec.profile.formats.RankFormats( item, ranked );
+    m_spec.profile.m_formats.RankFormats( item, ranked );
     for ( size_t r=0; r<ranked.size(); ++r )
     {
         const CAssetStoreFormat* format = item.FindFormat( ranked[ r ] );
@@ -603,19 +603,19 @@ CAssetLibrarySyncPlanner::PlanItem( const SListed& listed, Int64 nowMs, UInt64 m
     if ( !m_selected.empty() && m_selected.end() == m_selected.find( listed.itemId ) )
         filter = "not-selected";
     else
-    if ( !profile.listingTypes.empty() && profile.listingTypes.end() == profile.listingTypes.find( listed.listingType ) )
+    if ( !profile.m_listingTypes.empty() && profile.m_listingTypes.end() == profile.m_listingTypes.find( listed.listingType ) )
         filter = "filter:kind";
     else
-    if ( !profile.licenceClasses.empty() && profile.licenceClasses.end() == profile.licenceClasses.find( listed.licenceClass ) )
+    if ( !profile.m_licenceClasses.empty() && profile.m_licenceClasses.end() == profile.m_licenceClasses.find( listed.licenceClass ) )
         filter = "filter:licence";
     else
     if ( listed.formats.empty() && listed.allFormatCount > 0 )
         filter = "no-preferred-format";
     else
-    if ( !allKnown && profile.skipUnknownSize )
+    if ( !allKnown && profile.m_skipUnknownSize )
         filter = "filter:size";
     else
-    if ( allKnown && ( ( profile.maxItemBytes > 0 && allBytes > profile.maxItemBytes ) || ( profile.minItemBytes > 0 && allBytes < profile.minItemBytes ) ) )
+    if ( allKnown && ( ( profile.m_maxItemBytes > 0 && allBytes > profile.m_maxItemBytes ) || ( profile.m_minItemBytes > 0 && allBytes < profile.m_minItemBytes ) ) )
         filter = "filter:size";
     if ( !filter.IsNULLOrEmpty() )
     {
@@ -745,7 +745,7 @@ CAssetLibrarySyncPlanner::PlanItem( const SListed& listed, Int64 nowMs, UInt64 m
             ++unknown;
     }
 
-    const bool reportStale = CAssetLibrarySyncProfile::OnStaleReport == profile.onStale;
+    const bool reportStale = CAssetLibrarySyncProfile::OnStaleReport == profile.m_onStale;
     if ( !stale.empty() )
     {
         line.state = CAssetLibrarySyncItem::Stale;
@@ -835,7 +835,7 @@ CAssetLibrarySyncPlanner::PlanItem( const SListed& listed, Int64 nowMs, UInt64 m
             m_retried.insert( listed.itemId );
         }
         else
-        if ( profile.maxSyncAttempts > 0 && (*seen).second.attempts >= profile.maxSyncAttempts )
+        if ( profile.m_maxSyncAttempts > 0 && (*seen).second.attempts >= profile.m_maxSyncAttempts )
         {
             line.state = CAssetLibrarySyncItem::FailedBefore;
             line.reason = "failed " + CORE::ToString( (*seen).second.attempts ) + " times: " + (*seen).second.lastError;
@@ -896,7 +896,7 @@ CAssetLibrarySyncPlanner::BuildPlan( Int64 nowMs, CAssetLibrarySyncPlan& plan, T
         for ( size_t f=0; f<m_listed[ i ].formats.size(); ++f )
             if ( m_listed[ i ].formats[ f ].sizeKnown )
                 known.push_back( m_listed[ i ].formats[ f ].bytes );
-    UInt64 medianBytes = m_spec.profile.unknownSizeEstimateBytes;
+    UInt64 medianBytes = m_spec.profile.m_unknownSizeEstimateBytes;
     if ( !known.empty() )
     {
         std::sort( known.begin(), known.end() );
@@ -933,7 +933,7 @@ CAssetLibrarySyncPlanner::BuildPlan( Int64 nowMs, CAssetLibrarySyncPlan& plan, T
     for ( size_t i=0; i<plan.items.size(); ++i )
         if ( plan.items[ i ].IsQueued() )
             order.push_back( i );
-    std::sort( order.begin(), order.end(), CPlanOrder( plan.items, m_spec.profile.order ) );
+    std::sort( order.begin(), order.end(), CPlanOrder( plan.items, m_spec.profile.m_order ) );
     for ( size_t o=0; o<order.size(); ++o )
     {
         CAssetLibrarySyncItem& line = plan.items[ order[ o ] ];
@@ -1050,7 +1050,7 @@ CAssetLibrarySyncPlanner::WriteObservations( CAssetSyncMarkStore& syncStore, Int
         records.push_back( record );
     }
     TAssetStoreStatus status = syncStore.WriteSyncItems( records );
-    if ( ASSETSTORE_STATUS_OK != status || !adopt || !m_spec.profile.adoptExisting )
+    if ( ASSETSTORE_STATUS_OK != status || !adopt || !m_spec.profile.m_adoptExisting )
         return status;
 
     // adoption: the packs from before the facts were kept get them from this listing, so the next plan can compare
@@ -1289,7 +1289,7 @@ CAssetLibrarySyncPlanner::IsStoredPlanUsable( const CORE::CDataNode& storedPlan,
         reason = "a fresh plan was asked (--replan)";
         return false;
     }
-    if ( 0 == spec.profile.planMaxAgeMinutes )
+    if ( 0 == spec.profile.m_planMaxAgeMinutes )
     {
         reason = "the profile reuses no plan (planMaxAgeMinutes 0)";
         return false;
@@ -1309,10 +1309,10 @@ CAssetLibrarySyncPlanner::IsStoredPlanUsable( const CORE::CDataNode& storedPlan,
     }
     if ( ageMs < 0 )
         ageMs = 0;
-    const Int64 maxAgeMs = (Int64) spec.profile.planMaxAgeMinutes * 60 * 1000;
+    const Int64 maxAgeMs = (Int64) spec.profile.m_planMaxAgeMinutes * 60 * 1000;
     if ( ageMs >= maxAgeMs )
     {
-        reason = "the plan of " + DescribeAge( ageMs ) + " ago is older than planMaxAgeMinutes " + CORE::ToString( spec.profile.planMaxAgeMinutes );
+        reason = "the plan of " + DescribeAge( ageMs ) + " ago is older than planMaxAgeMinutes " + CORE::ToString( spec.profile.m_planMaxAgeMinutes );
         return false;
     }
     if ( storedPlan.GetAttributeValueOrChildValueByName( "profileFingerprint" ).AsString() != spec.profile.GetPlanFingerprint() )
@@ -1354,7 +1354,7 @@ CAssetLibrarySyncPlanner::NoteFailedAttempt( CAssetSyncItemRecord& record, TAsse
 
     ++record.attempts;
     record.lastAttemptMs = nowMs;
-    Int64 wait = (Int64) profile.retryBackoffMinutes * 60 * 1000;
+    Int64 wait = (Int64) profile.m_retryBackoffMinutes * 60 * 1000;
     for ( UInt32 i=1; i<record.attempts && wait < DayMs; ++i )
         wait *= 2;
     if ( wait > DayMs )

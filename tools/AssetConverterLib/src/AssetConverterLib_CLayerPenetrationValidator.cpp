@@ -84,13 +84,13 @@ typedef GUCEF::vector< UInt32 > TUInt32Vector;
 Int32
 FirstLevelNode( const CAssetScene& scene, UInt32 node )
 {
-    const CAssetNode& part = scene.nodes[ node ];
+    const CAssetNode& part = scene.m_nodes[ node ];
     if ( part.mesh >= 0 )
         return (Int32) node;
-    if ( part.lodGroup >= 0 && (size_t) part.lodGroup < scene.lodGroups.size() && !scene.lodGroups[ part.lodGroup ].levels.empty() )
-        return (Int32) scene.lodGroups[ part.lodGroup ].levels[ 0 ].node;
+    if ( part.lodGroup >= 0 && (size_t) part.lodGroup < scene.m_lodGroups.size() && !scene.m_lodGroups[ part.lodGroup ].m_levels.empty() )
+        return (Int32) scene.m_lodGroups[ part.lodGroup ].m_levels[ 0 ].node;
     for ( size_t c=0; c<part.children.size(); ++c )
-        if ( part.children[ c ] < scene.nodes.size() && scene.nodes[ part.children[ c ] ].mesh >= 0 )
+        if ( part.children[ c ] < scene.m_nodes.size() && scene.m_nodes[ part.children[ c ] ].mesh >= 0 )
             return (Int32) part.children[ c ];
     return -1;
 }
@@ -99,15 +99,15 @@ FirstLevelNode( const CAssetScene& scene, UInt32 node )
 void
 RestPose( const CAssetScene& scene, UInt32 node, UInt32 hiddenMask, TRestVertexVector& vertices, TUInt32Vector& triangles, UInt32& hiddenVertices )
 {
-    const CAssetNode& owner = scene.nodes[ node ];
-    if ( owner.mesh < 0 || (size_t) owner.mesh >= scene.meshes.size() )
+    const CAssetNode& owner = scene.m_nodes[ node ];
+    if ( owner.mesh < 0 || (size_t) owner.mesh >= scene.m_meshes.size() )
         return;
-    const CAssetMesh& mesh = scene.meshes[ owner.mesh ];
-    const bool skinned = owner.skin >= 0 && (size_t) owner.skin < scene.skins.size();
+    const CAssetMesh& mesh = scene.m_meshes[ owner.mesh ];
+    const bool skinned = owner.skin >= 0 && (size_t) owner.skin < scene.m_skins.size();
     GUCEF::vector< MATH::TFloat32Matrix4D > jointMatrices;
     if ( skinned )
     {
-        const CAssetSkin& skin = scene.skins[ owner.skin ];
+        const CAssetSkin& skin = scene.m_skins[ owner.skin ];
         for ( size_t j=0; j<skin.joints.size(); ++j )
             jointMatrices.push_back( j < skin.inverseBindMatrices.size() ? scene.GetWorldMatrix( skin.joints[ j ] ) * skin.inverseBindMatrices[ j ] : scene.GetWorldMatrix( skin.joints[ j ] ) );
     }
@@ -115,7 +115,7 @@ RestPose( const CAssetScene& scene, UInt32 node, UInt32 hiddenMask, TRestVertexV
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
         const CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-        if ( 0 != ( subMesh.hiddenBy & hiddenMask ) )
+        if ( 0 != ( subMesh.m_hiddenBy & hiddenMask ) )
         {
             // not drawn while the outfit that hides it is worn
             hiddenVertices += subMesh.GetVertexCount();
@@ -123,8 +123,8 @@ RestPose( const CAssetScene& scene, UInt32 node, UInt32 hiddenMask, TRestVertexV
         }
         const UInt32 first = (UInt32) vertices.size();
         const UInt32 count = subMesh.GetVertexCount();
-        const UInt32 influences = subMesh.influencesPerVertex;
-        const bool useSkin = skinned && subMesh.IsSkinned() && subMesh.joints.size() == (size_t) count * influences && subMesh.weights.size() == (size_t) count * influences;
+        const UInt32 influences = subMesh.m_influencesPerVertex;
+        const bool useSkin = skinned && subMesh.IsSkinned() && subMesh.m_joints.size() == (size_t) count * influences && subMesh.m_weights.size() == (size_t) count * influences;
         for ( UInt32 v=0; v<count; ++v )
         {
             Float32 m[ 3 ][ 4 ] = { { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 } };
@@ -136,8 +136,8 @@ RestPose( const CAssetScene& scene, UInt32 node, UInt32 hiddenMask, TRestVertexV
             {
                 for ( UInt32 k=0; k<influences; ++k )
                 {
-                    const Float32 w = subMesh.weights[ (size_t) v * influences + k ];
-                    const UInt32 joint = subMesh.joints[ (size_t) v * influences + k ];
+                    const Float32 w = subMesh.m_weights[ (size_t) v * influences + k ];
+                    const UInt32 joint = subMesh.m_joints[ (size_t) v * influences + k ];
                     if ( w <= 0.0f || joint >= jointMatrices.size() )
                         continue;
                     for ( UInt32 r=0; r<3; ++r )
@@ -147,7 +147,7 @@ RestPose( const CAssetScene& scene, UInt32 node, UInt32 hiddenMask, TRestVertexV
                     if ( w > strongest )
                     {
                         strongest = w;
-                        rest.joint = (Int32) scene.skins[ owner.skin ].joints[ joint ];
+                        rest.joint = (Int32) scene.m_skins[ owner.skin ].joints[ joint ];
                     }
                 }
             }
@@ -158,13 +158,13 @@ RestPose( const CAssetScene& scene, UInt32 node, UInt32 hiddenMask, TRestVertexV
                         m[ r ][ c ] = placement( r, c );
                 total = 1.0f;
             }
-            const Float32* p = &subMesh.positions[ (size_t) v * 3 ];
+            const Float32* p = &subMesh.m_positions[ (size_t) v * 3 ];
             for ( UInt32 r=0; r<3; ++r )
                 rest.p[ r ] = ( m[ r ][ 0 ] * p[ 0 ] + m[ r ][ 1 ] * p[ 1 ] + m[ r ][ 2 ] * p[ 2 ] + m[ r ][ 3 ] ) / total;
             rest.n[ 0 ] = rest.n[ 1 ] = rest.n[ 2 ] = 0.0f;
             if ( subMesh.HasNormals() )
             {
-                const Float32* n = &subMesh.normals[ (size_t) v * 3 ];
+                const Float32* n = &subMesh.m_normals[ (size_t) v * 3 ];
                 for ( UInt32 r=0; r<3; ++r )
                     rest.n[ r ] = m[ r ][ 0 ] * n[ 0 ] + m[ r ][ 1 ] * n[ 1 ] + m[ r ][ 2 ] * n[ 2 ];
                 const Float32 length = sqrtf( rest.n[ 0 ] * rest.n[ 0 ] + rest.n[ 1 ] * rest.n[ 1 ] + rest.n[ 2 ] * rest.n[ 2 ] );
@@ -173,13 +173,13 @@ RestPose( const CAssetScene& scene, UInt32 node, UInt32 hiddenMask, TRestVertexV
             }
             vertices.push_back( rest );
         }
-        for ( size_t i=0; i+2<subMesh.indices.size(); i+=3 )
+        for ( size_t i=0; i+2<subMesh.m_indices.size(); i+=3 )
         {
-            if ( subMesh.indices[ i ] >= count || subMesh.indices[ i+1 ] >= count || subMesh.indices[ i+2 ] >= count )
+            if ( subMesh.m_indices[ i ] >= count || subMesh.m_indices[ i+1 ] >= count || subMesh.m_indices[ i+2 ] >= count )
                 continue;
-            triangles.push_back( first + subMesh.indices[ i ] );
-            triangles.push_back( first + subMesh.indices[ i+1 ] );
-            triangles.push_back( first + subMesh.indices[ i+2 ] );
+            triangles.push_back( first + subMesh.m_indices[ i ] );
+            triangles.push_back( first + subMesh.m_indices[ i+1 ] );
+            triangles.push_back( first + subMesh.m_indices[ i+2 ] );
         }
     }
 }
@@ -354,9 +354,9 @@ CLayerPenetrationValidator::Measure( const CAssetScene& scene, Float32 frontReac
     TUInt32Vector bodyTriangles;
     TRestVertexVector garments;
     TUInt32Vector garmentTriangles;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        const CORE::CString part = scene.nodes[ n ].extras.GetAttributeValueOrChildValueByName( PartAttribute ).AsString();
+        const CORE::CString part = scene.m_nodes[ n ].extras.GetAttributeValueOrChildValueByName( PartAttribute ).AsString();
         if ( part.IsNULLOrEmpty() )
             continue;
         const Int32 levelNode = FirstLevelNode( scene, (UInt32) n );
@@ -401,7 +401,7 @@ CLayerPenetrationValidator::Measure( const CAssetScene& scene, Float32 frontReac
         ++result.pokingVertices;
         if ( nearestBehind > result.deepestPoke )
             result.deepestPoke = nearestBehind;
-        const CORE::CString joint = vertex.joint >= 0 && (size_t) vertex.joint < scene.nodes.size() ? scene.nodes[ vertex.joint ].name : CORE::CString( "none" );
+        const CORE::CString joint = vertex.joint >= 0 && (size_t) vertex.joint < scene.m_nodes.size() ? scene.m_nodes[ vertex.joint ].name : CORE::CString( "none" );
         ++result.pokesPerJoint[ joint ];
     }
     return true;
@@ -440,9 +440,9 @@ CLayerPenetrationValidator::Validate( const CAssetScene& scene, const CORE::CDat
     }
     char depth[ 32 ];
     sprintf( depth, "%.4f", result.deepestPoke );
-    const CORE::CString subject = scene.name;
+    const CORE::CString subject = scene.m_name;
     const CORE::CString hiddenText = result.hiddenBodyVertices > 0 ? CORE::UInt32ToString( result.hiddenBodyVertices ) + " vertices of the body are hidden by the active hidden face sets (" +
-        CAssetHiddenFaceSet::NamesOf( scene.hiddenFaceSets, scene.GetActiveHiddenFaceMask(), ", " ) + ") and not measured; of the visible body " : CORE::CString();
+        CAssetHiddenFaceSet::NamesOf( scene.m_hiddenFaceSets, scene.GetActiveHiddenFaceMask(), ", " ) + ") and not measured; of the visible body " : CORE::CString();
     report.AddInfo( TypeName, subject, hiddenText + CORE::UInt32ToString( result.coveredVertices ) + " of " + CORE::UInt32ToString( result.bodyVertices ) + " vertices of the body lie under a garment; " +
                     CORE::UInt32ToString( result.pokingVertices ) + " lie outside a garment surface behind them (the body shows through), by up to " + depth +
                     ( result.pokingVertices > 0 ? CORE::CString( "; most at the joints " ) + joints : CORE::CString() ) );

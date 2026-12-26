@@ -118,8 +118,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolContext
     public:
 
     /** The pack a content block shows, for the final filter */
-    struct GUCEF_ASSETSTORE_PUBLIC_CPP SContentTag
+    class GUCEF_ASSETSTORE_PUBLIC_CPP SContentTag
     {
+        public:
+
         UInt32 contentIndex;
         CORE::CString converterPackId;
         CORE::CString storePackId;
@@ -132,8 +134,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolContext
     typedef GUCEF::vector< SContentTag > TContentTagVector;
 
     /** What a contact sheet that was given out was made of: enough to ask the licence and the renderer for it again */
-    struct GUCEF_ASSETSTORE_PUBLIC_CPP SSheetTarget
+    class GUCEF_ASSETSTORE_PUBLIC_CPP SSheetTarget
     {
+        public:
+
         CORE::CString packId;
         CORE::CString assetPath;
         CORE::CString stage;
@@ -320,13 +324,17 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolContext
     CAssetToolContext( const CAssetToolContext& src );              /**< not implemented */
     CAssetToolContext& operator=( const CAssetToolContext& src );   /**< not implemented */
 
-    struct SPending
+    class SPending
     {
+        public:
+
         CORE::CString subject;
         CORE::CString tool;
         CORE::CString digest;
         CORE::CDataNode payload;
         Int64 expiresUtcMs;
+    
+        SPending( void ) : subject(), tool(), digest(), payload(), expiresUtcMs( 0 ) {}
     };
     typedef GUCEF::map< CORE::CString, SPending > TPendingMap;
     typedef GUCEF::vector< Int64 > TTimeVector;

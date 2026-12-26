@@ -262,9 +262,8 @@ ReadCsv( const CORE::CString& csvText, CORE::CString::StringVector& names, TRowV
         error = "The table is empty";
         return false;
     }
-    CORE::CDynamicBuffer buffer( size, true );
-    buffer.CopyFrom( size, csvText.C_String() );
-    buffer.SetDataSize( size );
+    CORE::CDynamicBuffer buffer;
+    buffer.LinkTo( csvText.C_String(), size );
     CORE::CDynamicBufferAccess* memory = GUCEF_NEW CORE::CDynamicBufferAccess( &buffer, false );
     const CORE::IOAccessPtr source = memory->CreateSharedPtr();
 
@@ -321,7 +320,7 @@ ReadCsv( const CORE::CString& csvText, CORE::CString::StringVector& names, TRowV
             for ( UInt32 column=0; column<batch->GetColumnCount(); ++column )
             {
                 CORE::CVariant value;
-                batch->GetValue( row, column, value, false );
+                batch->GetValue( row, column, value, true );
                 cells.push_back( value.IsInitialized() && !value.IsNULL() ? value.AsString() : CORE::CString::Empty );
             }
             rows.push_back( cells );
@@ -912,9 +911,10 @@ CPackProjectTable::Export( const CPackProject& project, const CPackBuildPlan* pl
     }
     const UInt32 size = buffer.GetDataSize();
     const char* bytes = static_cast< const char* >( buffer.GetConstBufferPtr() );
-    GUCEF::vector< char > text( bytes, bytes + size );
-    text.push_back( '\0' );
-    csvText = CORE::CString( &text[ 0 ], (UInt32) text.size(), true );
+    if ( size > 0 )
+        csvText.Set( bytes, size );
+    else
+        csvText.Clear();
     return true;
 }
 

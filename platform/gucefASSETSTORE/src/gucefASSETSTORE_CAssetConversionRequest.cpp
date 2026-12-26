@@ -117,7 +117,7 @@ CORE::CString
 CAssetConversionRequest::GetSourceRelativePath( const CAssetRecord& asset ) const
 {GUCEF_TRACE;
 
-    CORE::CString relative = asset.originalPath.ReplaceChar( '\\', '/' );
+    CORE::CString relative = asset.m_originalPath.ReplaceChar( '\\', '/' );
     if ( !sourcePrefix.IsNULLOrEmpty() )
     {
         if ( 0 != relative.HasSubstr( sourcePrefix, true ) )

@@ -165,8 +165,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CServerSettingsForm : public GUI::CFormEx
     private:
 
     /** What a row of the list is */
-    struct SRow
+    class SRow
     {
+        public:
+
         CORE::CString key;
         CORE::CString path;                 /**< the path of the value in the tree of the list */
         CORE::CString storeId;              /**< a member of a sync profile: its store */

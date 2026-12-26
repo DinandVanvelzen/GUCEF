@@ -84,8 +84,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMeshDescription
         ATTRIBUTE_NAME
     };
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SAttribute
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SAttribute
     {
+        public:
+
         CORE::CString name;
         UInt32 type;
         UInt32 valuesPerId;                             /**< 3 for the corners of a triangle, 1 for most */
@@ -101,8 +103,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMeshDescription
         Int32 GetInt32( UInt32 block, UInt32 id, UInt32 index ) const;
     };
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SChannel
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SChannel
     {
+        public:
+
         UInt32 slotCount;
         GUCEF::vector< UInt8 > allocated;               /**< one byte per slot, 1 when the id exists */
         GUCEF::vector< SAttribute > attributes;

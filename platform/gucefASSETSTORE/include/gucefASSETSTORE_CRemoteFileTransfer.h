@@ -206,8 +206,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CRemoteFileTransfer
     CRemoteFileTransfer( const CRemoteFileTransfer& src );
     CRemoteFileTransfer& operator=( const CRemoteFileTransfer& src );
 
-    struct SItem
+    class SItem
     {
+        public:
+
         CORE::CString servicePath;
         CORE::CString target;
         UInt64 size;
@@ -223,16 +225,20 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CRemoteFileTransfer
     };
     typedef GUCEF::vector< SFolder > TFolderVector;
     typedef GUCEF::vector< std::pair< CORE::CString, CORE::CString > > TDigestVector;
-    struct SRequest
+    class SRequest
     {
+        public:
+
         CIAssetStoreService* service;
         CORE::CString id;
         bool pack;
         SRequest( void ) : service( GUCEF_NULL ), id(), pack( true ) {}
     };
     typedef GUCEF::vector< SRequest > TRequestVector;
-    struct SDiscovery
+    class SDiscovery
     {
+        public:
+
         CIRemoteFileDiscovery* discovery;
         bool owned;
         bool fallback;

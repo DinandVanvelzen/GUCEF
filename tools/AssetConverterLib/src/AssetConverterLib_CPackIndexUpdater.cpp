@@ -539,11 +539,11 @@ CPackIndexUpdater::RefreshOutputs( CPackIndexDocument& document, const CPackInde
             continue;
 
         CPackIndexOutputs outputs;
-        outputs.cacheKey = cache.key;
+        outputs.cacheKey = cache.m_key;
         bool cooked = false;
-        for ( size_t f=0; f<cache.files.size(); ++f )
+        for ( size_t f=0; f<cache.m_files.size(); ++f )
         {
-            const CConversionReportFile& file = cache.files[ f ];
+            const CConversionReportFile& file = cache.m_files[ f ];
             CPackIndexOutputFile out;
             out.path = RelativeTo( intermediate, file.path );
             out.size = vfs.GetFileSize( file.path );
@@ -575,10 +575,10 @@ CPackIndexUpdater::RefreshOutputs( CPackIndexDocument& document, const CPackInde
         resource.outputs = outputs;
 
         CPackIndexStepStatus import( CPackIndexStepStatus::Fresh );
-        import.key = cache.key;
+        import.key = cache.m_key;
         resource.status.SetStep( CPackIndexStatus::StepImport, import );
-        CPackIndexStepStatus cook( cache.cookPending ? CPackIndexStepStatus::Stale : ( cooked ? CPackIndexStepStatus::Fresh : CPackIndexStepStatus::Missing ) );
-        if ( cache.cookPending )
+        CPackIndexStepStatus cook( cache.m_cookPending ? CPackIndexStepStatus::Stale : ( cooked ? CPackIndexStepStatus::Fresh : CPackIndexStepStatus::Missing ) );
+        if ( cache.m_cookPending )
             cook.reasons.push_back( ASSETCONVERTER::ToString( ACTIVITYREASON_COOK_PENDING ) );
         resource.status.SetStep( CPackIndexStatus::StepCook, cook );
         resource.status.state = CPackIndexStatus::Converted;

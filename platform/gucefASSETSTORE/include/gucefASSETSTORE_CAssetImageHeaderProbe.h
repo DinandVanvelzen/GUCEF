@@ -61,14 +61,18 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetImageHeaderProbe
     /** The bytes of the start of a file Probe() wants at most */
     static const UInt32 HeaderBytes = 65536;
 
-    struct SImageInfo
+    class SImageInfo
     {
+        public:
+
         UInt32 width;
         UInt32 height;
         UInt32 channels;
         UInt32 bitDepth;            /**< per channel */
         CORE::CString compression;  /**< "none", "bc1" .. "bc7", "jpeg", "png", "rle" */
         CORE::CString format;       /**< "png", "jpeg", "tga", "bmp", "gif", "dds" */
+    
+        SImageInfo( void ) : width( 0 ), height( 0 ), channels( 0 ), bitDepth( 0 ), compression(), format() {}
     };
 
     /** True when the bytes are the start of an image of a known format with a readable header */

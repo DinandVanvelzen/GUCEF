@@ -402,9 +402,9 @@ CCookedOutputResolver::LocateInFolders( const CORE::CString& intermediateFolder,
     CORE::CString::StringVector referenced;
     bool otherProfile = false;
     CORE::CString::StringVector missing;
-    for ( size_t f=0; f<entry.files.size(); ++f )
+    for ( size_t f=0; f<entry.m_files.size(); ++f )
     {
-        const ASSETCONVERTER::CConversionReportFile& file = entry.files[ f ];
+        const ASSETCONVERTER::CConversionReportFile& file = entry.m_files[ f ];
         // the entry has the files of every target the asset was cooked for
         if ( !file.IsCooked() || ( !file.target.IsNULLOrEmpty() && !options.cookTarget.IsNULLOrEmpty() && !file.target.Equals( options.cookTarget, false ) ) )
             continue;
@@ -431,7 +431,7 @@ CCookedOutputResolver::LocateInFolders( const CORE::CString& intermediateFolder,
     for ( size_t i=0; i<output.files.size(); ++i )
     {
         const CORE::CString extension = ASSETCONVERTER::CVfsPaths::ExtensionOf( output.files[ i ] ).Lowercase();
-        if ( CAssetTypeResolver::IsCookedScene( output.files[ i ] ) && scene.IsNULLOrEmpty() )
+        if ( CAssetTypeResolver::IsPreferredCookedScene( output.files[ i ], scene ) )
             scene = output.files[ i ];
         if ( "mesh" == extension )
         {
@@ -456,10 +456,10 @@ CCookedOutputResolver::LocateInFolders( const CORE::CString& intermediateFolder,
     const CORE::CString sidecar = ASSETCONVERTER::CConversionSidecar::GetPath( output.intermediateFolder, output.assetPath );
     if ( vfs.FileExists( sidecar ) )
         output.sidecarFile = sidecar;
-    output.cacheKey = entry.key;
+    output.cacheKey = entry.m_key;
     output.entry = entry;
     output.state = STATE_CURRENT;
-    if ( entry.cookPending )
+    if ( entry.m_cookPending )
     {
         output.state = STATE_STALE;
         output.staleReason = STALEREASON_INCOMPLETE;

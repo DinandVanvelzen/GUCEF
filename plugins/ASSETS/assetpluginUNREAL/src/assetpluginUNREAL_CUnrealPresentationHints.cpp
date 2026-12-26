@@ -279,14 +279,14 @@ CUnrealPresentationHints::Build( const ASSETCONVERTER::CAssetScene& scene       
 {GUCEF_TRACE;
 
     hints = SHints();
-    if ( assembly.skinIndex >= scene.skins.size() || assembly.bodyMeshFirst >= scene.meshes.size() )
+    if ( assembly.skinIndex >= scene.m_skins.size() || assembly.bodyMeshFirst >= scene.m_meshes.size() )
         return false;
-    const ASSETCONVERTER::CAssetSkin& skin = scene.skins[ assembly.skinIndex ];
+    const ASSETCONVERTER::CAssetSkin& skin = scene.m_skins[ assembly.skinIndex ];
 
     // the head joint: by name
     Int32 headJoint = -1;
     for ( size_t j=0; j<skin.joints.size() && headJoint < 0; ++j )
-        if ( scene.nodes[ skin.joints[ j ] ].name == "head" )
+        if ( scene.m_nodes[ skin.joints[ j ] ].name == "head" )
             headJoint = (Int32) j;
     GUCEF::vector< bool > belowHead( skin.joints.size(), false );
     if ( headJoint >= 0 )
@@ -297,30 +297,30 @@ CUnrealPresentationHints::Build( const ASSETCONVERTER::CAssetScene& scene       
     GUCEF::vector< UInt32 > lodMeshes;
     lodMeshes.push_back( assembly.bodyMeshFirst );
     for ( size_t g=0; g<assembly.garmentMeshFirst.size(); ++g )
-        if ( g < assembly.garmentHolderNodes.size() && 0 != assembly.garmentHolderNodes[ g ] && assembly.garmentMeshFirst[ g ] < scene.meshes.size() )
+        if ( g < assembly.garmentHolderNodes.size() && 0 != assembly.garmentHolderNodes[ g ] && assembly.garmentMeshFirst[ g ] < scene.m_meshes.size() )
             lodMeshes.push_back( assembly.garmentMeshFirst[ g ] );
     SBox bounds;
     SBox head;
     for ( size_t m=0; m<lodMeshes.size(); ++m )
     {
-        const ASSETCONVERTER::CAssetMesh& mesh = scene.meshes[ lodMeshes[ m ] ];
+        const ASSETCONVERTER::CAssetMesh& mesh = scene.m_meshes[ lodMeshes[ m ] ];
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
         {
             const ASSETCONVERTER::CAssetSubMesh& sub = mesh.subMeshes[ s ];
-            const size_t vertices = sub.positions.size() / 3;
-            const UInt32 influences = sub.influencesPerVertex;
+            const size_t vertices = sub.m_positions.size() / 3;
+            const UInt32 influences = sub.m_influencesPerVertex;
             for ( size_t v=0; v<vertices; ++v )
             {
-                bounds.Add( &sub.positions[ v * 3 ] );
-                if ( 0 != m || headJoint < 0 || 0 == influences || sub.joints.size() < ( v + 1 ) * influences )
+                bounds.Add( &sub.m_positions[ v * 3 ] );
+                if ( 0 != m || headJoint < 0 || 0 == influences || sub.m_joints.size() < ( v + 1 ) * influences )
                     continue;
                 UInt32 strongest = 0;
                 for ( UInt32 i=1; i<influences; ++i )
-                    if ( sub.weights[ v * influences + i ] > sub.weights[ v * influences + strongest ] )
+                    if ( sub.m_weights[ v * influences + i ] > sub.m_weights[ v * influences + strongest ] )
                         strongest = i;
-                const UInt32 joint = sub.joints[ v * influences + strongest ];
-                if ( sub.weights[ v * influences + strongest ] > 0.0f && joint < belowHead.size() && belowHead[ joint ] )
-                    head.Add( &sub.positions[ v * 3 ] );
+                const UInt32 joint = sub.m_joints[ v * influences + strongest ];
+                if ( sub.m_weights[ v * influences + strongest ] > 0.0f && joint < belowHead.size() && belowHead[ joint ] )
+                    head.Add( &sub.m_positions[ v * 3 ] );
             }
         }
     }
@@ -328,7 +328,7 @@ CUnrealPresentationHints::Build( const ASSETCONVERTER::CAssetScene& scene       
         return false;
 
     const MATH::CCoordinateSystem target = MATH::CCoordinateSystem::GucefDefault();
-    const SConversion conversion( scene.coordinateSystem, target );
+    const SConversion conversion( scene.m_coordinateSystem, target );
     SVector boundsMin;
     SVector boundsMax;
     ConvertBox( conversion, bounds, boundsMin, boundsMax );
@@ -350,7 +350,7 @@ CUnrealPresentationHints::Build( const ASSETCONVERTER::CAssetScene& scene       
     }
 
     // the direction the character faces: the forward axis of the source, which the mesh converter states for a skeletal mesh
-    const MATH::CTVector3D< Float32 > forward = scene.coordinateSystem.GetForward< Float32 >();
+    const MATH::CTVector3D< Float32 > forward = scene.m_coordinateSystem.GetForward< Float32 >();
     const Float32 forwardInSource[ 3 ] = { forward.x, forward.y, forward.z };
     const SVector facing = conversion.Apply( forwardInSource, 1.0f );
 

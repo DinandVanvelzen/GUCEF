@@ -65,7 +65,7 @@ CAssetLodPlan::CAssetLodPlan( const ASSETCONVERTER::CCookSettings& settings    ,
     , m_reportSource( reportSource )
     , m_report( report )
     , m_facts()
-    , m_auto( settings.lodPolicy.Equals( "auto", false ) )
+    , m_auto( settings.m_lodPolicy.Equals( "auto", false ) )
     , m_levelNodes()
     , m_levels()
     , m_droppedLevels()
@@ -91,7 +91,7 @@ bool
 CAssetLodPlan::IsDisabled( void ) const
 {GUCEF_TRACE;
 
-    return m_settings.lodPolicy.Equals( "none", false );
+    return m_settings.m_lodPolicy.Equals( "none", false );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -149,7 +149,7 @@ CAssetLodPlan::MergeLodGroups( const ASSETCONVERTER::CAssetScene& scene, const C
 {GUCEF_TRACE;
 
     // the generated levels and settings come from the sidecar when the scene (read from glTF) holds none
-    groups = scene.lodGroups;
+    groups = scene.m_lodGroups;
     TLodGroupVector fromSidecar;
     if ( !ASSETCONVERTER::CConversionSidecar::ReadLodGroups( sidecar, scene, fromSidecar ) )
         return;
@@ -159,16 +159,16 @@ CAssetLodPlan::MergeLodGroups( const ASSETCONVERTER::CAssetScene& scene, const C
             continue;
         bool merged = false;
         for ( size_t g=0; g<groups.size() && !merged; ++g )
-            if ( !groups[ g ].levels.empty() && groups[ g ].levels[ 0 ].node == fromSidecar[ s ].levels[ 0 ].node )
+            if ( !groups[ g ].m_levels.empty() && groups[ g ].m_levels[ 0 ].node == fromSidecar[ s ].m_levels[ 0 ].node )
             {
                 merged = true;
                 if ( !groups[ g ].HasGeneration() )
                 {
-                    groups[ g ].generated = fromSidecar[ s ].generated;
-                    groups[ g ].autoScreenSize = fromSidecar[ s ].autoScreenSize;
-                    groups[ g ].sourceGroup = fromSidecar[ s ].sourceGroup;
-                    groups[ g ].nanite = fromSidecar[ s ].nanite;
-                    groups[ g ].extras = fromSidecar[ s ].extras;
+                    groups[ g ].m_generated = fromSidecar[ s ].m_generated;
+                    groups[ g ].m_autoScreenSize = fromSidecar[ s ].m_autoScreenSize;
+                    groups[ g ].m_sourceGroup = fromSidecar[ s ].m_sourceGroup;
+                    groups[ g ].m_nanite = fromSidecar[ s ].m_nanite;
+                    groups[ g ].m_extras = fromSidecar[ s ].m_extras;
                 }
             }
         if ( !merged )
@@ -184,16 +184,16 @@ CAssetLodPlan::ReportFade( const ASSETCONVERTER::CAssetLodGroup& group )
 
     // the fade between the levels of a source group (Unity: fade mode, animated cross fading, transition widths): the runtime
     // switches levels by the screen size and the hysteresis only, it has no fade between levels
-    const CORE::CString fadeMode = group.extras.GetAttributeValueOrChildValueByName( "fadeMode" ).AsString();
-    if ( fadeMode.IsNULLOrEmpty() || group.levels.size() < 2 )
+    const CORE::CString fadeMode = group.m_extras.GetAttributeValueOrChildValueByName( "fadeMode" ).AsString();
+    if ( fadeMode.IsNULLOrEmpty() || group.m_levels.size() < 2 )
         return;
     CORE::CString detail;
-    if ( group.extras.IsAttribute( "animateCrossFading" ) )
-        detail += CORE::CString( group.extras.GetAttributeValueOrChildValueByName( "animateCrossFading" ).AsBool( false ) ? ", animated over time" : ", driven by the screen size" );
-    const CORE::CDataNode* widths = group.extras.FindChild( "fadeTransitionWidths" );
+    if ( group.m_extras.IsAttribute( "animateCrossFading" ) )
+        detail += CORE::CString( group.m_extras.GetAttributeValueOrChildValueByName( "animateCrossFading" ).AsBool( false ) ? ", animated over time" : ", driven by the screen size" );
+    const CORE::CDataNode* widths = group.m_extras.FindChild( "fadeTransitionWidths" );
     if ( GUCEF_NULL != widths && widths->HasChildren() )
         detail += ", with transition widths";
-    m_report.AddSkipped( m_reportSource, group.name, "the " + fadeMode + " fade between the levels of the group" + detail + " is not cooked: the runtime has no fade between levels, the levels switch without a fade" );
+    m_report.AddSkipped( m_reportSource, group.m_name, "the " + fadeMode + " fade between the levels of the group" + detail + " is not cooked: the runtime has no fade between levels, the levels switch without a fade" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -202,40 +202,40 @@ void
 CAssetLodPlan::AddAuthoredLevels( const ASSETCONVERTER::CAssetScene& scene, const ASSETCONVERTER::CAssetLodGroup& group )
 {GUCEF_TRACE;
 
-    const UInt32 minLod = m_facts.GetMinLod( m_settings.profile );
-    size_t first = minLod < group.levels.size() - 1 ? (size_t) minLod : group.levels.size() - 1;
-    while ( first > 0 && group.levels[ first ].node >= scene.nodes.size() )
+    const UInt32 minLod = m_facts.GetMinLod( m_settings.m_profile );
+    size_t first = minLod < group.m_levels.size() - 1 ? (size_t) minLod : group.m_levels.size() - 1;
+    while ( first > 0 && group.m_levels[ first ].node >= scene.m_nodes.size() )
         --first;
     for ( size_t l=0; l<first; ++l )
-        if ( group.levels[ l ].node < scene.nodes.size() )
-            m_secondaryNodes.insert( group.levels[ l ].node );
-    const UInt32 firstNode = group.levels[ first ].node;
+        if ( group.m_levels[ l ].node < scene.m_nodes.size() )
+            m_secondaryNodes.insert( group.m_levels[ l ].node );
+    const UInt32 firstNode = group.m_levels[ first ].node;
     if ( first > 0 )
     {
         m_droppedLevels[ firstNode ] = (UInt32) first;
-        m_report.AddInfo( m_reportSource, group.name, "MinLod " + CORE::UInt32ToString( minLod ) + " of the LOD settings or the profile: the first " + CORE::UInt32ToString( (UInt32) first ) + " level(s) of the group are left out" );
+        m_report.AddInfo( m_reportSource, group.m_name, "MinLod " + CORE::UInt32ToString( minLod ) + " of the LOD settings or the profile: the first " + CORE::UInt32ToString( (UInt32) first ) + " level(s) of the group are left out" );
     }
-    for ( size_t l=first+1; l<group.levels.size(); ++l )
+    for ( size_t l=first+1; l<group.m_levels.size(); ++l )
     {
-        const UInt32 levelNode = group.levels[ l ].node;
-        if ( levelNode >= scene.nodes.size() )
+        const UInt32 levelNode = group.m_levels[ l ].node;
+        if ( levelNode >= scene.m_nodes.size() )
             continue;
         m_secondaryNodes.insert( levelNode );
-        const Int32 firstMesh = scene.nodes[ firstNode ].mesh;
-        const Int32 levelMesh = scene.nodes[ levelNode ].mesh;
+        const Int32 firstMesh = scene.m_nodes[ firstNode ].mesh;
+        const Int32 levelMesh = scene.m_nodes[ levelNode ].mesh;
         if ( levelMesh >= 0 )
             m_secondaryMeshes.insert( (UInt32) levelMesh );
         if ( IsDisabled() )
             continue;
         CLodTable::TLevelVector& levels = m_levels[ firstNode ];
-        Float32 height = group.levels[ l ].screenRelativeHeight;
+        Float32 height = group.m_levels[ l ].screenRelativeHeight;
         if ( height <= 0.0f && firstMesh >= 0 && levelMesh >= 0 )
         {
             // the screen size of a level without one follows from its deviation, with the default pixel error
-            height = CLodTable::AuthoredLevelHeight( scene.meshes[ (size_t) firstMesh ], scene.meshes[ (size_t) levelMesh ], 8.0f, 100.0f );
+            height = CLodTable::AuthoredLevelHeight( scene.m_meshes[ (size_t) firstMesh ], scene.m_meshes[ (size_t) levelMesh ], 8.0f, 100.0f );
             if ( !levels.empty() && height >= levels.back().GetScreenRelativeHeight() )
                 height = levels.back().GetScreenRelativeHeight() * 0.999f;
-            m_report.AddInfo( m_reportSource, group.name, "level " + CORE::UInt32ToString( (UInt32) l ) + " states no screen size: " + CORE::FloatToString( height ) + " from its deviation" );
+            m_report.AddInfo( m_reportSource, group.m_name, "level " + CORE::UInt32ToString( (UInt32) l ) + " states no screen size: " + CORE::FloatToString( height ) + " from its deviation" );
         }
         else
         if ( height <= 0.0f )
@@ -247,7 +247,7 @@ CAssetLodPlan::AddAuthoredLevels( const ASSETCONVERTER::CAssetScene& scene, cons
         m_levelNodes[ firstNode ].push_back( levelNode );
     }
     if ( IsDisabled() )
-        m_report.AddSkipped( m_reportSource, group.name, "LOD policy none: only the first level of the group is cooked" );
+        m_report.AddSkipped( m_reportSource, group.m_name, "LOD policy none: only the first level of the group is cooked" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -256,17 +256,17 @@ void
 CAssetLodPlan::BakeLevelTransforms( ASSETCONVERTER::CAssetScene& scene )
 {GUCEF_TRACE;
 
-    for ( size_t g=0; g<scene.lodGroups.size(); ++g )
+    for ( size_t g=0; g<scene.m_lodGroups.size(); ++g )
     {
-        const ASSETCONVERTER::CAssetLodGroup& group = scene.lodGroups[ g ];
-        if ( group.levels.size() < 2 || group.levels[ 0 ].node >= scene.nodes.size() )
+        const ASSETCONVERTER::CAssetLodGroup& group = scene.m_lodGroups[ g ];
+        if ( group.m_levels.size() < 2 || group.m_levels[ 0 ].node >= scene.m_nodes.size() )
             continue;
-        const MATH::TFloat32Matrix4D firstWorld = ASSETCONVERTER::CSceneMath::GetWorld( scene, (Int32) group.levels[ 0 ].node );
+        const MATH::TFloat32Matrix4D firstWorld = ASSETCONVERTER::CSceneMath::GetWorld( scene, (Int32) group.m_levels[ 0 ].node );
         const MATH::TFloat32Matrix4D toFirst = ASSETCONVERTER::CSceneMath::Inverse( firstWorld );
-        for ( size_t l=1; l<group.levels.size(); ++l )
+        for ( size_t l=1; l<group.m_levels.size(); ++l )
         {
-            const UInt32 levelNode = group.levels[ l ].node;
-            if ( levelNode >= scene.nodes.size() || levelNode == group.levels[ 0 ].node || scene.nodes[ levelNode ].mesh < 0 || scene.nodes[ levelNode ].skin >= 0 )
+            const UInt32 levelNode = group.m_levels[ l ].node;
+            if ( levelNode >= scene.m_nodes.size() || levelNode == group.m_levels[ 0 ].node || scene.m_nodes[ levelNode ].mesh < 0 || scene.m_nodes[ levelNode ].skin >= 0 )
                 continue;
             const MATH::TFloat32Matrix4D offset = ASSETCONVERTER::CSceneMath::Multiply( toFirst, ASSETCONVERTER::CSceneMath::GetWorld( scene, (Int32) levelNode ) );
             bool isMoved = false;
@@ -280,19 +280,19 @@ CAssetLodPlan::BakeLevelTransforms( ASSETCONVERTER::CAssetScene& scene )
             if ( !isMoved || !isFinite )
                 continue;
 
-            const Int32 mesh = scene.nodes[ levelNode ].mesh;
+            const Int32 mesh = scene.m_nodes[ levelNode ].mesh;
             // what places the mesh by something else than its node keeps the mesh as it is
-            bool isShared = !scene.instanceBatches.empty() || !scene.foliageTypes.empty() || !scene.cloths.empty() || !scene.grooms.empty();
-            for ( size_t n=0; n<scene.nodes.size() && !isShared; ++n )
-                isShared = n != levelNode && scene.nodes[ n ].mesh == mesh;
+            bool isShared = !scene.m_instanceBatches.empty() || !scene.m_foliageTypes.empty() || !scene.m_cloths.empty() || !scene.m_grooms.empty();
+            for ( size_t n=0; n<scene.m_nodes.size() && !isShared; ++n )
+                isShared = n != levelNode && scene.m_nodes[ n ].mesh == mesh;
             if ( isShared )
             {
-                ASSETCONVERTER::CAssetMesh copy( scene.meshes[ (size_t) mesh ] );
+                ASSETCONVERTER::CAssetMesh copy( scene.m_meshes[ (size_t) mesh ] );
                 copy.name += "_lod" + CORE::UInt32ToString( (UInt32) l );
-                scene.nodes[ levelNode ].mesh = (Int32) scene.meshes.size();
-                scene.meshes.push_back( copy );
+                scene.m_nodes[ levelNode ].mesh = (Int32) scene.m_meshes.size();
+                scene.m_meshes.push_back( copy );
             }
-            ASSETCONVERTER::CAssetMesh& moved = scene.meshes[ (size_t) scene.nodes[ levelNode ].mesh ];
+            ASSETCONVERTER::CAssetMesh& moved = scene.m_meshes[ (size_t) scene.m_nodes[ levelNode ].mesh ];
             for ( size_t s=0; s<moved.subMeshes.size(); ++s )
                 moved.subMeshes[ s ].Transform( offset );
         }
@@ -318,19 +318,19 @@ CAssetLodPlan::Build( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDat
     for ( size_t g=0; g<groups.size(); ++g )
     {
         const ASSETCONVERTER::CAssetLodGroup& group = groups[ g ];
-        if ( group.levels.empty() || group.levels[ 0 ].node >= scene.nodes.size() )
+        if ( group.m_levels.empty() || group.m_levels[ 0 ].node >= scene.m_nodes.size() )
             continue;
-        const Int32 firstMesh = scene.nodes[ group.levels[ 0 ].node ].mesh;
+        const Int32 firstMesh = scene.m_nodes[ group.m_levels[ 0 ].node ].mesh;
         if ( m_auto && group.HasGeneration() && firstMesh >= 0 )
         {
             m_generatingGroups[ (UInt32) firstMesh ] = group;
-            if ( !group.generated.empty() && group.levels.size() > 1 )
-                m_report.AddSkipped( m_reportSource, group.name, "the source mixes authored levels after the first with generated levels: the generated levels are not made" );
-            if ( group.nanite )
-                m_report.AddInfo( m_reportSource, group.name, "the source renders the mesh with continuous detail (Nanite): a chain of generated levels takes its place" );
+            if ( !group.m_generated.empty() && group.m_levels.size() > 1 )
+                m_report.AddSkipped( m_reportSource, group.m_name, "the source mixes authored levels after the first with generated levels: the generated levels are not made" );
+            if ( group.m_nanite )
+                m_report.AddInfo( m_reportSource, group.m_name, "the source renders the mesh with continuous detail (Nanite): a chain of generated levels takes its place" );
         }
         ReportFade( group );
-        if ( group.levels.size() > 1 )
+        if ( group.m_levels.size() > 1 )
             AddAuthoredLevels( scene, group );
     }
 }
@@ -350,7 +350,7 @@ UInt32
 CAssetLodPlan::GetGeneratedStartLevel( void ) const
 {GUCEF_TRACE;
 
-    return m_canDropGenerated ? m_facts.GetMinLod( m_settings.profile ) : 0;
+    return m_canDropGenerated ? m_facts.GetMinLod( m_settings.m_profile ) : 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -372,16 +372,16 @@ CAssetLodPlan::GetGeneration( UInt32 mesh                                       
     if ( hasAuthoredLevels )
         return GENERATION_NONE;
 
-    if ( m_settings.lodPolicy.Equals( "generate", false ) )
+    if ( m_settings.m_lodPolicy.Equals( "generate", false ) )
     {
         // the table of the pack, or the default; the reduction of the LOD settings of the asset takes the place of the default table
-        CLodTable::ReadReductionTable( m_settings.lodSettings, levels, method );
-        if ( m_facts.IsPresent() && GUCEF_NULL == m_settings.lodSettings.FindChild( "levels" ) )
+        CLodTable::ReadReductionTable( m_settings.m_lodSettings, levels, method );
+        if ( m_facts.IsPresent() && GUCEF_NULL == m_settings.m_lodSettings.FindChild( "levels" ) )
         {
             CORE::CString::StringVector notes;
-            const UInt32 firstLod = m_canDropGenerated ? 1 : m_facts.GetMinLod( m_settings.profile ) + 1;
+            const UInt32 firstLod = m_canDropGenerated ? 1 : m_facts.GetMinLod( m_settings.m_profile ) + 1;
             CLodTable::TLevelVector factLevels;
-            if ( m_facts.BuildReductionTable( m_settings.profile, firstLod, vertices, triangles, factLevels, notes ) > 0 )
+            if ( m_facts.BuildReductionTable( m_settings.m_profile, firstLod, vertices, triangles, factLevels, notes ) > 0 )
             {
                 levels = factLevels;
                 for ( size_t n=0; n<notes.size(); ++n )
@@ -397,12 +397,12 @@ CAssetLodPlan::GetGeneration( UInt32 mesh                                       
         return GENERATION_NONE;
     GUCEF::map< UInt32, ASSETCONVERTER::CAssetLodGroup >::const_iterator group = m_generatingGroups.find( mesh );
     if ( group != m_generatingGroups.end() )
-        generated = (*group).second.generated;
+        generated = (*group).second.m_generated;
     if ( generated.empty() )
     {
         // no levels at all: a mesh with continuous detail in the source, or one that is heavy enough, gets a chain
-        const UInt32 minTriangles = m_settings.settings.GetAttributeValueOrChildValueByName( "autoLodMinTriangles" ).AsUInt32( 2000 );
-        const bool nanite = group != m_generatingGroups.end() && (*group).second.nanite;
+        const UInt32 minTriangles = m_settings.m_settings.GetAttributeValueOrChildValueByName( "autoLodMinTriangles" ).AsUInt32( 2000 );
+        const bool nanite = group != m_generatingGroups.end() && (*group).second.m_nanite;
         if ( !nanite && triangles <= minTriangles )
             return GENERATION_NONE;
         CLodTable::NaniteChain( triangles, 8.0f, 500, 6, generated );

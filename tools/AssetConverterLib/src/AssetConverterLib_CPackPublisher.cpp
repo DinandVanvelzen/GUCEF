@@ -132,13 +132,6 @@ const char* const CompleteFile = "complete.json";  /**< there once every file of
 
 /*-------------------------------------------------------------------------*/
 
-VFS::CVFS&
-GetVfs( void )
-{GUCEF_TRACE;
-
-    return VFS::CVfsGlobal::Instance()->GetVfs();
-}
-
 /*-------------------------------------------------------------------------*/
 
 bool
@@ -147,7 +140,7 @@ StoreText( const CORE::CString& vfsPath, const CORE::CString& text )
 
     CORE::CDynamicBuffer bytes;
     bytes.Append( text.C_String(), text.ByteSize() > 0 ? text.ByteSize() - 1 : 0 );
-    return GetVfs().CreateDir( CVfsPaths::FolderOf( vfsPath ) ) && GetVfs().StoreAsFileAtomically( vfsPath, bytes, true );
+    return VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( CVfsPaths::FolderOf( vfsPath ) ) && VFS::CVfsGlobal::Instance()->GetVfs().StoreAsFileAtomically( vfsPath, bytes, true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -157,7 +150,7 @@ LoadText( const CORE::CString& vfsPath )
 {GUCEF_TRACE;
 
     CORE::CDynamicBuffer bytes;
-    if ( !GetVfs().FileExists( vfsPath ) || !GetVfs().LoadFile( bytes, vfsPath, "rb" ) )
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( vfsPath ) || !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( bytes, vfsPath, "rb" ) )
         return CORE::CString::Empty;
     return CORE::CString( static_cast< const char* >( bytes.GetConstBufferPtr() ), bytes.GetDataSize() );
 }
@@ -168,7 +161,7 @@ bool
 MoveInto( const CORE::CString& from, const CORE::CString& to )
 {GUCEF_TRACE;
 
-    return GetVfs().CreateDir( CVfsPaths::FolderOf( to ) ) && GetVfs().MoveFile( from, to, false );
+    return VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( CVfsPaths::FolderOf( to ) ) && VFS::CVfsGlobal::Instance()->GetVfs().MoveFile( from, to, false );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -177,7 +170,7 @@ bool
 RemoveFolder( const CORE::CString& vfsFolder )
 {GUCEF_TRACE;
 
-    return !GetVfs().DirExists( vfsFolder ) || GetVfs().DeleteDir( vfsFolder, true );
+    return !VFS::CVfsGlobal::Instance()->GetVfs().DirExists( vfsFolder ) || VFS::CVfsGlobal::Instance()->GetVfs().DeleteDir( vfsFolder, true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -187,12 +180,12 @@ bool
 CopyPart( const CPackPublishFile& file, const CORE::CString& target )
 {GUCEF_TRACE;
 
-    VFS::TBasicVfsResourcePtr source = GetVfs().GetFile( file.GetSourceVfsPath(), "rb", false );
+    VFS::TBasicVfsResourcePtr source = VFS::CVfsGlobal::Instance()->GetVfs().GetFile( file.GetSourceVfsPath(), "rb", false );
     if ( 0 == file.GetSize() )
         return StoreText( target, CORE::CString::Empty );
     if ( source.IsNULL() || source->GetAccess().IsNULL() || 0 != source->GetAccess()->Setpos( file.GetPartOffset() ) )
         return false;
-    VFS::TBasicVfsResourcePtr copy = GetVfs().GetFile( target, "wb", true );
+    VFS::TBasicVfsResourcePtr copy = VFS::CVfsGlobal::Instance()->GetVfs().GetFile( target, "wb", true );
     return !copy.IsNULL() && !copy->GetAccess().IsNULL() && file.GetSize() == copy->GetAccess()->Write( *source->GetAccess(), (Int64) file.GetSize() );
 }
 
@@ -273,7 +266,7 @@ CPackPublisher::Begin( bool& isBusy, CORE::CString& reason )
     isBusy = false;
     if ( GUCEF_NULL != m_lock )
         return true;
-    if ( !GetVfs().CreateDir( m_generations ) )
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( m_generations ) )
     {
         reason = "The asset store cannot be written";
         return false;
@@ -297,7 +290,7 @@ CPackPublisher::Recover( CORE::CString& reason )
 {GUCEF_TRACE;
 
     const CORE::CString markerPath = CVfsPaths::Join( m_generations, MarkerFileName );
-    if ( GetVfs().FileExists( CVfsPaths::Join( m_generations, CompleteFile ) ) )
+    if ( VFS::CVfsGlobal::Instance()->GetVfs().FileExists( CVfsPaths::Join( m_generations, CompleteFile ) ) )
     {
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "PackPublisher: The last publication of \"" << m_projectName << "\" was cut off after its files were in place: it is finished" );
         if ( Finish() )
@@ -308,7 +301,7 @@ CPackPublisher::Recover( CORE::CString& reason )
         reason = "The last publication was cut off and what it replaced cannot be put in its place";
         return false;
     }
-    if ( !GetVfs().FileExists( markerPath ) )
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( markerPath ) )
     {
         RemoveFolder( m_staging );
         return true;
@@ -336,7 +329,7 @@ CPackPublisher::Measure( TPackPublishFileVector& files, CIPackBuildObserver* obs
             observer->OnProgress( (UInt32) f, (UInt32) files.size(), "Reading " + file.GetPath() );
         const bool isText = file.GetSourceVfsPath().IsNULLOrEmpty();
         const CORE::CString& text = file.GetText();
-        file.SetSize( isText ? (UInt64) ( text.ByteSize() > 0 ? text.ByteSize() - 1 : 0 ) : GetVfs().GetFileSize( file.GetSourceVfsPath() ) );
+        file.SetSize( isText ? (UInt64) ( text.ByteSize() > 0 ? text.ByteSize() - 1 : 0 ) : VFS::CVfsGlobal::Instance()->GetVfs().GetFileSize( file.GetSourceVfsPath() ) );
         file.SetSha256( isText ? CContentHash::HashText( text ) : CContentHash::HashFile( file.GetSourceVfsPath() ) );
         if ( isText && CPackPublishFile::KindRecord == file.GetKind() )
             file.SetRecordDigest( RecordDigestOf( text ) );
@@ -377,13 +370,13 @@ CPackPublisher::Compare( const TPackPublishFileVector& files, const CORE::CStrin
         if ( GUCEF_NULL != observer )
             observer->OnProgress( (UInt32) f, (UInt32) m_files.size(), "Comparing " + file.GetPath() );
         const CORE::CString present = CVfsPaths::Join( m_folder, file.GetPath() );
-        if ( !GetVfs().FileExists( present ) )
+        if ( !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( present ) )
         {
             file.SetState( CPackPublishFile::StateNew );
             continue;
         }
         const bool isRecord = !file.GetRecordDigest().IsNULLOrEmpty();
-        const UInt64 presentSize = GetVfs().GetFileSize( present );
+        const UInt64 presentSize = VFS::CVfsGlobal::Instance()->GetVfs().GetFileSize( present );
         const CORE::CString presentHash = presentSize == file.GetSize() || isRecord ? CContentHash::HashFile( present ) : CORE::CString::Empty;
         bool isSame = presentSize == file.GetSize() && presentHash == file.GetSha256();
         if ( !isSame && isRecord && RecordDigestOf( LoadText( present ) ) == file.GetRecordDigest() )
@@ -405,7 +398,7 @@ CPackPublisher::Compare( const TPackPublishFileVector& files, const CORE::CStrin
     {
         CPackPublishFile file;
         CORE::CString problem;
-        if ( !file.Deserialize( *(*l) ) || paths.end() != paths.find( file.GetPath() ) || !CPackProjectPathRules::IsValid( file.GetPath(), problem ) || !GetVfs().FileExists( CVfsPaths::Join( m_folder, file.GetPath() ) ) )
+        if ( !file.Deserialize( *(*l) ) || paths.end() != paths.find( file.GetPath() ) || !CPackProjectPathRules::IsValid( file.GetPath(), problem ) || !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( CVfsPaths::Join( m_folder, file.GetPath() ) ) )
             continue;
         paths.insert( file.GetPath() );
         if ( !file.GetPackId().IsNULLOrEmpty() && keptOutputs.end() != keptOutputs.find( file.GetPackId() + "\n" + file.GetVariant() ) )
@@ -428,7 +421,7 @@ CPackPublisher::CompareWithPrevious( CIPackBuildObserver* observer, bool& isTher
 
     const CORE::CString previous = GetPreviousFolder();
     CORE::CDataNode generation;
-    isThere = GetVfs().FileExists( CVfsPaths::Join( previous, GenerationFileName ) );
+    isThere = VFS::CVfsGlobal::Instance()->GetVfs().FileExists( CVfsPaths::Join( previous, GenerationFileName ) );
     if ( !isThere )
     {
         reason = "The asset store has no previous generation of the project \"" + m_projectName + "\"";
@@ -477,7 +470,7 @@ CPackPublisher::CompareWithPrevious( CIPackBuildObserver* observer, bool& isTher
             return false;
         }
         const CORE::CString kept = CVfsPaths::Join( previous, files[ f ].GetPath() );
-        const bool isKept = GetVfs().FileExists( kept );
+        const bool isKept = VFS::CVfsGlobal::Instance()->GetVfs().FileExists( kept );
         files[ f ].SetSourceVfsPath( isKept ? kept : CVfsPaths::Join( m_folder, files[ f ].GetPath() ) );
         if ( !isKept )
             unchanged.insert( files[ f ].GetPath() );
@@ -594,7 +587,7 @@ CPackPublisher::Stage( const CPackPublishFile& file, CORE::CString& reason ) con
     if ( file.GetSourceVfsPath().IsNULLOrEmpty() )
         isStaged = StoreText( staged, file.GetText() );
     else
-        isStaged = GetVfs().CreateDir( CVfsPaths::FolderOf( staged ) ) && ( file.IsPart() ? CopyPart( file, staged ) : GetVfs().CopyFileContent( file.GetSourceVfsPath(), staged, true ) );
+        isStaged = VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( CVfsPaths::FolderOf( staged ) ) && ( file.IsPart() ? CopyPart( file, staged ) : VFS::CVfsGlobal::Instance()->GetVfs().CopyFileContent( file.GetSourceVfsPath(), staged, true ) );
     if ( isStaged && CContentHash::HashFile( staged ) == file.GetSha256() )
         return true;
     reason = "The file \"" + file.GetPath() + "\" cannot be written to the asset store";
@@ -657,7 +650,7 @@ CPackPublisher::Publish( bool replace, CIPackBuildObserver* observer, bool& isWr
     {
         if ( aboutPresent[ a ] == aboutWanted[ a ] )
             continue;
-        if ( GetVfs().FileExists( CVfsPaths::Join( m_folder, *aboutNames[ a ] ) ) )
+        if ( VFS::CVfsGlobal::Instance()->GetVfs().FileExists( CVfsPaths::Join( m_folder, *aboutNames[ a ] ) ) )
             setAside.push_back( *aboutNames[ a ] );
         placed.push_back( *aboutNames[ a ] );
         isStaged = StoreText( CVfsPaths::Join( m_staging, *aboutNames[ a ] ), aboutWanted[ a ] );
@@ -734,19 +727,19 @@ CPackPublisher::Undo( const CORE::CDataNode& marker )
     CPackProject::ReadTextList( marker, "placed", placed );
     CORE::CString::StringSet stayed;
     for ( size_t f=0; f<setAside.size(); ++f )
-        if ( !GetVfs().FileExists( CVfsPaths::Join( incoming, setAside[ f ] ) ) )
+        if ( !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( CVfsPaths::Join( incoming, setAside[ f ] ) ) )
             stayed.insert( setAside[ f ] );     // it was not moved: what is in its place is the file itself
     bool isUndone = true;
     for ( size_t f=0; f<placed.size(); ++f )
-        if ( stayed.end() == stayed.find( placed[ f ] ) && !GetVfs().FileExists( CVfsPaths::Join( m_staging, placed[ f ] ) ) )     // one that is still staged was not placed
-            isUndone = GetVfs().DeleteFile( CVfsPaths::Join( m_folder, placed[ f ] ), true ) && isUndone;
+        if ( stayed.end() == stayed.find( placed[ f ] ) && !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( CVfsPaths::Join( m_staging, placed[ f ] ) ) )     // one that is still staged was not placed
+            isUndone = VFS::CVfsGlobal::Instance()->GetVfs().DeleteFile( CVfsPaths::Join( m_folder, placed[ f ] ), true ) && isUndone;
     for ( size_t f=0; f<setAside.size(); ++f )
         if ( stayed.end() == stayed.find( setAside[ f ] ) )
             isUndone = MoveInto( CVfsPaths::Join( incoming, setAside[ f ] ), CVfsPaths::Join( m_folder, setAside[ f ] ) ) && isUndone;
     if ( !isUndone )
         return false;
     RemoveFolder( incoming );
-    if ( !GetVfs().DeleteFile( CVfsPaths::Join( m_generations, MarkerFileName ), true ) )
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().DeleteFile( CVfsPaths::Join( m_generations, MarkerFileName ), true ) )
         return false;
     RemoveFolder( m_staging );
     return true;
@@ -761,17 +754,17 @@ CPackPublisher::Finish( void )
     const CORE::CString incoming = CVfsPaths::Join( m_generations, IncomingFolder );
     const CORE::CString older = CVfsPaths::Join( m_generations, OlderFolder );
     const CORE::CString previous = GetPreviousFolder();
-    if ( GetVfs().FileExists( CVfsPaths::Join( incoming, GenerationFileName ) ) )
+    if ( VFS::CVfsGlobal::Instance()->GetVfs().FileExists( CVfsPaths::Join( incoming, GenerationFileName ) ) )
     {
-        if ( GetVfs().DirExists( previous ) && ( !RemoveFolder( older ) || !GetVfs().MoveDir( previous, older ) ) )
+        if ( VFS::CVfsGlobal::Instance()->GetVfs().DirExists( previous ) && ( !RemoveFolder( older ) || !VFS::CVfsGlobal::Instance()->GetVfs().MoveDir( previous, older ) ) )
             return false;
-        if ( !GetVfs().MoveDir( incoming, previous ) )
+        if ( !VFS::CVfsGlobal::Instance()->GetVfs().MoveDir( incoming, previous ) )
             return false;
     }
     // without a generation there is nothing in it that a publication does not write anew
     if ( !RemoveFolder( incoming ) || !RemoveFolder( older ) )
         return false;
-    return GetVfs().DeleteFile( CVfsPaths::Join( m_generations, MarkerFileName ), true ) && GetVfs().DeleteFile( CVfsPaths::Join( m_generations, CompleteFile ), true );
+    return VFS::CVfsGlobal::Instance()->GetVfs().DeleteFile( CVfsPaths::Join( m_generations, MarkerFileName ), true ) && VFS::CVfsGlobal::Instance()->GetVfs().DeleteFile( CVfsPaths::Join( m_generations, CompleteFile ), true );
 }
 
 /*-------------------------------------------------------------------------//

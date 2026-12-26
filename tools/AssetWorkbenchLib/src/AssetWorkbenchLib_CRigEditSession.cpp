@@ -475,9 +475,9 @@ CRigEditSession::GetBindWorld( const CORE::CString& bone, MATH::TFloat32Matrix4D
     if ( node < 0 )
         return false;
     // as the applier sees it: the inverse of the inverse bind matrix of a joint, else the world transform
-    for ( size_t s=0; s<m_scene->skins.size(); ++s )
+    for ( size_t s=0; s<m_scene->m_skins.size(); ++s )
     {
-        const ASSETCONVERTER::CAssetSkin& skin = m_scene->skins[ s ];
+        const ASSETCONVERTER::CAssetSkin& skin = m_scene->m_skins[ s ];
         for ( size_t j=0; j<skin.joints.size() && j<skin.inverseBindMatrices.size(); ++j )
         {
             if ( skin.joints[ j ] == (UInt32) node )
@@ -500,9 +500,9 @@ CRigEditSession::GetParentName( const CORE::CString& bone ) const
     if ( GUCEF_NULL == m_scene )
         return CORE::CString::Empty;
     const Int32 node = m_scene->FindNode( bone );
-    if ( node < 0 || m_scene->nodes[ node ].parent < 0 )
+    if ( node < 0 || m_scene->m_nodes[ node ].parent < 0 )
         return CORE::CString::Empty;
-    return m_scene->nodes[ m_scene->nodes[ node ].parent ].name;
+    return m_scene->m_nodes[ m_scene->m_nodes[ node ].parent ].name;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -524,13 +524,13 @@ CRigEditSession::GetSkinningSignature( void ) const
     if ( GUCEF_NULL == m_scene )
         return signature;
     UInt32 bit = 1;
-    for ( size_t m=0; m<m_scene->meshes.size(); ++m )
-        for ( size_t s=0; s<m_scene->meshes[ m ].subMeshes.size(); ++s, ++bit )
-            if ( m_scene->meshes[ m ].subMeshes[ s ].IsSkinned() )
+    for ( size_t m=0; m<m_scene->m_meshes.size(); ++m )
+        for ( size_t s=0; s<m_scene->m_meshes[ m ].subMeshes.size(); ++s, ++bit )
+            if ( m_scene->m_meshes[ m ].subMeshes[ s ].IsSkinned() )
                 signature += bit * 2654435761u;
-    signature += (UInt32) m_scene->skins.size() * 31u + (UInt32) m_scene->nodes.size() * 131u;
-    for ( size_t n=0; n<m_scene->nodes.size(); ++n )
-        signature += (UInt32) ( m_scene->nodes[ n ].skin + 2 ) * (UInt32) ( n + 1 );
+    signature += (UInt32) m_scene->m_skins.size() * 31u + (UInt32) m_scene->m_nodes.size() * 131u;
+    for ( size_t n=0; n<m_scene->m_nodes.size(); ++n )
+        signature += (UInt32) ( m_scene->m_nodes[ n ].skin + 2 ) * (UInt32) ( n + 1 );
     return signature;
 }
 

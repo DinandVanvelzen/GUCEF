@@ -105,8 +105,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStoreAssetOpen
     };
 
     /** A file of the service the open can show */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SCandidate
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SCandidate
     {
+        public:
+
         CORE::CString path;                 /**< in the VFS of the service */
         CORE::CString stage;                /**< "intermediate", "cooked" or "source" */
         bool converted;                     /**< it stands for the original of the asset */
@@ -115,8 +117,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchStoreAssetOpen
         SCandidate( void );
     };
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SRequest
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SRequest
     {
+        public:
+
         CORE::CString assetId;
         bool sourceStage;                   /**< the original is asked for, not the converted file */
         bool cookedStage;                   /**< the cooked file is asked for; nothing else stands in for it */

@@ -52,11 +52,11 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetSavedSearch : public CORE::CIDataNodeSer
 {
     public:
 
-    CORE::CString searchId;
-    CORE::CString name;
-    CAssetSearchQuery query;
-    bool precanned;
-    Int64 sortOrder;
+    CORE::CString m_searchId;
+    CORE::CString m_name;
+    CAssetSearchQuery m_query;
+    bool m_precanned;
+    Int64 m_sortOrder;
 
     CAssetSavedSearch( void );
     virtual ~CAssetSavedSearch() GUCEF_VIRTUAL_OVERRIDE;

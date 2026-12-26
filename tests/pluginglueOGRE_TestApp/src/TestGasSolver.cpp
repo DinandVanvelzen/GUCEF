@@ -85,9 +85,9 @@ SFX::CGasDefinition
 MakeCube( UInt32 n )
 {
     SFX::CGasDefinition gas;
-    gas.extents[ 0 ] = gas.extents[ 1 ] = gas.extents[ 2 ] = (Float32) n;
-    gas.resolutionMaxAxis = n;
-    gas.pressureIterations = 8;
+    gas.m_extents[ 0 ] = gas.m_extents[ 1 ] = gas.m_extents[ 2 ] = (Float32) n;
+    gas.m_resolutionMaxAxis = n;
+    gas.m_pressureIterations = 8;
     return gas;
 }
 
@@ -125,71 +125,71 @@ PerformGasSolverTests( void )
         try
         {
             SFX::CEffectDefinition def;
-            def.id = "fx/gas";
-            def.duration = 4.0f;
+            def.m_id = "fx/gas";
+            def.m_duration = 4.0f;
             SFX::SEffectLayer sparks;
             sparks.name = "sparks";
             sparks.particleTemplate = "t";
             sparks.meshes.push_back( "debris_a.mesh" );
             sparks.meshes.push_back( "debris_b.mesh" );
-            def.layers.push_back( sparks );
+            def.m_layers.push_back( sparks );
             SFX::SEffectLayer gasLayer = MakeGasLayer( "fire" );
             SFX::CGasDefinition& gas = gasLayer.gas;
-            gas.extents[ 0 ] = 3.0f; gas.extents[ 1 ] = 4.0f; gas.extents[ 2 ] = 5.0f;
-            gas.pivot[ 1 ] = 2.0f;
-            gas.resolutionMaxAxis = 48;
-            gas.densityBuoyancy = -2.0f; gas.temperatureBuoyancy = 0.3f;
-            gas.gravity[ 1 ] = -9.8f;
-            gas.vorticityConfinement = 20.0f;
-            gas.densityDissipation = 5.0f; gas.temperatureDissipation = 4.0f; gas.velocityDissipation = 1.0f;
-            gas.dissipationModel = SFX::GASDISSIPATION_RECIPROCAL;
-            gas.pressureIterations = 12; gas.pressureRelaxation = 0.8f;
-            gas.openBoundary[ 3 ] = true;
-            gas.turbulence[ 1 ].enabled = true; gas.turbulence[ 1 ].frequency = 0.25f; gas.turbulence[ 1 ].densityGain = 7.0f;
+            gas.m_extents[ 0 ] = 3.0f; gas.m_extents[ 1 ] = 4.0f; gas.m_extents[ 2 ] = 5.0f;
+            gas.m_pivot[ 1 ] = 2.0f;
+            gas.m_resolutionMaxAxis = 48;
+            gas.m_densityBuoyancy = -2.0f; gas.m_temperatureBuoyancy = 0.3f;
+            gas.m_gravity[ 1 ] = -9.8f;
+            gas.m_vorticityConfinement = 20.0f;
+            gas.m_densityDissipation = 5.0f; gas.m_temperatureDissipation = 4.0f; gas.m_velocityDissipation = 1.0f;
+            gas.m_dissipationModel = SFX::GASDISSIPATION_RECIPROCAL;
+            gas.m_pressureIterations = 12; gas.m_pressureRelaxation = 0.8f;
+            gas.m_openBoundary[ 3 ] = true;
+            gas.m_turbulence[ 1 ].enabled = true; gas.m_turbulence[ 1 ].frequency = 0.25f; gas.m_turbulence[ 1 ].densityGain = 7.0f;
             SFX::CGasDefinition::SSource sphere;
             sphere.position[ 1 ] = -1.0f; sphere.radius = 0.5f; sphere.density = 10.0f; sphere.temperature = 50.0f;
             sphere.noiseExponent[ 0 ] = 2.0f; sphere.noiseFrequency[ 0 ] = 0.5f;
-            gas.sources.push_back( sphere );
+            gas.m_sources.push_back( sphere );
             SFX::CGasDefinition::SSource particles;
             particles.particleLayer = "sparks";
             particles.density = 1.0f; particles.velocityMult = 0.1f; particles.splatCellsVelocity = 2; particles.falloff = false;
-            gas.sources.push_back( particles );
-            gas.lights[ 0 ].enabled = true; gas.lights[ 0 ].direction[ 0 ] = 1.0f; gas.lights[ 0 ].direction[ 1 ] = 1.0f; gas.lights[ 0 ].intensity = 3.0f;
-            gas.lights[ 1 ].enabled = true; gas.lights[ 1 ].fromScene = true; gas.lights[ 1 ].maxSteps = 9;
-            gas.temperatureRamp.clear();
-            gas.temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 0.0f, 0.0f, 0.0f, 0.0f ) );
-            gas.temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 1.0f, 1.0f, 0.5f, 0.25f ) );
-            def.layers.push_back( gasLayer );
+            gas.m_sources.push_back( particles );
+            gas.m_lights[ 0 ].enabled = true; gas.m_lights[ 0 ].direction[ 0 ] = 1.0f; gas.m_lights[ 0 ].direction[ 1 ] = 1.0f; gas.m_lights[ 0 ].intensity = 3.0f;
+            gas.m_lights[ 1 ].enabled = true; gas.m_lights[ 1 ].fromScene = true; gas.m_lights[ 1 ].maxSteps = 9;
+            gas.m_temperatureRamp.clear();
+            gas.m_temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 0.0f, 0.0f, 0.0f, 0.0f ) );
+            gas.m_temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 1.0f, 1.0f, 0.5f, 0.25f ) );
+            def.m_layers.push_back( gasLayer );
 
             CORE::CDataNode node;
             ASSERT_TRUE( def.Serialize( node, CORE::CDataNodeSerializableSettings() ) );
             ASSERT_TRUE( 2 == node.GetAttributeValueOrChildValueByName( "version" ).AsUInt32() && 2 == SFX::CEffectDefinition::FormatVersion );
             SFX::CEffectDefinition back;
             ASSERT_TRUE( back.Deserialize( node, CORE::CDataNodeSerializableSettings() ) );
-            ASSERT_TRUE( 2 == back.layers.size() && SFX::EFFECTLAYERKIND_GAS == back.layers[ 1 ].kind );
-            ASSERT_TRUE( 2 == back.layers[ 0 ].meshes.size() && "debris_b.mesh" == back.layers[ 0 ].meshes[ 1 ] && back.layers[ 1 ].meshes.empty() );
-            const SFX::CGasDefinition& b = back.layers[ 1 ].gas;
-            ASSERT_TRUE( 4.0f == b.extents[ 1 ] && 5.0f == b.extents[ 2 ] && 2.0f == b.pivot[ 1 ] && 48 == b.resolutionMaxAxis );
-            ASSERT_TRUE( -2.0f == b.densityBuoyancy && 0.3f == b.temperatureBuoyancy && -9.8f == b.gravity[ 1 ] && 20.0f == b.vorticityConfinement );
-            ASSERT_TRUE( 5.0f == b.densityDissipation && 4.0f == b.temperatureDissipation && 1.0f == b.velocityDissipation && SFX::GASDISSIPATION_RECIPROCAL == b.dissipationModel );
-            ASSERT_TRUE( 12 == b.pressureIterations && 0.8f == b.pressureRelaxation && b.openBoundary[ 3 ] && !b.openBoundary[ 2 ] );
-            ASSERT_TRUE( !b.turbulence[ 0 ].enabled && b.turbulence[ 1 ].enabled && 0.25f == b.turbulence[ 1 ].frequency && 7.0f == b.turbulence[ 1 ].densityGain );
-            ASSERT_TRUE( 2 == b.sources.size() && b.sources[ 0 ].particleLayer.IsNULLOrEmpty() && -1.0f == b.sources[ 0 ].position[ 1 ] && 2.0f == b.sources[ 0 ].noiseExponent[ 0 ] );
-            ASSERT_TRUE( "sparks" == b.sources[ 1 ].particleLayer && 2 == b.sources[ 1 ].splatCellsVelocity && !b.sources[ 1 ].falloff && 0.1f == b.sources[ 1 ].velocityMult );
-            ASSERT_TRUE( b.lights[ 0 ].enabled && 3.0f == b.lights[ 0 ].intensity && b.lights[ 1 ].fromScene && 9 == b.lights[ 1 ].maxSteps );
-            ASSERT_TRUE( 2 == b.temperatureRamp.size() && 0.25f == b.temperatureRamp[ 1 ].colour[ 2 ] );
+            ASSERT_TRUE( 2 == back.m_layers.size() && SFX::EFFECTLAYERKIND_GAS == back.m_layers[ 1 ].kind );
+            ASSERT_TRUE( 2 == back.m_layers[ 0 ].meshes.size() && "debris_b.mesh" == back.m_layers[ 0 ].meshes[ 1 ] && back.m_layers[ 1 ].meshes.empty() );
+            const SFX::CGasDefinition& b = back.m_layers[ 1 ].gas;
+            ASSERT_TRUE( 4.0f == b.m_extents[ 1 ] && 5.0f == b.m_extents[ 2 ] && 2.0f == b.m_pivot[ 1 ] && 48 == b.m_resolutionMaxAxis );
+            ASSERT_TRUE( -2.0f == b.m_densityBuoyancy && 0.3f == b.m_temperatureBuoyancy && -9.8f == b.m_gravity[ 1 ] && 20.0f == b.m_vorticityConfinement );
+            ASSERT_TRUE( 5.0f == b.m_densityDissipation && 4.0f == b.m_temperatureDissipation && 1.0f == b.m_velocityDissipation && SFX::GASDISSIPATION_RECIPROCAL == b.m_dissipationModel );
+            ASSERT_TRUE( 12 == b.m_pressureIterations && 0.8f == b.m_pressureRelaxation && b.m_openBoundary[ 3 ] && !b.m_openBoundary[ 2 ] );
+            ASSERT_TRUE( !b.m_turbulence[ 0 ].enabled && b.m_turbulence[ 1 ].enabled && 0.25f == b.m_turbulence[ 1 ].frequency && 7.0f == b.m_turbulence[ 1 ].densityGain );
+            ASSERT_TRUE( 2 == b.m_sources.size() && b.m_sources[ 0 ].particleLayer.IsNULLOrEmpty() && -1.0f == b.m_sources[ 0 ].position[ 1 ] && 2.0f == b.m_sources[ 0 ].noiseExponent[ 0 ] );
+            ASSERT_TRUE( "sparks" == b.m_sources[ 1 ].particleLayer && 2 == b.m_sources[ 1 ].splatCellsVelocity && !b.m_sources[ 1 ].falloff && 0.1f == b.m_sources[ 1 ].velocityMult );
+            ASSERT_TRUE( b.m_lights[ 0 ].enabled && 3.0f == b.m_lights[ 0 ].intensity && b.m_lights[ 1 ].fromScene && 9 == b.m_lights[ 1 ].maxSteps );
+            ASSERT_TRUE( 2 == b.m_temperatureRamp.size() && 0.25f == b.m_temperatureRamp[ 1 ].colour[ 2 ] );
 
             // the layer name is the only thing a version 1 document needs of a gas layer: none at all
             CORE::CDataNode v1;
-            ASSERT_TRUE( def.layers.size() == 2 );
+            ASSERT_TRUE( def.m_layers.size() == 2 );
             SFX::CEffectDefinition plain;
-            plain.id = "fx/plain";
-            plain.layers.push_back( sparks );
-            plain.layers[ 0 ].meshes.clear();
+            plain.m_id = "fx/plain";
+            plain.m_layers.push_back( sparks );
+            plain.m_layers[ 0 ].meshes.clear();
             ASSERT_TRUE( plain.Serialize( v1, CORE::CDataNodeSerializableSettings() ) );
             v1.SetAttribute( "version", (UInt32) 1 );
             SFX::CEffectDefinition old;
-            ASSERT_TRUE( old.Deserialize( v1, CORE::CDataNodeSerializableSettings() ) && 1 == old.layers.size() && old.layers[ 0 ].meshes.empty() );
+            ASSERT_TRUE( old.Deserialize( v1, CORE::CDataNodeSerializableSettings() ) && 1 == old.m_layers.size() && old.m_layers[ 0 ].meshes.empty() );
             v1.SetAttribute( "version", (UInt32) 3 );
             SFX::CEffectDefinition future;
             ASSERT_FALSE( future.Deserialize( v1, CORE::CDataNodeSerializableSettings() ) );
@@ -206,51 +206,51 @@ PerformGasSolverTests( void )
         try
         {
             SFX::CEffectDefinition def;
-            def.id = "fx/gasbad";
+            def.m_id = "fx/gasbad";
             SFX::SEffectLayer sparks;
             sparks.name = "sparks";
             sparks.particleTemplate = "t";
-            def.layers.push_back( sparks );
+            def.m_layers.push_back( sparks );
             SFX::SEffectLayer gasLayer = MakeGasLayer( "gas" );
             SFX::CGasDefinition::SSource source;
             source.particleLayer = "sparks";
-            gasLayer.gas.sources.push_back( source );
-            def.layers.push_back( gasLayer );
+            gasLayer.gas.m_sources.push_back( source );
+            def.m_layers.push_back( gasLayer );
             CORE::CString problem;
             ASSERT_TRUE( def.Validate( problem ) );
 
-            def.layers[ 1 ].gas.sources[ 0 ].particleLayer = "missing";
+            def.m_layers[ 1 ].gas.m_sources[ 0 ].particleLayer = "missing";
             ASSERT_FALSE( def.Validate( problem ) );
             ASSERT_TRUE( problem.HasSubstr( "missing" ) > -1 );
-            def.layers[ 1 ].gas.sources[ 0 ].particleLayer = "gas";           // a layer that is not a particle layer
+            def.m_layers[ 1 ].gas.m_sources[ 0 ].particleLayer = "gas";           // a layer that is not a particle layer
             ASSERT_FALSE( def.Validate( problem ) );
-            def.layers[ 1 ].gas.sources[ 0 ].particleLayer = "sparks";
+            def.m_layers[ 1 ].gas.m_sources[ 0 ].particleLayer = "sparks";
             ASSERT_TRUE( def.Validate( problem ) );
 
             SFX::CGasDefinition gas = MakeCube( 8 );
             ASSERT_TRUE( gas.Validate( problem ) );
-            gas.extents[ 2 ] = 0.0f;
+            gas.m_extents[ 2 ] = 0.0f;
             ASSERT_FALSE( gas.Validate( problem ) );
             gas = MakeCube( 8 );
-            gas.resolutionMaxAxis = 3;
+            gas.m_resolutionMaxAxis = 3;
             ASSERT_FALSE( gas.Validate( problem ) );
             gas = MakeCube( 8 );
-            gas.pressureIterations = 100000;                                  // no upper limit on the iterations
+            gas.m_pressureIterations = 100000;                                  // no upper limit on the iterations
             ASSERT_TRUE( gas.Validate( problem ) );
-            gas.temperatureRamp.clear();
-            gas.temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 0.5f, 1.0f, 1.0f, 1.0f ) );
-            gas.temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 0.5f, 1.0f, 1.0f, 1.0f ) );
+            gas.m_temperatureRamp.clear();
+            gas.m_temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 0.5f, 1.0f, 1.0f, 1.0f ) );
+            gas.m_temperatureRamp.push_back( SFX::CGasDefinition::SRampKey( 0.5f, 1.0f, 1.0f, 1.0f ) );
             ASSERT_FALSE( gas.Validate( problem ) );
             gas = MakeCube( 8 );
-            gas.lights[ 0 ].enabled = true;
-            gas.lights[ 0 ].direction[ 0 ] = gas.lights[ 0 ].direction[ 1 ] = gas.lights[ 0 ].direction[ 2 ] = 0.0f;
+            gas.m_lights[ 0 ].enabled = true;
+            gas.m_lights[ 0 ].direction[ 0 ] = gas.m_lights[ 0 ].direction[ 1 ] = gas.m_lights[ 0 ].direction[ 2 ] = 0.0f;
             ASSERT_FALSE( gas.Validate( problem ) );
 
             // the time step: the frame, or the static one, times the scale
             gas = MakeCube( 8 );
-            gas.deltaTimeScale = 0.4f;
+            gas.m_deltaTimeScale = 0.4f;
             ASSERT_TRUE( Near( 0.04, gas.GetTimeStep( 0.1f ), 1e-6 ) );
-            gas.overrideDeltaTime = true;
+            gas.m_overrideDeltaTime = true;
             ASSERT_TRUE( Near( 0.4 / 60.0, gas.GetTimeStep( 0.1f ), 1e-6 ) );
 
             // the ramp is interpolated and clamped
@@ -271,7 +271,7 @@ PerformGasSolverTests( void )
         try
         {
             SFX::CGasDefinition gas = MakeCube( 16 );
-            gas.openBoundary[ 0 ] = gas.openBoundary[ 1 ] = true;
+            gas.m_openBoundary[ 0 ] = gas.m_openBoundary[ 1 ] = true;
             CGasGridSolver solver;
             ASSERT_TRUE( 16 == solver.Reset( gas, 64 ) );
             CGasGrid& g = solver.GetGrid();
@@ -305,7 +305,7 @@ PerformGasSolverTests( void )
             // per sweep, 200 sweeps give 1e-5 of the error
             SFX::CGasDefinition gas = MakeCube( 8 );
             for ( UInt32 face=0; face<6; ++face )
-                gas.openBoundary[ face ] = true;
+                gas.m_openBoundary[ face ] = true;
             CGasGridSolver solver;
             solver.Reset( gas, 64 );
             CGasGrid& g = solver.GetGrid();
@@ -324,7 +324,7 @@ PerformGasSolverTests( void )
             // one open face only (+y): the closed faces do not move and the divergence still falls (the lowest mode of the
             // iteration has the radius ( cos( pi / 16 ) + 2 ) / 3 = 0.9936: 200 sweeps leave 0.28 of it)
             SFX::CGasDefinition halfOpen = MakeCube( 8 );
-            halfOpen.openBoundary[ 3 ] = true;
+            halfOpen.m_openBoundary[ 3 ] = true;
             CGasGridSolver closed;
             closed.Reset( halfOpen, 64 );
             CGasGrid& c = closed.GetGrid();
@@ -368,8 +368,8 @@ PerformGasSolverTests( void )
         try
         {
             SFX::CGasDefinition gas = MakeCube( 8 );
-            gas.temperatureBuoyancy = 30.0f;
-            gas.densityBuoyancy = 10.0f;
+            gas.m_temperatureBuoyancy = 30.0f;
+            gas.m_densityBuoyancy = 10.0f;
             CGasGridSolver solver;
             solver.Reset( gas, 64 );
             solver.SetStageEnabled( GASSTAGE_ADVECTVELOCITY, false );
@@ -421,8 +421,8 @@ PerformGasSolverTests( void )
             for ( UInt32 m=0; m<3; ++m )
             {
                 SFX::CGasDefinition gas = MakeCube( 8 );
-                gas.densityDissipation = 5.0f; gas.temperatureDissipation = 5.0f; gas.velocityDissipation = 5.0f;
-                gas.dissipationModel = models[ m ];
+                gas.m_densityDissipation = 5.0f; gas.m_temperatureDissipation = 5.0f; gas.m_velocityDissipation = 5.0f;
+                gas.m_dissipationModel = models[ m ];
                 CGasGridSolver solver;
                 solver.Reset( gas, 64 );
                 solver.SetStageEnabled( GASSTAGE_ADVECTVELOCITY, false );
@@ -439,7 +439,7 @@ PerformGasSolverTests( void )
             }
 
             SFX::CGasDefinition confine = MakeCube( 8 );
-            confine.vorticityConfinement = 20.0f;
+            confine.m_vorticityConfinement = 20.0f;
             CGasGridSolver zero;
             zero.Reset( confine, 64 );
             zero.Step( 0.1f, none );
@@ -463,7 +463,7 @@ PerformGasSolverTests( void )
             // an open +y face: a blob carried upward leaves the grid
             {
                 SFX::CGasDefinition gas = MakeCube( 8 );
-                gas.openBoundary[ 3 ] = true;
+                gas.m_openBoundary[ 3 ] = true;
                 CGasGridSolver solver;
                 solver.Reset( gas, 64 );
                 solver.SetStageEnabled( GASSTAGE_PROJECT, false );
@@ -484,7 +484,7 @@ PerformGasSolverTests( void )
             for ( UInt32 mode=0; mode<2; ++mode )
             {
                 SFX::CGasDefinition gas = MakeCube( 8 );
-                gas.openBoundary[ 3 ] = ( 0 == mode );
+                gas.m_openBoundary[ 3 ] = ( 0 == mode );
                 CGasGridSolver solver;
                 solver.Reset( gas, 64 );
                 solver.SetStageEnabled( GASSTAGE_PROJECT, false );
@@ -524,7 +524,7 @@ PerformGasSolverTests( void )
             SFX::CGasDefinition sphereGas = MakeCube( 8 );
             SFX::CGasDefinition::SSource sphere;
             sphere.radius = 1.5f; sphere.density = 10.0f; sphere.temperature = 5.0f; sphere.falloff = false;
-            sphereGas.sources.push_back( sphere );
+            sphereGas.m_sources.push_back( sphere );
             CGasGridSolver a, b;
             a.Reset( sphereGas, 64 ); b.Reset( sphereGas, 64 );
             for ( UInt32 s=0; s<6; ++s )
@@ -538,9 +538,9 @@ PerformGasSolverTests( void )
             ASSERT_TRUE( ga.density == b.GetGrid().density && ga.temperature == b.GetGrid().temperature );
             ASSERT_TRUE( ga.u == b.GetGrid().u && ga.v == b.GetGrid().v && ga.w == b.GetGrid().w );
             // the same with turbulence and confinement switched on
-            sphereGas.vorticityConfinement = 5.0f;
-            sphereGas.turbulence[ 0 ].enabled = true; sphereGas.turbulence[ 0 ].densityGain = 4.0f; sphereGas.turbulence[ 0 ].frequency = 0.5f;
-            sphereGas.temperatureBuoyancy = 3.0f;
+            sphereGas.m_vorticityConfinement = 5.0f;
+            sphereGas.m_turbulence[ 0 ].enabled = true; sphereGas.m_turbulence[ 0 ].densityGain = 4.0f; sphereGas.m_turbulence[ 0 ].frequency = 0.5f;
+            sphereGas.m_temperatureBuoyancy = 3.0f;
             CGasGridSolver c, d;
             c.Reset( sphereGas, 64 ); d.Reset( sphereGas, 64 );
             for ( UInt32 s=0; s<6; ++s )
@@ -560,8 +560,8 @@ PerformGasSolverTests( void )
         try
         {
             SFX::CGasDefinition gas = MakeCube( 16 );
-            gas.extents[ 1 ] = 8.0f;
-            gas.resolutionMaxAxis = 256;
+            gas.m_extents[ 1 ] = 8.0f;
+            gas.m_resolutionMaxAxis = 256;
             CGasGridSolver solver;
             ASSERT_TRUE( 32 == solver.Reset( gas, 32 ) );
             const CGasGrid& g = solver.GetGrid();

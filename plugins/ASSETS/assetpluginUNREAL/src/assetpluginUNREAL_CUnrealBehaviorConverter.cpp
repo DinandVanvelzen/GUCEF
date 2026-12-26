@@ -177,18 +177,18 @@ CUnrealBehaviorConverter::AddToScene( CUnrealPackage& package                   
             return false;
         }
         ASSETCONVERTER::CAssetDataObject object( name, ASSETCONVERTER::CAssetDataObject::KindBlackboard );
-        object.className = className;
-        object.sourcePath = sourcePath;
-        if ( !definition.SaveConfig( object.payload ) )
+        object.m_className = className;
+        object.m_sourcePath = sourcePath;
+        if ( !definition.SaveConfig( object.m_payload ) )
         {
             report.AddError( "unreal", name, "The blackboard cannot be written" );
             return false;
         }
-        object.references = reader.GetReferences();
+        object.m_references = reader.GetReferences();
         ReportReader( reader, name, report );
         ReportClassCounts( reader.GetUnsupportedKeyTypes(), name, "are keys of a type that has no counterpart: the keys are kept as objects of that class", report );
         report.AddInfo( "unreal", name, "Blackboard with " + CORE::UInt32ToString( (UInt32) definition.GetKeys().size() ) + " keys" );
-        scene.dataObjects.push_back( object );
+        scene.m_dataObjects.push_back( object );
         return true;
     }
 
@@ -209,16 +209,16 @@ CUnrealBehaviorConverter::AddToScene( CUnrealPackage& package                   
             return false;
         }
         ASSETCONVERTER::CAssetDataObject object( name, ASSETCONVERTER::CAssetDataObject::KindEnvQuery );
-        object.className = className;
-        object.sourcePath = sourcePath;
-        if ( !query.SaveConfig( object.payload ) )
+        object.m_className = className;
+        object.m_sourcePath = sourcePath;
+        if ( !query.SaveConfig( object.m_payload ) )
         {
             report.AddError( "unreal", name, "The environment query cannot be written" );
             return false;
         }
-        object.references = reader.GetReferences();
+        object.m_references = reader.GetReferences();
         report.AddInfo( "unreal", name, "Environment query with " + CORE::UInt32ToString( (UInt32) query.GetOptions().size() ) + " options" );
-        scene.dataObjects.push_back( object );
+        scene.m_dataObjects.push_back( object );
         return true;
     }
 
@@ -237,24 +237,24 @@ CUnrealBehaviorConverter::AddToScene( CUnrealPackage& package                   
         return false;
     }
     ASSETCONVERTER::CAssetDataObject object( name, ASSETCONVERTER::CAssetDataObject::KindBehaviorTree );
-    object.className = className;
-    object.sourcePath = sourcePath;
-    if ( !tree.SaveConfig( object.payload ) )
+    object.m_className = className;
+    object.m_sourcePath = sourcePath;
+    if ( !tree.SaveConfig( object.m_payload ) )
     {
         report.AddError( "unreal", name, "The behavior tree cannot be written" );
         return false;
     }
-    object.references = reader.GetReferences();
+    object.m_references = reader.GetReferences();
     report.AddInfo( "unreal", name, "Behavior tree with " + CORE::UInt32ToString( reader.GetNodeCount() ) + " nodes, " + CORE::UInt32ToString( reader.GetDecoratorCount() ) + " decorators and " +
                     CORE::UInt32ToString( reader.GetServiceCount() ) + " services" );
-    scene.dataObjects.push_back( object );
+    scene.m_dataObjects.push_back( object );
 
     if ( !reader.GetViewData().IsEmpty() )
     {
         ASSETCONVERTER::CAssetDataObject view( name, ASSETCONVERTER::CAssetDataObject::KindBehaviorTreeView );
-        view.sourcePath = sourcePath;
-        if ( reader.GetViewData().SaveConfig( view.payload ) )
-            scene.dataObjects.push_back( view );
+        view.m_sourcePath = sourcePath;
+        if ( reader.GetViewData().SaveConfig( view.m_payload ) )
+            scene.m_dataObjects.push_back( view );
         else
             report.AddWarning( "unreal", name, "The places and comments of the editor graph cannot be written" );
     }
@@ -331,15 +331,15 @@ CUnrealBehaviorConverter::AddBlueprintType( const CUnrealBlueprint& blueprint   
     catalogue.SetName( blueprint.name );
     catalogue.SetType( type );
     ASSETCONVERTER::CAssetDataObject object( blueprint.name, ASSETCONVERTER::CAssetDataObject::KindBehaviorTypes );
-    object.className = blueprint.generatedClassName;
-    object.sourcePath = sourcePath;
-    if ( !catalogue.SaveConfig( object.payload ) )
+    object.m_className = blueprint.generatedClassName;
+    object.m_sourcePath = sourcePath;
+    if ( !catalogue.SaveConfig( object.m_payload ) )
     {
         report.AddWarning( "unreal", blueprint.name, "The description of the behavior tree " + role + " cannot be written" );
         return false;
     }
     report.AddInfo( "unreal", blueprint.name, "Description of a behavior tree " + role + " with " + CORE::UInt32ToString( (UInt32) type.GetProperties().size() ) + " properties" );
-    scene.dataObjects.push_back( object );
+    scene.m_dataObjects.push_back( object );
     return true;
 }
 

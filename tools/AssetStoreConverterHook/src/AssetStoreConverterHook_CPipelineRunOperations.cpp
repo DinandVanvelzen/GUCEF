@@ -448,8 +448,8 @@ bool
 CheckBeforeRun( CPipelineOperationCall& call, const ASSETCONVERTER::CAssetPackManifest& manifest, const CConverterLicenceDecision& licence, bool checkLock )
 {GUCEF_TRACE;
 
-    if ( !licence.conversionAllowed && call.IsLicenceBypassed( licence, manifest.store ) )
-        call.NoteLicenceBypass( manifest.id, licence.reason );
+    if ( !licence.conversionAllowed && call.IsLicenceBypassed( licence, manifest.m_store ) )
+        call.NoteLicenceBypass( manifest.m_id, licence.reason );
     else
     if ( !licence.conversionAllowed )
     {
@@ -476,11 +476,11 @@ FilterProfiles( CPipelineOperationCall& call, ASSETCONVERTER::CAssetPackManifest
     for ( size_t p=0; p<call.request.profiles.size(); ++p )
     {
         bool found = false;
-        for ( size_t m=0; m<manifest.cookProfiles.size() && !found; ++m )
+        for ( size_t m=0; m<manifest.m_cookProfiles.size() && !found; ++m )
         {
-            if ( manifest.cookProfiles[ m ].name == call.request.profiles[ p ] )
+            if ( manifest.m_cookProfiles[ m ].m_name == call.request.profiles[ p ] )
             {
-                kept.push_back( manifest.cookProfiles[ m ] );
+                kept.push_back( manifest.m_cookProfiles[ m ] );
                 found = true;
             }
         }
@@ -490,7 +490,7 @@ FilterProfiles( CPipelineOperationCall& call, ASSETCONVERTER::CAssetPackManifest
             return false;
         }
     }
-    manifest.cookProfiles = kept;
+    manifest.m_cookProfiles = kept;
     return true;
 }
 
@@ -673,8 +673,8 @@ CPipelineRunOperations::ValidatePack( CPipelineOperationCall& call, const CORE::
         ASSETCONVERTER::CPluginStackEntry::TEntryVector entries;
         if ( !ASSETCONVERTER::CPluginStackEntry::DeserializeList( *validators, entries ) )
             return call.Fail( CPipelineOperationCall::ErrorInvalidArguments, "validators is a list of { name, settings }" );
-        manifest.hasValidators = true;
-        manifest.validators = entries;
+        manifest.m_hasValidators = true;
+        manifest.m_validators = entries;
     }
     ASSETCONVERTER::CAssetPipelineOptions options;
     ASSETSTORE::CAssetStoreGlobal::Instance()->GetAdjustmentKindTable().GetAuthoredInputPlacements( options.authoredInputPlacements );
@@ -743,27 +743,27 @@ CPipelineRunOperations::ConvertFile( CPipelineOperationCall& call, const CORE::C
     const CORE::CString folder = ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::Join( work->vfsPath, "adhoc" ), jobKey );
 
     ASSETCONVERTER::CAssetPackManifest manifest;
-    manifest.id = "adhoc-" + jobKey;
-    manifest.title = ASSETCONVERTER::CVfsPaths::NameOf( sourceVfs );
-    manifest.licenceRecord = recordId;
-    manifest.licenceFolder = "/" + ASSETCONVERTER::CVfsPaths::Normalize( recordFolder );
+    manifest.m_id = "adhoc-" + jobKey;
+    manifest.m_title = ASSETCONVERTER::CVfsPaths::NameOf( sourceVfs );
+    manifest.m_licenceRecord = recordId;
+    manifest.m_licenceFolder = "/" + ASSETCONVERTER::CVfsPaths::Normalize( recordFolder );
     CORE::CString archiveType;
     if ( vfs.TryGetArchiveTypeForFile( sourceVfs, archiveType ) && !archiveType.IsNULLOrEmpty() )
     {
-        manifest.source = "/" + ASSETCONVERTER::CVfsPaths::Normalize( sourceVfs );
+        manifest.m_source = "/" + ASSETCONVERTER::CVfsPaths::Normalize( sourceVfs );
     }
     else
     {
-        manifest.source = "/" + ASSETCONVERTER::CVfsPaths::FolderOf( sourceVfs );
-        manifest.assets.push_back( ASSETCONVERTER::CVfsPaths::NameOf( sourceVfs ) );
+        manifest.m_source = "/" + ASSETCONVERTER::CVfsPaths::FolderOf( sourceVfs );
+        manifest.m_assets.push_back( ASSETCONVERTER::CVfsPaths::NameOf( sourceVfs ) );
     }
     const CORE::CString importer = call.GetArgument( "importer" );
-    manifest.importer = importer.IsNULLOrEmpty() ? ASSETCONVERTER::CAssetPackManifest::AutoImporter : importer;
-    manifest.intermediate = "/" + ASSETCONVERTER::CVfsPaths::Join( folder, "intermediate" );
-    manifest.output = "/" + ASSETCONVERTER::CVfsPaths::Join( folder, "output" );
-    call.GetCookTargets( manifest.cookTargets );
-    manifest.cookProfiles.push_back( ASSETCONVERTER::CCookProfile( "desktop" ) );
-    manifest.manifestFolder = folder;
+    manifest.m_importer = importer.IsNULLOrEmpty() ? ASSETCONVERTER::CAssetPackManifest::AutoImporter : importer;
+    manifest.m_intermediate = "/" + ASSETCONVERTER::CVfsPaths::Join( folder, "intermediate" );
+    manifest.m_output = "/" + ASSETCONVERTER::CVfsPaths::Join( folder, "output" );
+    call.GetCookTargets( manifest.m_cookTargets );
+    manifest.m_cookProfiles.push_back( ASSETCONVERTER::CCookProfile( "desktop" ) );
+    manifest.m_manifestFolder = folder;
     if ( !CheckBeforeRun( call, manifest, licence, true ) )
         return call.result.status;
 

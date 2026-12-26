@@ -69,19 +69,19 @@ MakeSquare( Float32 area, Float32 cover, Int32 material )
     const Float32 side = sqrtf( area );
     const Float32 uvSide = sqrtf( cover );
     CAssetSubMesh subMesh;
-    subMesh.materialIndex = material;
+    subMesh.m_materialIndex = material;
     for ( UInt32 v=0; v<4; ++v )
     {
         const Float32 x = 1 == v || 2 == v ? 1.0f : 0.0f;
         const Float32 y = v > 1 ? 1.0f : 0.0f;
-        subMesh.positions.push_back( x * side );
-        subMesh.positions.push_back( 0.0f );
-        subMesh.positions.push_back( y * side );
-        subMesh.uvSets[ 0 ].push_back( x * uvSide );
-        subMesh.uvSets[ 0 ].push_back( y * uvSide );
+        subMesh.m_positions.push_back( x * side );
+        subMesh.m_positions.push_back( 0.0f );
+        subMesh.m_positions.push_back( y * side );
+        subMesh.m_uvSets[ 0 ].push_back( x * uvSide );
+        subMesh.m_uvSets[ 0 ].push_back( y * uvSide );
     }
     const UInt32 indices[ 6 ] = { 0, 1, 2, 0, 2, 3 };
-    subMesh.indices.assign( indices, indices + 6 );
+    subMesh.m_indices.assign( indices, indices + 6 );
     CAssetMesh mesh;
     mesh.subMeshes.push_back( subMesh );
     return mesh;
@@ -95,13 +95,13 @@ AddMaterial( CAssetScene& scene, const CORE::CString& name )
 {GUCEF_TRACE;
 
     CAssetTexture texture;
-    texture.name = name;
-    scene.textures.push_back( texture );
+    texture.m_name = name;
+    scene.m_textures.push_back( texture );
     CAssetMaterial material;
-    material.name = name;
-    material.baseColorTexture = CAssetTextureReference( (Int32) scene.textures.size() - 1 );
-    scene.materials.push_back( material );
-    return (Int32) scene.materials.size() - 1;
+    material.m_name = name;
+    material.m_baseColorTexture = CAssetTextureReference( (Int32) scene.m_textures.size() - 1 );
+    scene.m_materials.push_back( material );
+    return (Int32) scene.m_materials.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -110,11 +110,11 @@ void
 AddShownMesh( CAssetScene& scene, const CAssetMesh& mesh, Float32 scale )
 {GUCEF_TRACE;
 
-    scene.meshes.push_back( mesh );
+    scene.m_meshes.push_back( mesh );
     CAssetNode node;
-    node.mesh = (Int32) scene.meshes.size() - 1;
+    node.mesh = (Int32) scene.m_meshes.size() - 1;
     node.transform.scale = MATH::TFloat32Vector3D( scale, scale, scale );
-    scene.nodes.push_back( node );
+    scene.m_nodes.push_back( node );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -124,8 +124,8 @@ MakeProfile( Float32 texelsPerPixel )
 {GUCEF_TRACE;
 
     CCookProfile profile;
-    profile.pixelSizeAtNearest = ExamplePixel;
-    profile.texelsPerPixel = texelsPerPixel;
+    profile.m_pixelSizeAtNearest = ExamplePixel;
+    profile.m_texelsPerPixel = texelsPerPixel;
     return profile;
 }
 
@@ -187,15 +187,15 @@ PerformTextureSizeRuleTests( void )
     try
     {
         CCookProfile profile;
-        profile.maxTextureSize = 2048;
+        profile.m_maxTextureSize = 2048;
         ASSERT_TRUE( 1024 == CTextureSizeRule::FitSide( 1024, 0, profile ) && 2048 == CTextureSizeRule::FitSide( 4096, 0, profile ) );
         ASSERT_TRUE( 512 == CTextureSizeRule::FitSide( 1024, 512, profile ) && 256 == CTextureSizeRule::FitSide( 256, 512, profile ) && 2048 == CTextureSizeRule::FitSide( 4096, 4096, profile ) );
-        profile.textureScale = 0.5f;
+        profile.m_textureScale = 0.5f;
         ASSERT_TRUE( 512 == CTextureSizeRule::FitSide( 1024, 0, profile ) && 1024 == CTextureSizeRule::FitSide( 4096, 0, profile ) );
         ASSERT_TRUE( 256 == CTextureSizeRule::FitSide( 1024, 512, profile ) && 256 == CTextureSizeRule::FitSide( 256, 512, profile ) && 2048 == CTextureSizeRule::FitSide( 4096, 4096, profile ) );
         // few texels have a meaning each
         ASSERT_TRUE( 64 == CTextureSizeRule::FitSide( 100, 0, profile ) && 64 == CTextureSizeRule::FitSide( 64, 0, profile ) && 16 == CTextureSizeRule::FitSide( 16, 0, profile ) );
-        profile.maxTextureSize = 0;
+        profile.m_maxTextureSize = 0;
         ASSERT_TRUE( 2048 == CTextureSizeRule::FitSide( 4096, 0, profile ) );
     }
     catch ( ... )
@@ -216,34 +216,34 @@ PerformTextureSizeRuleTests( void )
         CAssetScene plain( scene );
         CConversionReport report;
         ASSERT_TRUE( 2 == Apply( scene, MakeProfile( 1.5f ), report ) );
-        ASSERT_TRUE( 512 == scene.textures[ shared ].maxSize && 64 == scene.textures[ small ].maxSize );
+        ASSERT_TRUE( 512 == scene.m_textures[ shared ].m_maxSize && 64 == scene.m_textures[ small ].m_maxSize );
         ASSERT_TRUE( 1 == report.GetEntries().size() && 1 == report.GetEntries()[ 0 ].items.size() );
         const CORE::CString text = report.GetEntries()[ 0 ].items[ 0 ].message;
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TextureSizeRuleTests: " << text );
         ASSERT_TRUE( text.HasSubstr( "512 texels a side", true ) >= 0 && text.HasSubstr( "247 texels per metre: shared", true ) >= 0 );
 
         // a size that is there stays, and without a view nothing changes
-        ASSERT_TRUE( 0 == Apply( scene, MakeProfile( 4.0f ), report ) && 512 == scene.textures[ shared ].maxSize );
-        ASSERT_TRUE( 0 == Apply( plain, CCookProfile(), report ) && 0 == plain.textures[ shared ].maxSize );
+        ASSERT_TRUE( 0 == Apply( scene, MakeProfile( 4.0f ), report ) && 512 == scene.m_textures[ shared ].m_maxSize );
+        ASSERT_TRUE( 0 == Apply( plain, CCookProfile(), report ) && 0 == plain.m_textures[ shared ].m_maxSize );
 
         // the size that a node gives, a layout that repeats and the tiling of a slot
         CAssetScene tiled;
         const Int32 scaled = AddMaterial( tiled, "scaled" );
         const Int32 repeated = AddMaterial( tiled, "repeated" );
         const Int32 tiling = AddMaterial( tiled, "tiling" );
-        tiled.materials[ tiling ].baseColorTexture.hasTransform = true;
-        tiled.materials[ tiling ].baseColorTexture.tiling[ 0 ] = tiled.materials[ tiling ].baseColorTexture.tiling[ 1 ] = 2.0f;
+        tiled.m_materials[ tiling ].m_baseColorTexture.hasTransform = true;
+        tiled.m_materials[ tiling ].m_baseColorTexture.tiling[ 0 ] = tiled.m_materials[ tiling ].m_baseColorTexture.tiling[ 1 ] = 2.0f;
         AddShownMesh( tiled, MakeSquare( 3.0f, 0.7f, scaled ), 2.0f );
         AddShownMesh( tiled, MakeSquare( 3.0f, 2.8f, repeated ), 1.0f );
         AddShownMesh( tiled, MakeSquare( 3.0f, 0.7f, tiling ), 1.0f );
         ASSERT_TRUE( 3 == Apply( tiled, MakeProfile( 1.0f ), report ) );
-        ASSERT_TRUE( 512 == tiled.textures[ scaled ].maxSize && 128 == tiled.textures[ repeated ].maxSize && 128 == tiled.textures[ tiling ].maxSize );
+        ASSERT_TRUE( 512 == tiled.m_textures[ scaled ].m_maxSize && 128 == tiled.m_textures[ repeated ].m_maxSize && 128 == tiled.m_textures[ tiling ].m_maxSize );
 
         // of the copies of a mesh the largest counts
         CAssetScene copies;
         const Int32 copied = AddMaterial( copies, "copied" );
-        copies.meshes.push_back( MakeSquare( 3.0f, 0.7f, copied ) );
-        copies.nodes.push_back( CAssetNode() );
+        copies.m_meshes.push_back( MakeSquare( 3.0f, 0.7f, copied ) );
+        copies.m_nodes.push_back( CAssetNode() );
         CAssetInstanceBatch batch;
         batch.node = 0;
         batch.mesh = 0;
@@ -252,8 +252,8 @@ PerformTextureSizeRuleTests( void )
         const Float32 scales[ 2 ][ 3 ] = { { 1.0f, 1.0f, 1.0f }, { 2.0f, 2.0f, 2.0f } };
         batch.AddInstance( place, rotation, scales[ 0 ] );
         batch.AddInstance( place, rotation, scales[ 1 ] );
-        copies.instanceBatches.push_back( batch );
-        ASSERT_TRUE( 1 == Apply( copies, MakeProfile( 1.0f ), report ) && 512 == copies.textures[ copied ].maxSize );
+        copies.m_instanceBatches.push_back( batch );
+        ASSERT_TRUE( 1 == Apply( copies, MakeProfile( 1.0f ), report ) && 512 == copies.m_textures[ copied ].m_maxSize );
     }
     catch ( ... )
     {
@@ -271,7 +271,7 @@ PerformTextureSizeRuleTests( void )
         const Int32 otherSet = AddMaterial( scene, "other set" );
         const Int32 detail = AddMaterial( scene, "detail" );
         const Int32 usual = AddMaterial( scene, "usual" );
-        scene.materials[ otherSet ].baseColorTexture.texCoord = 1;
+        scene.m_materials[ otherSet ].m_baseColorTexture.texCoord = 1;
         AddShownMesh( scene, MakeSquare( 3.0f, 0.0f, palette ), 1.0f );
         AddShownMesh( scene, MakeSquare( 3.0f, 0.7f, onDecal ), 1.0f );
         AddShownMesh( scene, MakeSquare( 3.0f, 0.7f, otherSet ), 1.0f );
@@ -279,16 +279,16 @@ PerformTextureSizeRuleTests( void )
         AddShownMesh( scene, MakeSquare( 3.0f, 0.7f, usual ), 1.0f );
         CAssetDecal decal;
         decal.material = onDecal;
-        scene.decals.push_back( decal );
+        scene.m_decals.push_back( decal );
         CORE::CDataNode extension( "TEST_detail", GUCEF_DATATYPE_OBJECT );
         CORE::CDataNode slot( "detailTexture", GUCEF_DATATYPE_OBJECT );
         slot.SetAttribute( "index", detail );
         extension.AddChild( slot );
-        scene.materials[ usual ].extensions.AddChild( extension );
+        scene.m_materials[ usual ].m_extensions.AddChild( extension );
         CConversionReport report;
         ASSERT_TRUE( 1 == Apply( scene, MakeProfile( 1.0f ), report ) );
-        ASSERT_TRUE( 0 == scene.textures[ palette ].maxSize && 0 == scene.textures[ onDecal ].maxSize && 0 == scene.textures[ unshown ].maxSize );
-        ASSERT_TRUE( 0 == scene.textures[ otherSet ].maxSize && 0 == scene.textures[ detail ].maxSize && 256 == scene.textures[ usual ].maxSize );
+        ASSERT_TRUE( 0 == scene.m_textures[ palette ].m_maxSize && 0 == scene.m_textures[ onDecal ].m_maxSize && 0 == scene.m_textures[ unshown ].m_maxSize );
+        ASSERT_TRUE( 0 == scene.m_textures[ otherSet ].m_maxSize && 0 == scene.m_textures[ detail ].m_maxSize && 256 == scene.m_textures[ usual ].m_maxSize );
         ASSERT_TRUE( report.GetEntries()[ 0 ].items[ 0 ].message.HasSubstr( "5 texture(s) keep", true ) >= 0 );
     }
     catch ( ... )
@@ -301,19 +301,19 @@ PerformTextureSizeRuleTests( void )
     try
     {
         CCookProfile profile( MakeProfile( 1.5f ) );
-        profile.textureScale = 0.5f;
+        profile.m_textureScale = 0.5f;
         CORE::CDataNode node( "profile", GUCEF_DATATYPE_OBJECT );
         ASSERT_TRUE( profile.Serialize( node ) );
         CCookProfile read;
         ASSERT_TRUE( read.Deserialize( node ) );
-        ASSERT_TRUE( Near( 0.5f, read.textureScale ) && Near( ExamplePixel, read.pixelSizeAtNearest ) && Near( 1.5f, read.texelsPerPixel ) );
+        ASSERT_TRUE( Near( 0.5f, read.m_textureScale ) && Near( ExamplePixel, read.m_pixelSizeAtNearest ) && Near( 1.5f, read.m_texelsPerPixel ) );
         CORE::CDataNode standard( "profile", GUCEF_DATATYPE_OBJECT );
         ASSERT_TRUE( CCookProfile().Serialize( standard ) );
         ASSERT_FALSE( standard.IsAttribute( "textureScale" ) || standard.IsAttribute( "pixelSizeAtNearest" ) || standard.IsAttribute( "texelsPerPixel" ) );
         CORE::CDataNode odd;
         ASSERT_TRUE( CCanonicalJson::Parse( "{ \"name\": \"odd\", \"textureScale\": -2, \"pixelSizeAtNearest\": -1, \"texelsPerPixel\": 0 }", odd ) );
         CCookProfile kept;
-        ASSERT_TRUE( kept.Deserialize( odd ) && 1.0f == kept.textureScale && 0.0f == kept.pixelSizeAtNearest && 1.0f == kept.texelsPerPixel );
+        ASSERT_TRUE( kept.Deserialize( odd ) && 1.0f == kept.m_textureScale && 0.0f == kept.m_pixelSizeAtNearest && 1.0f == kept.m_texelsPerPixel );
     }
     catch ( ... )
     {
@@ -350,15 +350,15 @@ PerformTextureSizeRuleTests( void )
         CConversionReport report;
         report.SelectAsset( "asset" );
         CAssetTexture texture;
-        texture.name = "wall";
-        texture.usage = TEXTUREUSAGE_COLOUR;
-        texture.sources.push_back( folder + "/src/wall.png" );
+        texture.m_name = "wall";
+        texture.m_usage = TEXTUREUSAGE_COLOUR;
+        texture.m_sources.push_back( folder + "/src/wall.png" );
         const UInt32 needed[ 5 ] = { 0, 64, 128, 512, 64 };
         const UInt32 sides[ 5 ] = { 256, 64, 128, 256, 64 };
         CORE::CString names[ 5 ];
         for ( UInt32 n=0; n<5; ++n )
         {
-            texture.maxSize = needed[ n ];
+            texture.m_maxSize = needed[ n ];
             ASSERT_TRUE( cooker.Cook( texture, names[ n ], report ) && sides[ n ] == GetSideOf( cooker.ToVfsPath( names[ n ] ) ) );
         }
         ASSERT_TRUE( names[ 0 ] == names[ 3 ] && names[ 1 ] == names[ 4 ] && names[ 0 ] != names[ 1 ] && names[ 1 ] != names[ 2 ] );
@@ -366,21 +366,21 @@ PerformTextureSizeRuleTests( void )
 
         // a derived texture, first in the size that it needs and then in full
         CAssetTexture derived( texture );
-        derived.operations.push_back( CTextureOperation::Invert( 7 ) );
+        derived.m_operations.push_back( CTextureOperation::Invert( 7 ) );
         CORE::CString derivedNames[ 2 ];
-        derived.maxSize = 64;
+        derived.m_maxSize = 64;
         ASSERT_TRUE( cooker.CookDerived( derived, derivedNames[ 0 ], report ) && 64 == GetSideOf( cooker.ToVfsPath( derivedNames[ 0 ] ) ) );
-        derived.maxSize = 0;
+        derived.m_maxSize = 0;
         ASSERT_TRUE( cooker.CookDerived( derived, derivedNames[ 1 ], report ) && 256 == GetSideOf( cooker.ToVfsPath( derivedNames[ 1 ] ) ) );
         ASSERT_TRUE( derivedNames[ 0 ] != derivedNames[ 1 ] );
 
         // the scale of the profile
         CCookProfile half;
-        half.textureScale = 0.5f;
-        half.maxTextureSize = 2048;
+        half.m_textureScale = 0.5f;
+        half.m_maxTextureSize = 2048;
         CTextureCooker scaling( folder + "/half", "pack", folder + "/inter", folder + "/src", half, "test" );
         CORE::CString name;
-        texture.maxSize = 0;
+        texture.m_maxSize = 0;
         ASSERT_TRUE( scaling.Cook( texture, name, report ) && 128 == GetSideOf( scaling.ToVfsPath( name ) ) );
         ASSERT_FALSE( report.HasFailures() );
     }

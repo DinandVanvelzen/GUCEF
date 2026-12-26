@@ -96,8 +96,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchHeadlessHost : public CORE::CObserv
     static const CORE::CString TransportHttps;     /**< "https" */
     static const CORE::CString EndpointFileName;   /**< "mcp-endpoint.json" */
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SSettings
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SSettings
     {
+        public:
+
         CORE::CString transport;                /**< TransportStdio, TransportTcp or TransportHttps */
         UInt16 port;                            /**< TCP and HTTPS: 0 picks a free port */
         CORE::CString tokenFile;                /**< TCP and HTTPS: empty is <stateDir>/mcp-token */

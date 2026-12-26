@@ -95,14 +95,14 @@ bool
 CAssetLicenceSettings::ApplyAcquisitionTerms( CAssetLicence& licence, const CAssetVocabulary& vocabulary ) const
 {GUCEF_TRACE;
 
-    if ( !commercialAcquisitions || !IsNonCommercialClass( licence.licenceClass ) )
+    if ( !commercialAcquisitions || !IsNonCommercialClass( licence.m_licenceClass ) )
         return false;
-    licence.licenceClass = "royalty-free";
-    licence.restrictions.erase( "noCommercialUse" );
-    licence.restrictions.erase( "editorialOnly" );
-    licence.restrictions.erase( "licenceToReview" );
-    const CORE::CString::StringSet classRestrictions = vocabulary.GetClassRestrictions( licence.licenceClass );
-    licence.restrictions.insert( classRestrictions.begin(), classRestrictions.end() );
+    licence.m_licenceClass = "royalty-free";
+    licence.m_restrictions.erase( "noCommercialUse" );
+    licence.m_restrictions.erase( "editorialOnly" );
+    licence.m_restrictions.erase( "licenceToReview" );
+    const CORE::CString::StringSet classRestrictions = vocabulary.GetClassRestrictions( licence.m_licenceClass );
+    licence.m_restrictions.insert( classRestrictions.begin(), classRestrictions.end() );
     return true;
 }
 

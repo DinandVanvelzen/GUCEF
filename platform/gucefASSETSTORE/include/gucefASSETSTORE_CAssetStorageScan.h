@@ -129,8 +129,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStorageScan
 
     private:
 
-    struct SFile
+    class SFile
     {
+        public:
+
         Int64 sizeBytes;
         Int64 modifiedMs;
         CORE::CString digest;

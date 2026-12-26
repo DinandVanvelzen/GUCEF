@@ -93,8 +93,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CLibrarySyncController : public CORE::CObserv
     static void RegisterEvents( void );
 
     /** What the controller knows of the sync of one store */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SStoreState
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SStoreState
     {
+        public:
+
         CORE::CString storeId;
         CORE::CString displayName;
         bool signedIn;
@@ -183,8 +185,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CLibrarySyncController : public CORE::CObserv
         PENDING_CONTROL
     };
 
-    struct SPending
+    class SPending
     {
+        public:
+
         CORE::CFutureResult future;
         CORE::CString storeId;
         EPendingKind kind;

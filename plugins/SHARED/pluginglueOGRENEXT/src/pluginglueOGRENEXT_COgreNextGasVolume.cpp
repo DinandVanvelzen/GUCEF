@@ -216,10 +216,10 @@ COgreNextGasVolume::MakeBox( const SFX::CGasDefinition& definition )
     Float32 hi[ 3 ];
     for ( UInt32 i=0; i<3; ++i )
     {
-        lo[ i ] = definition.pivot[ i ] - 0.5f * definition.extents[ i ];
-        hi[ i ] = lo[ i ] + definition.extents[ i ];
+        lo[ i ] = definition.m_pivot[ i ] - 0.5f * definition.m_extents[ i ];
+        hi[ i ] = lo[ i ] + definition.m_extents[ i ];
         m_boxMin[ i ] = lo[ i ];
-        m_boxSize[ i ] = definition.extents[ i ];
+        m_boxSize[ i ] = definition.m_extents[ i ];
     }
 
     // corner b has x = bit 0, y = bit 1, z = bit 2 of b
@@ -414,18 +414,18 @@ COgreNextGasVolume::ApplyDefinition( const SFX::CGasDefinition& definition, CORE
         return false;
     }
 
-    const Float32 cell = definition.extents[ 0 ] / (Float32) ( m_cells[ 0 ] > 0 ? m_cells[ 0 ] : 1 );
-    m_params[ 0 ] = definition.densityGain;
-    m_params[ 1 ] = definition.temperatureOpacityGain;
-    m_params[ 2 ] = definition.densityAlbedo;
-    m_params[ 3 ] = definition.stepSizeMult * cell;
-    m_ranges[ 0 ] = definition.densityRange[ 0 ];
-    m_ranges[ 1 ] = definition.densityRange[ 1 ];
-    m_ranges[ 2 ] = definition.temperatureRange[ 0 ];
-    m_ranges[ 3 ] = definition.temperatureRange[ 1 ];
+    const Float32 cell = definition.m_extents[ 0 ] / (Float32) ( m_cells[ 0 ] > 0 ? m_cells[ 0 ] : 1 );
+    m_params[ 0 ] = definition.m_densityGain;
+    m_params[ 1 ] = definition.m_temperatureOpacityGain;
+    m_params[ 2 ] = definition.m_densityAlbedo;
+    m_params[ 3 ] = definition.m_stepSizeMult * cell;
+    m_ranges[ 0 ] = definition.m_densityRange[ 0 ];
+    m_ranges[ 1 ] = definition.m_densityRange[ 1 ];
+    m_ranges[ 2 ] = definition.m_temperatureRange[ 0 ];
+    m_ranges[ 3 ] = definition.m_temperatureRange[ 1 ];
     for ( UInt32 i=0; i<4; ++i )
-        m_tint[ i ] = definition.colourTint[ i ];
-    m_temperatureColourGain = definition.temperatureColourGain;
+        m_tint[ i ] = definition.m_colourTint[ i ];
+    m_temperatureColourGain = definition.m_temperatureColourGain;
 
     UInt8 texels[ RampWidth * 4 ];
     for ( UInt32 i=0; i<RampWidth; ++i )

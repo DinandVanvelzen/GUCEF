@@ -254,7 +254,9 @@ CUnityBehaviorDesignerData::ReadJson( const CORE::CString& text, CORE::CString& 
 {GUCEF_TRACE;
 
     CORE::CDataNode document;
-    CORE::CDynamicBuffer bytes( text.C_String(), text.ByteSize() - 1 );
+    CORE::CDynamicBuffer bytes;
+    if ( text.ByteSize() > 1 )
+        bytes.LinkTo( text.C_String(), text.ByteSize() - 1 );
     if ( !ASSETCONVERTER::CDataFileCodec::FromBuffer( bytes, "object.json", document ) )
     {
         problem = "the JSON text of the tasks cannot be read";

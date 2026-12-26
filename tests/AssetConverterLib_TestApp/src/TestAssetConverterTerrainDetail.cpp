@@ -78,8 +78,8 @@ MakeDetailLayer( CAssetTerrainDetailLayer::TDensityMode mode, Int32 grassType )
     layer.name = mode == CAssetTerrainDetailLayer::DENSITYMODE_COVERAGE ? "Coverage" : "Counts";
     layer.grassType = grassType;
     layer.grassTypeName = "Tuft";
-    layer.density.name = "Counts_density";
-    layer.density.sources.push_back( "work/terrain/counts.png" );
+    layer.density.m_name = "Counts_density";
+    layer.density.m_sources.push_back( "work/terrain/counts.png" );
     layer.resolution = 16;
     layer.mode = mode;
     layer.densityScale = 0.5f;
@@ -92,7 +92,7 @@ bool
 SameDetailLayer( const CAssetTerrainDetailLayer& a, const CAssetTerrainDetailLayer& b )
 {
     return a.name == b.name && a.grassType == b.grassType && a.grassTypeName == b.grassTypeName &&
-           a.density.sources == b.density.sources && a.density.name == b.density.name && a.resolution == b.resolution &&
+           a.density.m_sources == b.density.m_sources && a.density.m_name == b.density.m_name && a.resolution == b.resolution &&
            a.mode == b.mode && Near( a.densityScale, b.densityScale ) && Near( a.cullEnd, b.cullEnd ) &&
            a.extras.GetAttributeValueOrChildValueByName( "noiseSeed" ).AsInt32( 0 ) == b.extras.GetAttributeValueOrChildValueByName( "noiseSeed" ).AsInt32( 0 );
 }
@@ -111,7 +111,7 @@ ScaleTexel( UInt8 r, UInt8 g, UInt8 b, Float32 scale, UInt8 out[ 4 ] )
     CTextureBaker::TPixelMapVector sources;
     sources.push_back( MakePicture( 2, 2, r, g, b, 200 ) );
     CAssetTexture texture;
-    texture.operations.push_back( CTextureOperation::NormalScale( scale ) );
+    texture.m_operations.push_back( CTextureOperation::NormalScale( scale ) );
     IMAGE::TPixelMapPtr result;
     CORE::CString problem;
     if ( !CTextureBaker::ApplyOperations( texture, sources, result, problem ) )
@@ -189,8 +189,8 @@ PerformAssetConverterTerrainDetailTests( void )
         terrain.heightFile = "work/terrain/plain.r16";
         terrain.holesPerQuad = true;
         terrain.holeThreshold = 0.667f;
-        terrain.holes.name = "Plain_holes";
-        terrain.holes.sources.push_back( "work/terrain/plain_holes.png" );
+        terrain.holes.m_name = "Plain_holes";
+        terrain.holes.m_sources.push_back( "work/terrain/plain_holes.png" );
         terrain.castShadows = false;
         terrain.maxPixelError = 5.0f;
         terrain.baseMapDistance = 1000.0f;
@@ -226,7 +226,7 @@ PerformAssetConverterTerrainDetailTests( void )
         ASSERT_TRUE( read.castShadows && Near( 0.0f, read.maxPixelError ) && Near( 0.0f, read.baseMapDistance ) && read.details.empty() );
         ASSERT_TRUE( Near( 0.0f, read.lod0ScreenSize ) && Near( 0.0f, read.lod0Distribution ) && Near( 0.0f, read.lodDistribution ) );
         ASSERT_TRUE( 1 == read.layers.size() && Near( 0.0f, read.layers[ 0 ].offset[ 0 ] ) && Near( 0.0f, read.layers[ 0 ].offset[ 1 ] ) &&
-                     read.layers[ 0 ].height.sources.empty() && Near( 0.1f, read.layers[ 0 ].heightTransition ) );
+                     read.layers[ 0 ].height.m_sources.empty() && Near( 0.1f, read.layers[ 0 ].heightTransition ) );
 
         // without details none are written
         CAssetTerrain without = terrain;
@@ -261,8 +261,8 @@ PerformAssetConverterTerrainDetailTests( void )
         layer.offset[ 1 ] = -2.0f;
         layer.blendMode = TERRAINBLEND_HEIGHTTRANSITION;
         layer.heightTransition = 0.25f;
-        layer.height.name = "Moss_height";
-        layer.height.sources.push_back( "work/terrain/moss_height.png" );
+        layer.height.m_name = "Moss_height";
+        layer.height.m_sources.push_back( "work/terrain/moss_height.png" );
         CORE::CDataNode node( "layer", GUCEF_DATATYPE_OBJECT );
         ASSERT_TRUE( layer.Serialize( node ) );
         CORE::CDataNode parsed;
@@ -270,7 +270,7 @@ PerformAssetConverterTerrainDetailTests( void )
         CAssetTerrainLayer back;
         ASSERT_TRUE( back.Deserialize( parsed ) );
         ASSERT_TRUE( Near( 1.5f, back.offset[ 0 ] ) && Near( -2.0f, back.offset[ 1 ] ) && TERRAINBLEND_HEIGHTTRANSITION == back.blendMode &&
-                     Near( 0.25f, back.heightTransition ) && back.height.sources == layer.height.sources && back.height.name == "Moss_height" );
+                     Near( 0.25f, back.heightTransition ) && back.height.m_sources == layer.height.m_sources && back.height.m_name == "Moss_height" );
 
         // without a height picture none is written
         CAssetTerrainLayer plain;
@@ -340,8 +340,8 @@ PerformAssetConverterTerrainDetailTests( void )
         CTextureBaker::TPixelMapVector sources;
         sources.push_back( MakePicture( 2, 2, 10, 20, 30, 40 ) );
         CAssetTexture single;
-        single.operations.push_back( CTextureOperation::ExtractChannel( 0 ) );
-        single.operations.push_back( CTextureOperation::NormalScale( 1.0f ) );
+        single.m_operations.push_back( CTextureOperation::ExtractChannel( 0 ) );
+        single.m_operations.push_back( CTextureOperation::NormalScale( 1.0f ) );
         IMAGE::TPixelMapPtr result;
         CORE::CString problem;
         ASSERT_FALSE( CTextureBaker::ApplyOperations( single, sources, result, problem ) );
@@ -361,7 +361,7 @@ PerformAssetConverterTerrainDetailTests( void )
         {
             CAssetGrassType grass;
             grass.name = "Grass" + CORE::UInt32ToString( g );
-            scene.grassTypes.push_back( grass );
+            scene.m_grassTypes.push_back( grass );
         }
         CAssetTerrain terrain;
         terrain.name = "Fields";
@@ -371,7 +371,7 @@ PerformAssetConverterTerrainDetailTests( void )
         for ( Int32 g=0; g<4; ++g )
             terrain.details.push_back( MakeDetailLayer( CAssetTerrainDetailLayer::DENSITYMODE_INSTANCECOUNT, g ) );
         terrain.details.push_back( MakeDetailLayer( CAssetTerrainDetailLayer::DENSITYMODE_COVERAGE, -1 ) );
-        scene.terrains.push_back( terrain );
+        scene.m_terrains.push_back( terrain );
 
         CAssetSceneSummary summary;
         summary.Compute( scene );
@@ -384,13 +384,13 @@ PerformAssetConverterTerrainDetailTests( void )
         removed.insert( 1 );
         removed.insert( 2 );
         ASSERT_TRUE( 2 == scene.RemoveGrassTypes( removed ) );
-        ASSERT_TRUE( 2 == scene.grassTypes.size() && scene.grassTypes[ 0 ].name == "Grass0" && scene.grassTypes[ 1 ].name == "Grass3" );
-        const CAssetTerrainDetailLayer::TDetailLayerVector& details = scene.terrains[ 0 ].details;
+        ASSERT_TRUE( 2 == scene.m_grassTypes.size() && scene.m_grassTypes[ 0 ].name == "Grass0" && scene.m_grassTypes[ 1 ].name == "Grass3" );
+        const CAssetTerrainDetailLayer::TDetailLayerVector& details = scene.m_terrains[ 0 ].details;
         ASSERT_TRUE( 5 == details.size() && 0 == details[ 0 ].grassType && -1 == details[ 1 ].grassType && -1 == details[ 2 ].grassType &&
                      1 == details[ 3 ].grassType && -1 == details[ 4 ].grassType );
 
         // nothing to remove changes nothing
-        ASSERT_TRUE( 0 == scene.RemoveGrassTypes( CAssetScene::TUInt32Set() ) && 1 == scene.terrains[ 0 ].details[ 3 ].grassType );
+        ASSERT_TRUE( 0 == scene.RemoveGrassTypes( CAssetScene::TUInt32Set() ) && 1 == scene.m_terrains[ 0 ].details[ 3 ].grassType );
     }
     catch ( ... )
     {

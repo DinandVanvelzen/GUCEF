@@ -61,8 +61,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealBlendSpace
 {
     public:
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SAxis
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SAxis
     {
+        public:
+
         CORE::CString name;                 /**< DisplayName of the axis, empty when it is "None" */
         Float64 minimum;
         Float64 maximum;
@@ -77,8 +79,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealBlendSpace
         SAxis( void );
     };
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SSample
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SSample
     {
+        public:
+
         CORE::CString animationPath;        /**< the object path of the AnimSequence of the sample, empty for none */
         Float64 position[ 3 ];
         Float64 rateScale;
@@ -87,8 +91,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealBlendSpace
     };
 
     /** One grid point: up to three samples with a weight, sample -1 is unused */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SGridElement
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SGridElement
     {
+        public:
+
         Int32 samples[ 3 ];
         Float32 weights[ 3 ];
 

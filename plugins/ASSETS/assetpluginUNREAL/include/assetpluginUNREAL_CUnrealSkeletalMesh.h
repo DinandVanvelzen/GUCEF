@@ -64,8 +64,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSkeletalMesh
     static const UInt32 MaxInfluences = 12;
 
     /** One entry of the material slots: the material is an object reference of the package */
-    struct SMaterialSlot
+    class SMaterialSlot
     {
+        public:
+
         CUnrealPackageIndex material;
         CORE::CString slotName;
         CORE::CString importedSlotName;
@@ -74,8 +76,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSkeletalMesh
     typedef GUCEF::vector< SMaterialSlot > TMaterialSlotVector;
 
     /** A vertex of an editor LOD model. The weights are 16 bit: 65535 is a weight of one */
-    struct SVertex
+    class SVertex
     {
+        public:
+
         Float32 position[ 3 ];
         Float32 tangentX[ 3 ];
         Float32 tangentY[ 3 ];
@@ -89,8 +93,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSkeletalMesh
     typedef GUCEF::vector< UInt16 > TUInt16Vector;
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
 
-    struct SSection
+    class SSection
     {
+        public:
+
         UInt32 materialIndex;       /**< index of the material slot */
         UInt32 baseIndex;           /**< first index of the section in the indices of the LOD */
         UInt32 triangleCount;
@@ -101,23 +107,49 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSkeletalMesh
         bool disabled;
         TVertexVector vertices;
         TUInt16Vector boneMap;      /**< bone of the reference skeleton per local bone index */
+
+        SSection( void )
+            : materialIndex( 0 )
+            , baseIndex( 0 )
+            , triangleCount( 0 )
+            , baseVertexIndex( 0 )
+            , maxInfluences( 0 )
+            , clothVertexCount( 0 )
+            , castShadow( false )
+            , disabled( false )
+            , vertices()
+            , boneMap()
+        {}
     };
     typedef GUCEF::vector< SSection > TSectionVector;
 
-    struct SLod
+    class SLod
     {
+        public:
+
         TSectionVector sections;
         TUInt32Vector indices;
         TUInt16Vector activeBones;
         TUInt16Vector requiredBones;
         UInt32 uvSetCount;
         Float32 screenSize;         /**< the screen size from which this LOD is used, 0 when the mesh does not state it */
+
+        SLod( void )
+            : sections()
+            , indices()
+            , activeBones()
+            , requiredBones()
+            , uvSetCount( 0 )
+            , screenSize( 0.0f )
+        {}
     };
     typedef GUCEF::vector< SLod > TLodVector;
 
     /** The change of one vertex by a morph target; vertex counts across the sections of the LOD, from the start of the first section */
-    struct SMorphDelta
+    class SMorphDelta
     {
+        public:
+
         Float32 position[ 3 ];
         Float32 normal[ 3 ];
         UInt32 vertex;

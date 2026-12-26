@@ -96,28 +96,28 @@ MakeSheet( UInt32 cells, Float32 left, Float32 wave )
 {GUCEF_TRACE;
 
     CAssetSubMesh subMesh;
-    subMesh.influencesPerVertex = 2;
+    subMesh.m_influencesPerVertex = 2;
     for ( UInt32 v=0; v<=cells; ++v )
         for ( UInt32 u=0; u<=cells; ++u )
         {
             const Float32 x = (Float32) u / (Float32) cells, z = (Float32) v / (Float32) cells;
             const Float32 values[ 6 ] = { left + x, wave * sinf( 25.0f * x ) * sinf( 25.0f * z ), -z, 0.0f, 1.0f, 0.0f };
-            subMesh.positions.insert( subMesh.positions.end(), values, values + 3 );
-            subMesh.normals.insert( subMesh.normals.end(), values + 3, values + 6 );
-            subMesh.uvSets[ 0 ].push_back( x );
-            subMesh.uvSets[ 0 ].push_back( z );
-            subMesh.joints.push_back( 0 );
-            subMesh.joints.push_back( 1 );
+            subMesh.m_positions.insert( subMesh.m_positions.end(), values, values + 3 );
+            subMesh.m_normals.insert( subMesh.m_normals.end(), values + 3, values + 6 );
+            subMesh.m_uvSets[ 0 ].push_back( x );
+            subMesh.m_uvSets[ 0 ].push_back( z );
+            subMesh.m_joints.push_back( 0 );
+            subMesh.m_joints.push_back( 1 );
             const Float32 right = x < 0.4f ? 0.0f : ( x > 0.6f ? 1.0f : 0.5f );
-            subMesh.weights.push_back( 1.0f - right );
-            subMesh.weights.push_back( right );
+            subMesh.m_weights.push_back( 1.0f - right );
+            subMesh.m_weights.push_back( right );
         }
     for ( UInt32 v=0; v<cells; ++v )
         for ( UInt32 u=0; u<cells; ++u )
         {
             const UInt32 a = v * ( cells + 1 ) + u;
             const UInt32 corners[ 6 ] = { a, a + 1, a + cells + 2, a, a + cells + 2, a + cells + 1 };
-            subMesh.indices.insert( subMesh.indices.end(), corners, corners + 6 );
+            subMesh.m_indices.insert( subMesh.m_indices.end(), corners, corners + 6 );
         }
     return subMesh;
 }
@@ -132,17 +132,17 @@ MakeScene( CAssetScene& scene, UInt32 count, UInt32 cells, Float32 wave )
     for ( UInt32 s=0; s<count; ++s )
     {
         mesh.subMeshes.push_back( MakeSheet( cells, 2.0f * (Float32) s, wave ) );
-        mesh.subMeshes[ s ].materialIndex = (Int32) s;
+        mesh.subMeshes[ s ].m_materialIndex = (Int32) s;
         CAssetMaterial material;
-        material.name = "paint" + CORE::UInt32ToString( s );
-        scene.materials.push_back( material );
+        material.m_name = "paint" + CORE::UInt32ToString( s );
+        scene.m_materials.push_back( material );
     }
-    scene.meshes.push_back( mesh );
+    scene.m_meshes.push_back( mesh );
     const UInt32 group = (UInt32) scene.AddNode( "Group" );
     const UInt32 article = (UInt32) scene.AddNode( "Article" );
-    scene.nodes[ article ].parent = (Int32) group;
-    scene.nodes[ group ].children.push_back( article );
-    scene.nodes[ article ].mesh = 0;
+    scene.m_nodes[ article ].parent = (Int32) group;
+    scene.m_nodes[ group ].children.push_back( article );
+    scene.m_nodes[ article ].mesh = 0;
 }
 
 /** Gives the mesh a skin with the joints 0 and 1 */
@@ -156,10 +156,10 @@ AddSkin( CAssetScene& scene, const char* first, const char* second )
     skin.joints.push_back( (UInt32) scene.AddNode( second ) );
     skin.inverseBindMatrices.resize( 2 );
     skin.skeletonRoot = (Int32) skin.joints[ 0 ];
-    scene.nodes[ skin.joints[ 1 ] ].parent = (Int32) skin.joints[ 0 ];
-    scene.nodes[ skin.joints[ 0 ] ].children.push_back( skin.joints[ 1 ] );
-    scene.skins.push_back( skin );
-    scene.nodes[ 1 ].skin = 0;
+    scene.m_nodes[ skin.joints[ 1 ] ].parent = (Int32) skin.joints[ 0 ];
+    scene.m_nodes[ skin.joints[ 0 ] ].children.push_back( skin.joints[ 1 ] );
+    scene.m_skins.push_back( skin );
+    scene.m_nodes[ 1 ].skin = 0;
 }
 
 /** The value of the first and of the last vertex of the first row */
@@ -169,8 +169,8 @@ HasValues( const CAssetScene& scene, const CSurfacePart::TPartVector& parts, boo
 
     TFloatVector values;
     const CSurfaceImportance importance( scene, 0, parts, usesNames );
-    importance.GetVertexValues( subMesh, scene.meshes[ 0 ].subMeshes[ subMesh ], values );
-    return values.size() == scene.meshes[ 0 ].subMeshes[ subMesh ].GetVertexCount() && Near( first, values.front() ) && Near( last, values.back() );
+    importance.GetVertexValues( subMesh, scene.m_meshes[ 0 ].subMeshes[ subMesh ], values );
+    return values.size() == scene.m_meshes[ 0 ].subMeshes[ subMesh ].GetVertexCount() && Near( first, values.front() ) && Near( last, values.back() );
 }
 
 UInt32
@@ -178,8 +178,8 @@ CountRight( const CAssetSubMesh& subMesh )
 {GUCEF_TRACE;
 
     UInt32 count = 0;
-    for ( size_t p=0; p<subMesh.positions.size(); p+=3 )
-        if ( subMesh.positions[ p ] > 0.6f )
+    for ( size_t p=0; p<subMesh.m_positions.size(); p+=3 )
+        if ( subMesh.m_positions[ p ] > 0.6f )
             ++count;
     return count;
 }
@@ -193,14 +193,14 @@ GetUvSurface( const CAssetMesh& mesh, Float32 left )
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
         const CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-        for ( size_t i=0; i+2<subMesh.indices.size(); i+=3 )
+        for ( size_t i=0; i+2<subMesh.m_indices.size(); i+=3 )
         {
-            const Float32 x = subMesh.positions[ (size_t) subMesh.indices[ i ] * 3 ];
+            const Float32 x = subMesh.m_positions[ (size_t) subMesh.m_indices[ i ] * 3 ];
             if ( x < left - 0.5f || x > left + 1.5f )
                 continue;
-            const Float32* const a = &subMesh.uvSets[ 0 ][ (size_t) subMesh.indices[ i ] * 2 ];
-            const Float32* const b = &subMesh.uvSets[ 0 ][ (size_t) subMesh.indices[ i+1 ] * 2 ];
-            const Float32* const c = &subMesh.uvSets[ 0 ][ (size_t) subMesh.indices[ i+2 ] * 2 ];
+            const Float32* const a = &subMesh.m_uvSets[ 0 ][ (size_t) subMesh.m_indices[ i ] * 2 ];
+            const Float32* const b = &subMesh.m_uvSets[ 0 ][ (size_t) subMesh.m_indices[ i+1 ] * 2 ];
+            const Float32* const c = &subMesh.m_uvSets[ 0 ][ (size_t) subMesh.m_indices[ i+2 ] * 2 ];
             surface += 0.5f * fabsf( ( b[ 0 ] - a[ 0 ] ) * ( c[ 1 ] - a[ 1 ] ) - ( c[ 0 ] - a[ 0 ] ) * ( b[ 1 ] - a[ 1 ] ) );
         }
     }
@@ -254,18 +254,18 @@ PerformSurfaceImportanceTests( void )
         AddSkin( scene, "Neck_Head", "Jaw" );
         ASSERT_TRUE( HasValues( scene, parts, true, 0, CSurfaceImportance::DefaultImportance, CSurfaceImportance::DefaultImportance ) );
         ASSERT_TRUE( HasValues( scene, parts, false, 0, 1.0f, 1.0f ) );
-        scene.nodes[ scene.skins[ 0 ].joints[ 0 ] ].name = "Spine";
+        scene.m_nodes[ scene.m_skins[ 0 ].joints[ 0 ] ].name = "Spine";
         parts.push_back( CSurfacePart( CSurfacePart::KIND_JOINT, "jaw", 3.0f ) );
         ASSERT_TRUE( HasValues( scene, parts, false, 0, 1.0f, 3.0f ) );
         const CSurfaceImportance importance( scene, 0, parts, false );
         CSurfaceImportance::TFlagVector flags( 1, 1 );
-        importance.MarkVertices( 0, scene.meshes[ 0 ].subMeshes[ 0 ], flags );
+        importance.MarkVertices( 0, scene.m_meshes[ 0 ].subMeshes[ 0 ], flags );
         ASSERT_TRUE( 25 == flags.size() && 1 == flags[ 0 ] && 0 == flags[ 1 ] && 1 == flags[ 2 ] && 1 == flags[ 4 ] );
         TFloatVector densities;
-        importance.GetTriangleDensities( 0, scene.meshes[ 0 ].subMeshes[ 0 ], densities );
+        importance.GetTriangleDensities( 0, scene.m_meshes[ 0 ].subMeshes[ 0 ], densities );
         ASSERT_TRUE( 32 == densities.size() && Near( 1.0f, densities[ 0 ] ) && Near( 3.0f, densities[ 7 ] ) );
-        parts[ 1 ].importance = 0.0f;
-        CSurfaceImportance( scene, 0, parts, false ).GetTriangleDensities( 0, scene.meshes[ 0 ].subMeshes[ 0 ], densities );
+        parts[ 1 ].m_importance = 0.0f;
+        CSurfaceImportance( scene, 0, parts, false ).GetTriangleDensities( 0, scene.m_meshes[ 0 ].subMeshes[ 0 ], densities );
         ASSERT_TRUE( Near( CSurfaceImportance::LeastDensity, densities[ 7 ] ) );
     }
     catch ( ... )
@@ -282,18 +282,18 @@ PerformSurfaceImportanceTests( void )
         CSurfacePart::TPartVector parts;
         ASSERT_TRUE( CCanonicalJson::Parse( "{\"parts\":[{\"kind\":\"joint\",\"name\":\"head\",\"importance\":2.5},{\"kind\":\"submesh\",\"name\":\"3\"}]}", node ) );
         ASSERT_TRUE( CSurfacePart::Deserialize( *node.FindChild( "parts" ), parts, problem ) && 2 == parts.size() );
-        ASSERT_TRUE( CSurfacePart::KIND_JOINT == parts[ 0 ].kind && "head" == parts[ 0 ].name && Near( 2.5f, parts[ 0 ].importance ) && "3" == parts[ 1 ].name && Near( 1.0f, parts[ 1 ].importance ) );
+        ASSERT_TRUE( CSurfacePart::KIND_JOINT == parts[ 0 ].m_kind && "head" == parts[ 0 ].m_name && Near( 2.5f, parts[ 0 ].m_importance ) && "3" == parts[ 1 ].m_name && Near( 1.0f, parts[ 1 ].m_importance ) );
         CORE::CDataNode list( "parts", GUCEF_DATATYPE_ARRAY );
         CSurfacePart::Serialize( parts, list );
         CSurfacePart::TPartVector again;
-        ASSERT_TRUE( CSurfacePart::Deserialize( list, again, problem ) && 2 == again.size() && CSurfacePart::KIND_SUBMESH == again[ 1 ].kind && Near( 2.5f, again[ 0 ].importance ) );
+        ASSERT_TRUE( CSurfacePart::Deserialize( list, again, problem ) && 2 == again.size() && CSurfacePart::KIND_SUBMESH == again[ 1 ].m_kind && Near( 2.5f, again[ 0 ].m_importance ) );
 
         const char* const wrong[] = { "{\"kind\":\"face\",\"name\":\"a\"}", "{\"kind\":\"node\"}", "{\"kind\":\"node\",\"name\":\"a\",\"importance\":5}", "{\"kind\":\"node\",\"name\":\"a\",\"importance\":-1}" };
         for ( UInt32 i=0; i<4; ++i )
         {
             CAssetScene scene;
             MakeScene( scene, 1, 4, 0.0f );
-            ASSERT_TRUE( CCanonicalJson::Parse( CORE::CString( "{\"SurfaceImportance\":{\"parts\":[" ) + wrong[ i ] + "]}}", scene.settings ) );
+            ASSERT_TRUE( CCanonicalJson::Parse( CORE::CString( "{\"SurfaceImportance\":{\"parts\":[" ) + wrong[ i ] + "]}}", scene.m_settings ) );
             CConversionReport report;
             ASSERT_TRUE( !CSurfaceImportance::CheckParts( scene, "Test", report ) && 1 == report.GetItemCount( REPORTITEM_ERROR ) );
         }
@@ -301,7 +301,7 @@ PerformSurfaceImportanceTests( void )
         MakeScene( scene, 1, 4, 0.0f );
         AddSkin( scene, "Spine", "Head" );
         ASSERT_TRUE( CCanonicalJson::Parse( "{\"SurfaceImportance\":{\"parts\":[{\"kind\":\"joint\",\"name\":\"tail\"},{\"kind\":\"joint\",\"name\":\"head\"},{\"kind\":\"node\",\"name\":\"art*\"},"
-                                            "{\"kind\":\"material\",\"name\":\"paint0\"},{\"kind\":\"submesh\",\"name\":\"1\"}]}}", scene.settings ) );
+                                            "{\"kind\":\"material\",\"name\":\"paint0\"},{\"kind\":\"submesh\",\"name\":\"1\"}]}}", scene.m_settings ) );
         CConversionReport report;
         ASSERT_TRUE( CSurfaceImportance::CheckParts( scene, "Test", report ) && 2 == report.GetItemCount( REPORTITEM_WARNING ) );
     }
@@ -325,12 +325,12 @@ PerformSurfaceImportanceTests( void )
             CAssetScene scene;
             MakeScene( scene, 1, 32, 0.03f );
             AddSkin( scene, "Spine", "Head" );
-            ASSERT_TRUE( CCanonicalJson::Parse( settings[ i ], scene.settings ) );
+            ASSERT_TRUE( CCanonicalJson::Parse( settings[ i ], scene.m_settings ) );
             CMeshSimplifySettings simplify;
-            simplify.ratio = 0.2f;
+            simplify.m_ratio = 0.2f;
             CConversionReport report;
             ASSERT_TRUE( 1 == CSimplifyMeshesPostProcessor::SimplifyScene( scene, simplify, report ) );
-            counts[ i ] = CountRight( scene.meshes[ 0 ].subMeshes[ 0 ] );
+            counts[ i ] = CountRight( scene.m_meshes[ 0 ].subMeshes[ 0 ] );
         }
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "SurfaceImportanceTests: vertices of the head " << counts[ 0 ] << ", " << counts[ 1 ] << " with a part; with a transfer " << counts[ 2 ] << ", " << counts[ 3 ] << " by its name" );
         ASSERT_TRUE( 4 * counts[ 1 ] > 5 * counts[ 0 ] && 4 * counts[ 3 ] > 5 * counts[ 2 ] );
@@ -351,15 +351,15 @@ PerformSurfaceImportanceTests( void )
         {
             CAssetScene scene;
             MakeScene( scene, 2, 4, 0.0f );
-            ASSERT_TRUE( CCanonicalJson::Parse( 0 == r ? "{\"TransferSurface\":{}}" : "{\"TransferSurface\":{},\"SurfaceImportance\":{\"parts\":[{\"kind\":\"material\",\"name\":\"paint1\",\"importance\":3}]}}", scene.settings ) );
+            ASSERT_TRUE( CCanonicalJson::Parse( 0 == r ? "{\"TransferSurface\":{}}" : "{\"TransferSurface\":{},\"SurfaceImportance\":{\"parts\":[{\"kind\":\"material\",\"name\":\"paint1\",\"importance\":3}]}}", scene.m_settings ) );
             CSurfaceTransferSettings settings;
-            settings.method = CSurfaceTransferSettings::METHOD_NEWLAYOUT;
-            settings.pixelSizeAtNearest = 0.02f;
-            settings.compares = false;
+            settings.m_method = CSurfaceTransferSettings::METHOD_NEWLAYOUT;
+            settings.m_pixelSizeAtNearest = 0.02f;
+            settings.m_compares = false;
             CConversionReport report;
             ASSERT_TRUE( 1 == CTransferSurfacePostProcessor::TransferScene( scene, settings, "work/importance/out", "sheets", report ) );
-            const Float32 plain = GetUvSurface( scene.meshes[ 0 ], 0.0f ), important = GetUvSurface( scene.meshes[ 0 ], 2.0f );
-            const CORE::CDataNode* const list = scene.extras.FindChild( "transferredSurfaces" );
+            const Float32 plain = GetUvSurface( scene.m_meshes[ 0 ], 0.0f ), important = GetUvSurface( scene.m_meshes[ 0 ], 2.0f );
+            const CORE::CDataNode* const list = scene.m_extras.FindChild( "transferredSurfaces" );
             ASSERT_TRUE( GUCEF_NULL != list && GUCEF_NULL != list->GetFirstChild() );
             sides[ r ] = list->GetFirstChild()->GetAttributeValueOrChildValueByName( "textureSize" ).AsUInt32();
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "SurfaceImportanceTests: surfaces in the texture " << plain << " and " << important << ", side " << sides[ r ] );

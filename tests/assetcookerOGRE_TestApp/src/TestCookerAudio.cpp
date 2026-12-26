@@ -260,7 +260,7 @@ PerformCookerAudioTests( void )
             if ( SFX::SPECIALEFFECTPART_VFX == part.kind )
             {
                 ++visualParts;
-                ASSERT_TRUE( part.effect == visual.id );
+                ASSERT_TRUE( part.effect == visual.m_id );
             }
             else
             {
@@ -275,7 +275,7 @@ PerformCookerAudioTests( void )
                 if ( "Crackle" == part.name )
                 {
                     ASSERT_TRUE( SFX::SPECIALEFFECTTRIGGER_PER_PARTICLE == part.trigger && "visual" == part.vfxPart );
-                    ASSERT_TRUE( 1 == visual.layers.size() && part.layer == visual.layers[ 0 ].name );
+                    ASSERT_TRUE( 1 == visual.m_layers.size() && part.layer == visual.m_layers[ 0 ].name );
                     ASSERT_TRUE( 4 == part.maxPlaysPerUpdate && Near( 0.125f, part.clipStart ) );
                     ASSERT_TRUE( part.overrideAttenuation && Near( 12.0f, part.attenuation.distance.GetMaxDistance() ) );
                     ASSERT_TRUE( part.overrideConcurrency && 6 == part.maxInstances && AUDIO::AUDIOFXRESOLUTION_PREVENT_NEW == part.resolution );
@@ -320,7 +320,7 @@ PerformCookerAudioTests( void )
         SFX::CEffectDefinition visual;
         ASSERT_TRUE( VfsFileExists( folder + "Spell.gupvfx" ) && CCanonicalJson::Load( folder + "Spell.gupvfx", visualDocument ) );
         ASSERT_TRUE( visual.Deserialize( visualDocument, CORE::CDataNodeSerializableSettings() ) );
-        ASSERT_TRUE( 1 == visual.layers.size() );
+        ASSERT_TRUE( 1 == visual.m_layers.size() );
         CORE::CDataNode specialDocument;
         SFX::CSpecialEffectDefinition special;
         ASSERT_TRUE( CCanonicalJson::Load( folder + "Spell.gupsfx", specialDocument ) && special.Deserialize( specialDocument, CORE::CDataNodeSerializableSettings() ) );
@@ -330,7 +330,7 @@ PerformCookerAudioTests( void )
             const SFX::SSpecialEffectPart& part = special.parts[ p ];
             if ( "Crackle" == part.name || "Hiss" == part.name )
             {
-                ASSERT_TRUE( 1 == visual.layers.size() && part.layer == visual.layers[ 0 ].name && "visual" == part.vfxPart );
+                ASSERT_TRUE( 1 == visual.m_layers.size() && part.layer == visual.m_layers[ 0 ].name && "visual" == part.vfxPart );
                 ++layered;
             }
         }

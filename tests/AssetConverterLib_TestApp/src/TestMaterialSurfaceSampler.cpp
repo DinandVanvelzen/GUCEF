@@ -106,16 +106,16 @@ AddSquare( CAssetMesh& mesh, bool isMirrored = false )
     CAssetSubMesh subMesh;
     for ( UInt32 c=0; c<4; ++c )
     {
-        subMesh.positions.push_back( corners[ c ][ 0 ] );
-        subMesh.positions.push_back( corners[ c ][ 1 ] );
-        subMesh.positions.push_back( 0.0f );
-        subMesh.normals.push_back( 0.0f );
-        subMesh.normals.push_back( 0.0f );
-        subMesh.normals.push_back( 1.0f );
-        subMesh.uvSets[ 0 ].push_back( isMirrored ? 1.0f - corners[ c ][ 0 ] : corners[ c ][ 0 ] );
-        subMesh.uvSets[ 0 ].push_back( 1.0f - corners[ c ][ 1 ] );
+        subMesh.m_positions.push_back( corners[ c ][ 0 ] );
+        subMesh.m_positions.push_back( corners[ c ][ 1 ] );
+        subMesh.m_positions.push_back( 0.0f );
+        subMesh.m_normals.push_back( 0.0f );
+        subMesh.m_normals.push_back( 0.0f );
+        subMesh.m_normals.push_back( 1.0f );
+        subMesh.m_uvSets[ 0 ].push_back( isMirrored ? 1.0f - corners[ c ][ 0 ] : corners[ c ][ 0 ] );
+        subMesh.m_uvSets[ 0 ].push_back( 1.0f - corners[ c ][ 1 ] );
     }
-    subMesh.indices.assign( indices, indices + 6 );
+    subMesh.m_indices.assign( indices, indices + 6 );
     mesh.subMeshes.push_back( subMesh );
 }
 
@@ -177,17 +177,17 @@ MakeScene( CAssetScene& scene, const CORE::CString& source )
 {GUCEF_TRACE;
 
     CAssetTexture texture;
-    texture.name = "picture";
-    texture.sources.push_back( source );
-    scene.textures.push_back( texture );
+    texture.m_name = "picture";
+    texture.m_sources.push_back( source );
+    scene.m_textures.push_back( texture );
     CAssetMaterial material;
-    material.name = "paint";
-    material.baseColorTexture = CAssetTextureReference( 0 );
-    scene.materials.push_back( material );
+    material.m_name = "paint";
+    material.m_baseColorTexture = CAssetTextureReference( 0 );
+    scene.m_materials.push_back( material );
     CAssetMesh mesh;
     AddSquare( mesh );
-    mesh.subMeshes[ 0 ].materialIndex = 0;
-    scene.meshes.push_back( mesh );
+    mesh.subMeshes[ 0 ].m_materialIndex = 0;
+    scene.m_meshes.push_back( mesh );
 }
 
 /** Whether the sampler refuses the first mesh of the scene with a reason that holds the text */
@@ -198,7 +198,7 @@ IsRefused( const CAssetScene& scene, const char* text )
     TSampler sampler;
     CConversionReport report;
     CORE::CString problem;
-    return !sampler.SetMesh( scene, scene.meshes[ 0 ], report, problem ) && problem.HasSubstr( text ) >= 0 && GUCEF_NULL == sampler.GetMesh() && 0 == sampler.GetSurfaceCount();
+    return !sampler.SetMesh( scene, scene.m_meshes[ 0 ], report, problem ) && problem.HasSubstr( text ) >= 0 && GUCEF_NULL == sampler.GetMesh() && 0 == sampler.GetSurfaceCount();
 }
 
 }
@@ -375,8 +375,8 @@ PerformMaterialSurfaceSamplerTests( void )
         AddSquare( mesh );
         for ( UInt32 v=0; v<4; ++v )
         {
-            mesh.subMeshes[ 0 ].uvSets[ 2 ].push_back( 1.0f - mesh.subMeshes[ 0 ].uvSets[ 0 ][ v * 2 ] );
-            mesh.subMeshes[ 0 ].uvSets[ 2 ].push_back( mesh.subMeshes[ 0 ].uvSets[ 0 ][ v * 2 + 1 ] );
+            mesh.subMeshes[ 0 ].m_uvSets[ 2 ].push_back( 1.0f - mesh.subMeshes[ 0 ].m_uvSets[ 0 ][ v * 2 ] );
+            mesh.subMeshes[ 0 ].m_uvSets[ 2 ].push_back( mesh.subMeshes[ 0 ].m_uvSets[ 0 ][ v * 2 + 1 ] );
         }
         TSampler::CMap map;
         ASSERT_TRUE( Near( 0.2f, ReadSteps( mesh, map, 0.375f ) ) );
@@ -403,7 +403,7 @@ PerformMaterialSurfaceSamplerTests( void )
             // the red follows x, the alpha is a half
             for ( UInt32 v=0; v<4; ++v )
                 for ( UInt32 c=0; c<components; ++c )
-                    mesh.subMeshes[ 0 ].colours.push_back( 0 == c ? mesh.subMeshes[ 0 ].positions[ v * 3 ] : ( 3 == c ? 0.5f : 1.0f ) );
+                    mesh.subMeshes[ 0 ].m_colours.push_back( 0 == c ? mesh.subMeshes[ 0 ].m_positions[ v * 3 ] : ( 3 == c ? 0.5f : 1.0f ) );
             TSampler sampler;
             TSampler::CSurface surface;
             surface.alphaMode = ALPHAMODE_BLEND;
@@ -435,8 +435,8 @@ PerformMaterialSurfaceSamplerTests( void )
         // the third island is turned by a quarter: u runs along +y and v along +x
         for ( UInt32 v=0; v<4; ++v )
         {
-            mesh.subMeshes[ 2 ].uvSets[ 0 ][ v * 2 ] = mesh.subMeshes[ 2 ].positions[ v * 3 + 1 ];
-            mesh.subMeshes[ 2 ].uvSets[ 0 ][ v * 2 + 1 ] = mesh.subMeshes[ 2 ].positions[ v * 3 ];
+            mesh.subMeshes[ 2 ].m_uvSets[ 0 ][ v * 2 ] = mesh.subMeshes[ 2 ].m_positions[ v * 3 + 1 ];
+            mesh.subMeshes[ 2 ].m_uvSets[ 0 ][ v * 2 + 1 ] = mesh.subMeshes[ 2 ].m_positions[ v * 3 ];
         }
         // x 0.6 along u, y 0 and z 0.8; and y 0.6 against v
         static const UInt8 alongU[ 4 ] = { 204, 128, 230, 255 }, againstV[ 4 ] = { 128, 204, 230, 255 };
@@ -448,7 +448,7 @@ PerformMaterialSurfaceSamplerTests( void )
             {
                 for ( UInt32 s=0; s<3; ++s )
                     ASSERT_TRUE( CMeshPreparation::GenerateTangents( mesh.subMeshes[ s ], 0 ) );
-                ASSERT_TRUE( mesh.subMeshes[ 0 ].tangents[ 3 ] == -mesh.subMeshes[ 1 ].tangents[ 3 ] );
+                ASSERT_TRUE( mesh.subMeshes[ 0 ].m_tangents[ 3 ] == -mesh.subMeshes[ 1 ].m_tangents[ 3 ] );
             }
             for ( UInt32 p=0; p<2; ++p )
             {
@@ -511,7 +511,7 @@ PerformMaterialSurfaceSamplerTests( void )
     {
         CAssetMesh mesh;
         AddSquare( mesh );
-        CAssetSubMesh::TFloatVector& normals = mesh.subMeshes[ 0 ].normals;
+        CAssetSubMesh::TFloatVector& normals = mesh.subMeshes[ 0 ].m_normals;
         // the corners at x = 1 look along +X
         normals[ 3 ] = normals[ 6 ] = 1.0f;
         normals[ 5 ] = normals[ 8 ] = 0.0f;
@@ -555,8 +555,8 @@ PerformMaterialSurfaceSamplerTests( void )
         ASSERT_TRUE( sampler.Sample( HitAt( white, 0.5f, 0, 1000.0f ), sample ) && Near( 0.5f, sample.occlusion, 5e-3f ) );
         // a mesh of twice the size has half the texels per unit
         CAssetMesh large( mesh );
-        for ( size_t i=0; i<large.subMeshes[ 0 ].positions.size(); ++i )
-            large.subMeshes[ 0 ].positions[ i ] *= 2.0f;
+        for ( size_t i=0; i<large.subMeshes[ 0 ].m_positions.size(); ++i )
+            large.subMeshes[ 0 ].m_positions[ i ] *= 2.0f;
         ASSERT_TRUE( sampler.SetGeometry( large ) );
         ASSERT_TRUE( sampler.Sample( HitAt( white, 0.5f, 0, texel * 2.0f ), sample ) && Near( 1.0f, sample.occlusion, 1e-3f ) );
         ASSERT_TRUE( sampler.Sample( HitAt( white, 0.5f, 0, texel * 4.0f ), sample ) && Near( 0.5f, sample.occlusion, 5e-3f ) );
@@ -630,7 +630,7 @@ PerformMaterialSurfaceSamplerTests( void )
         ASSERT_FALSE( sampler.Sample( TSampler::CHit(), sample ) );
         ASSERT_FALSE( sampler.SetGeometry( CAssetMesh() ) );
         ASSERT_TRUE( GUCEF_NULL == sampler.GetMesh() );
-        mesh.subMeshes[ 0 ].indices[ 5 ] = 99;
+        mesh.subMeshes[ 0 ].m_indices[ 5 ] = 99;
         ASSERT_TRUE( sampler.SetGeometry( mesh ) );
         TSampler::CHit hit;
         ASSERT_TRUE( sampler.Sample( hit, sample ) && 1.0f == sample.roughness );
@@ -670,23 +670,23 @@ PerformMaterialSurfaceSamplerTests( void )
         CAssetScene scene;
         MakeScene( scene, "work/surfacesampler/colour.png" );
         CAssetTexture normalTexture;
-        normalTexture.name = "relief";
-        normalTexture.sources.push_back( "work/surfacesampler/normal.png" );
+        normalTexture.m_name = "relief";
+        normalTexture.m_sources.push_back( "work/surfacesampler/normal.png" );
         normalTexture.AddGreenFlip();
-        scene.textures.push_back( normalTexture );
-        CAssetMaterial& material = scene.materials[ 0 ];
-        material.normalTexture = CAssetTextureReference( 1 );
-        material.baseColorFactor[ 0 ] = 0.5f;
-        material.roughnessFactor = 0.25f;
-        material.metallicFactor = 0.75f;
-        material.emissiveFactor[ 1 ] = 0.5f;
-        material.emissiveStrength = 4.0f;
-        material.doubleSided = true;
+        scene.m_textures.push_back( normalTexture );
+        CAssetMaterial& material = scene.m_materials[ 0 ];
+        material.m_normalTexture = CAssetTextureReference( 1 );
+        material.m_baseColorFactor[ 0 ] = 0.5f;
+        material.m_roughnessFactor = 0.25f;
+        material.m_metallicFactor = 0.75f;
+        material.m_emissiveFactor[ 1 ] = 0.5f;
+        material.m_emissiveStrength = 4.0f;
+        material.m_doubleSided = true;
 
         TSampler sampler;
         CConversionReport report;
         CORE::CString problem;
-        ASSERT_TRUE( sampler.SetMesh( scene, scene.meshes[ 0 ], report, problem ) );
+        ASSERT_TRUE( sampler.SetMesh( scene, scene.m_meshes[ 0 ], report, problem ) );
         ASSERT_TRUE( 1 == sampler.GetSurfaceCount() && sampler.GetSurface( 0 ).doubleSided && 0 == report.GetItemCount( REPORTITEM_WARNING ) );
         TSampler::CSample sample;
         ASSERT_TRUE( sampler.Sample( HitAt( 0.4f, 0.2f ), sample ) );
@@ -697,19 +697,19 @@ PerformMaterialSurfaceSamplerTests( void )
 
         // the pictures stay while the files go
         ASSERT_TRUE( CORE::DeleteFile( WorkDiskPath( "surfacesampler/colour.png" ) ) && CORE::DeleteFile( WorkDiskPath( "surfacesampler/normal.png" ) ) );
-        ASSERT_TRUE( sampler.SetMesh( scene, scene.meshes[ 0 ], report, problem ) && 0 == report.GetItemCount( REPORTITEM_WARNING ) );
+        ASSERT_TRUE( sampler.SetMesh( scene, scene.m_meshes[ 0 ], report, problem ) && 0 == report.GetItemCount( REPORTITEM_WARNING ) );
         ASSERT_TRUE( sampler.Sample( HitAt( 0.4f, 0.2f ), sample ) && Near( 0.0f, sample.colour[ 1 ] ) );
         // only the maps that are asked for: the missing picture is not looked for
         sampler.Clear();
-        ASSERT_TRUE( sampler.SetMesh( scene, scene.meshes[ 0 ], report, problem, TSampler::MAP_OCCLUSION ) && 0 == report.GetItemCount( REPORTITEM_WARNING ) );
-        ASSERT_TRUE( sampler.SetMesh( scene, scene.meshes[ 0 ], report, problem, TSampler::MAP_COLOUR ) && 1 == report.GetItemCount( REPORTITEM_WARNING ) );
+        ASSERT_TRUE( sampler.SetMesh( scene, scene.m_meshes[ 0 ], report, problem, TSampler::MAP_OCCLUSION ) && 0 == report.GetItemCount( REPORTITEM_WARNING ) );
+        ASSERT_TRUE( sampler.SetMesh( scene, scene.m_meshes[ 0 ], report, problem, TSampler::MAP_COLOUR ) && 1 == report.GetItemCount( REPORTITEM_WARNING ) );
         ASSERT_TRUE( sampler.Sample( HitAt( 0.4f, 0.2f ), sample ) && Near( 1.0f, sample.colour[ 1 ] ) );
         // a texture that is known to be missing gives no second message
-        scene.textures[ 0 ].missing = true;
-        ASSERT_TRUE( sampler.SetMesh( scene, scene.meshes[ 0 ], report, problem, TSampler::MAP_COLOUR ) && 1 == report.GetItemCount( REPORTITEM_WARNING ) );
+        scene.m_textures[ 0 ].m_missing = true;
+        ASSERT_TRUE( sampler.SetMesh( scene, scene.m_meshes[ 0 ], report, problem, TSampler::MAP_COLOUR ) && 1 == report.GetItemCount( REPORTITEM_WARNING ) );
         // an unlit material has its colour only
-        material.unlit = true;
-        ASSERT_TRUE( sampler.SetMesh( scene, scene.meshes[ 0 ], report, problem ) && sampler.Sample( HitAt( 0.4f, 0.2f ), sample ) );
+        material.m_unlit = true;
+        ASSERT_TRUE( sampler.SetMesh( scene, scene.m_meshes[ 0 ], report, problem ) && sampler.Sample( HitAt( 0.4f, 0.2f ), sample ) );
         ASSERT_TRUE( Near( 0.5f, sample.colour[ 0 ] ) && 0.0f == sample.emission[ 1 ] && 0.0f == sample.metalness && IsNear( TVector3( 0.0f, 0.0f, 1.0f ), sample.normal ) );
     }
     catch ( ... )
@@ -740,7 +740,7 @@ PerformMaterialSurfaceSamplerTests( void )
         CConversionReport report;
         CORE::CString problem;
         TSampler::CSample sample;
-        ASSERT_TRUE( sampler.SetMesh( scene, scene.meshes[ 0 ], report, problem ) && 0 == report.GetItemCount( REPORTITEM_WARNING ) );
+        ASSERT_TRUE( sampler.SetMesh( scene, scene.m_meshes[ 0 ], report, problem ) && 0 == report.GetItemCount( REPORTITEM_WARNING ) );
         // sRGB 51 is 0.033105 in linear light
         ASSERT_TRUE( sampler.Sample( HitAt( 0.4f, 0.2f ), sample ) && Near( 1.0f, sample.colour[ 0 ] ) && Near( 0.033105f, sample.colour[ 1 ] ) && Near( 0.0f, sample.colour[ 2 ] ) );
     }
@@ -755,21 +755,21 @@ PerformMaterialSurfaceSamplerTests( void )
     {
         CAssetScene scene;
         MakeScene( scene, "work/surfacesampler/none.png" );
-        const CAssetMaterial plain( scene.materials[ 0 ] );
-        scene.materials[ 0 ].domain = CAssetMaterial::DOMAIN_DECAL;
+        const CAssetMaterial plain( scene.m_materials[ 0 ] );
+        scene.m_materials[ 0 ].m_domain = CAssetMaterial::DOMAIN_DECAL;
         ASSERT_TRUE( IsRefused( scene, "paint" ) );
-        scene.materials[ 0 ] = plain;
-        scene.materials[ 0 ].extensions.AddChild( "GUCEF_material_graph", GUCEF_DATATYPE_OBJECT );
+        scene.m_materials[ 0 ] = plain;
+        scene.m_materials[ 0 ].m_extensions.AddChild( "GUCEF_material_graph", GUCEF_DATATYPE_OBJECT );
         ASSERT_TRUE( IsRefused( scene, "material graph" ) );
-        scene.materials[ 0 ] = plain;
-        scene.materials[ 0 ].baseColorTexture.texCoord = 4;
+        scene.m_materials[ 0 ] = plain;
+        scene.m_materials[ 0 ].m_baseColorTexture.texCoord = 4;
         ASSERT_TRUE( IsRefused( scene, "UV set 4" ) );
-        scene.materials[ 0 ] = plain;
-        scene.textures[ 0 ].shape = TEXTURESHAPE_CUBE;
+        scene.m_materials[ 0 ] = plain;
+        scene.m_textures[ 0 ].m_shape = TEXTURESHAPE_CUBE;
         for ( UInt32 f=0; f<CAssetTexture::CubeFaceCount; ++f )
-            scene.textures[ 0 ].faceFiles.push_back( "work/surfacesampler/face.png" );
+            scene.m_textures[ 0 ].m_faceFiles.push_back( "work/surfacesampler/face.png" );
         ASSERT_TRUE( IsRefused( scene, "cube texture" ) );
-        scene.meshes[ 0 ].subMeshes[ 0 ].indices.clear();
+        scene.m_meshes[ 0 ].subMeshes[ 0 ].m_indices.clear();
         ASSERT_TRUE( IsRefused( scene, "no triangles" ) );
     }
     catch ( ... )

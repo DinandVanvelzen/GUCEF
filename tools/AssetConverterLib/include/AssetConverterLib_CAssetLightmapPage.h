@@ -71,13 +71,13 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetLightmapPage
 
     typedef GUCEF::vector< CAssetLightmapPage > TLightmapPageVector;
 
-    EEncoding encoding;
-    CORE::CString file;                     /**< intermediate-relative path (baked/...), a .png or .dds */
-    CORE::CString directionFile;            /**< Unity combined directional map: rgb - 0.5 the direction, alpha the balance; empty: none */
-    CORE::CString skyOcclusionFile;         /**< Unreal stationary sky light bent normal and visibility; empty: none */
-    CORE::CString aoMaskFile;               /**< Unreal ambient occlusion material mask, 1 in red where nothing is occluded; empty: none */
-    UInt32 width;
-    UInt32 height;
+    EEncoding m_encoding;
+    CORE::CString m_file;                     /**< intermediate-relative path (baked/...), a .png or .dds */
+    CORE::CString m_directionFile;            /**< Unity combined directional map: rgb - 0.5 the direction, alpha the balance; empty: none */
+    CORE::CString m_skyOcclusionFile;         /**< Unreal stationary sky light bent normal and visibility; empty: none */
+    CORE::CString m_aoMaskFile;               /**< Unreal ambient occlusion material mask, 1 in red where nothing is occluded; empty: none */
+    UInt32 m_width;
+    UInt32 m_height;
 
     CAssetLightmapPage( void );
 

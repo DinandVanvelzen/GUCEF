@@ -122,7 +122,7 @@ AddTrack( TDefinition& definition, const char* node, const char* property, Float
     track.property = property;
     AddKey( track, 0.0f, from, 1 );
     AddKey( track, 2.0f, to, 1 );
-    definition.properties.push_back( track );
+    definition.m_properties.push_back( track );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -134,7 +134,7 @@ AddCut( TDefinition& definition, Float32 time, const char* camera )
     TDefinition::SCameraCut cut;
     cut.time = time;
     cut.camera = camera;
-    definition.cameraCuts.push_back( cut );
+    definition.m_cameraCuts.push_back( cut );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -147,7 +147,7 @@ AddEvent( TDefinition& definition, Float32 time, const char* name )
     event.time = time;
     event.endTime = time;
     event.name = name;
-    definition.events.push_back( event );
+    definition.m_events.push_back( event );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -158,9 +158,9 @@ MakeFlight( void )
 {GUCEF_TRACE;
 
     TDefinition d;
-    d.name = "Flight";
-    d.end = 2.0f;
-    d.animations.push_back( MoverAnimation );
+    d.m_name = "Flight";
+    d.m_end = 2.0f;
+    d.m_animations.push_back( MoverAnimation );
     AddCut( d, 0.0f, "CamA" );
     AddCut( d, 1.0f, "CamB" );
     AddEvent( d, 0.25f, "first" );
@@ -173,7 +173,7 @@ MakeFlight( void )
     AddKey( visible, 0.0f, 1.0f, 0 );
     AddKey( visible, 0.5f, 0.0f, 0 );
     AddKey( visible, 1.0f, 1.0f, 0 );
-    d.properties.push_back( visible );
+    d.m_properties.push_back( visible );
     return d;
 }
 
@@ -299,8 +299,8 @@ TestSequence( void )
             ASSERT_TRUE( 1 == player.GetUnresolvedNames().size() && player.GetUnresolvedNames()[ 0 ].HasSubstr( "NoSuchNode" ) >= 0 );
 
             TDefinition stranger;
-            stranger.end = 1.0f;
-            stranger.animations.push_back( "nothing/here" );
+            stranger.m_end = 1.0f;
+            stranger.m_animations.push_back( "nothing/here" );
             AddCut( stranger, 0.0f, "Nowhere" );
             ASSERT_FALSE( player.Bind( *scene.rig.sm, stranger, "" ) );
             ASSERT_FALSE( player.IsBound() );
@@ -340,7 +340,7 @@ TestSequence( void )
         {
             CSequenceScene scene;
             TDefinition flight = MakeFlight();
-            flight.restoreState = true;
+            flight.m_restoreState = true;
             AddTrack( flight, "Rock", "visible", 1.0f, 1.0f );
             TPlayer player;
             ASSERT_TRUE( player.Bind( *scene.rig.sm, flight, "" ) && player.Play() );
@@ -360,18 +360,18 @@ TestSequence( void )
         {
             CSequenceScene scene;
             TDefinition shot;
-            shot.end = 10.0f;
+            shot.m_end = 10.0f;
             AddEvent( shot, 2.0f, "inShot" );
             AddCut( shot, 3.0f, "CamB" );
             TDefinition parent;
-            parent.end = 4.0f;
+            parent.m_end = 4.0f;
             TDefinition::SSubSequence section;
             section.start = 1.0f;
             section.end = 3.0f;
             section.offset = 1.0f;
             section.timeScale = 2.0f;
             section.file = "level.shot.gupseq.json";
-            parent.subSequences.push_back( section );
+            parent.m_subSequences.push_back( section );
 
             TPlayer player;
             CSequenceListener listener;

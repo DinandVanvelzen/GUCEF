@@ -173,10 +173,10 @@ CGasGridSolver::Reset( const SFX::CGasDefinition& definition, UInt32 maxCellsPer
     for ( UInt32 s=0; s<GASSTAGE_COUNT; ++s )
         m_stage[ s ] = true;
 
-    Float32 longest = definition.extents[ 0 ];
+    Float32 longest = definition.m_extents[ 0 ];
     for ( UInt32 a=1; a<3; ++a )
-        longest = definition.extents[ a ] > longest ? definition.extents[ a ] : longest;
-    UInt32 cells = definition.resolutionMaxAxis;
+        longest = definition.m_extents[ a ] > longest ? definition.m_extents[ a ] : longest;
+    UInt32 cells = definition.m_resolutionMaxAxis;
     if ( maxCellsPerAxis >= 4 && cells > maxCellsPerAxis )
     {
         GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "GasGridSolver: The gas resolution of " << cells << " cells per axis is capped at " << maxCellsPerAxis );
@@ -186,12 +186,12 @@ CGasGridSolver::Reset( const SFX::CGasDefinition& definition, UInt32 maxCellsPer
     UInt32 n[ 3 ];
     for ( UInt32 a=0; a<3; ++a )
     {
-        const Float32 count = floorf( definition.extents[ a ] / cellSize + 0.5f );
+        const Float32 count = floorf( definition.m_extents[ a ] / cellSize + 0.5f );
         n[ a ] = count < 2.0f ? 2 : (UInt32) count;
     }
     m_grid.Reset( n[ 0 ], n[ 1 ], n[ 2 ], cellSize );
     for ( UInt32 b=0; b<6; ++b )
-        m_grid.openBoundary[ b ] = definition.openBoundary[ b ];
+        m_grid.openBoundary[ b ] = definition.m_openBoundary[ b ];
     return cells;
 }
 
@@ -271,9 +271,9 @@ CGasGridSolver::ApplySpheres( Float32 dt )
 
     CGasGrid& g = m_grid;
     const Float32 half[ 3 ] = { 0.5f * g.nx * g.dx, 0.5f * g.ny * g.dx, 0.5f * g.nz * g.dx };
-    for ( size_t s=0; s<m_definition.sources.size(); ++s )
+    for ( size_t s=0; s<m_definition.m_sources.size(); ++s )
     {
-        const SFX::CGasDefinition::SSource& source = m_definition.sources[ s ];
+        const SFX::CGasDefinition::SSource& source = m_definition.m_sources[ s ];
         if ( !source.particleLayer.IsNULLOrEmpty() )
             continue;
         if ( m_time < source.startTime || ( source.duration > 0.0f && m_time >= source.startTime + source.duration ) )
@@ -401,10 +401,10 @@ CGasGridSolver::ApplyForces( Float32 dt )
 
     // buoyancy: a force along +Y
     for ( UInt32 c=0; c<cells; ++c )
-        fy[ c ] += m_definition.temperatureBuoyancy * g.temperature[ c ] - m_definition.densityBuoyancy * g.density[ c ];
+        fy[ c ] += m_definition.m_temperatureBuoyancy * g.temperature[ c ] - m_definition.m_densityBuoyancy * g.density[ c ];
 
     // vorticity confinement
-    if ( m_definition.vorticityConfinement != 0.0f )
+    if ( m_definition.m_vorticityConfinement != 0.0f )
     {
         CGasGrid::TFieldVector cu( cells ), cv( cells ), cw( cells );
         for ( UInt32 k=0; k<g.nz; ++k )
@@ -439,7 +439,7 @@ CGasGridSolver::ApplyForces( Float32 dt )
                     const Float32 gz = ( GASAT( om, i, j, k + 1 ) - GASAT( om, i, j, k - 1 ) ) * inv2dx;
                     const Float32 len = sqrtf( gx * gx + gy * gy + gz * gz ) + 1.0e-6f;
                     const Float32 nx = gx / len, ny = gy / len, nz = gz / len;
-                    const Float32 s = m_definition.vorticityConfinement * g.dx;
+                    const Float32 s = m_definition.m_vorticityConfinement * g.dx;
                     fx[ c ] += s * ( ny * oz[ c ] - nz * oy[ c ] );
                     fy[ c ] += s * ( nz * ox[ c ] - nx * oz[ c ] );
                     fz[ c ] += s * ( nx * oy[ c ] - ny * ox[ c ] );
@@ -450,7 +450,7 @@ CGasGridSolver::ApplyForces( Float32 dt )
     // turbulence
     for ( UInt32 t=0; t<SFX::CGasDefinition::TurbulenceCount; ++t )
     {
-        const SFX::CGasDefinition::STurbulence& turb = m_definition.turbulence[ t ];
+        const SFX::CGasDefinition::STurbulence& turb = m_definition.m_turbulence[ t ];
         if ( !turb.enabled )
             continue;
         for ( UInt32 k=0; k<g.nz; ++k )
@@ -475,7 +475,7 @@ CGasGridSolver::ApplyForces( Float32 dt )
             {
                 const Float32 a = i > 0 ? fx[ g.CellIndex( i - 1, j, k ) ] : fx[ g.CellIndex( 0, j, k ) ];
                 const Float32 b = i < g.nx ? fx[ g.CellIndex( i, j, k ) ] : a;
-                g.u[ g.UIndex( i, j, k ) ] += dt * ( 0.5f * ( a + b ) + m_definition.gravity[ 0 ] );
+                g.u[ g.UIndex( i, j, k ) ] += dt * ( 0.5f * ( a + b ) + m_definition.m_gravity[ 0 ] );
             }
     for ( UInt32 k=0; k<g.nz; ++k )
         for ( UInt32 j=0; j<=g.ny; ++j )
@@ -483,7 +483,7 @@ CGasGridSolver::ApplyForces( Float32 dt )
             {
                 const Float32 a = j > 0 ? fy[ g.CellIndex( i, j - 1, k ) ] : fy[ g.CellIndex( i, 0, k ) ];
                 const Float32 b = j < g.ny ? fy[ g.CellIndex( i, j, k ) ] : a;
-                g.v[ g.VIndex( i, j, k ) ] += dt * ( 0.5f * ( a + b ) + m_definition.gravity[ 1 ] );
+                g.v[ g.VIndex( i, j, k ) ] += dt * ( 0.5f * ( a + b ) + m_definition.m_gravity[ 1 ] );
             }
     for ( UInt32 k=0; k<=g.nz; ++k )
         for ( UInt32 j=0; j<g.ny; ++j )
@@ -491,7 +491,7 @@ CGasGridSolver::ApplyForces( Float32 dt )
             {
                 const Float32 a = k > 0 ? fz[ g.CellIndex( i, j, k - 1 ) ] : fz[ g.CellIndex( i, j, 0 ) ];
                 const Float32 b = k < g.nz ? fz[ g.CellIndex( i, j, k ) ] : a;
-                g.w[ g.WIndex( i, j, k ) ] += dt * ( 0.5f * ( a + b ) + m_definition.gravity[ 2 ] );
+                g.w[ g.WIndex( i, j, k ) ] += dt * ( 0.5f * ( a + b ) + m_definition.m_gravity[ 2 ] );
             }
 }
 
@@ -658,7 +658,7 @@ CGasGridSolver::Project( void )
 {GUCEF_TRACE;
 
     ComputeDivergence();
-    RelaxPressure( m_definition.pressureIterations, m_definition.pressureRelaxation );
+    RelaxPressure( m_definition.m_pressureIterations, m_definition.m_pressureRelaxation );
     ApplyPressureGradient();
 }
 
@@ -696,15 +696,15 @@ CGasGridSolver::Dissipate( Float32 dt )
 {GUCEF_TRACE;
 
     CGasGrid& g = m_grid;
-    const SFX::TGasDissipationModel model = m_definition.dissipationModel;
+    const SFX::TGasDissipationModel model = m_definition.m_dissipationModel;
     for ( size_t c=0; c<g.density.size(); ++c )
     {
-        g.density[ c ] = Dissipated( model, g.density[ c ], m_definition.densityDissipation, dt );
-        g.temperature[ c ] = Dissipated( model, g.temperature[ c ], m_definition.temperatureDissipation, dt );
+        g.density[ c ] = Dissipated( model, g.density[ c ], m_definition.m_densityDissipation, dt );
+        g.temperature[ c ] = Dissipated( model, g.temperature[ c ], m_definition.m_temperatureDissipation, dt );
     }
-    for ( size_t c=0; c<g.u.size(); ++c ) g.u[ c ] = Dissipated( model, g.u[ c ], m_definition.velocityDissipation, dt );
-    for ( size_t c=0; c<g.v.size(); ++c ) g.v[ c ] = Dissipated( model, g.v[ c ], m_definition.velocityDissipation, dt );
-    for ( size_t c=0; c<g.w.size(); ++c ) g.w[ c ] = Dissipated( model, g.w[ c ], m_definition.velocityDissipation, dt );
+    for ( size_t c=0; c<g.u.size(); ++c ) g.u[ c ] = Dissipated( model, g.u[ c ], m_definition.m_velocityDissipation, dt );
+    for ( size_t c=0; c<g.v.size(); ++c ) g.v[ c ] = Dissipated( model, g.v[ c ], m_definition.m_velocityDissipation, dt );
+    for ( size_t c=0; c<g.w.size(); ++c ) g.w[ c ] = Dissipated( model, g.w[ c ], m_definition.m_velocityDissipation, dt );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -715,7 +715,7 @@ CGasGridSolver::BakeLighting( const Float32 direction[ 3 ], Float32 shadowDensit
 {GUCEF_TRACE;
 
     const CGasGrid& g = m_grid;
-    const Float32 mult = m_definition.lightingResMult;
+    const Float32 mult = m_definition.m_lightingResMult;
     const UInt32 sizes[ 3 ] = { g.nx, g.ny, g.nz };
     UInt32 dims[ 3 ];
     for ( UInt32 a=0; a<3; ++a )

@@ -86,15 +86,15 @@ void
 CAssetStoreItemNormalizer::MapFields( const CAssetStoreItem& item, CAssetPackRecord& pack )
 {GUCEF_TRACE;
 
-    pack.sourceItemId = item.itemId;
-    pack.sourceVersion = item.version;
-    pack.sourceUrl = item.url;
-    pack.title = item.title.Trim( true ).Trim( false );
-    pack.seller = item.seller.Trim( true ).Trim( false );
+    pack.m_sourceItemId = item.itemId;
+    pack.m_sourceVersion = item.version;
+    pack.m_sourceUrl = item.url;
+    pack.m_title = item.title.Trim( true ).Trim( false );
+    pack.m_seller = item.seller.Trim( true ).Trim( false );
     // stores give their descriptions as HTML: the catalogue keeps, shows and searches the readable text of it
-    pack.description = WEB::CHtmlTextExtractor::ToPlainTextIfHtml( item.description );
-    pack.sourceCategories = item.categories;
-    pack.sourceTags = item.tags;
+    pack.m_description = WEB::CHtmlTextExtractor::ToPlainTextIfHtml( item.description );
+    pack.m_sourceCategories = item.categories;
+    pack.m_sourceTags = item.tags;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -104,22 +104,22 @@ CAssetStoreItemNormalizer::MapCategories( const CORE::CString& sourceId, const C
 {GUCEF_TRACE;
 
     bool mapped = false;
-    for ( size_t c=0; c<pack.sourceCategories.size(); ++c )
+    for ( size_t c=0; c<pack.m_sourceCategories.size(); ++c )
     {
         CAssetClassification classification;
-        if ( vocabulary.MapStoreCategory( sourceId, pack.sourceCategories[ c ], classification ) )
+        if ( vocabulary.MapStoreCategory( sourceId, pack.m_sourceCategories[ c ], classification ) )
         {
-            pack.categories.insert( classification.categories.begin(), classification.categories.end() );
-            pack.themes.insert( classification.themes.begin(), classification.themes.end() );
+            pack.m_categories.insert( classification.categories.begin(), classification.categories.end() );
+            pack.m_themes.insert( classification.themes.begin(), classification.themes.end() );
             if ( !classification.kind.IsNULLOrEmpty() )
-                pack.kinds.insert( classification.kind );
+                pack.m_kinds.insert( classification.kind );
             mapped = mapped || !classification.categories.empty();
             if ( classification.categories.empty() && classification.themes.empty() && classification.kind.IsNULLOrEmpty() )
-                pack.unmappedCategories.insert( pack.sourceCategories[ c ] );
+                pack.m_unmappedCategories.insert( pack.m_sourceCategories[ c ] );
         }
         else
         {
-            pack.unmappedCategories.insert( pack.sourceCategories[ c ] );
+            pack.m_unmappedCategories.insert( pack.m_sourceCategories[ c ] );
         }
     }
     return mapped;
@@ -131,11 +131,11 @@ void
 CAssetStoreItemNormalizer::MapLicence( const CAssetStoreItem& item, const CAssetVocabulary& vocabulary, CAssetPackRecord& pack )
 {GUCEF_TRACE;
 
-    pack.licence.name = item.licenceName;
-    pack.licence.url = item.licenceUrl;
-    pack.licence.text = item.licenceText;
-    pack.licence.restrictions.insert( item.licenceRestrictions.begin(), item.licenceRestrictions.end() );
-    vocabulary.ClassifyLicence( pack.licence );
+    pack.m_licence.m_name = item.licenceName;
+    pack.m_licence.m_url = item.licenceUrl;
+    pack.m_licence.m_text = item.licenceText;
+    pack.m_licence.m_restrictions.insert( item.licenceRestrictions.begin(), item.licenceRestrictions.end() );
+    vocabulary.ClassifyLicence( pack.m_licence );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -146,7 +146,7 @@ CAssetStoreItemNormalizer::ClassifyItemLicence( const CAssetStoreItem& item, con
 
     CAssetPackRecord pack;
     MapLicence( item, vocabulary, pack );
-    licence = pack.licence;
+    licence = pack.m_licence;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -156,13 +156,13 @@ CAssetStoreItemNormalizer::MakeKeywords( const CAssetVocabulary& vocabulary, CAs
 {GUCEF_TRACE;
 
     const CAssetKeywordNormalizer& normalizer = vocabulary.GetKeywordNormalizer();
-    normalizer.Normalize( pack.title, "title", TitleWeight, pack.keywords );
-    for ( size_t t=0; t<pack.sourceTags.size(); ++t )
-        normalizer.Normalize( pack.sourceTags[ t ], "tag", TagWeight, pack.keywords );
-    for ( size_t c=0; c<pack.sourceCategories.size(); ++c )
-        normalizer.Normalize( pack.sourceCategories[ c ], "category", CategoryWeight, pack.keywords );
-    normalizer.Normalize( pack.seller, "seller", SellerWeight, pack.keywords );
-    normalizer.Normalize( pack.description, "description", DescriptionWeight, pack.keywords );
+    normalizer.Normalize( pack.m_title, "title", TitleWeight, pack.m_keywords );
+    for ( size_t t=0; t<pack.m_sourceTags.size(); ++t )
+        normalizer.Normalize( pack.m_sourceTags[ t ], "tag", TagWeight, pack.m_keywords );
+    for ( size_t c=0; c<pack.m_sourceCategories.size(); ++c )
+        normalizer.Normalize( pack.m_sourceCategories[ c ], "category", CategoryWeight, pack.m_keywords );
+    normalizer.Normalize( pack.m_seller, "seller", SellerWeight, pack.m_keywords );
+    normalizer.Normalize( pack.m_description, "description", DescriptionWeight, pack.m_keywords );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -173,20 +173,20 @@ CAssetStoreItemNormalizer::ApplyRules( const CAssetNormalizationInput& input, co
 
     // the rules look at what the pack is called and what it describes, not at its description
     CORE::CString::StringSet keywords;
-    for ( size_t k=0; k<pack.keywords.size(); ++k )
-        if ( pack.keywords[ k ].field != "description" )
-            keywords.insert( pack.keywords[ k ].keyword );
+    for ( size_t k=0; k<pack.m_keywords.size(); ++k )
+        if ( pack.m_keywords[ k ].field != "description" )
+            keywords.insert( pack.m_keywords[ k ].keyword );
     CORE::CString::StringVector names;
-    names.push_back( pack.title );
+    names.push_back( pack.m_title );
     if ( !input.packName.IsNULLOrEmpty() )
         names.push_back( input.packName );
     CAssetClassification classification;
-    if ( !vocabulary.ApplyRules( keywords, names, pack.seller, classification ) )
+    if ( !vocabulary.ApplyRules( keywords, names, pack.m_seller, classification ) )
         return;
-    if ( pack.categories.empty() )
-        pack.categories.insert( classification.categories.begin(), classification.categories.end() );
-    pack.themes.insert( classification.themes.begin(), classification.themes.end() );
-    pack.artStyles.insert( classification.artStyles.begin(), classification.artStyles.end() );
+    if ( pack.m_categories.empty() )
+        pack.m_categories.insert( classification.categories.begin(), classification.categories.end() );
+    pack.m_themes.insert( classification.themes.begin(), classification.themes.end() );
+    pack.m_artStyles.insert( classification.artStyles.begin(), classification.artStyles.end() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -200,7 +200,7 @@ CAssetStoreItemNormalizer::Normalize( const CAssetNormalizationInput& input, con
     MapLicence( input.item, vocabulary, pack );
     MakeKeywords( vocabulary, pack );
     ApplyRules( input, vocabulary, pack );
-    pack.normalizer = GetName() + "/" + GetVersion();
+    pack.m_normalizer = GetName() + "/" + GetVersion();
     return ASSETSTORE_STATUS_OK;
 }
 

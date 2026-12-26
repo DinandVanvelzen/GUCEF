@@ -91,14 +91,6 @@ namespace {
 /** The time between two looks at the page that is being fetched */
 const UInt32 PollIntervalInMs = 10;
 
-/** The bytes of the text without the terminating zero, for every string format of CString */
-inline UInt32
-ByteLengthOf( const CORE::CString& text )
-{
-    const UInt32 size = text.ByteSize();
-    return size > 0 ? size - 1 : 0;
-}
-
 /** The text with the characters that cannot be in a name replaced */
 CORE::CString
 MakeNameSafe( const CORE::CString& text )
@@ -106,7 +98,7 @@ MakeNameSafe( const CORE::CString& text )
 
     GUCEF::vector< char > bytes;
     const char* chars = text.C_String();
-    const UInt32 length = ByteLengthOf( text );
+    const UInt32 length = CAssetStoreSafeNames::ByteLengthOf( text );
     for ( UInt32 i=0; i<length; ++i )
     {
         unsigned char c = (unsigned char) chars[ i ];

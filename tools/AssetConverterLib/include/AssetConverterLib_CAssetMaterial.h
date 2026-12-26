@@ -99,29 +99,29 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetMaterial
         DECALBLEND_ALPHACOMPOSITE       /**< like translucent with a premultiplied alpha */
     };
 
-    CORE::CString name;
-    Float32 baseColorFactor[ 4 ];
-    CAssetTextureReference baseColorTexture;
-    Float32 metallicFactor;
-    Float32 roughnessFactor;
-    CAssetTextureReference metallicRoughnessTexture;   /**< G roughness, B metallic */
-    CAssetTextureReference normalTexture;              /**< OpenGL convention, green up */
-    CAssetTextureReference normalisedNormalTexture;    /**< the normal map for a renderer that normalises the tangent frame per pixel, see SelectTangentFrame(); unused: normalTexture is for all */
-    CAssetTextureReference occlusionTexture;           /**< R occlusion */
-    Float32 emissiveFactor[ 3 ];
-    CAssetTextureReference emissiveTexture;
-    TMaskVector masks;                                 /**< further textures by name, in the order of the source */
-    Float32 emissiveStrength;                          /**< KHR_materials_emissive_strength, 1 without */
-    TAlphaMode alphaMode;
-    Float32 alphaCutoff;
-    bool doubleSided;
-    bool unlit;
-    EDomain domain;
-    EDecalBlend decalBlend;                            /**< decal materials */
-    UInt32 decalAffects;                               /**< decal materials: the CAssetDecal::EAffects bits of the properties the decal changes */
-    Float32 emissiveExposureWeight;                    /**< 0..1: how much the exposure applies to the emissive light (1: like everything else) */
-    CORE::CDataNode extensions;                         /**< by extension name: an object node */
-    CSourceMaterial source;
+    CORE::CString m_name;
+    Float32 m_baseColorFactor[ 4 ];
+    CAssetTextureReference m_baseColorTexture;
+    Float32 m_metallicFactor;
+    Float32 m_roughnessFactor;
+    CAssetTextureReference m_metallicRoughnessTexture;   /**< G roughness, B metallic */
+    CAssetTextureReference m_normalTexture;              /**< OpenGL convention, green up */
+    CAssetTextureReference m_normalisedNormalTexture;    /**< the normal map for a renderer that normalises the tangent frame per pixel, see SelectTangentFrame(); unused: normalTexture is for all */
+    CAssetTextureReference m_occlusionTexture;           /**< R occlusion */
+    Float32 m_emissiveFactor[ 3 ];
+    CAssetTextureReference m_emissiveTexture;
+    TMaskVector m_masks;                                 /**< further textures by name, in the order of the source */
+    Float32 m_emissiveStrength;                          /**< KHR_materials_emissive_strength, 1 without */
+    TAlphaMode m_alphaMode;
+    Float32 m_alphaCutoff;
+    bool m_doubleSided;
+    bool m_unlit;
+    EDomain m_domain;
+    EDecalBlend m_decalBlend;                            /**< decal materials */
+    UInt32 m_decalAffects;                               /**< decal materials: the CAssetDecal::EAffects bits of the properties the decal changes */
+    Float32 m_emissiveExposureWeight;                    /**< 0..1: how much the exposure applies to the emissive light (1: like everything else) */
+    CORE::CDataNode m_extensions;                         /**< by extension name: an object node */
+    CSourceMaterial m_source;
 
     CAssetMaterial( void );
 

@@ -68,8 +68,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetOpener
         OPENKIND_FILE
     };
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SOpenResult
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SOpenResult
     {
+        public:
+
         EOpenKind kind;
         CORE::CString diskPath;         /**< the place as the mounter spells it */
         CORE::CString mountPoint;       /**< the mount that holds it */

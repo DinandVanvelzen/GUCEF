@@ -59,7 +59,7 @@ CORE::CString
 CHiddenFaceNames::MaterialNameOf( const CORE::CString& baseMaterialName, const ASSETCONVERTER::CAssetScene& scene, UInt32 hiddenBy )
 {GUCEF_TRACE;
 
-    return baseMaterialName + "/hiddenBy=" + COutputNames::Sanitize( ASSETCONVERTER::CAssetHiddenFaceSet::NamesOf( scene.hiddenFaceSets, hiddenBy, "+" ), "set" );
+    return baseMaterialName + "/hiddenBy=" + COutputNames::Sanitize( ASSETCONVERTER::CAssetHiddenFaceSet::NamesOf( scene.m_hiddenFaceSets, hiddenBy, "+" ), "set" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -89,7 +89,7 @@ CORE::CString
 CHiddenFaceNames::SubMeshNameOf( const ASSETCONVERTER::CAssetScene& scene, UInt32 hiddenBy, UInt32 index )
 {GUCEF_TRACE;
 
-    return "hiddenBy=" + COutputNames::Sanitize( ASSETCONVERTER::CAssetHiddenFaceSet::NamesOf( scene.hiddenFaceSets, hiddenBy, "+" ), "set" ) + "#" + CORE::UInt32ToString( index );
+    return "hiddenBy=" + COutputNames::Sanitize( ASSETCONVERTER::CAssetHiddenFaceSet::NamesOf( scene.m_hiddenFaceSets, hiddenBy, "+" ), "set" ) + "#" + CORE::UInt32ToString( index );
 }
 
 /*-------------------------------------------------------------------------//

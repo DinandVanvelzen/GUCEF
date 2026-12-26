@@ -257,7 +257,7 @@ CAssetToolContext::GetExposure( void ) const
 
     CAssetToolsExposure exposure = m_exposure.GetState();
     if ( !m_settings.profile.IsNULLOrEmpty() )
-        exposure.profile = m_settings.profile;
+        exposure.m_profile = m_settings.profile;
     return exposure;
 }
 
@@ -267,7 +267,7 @@ UInt32
 CAssetToolContext::GetMaxResultBytes( void ) const
 {GUCEF_TRACE;
 
-    const UInt32 budget = CAssetToolsProfile::GetMaxResultBytes( GetExposure().profile );
+    const UInt32 budget = CAssetToolsProfile::GetMaxResultBytes( GetExposure().m_profile );
     return budget < m_settings.maxResultBytes ? budget : m_settings.maxResultBytes;
 }
 
@@ -464,12 +464,12 @@ CAssetToolContext::GetPageLimit( UInt32 asked ) const
     UInt32 limit = asked;
     if ( 0 == limit )
     {
-        const UInt32 budget = CAssetToolsProfile::GetDefaultLimit( exposure.profile );
+        const UInt32 budget = CAssetToolsProfile::GetDefaultLimit( exposure.m_profile );
         limit = budget < m_settings.defaultLimit ? budget : m_settings.defaultLimit;
     }
     if ( limit > m_settings.maxLimit )
         limit = m_settings.maxLimit;
-    const UInt32 rows = exposure.maxRows;
+    const UInt32 rows = exposure.m_maxRows;
     if ( limit > rows )
         limit = rows;
     return limit > 0 ? limit : 1;
@@ -481,7 +481,7 @@ UInt32
 CAssetToolContext::GetUntrustedTextChars( void ) const
 {GUCEF_TRACE;
 
-    const UInt32 exposureChars = m_exposure.GetState().maxUntrustedTextChars;
+    const UInt32 exposureChars = m_exposure.GetState().m_maxUntrustedTextChars;
     return exposureChars < m_settings.maxUntrustedTextChars ? exposureChars : m_settings.maxUntrustedTextChars;
 }
 
@@ -598,7 +598,7 @@ bool
 CAssetToolContext::TakeWriteQuota( const CORE::CString& subject, CORE::CString& nextAllowed )
 {GUCEF_TRACE;
 
-    return TakeQuota( m_writeQuotas, subject, m_exposure.GetState().maxWritesPerHour, HourMs, nextAllowed );
+    return TakeQuota( m_writeQuotas, subject, m_exposure.GetState().m_maxWritesPerHour, HourMs, nextAllowed );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -607,7 +607,7 @@ bool
 CAssetToolContext::TakeJobQuota( const CORE::CString& subject, CORE::CString& nextAllowed )
 {GUCEF_TRACE;
 
-    return TakeQuota( m_jobQuotas, subject, m_exposure.GetState().maxJobsPerDay, DayMs, nextAllowed );
+    return TakeQuota( m_jobQuotas, subject, m_exposure.GetState().m_maxJobsPerDay, DayMs, nextAllowed );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -616,7 +616,7 @@ bool
 CAssetToolContext::TakePublishQuota( const CORE::CString& subject, CORE::CString& nextAllowed )
 {GUCEF_TRACE;
 
-    return TakeQuota( m_publishQuotas, subject, m_exposure.GetState().maxPublishesPerDay, DayMs, nextAllowed );
+    return TakeQuota( m_publishQuotas, subject, m_exposure.GetState().m_maxPublishesPerDay, DayMs, nextAllowed );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -626,9 +626,9 @@ CAssetToolContext::DescribePackForPerson( const CORE::CString& packId )
 {GUCEF_TRACE;
 
     CAssetPackRecord pack;
-    if ( GetServicePtr().IsNULL() || ASSETSTORE_STATUS_OK != GetService().GetPack( packId, pack ) || pack.title.IsNULLOrEmpty() )
+    if ( GetServicePtr().IsNULL() || ASSETSTORE_STATUS_OK != GetService().GetPack( packId, pack ) || pack.m_title.IsNULLOrEmpty() )
         return packId;
-    return "\"" + pack.title.SubstrToIndex( 60, true ) + "\" (" + CORE::ToString( pack.assetCount ) + " assets, " + packId + ")";
+    return "\"" + pack.m_title.SubstrToIndex( 60, true ) + "\" (" + CORE::ToString( pack.m_assetCount ) + " assets, " + packId + ")";
 }
 
 /*-------------------------------------------------------------------------*/
@@ -638,12 +638,12 @@ CAssetToolContext::DescribeAssetForPerson( const CORE::CString& assetId )
 {GUCEF_TRACE;
 
     CAssetRecord asset;
-    if ( GetServicePtr().IsNULL() || ASSETSTORE_STATUS_OK != GetService().GetAsset( assetId, asset ) || asset.name.IsNULLOrEmpty() )
+    if ( GetServicePtr().IsNULL() || ASSETSTORE_STATUS_OK != GetService().GetAsset( assetId, asset ) || asset.m_name.IsNULLOrEmpty() )
         return assetId;
     CAssetPackRecord pack;
-    const bool packed = ASSETSTORE_STATUS_OK == GetService().GetPack( asset.packId, pack ) && !pack.title.IsNULLOrEmpty();
-    return "\"" + asset.name.SubstrToIndex( 60, true ) + "\"" +
-           ( packed ? " of \"" + pack.title.SubstrToIndex( 60, true ) + "\"" : CORE::CString::Empty ) + " (" + assetId + ")";
+    const bool packed = ASSETSTORE_STATUS_OK == GetService().GetPack( asset.m_packId, pack ) && !pack.m_title.IsNULLOrEmpty();
+    return "\"" + asset.m_name.SubstrToIndex( 60, true ) + "\"" +
+           ( packed ? " of \"" + pack.m_title.SubstrToIndex( 60, true ) + "\"" : CORE::CString::Empty ) + " (" + assetId + ")";
 }
 
 /*-------------------------------------------------------------------------*/
@@ -652,7 +652,7 @@ bool
 CAssetToolContext::HasPublishQuota( const CORE::CString& subject, CORE::CString& nextAllowed )
 {GUCEF_TRACE;
 
-    return TakeQuota( m_publishQuotas, subject, m_exposure.GetState().maxPublishesPerDay, DayMs, nextAllowed, false );
+    return TakeQuota( m_publishQuotas, subject, m_exposure.GetState().m_maxPublishesPerDay, DayMs, nextAllowed, false );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -661,7 +661,7 @@ bool
 CAssetToolContext::TakeImportQuota( const CORE::CString& subject, CORE::CString& nextAllowed )
 {GUCEF_TRACE;
 
-    return TakeQuota( m_importQuotas, subject, m_exposure.GetState().maxImportsPerDay, DayMs, nextAllowed );
+    return TakeQuota( m_importQuotas, subject, m_exposure.GetState().m_maxImportsPerDay, DayMs, nextAllowed );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -670,7 +670,7 @@ bool
 CAssetToolContext::TakeSessionEditQuota( const CORE::CString& subject, CORE::CString& nextAllowed )
 {GUCEF_TRACE;
 
-    return TakeQuota( m_sessionEditQuotas, subject, m_exposure.GetState().maxSessionEditsPerHour, HourMs, nextAllowed );
+    return TakeQuota( m_sessionEditQuotas, subject, m_exposure.GetState().m_maxSessionEditsPerHour, HourMs, nextAllowed );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -679,7 +679,7 @@ bool
 CAssetToolContext::TakeCaptureQuota( const CORE::CString& subject, CORE::CString& nextAllowed )
 {GUCEF_TRACE;
 
-    return TakeQuota( m_captureQuotas, subject, m_exposure.GetState().maxCapturesPerMinute, MinuteMs, nextAllowed );
+    return TakeQuota( m_captureQuotas, subject, m_exposure.GetState().m_maxCapturesPerMinute, MinuteMs, nextAllowed );
 }
 
 /*-------------------------------------------------------------------------*/

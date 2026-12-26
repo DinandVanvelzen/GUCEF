@@ -183,8 +183,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPublishRevisionForm : public GUI::CFormEx
 
     private:
 
-    struct SRow
+    class SRow
     {
+        public:
+
         CORE::CString servicePath;
         CORE::CString assetPath;
         CORE::CString assetId;

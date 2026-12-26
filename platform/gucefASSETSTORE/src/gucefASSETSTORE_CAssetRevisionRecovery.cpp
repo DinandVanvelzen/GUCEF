@@ -66,12 +66,6 @@ namespace ASSETSTORE {
 
 namespace {
 
-Int64
-NowUtcMs( void )
-{
-    return (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
-}
-
 bool
 CatalogueHasSet( CAssetCatalogue* catalogue, const CORE::CString& setId )
 {
@@ -155,7 +149,7 @@ CAssetRevisionRecovery::Recover( CAssetCatalogue* catalogue, const CORE::CString
             {
                 set.state = CAssetRevisionSet::StateFailed;
                 set.problem = ProblemInterruptedStoring;
-                set.finishedUtcMs = NowUtcMs();
+                set.finishedUtcMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
                 if ( ASSETSTORE_STATUS_OK != m_store.WriteSet( set, problem ) )
                     result = ASSETSTORE_STATUS_IO_ERROR;
                 finished.push_back( set );
@@ -171,7 +165,7 @@ CAssetRevisionRecovery::Recover( CAssetCatalogue* catalogue, const CORE::CString
             CAssetPackGenerations( m_layout, m_locationRoot ).Commit();
             set.state = CAssetRevisionSet::StateApplied;
             set.problem.Clear();
-            set.finishedUtcMs = NowUtcMs();
+            set.finishedUtcMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
             if ( ASSETSTORE_STATUS_OK != m_store.WriteSet( set, problem ) )
                 result = ASSETSTORE_STATUS_IO_ERROR;
             finished.push_back( set );
@@ -185,7 +179,7 @@ CAssetRevisionRecovery::Recover( CAssetCatalogue* catalogue, const CORE::CString
                 done = generationsNote + "; ";
             set.state = CAssetRevisionSet::StateFailed;
             set.problem = ProblemInterrupted;
-            set.finishedUtcMs = NowUtcMs();
+            set.finishedUtcMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
             if ( ASSETSTORE_STATUS_OK != m_store.WriteSet( set, problem ) )
                 result = ASSETSTORE_STATUS_IO_ERROR;
             finished.push_back( set );
@@ -212,7 +206,7 @@ CAssetRevisionRecovery::Recover( CAssetCatalogue* catalogue, const CORE::CString
         for ( size_t f=0; f<finished.size(); ++f )
         {
             history.push_back( CAssetCatalogue::TRow() );
-            CAssetRevisionRecords::MakeHistoryRow( finished[ f ], CAssetRevisionRecords::OriginRecover, NowUtcMs(), history.back() );
+            CAssetRevisionRecords::MakeHistoryRow( finished[ f ], CAssetRevisionRecords::OriginRecover, (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), history.back() );
         }
         if ( ASSETSTORE_STATUS_OK != catalogue->Write( "ingest_history", history ) )
             result = ASSETSTORE_STATUS_DATABASE_ERROR;

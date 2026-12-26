@@ -136,8 +136,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealGroomReader
     private:
 
     /** The values of one attribute as the payload stores them; on-disk record of the hair description */
-    struct SAttribute
+    class SAttribute
     {
+        public:
+
         CORE::CString name;
         UInt32 type;
         UInt32 valuesPerElement;

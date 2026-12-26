@@ -90,8 +90,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CIRemoteFileSource
     public:
 
     /** The kind and size of a file or folder */
-    struct GUCEF_ASSETSTORE_PUBLIC_CPP SFileInfo
+    class GUCEF_ASSETSTORE_PUBLIC_CPP SFileInfo
     {
+        public:
+
         bool exists;
         bool isDirectory;
         UInt64 size;

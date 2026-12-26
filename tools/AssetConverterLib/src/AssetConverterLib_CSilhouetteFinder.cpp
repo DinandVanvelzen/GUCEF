@@ -146,8 +146,8 @@ CSilhouetteFinder::Find( const CAssetScene& scene, UInt32 meshIndex, const CAsse
     for ( size_t s=0; s<shown.subMeshes.size(); ++s )
     {
         const CAssetSubMesh& subMesh = shown.subMeshes[ s ];
-        const bool isPosed = subMesh.IsSkinned() && s < pose.subMeshes.size() && pose.subMeshes[ s ].positions.size() == subMesh.positions.size();
-        const CMeshSimplifier::TFloatVector& from = isPosed ? pose.subMeshes[ s ].positions : subMesh.positions;
+        const bool isPosed = subMesh.IsSkinned() && s < pose.subMeshes.size() && pose.subMeshes[ s ].m_positions.size() == subMesh.m_positions.size();
+        const CMeshSimplifier::TFloatVector& from = isPosed ? pose.subMeshes[ s ].m_positions : subMesh.m_positions;
         starts.push_back( (UInt32) ( positions.size() / 3 ) );
         positions.insert( positions.end(), from.begin(), from.end() );
         isImportant[ s ].resize( subMesh.GetVertexCount(), 0 );
@@ -165,15 +165,15 @@ CSilhouetteFinder::Find( const CAssetScene& scene, UInt32 meshIndex, const CAsse
     {
         const CAssetSubMesh& subMesh = shown.subMeshes[ s ];
         const UInt32 vertexCount = subMesh.GetVertexCount();
-        for ( size_t i=0; i+2<subMesh.indices.size(); i+=3 )
+        for ( size_t i=0; i+2<subMesh.m_indices.size(); i+=3 )
         {
-            if ( subMesh.indices[ i ] >= vertexCount || subMesh.indices[ i+1 ] >= vertexCount || subMesh.indices[ i+2 ] >= vertexCount )
+            if ( subMesh.m_indices[ i ] >= vertexCount || subMesh.m_indices[ i+1 ] >= vertexCount || subMesh.m_indices[ i+2 ] >= vertexCount )
                 continue;
             UInt32 corners[ 3 ];
             TVector3 points[ 3 ];
             for ( UInt32 c=0; c<3; ++c )
             {
-                corners[ c ] = places[ starts[ s ] + subMesh.indices[ i+c ] ];
+                corners[ c ] = places[ starts[ s ] + subMesh.m_indices[ i+c ] ];
                 const Float32* const p = &positions[ (size_t) corners[ c ] * 3 ];
                 points[ c ] = TVector3( p[ 0 ], p[ 1 ], p[ 2 ] );
                 for ( UInt32 axis=0; axis<3; ++axis )

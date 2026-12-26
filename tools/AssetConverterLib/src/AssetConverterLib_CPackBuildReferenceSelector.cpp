@@ -78,9 +78,9 @@ CPackBuildReferenceSelector::Parse( const CORE::CString& select, CORE::CString& 
             reason = "The selection \"" + select + "\" is not a path of names, with \"@name\" at the end only";
             return false;
         }
-        GUCEF::vector< char > segment( text + start, text + i );
-        segment.push_back( '\0' );
-        m_segments.push_back( CORE::CString( &segment[ 0 ] ) );
+        CORE::CString segment;
+        segment.Set( text + start, static_cast< UInt32 >( i - start ) );
+        m_segments.push_back( segment );
         start = i + 1;
     }
     return true;

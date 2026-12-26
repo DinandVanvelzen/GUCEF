@@ -191,7 +191,7 @@ CArrangeModelPostProcessor::IsActiveFor( const CAssetScene& scene, const CORE::C
     CArrangeModelSettings arrange;
     CORE::CString problem;
     // settings that are not allowed are for Process() to report
-    return ( !arrange.Deserialize( settings, problem ) || arrange.isGiven ) && !scene.meshes.empty();
+    return ( !arrange.Deserialize( settings, problem ) || arrange.m_isGiven ) && !scene.m_meshes.empty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -216,47 +216,47 @@ bool
 CArrangeModelPostProcessor::ArrangeScene( CAssetScene& scene, const CArrangeModelSettings& settings, CConversionReport& report )
 {GUCEF_TRACE;
 
-    const size_t nodeCount = scene.nodes.size();
-    GUCEF::vector< UInt8 > usedNodes( settings.nodes.size() + 1, 0 );
-    GUCEF::vector< UInt8 > usedWithoutNodes( settings.withoutNodes.size() + 1, 0 );
-    GUCEF::vector< UInt8 > usedWithoutMaterials( settings.withoutMaterials.size() + 1, 0 );
+    const size_t nodeCount = scene.m_nodes.size();
+    GUCEF::vector< UInt8 > usedNodes( settings.m_nodes.size() + 1, 0 );
+    GUCEF::vector< UInt8 > usedWithoutNodes( settings.m_withoutNodes.size() + 1, 0 );
+    GUCEF::vector< UInt8 > usedWithoutMaterials( settings.m_withoutMaterials.size() + 1, 0 );
     GUCEF::vector< UInt8 > isWanted( nodeCount, 0 );
     GUCEF::vector< UInt8 > isLeftOut( nodeCount, 0 );
-    GUCEF::vector< UInt8 > isMaterialLeftOut( scene.materials.size(), 0 );
+    GUCEF::vector< UInt8 > isMaterialLeftOut( scene.m_materials.size(), 0 );
     for ( size_t n=0; n<nodeCount; ++n )
     {
-        isWanted[ n ] = settings.nodes.empty() || IsNamed( settings.nodes, scene.nodes[ n ].name, usedNodes ) ? 1 : 0;
-        isLeftOut[ n ] = IsNamed( settings.withoutNodes, scene.nodes[ n ].name, usedWithoutNodes ) ? 1 : 0;
+        isWanted[ n ] = settings.m_nodes.empty() || IsNamed( settings.m_nodes, scene.m_nodes[ n ].name, usedNodes ) ? 1 : 0;
+        isLeftOut[ n ] = IsNamed( settings.m_withoutNodes, scene.m_nodes[ n ].name, usedWithoutNodes ) ? 1 : 0;
     }
-    for ( size_t m=0; m<scene.materials.size(); ++m )
-        isMaterialLeftOut[ m ] = IsNamed( settings.withoutMaterials, scene.materials[ m ].name, usedWithoutMaterials ) ? 1 : 0;
-    bool isValid = CheckUsed( settings.nodes, usedNodes, "node", report );
-    isValid = CheckUsed( settings.withoutNodes, usedWithoutNodes, "node", report ) && isValid;
-    isValid = CheckUsed( settings.withoutMaterials, usedWithoutMaterials, "material", report ) && isValid;
+    for ( size_t m=0; m<scene.m_materials.size(); ++m )
+        isMaterialLeftOut[ m ] = IsNamed( settings.m_withoutMaterials, scene.m_materials[ m ].m_name, usedWithoutMaterials ) ? 1 : 0;
+    bool isValid = CheckUsed( settings.m_nodes, usedNodes, "node", report );
+    isValid = CheckUsed( settings.m_withoutNodes, usedWithoutNodes, "node", report ) && isValid;
+    isValid = CheckUsed( settings.m_withoutMaterials, usedWithoutMaterials, "material", report ) && isValid;
     if ( !isValid )
         return false;
 
     // the later levels of detail show the same as the first
     bool isContinuous = false;
-    for ( size_t g=0; g<scene.lodGroups.size(); ++g )
+    for ( size_t g=0; g<scene.m_lodGroups.size(); ++g )
     {
-        isContinuous = isContinuous || scene.lodGroups[ g ].nanite;
-        for ( size_t l=1; l<scene.lodGroups[ g ].levels.size(); ++l )
-            if ( scene.lodGroups[ g ].levels[ l ].node < nodeCount && scene.lodGroups[ g ].levels[ l ].node != scene.lodGroups[ g ].levels[ 0 ].node )
-                isLeftOut[ scene.lodGroups[ g ].levels[ l ].node ] = 1;
+        isContinuous = isContinuous || scene.m_lodGroups[ g ].m_nanite;
+        for ( size_t l=1; l<scene.m_lodGroups[ g ].m_levels.size(); ++l )
+            if ( scene.m_lodGroups[ g ].m_levels[ l ].node < nodeCount && scene.m_lodGroups[ g ].m_levels[ l ].node != scene.m_lodGroups[ g ].m_levels[ 0 ].node )
+                isLeftOut[ scene.m_lodGroups[ g ].m_levels[ l ].node ] = 1;
     }
 
     CAssetMesh model;
-    model.name = scene.name;
-    const MATH::TFloat32Matrix4D turn = MakeTurn( settings.turn );
+    model.name = scene.m_name;
+    const MATH::TFloat32Matrix4D turn = MakeTurn( settings.m_turn );
     for ( size_t n=0; n<nodeCount; ++n )
     {
-        if ( scene.nodes[ n ].mesh < 0 || (size_t) scene.nodes[ n ].mesh >= scene.meshes.size() )
+        if ( scene.m_nodes[ n ].mesh < 0 || (size_t) scene.m_nodes[ n ].mesh >= scene.m_meshes.size() )
             continue;
         bool wanted = false;
         bool leftOut = false;
         size_t steps = 0;
-        for ( Int32 at=(Int32) n; at>=0 && (size_t) at<nodeCount && steps<=nodeCount; at=scene.nodes[ at ].parent, ++steps )
+        for ( Int32 at=(Int32) n; at>=0 && (size_t) at<nodeCount && steps<=nodeCount; at=scene.m_nodes[ at ].parent, ++steps )
         {
             wanted = wanted || 0 != isWanted[ at ];
             leftOut = leftOut || 0 != isLeftOut[ at ];
@@ -265,22 +265,22 @@ CArrangeModelPostProcessor::ArrangeScene( CAssetScene& scene, const CArrangeMode
             continue;
 
         // the vertices of a skinned mesh are where the skin has them: its node does not move them
-        const MATH::TFloat32Matrix4D matrix = scene.nodes[ n ].skin >= 0 ? turn : CSceneMath::Multiply( turn, CSceneMath::GetWorld( scene, (Int32) n ) );
-        const CAssetMesh& mesh = scene.meshes[ (size_t) scene.nodes[ n ].mesh ];
+        const MATH::TFloat32Matrix4D matrix = scene.m_nodes[ n ].skin >= 0 ? turn : CSceneMath::Multiply( turn, CSceneMath::GetWorld( scene, (Int32) n ) );
+        const CAssetMesh& mesh = scene.m_meshes[ (size_t) scene.m_nodes[ n ].mesh ];
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
         {
-            const Int32 material = mesh.subMeshes[ s ].materialIndex;
+            const Int32 material = mesh.subMeshes[ s ].m_materialIndex;
             if ( ( material >= 0 && (size_t) material < isMaterialLeftOut.size() && 0 != isMaterialLeftOut[ material ] ) || scene.IsHiddenByActiveSet( mesh.subMeshes[ s ] ) )
                 continue;
             CAssetSubMesh part( mesh.subMeshes[ s ] );
-            part.joints.clear();
-            part.weights.clear();
-            part.influencesPerVertex = 0;
-            part.morphTargets.clear();
-            part.hiddenBy = 0;
+            part.m_joints.clear();
+            part.m_weights.clear();
+            part.m_influencesPerVertex = 0;
+            part.m_morphTargets.clear();
+            part.m_hiddenBy = 0;
             part.Transform( matrix );
-            if ( settings.hasClip )
-                part.Clip( settings.clipLow, settings.clipHigh );
+            if ( settings.m_hasClip )
+                part.Clip( settings.m_clipLow, settings.m_clipHigh );
             if ( 0 == part.GetTriangleCount() )
                 continue;
             bool isAdded = false;
@@ -292,7 +292,7 @@ CArrangeModelPostProcessor::ArrangeScene( CAssetScene& scene, const CArrangeMode
     }
     if ( model.subMeshes.empty() )
     {
-        report.AddError( TypeName, scene.name, "nothing of the asset is left with these settings" );
+        report.AddError( TypeName, scene.m_name, "nothing of the asset is left with these settings" );
         return false;
     }
 
@@ -301,14 +301,14 @@ CArrangeModelPostProcessor::ArrangeScene( CAssetScene& scene, const CArrangeMode
     Float32 high[ 3 ] = { 0.0f, 0.0f, 0.0f };
     bool isFirst = true;
     for ( size_t s=0; s<model.subMeshes.size(); ++s )
-        for ( size_t i=0; i<model.subMeshes[ s ].indices.size(); ++i )
+        for ( size_t i=0; i<model.subMeshes[ s ].m_indices.size(); ++i )
         {
-            const size_t vertex = (size_t) model.subMeshes[ s ].indices[ i ] * 3;
-            if ( vertex + 2 >= model.subMeshes[ s ].positions.size() )
+            const size_t vertex = (size_t) model.subMeshes[ s ].m_indices[ i ] * 3;
+            if ( vertex + 2 >= model.subMeshes[ s ].m_positions.size() )
                 continue;
             for ( UInt32 a=0; a<3; ++a )
             {
-                const Float32 value = model.subMeshes[ s ].positions[ vertex + a ];
+                const Float32 value = model.subMeshes[ s ].m_positions[ vertex + a ];
                 low[ a ] = isFirst || value < low[ a ] ? value : low[ a ];
                 high[ a ] = isFirst || value > high[ a ] ? value : high[ a ];
             }
@@ -319,71 +319,71 @@ CArrangeModelPostProcessor::ArrangeScene( CAssetScene& scene, const CArrangeMode
     Float32 scale = 0.0f;
     for ( UInt32 a=0; a<3; ++a )
     {
-        origin[ a ] = CArrangeModelSettings::ORIGIN_SOURCE == settings.origin ? 0.0f : ( CArrangeModelSettings::ORIGIN_POINT == settings.origin ? settings.originPoint[ a ] : ( low[ a ] + high[ a ] ) * 0.5f );
-        if ( settings.fit[ a ] > 0.0f && high[ a ] > low[ a ] )
+        origin[ a ] = CArrangeModelSettings::ORIGIN_SOURCE == settings.m_origin ? 0.0f : ( CArrangeModelSettings::ORIGIN_POINT == settings.m_origin ? settings.m_originPoint[ a ] : ( low[ a ] + high[ a ] ) * 0.5f );
+        if ( settings.m_fit[ a ] > 0.0f && high[ a ] > low[ a ] )
         {
-            const Float32 ratio = settings.fit[ a ] / ( high[ a ] - low[ a ] );
+            const Float32 ratio = settings.m_fit[ a ] / ( high[ a ] - low[ a ] );
             scale = scale > 0.0f && scale < ratio ? scale : ratio;
         }
     }
-    if ( CArrangeModelSettings::ORIGIN_GROUND == settings.origin )
+    if ( CArrangeModelSettings::ORIGIN_GROUND == settings.m_origin )
         origin[ 1 ] = low[ 1 ];
-    scale = ( scale > 0.0f ? scale : 1.0f ) * settings.scale;
+    scale = ( scale > 0.0f ? scale : 1.0f ) * settings.m_scale;
 
     MATH::TFloat32Matrix4D place = CSceneMath::ToMatrix( MATH::TFloat32Transform3D() );
     for ( UInt32 a=0; a<3; ++a )
     {
-        place( a, a ) = scale * settings.stretch[ a ];
-        place( a, 3 ) = -origin[ a ] * scale * settings.stretch[ a ];
-        low[ a ] = ( low[ a ] - origin[ a ] ) * scale * settings.stretch[ a ];
-        high[ a ] = ( high[ a ] - origin[ a ] ) * scale * settings.stretch[ a ];
+        place( a, a ) = scale * settings.m_stretch[ a ];
+        place( a, 3 ) = -origin[ a ] * scale * settings.m_stretch[ a ];
+        low[ a ] = ( low[ a ] - origin[ a ] ) * scale * settings.m_stretch[ a ];
+        high[ a ] = ( high[ a ] - origin[ a ] ) * scale * settings.m_stretch[ a ];
     }
     for ( size_t s=0; s<model.subMeshes.size(); ++s )
         model.subMeshes[ s ].Transform( place );
 
     // a scene of the model alone, with what the asset is and what its materials need
     CAssetScene made;
-    made.name = scene.name;
-    made.provenance = scene.provenance;
-    made.coordinateSystem = scene.coordinateSystem;
-    made.normalMapConvention = scene.normalMapConvention;
-    made.materials = scene.materials;
-    made.textures = scene.textures;
-    made.materialGraphs = scene.materialGraphs;
-    made.subsurfaceProfiles = scene.subsurfaceProfiles;
-    made.parameterCollections = scene.parameterCollections;
-    made.curves = scene.curves;
-    made.dependencies = scene.dependencies;
-    made.references = scene.references;
-    made.settings = scene.settings;
-    made.extras = scene.extras;
-    made.normalisation = scene.normalisation;
-    made.meshes.push_back( model );
-    const UInt32 node = made.AddNode( scene.name );
-    made.nodes[ node ].mesh = 0;
+    made.m_name = scene.m_name;
+    made.m_provenance = scene.m_provenance;
+    made.m_coordinateSystem = scene.m_coordinateSystem;
+    made.m_normalMapConvention = scene.m_normalMapConvention;
+    made.m_materials = scene.m_materials;
+    made.m_textures = scene.m_textures;
+    made.m_materialGraphs = scene.m_materialGraphs;
+    made.m_subsurfaceProfiles = scene.m_subsurfaceProfiles;
+    made.m_parameterCollections = scene.m_parameterCollections;
+    made.m_curves = scene.m_curves;
+    made.m_dependencies = scene.m_dependencies;
+    made.m_references = scene.m_references;
+    made.m_settings = scene.m_settings;
+    made.m_extras = scene.m_extras;
+    made.m_normalisation = scene.m_normalisation;
+    made.m_meshes.push_back( model );
+    const UInt32 node = made.AddNode( scene.m_name );
+    made.m_nodes[ node ].mesh = 0;
     if ( isContinuous )
     {
         CAssetLodGroup group;
-        group.name = scene.name;
-        group.nanite = true;
-        group.autoScreenSize = true;
+        group.m_name = scene.m_name;
+        group.m_nanite = true;
+        group.m_autoScreenSize = true;
         group.AddLevel( node, -1.0f );
-        made.nodes[ node ].lodGroup = 0;
-        made.lodGroups.push_back( group );
+        made.m_nodes[ node ].lodGroup = 0;
+        made.m_lodGroups.push_back( group );
     }
     made.RemoveUnusedMaterials();
     made.RemoveUnusedTextures();
     made.RemoveUnusedMaterialGraphs();
     made.RemoveUnusedSubsurfaceProfiles();
-    if ( !scene.skins.empty() )
-        report.AddInfo( TypeName, scene.name, "the model does not move: skins and animations of the asset are left out" );
+    if ( !scene.m_skins.empty() )
+        report.AddInfo( TypeName, scene.m_name, "the model does not move: skins and animations of the asset are left out" );
 
-    CORE::CDataNode* facts = made.extras.FindChild( ExtrasName );
+    CORE::CDataNode* facts = made.m_extras.FindChild( ExtrasName );
     if ( GUCEF_NULL != facts )
-        made.extras.DelChild( ExtrasName );
-    if ( GUCEF_DATATYPE_OBJECT != made.extras.GetNodeType() )
-        made.extras.SetNodeType( GUCEF_DATATYPE_OBJECT );
-    facts = made.extras.AddChild( ExtrasName, GUCEF_DATATYPE_OBJECT );
+        made.m_extras.DelChild( ExtrasName );
+    if ( GUCEF_DATATYPE_OBJECT != made.m_extras.GetNodeType() )
+        made.m_extras.SetNodeType( GUCEF_DATATYPE_OBJECT );
+    facts = made.m_extras.AddChild( ExtrasName, GUCEF_DATATYPE_OBJECT );
     CORE::CString::StringVector lowTexts;
     CORE::CString::StringVector highTexts;
     for ( UInt32 a=0; a<3; ++a )

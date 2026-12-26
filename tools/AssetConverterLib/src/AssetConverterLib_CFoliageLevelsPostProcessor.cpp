@@ -120,14 +120,14 @@ SavePicture( CAssetScene& scene, const IMAGE::TPixelMapPtr& picture, const CORE:
     }
     report.AddOutputFile( path, CORE::CString::StringVector() );
     CAssetTexture made;
-    made.name = name;
-    made.sources.push_back( path );
-    made.usage = usage;
-    made.wrapS = IMAGE::WRAPMODE_CLAMP;
-    made.wrapT = IMAGE::WRAPMODE_CLAMP;
-    made.maxSize = std::max( picture->GetWidthInPixels(), picture->GetHeightInPixels() );
-    scene.textures.push_back( made );
-    return (Int32) scene.textures.size() - 1;
+    made.m_name = name;
+    made.m_sources.push_back( path );
+    made.m_usage = usage;
+    made.m_wrapS = IMAGE::WRAPMODE_CLAMP;
+    made.m_wrapT = IMAGE::WRAPMODE_CLAMP;
+    made.m_maxSize = std::max( picture->GetWidthInPixels(), picture->GetHeightInPixels() );
+    scene.m_textures.push_back( made );
+    return (Int32) scene.m_textures.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -137,14 +137,14 @@ size_t
 GetGroup( CAssetScene& scene, UInt32 node )
 {GUCEF_TRACE;
 
-    for ( size_t g=0; g<scene.lodGroups.size(); ++g )
-        if ( !scene.lodGroups[ g ].levels.empty() && scene.lodGroups[ g ].levels[ 0 ].node == node )
+    for ( size_t g=0; g<scene.m_lodGroups.size(); ++g )
+        if ( !scene.m_lodGroups[ g ].m_levels.empty() && scene.m_lodGroups[ g ].m_levels[ 0 ].node == node )
             return g;
-    scene.nodes[ node ].lodGroup = (Int32) scene.lodGroups.size();
-    scene.lodGroups.push_back( CAssetLodGroup() );
-    scene.lodGroups.back().name = scene.nodes[ node ].name;
-    scene.lodGroups.back().AddLevel( node, -1.0f );
-    return scene.lodGroups.size() - 1;
+    scene.m_nodes[ node ].lodGroup = (Int32) scene.m_lodGroups.size();
+    scene.m_lodGroups.push_back( CAssetLodGroup() );
+    scene.m_lodGroups.back().m_name = scene.m_nodes[ node ].name;
+    scene.m_lodGroups.back().AddLevel( node, -1.0f );
+    return scene.m_lodGroups.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -196,9 +196,9 @@ TakeShineOff( CAssetMaterial& material )
 {GUCEF_TRACE;
 
     static const char* const name = "KHR_materials_specular";
-    CORE::CDataNode* extension = material.extensions.FindChild( name );
+    CORE::CDataNode* extension = material.m_extensions.FindChild( name );
     if ( GUCEF_NULL == extension )
-        extension = material.extensions.AddChild( name, GUCEF_DATATYPE_OBJECT );
+        extension = material.m_extensions.AddChild( name, GUCEF_DATATYPE_OBJECT );
     extension->SetAttribute( "specularFactor", 0.0f );
 }
 
@@ -252,11 +252,11 @@ CFoliageLevelsPostProcessor::IsActiveFor( const CAssetScene& scene, const CORE::
     // settings that are not allowed are for Process() to report
     if ( !levels.Deserialize( settings, problem ) )
         return true;
-    if ( !levels.enabled )
+    if ( !levels.m_enabled )
         return false;
     TBoolVector isFoliage;
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
-        if ( CFoliageClusterBuilder::FindFoliage( scene, scene.meshes[ m ], levels.minRadius, isFoliage ) )
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
+        if ( CFoliageClusterBuilder::FindFoliage( scene, scene.m_meshes[ m ], levels.m_minRadius, isFoliage ) )
             return true;
     return false;
 }
@@ -274,7 +274,7 @@ CFoliageLevelsPostProcessor::Process( CAssetScene& scene, const CORE::CDataNode&
         report.AddError( TypeName, "settings", problem );
         return false;
     }
-    if ( !levels.enabled )
+    if ( !levels.m_enabled )
         return true;
     const CORE::CString intermediate = settings.GetAttributeValueOrChildValueByName( SettingIntermediateDir ).AsString( CORE::CString::Empty, true );
     const CORE::CString assetPath = settings.GetAttributeValueOrChildValueByName( SettingAssetPath ).AsString( CORE::CString::Empty, true );
@@ -294,30 +294,30 @@ UInt32
 CFoliageLevelsPostProcessor::AddLevels( CAssetScene& scene, const CFoliageLevelSettings& settings, const CORE::CString& folder, const CORE::CString& assetName, CConversionReport& report )
 {GUCEF_TRACE;
 
-    GUCEF::vector< bool > isFurtherLevel( scene.nodes.size(), false );
-    for ( size_t g=0; g<scene.lodGroups.size(); ++g )
-        for ( size_t l=1; l<scene.lodGroups[ g ].levels.size(); ++l )
-            if ( scene.lodGroups[ g ].levels[ l ].node < isFurtherLevel.size() && scene.lodGroups[ g ].levels[ l ].node != scene.lodGroups[ g ].levels[ 0 ].node )
-                isFurtherLevel[ scene.lodGroups[ g ].levels[ l ].node ] = true;
+    GUCEF::vector< bool > isFurtherLevel( scene.m_nodes.size(), false );
+    for ( size_t g=0; g<scene.m_lodGroups.size(); ++g )
+        for ( size_t l=1; l<scene.m_lodGroups[ g ].m_levels.size(); ++l )
+            if ( scene.m_lodGroups[ g ].m_levels[ l ].node < isFurtherLevel.size() && scene.m_lodGroups[ g ].m_levels[ l ].node != scene.m_lodGroups[ g ].m_levels[ 0 ].node )
+                isFurtherLevel[ scene.m_lodGroups[ g ].m_levels[ l ].node ] = true;
 
     UInt32 made = 0;
-    const size_t nodeCount = scene.nodes.size(), meshCount = scene.meshes.size();
+    const size_t nodeCount = scene.m_nodes.size(), meshCount = scene.m_meshes.size();
     for ( size_t m=0; m<meshCount; ++m )
     {
         CAssetNode::TUInt32Vector nodes;
         for ( size_t n=0; n<nodeCount; ++n )
-            if ( scene.nodes[ n ].mesh == (Int32) m && !isFurtherLevel[ n ] )
+            if ( scene.m_nodes[ n ].mesh == (Int32) m && !isFurtherLevel[ n ] )
                 nodes.push_back( (UInt32) n );
         TBoolVector isFoliage;
-        if ( nodes.empty() || !CFoliageClusterBuilder::FindFoliage( scene, scene.meshes[ m ], settings.minRadius, isFoliage ) )
+        if ( nodes.empty() || !CFoliageClusterBuilder::FindFoliage( scene, scene.m_meshes[ m ], settings.m_minRadius, isFoliage ) )
             continue;
 
         // the level shows the tree as the source has it
-        const CORE::CString name = scene.meshes[ m ].name.IsNULLOrEmpty() ? CORE::CString( "mesh" + CORE::UInt32ToString( (UInt32) m ) ) : scene.meshes[ m ].name;
+        const CORE::CString name = scene.m_meshes[ m ].name.IsNULLOrEmpty() ? CORE::CString( "mesh" + CORE::UInt32ToString( (UInt32) m ) ) : scene.m_meshes[ m ].name;
         const CORE::CString fileName = "foliage" + CORE::UInt32ToString( (UInt32) m );
         CFoliageClusterBuilder::CResult result;
         CORE::CString problem;
-        if ( !CFoliageClusterBuilder::Build( scene, scene.meshes[ m ], isFoliage, settings, result, report, problem ) )
+        if ( !CFoliageClusterBuilder::Build( scene, scene.m_meshes[ m ], isFoliage, settings, result, report, problem ) )
         {
             report.AddSkipped( TypeName, name, "the tree gets no level of cluster cards: " + problem );
             continue;
@@ -325,77 +325,77 @@ CFoliageLevelsPostProcessor::AddLevels( CAssetScene& scene, const CFoliageLevelS
         const Int32 colour = SavePicture( scene, result.colour, folder, fileName + "_colour", assetName + "_" + fileName + "_colour", TEXTUREUSAGE_COLOUR, report );
         const Int32 normal = SavePicture( scene, result.normal, folder, fileName + "_normal", assetName + "_" + fileName + "_normal", TEXTUREUSAGE_NORMAL, report );
         // leaves without a reflection need one roughness
-        const Int32 surface = settings.isMatte ? -1 : SavePicture( scene, result.surface, folder, fileName + "_surface", assetName + "_" + fileName + "_surface", TEXTUREUSAGE_MASK, report );
-        if ( colour < 0 || normal < 0 || ( surface < 0 && !settings.isMatte ) )
+        const Int32 surface = settings.m_isMatte ? -1 : SavePicture( scene, result.surface, folder, fileName + "_surface", assetName + "_" + fileName + "_surface", TEXTUREUSAGE_MASK, report );
+        if ( colour < 0 || normal < 0 || ( surface < 0 && !settings.m_isMatte ) )
             continue;
 
         UInt32 unseenCards = 0;
-        const UInt32 fullTriangles = scene.meshes[ m ].GetTriangleCount();
-        if ( settings.removesUnseen )
+        const UInt32 fullTriangles = scene.m_meshes[ m ].GetTriangleCount();
+        if ( settings.m_removesUnseen )
         {
             GUCEF::vector< TBoolVector > unseen;
-            unseenCards = CFoliageClusterBuilder::FindUnseen( scene, scene.meshes[ m ], isFoliage, LowestLight, unseen, report );
+            unseenCards = CFoliageClusterBuilder::FindUnseen( scene, scene.m_meshes[ m ], isFoliage, LowestLight, unseen, report );
             if ( unseenCards > 0 )
-                RemoveUnseen( scene.meshes[ m ], unseen );
+                RemoveUnseen( scene.m_meshes[ m ], unseen );
         }
 
         CAssetMaterial material;
-        material.name = assetName + "_" + fileName;
-        material.baseColorTexture = CAssetTextureReference( colour, 0 );
-        material.normalTexture = CAssetTextureReference( normal, 0 );
+        material.m_name = assetName + "_" + fileName;
+        material.m_baseColorTexture = CAssetTextureReference( colour, 0 );
+        material.m_normalTexture = CAssetTextureReference( normal, 0 );
         if ( surface >= 0 )
-            material.metallicRoughnessTexture = CAssetTextureReference( surface, 0 );
-        material.metallicFactor = 1.0f;
-        material.roughnessFactor = 1.0f;
-        material.alphaMode = ALPHAMODE_MASK;
-        material.alphaCutoff = CFoliageClusterBuilder::AlphaCutoff;
-        if ( settings.isMatte )
+            material.m_metallicRoughnessTexture = CAssetTextureReference( surface, 0 );
+        material.m_metallicFactor = 1.0f;
+        material.m_roughnessFactor = 1.0f;
+        material.m_alphaMode = ALPHAMODE_MASK;
+        material.m_alphaCutoff = CFoliageClusterBuilder::AlphaCutoff;
+        if ( settings.m_isMatte )
         {
-            material.metallicFactor = 0.0f;
-            material.roughnessFactor = GetMeanRoughness( *result.surface, *result.colour );
+            material.m_metallicFactor = 0.0f;
+            material.m_roughnessFactor = GetMeanRoughness( *result.surface, *result.colour );
             TakeShineOff( material );
-            for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
+            for ( size_t s=0; s<scene.m_meshes[ m ].subMeshes.size(); ++s )
             {
-                const Int32 leaf = scene.meshes[ m ].subMeshes[ s ].materialIndex;
-                if ( isFoliage[ s ] && leaf >= 0 && (size_t) leaf < scene.materials.size() )
-                    TakeShineOff( scene.materials[ (size_t) leaf ] );
+                const Int32 leaf = scene.m_meshes[ m ].subMeshes[ s ].m_materialIndex;
+                if ( isFoliage[ s ] && leaf >= 0 && (size_t) leaf < scene.m_materials.size() )
+                    TakeShineOff( scene.m_materials[ (size_t) leaf ] );
             }
         }
         result.mesh.name = name + "_clusters";
-        result.mesh.subMeshes[ 0 ].materialIndex = (Int32) scene.materials.size();
-        scene.materials.push_back( material );
-        const Int32 levelMesh = (Int32) scene.meshes.size();
-        scene.meshes.push_back( result.mesh );
+        result.mesh.subMeshes[ 0 ].m_materialIndex = (Int32) scene.m_materials.size();
+        scene.m_materials.push_back( material );
+        const Int32 levelMesh = (Int32) scene.m_meshes.size();
+        scene.m_meshes.push_back( result.mesh );
 
         for ( size_t i=0; i<nodes.size(); ++i )
         {
             const size_t g = GetGroup( scene, nodes[ i ] );
-            const UInt32 left = scene.lodGroups[ g ].GetSourceLevelCount() - 1;
-            for ( size_t l=1; l<scene.lodGroups[ g ].levels.size(); ++l )
-                if ( scene.lodGroups[ g ].levels[ l ].node < scene.nodes.size() && scene.lodGroups[ g ].levels[ l ].node != nodes[ i ] )
+            const UInt32 left = scene.m_lodGroups[ g ].GetSourceLevelCount() - 1;
+            for ( size_t l=1; l<scene.m_lodGroups[ g ].m_levels.size(); ++l )
+                if ( scene.m_lodGroups[ g ].m_levels[ l ].node < scene.m_nodes.size() && scene.m_lodGroups[ g ].m_levels[ l ].node != nodes[ i ] )
                 {
-                    scene.nodes[ scene.lodGroups[ g ].levels[ l ].node ].mesh = -1;
-                    scene.nodes[ scene.lodGroups[ g ].levels[ l ].node ].lodGroup = -1;
+                    scene.m_nodes[ scene.m_lodGroups[ g ].m_levels[ l ].node ].mesh = -1;
+                    scene.m_nodes[ scene.m_lodGroups[ g ].m_levels[ l ].node ].lodGroup = -1;
                 }
             if ( left > 0 )
                 report.AddInfo( TypeName, name, "the cluster cards replace " + CORE::UInt32ToString( left ) + " further level(s) of detail" );
             CAssetNode node;
-            node.name = scene.nodes[ nodes[ i ] ].name + "_clusters";
-            node.transform = scene.nodes[ nodes[ i ] ].transform;
-            node.parent = scene.nodes[ nodes[ i ] ].parent;
+            node.name = scene.m_nodes[ nodes[ i ] ].name + "_clusters";
+            node.transform = scene.m_nodes[ nodes[ i ] ].transform;
+            node.parent = scene.m_nodes[ nodes[ i ] ].parent;
             node.mesh = levelMesh;
-            const UInt32 index = (UInt32) scene.nodes.size();
-            scene.nodes.push_back( node );
-            if ( node.parent >= 0 && (size_t) node.parent < scene.nodes.size() )
-                scene.nodes[ (size_t) node.parent ].children.push_back( index );
+            const UInt32 index = (UInt32) scene.m_nodes.size();
+            scene.m_nodes.push_back( node );
+            if ( node.parent >= 0 && (size_t) node.parent < scene.m_nodes.size() )
+                scene.m_nodes[ (size_t) node.parent ].children.push_back( index );
             else
-                scene.rootNodes.push_back( index );
-            CAssetLodGroup& group = scene.lodGroups[ g ];
-            group.levels.resize( 1 );
-            group.generated.clear();
-            group.autoScreenSize = false;
-            group.nanite = false;
-            group.AddLevel( index, settings.screenRelativeHeight );
+                scene.m_rootNodes.push_back( index );
+            CAssetLodGroup& group = scene.m_lodGroups[ g ];
+            group.m_levels.resize( 1 );
+            group.m_generated.clear();
+            group.m_autoScreenSize = false;
+            group.m_nanite = false;
+            group.AddLevel( index, settings.m_screenRelativeHeight );
         }
         ++made;
 
@@ -403,17 +403,17 @@ CFoliageLevelsPostProcessor::AddLevels( CAssetScene& scene, const CFoliageLevelS
         CORE::CString text = CORE::UInt32ToString( result.sourceTriangles ) + " triangles are " + CORE::UInt32ToString( levelTriangles ) + " in a level of " + CORE::UInt32ToString( result.planes ) + " cluster cards, with textures of " +
                              CORE::UInt32ToString( result.colour->GetWidthInPixels() ) + " pixels and " + CORE::FloatToString( result.texelsPerUnit ) + " texels per unit of length";
         if ( unseenCards > 0 )
-            text += "; the first level loses " + CORE::UInt32ToString( unseenCards ) + " cards that are never seen, " + CORE::UInt32ToString( fullTriangles - scene.meshes[ m ].GetTriangleCount() ) + " triangles";
+            text += "; the first level loses " + CORE::UInt32ToString( unseenCards ) + " cards that are never seen, " + CORE::UInt32ToString( fullTriangles - scene.m_meshes[ m ].GetTriangleCount() ) + " triangles";
         report.AddInfo( TypeName, name, text );
 
         // the sidecar tells it too: a conversion that is taken from the cache has no report of its steps
-        CORE::CDataNode* list = scene.extras.FindChild( ExtrasName );
+        CORE::CDataNode* list = scene.m_extras.FindChild( ExtrasName );
         if ( GUCEF_NULL == list )
-            list = scene.extras.AddChild( ExtrasName, GUCEF_DATATYPE_ARRAY );
+            list = scene.m_extras.AddChild( ExtrasName, GUCEF_DATATYPE_ARRAY );
         CORE::CDataNode entry( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
         entry.SetAttribute( "mesh", name );
         entry.SetAttribute( "sourceTriangles", result.sourceTriangles );
-        entry.SetAttribute( "firstLevelTriangles", scene.meshes[ m ].GetTriangleCount() );
+        entry.SetAttribute( "firstLevelTriangles", scene.m_meshes[ m ].GetTriangleCount() );
         entry.SetAttribute( "unseenCards", unseenCards );
         entry.SetAttribute( "clusterTriangles", levelTriangles );
         entry.SetAttribute( "clusterCards", result.planes );

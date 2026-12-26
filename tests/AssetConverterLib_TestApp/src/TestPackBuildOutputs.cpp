@@ -921,6 +921,52 @@ PerformPackBuildOutputTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Compression rules support stream scope and round-trip through serialize/deserialize and pack mount" )
+    try
+    {
+        CPackBuildConfiguration cfg;
+        cfg.SetDefaultScope( "stream" );
+        CPackBuildCompressionRule streamRule;
+        streamRule.GetPaths().push_back( "models/**" );
+        streamRule.SetCodec( "zstd" );
+        streamRule.SetLevel( 9 );
+        streamRule.SetScope( "stream" );
+        cfg.GetCompressionRules().push_back( streamRule );
+
+        CORE::CDataNode node;
+        CPackBuildConfiguration loaded;
+        ASSERT_TRUE( cfg.Serialize( node ) && loaded.Deserialize( node ) );
+        ASSERT_TRUE( "stream" == loaded.GetDefaultScope() );
+        ASSERT_TRUE( 1 == loaded.GetCompressionRules().size() && "stream" == loaded.GetCompressionRules()[ 0 ].GetScope() );
+
+        CPackOutputRig rig( "packoutstream" );
+        ASSERT_TRUE( rig.StageStandard() );
+        rig.configuration.SetDefaultCodec( "zstd" );
+        rig.configuration.SetDefaultLevel( 9 );
+        rig.configuration.SetDefaultScope( "stream" );
+        CPackBuildGupPackOutput output;
+        ASSERT_TRUE( rig.Write( output, "stream.guppack" ) );
+        ASSERT_TRUE( rig.GetProblems().IsNULLOrEmpty() );
+
+        CPackBuildMountDescription mountDesc;
+        ASSERT_TRUE( mountDesc.Load( rig.result.GetMountDescriptionVfsPath() ) );
+        VFS::CArchiveSettings settings;
+        settings.SetArchiveName( "packstream" );
+        settings.SetMountPath( "packstream" );
+        settings.SetArchivePath( rig.folder + "/stream.guppack" );
+        mountDesc.ApplyTo( settings );
+        ASSERT_TRUE( GetVfs().MountArchive( settings ) );
+        CORE::CDynamicBuffer readBack( true );
+        const bool ok = GetVfs().LoadFile( readBack, "packstream/scripts/first.json" );
+        GetVfs().UnmountArchiveByName( "packstream" );
+        ASSERT_TRUE( ok && readBack.GetDataSize() > 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "A patch pack holds the difference to its base and is mounted over it" )
     try
     {

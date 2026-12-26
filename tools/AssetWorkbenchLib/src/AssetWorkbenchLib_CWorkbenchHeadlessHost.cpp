@@ -306,15 +306,15 @@ CWorkbenchHeadlessHost::MakeExposure( const CORE::CString::StringSet& groups )
 {GUCEF_TRACE;
 
     ASSETSTORE::CAssetToolsExposure exposure;
-    exposure.sessionEnabled = groups.count( ASSETSTORE::CAssetToolsExposure::GroupSession ) > 0;
-    exposure.rigEnabled = groups.count( ASSETSTORE::CAssetToolsExposure::GroupRig ) > 0;
-    exposure.animEnabled = groups.count( ASSETSTORE::CAssetToolsExposure::GroupAnim ) > 0;
-    exposure.publishEnabled = groups.count( ASSETSTORE::CAssetToolsExposure::GroupPublish ) > 0;
-    exposure.storeEnabled = groups.count( ASSETSTORE::CAssetToolsExposure::GroupStore ) > 0;
-    exposure.catalogEnabled = groups.count( ASSETSTORE::CAssetToolsExposure::GroupCatalog ) > 0;
-    exposure.convertEnabled = groups.count( ASSETSTORE::CAssetToolsExposure::GroupConvert ) > 0;
-    exposure.authorEnabled = groups.count( ASSETSTORE::CAssetToolsExposure::GroupAuthor ) > 0;
-    exposure.origin = "the groups of the command line";
+    exposure.m_sessionEnabled = groups.count( ASSETSTORE::CAssetToolsExposure::GroupSession ) > 0;
+    exposure.m_rigEnabled = groups.count( ASSETSTORE::CAssetToolsExposure::GroupRig ) > 0;
+    exposure.m_animEnabled = groups.count( ASSETSTORE::CAssetToolsExposure::GroupAnim ) > 0;
+    exposure.m_publishEnabled = groups.count( ASSETSTORE::CAssetToolsExposure::GroupPublish ) > 0;
+    exposure.m_storeEnabled = groups.count( ASSETSTORE::CAssetToolsExposure::GroupStore ) > 0;
+    exposure.m_catalogEnabled = groups.count( ASSETSTORE::CAssetToolsExposure::GroupCatalog ) > 0;
+    exposure.m_convertEnabled = groups.count( ASSETSTORE::CAssetToolsExposure::GroupConvert ) > 0;
+    exposure.m_authorEnabled = groups.count( ASSETSTORE::CAssetToolsExposure::GroupAuthor ) > 0;
+    exposure.m_origin = "the groups of the command line";
     return exposure;
 }
 

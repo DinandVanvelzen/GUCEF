@@ -81,6 +81,11 @@
 #define ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTWORKBENCHDATABLOCKS_H
 #endif /* ASSETWORKBENCHSTAGEOGRENEXT_COGRENEXTWORKBENCHDATABLOCKS_H ? */
 
+#ifndef GUCEF_MATH_SCALARFUNCTIONS_H
+#include "gucefMATH_ScalarFunctions.h"
+#define GUCEF_MATH_SCALARFUNCTIONS_H
+#endif /* GUCEF_MATH_SCALARFUNCTIONS_H ? */
+
 #include "AssetWorkbenchStageOGRENEXT_COgreNextSkinWeightDisplay.h"
 
 /*-------------------------------------------------------------------------//
@@ -108,21 +113,12 @@ const UInt32 ColourOffset = 12;
 const UInt32 BlendIndexOffset = 16;
 const UInt32 BlendWeightOffset = 20;
 
-
 UInt32
 NextDisplaySerial( void )
 {
     static UInt32 serial = 0;
     return ++serial;
 }
-
-UInt8
-ToByte( Float32 value )
-{
-    const Float32 clamped = value < 0.0f ? 0.0f : ( value > 1.0f ? 1.0f : value );
-    return (UInt8) ( clamped * 255.0f + 0.5f );
-}
-
 
 }
 
@@ -432,7 +428,7 @@ COgreNextSkinWeightDisplay::ReadVertexColour( UInt32 vertex, UInt8* rgba ) const
         return false;
     ::memcpy( rgba, shadow + (size_t) ( vertex - m_setFirst[ set ] ) * VertexStride + ColourOffset, 4 );
     for ( UInt32 c=0; c<3; ++c )
-        rgba[ c ] = ToByte( MATH::LinearToSrgb( (Float32) rgba[ c ] / 255.0f ) );
+        rgba[ c ] = MATH::NormalizedToByte( MATH::LinearToSrgb( (Float32) rgba[ c ] / 255.0f ) );
     return true;
 }
 
@@ -506,9 +502,9 @@ COgreNextSkinWeightDisplay::WriteVertex( UInt32 vertex, UInt8* record ) const
         GetHeatColour( GetHeat( vertex ), r, g, b );
     }
     // the surface of the stage encodes what the shader writes
-    record[ ColourOffset ] = ToByte( MATH::SrgbToLinear( r ) );
-    record[ ColourOffset + 1 ] = ToByte( MATH::SrgbToLinear( g ) );
-    record[ ColourOffset + 2 ] = ToByte( MATH::SrgbToLinear( b ) );
+    record[ ColourOffset ] = MATH::NormalizedToByte( MATH::SrgbToLinear( r ) );
+    record[ ColourOffset + 1 ] = MATH::NormalizedToByte( MATH::SrgbToLinear( g ) );
+    record[ ColourOffset + 2 ] = MATH::NormalizedToByte( MATH::SrgbToLinear( b ) );
     record[ ColourOffset + 3 ] = 255;
     for ( UInt32 k=0; k<(UInt32) Influences; ++k )
         record[ BlendIndexOffset + k ] = (UInt8) bones[ k ];
@@ -545,7 +541,6 @@ COgreNextSkinWeightDisplay::Flush( void )
 }
 
 /*-------------------------------------------------------------------------*/
-
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

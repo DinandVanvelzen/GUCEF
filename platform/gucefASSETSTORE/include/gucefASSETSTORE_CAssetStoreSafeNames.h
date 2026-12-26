@@ -78,6 +78,13 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreSafeNames
      */
     static CORE::CString MakeSafePart( const CORE::CString& text, UInt32 maxLength = 80 );
 
+    /** Byte length of the text without the terminating null byte, for every CString format */
+    static inline UInt32 ByteLengthOf( const CORE::CString& text )
+    {
+        const UInt32 size = text.ByteSize();
+        return size > 0 ? size - 1 : 0;
+    }
+
     private:
 
     static bool IsReservedDeviceName( const CORE::CString& part );

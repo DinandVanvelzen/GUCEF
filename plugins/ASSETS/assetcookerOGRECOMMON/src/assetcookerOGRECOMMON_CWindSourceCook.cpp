@@ -57,16 +57,16 @@ UInt32
 CWindSourceCook::Apply( const ASSETCONVERTER::CAssetScene& scene, CIScenePropertySink& sceneSink, ASSETCONVERTER::CConversionReport& report, const CORE::CString& sourceName )
 {GUCEF_TRACE;
 
-    const CORE::CDataNode* sources = scene.extras.FindChild( UserDataName );
+    const CORE::CDataNode* sources = scene.m_extras.FindChild( UserDataName );
     if ( GUCEF_NULL == sources )
         return 0;
     UInt32 written = 0;
     for ( const CORE::CDataNode* source = sources->GetFirstChild(); GUCEF_NULL != source; source = source->GetNext() )
     {
         const Int32 node = source->GetAttributeValueOrChildValueByName( "node" ).AsInt32( -1 );
-        if ( node < 0 || (size_t) node >= scene.nodes.size() )
+        if ( node < 0 || (size_t) node >= scene.m_nodes.size() )
         {
-            report.AddWarning( sourceName, scene.name, "a wind source names a node that is not in the scene: the source is left out" );
+            report.AddWarning( sourceName, scene.m_name, "a wind source names a node that is not in the scene: the source is left out" );
             continue;
         }
         const CORE::CString value =

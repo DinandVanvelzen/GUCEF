@@ -149,13 +149,13 @@ CAssetContentExposureGate::IsStorePackAllowed( const CORE::CString& storePackId,
         reason = "the licence of the store pack cannot be checked (" + CORE::CString( AssetStoreStatusToString( status ) ) + ")";
         return false;
     }
-    if ( licence.licenceClass.IsNULLOrEmpty() || "unknown" == licence.licenceClass )
+    if ( licence.m_licenceClass.IsNULLOrEmpty() || "unknown" == licence.m_licenceClass )
     {
         reason = "the licence of the store pack is unknown";
         return false;
     }
     CORE::CString flag;
-    if ( FindWithheldRestriction( licence.restrictions, flag ) )
+    if ( FindWithheldRestriction( licence.m_restrictions, flag ) )
     {
         reason = "the licence carries " + flag;
         return false;
@@ -176,12 +176,12 @@ CAssetContentExposureGate::IsStoreAssetAllowed( const CORE::CString& storeAssetI
     }
     CAssetRecord asset;
     const TAssetStoreStatus status = m_service->GetAsset( storeAssetId, asset );
-    if ( ASSETSTORE_STATUS_OK != status || asset.packId.IsNULLOrEmpty() )
+    if ( ASSETSTORE_STATUS_OK != status || asset.m_packId.IsNULLOrEmpty() )
     {
         reason = "the pack of the asset cannot be found";
         return false;
     }
-    return IsStorePackAllowed( asset.packId, reason );
+    return IsStorePackAllowed( asset.m_packId, reason );
 }
 
 /*-------------------------------------------------------------------------*/

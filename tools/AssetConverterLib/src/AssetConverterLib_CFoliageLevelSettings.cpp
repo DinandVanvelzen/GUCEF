@@ -45,17 +45,17 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 CFoliageLevelSettings::CFoliageLevelSettings( void )
-    : enabled( true )
-    , minRadius( 2.0f )
-    , screenRelativeHeight( 0.22f )
-    , triangles( 400 )
-    , maxClusters( 40 )
-    , atlasSize( 1024 )
-    , texelsPerUnit( 80.0f )
-    , maxCorners( 8 )
-    , lowestElevation( 35.0f )
-    , removesUnseen( true )
-    , isMatte( true )
+    : m_enabled( true )
+    , m_minRadius( 2.0f )
+    , m_screenRelativeHeight( 0.22f )
+    , m_triangles( 400 )
+    , m_maxClusters( 40 )
+    , m_atlasSize( 1024 )
+    , m_texelsPerUnit( 80.0f )
+    , m_maxCorners( 8 )
+    , m_lowestElevation( 35.0f )
+    , m_removesUnseen( true )
+    , m_isMatte( true )
 {GUCEF_TRACE;
 
 }
@@ -73,17 +73,17 @@ void
 CFoliageLevelSettings::Serialize( CORE::CDataNode& node ) const
 {GUCEF_TRACE;
 
-    node.SetAttribute( "enabled", enabled );
-    node.SetAttribute( "minRadius", minRadius );
-    node.SetAttribute( "screenRelativeHeight", screenRelativeHeight );
-    node.SetAttribute( "triangles", triangles );
-    node.SetAttribute( "maxClusters", maxClusters );
-    node.SetAttribute( "atlasSize", atlasSize );
-    node.SetAttribute( "texelsPerUnit", texelsPerUnit );
-    node.SetAttribute( "maxCorners", maxCorners );
-    node.SetAttribute( "lowestElevation", lowestElevation );
-    node.SetAttribute( "removeUnseen", removesUnseen );
-    node.SetAttribute( "matte", isMatte );
+    node.SetAttribute( "enabled", m_enabled );
+    node.SetAttribute( "minRadius", m_minRadius );
+    node.SetAttribute( "screenRelativeHeight", m_screenRelativeHeight );
+    node.SetAttribute( "triangles", m_triangles );
+    node.SetAttribute( "maxClusters", m_maxClusters );
+    node.SetAttribute( "atlasSize", m_atlasSize );
+    node.SetAttribute( "texelsPerUnit", m_texelsPerUnit );
+    node.SetAttribute( "maxCorners", m_maxCorners );
+    node.SetAttribute( "lowestElevation", m_lowestElevation );
+    node.SetAttribute( "removeUnseen", m_removesUnseen );
+    node.SetAttribute( "matte", m_isMatte );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -92,28 +92,28 @@ bool
 CFoliageLevelSettings::Deserialize( const CORE::CDataNode& node, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    enabled = node.GetAttributeValueOrChildValueByName( "enabled" ).AsBool( enabled, true );
-    removesUnseen = node.GetAttributeValueOrChildValueByName( "removeUnseen" ).AsBool( removesUnseen, true );
-    isMatte = node.GetAttributeValueOrChildValueByName( "matte" ).AsBool( isMatte, true );
-    triangles = node.GetAttributeValueOrChildValueByName( "triangles" ).AsUInt32( triangles, true );
-    maxClusters = node.GetAttributeValueOrChildValueByName( "maxClusters" ).AsUInt32( maxClusters, true );
-    atlasSize = node.GetAttributeValueOrChildValueByName( "atlasSize" ).AsUInt32( atlasSize, true );
-    maxCorners = node.GetAttributeValueOrChildValueByName( "maxCorners" ).AsUInt32( maxCorners, true );
-    bool valid = CMeshSimplifyWeights::ReadNumber( node, "minRadius", 0.0f, 100000.0f, minRadius, problem );
-    valid = CMeshSimplifyWeights::ReadNumber( node, "screenRelativeHeight", 0.001f, 10.0f, screenRelativeHeight, problem ) && valid;
-    valid = CMeshSimplifyWeights::ReadNumber( node, "texelsPerUnit", 0.001f, 100000.0f, texelsPerUnit, problem ) && valid;
-    valid = CMeshSimplifyWeights::ReadNumber( node, "lowestElevation", 0.0f, 90.0f, lowestElevation, problem ) && valid;
-    if ( atlasSize < 64 || atlasSize > 4096 || 0 != ( atlasSize & ( atlasSize - 1 ) ) )
+    m_enabled = node.GetAttributeValueOrChildValueByName( "enabled" ).AsBool( m_enabled, true );
+    m_removesUnseen = node.GetAttributeValueOrChildValueByName( "removeUnseen" ).AsBool( m_removesUnseen, true );
+    m_isMatte = node.GetAttributeValueOrChildValueByName( "matte" ).AsBool( m_isMatte, true );
+    m_triangles = node.GetAttributeValueOrChildValueByName( "triangles" ).AsUInt32( m_triangles, true );
+    m_maxClusters = node.GetAttributeValueOrChildValueByName( "maxClusters" ).AsUInt32( m_maxClusters, true );
+    m_atlasSize = node.GetAttributeValueOrChildValueByName( "atlasSize" ).AsUInt32( m_atlasSize, true );
+    m_maxCorners = node.GetAttributeValueOrChildValueByName( "maxCorners" ).AsUInt32( m_maxCorners, true );
+    bool valid = CMeshSimplifyWeights::ReadNumber( node, "minRadius", 0.0f, 100000.0f, m_minRadius, problem );
+    valid = CMeshSimplifyWeights::ReadNumber( node, "screenRelativeHeight", 0.001f, 10.0f, m_screenRelativeHeight, problem ) && valid;
+    valid = CMeshSimplifyWeights::ReadNumber( node, "texelsPerUnit", 0.001f, 100000.0f, m_texelsPerUnit, problem ) && valid;
+    valid = CMeshSimplifyWeights::ReadNumber( node, "lowestElevation", 0.0f, 90.0f, m_lowestElevation, problem ) && valid;
+    if ( m_atlasSize < 64 || m_atlasSize > 4096 || 0 != ( m_atlasSize & ( m_atlasSize - 1 ) ) )
     {
-        problem = "atlasSize is " + CORE::ToString( atlasSize ) + ", it has to be a power of two from 64 to 4096";
+        problem = "atlasSize is " + CORE::ToString( m_atlasSize ) + ", it has to be a power of two from 64 to 4096";
         valid = false;
     }
-    if ( maxCorners < 4 || maxCorners > 16 )
+    if ( m_maxCorners < 4 || m_maxCorners > 16 )
     {
-        problem = "maxCorners is " + CORE::ToString( maxCorners ) + ", it has to be from 4 to 16";
+        problem = "maxCorners is " + CORE::ToString( m_maxCorners ) + ", it has to be from 4 to 16";
         valid = false;
     }
-    if ( maxClusters < 1 || maxClusters > 256 || triangles < 32 )
+    if ( m_maxClusters < 1 || m_maxClusters > 256 || m_triangles < 32 )
     {
         problem = "maxClusters has to be from 1 to 256 and triangles at least 32";
         valid = false;

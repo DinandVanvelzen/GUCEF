@@ -88,25 +88,25 @@ class CMeshVertices
     {GUCEF_TRACE;
 
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-            if ( mesh.subMeshes[ s ].influencesPerVertex > m_influences && !mesh.subMeshes[ s ].joints.empty() )
-                m_influences = mesh.subMeshes[ s ].influencesPerVertex;
+            if ( mesh.subMeshes[ s ].m_influencesPerVertex > m_influences && !mesh.subMeshes[ s ].m_joints.empty() )
+                m_influences = mesh.subMeshes[ s ].m_influencesPerVertex;
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
         {
             const ASSETCONVERTER::CAssetSubMesh& sub = mesh.subMeshes[ s ];
-            const UInt32 count = (UInt32) ( sub.positions.size() / 3 );
+            const UInt32 count = (UInt32) ( sub.m_positions.size() / 3 );
             m_submeshStart.push_back( m_count );
-            m_positions.insert( m_positions.end(), sub.positions.begin(), sub.positions.begin() + (size_t) count * 3 );
-            if ( sub.normals.size() >= (size_t) count * 3 )
-                m_normals.insert( m_normals.end(), sub.normals.begin(), sub.normals.begin() + (size_t) count * 3 );
+            m_positions.insert( m_positions.end(), sub.m_positions.begin(), sub.m_positions.begin() + (size_t) count * 3 );
+            if ( sub.m_normals.size() >= (size_t) count * 3 )
+                m_normals.insert( m_normals.end(), sub.m_normals.begin(), sub.m_normals.begin() + (size_t) count * 3 );
             else
                 m_normals.insert( m_normals.end(), (size_t) count * 3, 0.0f );
             for ( UInt32 v=0; v<count; ++v )
             {
                 for ( UInt32 i=0; i<m_influences; ++i )
                 {
-                    const bool has = i < sub.influencesPerVertex && sub.joints.size() >= ( (size_t) v + 1 ) * sub.influencesPerVertex && sub.weights.size() >= ( (size_t) v + 1 ) * sub.influencesPerVertex;
-                    m_joints.push_back( has ? sub.joints[ (size_t) v * sub.influencesPerVertex + i ] : 0 );
-                    m_weights.push_back( has ? sub.weights[ (size_t) v * sub.influencesPerVertex + i ] : 0.0f );
+                    const bool has = i < sub.m_influencesPerVertex && sub.m_joints.size() >= ( (size_t) v + 1 ) * sub.m_influencesPerVertex && sub.m_weights.size() >= ( (size_t) v + 1 ) * sub.m_influencesPerVertex;
+                    m_joints.push_back( has ? sub.m_joints[ (size_t) v * sub.m_influencesPerVertex + i ] : 0 );
+                    m_weights.push_back( has ? sub.m_weights[ (size_t) v * sub.m_influencesPerVertex + i ] : 0.0f );
                 }
             }
             m_count += count;
@@ -421,7 +421,7 @@ ColliderNode( const CUnityReference& reference, const CUnityClothReader::TObject
         notes.push_back( what + " &" + CORE::Int64ToString( reference.fileId ) + " is not a component of the file: the cloth does not collide with it" );
         return -1;
     }
-    if ( scene.nodes[ (*found).second ].colliders.empty() )
+    if ( scene.m_nodes[ (*found).second ].colliders.empty() )
     {
         notes.push_back( what + " &" + CORE::Int64ToString( reference.fileId ) + " is not read as a collider: the cloth does not collide with it" );
         return -1;
@@ -439,13 +439,13 @@ CUnityClothReader::AddCloth( const CORE::CDataNode& body, UInt32 node, const TOb
 {GUCEF_TRACE;
 
     problem.Clear();
-    if ( node >= scene.nodes.size() || scene.nodes[ node ].mesh < 0 || (size_t) scene.nodes[ node ].mesh >= scene.meshes.size() )
+    if ( node >= scene.m_nodes.size() || scene.m_nodes[ node ].mesh < 0 || (size_t) scene.m_nodes[ node ].mesh >= scene.m_meshes.size() )
     {
         problem = "the node has no mesh";
         return -1;
     }
-    const Int32 meshIndex = scene.nodes[ node ].mesh;
-    const ASSETCONVERTER::CAssetMesh& mesh = scene.meshes[ meshIndex ];
+    const Int32 meshIndex = scene.m_nodes[ node ].mesh;
+    const ASSETCONVERTER::CAssetMesh& mesh = scene.m_meshes[ meshIndex ];
 
     CMeshVertices vertices;
     vertices.Gather( mesh );
@@ -454,17 +454,17 @@ CUnityClothReader::AddCloth( const CORE::CDataNode& body, UInt32 node, const TOb
         problem = "the mesh has no vertices";
         return -1;
     }
-    if ( 0 == vertices.GetInfluences() || scene.nodes[ node ].skin < 0 )
+    if ( 0 == vertices.GetInfluences() || scene.m_nodes[ node ].skin < 0 )
     {
         problem = "the mesh has no skinning: the cloth has nothing to follow";
         return -1;
     }
 
     ASSETCONVERTER::CAssetCloth cloth;
-    cloth.name = scene.nodes[ node ].name;
+    cloth.name = scene.m_nodes[ node ].name;
     cloth.source = ASSETCONVERTER::CLOTHSOURCE_UNITY;
     cloth.mesh = meshIndex;
-    cloth.skin = scene.nodes[ node ].skin;
+    cloth.skin = scene.m_nodes[ node ].skin;
     cloth.mapping = ASSETCONVERTER::CLOTHMAPPING_DIRECT;
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
         cloth.subMeshes.push_back( (UInt32) s );
@@ -499,13 +499,13 @@ CUnityClothReader::AddCloth( const CORE::CDataNode& body, UInt32 node, const TOb
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
         const ASSETCONVERTER::CAssetSubMesh& sub = mesh.subMeshes[ s ];
-        for ( size_t i=0; i+2<sub.indices.size(); i+=3 )
+        for ( size_t i=0; i+2<sub.m_indices.size(); i+=3 )
         {
-            if ( sub.indices[ i ] >= sub.positions.size() / 3 || sub.indices[ i + 1 ] >= sub.positions.size() / 3 || sub.indices[ i + 2 ] >= sub.positions.size() / 3 )
+            if ( sub.m_indices[ i ] >= sub.m_positions.size() / 3 || sub.m_indices[ i + 1 ] >= sub.m_positions.size() / 3 || sub.m_indices[ i + 2 ] >= sub.m_positions.size() / 3 )
                 continue;
-            const UInt32 a = weldedOf[ vertices.GetSubmeshStart( s ) + sub.indices[ i ] ];
-            const UInt32 b = weldedOf[ vertices.GetSubmeshStart( s ) + sub.indices[ i + 1 ] ];
-            const UInt32 c = weldedOf[ vertices.GetSubmeshStart( s ) + sub.indices[ i + 2 ] ];
+            const UInt32 a = weldedOf[ vertices.GetSubmeshStart( s ) + sub.m_indices[ i ] ];
+            const UInt32 b = weldedOf[ vertices.GetSubmeshStart( s ) + sub.m_indices[ i + 1 ] ];
+            const UInt32 c = weldedOf[ vertices.GetSubmeshStart( s ) + sub.m_indices[ i + 2 ] ];
             if ( a == b || b == c || a == c )
             {
                 ++degenerate;
@@ -617,8 +617,8 @@ CUnityClothReader::AddCloth( const CORE::CDataNode& body, UInt32 node, const TOb
         {
             ++pairs;
             CORE::CDataNode* pair = facts->AddChild( "spherePair", GUCEF_DATATYPE_OBJECT );
-            pair->SetAttribute( "first", scene.nodes[ a ].name );
-            pair->SetAttribute( "second", scene.nodes[ b ].name );
+            pair->SetAttribute( "first", scene.m_nodes[ a ].name );
+            pair->SetAttribute( "second", scene.m_nodes[ b ].name );
         }
     }
     if ( pairs > 0 )
@@ -699,8 +699,8 @@ CUnityClothReader::AddCloth( const CORE::CDataNode& body, UInt32 node, const TOb
         problem = "the cloth is not consistent: " + invalid;
         return -1;
     }
-    scene.cloths.push_back( cloth );
-    return (Int32) scene.cloths.size() - 1;
+    scene.m_cloths.push_back( cloth );
+    return (Int32) scene.m_cloths.size() - 1;
 }
 
 /*-------------------------------------------------------------------------//

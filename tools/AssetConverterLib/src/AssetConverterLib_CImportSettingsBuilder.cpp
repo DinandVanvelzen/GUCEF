@@ -115,7 +115,7 @@ CORE::CString
 CImportSettingsBuilder::GetOverridePath( const CAssetPackManifest& manifest, const CORE::CString& assetPath )
 {GUCEF_TRACE;
 
-    if ( manifest.overrides.IsNULLOrEmpty() )
+    if ( manifest.m_overrides.IsNULLOrEmpty() )
         return CORE::CString::Empty;
     return CVfsPaths::Join( manifest.GetOverridesPath(), assetPath + ".import.json" );
 }
@@ -173,9 +173,9 @@ CImportSettingsBuilder::Build( const CORE::CDataNode& importerDefaults ,
     Merge( settings, pack );
     appliedLayers.push_back( "pack" );
 
-    for ( size_t i=0; i<manifest.presets.size(); ++i )
+    for ( size_t i=0; i<manifest.m_presets.size(); ++i )
     {
-        const CAssetPreset& preset = manifest.presets[ i ];
+        const CAssetPreset& preset = manifest.m_presets[ i ];
         if ( !preset.Matches( assetPath, importerName ) )
             continue;
         Merge( settings, preset.settings );

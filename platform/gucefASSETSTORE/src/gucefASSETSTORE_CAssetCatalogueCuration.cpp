@@ -262,19 +262,19 @@ CAssetCatalogueCuration::RewritePackKeywords( const CAssetPackRecord& pack )
     // the keywords of a pack are made of its fields, as an ingest makes them
     const CAssetKeywordNormalizer& normalizer = m_store.GetVocabulary().GetKeywordNormalizer();
     TAssetKeywordVector keywords;
-    normalizer.Normalize( pack.title, "title", CIAssetMetadataNormalizer::TitleWeight, keywords );
-    for ( size_t t=0; t<pack.sourceTags.size(); ++t )
-        normalizer.Normalize( pack.sourceTags[ t ], "tag", CIAssetMetadataNormalizer::TagWeight, keywords );
-    for ( size_t c=0; c<pack.sourceCategories.size(); ++c )
-        normalizer.Normalize( pack.sourceCategories[ c ], "category", CIAssetMetadataNormalizer::CategoryWeight, keywords );
-    normalizer.Normalize( pack.seller, "seller", CIAssetMetadataNormalizer::SellerWeight, keywords );
-    normalizer.Normalize( pack.description, "description", CIAssetMetadataNormalizer::DescriptionWeight, keywords );
+    normalizer.Normalize( pack.m_title, "title", CIAssetMetadataNormalizer::TitleWeight, keywords );
+    for ( size_t t=0; t<pack.m_sourceTags.size(); ++t )
+        normalizer.Normalize( pack.m_sourceTags[ t ], "tag", CIAssetMetadataNormalizer::TagWeight, keywords );
+    for ( size_t c=0; c<pack.m_sourceCategories.size(); ++c )
+        normalizer.Normalize( pack.m_sourceCategories[ c ], "category", CIAssetMetadataNormalizer::CategoryWeight, keywords );
+    normalizer.Normalize( pack.m_seller, "seller", CIAssetMetadataNormalizer::SellerWeight, keywords );
+    normalizer.Normalize( pack.m_description, "description", CIAssetMetadataNormalizer::DescriptionWeight, keywords );
     GUCEF::map< CORE::CString, CAssetCatalogue::TRow > byKeyword;
-    AddKeywordRows( keywords, pack.packId, "pack", pack.packId, byKeyword );
+    AddKeywordRows( keywords, pack.m_packId, "pack", pack.m_packId, byKeyword );
 
     CAssetCatalogue& catalogue = m_store.GetCatalogue();
     CORE::CDataTableQuery query;
-    query.WhereEquals( "object_id", CORE::CVariant( pack.packId ) );
+    query.WhereEquals( "object_id", CORE::CVariant( pack.m_packId ) );
     query.WhereEquals( "object_type", CORE::CVariant( CORE::CString( "pack" ) ) );
     TAssetStoreStatus status = catalogue.Delete( "keywords", query );
     if ( ASSETSTORE_STATUS_OK != status || byKeyword.empty() )
@@ -292,24 +292,24 @@ CAssetCatalogueCuration::WritePackClassification( CAssetCatalogue::TRow& row, co
 {GUCEF_TRACE;
 
     CAssetCatalogue& catalogue = m_store.GetCatalogue();
-    row[ "categories" ] = CORE::CVariant( CAssetCatalogue::JoinSet( after.categories ) );
-    row[ "unmapped_categories" ] = CORE::CVariant( CAssetCatalogue::JoinSet( after.unmappedCategories ) );
-    row[ "themes" ] = CORE::CVariant( CAssetCatalogue::JoinSet( after.themes ) );
-    row[ "art_styles" ] = CORE::CVariant( CAssetCatalogue::JoinSet( after.artStyles ) );
+    row[ "categories" ] = CORE::CVariant( CAssetCatalogue::JoinSet( after.m_categories ) );
+    row[ "unmapped_categories" ] = CORE::CVariant( CAssetCatalogue::JoinSet( after.m_unmappedCategories ) );
+    row[ "themes" ] = CORE::CVariant( CAssetCatalogue::JoinSet( after.m_themes ) );
+    row[ "art_styles" ] = CORE::CVariant( CAssetCatalogue::JoinSet( after.m_artStyles ) );
     CAssetCatalogue::TRowVector packRows( 1, row );
     TAssetStoreStatus status = catalogue.Write( "packs", packRows );
-    if ( ASSETSTORE_STATUS_OK == status && before.themes != after.themes )
-        status = RewriteFacets( after.packId, "pack", after.packId, "theme", after.themes );
-    if ( ASSETSTORE_STATUS_OK == status && before.artStyles != after.artStyles )
-        status = RewriteFacets( after.packId, "pack", after.packId, "artStyle", after.artStyles );
+    if ( ASSETSTORE_STATUS_OK == status && before.m_themes != after.m_themes )
+        status = RewriteFacets( after.m_packId, "pack", after.m_packId, "theme", after.m_themes );
+    if ( ASSETSTORE_STATUS_OK == status && before.m_artStyles != after.m_artStyles )
+        status = RewriteFacets( after.m_packId, "pack", after.m_packId, "artStyle", after.m_artStyles );
 
     // the assets that had the category of the pack follow it; those with a category of their own keep theirs
-    const CORE::CString oldCategory = FirstOf( before.categories );
-    const CORE::CString newCategory = FirstOf( after.categories );
+    const CORE::CString oldCategory = FirstOf( before.m_categories );
+    const CORE::CString newCategory = FirstOf( after.m_categories );
     if ( ASSETSTORE_STATUS_OK == status && oldCategory != newCategory )
     {
         CORE::CDataTableQuery query;
-        query.WhereEquals( "pack_id", CORE::CVariant( after.packId ) );
+        query.WhereEquals( "pack_id", CORE::CVariant( after.m_packId ) );
         query.WhereEquals( "category_id", CORE::CVariant( oldCategory ) );
         CAssetCatalogue::TRowVector assets;
         status = catalogue.Select( "assets", query, assets );
@@ -335,28 +335,28 @@ CAssetCatalogueCuration::UpdatePackMetadata( const CAssetPackRecord& pack, CORE:
 
     message.Clear();
     CAssetPackRecord before;
-    TAssetStoreStatus status = m_store.GetPack( pack.packId, before );
+    TAssetStoreStatus status = m_store.GetPack( pack.m_packId, before );
     if ( ASSETSTORE_STATUS_OK != status )
     {
-        message = ASSETSTORE_STATUS_NOT_FOUND == status ? "There is no pack " + pack.packId : "The pack " + pack.packId + " cannot be read";
+        message = ASSETSTORE_STATUS_NOT_FOUND == status ? "There is no pack " + pack.m_packId : "The pack " + pack.m_packId + " cannot be read";
         return status;
     }
-    const CORE::CString title = pack.title.Trim( true ).Trim( false );
+    const CORE::CString title = pack.m_title.Trim( true ).Trim( false );
     if ( title.IsNULLOrEmpty() || title.Length() > MaxTitleChars )
     {
         message = "A pack has a title of 1 to " + CORE::ToString( MaxTitleChars ) + " characters";
         return ASSETSTORE_STATUS_INVALID_ARGUMENT;
     }
-    if ( pack.description.Length() > MaxDescriptionChars )
+    if ( pack.m_description.Length() > MaxDescriptionChars )
     {
         message = "The description has more than " + CORE::ToString( MaxDescriptionChars ) + " characters";
         return ASSETSTORE_STATUS_INVALID_ARGUMENT;
     }
     CORE::CString::StringVector sourceTags;
-    for ( size_t t=0; t<pack.sourceTags.size(); ++t )
+    for ( size_t t=0; t<pack.m_sourceTags.size(); ++t )
     {
         CORE::CString tag;
-        if ( !NormalizeTag( pack.sourceTags[ t ], tag, message ) )
+        if ( !NormalizeTag( pack.m_sourceTags[ t ], tag, message ) )
             return ASSETSTORE_STATUS_INVALID_ARGUMENT;
         sourceTags.push_back( tag );
     }
@@ -365,32 +365,32 @@ CAssetCatalogueCuration::UpdatePackMetadata( const CAssetPackRecord& pack, CORE:
         message = "A pack has at most " + CORE::ToString( MaxSourceTags ) + " tags";
         return ASSETSTORE_STATUS_INVALID_ARGUMENT;
     }
-    if ( ( !pack.licence.licenceClass.IsNULLOrEmpty() && pack.licence.licenceClass != before.licence.licenceClass ) ||
-         ( !pack.licence.restrictions.empty() && pack.licence.restrictions != before.licence.restrictions ) )
+    if ( ( !pack.m_licence.m_licenceClass.IsNULLOrEmpty() && pack.m_licence.m_licenceClass != before.m_licence.m_licenceClass ) ||
+         ( !pack.m_licence.m_restrictions.empty() && pack.m_licence.m_restrictions != before.m_licence.m_restrictions ) )
     {
         message = "The licence of a pack follows its licence record: it is not changed with the metadata";
         return ASSETSTORE_STATUS_REFUSED;
     }
     CAssetClassification terms;
-    terms.categories = pack.categories;
-    terms.themes = pack.themes;
-    terms.artStyles = pack.artStyles;
+    terms.categories = pack.m_categories;
+    terms.themes = pack.m_themes;
+    terms.artStyles = pack.m_artStyles;
     if ( !CheckTerms( terms, message ) )
         return ASSETSTORE_STATUS_INVALID_ARGUMENT;
 
     CAssetPackRecord after( before );
-    after.title = title;
-    after.description = pack.description;
-    after.sourceTags = sourceTags;
-    after.categories = pack.categories;
-    after.themes = pack.themes;
-    after.artStyles = pack.artStyles;
+    after.m_title = title;
+    after.m_description = pack.m_description;
+    after.m_sourceTags = sourceTags;
+    after.m_categories = pack.m_categories;
+    after.m_themes = pack.m_themes;
+    after.m_artStyles = pack.m_artStyles;
 
     CAssetCatalogue& catalogue = m_store.GetCatalogue();
     MT::CScopeMutex indexLock( m_store.GetIndexLock() );
     COMCORE::CDatabaseTransaction* transaction = BeginTransaction( catalogue );
     CORE::CDataTableQuery query;
-    query.WhereEquals( "pack_id", CORE::CVariant( pack.packId ) );
+    query.WhereEquals( "pack_id", CORE::CVariant( pack.m_packId ) );
     CAssetCatalogue::TRowVector rows;
     status = catalogue.Select( "packs", query, rows );
     if ( ASSETSTORE_STATUS_OK == status && rows.empty() )
@@ -398,9 +398,9 @@ CAssetCatalogueCuration::UpdatePackMetadata( const CAssetPackRecord& pack, CORE:
     if ( ASSETSTORE_STATUS_OK == status )
     {
         CAssetCatalogue::TRow& row = rows[ 0 ];
-        row[ "title" ] = CORE::CVariant( after.title );
-        row[ "description" ] = CORE::CVariant( after.description );
-        row[ "source_tags" ] = CORE::CVariant( CAssetCatalogue::JoinLines( after.sourceTags ) );
+        row[ "title" ] = CORE::CVariant( after.m_title );
+        row[ "description" ] = CORE::CVariant( after.m_description );
+        row[ "source_tags" ] = CORE::CVariant( CAssetCatalogue::JoinLines( after.m_sourceTags ) );
         status = WritePackClassification( row, before, after );
     }
     if ( ASSETSTORE_STATUS_OK == status )
@@ -439,11 +439,11 @@ CAssetCatalogueCuration::SetClassification( const CORE::CString& objectId, const
         packId = objectId;
         CAssetPackRecord after( before );
         if ( !classification.categories.empty() )
-            after.categories = classification.categories;
+            after.m_categories = classification.categories;
         if ( !classification.themes.empty() )
-            after.themes = classification.themes;
+            after.m_themes = classification.themes;
         if ( !classification.artStyles.empty() )
-            after.artStyles = classification.artStyles;
+            after.m_artStyles = classification.artStyles;
         MT::CScopeMutex indexLock( m_store.GetIndexLock() );
         COMCORE::CDatabaseTransaction* transaction = BeginTransaction( catalogue );
         CORE::CDataTableQuery query;
@@ -533,37 +533,37 @@ CAssetCatalogueCuration::ReclassifyPack( const CORE::CString& packId, bool& chan
     if ( !kept )
     {
         // the store categories through the map, then the rules on what the pack is called, as the normalisers do
-        after.categories.clear();
-        after.unmappedCategories.clear();
-        for ( size_t c=0; c<before.sourceCategories.size(); ++c )
+        after.m_categories.clear();
+        after.m_unmappedCategories.clear();
+        for ( size_t c=0; c<before.m_sourceCategories.size(); ++c )
         {
             CAssetClassification mapped;
-            if ( vocabulary.MapStoreCategory( before.sourceId, before.sourceCategories[ c ], mapped ) &&
+            if ( vocabulary.MapStoreCategory( before.m_sourceId, before.m_sourceCategories[ c ], mapped ) &&
                  !( mapped.categories.empty() && mapped.themes.empty() && mapped.kind.IsNULLOrEmpty() ) )
             {
-                after.categories.insert( mapped.categories.begin(), mapped.categories.end() );
-                after.themes.insert( mapped.themes.begin(), mapped.themes.end() );
+                after.m_categories.insert( mapped.categories.begin(), mapped.categories.end() );
+                after.m_themes.insert( mapped.themes.begin(), mapped.themes.end() );
             }
             else
-                after.unmappedCategories.insert( before.sourceCategories[ c ] );
+                after.m_unmappedCategories.insert( before.m_sourceCategories[ c ] );
         }
         CORE::CString::StringSet keywords;
-        for ( size_t k=0; k<before.keywords.size(); ++k )
-            if ( before.keywords[ k ].field != "description" )
-                keywords.insert( before.keywords[ k ].keyword );
+        for ( size_t k=0; k<before.m_keywords.size(); ++k )
+            if ( before.m_keywords[ k ].field != "description" )
+                keywords.insert( before.m_keywords[ k ].keyword );
         CORE::CString::StringVector names;
-        names.push_back( before.title );
+        names.push_back( before.m_title );
         CAssetClassification ruled;
-        if ( vocabulary.ApplyRules( keywords, names, before.seller, ruled ) )
+        if ( vocabulary.ApplyRules( keywords, names, before.m_seller, ruled ) )
         {
-            if ( after.categories.empty() )
-                after.categories.insert( ruled.categories.begin(), ruled.categories.end() );
-            after.themes.insert( ruled.themes.begin(), ruled.themes.end() );
-            after.artStyles.insert( ruled.artStyles.begin(), ruled.artStyles.end() );
+            if ( after.m_categories.empty() )
+                after.m_categories.insert( ruled.categories.begin(), ruled.categories.end() );
+            after.m_themes.insert( ruled.themes.begin(), ruled.themes.end() );
+            after.m_artStyles.insert( ruled.artStyles.begin(), ruled.artStyles.end() );
         }
     }
-    changed = after.categories != before.categories || after.unmappedCategories != before.unmappedCategories ||
-              after.themes != before.themes || after.artStyles != before.artStyles;
+    changed = after.m_categories != before.m_categories || after.m_unmappedCategories != before.m_unmappedCategories ||
+              after.m_themes != before.m_themes || after.m_artStyles != before.m_artStyles;
 
     CAssetCatalogue& catalogue = m_store.GetCatalogue();
     MT::CScopeMutex indexLock( m_store.GetIndexLock() );
@@ -584,7 +584,7 @@ CAssetCatalogueCuration::ReclassifyPack( const CORE::CString& packId, bool& chan
     if ( ASSETSTORE_STATUS_OK == status )
     {
         const CAssetKeywordNormalizer& normalizer = vocabulary.GetKeywordNormalizer();
-        const CORE::CString packCategory = FirstOf( after.categories );
+        const CORE::CString packCategory = FirstOf( after.m_categories );
         CORE::CDataTableQuery query;
         query.WhereEquals( "pack_id", CORE::CVariant( packId ) );
         CAssetCatalogue::TRowVector assets;
@@ -651,7 +651,7 @@ CAssetCatalogueCuration::FindAssetPack( const CORE::CString& assetId, bool& isAs
     const TAssetStoreStatus clipStatus = CAssetClipRecords::GetRecord( m_store.GetCatalogue(), assetId, clip );
     if ( ASSETSTORE_STATUS_OK != clipStatus )
         return clipStatus;
-    packId = clip.packId;
+    packId = clip.m_packId;
     return ASSETSTORE_STATUS_OK;
 }
 

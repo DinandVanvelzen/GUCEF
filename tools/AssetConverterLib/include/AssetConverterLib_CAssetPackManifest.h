@@ -107,33 +107,33 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetPackManifest
     static const CORE::CString AutoImporter;        /**< "auto" */
     static const CORE::CString AnySourceFormat;     /**< "*" */
 
-    CORE::CString id;
-    CORE::CString title;
-    CORE::CString store;
-    CORE::CString licenceRecord;
-    CORE::CString licenceFolder;
-    CORE::CString source;
-    CORE::CString importer;
-    CORE::CString::StringVector include;
-    CORE::CString::StringVector exclude;
-    CORE::CString::StringVector assets;
-    CORE::CDataNode rules;
-    CORE::CString nameHints;
-    CAssetPreset::TPresetVector presets;
-    CORE::CString overrides;
-    TStackMap postProcessors;
-    bool hasValidators;
-    CPluginStackEntry::TEntryVector validators;
-    CORE::CString exporter;
-    CORE::CString intermediate;
-    CORE::CString output;
-    CORE::CString outputResourcePath;   /**< the path of the output folder below the root of the resource group that loads the cooked files ("site/My Pack" for a pack of a store whose cooked area is that root); empty: the output folder is the root */
-    CORE::CString::StringVector cookTargets;
-    TProfileVector cookProfiles;
-    TAssetPackTargetOutputVector targetOutputs;     /**< the output of the targets that have one of their own; not part of the processing settings: where the files go does not change what they are */
+    CORE::CString m_id;
+    CORE::CString m_title;
+    CORE::CString m_store;
+    CORE::CString m_licenceRecord;
+    CORE::CString m_licenceFolder;
+    CORE::CString m_source;
+    CORE::CString m_importer;
+    CORE::CString::StringVector m_include;
+    CORE::CString::StringVector m_exclude;
+    CORE::CString::StringVector m_assets;
+    CORE::CDataNode m_rules;
+    CORE::CString m_nameHints;
+    CAssetPreset::TPresetVector m_presets;
+    CORE::CString m_overrides;
+    TStackMap m_postProcessors;
+    bool m_hasValidators;
+    CPluginStackEntry::TEntryVector m_validators;
+    CORE::CString m_exporter;
+    CORE::CString m_intermediate;
+    CORE::CString m_output;
+    CORE::CString m_outputResourcePath;   /**< the path of the output folder below the root of the resource group that loads the cooked files ("site/My Pack" for a pack of a store whose cooked area is that root); empty: the output folder is the root */
+    CORE::CString::StringVector m_cookTargets;
+    TProfileVector m_cookProfiles;
+    TAssetPackTargetOutputVector m_targetOutputs;     /**< the output of the targets that have one of their own; not part of the processing settings: where the files go does not change what they are */
 
     /** The folder of the manifest, against which relative paths resolve (set by Load()) */
-    CORE::CString manifestFolder;
+    CORE::CString m_manifestFolder;
 
     CAssetPackManifest( void );
 

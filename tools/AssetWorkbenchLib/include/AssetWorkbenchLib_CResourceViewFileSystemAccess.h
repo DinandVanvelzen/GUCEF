@@ -179,8 +179,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CResourceViewFileSystemAccess : public CORE::
     CResourceViewFileSystemAccess& operator=( const CResourceViewFileSystemAccess& src );
 
     /** The records of a group, in the order of the index, and what the listings need of them */
-    struct SGroupData
+    class SGroupData
     {
+        public:
+
         bool loaded;
         GUCEF::vector< const ASSETCONVERTER::CPackIndexResource* > resources;     /**< in the order of the index; they point into the manifest or into the shards that were read */
         GUCEF::map< CORE::CString, UInt32 > subCounts;      /**< sub-group id to the number of records with it, for the records that match the search */
@@ -188,8 +190,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CResourceViewFileSystemAccess : public CORE::
     };
 
     /** A folder as listed: the folders below it and the files in it, with the leaf name of each file */
-    struct SListing
+    class SListing
     {
+        public:
+
         struct SFolder
         {
             CORE::CString segment;
@@ -209,8 +213,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CResourceViewFileSystemAccess : public CORE::
     SGroupData* Materialise( const CORE::CString& groupId ) const;
     const SListing* GetListing( const CORE::CString& groupId, const CORE::CString& subPath ) const;
     bool Matches( const ASSETCONVERTER::CPackIndexResource& resource ) const;
-    struct SLocation
+    class SLocation
     {
+        public:
+
         Int32 type;                 /**< 0 nothing, 1 a folder, 2 a file */
         CORE::CString group;
         CORE::CString sub;

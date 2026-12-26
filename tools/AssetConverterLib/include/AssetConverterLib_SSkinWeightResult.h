@@ -55,8 +55,10 @@ namespace ASSETCONVERTER {
  *    the core of the region, falling to 0 over the blend band.
  *  - The counts describe the solve; 'problem' says why a solve failed.
  */
-struct ASSETCONVERTERLIB_PUBLIC_CPP SSkinWeightResult
+class ASSETCONVERTERLIB_PUBLIC_CPP SSkinWeightResult
 {
+    public:
+
     typedef GUCEF::vector< Float32 > TFloatVector;
 
     CRigEditWeightSet weightSet;

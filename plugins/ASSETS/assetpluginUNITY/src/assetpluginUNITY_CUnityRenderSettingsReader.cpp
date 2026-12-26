@@ -122,15 +122,15 @@ CUnityRenderSettingsReader::FindOrAddSkyTexture( CUnityProject& project, const C
 {GUCEF_TRACE;
 
     CAssetScene& scene = project.GetScene();
-    for ( size_t t=0; t<scene.textures.size(); ++t )
-        if ( 1 == scene.textures[ t ].sources.size() && scene.textures[ t ].sources[ 0 ] == vfsPath && usage == scene.textures[ t ].usage )
+    for ( size_t t=0; t<scene.m_textures.size(); ++t )
+        if ( 1 == scene.m_textures[ t ].m_sources.size() && scene.m_textures[ t ].m_sources[ 0 ] == vfsPath && usage == scene.m_textures[ t ].m_usage )
             return (Int32) t;
     CAssetTexture texture;
-    texture.name = name;
-    texture.sources.push_back( vfsPath );
-    texture.usage = usage;
-    scene.textures.push_back( texture );
-    return (Int32) scene.textures.size() - 1;
+    texture.m_name = name;
+    texture.m_sources.push_back( vfsPath );
+    texture.m_usage = usage;
+    scene.m_textures.push_back( texture );
+    return (Int32) scene.m_textures.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -139,7 +139,7 @@ bool
 CUnityRenderSettingsReader::Convert( const CORE::CDataNode& renderSettings, const TObjectNodeMap& objectNodes, CUnityPostProcessConverter::EPipeline pipeline )
 {GUCEF_TRACE;
 
-    CAssetEnvironment& environment = m_project.GetScene().environment;
+    CAssetEnvironment& environment = m_project.GetScene().m_environment;
 
     // what the settings hold, for the sidecar
     CORE::CDataNode* record = environment.source.FindOrAddChild( "renderSettings", GUCEF_DATATYPE_OBJECT );
@@ -178,7 +178,7 @@ void
 CUnityRenderSettingsReader::ConvertFog( const CORE::CDataNode& renderSettings )
 {GUCEF_TRACE;
 
-    CAssetEnvironment& environment = m_project.GetScene().environment;
+    CAssetEnvironment& environment = m_project.GetScene().m_environment;
     if ( !CUnityYamlReader::GetBool( renderSettings, "m_Fog", false ) )
         return;
     if ( CAssetEnvironment::FOGMODE_NONE != environment.fogMode )
@@ -267,7 +267,7 @@ void
 CUnityRenderSettingsReader::ConvertSkybox( const CORE::CDataNode& renderSettings, const CORE::CString& subject )
 {GUCEF_TRACE;
 
-    CAssetEnvironment& environment = m_project.GetScene().environment;
+    CAssetEnvironment& environment = m_project.GetScene().m_environment;
     const CUnityReference material = CUnityReference::Get( renderSettings, "m_SkyboxMaterial" );
     if ( material.IsNull() )
         return;
@@ -310,13 +310,13 @@ CUnityRenderSettingsReader::ConvertSkybox( const CORE::CDataNode& renderSettings
     if ( ShaderSkyboxProcedural == shaderId )
     {
         environment.skyKind = "unityProcedural";
-        sky.unityProcedural[ 0 ] = GetMaterialFloat( floats, "_SunSize", sky.unityProcedural[ 0 ] );
-        sky.unityProcedural[ 1 ] = GetMaterialFloat( floats, "_SunSizeConvergence", sky.unityProcedural[ 1 ] );
-        sky.unityProcedural[ 2 ] = GetMaterialFloat( floats, "_AtmosphereThickness", sky.unityProcedural[ 2 ] );
-        sky.unityProcedural[ 3 ] = GetMaterialFloat( floats, "_Exposure", sky.unityProcedural[ 3 ] );
-        sky.unityProcedural[ 4 ] = GetMaterialFloat( floats, "_SunDisk", sky.unityProcedural[ 4 ] );
-        GetMaterialColour( colours, "_SkyTint", sky.unitySkyTint, sky.unitySkyTint );
-        GetMaterialColour( colours, "_GroundColor", sky.unityGroundColour, sky.unityGroundColour );
+        sky.m_unityProcedural[ 0 ] = GetMaterialFloat( floats, "_SunSize", sky.m_unityProcedural[ 0 ] );
+        sky.m_unityProcedural[ 1 ] = GetMaterialFloat( floats, "_SunSizeConvergence", sky.m_unityProcedural[ 1 ] );
+        sky.m_unityProcedural[ 2 ] = GetMaterialFloat( floats, "_AtmosphereThickness", sky.m_unityProcedural[ 2 ] );
+        sky.m_unityProcedural[ 3 ] = GetMaterialFloat( floats, "_Exposure", sky.m_unityProcedural[ 3 ] );
+        sky.m_unityProcedural[ 4 ] = GetMaterialFloat( floats, "_SunDisk", sky.m_unityProcedural[ 4 ] );
+        GetMaterialColour( colours, "_SkyTint", sky.m_unitySkyTint, sky.m_unitySkyTint );
+        GetMaterialColour( colours, "_GroundColor", sky.m_unityGroundColour, sky.m_unityGroundColour );
         m_project.Approximate( subject, "the procedural skybox " + name + " becomes the kind unityProcedural: the runtime draws it with the scattering model of the shader; the default values of the properties of a material without them (sun size 0.04, convergence 5, thickness 1, exposure 1.3, sun disk 2, sky tint 0.5, ground colour 0.369 0.349 0.341) are not measured" );
     }
     else
@@ -336,7 +336,7 @@ CUnityRenderSettingsReader::ConvertSkybox( const CORE::CDataNode& renderSettings
         }
         environment.skyKind = "equirect";
         environment.skyTexture = FindOrAddSkyTexture( m_project, (*texture).second, TEXTUREUSAGE_HDR, "sky" );
-        sky.textureRotation = GetMaterialFloat( floats, "_Rotation", 0.0f ) * degreesToRadians;
+        sky.m_textureRotation = GetMaterialFloat( floats, "_Rotation", 0.0f ) * degreesToRadians;
         // the shader multiplies the texture by the tint, twice the neutral grey 0.5 of the picker, and by the exposure
         const Float32 grey[ 3 ] = { 0.5f, 0.5f, 0.5f };
         Float32 tint[ 3 ];
@@ -344,7 +344,7 @@ CUnityRenderSettingsReader::ConvertSkybox( const CORE::CDataNode& renderSettings
         Float32 tintFactor = 0.0f;
         for ( UInt32 c=0; c<3; ++c )
             tintFactor += CUnityMaterialReader::SrgbToLinear( tint[ c ] ) / 3.0f;
-        sky.textureIntensity = exposure * tintFactor * powf( 2.0f, 2.2f );
+        sky.m_textureIntensity = exposure * tintFactor * powf( 2.0f, 2.2f );
         if ( fabsf( tint[ 0 ] - tint[ 1 ] ) > 0.01f || fabsf( tint[ 0 ] - tint[ 2 ] ) > 0.01f )
             m_project.Approximate( subject, "the colour of the tint of the skybox " + name + " is replaced by its mean: the sky texture has one intensity" );
         m_project.Approximate( subject, "the skybox " + name + " becomes an equirectangular sky: the cubemap asset is read as the latitude-longitude picture it was made from, and the factor of the tint (twice the linear tint of a linear colour space) is not measured" );
@@ -366,7 +366,7 @@ void
 CUnityRenderSettingsReader::ConvertAmbient( const CORE::CDataNode& renderSettings )
 {GUCEF_TRACE;
 
-    CAssetEnvironment& environment = m_project.GetScene().environment;
+    CAssetEnvironment& environment = m_project.GetScene().m_environment;
     const Int32 mode = CUnityYamlReader::GetInt32( renderSettings, "m_AmbientMode", 0 );
     Float32 skyColour[ 3 ];
     Float32 equatorColour[ 3 ];
@@ -381,11 +381,11 @@ CUnityRenderSettingsReader::ConvertAmbient( const CORE::CDataNode& renderSetting
             // the sky lights the scene; the intensity multiplier of the settings applies to this mode only
             if ( environment.skyKind.IsNULLOrEmpty() )
                 break;
-            environment.sky.ambientFromSky = true;
+            environment.sky.m_ambientFromSky = true;
             const Float32 intensity = CUnityYamlReader::GetFloat( renderSettings, "m_AmbientIntensity", 1.0f );
             if ( fabsf( intensity - 1.0f ) > 1.0e-6f )
             {
-                environment.sky.skyLightIntensity = intensity;
+                environment.sky.m_skyLightIntensity = intensity;
                 m_project.Approximate( "RenderSettings", "the ambient intensity " + CORE::FloatToString( intensity ) + " scales the sky light, which has one factor for the diffuse and the reflected light: the reflections of the sky are scaled with it" );
             }
             break;
@@ -427,8 +427,8 @@ CUnityRenderSettingsReader::ConvertReflection( const CORE::CDataNode& renderSett
         return;
     }
     m_project.AddReference( CAssetReference::KindDependsOn, path, cube.guid );
-    CAssetEnvironment& environment = m_project.GetScene().environment;
-    environment.sky.skyLightCubemap = FindOrAddSkyTexture( m_project, path, TEXTUREUSAGE_HDR, "skyLight" );
+    CAssetEnvironment& environment = m_project.GetScene().m_environment;
+    environment.sky.m_skyLightCubemap = FindOrAddSkyTexture( m_project, path, TEXTUREUSAGE_HDR, "skyLight" );
     m_project.Approximate( "RenderSettings", "the custom reflection cube is read as the latitude-longitude picture it was made from, and is the cube of the sky light" );
 }
 
@@ -439,17 +439,17 @@ CUnityRenderSettingsReader::ConvertSun( const CORE::CDataNode& renderSettings, c
 {GUCEF_TRACE;
 
     CAssetScene& scene = m_project.GetScene();
-    CAssetEnvironment& environment = scene.environment;
+    CAssetEnvironment& environment = scene.m_environment;
     if ( environment.sunNode >= 0 )
         return;
     const CUnityReference sun = CUnityReference::Get( renderSettings, "m_Sun" );
     if ( !sun.IsNull() )
     {
         TObjectNodeMap::const_iterator found = objectNodes.find( sun.fileId );
-        if ( found != objectNodes.end() && (*found).second >= 0 && (size_t) (*found).second < scene.nodes.size() )
+        if ( found != objectNodes.end() && (*found).second >= 0 && (size_t) (*found).second < scene.m_nodes.size() )
         {
-            const CAssetNode& node = scene.nodes[ (*found).second ];
-            if ( node.light >= 0 && LIGHTTYPE_DIRECTIONAL == scene.lights[ node.light ].type )
+            const CAssetNode& node = scene.m_nodes[ (*found).second ];
+            if ( node.light >= 0 && LIGHTTYPE_DIRECTIONAL == scene.m_lights[ node.light ].type )
             {
                 environment.sunNode = (*found).second;
                 return;
@@ -467,19 +467,19 @@ CUnityRenderSettingsReader::ConvertSun( const CORE::CDataNode& renderSettings, c
         return;
     Int32 best = -1;
     Float32 bestIntensity = 0.0f;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        const Int32 light = scene.nodes[ n ].light;
-        if ( light >= 0 && LIGHTTYPE_DIRECTIONAL == scene.lights[ light ].type && ( best < 0 || scene.lights[ light ].intensity > bestIntensity ) )
+        const Int32 light = scene.m_nodes[ n ].light;
+        if ( light >= 0 && LIGHTTYPE_DIRECTIONAL == scene.m_lights[ light ].type && ( best < 0 || scene.m_lights[ light ].intensity > bestIntensity ) )
         {
             best = (Int32) n;
-            bestIntensity = scene.lights[ light ].intensity;
+            bestIntensity = scene.m_lights[ light ].intensity;
         }
     }
     if ( best >= 0 )
     {
         environment.sunNode = best;
-        m_project.Info( "RenderSettings", "the render settings name no sun source: the brightest directional light, " + scene.nodes[ best ].name + ", is the sun of the sky" );
+        m_project.Info( "RenderSettings", "the render settings name no sun source: the brightest directional light, " + scene.m_nodes[ best ].name + ", is the sun of the sky" );
     }
 }
 

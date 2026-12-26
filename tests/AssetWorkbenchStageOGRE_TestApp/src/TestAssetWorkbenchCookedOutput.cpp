@@ -145,21 +145,21 @@ class CStore
     bool WriteEntry( UInt32 versionShift, bool cookPending, bool withCooked, const CORE::CString& profile = "desktop" ) const
     {
         ASSETCONVERTER::CAssetCacheEntry entry;
-        entry.assetPath = asset;
-        entry.sourceHash = ASSETCONVERTER::CContentHash::HashFile( SourceVfs() );
-        entry.settingsHash = "settings";
-        entry.plugins[ "converter:AssetConverterLib" ] = ASSETCONVERTER::CAssetConverterGlobal::GetConverterVersion() + versionShift;
+        entry.m_assetPath = asset;
+        entry.m_sourceHash = ASSETCONVERTER::CContentHash::HashFile( SourceVfs() );
+        entry.m_settingsHash = "settings";
+        entry.m_plugins[ "converter:AssetConverterLib" ] = ASSETCONVERTER::CAssetConverterGlobal::GetConverterVersion() + versionShift;
         ASSETCONVERTER::CConversionReportFile intermediate;
         intermediate.path = mount + "/intermediate/" + pack + "/box.glb";
-        entry.files.push_back( intermediate );
+        entry.m_files.push_back( intermediate );
         if ( withCooked )
         {
             ASSETCONVERTER::CConversionReportFile cooked;
             cooked.path = CookedVfs();
             cooked.profile = profile;
-            entry.files.push_back( cooked );
+            entry.m_files.push_back( cooked );
         }
-        entry.cookPending = cookPending;
+        entry.m_cookPending = cookPending;
         entry.ComputeKey();
         return entry.Save( EntryVfs() );
     }
@@ -252,7 +252,7 @@ class CFakeGltfExporter : public ASSETCONVERTER::CIAssetExporter
     virtual UInt32 GetVersion( void ) const { return 1; }
     virtual bool Export( const ASSETCONVERTER::CAssetScene& scene, const CORE::CString& vfsDir, ASSETCONVERTER::CConversionReport& report )
     {
-        const CORE::CString path = ASSETCONVERTER::CVfsPaths::Join( vfsDir, scene.name + ".gltf" );
+        const CORE::CString path = ASSETCONVERTER::CVfsPaths::Join( vfsDir, scene.m_name + ".gltf" );
         const CORE::CString text = BuildTestGltf();
         CORE::CDynamicBuffer buffer;
         buffer.LinkTo( text.C_String(), text.Length() );
@@ -274,11 +274,11 @@ class CFakeOgreCooker : public ASSETCONVERTER::CIAssetCooker
     virtual bool Cook( const CORE::CString& intermediateDir, const CORE::CString& outDir, const ASSETCONVERTER::CCookSettings& settings, ASSETCONVERTER::CConversionReport& report )
     {
         VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-        for ( size_t a=0; a<settings.assets.size(); ++a )
+        for ( size_t a=0; a<settings.m_assets.size(); ++a )
         {
             ++g_fakeCooks;
-            report.SelectAsset( settings.assets[ a ].assetPath );
-            const CORE::CString folder = ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::Join( outDir, settings.packId ), "Hero" );
+            report.SelectAsset( settings.m_assets[ a ].assetPath );
+            const CORE::CString folder = ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::Join( outDir, settings.m_packId ), "Hero" );
             CORE::CDynamicBuffer mesh;
             if ( !mesh.LoadContentFromFile( g_fakeCookedMeshDisk ) )
                 return false;
@@ -290,9 +290,9 @@ class CFakeOgreCooker : public ASSETCONVERTER::CIAssetCooker
             if ( !vfs.StoreAsFile( meshPath, mesh, 0, true ) || !vfs.StoreAsFile( scenePath, scene, 0, true ) )
                 return false;
             CORE::CString::StringVector references;
-            report.AddOutputFile( meshPath, references, settings.profile.name );
+            report.AddOutputFile( meshPath, references, settings.m_profile.m_name );
             references.push_back( meshPath );
-            report.AddOutputFile( scenePath, references, settings.profile.name );
+            report.AddOutputFile( scenePath, references, settings.m_profile.m_name );
         }
         return true;
     }
@@ -498,7 +498,7 @@ TestResolverTargets( void )
                 ASSETCONVERTER::CConversionReportFile cooked;
                 cooked.path = ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::FolderOf( store.CookedVfs() ), endings[ e ] );
                 cooked.profile = "desktop";
-                entry.files.push_back( cooked );
+                entry.m_files.push_back( cooked );
                 ASSERT_TRUE( WriteTestFile( store.dir + "/gucef-ogrenext/disk/Props/desktop/Props/" + endings[ e ], "{}" ) );
             }
             ASSERT_TRUE( entry.Save( store.EntryVfs() ) );
@@ -712,15 +712,15 @@ TestResolverMember( void )
         CORE::CString folder;
         ASSERT_TRUE( vfs.OpenSubArchive( zipVfs, "test:writer", CORE::CString::Empty, folder ).IsSuccess() );
         ASSETCONVERTER::CAssetCacheEntry entry;
-        entry.assetPath = asset;
-        entry.sourceHash = ASSETCONVERTER::CContentHash::HashFile( sourceVfs );
-        ASSERT_TRUE( !entry.sourceHash.IsNULLOrEmpty() );
-        entry.settingsHash = "settings";
-        entry.plugins[ "converter:AssetConverterLib" ] = ASSETCONVERTER::CAssetConverterGlobal::GetConverterVersion();
+        entry.m_assetPath = asset;
+        entry.m_sourceHash = ASSETCONVERTER::CContentHash::HashFile( sourceVfs );
+        ASSERT_TRUE( !entry.m_sourceHash.IsNULLOrEmpty() );
+        entry.m_settingsHash = "settings";
+        entry.m_plugins[ "converter:AssetConverterLib" ] = ASSETCONVERTER::CAssetConverterGlobal::GetConverterVersion();
         ASSETCONVERTER::CConversionReportFile cooked;
         cooked.path = store.mount + "/" + cookedRelative;
         cooked.profile = "desktop";
-        entry.files.push_back( cooked );
+        entry.m_files.push_back( cooked );
         entry.ComputeKey();
         ASSERT_TRUE( entry.Save( ASSETCONVERTER::CAssetCacheEntry::GetEntryPath( store.mount + "/intermediate/" + store.pack, asset ) ) );
         ASSERT_TRUE( vfs.CloseSubArchive( zipVfs, "test:writer" ).IsSuccess() );
@@ -762,15 +762,15 @@ TestResolverMember( void )
         ASSERT_TRUE( vfs.OpenSubArchive( zipVfs, "test:writer", CORE::CString::Empty, folder ).IsSuccess() );
         ASSERT_TRUE( vfs.OpenSubArchive( zipVfs + "/inner.zip", "test:writer", CORE::CString::Empty, folder ).IsSuccess() );
         ASSETCONVERTER::CAssetCacheEntry nestedEntry;
-        nestedEntry.assetPath = nestedAsset;
-        nestedEntry.sourceHash = ASSETCONVERTER::CContentHash::HashFile( nestedVfs );
-        ASSERT_TRUE( !nestedEntry.sourceHash.IsNULLOrEmpty() );
-        nestedEntry.settingsHash = "settings";
-        nestedEntry.plugins[ "converter:AssetConverterLib" ] = ASSETCONVERTER::CAssetConverterGlobal::GetConverterVersion();
+        nestedEntry.m_assetPath = nestedAsset;
+        nestedEntry.m_sourceHash = ASSETCONVERTER::CContentHash::HashFile( nestedVfs );
+        ASSERT_TRUE( !nestedEntry.m_sourceHash.IsNULLOrEmpty() );
+        nestedEntry.m_settingsHash = "settings";
+        nestedEntry.m_plugins[ "converter:AssetConverterLib" ] = ASSETCONVERTER::CAssetConverterGlobal::GetConverterVersion();
         ASSETCONVERTER::CConversionReportFile nestedCooked;
         nestedCooked.path = store.mount + "/" + nestedCookedRelative;
         nestedCooked.profile = "desktop";
-        nestedEntry.files.push_back( nestedCooked );
+        nestedEntry.m_files.push_back( nestedCooked );
         nestedEntry.ComputeKey();
         ASSERT_TRUE( nestedEntry.Save( ASSETCONVERTER::CAssetCacheEntry::GetEntryPath( store.mount + "/intermediate/" + store.pack, nestedAsset ) ) );
         ASSERT_TRUE( vfs.CloseSubArchive( zipVfs + "/inner.zip", "test:writer" ).IsSuccess() && vfs.CloseSubArchive( zipVfs, "test:writer" ).IsSuccess() );

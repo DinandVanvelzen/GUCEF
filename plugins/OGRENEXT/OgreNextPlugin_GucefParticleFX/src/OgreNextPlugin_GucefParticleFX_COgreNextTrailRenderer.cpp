@@ -417,7 +417,7 @@ COgreNextTrailRenderer::GetInheritColour( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-std::vector< float >&
+GUCEF::vector< float >&
 COgreNextTrailRenderer::GetWidthKeys( void )
 {GUCEF_TRACE;
 
@@ -426,7 +426,7 @@ COgreNextTrailRenderer::GetWidthKeys( void )
 
 /*-------------------------------------------------------------------------*/
 
-const std::vector< float >&
+const GUCEF::vector< float >&
 COgreNextTrailRenderer::GetWidthKeys( void ) const
 {GUCEF_TRACE;
 
@@ -435,7 +435,7 @@ COgreNextTrailRenderer::GetWidthKeys( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-std::vector< float >&
+GUCEF::vector< float >&
 COgreNextTrailRenderer::GetColourKeys( void )
 {GUCEF_TRACE;
 
@@ -444,7 +444,7 @@ COgreNextTrailRenderer::GetColourKeys( void )
 
 /*-------------------------------------------------------------------------*/
 
-const std::vector< float >&
+const GUCEF::vector< float >&
 COgreNextTrailRenderer::GetColourKeys( void ) const
 {GUCEF_TRACE;
 

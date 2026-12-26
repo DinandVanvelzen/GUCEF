@@ -393,9 +393,9 @@ bool
 RestsAwayFromBind( const CAssetScene& scene, const SSkeleton& skeleton, UInt32 bone )
 {
     const CAssetSkeletonBuilder::SJoint& joint = skeleton.joints[ bone ];
-    if ( joint.node >= scene.nodes.size() )
+    if ( joint.node >= scene.m_nodes.size() )
         return false;
-    const MATH::TFloat32Matrix4D rest = joint.parentOffset * scene.nodes[ joint.node ].transform.ToMatrix();
+    const MATH::TFloat32Matrix4D rest = joint.parentOffset * scene.m_nodes[ joint.node ].transform.ToMatrix();
     return !rest.Equals( skeleton.definition->GetBone( bone ).bindLocal.ToMatrix(), 1.0e-4f, 1.0e-4f );
 }
 
@@ -637,28 +637,28 @@ CAuthoredClips::AddToScene( CAssetScene& scene                    ,
 
         // the authored clip takes the place of an animation of the same name: that one's keys of the joints of the skeletons
         // are gone, its keys of other nodes and of morph targets go on playing under the name
-        size_t place = scene.animations.size();
-        for ( size_t a=0; a<scene.animations.size(); )
+        size_t place = scene.m_animations.size();
+        for ( size_t a=0; a<scene.m_animations.size(); )
         {
-            if ( scene.animations[ a ].name != name )
+            if ( scene.m_animations[ a ].name != name )
             {
                 ++a;
                 continue;
             }
-            for ( size_t h=0; h<scene.animations[ a ].channels.size(); ++h )
+            for ( size_t h=0; h<scene.m_animations[ a ].channels.size(); ++h )
             {
-                const CAssetAnimationChannel& channel = scene.animations[ a ].channels[ h ];
+                const CAssetAnimationChannel& channel = scene.m_animations[ a ].channels[ h ];
                 if ( ANIMATIONPATH_WEIGHTS == channel.path || joints.end() == joints.find( channel.targetNode ) )
                     animation.channels.push_back( channel );
             }
             report.AddInfo( ClipSource, name, "the authored clip takes the place of the animation of the same name of the source" );
             if ( place > a )
                 place = a;
-            scene.animations.erase( scene.animations.begin() + a );
+            scene.m_animations.erase( scene.m_animations.begin() + a );
         }
-        if ( place > scene.animations.size() )
-            place = scene.animations.size();
-        scene.animations.insert( scene.animations.begin() + place, animation );
+        if ( place > scene.m_animations.size() )
+            place = scene.m_animations.size();
+        scene.m_animations.insert( scene.m_animations.begin() + place, animation );
         taken.insert( name );
         ++added;
         report.AddInfo( ClipSource, name, "authored clip " + fileName + " added as an animation" );

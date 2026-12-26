@@ -544,11 +544,11 @@ CGodotLimboReader::ImportPlan( CWork& work, const CORE::CDataNode& section, cons
     for ( size_t n=0; n<result.GetNotes().size(); ++n )
         work.report.AddInfo( SourceName, name, result.GetNotes()[ n ] );
     ASSETCONVERTER::CAssetDataObject object( name, ASSETCONVERTER::CAssetDataObject::KindBlackboard );
-    object.sourcePath = work.document.GetAssetPath();
+    object.m_sourcePath = work.document.GetAssetPath();
     result.GetBlackboard().SetName( name );
-    if ( !result.GetBlackboard().SaveConfig( object.payload ) )
+    if ( !result.GetBlackboard().SaveConfig( object.m_payload ) )
         return false;
-    work.scene.dataObjects.push_back( object );
+    work.scene.m_dataObjects.push_back( object );
     return true;
 }
 

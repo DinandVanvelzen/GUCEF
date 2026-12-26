@@ -55,13 +55,13 @@ const UInt32 EncodingCount = sizeof( EncodingNames ) / sizeof( EncodingNames[ 0 
 /*-------------------------------------------------------------------------*/
 
 CAssetLightmapPage::CAssetLightmapPage( void )
-    : encoding( ENCODING_LINEAR )
-    , file()
-    , directionFile()
-    , skyOcclusionFile()
-    , aoMaskFile()
-    , width( 0 )
-    , height( 0 )
+    : m_encoding( ENCODING_LINEAR )
+    , m_file()
+    , m_directionFile()
+    , m_skyOcclusionFile()
+    , m_aoMaskFile()
+    , m_width( 0 )
+    , m_height( 0 )
 {GUCEF_TRACE;
 
 }
@@ -98,13 +98,13 @@ bool
 CAssetLightmapPage::Serialize( CORE::CDataNode& node ) const
 {GUCEF_TRACE;
 
-    node.SetAttribute( "encoding", GetEncodingName( encoding ) );
-    node.SetAttribute( "file", file );
-    CAssetValueCodec::WriteString( node, "directionFile", directionFile, CORE::CString::Empty );
-    CAssetValueCodec::WriteString( node, "skyOcclusionFile", skyOcclusionFile, CORE::CString::Empty );
-    CAssetValueCodec::WriteString( node, "aoMaskFile", aoMaskFile, CORE::CString::Empty );
-    node.SetAttribute( "width", width );
-    node.SetAttribute( "height", height );
+    node.SetAttribute( "encoding", GetEncodingName( m_encoding ) );
+    node.SetAttribute( "file", m_file );
+    CAssetValueCodec::WriteString( node, "directionFile", m_directionFile, CORE::CString::Empty );
+    CAssetValueCodec::WriteString( node, "skyOcclusionFile", m_skyOcclusionFile, CORE::CString::Empty );
+    CAssetValueCodec::WriteString( node, "aoMaskFile", m_aoMaskFile, CORE::CString::Empty );
+    node.SetAttribute( "width", m_width );
+    node.SetAttribute( "height", m_height );
     return true;
 }
 
@@ -115,14 +115,14 @@ CAssetLightmapPage::Deserialize( const CORE::CDataNode& node )
 {GUCEF_TRACE;
 
     *this = CAssetLightmapPage();
-    if ( !FindEncoding( CAssetValueCodec::ReadString( node, "encoding", CORE::CString::Empty ), encoding ) )
+    if ( !FindEncoding( CAssetValueCodec::ReadString( node, "encoding", CORE::CString::Empty ), m_encoding ) )
         return false;
-    file = CAssetValueCodec::ReadString( node, "file", CORE::CString::Empty );
-    directionFile = CAssetValueCodec::ReadString( node, "directionFile", CORE::CString::Empty );
-    skyOcclusionFile = CAssetValueCodec::ReadString( node, "skyOcclusionFile", CORE::CString::Empty );
-    aoMaskFile = CAssetValueCodec::ReadString( node, "aoMaskFile", CORE::CString::Empty );
-    width = CAssetValueCodec::ReadUInt32( node, "width", 0 );
-    height = CAssetValueCodec::ReadUInt32( node, "height", 0 );
+    m_file = CAssetValueCodec::ReadString( node, "file", CORE::CString::Empty );
+    m_directionFile = CAssetValueCodec::ReadString( node, "directionFile", CORE::CString::Empty );
+    m_skyOcclusionFile = CAssetValueCodec::ReadString( node, "skyOcclusionFile", CORE::CString::Empty );
+    m_aoMaskFile = CAssetValueCodec::ReadString( node, "aoMaskFile", CORE::CString::Empty );
+    m_width = CAssetValueCodec::ReadUInt32( node, "width", 0 );
+    m_height = CAssetValueCodec::ReadUInt32( node, "height", 0 );
     return true;
 }
 

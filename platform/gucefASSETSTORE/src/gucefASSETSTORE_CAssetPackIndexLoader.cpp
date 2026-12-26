@@ -119,12 +119,6 @@ const char* const GroupOrderTable[] =
 const UInt32 GroupOrderCount = sizeof( GroupOrderTable ) / sizeof( GroupOrderTable[ 0 ] );
 const UInt32 ShardResourcesHint = 2000;
 
-Int64
-NowMs( void )
-{
-    return (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
-}
-
 CORE::CString
 TextOf( const CORE::CDataNode& node, const char* name )
 {
@@ -1091,7 +1085,7 @@ CAssetPackIndexLoader::Load( const CORE::CString& packId, const CORE::CString& m
                      CORE::UInt64ToString( packFiles ) + " files and " + CORE::UInt64ToString( packBytes ) + " bytes";
         }
     }
-    status = Replace( packId, manifestVfsPath, document, state, reason, NowMs(), message );
+    status = Replace( packId, manifestVfsPath, document, state, reason, (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), message );
     if ( ASSETSTORE_STATUS_OK != status )
     {
         outcome.message = message;

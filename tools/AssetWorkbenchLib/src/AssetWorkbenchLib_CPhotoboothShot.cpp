@@ -74,17 +74,6 @@ namespace ASSETWORKBENCH {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-namespace {
-
-UInt64
-NowMs( void )
-{
-    const UInt64 resolution = MT::PrecisionTimerResolution();
-    return 0 == resolution ? 0 : MT::PrecisionTickCount() * 1000 / resolution;
-}
-
-}
-
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      IMPLEMENTATION                                                     //
@@ -214,14 +203,14 @@ CPhotoboothShot::FinishPicture( void )
         result.problem = "There is no picture of the photo";
         return false;
     }
-    const UInt64 start = NowMs();
+    const UInt64 start = (UInt64) MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() );
     if ( background.HasAlpha() && settings.dilateColour && !IMAGE::CChannelOperations::DilateColour( *result.picture, 0 ) )
     {
         result.problem = "The colour of the transparent pixels cannot be dilated";
         return false;
     }
     FindBounds();
-    result.processMs += (UInt32) ( NowMs() - start );
+    result.processMs += (UInt32) ( (UInt64) MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() ) - start );
     result.success = true;
     if ( result.glowPixels > 0 )
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CPhotoboothShot: " << result.glowPixels << " pixels of light without coverage were " << ( settings.keepGlow ? "kept as alpha" : "dropped" ) );

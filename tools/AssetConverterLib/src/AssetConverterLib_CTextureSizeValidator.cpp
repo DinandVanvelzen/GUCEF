@@ -102,19 +102,19 @@ CTextureSizeValidator::Validate( const CAssetScene& scene, const CORE::CDataNode
     const TReportItemKind severity = GetSeverity( settings, REPORTITEM_ERROR );
     const UInt32 maxSize = settings.GetAttributeValueOrChildValueByName( "maxSize" ).AsUInt32( 16384 );
     const bool powerOfTwo = settings.GetAttributeValueOrChildValueByName( "powerOfTwo" ).AsBool( false );
-    for ( size_t t=0; t<scene.textures.size(); ++t )
+    for ( size_t t=0; t<scene.m_textures.size(); ++t )
     {
-        const CAssetTexture& texture = scene.textures[ t ];
-        if ( 0 == texture.width || 0 == texture.height )
+        const CAssetTexture& texture = scene.m_textures[ t ];
+        if ( 0 == texture.m_width || 0 == texture.m_height )
             continue;
-        const UInt32 larger = texture.width > texture.height ? texture.width : texture.height;
-        const CORE::CString size = CORE::UInt32ToString( texture.width ) + "x" + CORE::UInt32ToString( texture.height );
+        const UInt32 larger = texture.m_width > texture.m_height ? texture.m_width : texture.m_height;
+        const CORE::CString size = CORE::UInt32ToString( texture.m_width ) + "x" + CORE::UInt32ToString( texture.m_height );
         if ( maxSize > 0 && larger > maxSize )
-            report.AddItem( severity, TypeName, texture.name, "is " + size + ", larger than " + CORE::UInt32ToString( maxSize ) );
-        const bool widthPow2 = 0 == ( texture.width & ( texture.width - 1 ) );
-        const bool heightPow2 = 0 == ( texture.height & ( texture.height - 1 ) );
+            report.AddItem( severity, TypeName, texture.m_name, "is " + size + ", larger than " + CORE::UInt32ToString( maxSize ) );
+        const bool widthPow2 = 0 == ( texture.m_width & ( texture.m_width - 1 ) );
+        const bool heightPow2 = 0 == ( texture.m_height & ( texture.m_height - 1 ) );
         if ( powerOfTwo && ( !widthPow2 || !heightPow2 ) )
-            report.AddItem( severity, TypeName, texture.name, "is " + size + ", not a power of two" );
+            report.AddItem( severity, TypeName, texture.m_name, "is " + size + ", not a power of two" );
     }
     return true;
 }

@@ -91,7 +91,7 @@ CInspectedModel::Read( const CORE::CString& vfsPath, const CORE::CString& interm
         return true;
     for ( size_t m=0; m<m_textures.size(); ++m )
     {
-        const CSurfaceTransferReport::CTextureSet* set = m_report.FindTextureSet( m_scene.materials[ m ].name );
+        const CSurfaceTransferReport::CTextureSet* set = m_report.FindTextureSet( m_scene.m_materials[ m ].m_name );
         if ( GUCEF_NULL == set )
             continue;
         if ( set->GetMissedPicture().IsNULLOrEmpty() )

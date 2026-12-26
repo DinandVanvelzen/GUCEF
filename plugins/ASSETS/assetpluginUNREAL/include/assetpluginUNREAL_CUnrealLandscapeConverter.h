@@ -96,8 +96,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLandscapeConverter
      *  its landscape actors) that the landscape renders into. The caller that knows which volumes belong to the same placement of the
      *  level sets the range of volumes of the scene; the default is all of them.
      */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP STerrainLink
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP STerrainLink
     {
+        public:
+
         UInt32 node;
         CORE::CString name;
         CORE::CString::StringVector virtualTextures;

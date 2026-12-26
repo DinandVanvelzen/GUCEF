@@ -144,7 +144,7 @@ CImpostorCook::CImpostorCook( const ASSETCONVERTER::CAssetScene& scene, COutputN
     , m_addReference( GUCEF_NULL )
     , m_addReferenceContext( GUCEF_NULL )
     , m_surfaces()
-    , m_trees( scene.meshes.size(), 0 )
+    , m_trees( scene.m_meshes.size(), 0 )
 {GUCEF_TRACE;
 
     m_surfaces.SetUsesMipmaps( false );
@@ -164,7 +164,7 @@ CImpostorCook::SetSettings( const SSettings& settings )
 {GUCEF_TRACE;
 
     m_settings = settings;
-    m_trees.assign( m_scene.meshes.size(), 0 );
+    m_trees.assign( m_scene.m_meshes.size(), 0 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -173,15 +173,15 @@ bool
 CImpostorCook::IsTree( UInt32 meshIndex )
 {GUCEF_TRACE;
 
-    if ( meshIndex >= m_scene.meshes.size() )
+    if ( meshIndex >= m_scene.m_meshes.size() )
         return false;
     // a cook can add meshes to its scene
     if ( meshIndex >= m_trees.size() )
-        m_trees.resize( m_scene.meshes.size(), 0 );
+        m_trees.resize( m_scene.m_meshes.size(), 0 );
     if ( 0 == m_trees[ meshIndex ] )
     {
         ASSETCONVERTER::CFoliageClusterBuilder::TBoolVector isFoliage;
-        m_trees[ meshIndex ] = ASSETCONVERTER::CFoliageClusterBuilder::FindFoliage( m_scene, m_scene.meshes[ meshIndex ], m_settings.minRadius, isFoliage ) ? 2 : 1;
+        m_trees[ meshIndex ] = ASSETCONVERTER::CFoliageClusterBuilder::FindFoliage( m_scene, m_scene.m_meshes[ meshIndex ], m_settings.minRadius, isFoliage ) ? 2 : 1;
     }
     return 2 == m_trees[ meshIndex ];
 }
@@ -245,12 +245,12 @@ CImpostorCook::GetBoundingRadius( const ASSETCONVERTER::CAssetMesh& mesh )
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
         const ASSETCONVERTER::CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-        triangles = triangles || subMesh.indices.size() >= 3;
-        for ( size_t v=0; v+2<subMesh.positions.size(); v+=3 )
+        triangles = triangles || subMesh.m_indices.size() >= 3;
+        for ( size_t v=0; v+2<subMesh.m_positions.size(); v+=3 )
         {
             for ( UInt32 c=0; c<3; ++c )
             {
-                const Float32 p = subMesh.positions[ v+c ];
+                const Float32 p = subMesh.m_positions[ v+c ];
                 if ( first || p < minimum[ c ] ) minimum[ c ] = p;
                 if ( first || p > maximum[ c ] ) maximum[ c ] = p;
             }
@@ -283,15 +283,15 @@ CImpostorCook::MakeSurfaces( const ASSETCONVERTER::CAssetMesh& mesh, bool& lit, 
     bool anyLit = false, anyUnlit = false, notCarried = false;
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
-        const Int32 index = mesh.subMeshes[ s ].materialIndex;
-        if ( index < 0 || (size_t) index >= m_scene.materials.size() )
+        const Int32 index = mesh.subMeshes[ s ].m_materialIndex;
+        if ( index < 0 || (size_t) index >= m_scene.m_materials.size() )
         {
             anyLit = true;
             continue;
         }
-        const ASSETCONVERTER::CAssetMaterial& material = m_scene.materials[ index ];
-        ( material.unlit ? anyUnlit : anyLit ) = true;
-        notCarried = notCarried || ( !material.unlit && ( material.metallicRoughnessTexture.IsUsed() || material.occlusionTexture.IsUsed() || material.metallicFactor > 0.0f || material.roughnessFactor < 1.0f ) );
+        const ASSETCONVERTER::CAssetMaterial& material = m_scene.m_materials[ index ];
+        ( material.m_unlit ? anyUnlit : anyLit ) = true;
+        notCarried = notCarried || ( !material.m_unlit && ( material.m_metallicRoughnessTexture.IsUsed() || material.m_occlusionTexture.IsUsed() || material.m_metallicFactor > 0.0f || material.m_roughnessFactor < 1.0f ) );
     }
     if ( anyLit && anyUnlit )
     {
@@ -313,24 +313,24 @@ CImpostorCook::WriteQuad( UInt32 meshIndex, const CORE::CString& quadName, const
     // one quad in the plane through the centre: the shader of the impostor replaces its corners, the texture coordinates place them
     ASSETCONVERTER::CAssetScene quadScene;
     ASSETCONVERTER::CAssetMesh quad;
-    quad.name = m_scene.meshes[ meshIndex ].name;
+    quad.name = m_scene.m_meshes[ meshIndex ].name;
     ASSETCONVERTER::CAssetSubMesh subMesh;
     const Float32 corners[ 4 ][ 2 ] = { { -1, 1 }, { 1, 1 }, { 1, -1 }, { -1, -1 } };
     for ( UInt32 c=0; c<4; ++c )
     {
-        subMesh.positions.push_back( result.centre.x + corners[ c ][ 0 ] * result.radius );
-        subMesh.positions.push_back( result.centre.y + corners[ c ][ 1 ] * result.radius );
-        subMesh.positions.push_back( result.centre.z );
-        subMesh.normals.push_back( 0.0f ); subMesh.normals.push_back( 0.0f ); subMesh.normals.push_back( 1.0f );
-        subMesh.uvSets[ 0 ].push_back( 0.5f + 0.5f * corners[ c ][ 0 ] );
-        subMesh.uvSets[ 0 ].push_back( 0.5f - 0.5f * corners[ c ][ 1 ] );
+        subMesh.m_positions.push_back( result.centre.x + corners[ c ][ 0 ] * result.radius );
+        subMesh.m_positions.push_back( result.centre.y + corners[ c ][ 1 ] * result.radius );
+        subMesh.m_positions.push_back( result.centre.z );
+        subMesh.m_normals.push_back( 0.0f ); subMesh.m_normals.push_back( 0.0f ); subMesh.m_normals.push_back( 1.0f );
+        subMesh.m_uvSets[ 0 ].push_back( 0.5f + 0.5f * corners[ c ][ 0 ] );
+        subMesh.m_uvSets[ 0 ].push_back( 0.5f - 0.5f * corners[ c ][ 1 ] );
     }
     const UInt32 indices[ 6 ] = { 0, 3, 2, 0, 2, 1 };
     for ( UInt32 i=0; i<6; ++i )
-        subMesh.indices.push_back( indices[ i ] );
-    subMesh.materialIndex = 0;
+        subMesh.m_indices.push_back( indices[ i ] );
+    subMesh.m_materialIndex = 0;
     quad.subMeshes.push_back( subMesh );
-    quadScene.meshes.push_back( quad );
+    quadScene.m_meshes.push_back( quad );
 
     const CORE::CString path = ASSETCONVERTER::CVfsPaths::Join( m_profileDir, COutputNames::ToOutputPath( quadName, m_resourcePath ) );
     if ( !SaveQuad( quadScene, quadName, materialName, result, path ) )
@@ -349,11 +349,11 @@ CImpostorCook::WriteAtlas( const CImpostorBaker::TPixelMapPtrVector& levels, boo
         return CImpostorBaker::WriteLevels( levels, !isNormal, file );
     const ASSETCONVERTER::CCookProfile& profile = m_textures.GetProfile();
     ASSETCONVERTER::CTextureEncodeSettings settings;
-    settings.format = format;
-    settings.container = ASSETCONVERTER::CTextureEncoder::GetContainer( format, profile.container );
-    settings.quality = profile.textureQuality;
-    settings.colourSpace = isNormal ? IMAGE::COLOURSPACE_LINEAR : IMAGE::COLOURSPACE_SRGB;
-    settings.content = isNormal ? IMAGE::IMAGECONTENT_NORMALMAP : IMAGE::IMAGECONTENT_COLOUR;
+    settings.m_format = format;
+    settings.m_container = ASSETCONVERTER::CTextureEncoder::GetContainer( format, profile.m_container );
+    settings.m_quality = profile.m_textureQuality;
+    settings.m_colourSpace = isNormal ? IMAGE::COLOURSPACE_LINEAR : IMAGE::COLOURSPACE_SRGB;
+    settings.m_content = isNormal ? IMAGE::IMAGECONTENT_NORMALMAP : IMAGE::IMAGECONTENT_COLOUR;
     CORE::CString problem;
     if ( ASSETCONVERTER::CTextureEncoder::EncodeLevels( levels, settings, file, problem ) )
         return true;
@@ -368,9 +368,9 @@ CImpostorCook::Cook( UInt32 meshIndex, const CORE::CString& meshName, CORE::CStr
 {GUCEF_TRACE;
 
     impostorMesh.Clear();
-    if ( !IsWanted( meshIndex ) || meshIndex >= m_scene.meshes.size() )
+    if ( !IsWanted( meshIndex ) || meshIndex >= m_scene.m_meshes.size() )
         return OUTCOME_SKIPPED;
-    const ASSETCONVERTER::CAssetMesh& mesh = m_scene.meshes[ meshIndex ];
+    const ASSETCONVERTER::CAssetMesh& mesh = m_scene.m_meshes[ meshIndex ];
     const Float32 radius = GetBoundingRadius( mesh );
     if ( !( radius > 0.0f ) || radius < m_settings.minRadius )
         return OUTCOME_SKIPPED;
@@ -415,8 +415,8 @@ CImpostorCook::Cook( UInt32 meshIndex, const CORE::CString& meshName, CORE::CStr
         if ( lit && !m_textures.CanCompress( ASSETCONVERTER::TEXTUREUSAGE_NORMAL, ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS, true, normalFormat, m_report ) )
             normalFormat.Clear();
     }
-    const CORE::CString albedoExtension = albedoFormat.IsNULLOrEmpty() ? CORE::CString( "dds" ) : ASSETCONVERTER::CTextureEncoder::GetContainer( albedoFormat, profile.container );
-    const CORE::CString normalExtension = normalFormat.IsNULLOrEmpty() ? CORE::CString( "dds" ) : ASSETCONVERTER::CTextureEncoder::GetContainer( normalFormat, profile.container );
+    const CORE::CString albedoExtension = albedoFormat.IsNULLOrEmpty() ? CORE::CString( "dds" ) : ASSETCONVERTER::CTextureEncoder::GetContainer( albedoFormat, profile.m_container );
+    const CORE::CString normalExtension = normalFormat.IsNULLOrEmpty() ? CORE::CString( "dds" ) : ASSETCONVERTER::CTextureEncoder::GetContainer( normalFormat, profile.m_container );
     const CORE::CString albedoName = m_names.MakeFileName( base + "_impostor_albedo", albedoExtension, "impostor_albedo" + indexText );
     const CORE::CString normalName = lit ? m_names.MakeFileName( base + "_impostor_normal", normalExtension, "impostor_normal" + indexText ) : CORE::CString::Empty;
     const CORE::CString definitionName = m_names.MakeFileName( base + "_impostor", "gupimpostor." + m_codec, "impostor" + indexText );
@@ -426,7 +426,7 @@ CImpostorCook::Cook( UInt32 meshIndex, const CORE::CString& meshName, CORE::CStr
 
     CORE::CDynamicBuffer albedoBytes, normalBytes;
     CImpostorBaker::TPixelMapPtrVector albedoLevels, normalLevels;
-    const UInt32 levelCount = profile.generateMips ? CImpostorBaker::GetLevelCount( result.atlasSize, result.framesPerSide ) : 1;
+    const UInt32 levelCount = profile.m_generateMips ? CImpostorBaker::GetLevelCount( result.atlasSize, result.framesPerSide ) : 1;
     if ( !CImpostorBaker::MakeLevels( result, levelCount, albedoLevels, normalLevels ) || !WriteAtlas( albedoLevels, false, albedoFormat, label, albedoBytes ) ||
          ( lit && !WriteAtlas( normalLevels, true, normalFormat, label, normalBytes ) ) )
     {

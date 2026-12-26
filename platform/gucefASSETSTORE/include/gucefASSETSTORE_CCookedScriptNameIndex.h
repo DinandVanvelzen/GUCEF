@@ -67,8 +67,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CCookedScriptNameIndex
     static const CORE::CString FileName;    /**< "material-names.json" */
 
     /** A name that two packs define */
-    struct GUCEF_ASSETSTORE_PUBLIC_CPP SConflict
+    class GUCEF_ASSETSTORE_PUBLIC_CPP SConflict
     {
+        public:
+
         CORE::CString name;
         CORE::CString otherPackId;          /**< the pack that holds the name already */
 

@@ -66,7 +66,9 @@ namespace Ogre
             }
 
 #if defined( _MSC_VER ) && _WIN32 && !defined( _CONSOLE ) && OGRE_PLATFORM != OGRE_PLATFORM_WINRT
-            MessageBoxA( NULL, errorStr, "ABI mismatch!", MB_OK | MB_ICONERROR | MB_TASKMODAL );
+            // DV edit: do not block on a modal dialog for non-fatal probes (bAbortOnError == false) such as optional plugins and automated tests
+            if( bAbortOnError )
+                MessageBoxA( NULL, errorStr, "ABI mismatch!", MB_OK | MB_ICONERROR | MB_TASKMODAL );
 #endif
 
             if( bAbortOnError )

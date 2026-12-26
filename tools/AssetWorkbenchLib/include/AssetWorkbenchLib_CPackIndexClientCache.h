@@ -75,8 +75,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackIndexClientCache
     static const UInt32 MaxPages = 32;
 
     /** The manifest of a pack as cached */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SManifest
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SManifest
     {
+        public:
+
         CORE::CString indexKey;
         CORE::CString documentHash;
         bool stale;
@@ -87,8 +89,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackIndexClientCache
     };
 
     /** A page of records or of group summaries as cached */
-    struct SPage
+    class SPage
     {
+        public:
+
         CORE::CString key;
         CORE::CString packId;
         UInt64 revision;

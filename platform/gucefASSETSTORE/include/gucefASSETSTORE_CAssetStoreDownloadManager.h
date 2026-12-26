@@ -225,8 +225,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreDownloadManager : public CORE::CTSG
     friend class CAssetStoreDownloadTaskConsumer;
     friend class CAssetStoreTransferContext;
 
-    struct SJobEntry
+    class SJobEntry
     {
+        public:
+
         CAssetStoreDownloadJob job;
         bool taskActive;
         bool cancelRequested;
@@ -234,11 +236,15 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreDownloadManager : public CORE::CTSG
         UInt64 lastProgressTicks;
         UInt64 lastProgressBytes;
         UInt64 bytesPerSecond;
+    
+        SJobEntry( void ) : job(), taskActive( false ), cancelRequested( false ), pauseRequested( false ), lastProgressTicks( 0 ), lastProgressBytes( 0 ), bytesPerSecond( 0 ) {}
     };
     typedef GUCEF::map< CORE::CString, SJobEntry* > TJobMap;
 
-    struct SJobRun
+    class SJobRun
     {
+        public:
+
         CAssetStoreDownloadJob job;
         TAssetStoreProviderPtr provider;
         CAssetStoreDownloadPlan plan;
@@ -247,6 +253,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreDownloadManager : public CORE::CTSG
         UInt32 planRenewals;            /**< renewals of the plan after an expired address in this run */
         UInt32 renewedAtFile;           /**< the file and the bytes of it the last renewal was made at: an address that expires again with progress since is renewed again */
         UInt64 renewedAtBytes;
+    
+        SJobRun( void ) : job(), provider(), plan(), planRenewed( false ), sessionRenewed( false ), planRenewals( 0 ), renewedAtFile( 0 ), renewedAtBytes( 0 ) {}
     };
 
     /** The renewals of the plan of one run after expired addresses, each after progress (a long build outlives the addresses of its chunks) */

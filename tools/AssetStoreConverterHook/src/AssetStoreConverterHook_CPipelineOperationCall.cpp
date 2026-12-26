@@ -293,7 +293,7 @@ CPipelineOperationCall::IsLicenceBypassed( const CConverterLicenceDecision& lice
 
     if ( !request.bypassLicence )
         return false;
-    const CORE::CString store = licence.recordFound && !licence.record.store.IsNULLOrEmpty() ? licence.record.store : manifestStore;
+    const CORE::CString store = licence.recordFound && !licence.record.m_store.IsNULLOrEmpty() ? licence.record.m_store : manifestStore;
     return !store.IsNULLOrEmpty() && store.Lowercase() != ASSETSTORE::CPrimaryAssetStoreSettings::DiskSourceId;
 }
 

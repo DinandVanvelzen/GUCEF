@@ -45,16 +45,16 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 CTextureEncodeSettings::CTextureEncodeSettings( void )
-    : format()
-    , container()
-    , quality( 0.5f )
-    , colourSpace( IMAGE::COLOURSPACE_SRGB )
-    , content( IMAGE::IMAGECONTENT_COLOUR )
-    , wrapMode( IMAGE::WRAPMODE_REPEAT )
-    , generateMips( true )
-    , isAlphaOpacity( false )
-    , alphaCutoff( -1.0f )
-    , isNormalInAlpha( false )
+    : m_format()
+    , m_container()
+    , m_quality( 0.5f )
+    , m_colourSpace( IMAGE::COLOURSPACE_SRGB )
+    , m_content( IMAGE::IMAGECONTENT_COLOUR )
+    , m_wrapMode( IMAGE::WRAPMODE_REPEAT )
+    , m_generateMips( true )
+    , m_isAlphaOpacity( false )
+    , m_alphaCutoff( -1.0f )
+    , m_isNormalInAlpha( false )
 {GUCEF_TRACE;
 
 }
@@ -64,9 +64,9 @@ CORE::CString
 CTextureEncodeSettings::GetKeyText( void ) const
 {GUCEF_TRACE;
 
-    return format + "|" + container + "|" + CORE::ToString( quality ) + "|" + CORE::UInt32ToString( (UInt32) colourSpace ) + "|" +
-           CORE::UInt32ToString( (UInt32) content ) + "|" + CORE::UInt32ToString( (UInt32) wrapMode ) + ( generateMips ? "|mips" : "|one" ) +
-           ( isNormalInAlpha ? "|normalag" : ( isAlphaOpacity ? "|opacity" : "|plain" ) ) + ( isAlphaOpacity && alphaCutoff >= 0.0f ? "|cut" + CORE::ToString( alphaCutoff ) : CORE::CString::Empty );
+    return m_format + "|" + m_container + "|" + CORE::ToString( m_quality ) + "|" + CORE::UInt32ToString( (UInt32) m_colourSpace ) + "|" +
+           CORE::UInt32ToString( (UInt32) m_content ) + "|" + CORE::UInt32ToString( (UInt32) m_wrapMode ) + ( m_generateMips ? "|mips" : "|one" ) +
+           ( m_isNormalInAlpha ? "|normalag" : ( m_isAlphaOpacity ? "|opacity" : "|plain" ) ) + ( m_isAlphaOpacity && m_alphaCutoff >= 0.0f ? "|cut" + CORE::ToString( m_alphaCutoff ) : CORE::CString::Empty );
 }
 
 /*-------------------------------------------------------------------------//

@@ -26,6 +26,7 @@
             <Dependency Name="gucefANIMATION" />
             <Dependency Name="gucefINPUT" />
             <Dependency Name="gucefBEHAVETREE" />
+            <Dependency Name="gucefSCENE" />
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="assetcookerOGRECOMMON" />
             <Dependency Name="pluginglueOGRECOMMON" />
@@ -48,6 +49,7 @@
             <Dependency Name="gucefANIMATION" />
             <Dependency Name="gucefINPUT" />
             <Dependency Name="gucefBEHAVETREE" />
+            <Dependency Name="gucefSCENE" />
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="assetcookerOGRECOMMON" />
             <Dependency Name="pluginglueOGRENEXT" />

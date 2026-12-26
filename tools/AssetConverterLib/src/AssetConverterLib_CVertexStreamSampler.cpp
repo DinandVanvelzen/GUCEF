@@ -139,34 +139,34 @@ CVertexStreamSampler::Sample( UInt32 subMesh, const TVector3& position, CAssetSu
     shares[ 0 ] = 1.0f - shares[ 1 ] - shares[ 2 ];
 
     const CAssetSubMesh& source = m_mesh.subMeshes[ subMesh ];
-    const UInt32* const corners = &source.indices[ (size_t) shape.GetOrigin( closest.triangle ).triangle * 3 ];
-    Blend( source.colours, 4, corners, shares, target.colours, vertex );
-    Blend( source.masks, 4, corners, shares, target.masks, vertex );
-    for ( size_t m=0; m<source.morphTargets.size() && m<target.morphTargets.size(); ++m )
+    const UInt32* const corners = &source.m_indices[ (size_t) shape.GetOrigin( closest.triangle ).triangle * 3 ];
+    Blend( source.m_colours, 4, corners, shares, target.m_colours, vertex );
+    Blend( source.m_masks, 4, corners, shares, target.m_masks, vertex );
+    for ( size_t m=0; m<source.m_morphTargets.size() && m<target.m_morphTargets.size(); ++m )
     {
-        Blend( source.morphTargets[ m ].positionDeltas, 3, corners, shares, target.morphTargets[ m ].positionDeltas, vertex );
-        Blend( source.morphTargets[ m ].normalDeltas, 3, corners, shares, target.morphTargets[ m ].normalDeltas, vertex );
-        Blend( source.morphTargets[ m ].tangentDeltas, 3, corners, shares, target.morphTargets[ m ].tangentDeltas, vertex );
+        Blend( source.m_morphTargets[ m ].positionDeltas, 3, corners, shares, target.m_morphTargets[ m ].positionDeltas, vertex );
+        Blend( source.m_morphTargets[ m ].normalDeltas, 3, corners, shares, target.m_morphTargets[ m ].normalDeltas, vertex );
+        Blend( source.m_morphTargets[ m ].tangentDeltas, 3, corners, shares, target.m_morphTargets[ m ].tangentDeltas, vertex );
     }
 
-    const UInt32 influences = source.influencesPerVertex;
-    if ( 0 == influences || target.influencesPerVertex != influences || target.joints.size() < ( (size_t) vertex + 1 ) * influences || target.weights.size() < ( (size_t) vertex + 1 ) * influences )
+    const UInt32 influences = source.m_influencesPerVertex;
+    if ( 0 == influences || target.m_influencesPerVertex != influences || target.m_joints.size() < ( (size_t) vertex + 1 ) * influences || target.m_weights.size() < ( (size_t) vertex + 1 ) * influences )
         return true;
     GUCEF::vector< CJointWeight > merged;
     for ( UInt32 c=0; c<3; ++c )
         for ( UInt32 i=0; i<influences; ++i )
         {
             const size_t at = (size_t) corners[ c ] * influences + i;
-            const Float32 weight = at < source.weights.size() && at < source.joints.size() ? source.weights[ at ] * shares[ c ] : 0.0f;
+            const Float32 weight = at < source.m_weights.size() && at < source.m_joints.size() ? source.m_weights[ at ] * shares[ c ] : 0.0f;
             if ( !( weight > 0.0f ) )
                 continue;
             size_t known = 0;
-            while ( known < merged.size() && merged[ known ].joint != source.joints[ at ] )
+            while ( known < merged.size() && merged[ known ].joint != source.m_joints[ at ] )
                 ++known;
             if ( known < merged.size() )
                 merged[ known ].weight += weight;
             else
-                merged.push_back( CJointWeight( source.joints[ at ], weight ) );
+                merged.push_back( CJointWeight( source.m_joints[ at ], weight ) );
         }
     std::sort( merged.begin(), merged.end() );
     Float32 sum = 0.0f;
@@ -176,8 +176,8 @@ CVertexStreamSampler::Sample( UInt32 subMesh, const TVector3& position, CAssetSu
         return true;
     for ( UInt32 i=0; i<influences; ++i )
     {
-        target.joints[ (size_t) vertex * influences + i ] = i < merged.size() ? merged[ i ].joint : 0;
-        target.weights[ (size_t) vertex * influences + i ] = i < merged.size() ? merged[ i ].weight / sum : 0.0f;
+        target.m_joints[ (size_t) vertex * influences + i ] = i < merged.size() ? merged[ i ].joint : 0;
+        target.m_weights[ (size_t) vertex * influences + i ] = i < merged.size() ? merged[ i ].weight / sum : 0.0f;
     }
     return true;
 }

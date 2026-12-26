@@ -565,21 +565,21 @@ Int32
 AddBoxMesh( CAssetScene& scene, UInt32 node, Float32 sx, Float32 sy, Float32 sz )
 {
     CAssetMesh mesh;
-    mesh.name = scene.nodes[ node ].name;
+    mesh.name = scene.m_nodes[ node ].name;
     CAssetSubMesh subMesh;
     for ( UInt32 i=0; i<8; ++i )
     {
-        subMesh.positions.push_back( ( i & 1 ) ? sx * 0.5f : -sx * 0.5f );
-        subMesh.positions.push_back( ( i & 2 ) ? sy * 0.5f : -sy * 0.5f );
-        subMesh.positions.push_back( ( i & 4 ) ? sz * 0.5f : -sz * 0.5f );
+        subMesh.m_positions.push_back( ( i & 1 ) ? sx * 0.5f : -sx * 0.5f );
+        subMesh.m_positions.push_back( ( i & 2 ) ? sy * 0.5f : -sy * 0.5f );
+        subMesh.m_positions.push_back( ( i & 4 ) ? sz * 0.5f : -sz * 0.5f );
     }
     const UInt32 faces[] = { 0,2,1, 1,2,3,  4,5,6, 5,7,6,  0,1,4, 1,5,4,  2,6,3, 3,6,7,  0,4,2, 2,4,6,  1,3,5, 3,7,5 };
     for ( UInt32 i=0; i<sizeof( faces ) / sizeof( faces[ 0 ] ); ++i )
-        subMesh.indices.push_back( faces[ i ] );
+        subMesh.m_indices.push_back( faces[ i ] );
     mesh.subMeshes.push_back( subMesh );
-    scene.meshes.push_back( mesh );
-    scene.nodes[ node ].mesh = (Int32) scene.meshes.size() - 1;
-    return scene.nodes[ node ].mesh;
+    scene.m_meshes.push_back( mesh );
+    scene.m_nodes[ node ].mesh = (Int32) scene.m_meshes.size() - 1;
+    return scene.m_nodes[ node ].mesh;
 }
 
 UInt32
@@ -606,11 +606,11 @@ AddMorphMesh( CAssetScene& scene, const char* const* names, const Float32* defau
         CAssetMorphTarget target;
         target.name = names[ t ];
         target.defaultWeight = defaults[ t ];
-        sub.morphTargets.push_back( target );
+        sub.m_morphTargets.push_back( target );
     }
     mesh.subMeshes.push_back( sub );
-    scene.meshes.push_back( mesh );
-    return (UInt32) scene.meshes.size() - 1;
+    scene.m_meshes.push_back( mesh );
+    return (UInt32) scene.m_meshes.size() - 1;
 }
 
 const CAssetCollider*
@@ -714,6 +714,8 @@ TestAssetKinds( void )
         ASSERT_TRUE( ASSETKIND_SOCKETS == kinds.GetKindOfPath( "a.sockets.json" ) && ASSETKIND_SOCKETS == kinds.GetKindOfPath( "dir.d/A.Sockets.JSON" ) && ASSETKIND_DATA == kinds.GetKindOfPath( "sockets.json" ) );
         ASSERT_TRUE( ASSETKIND_DATA == kinds.GetKindOfPath( "a.json" ) && ASSETKIND_DATA == kinds.GetKindOfPath( "a.rigmap.json" ) && ASSETKIND_DATA == kinds.GetKindOfPath( "a.bonemask.json" ) && ASSETKIND_DATA == kinds.GetKindOfPath( "a.sockets.xml.json" ) );
         ASSERT_TRUE( ASSETKIND_SCENE == kinds.GetKindOfPath( "dir/House.scene.json" ) && ASSETKIND_DATA == kinds.GetKindOfPath( "dir/House.scene.gucef.json" ) && ASSETKIND_DATA == kinds.GetKindOfPath( "scene.json" ) );
+        ASSERT_TRUE( ASSETKIND_SCENE == kinds.GetKindOfPath( "dir/House.gupscene" ) && ASSETKIND_SCENE == kinds.GetKindOfPath( "dir/House.gupscene.json" ) && ASSETKIND_SCENE == kinds.GetKindOfPath( "dir/HOUSE.GUPSCENE.JSON" ) );
+        ASSERT_TRUE( ASSETKIND_PREFAB == kinds.GetKindOfPath( "dir/Chair.gupprefab" ) && ASSETKIND_PREFAB == kinds.GetKindOfPath( "dir/Chair.gupprefab.json" ) );
         ASSERT_TRUE( ASSETKIND_EFFECT == kinds.GetKindOfExtension( "gupvfx" ) && ASSETKIND_SOCKETS == kinds.GetKindOfExtension( "sockets.json" ) );
         ASSERT_TRUE( "effect" == CAssetKindRegistry::GetKindId( ASSETKIND_EFFECT ) && "sockets" == CAssetKindRegistry::GetKindId( ASSETKIND_SOCKETS ) );
         ASSERT_TRUE( CPackGroupVocabulary::GetGroupOfKind( ASSETKIND_EFFECT ) == CPackGroupVocabulary::GetGroupOfKind( ASSETKIND_PARTICLE ) && CPackGroupVocabulary::GetGroupOfKind( ASSETKIND_SOCKETS ) == CPackGroupVocabulary::GetGroupOfKind( ASSETKIND_PARTICLE ) && CPackGroupVocabulary::GetGroupOfKind( ASSETKIND_DATA ) != CPackGroupVocabulary::GetGroupOfKind( ASSETKIND_SOCKETS ) );
@@ -904,69 +906,69 @@ PerformAssetConverterProcessingTests( void )
     try
     {
         CAssetScene scene;
-        scene.coordinateSystem = MATH::CCoordinateSystem::Unity();
-        scene.normalMapConvention = NORMALMAPCONVENTION_DIRECTX;
+        scene.m_coordinateSystem = MATH::CCoordinateSystem::Unity();
+        scene.m_normalMapConvention = NORMALMAPCONVENTION_DIRECTX;
         const UInt32 node = scene.AddNode( "Node" );
-        scene.nodes[ node ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 1.0f, 2.0f, 3.0f );
-        scene.nodes[ node ].transform.scale = MATH::TFloat32Vector3D( 1.0f, 2.0f, 3.0f );
+        scene.m_nodes[ node ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 1.0f, 2.0f, 3.0f );
+        scene.m_nodes[ node ].transform.scale = MATH::TFloat32Vector3D( 1.0f, 2.0f, 3.0f );
         const Float32 s = (Float32) sqrt( 0.5 );
-        scene.nodes[ node ].transform.rotation = MATH::TFloat32Quaternion::FromXYZW( 0.0f, s, 0.0f, s );
+        scene.m_nodes[ node ].transform.rotation = MATH::TFloat32Quaternion::FromXYZW( 0.0f, s, 0.0f, s );
         CAssetCollider box;
         box.shape = COLLIDERSHAPE_BOX;
         box.halfExtents[ 0 ] = 1.0f; box.halfExtents[ 1 ] = 2.0f; box.halfExtents[ 2 ] = 3.0f;
         box.transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 0.0f, 1.0f );
-        scene.nodes[ node ].colliders.push_back( box );
+        scene.m_nodes[ node ].colliders.push_back( box );
 
         CAssetMesh mesh;
         CAssetSubMesh subMesh;
         const Float32 positions[] = { 1,2,3,  4,5,6,  7,8,9 };
         for ( UInt32 i=0; i<9; ++i )
-            subMesh.positions.push_back( positions[ i ] );
+            subMesh.m_positions.push_back( positions[ i ] );
         for ( UInt32 v=0; v<3; ++v )
         {
-            subMesh.normals.push_back( 0.0f ); subMesh.normals.push_back( 0.0f ); subMesh.normals.push_back( 1.0f );
-            subMesh.tangents.push_back( 1.0f ); subMesh.tangents.push_back( 0.0f ); subMesh.tangents.push_back( 0.0f ); subMesh.tangents.push_back( 1.0f );
+            subMesh.m_normals.push_back( 0.0f ); subMesh.m_normals.push_back( 0.0f ); subMesh.m_normals.push_back( 1.0f );
+            subMesh.m_tangents.push_back( 1.0f ); subMesh.m_tangents.push_back( 0.0f ); subMesh.m_tangents.push_back( 0.0f ); subMesh.m_tangents.push_back( 1.0f );
         }
-        subMesh.indices.push_back( 0 ); subMesh.indices.push_back( 1 ); subMesh.indices.push_back( 2 );
+        subMesh.m_indices.push_back( 0 ); subMesh.m_indices.push_back( 1 ); subMesh.m_indices.push_back( 2 );
         mesh.subMeshes.push_back( subMesh );
-        scene.meshes.push_back( mesh );
-        scene.nodes[ node ].mesh = 0;
+        scene.m_meshes.push_back( mesh );
+        scene.m_nodes[ node ].mesh = 0;
 
         // one normal map used by two materials is flipped once
         CAssetTexture normalMap;
-        normalMap.name = "normal";
-        normalMap.usage = TEXTUREUSAGE_NORMAL;
-        scene.textures.push_back( normalMap );
+        normalMap.m_name = "normal";
+        normalMap.m_usage = TEXTUREUSAGE_NORMAL;
+        scene.m_textures.push_back( normalMap );
         CAssetMaterial material;
-        material.normalTexture = CAssetTextureReference( 0 );
-        scene.materials.push_back( material );
-        scene.materials.push_back( material );
+        material.m_normalTexture = CAssetTextureReference( 0 );
+        scene.m_materials.push_back( material );
+        scene.m_materials.push_back( material );
 
         CConversionReport report;
         report.SelectAsset( "unity.stub" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
-        const CAssetSubMesh& converted = scene.meshes[ 0 ].subMeshes[ 0 ];
-        ASSERT_TRUE( Near( 1.0f, converted.positions[ 0 ] ) && Near( 2.0f, converted.positions[ 1 ] ) && Near( -3.0f, converted.positions[ 2 ] ) );
-        ASSERT_TRUE( Near( -9.0f, converted.positions[ 8 ] ) );
-        ASSERT_TRUE( Near( -1.0f, converted.normals[ 2 ] ) && Near( 1.0f, converted.tangents[ 0 ] ) && Near( -1.0f, converted.tangents[ 3 ] ) );
-        ASSERT_TRUE( 0 == converted.indices[ 0 ] && 2 == converted.indices[ 1 ] && 1 == converted.indices[ 2 ] );
-        const MATH::TFloat32Transform3D& transform = scene.nodes[ node ].transform;
+        const CAssetSubMesh& converted = scene.m_meshes[ 0 ].subMeshes[ 0 ];
+        ASSERT_TRUE( Near( 1.0f, converted.m_positions[ 0 ] ) && Near( 2.0f, converted.m_positions[ 1 ] ) && Near( -3.0f, converted.m_positions[ 2 ] ) );
+        ASSERT_TRUE( Near( -9.0f, converted.m_positions[ 8 ] ) );
+        ASSERT_TRUE( Near( -1.0f, converted.m_normals[ 2 ] ) && Near( 1.0f, converted.m_tangents[ 0 ] ) && Near( -1.0f, converted.m_tangents[ 3 ] ) );
+        ASSERT_TRUE( 0 == converted.m_indices[ 0 ] && 2 == converted.m_indices[ 1 ] && 1 == converted.m_indices[ 2 ] );
+        const MATH::TFloat32Transform3D& transform = scene.m_nodes[ node ].transform;
         ASSERT_TRUE( Near( 1.0f, transform.position.x ) && Near( 2.0f, transform.position.y ) && Near( -3.0f, transform.position.z ) );
         ASSERT_TRUE( Near( 1.0f, transform.scale.x ) && Near( 2.0f, transform.scale.y ) && Near( 3.0f, transform.scale.z ) );
         ASSERT_TRUE( SameRotation( MATH::TFloat32Quaternion::FromXYZW( 0.0f, -s, 0.0f, s ), transform.rotation ) );
-        const CAssetCollider& collider = scene.nodes[ node ].colliders[ 0 ];
+        const CAssetCollider& collider = scene.m_nodes[ node ].colliders[ 0 ];
         ASSERT_TRUE( Near( -1.0f, collider.transform.position.z ) && Near( 2.0f, collider.halfExtents[ 1 ] ) && Near( 3.0f, collider.halfExtents[ 2 ] ) );
 
-        ASSERT_TRUE( 1 == scene.textures[ 0 ].operations.size() && TEXTUREOPERATION_GREENFLIP == scene.textures[ 0 ].operations[ 0 ].type );
-        ASSERT_TRUE( NORMALMAPCONVENTION_OPENGL == scene.normalMapConvention && scene.coordinateSystem == MATH::CCoordinateSystem::GucefDefault() );
-        ASSERT_TRUE( scene.normalisation.GetAttributeValueOrChildValueByName( "mirrored" ).AsBool( false ) );
-        ASSERT_TRUE( 1 == scene.normalisation.GetAttributeValueOrChildValueByName( "normalMapsFlipped" ).AsUInt32() );
-        ASSERT_TRUE( MATH::CCoordinateSystem::Unity().ToString() == scene.normalisation.GetAttributeValueOrChildValueByName( "from" ).AsString() );
+        ASSERT_TRUE( 1 == scene.m_textures[ 0 ].m_operations.size() && TEXTUREOPERATION_GREENFLIP == scene.m_textures[ 0 ].m_operations[ 0 ].type );
+        ASSERT_TRUE( NORMALMAPCONVENTION_OPENGL == scene.m_normalMapConvention && scene.m_coordinateSystem == MATH::CCoordinateSystem::GucefDefault() );
+        ASSERT_TRUE( scene.m_normalisation.GetAttributeValueOrChildValueByName( "mirrored" ).AsBool( false ) );
+        ASSERT_TRUE( 1 == scene.m_normalisation.GetAttributeValueOrChildValueByName( "normalMapsFlipped" ).AsUInt32() );
+        ASSERT_TRUE( MATH::CCoordinateSystem::Unity().ToString() == scene.m_normalisation.GetAttributeValueOrChildValueByName( "from" ).AsString() );
         ASSERT_TRUE( 2 == report.GetItemCount( REPORTITEM_INFO ) );
 
         // normalised again: nothing changes
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
-        ASSERT_TRUE( Near( -3.0f, scene.meshes[ 0 ].subMeshes[ 0 ].positions[ 2 ] ) && 1 == scene.textures[ 0 ].operations.size() );
+        ASSERT_TRUE( Near( -3.0f, scene.m_meshes[ 0 ].subMeshes[ 0 ].m_positions[ 2 ] ) && 1 == scene.m_textures[ 0 ].m_operations.size() );
     }
     catch ( ... )
     {
@@ -982,41 +984,41 @@ PerformAssetConverterProcessingTests( void )
         const MATH::TFloat32Matrix4D conversion = unreal.GetConversionMatrix4To< Float32 >( target );
 
         CAssetScene scene;
-        scene.coordinateSystem = unreal;
+        scene.m_coordinateSystem = unreal;
         const UInt32 root = scene.AddNode( "Root" );
         const UInt32 joint = scene.AddNode( "Joint", (Int32) root );
-        scene.nodes[ root ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 100.0f, 0.0f, 50.0f );
-        scene.nodes[ joint ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 30.0f, 0.0f );
-        scene.nodes[ joint ].transform.rotation = MATH::TFloat32Quaternion::FromXYZW( 0.0f, 0.0f, (Float32) sin( 0.3 ), (Float32) cos( 0.3 ) );
+        scene.m_nodes[ root ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 100.0f, 0.0f, 50.0f );
+        scene.m_nodes[ joint ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 30.0f, 0.0f );
+        scene.m_nodes[ joint ].transform.rotation = MATH::TFloat32Quaternion::FromXYZW( 0.0f, 0.0f, (Float32) sin( 0.3 ), (Float32) cos( 0.3 ) );
         CAssetSkin skin;
         skin.joints.push_back( joint );
         skin.inverseBindMatrices.push_back( scene.GetWorldMatrix( joint ).Inverse() );
-        scene.skins.push_back( skin );
+        scene.m_skins.push_back( skin );
         CAssetMesh mesh;
         CAssetSubMesh subMesh;
-        subMesh.positions.push_back( 100.0f ); subMesh.positions.push_back( 200.0f ); subMesh.positions.push_back( 300.0f );
+        subMesh.m_positions.push_back( 100.0f ); subMesh.m_positions.push_back( 200.0f ); subMesh.m_positions.push_back( 300.0f );
         mesh.subMeshes.push_back( subMesh );
-        scene.meshes.push_back( mesh );
+        scene.m_meshes.push_back( mesh );
         CAssetAnimation animation;
         CAssetAnimationChannel channel;
         channel.targetNode = joint;
         channel.times.push_back( 0.0f );
         channel.values.push_back( 100.0f ); channel.values.push_back( 200.0f ); channel.values.push_back( 300.0f );
         animation.channels.push_back( channel );
-        scene.animations.push_back( animation );
+        scene.m_animations.push_back( animation );
 
         CConversionReport report;
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
         const MATH::TFloat32Point3D expected = conversion.TransformPoint( MATH::TFloat32Point3D( 100.0f, 200.0f, 300.0f ) );
-        const CAssetSubMesh& converted = scene.meshes[ 0 ].subMeshes[ 0 ];
-        ASSERT_TRUE( Near( expected.x, converted.positions[ 0 ] ) && Near( expected.y, converted.positions[ 1 ] ) && Near( expected.z, converted.positions[ 2 ] ) );
-        ASSERT_TRUE( Near( 3.0f, converted.positions[ 1 ] ) );    // 300 cm up is 3 m along +Y
-        const CAssetAnimationChannel& keys = scene.animations[ 0 ].channels[ 0 ];
+        const CAssetSubMesh& converted = scene.m_meshes[ 0 ].subMeshes[ 0 ];
+        ASSERT_TRUE( Near( expected.x, converted.m_positions[ 0 ] ) && Near( expected.y, converted.m_positions[ 1 ] ) && Near( expected.z, converted.m_positions[ 2 ] ) );
+        ASSERT_TRUE( Near( 3.0f, converted.m_positions[ 1 ] ) );    // 300 cm up is 3 m along +Y
+        const CAssetAnimationChannel& keys = scene.m_animations[ 0 ].channels[ 0 ];
         ASSERT_TRUE( Near( expected.x, keys.values[ 0 ] ) && Near( expected.y, keys.values[ 1 ] ) && Near( expected.z, keys.values[ 2 ] ) );
-        ASSERT_TRUE( Near( 0.01f, scene.normalisation.GetAttributeValueOrChildValueByName( "scale" ).AsFloat32() ) );
+        ASSERT_TRUE( Near( 0.01f, scene.m_normalisation.GetAttributeValueOrChildValueByName( "scale" ).AsFloat32() ) );
 
         // the joint still sits where its inverse bind matrix says: the product is the identity
-        const MATH::TFloat32Matrix4D bound = scene.skins[ 0 ].inverseBindMatrices[ 0 ] * scene.GetWorldMatrix( joint );
+        const MATH::TFloat32Matrix4D bound = scene.m_skins[ 0 ].inverseBindMatrices[ 0 ] * scene.GetWorldMatrix( joint );
         bool identity = true;
         for ( UInt32 r=0; r<4; ++r )
             for ( UInt32 c=0; c<4; ++c )
@@ -1028,25 +1030,25 @@ PerformAssetConverterProcessingTests( void )
 
         // the units of the settings over those of the importer
         CAssetScene scaled;
-        scaled.settings.SetAttribute( "unitsPerMetre", (UInt32) 100 );
-        scaled.meshes.push_back( mesh );
+        scaled.m_settings.SetAttribute( "unitsPerMetre", (UInt32) 100 );
+        scaled.m_meshes.push_back( mesh );
         ASSERT_TRUE( CAssetNormaliser::Normalise( scaled, report ) );
-        ASSERT_TRUE( Near( 1.0f, scaled.meshes[ 0 ].subMeshes[ 0 ].positions[ 0 ] ) && Near( 3.0f, scaled.meshes[ 0 ].subMeshes[ 0 ].positions[ 2 ] ) );
+        ASSERT_TRUE( Near( 1.0f, scaled.m_meshes[ 0 ].subMeshes[ 0 ].m_positions[ 0 ] ) && Near( 3.0f, scaled.m_meshes[ 0 ].subMeshes[ 0 ].m_positions[ 2 ] ) );
 
         // a whole system from the settings: Z up becomes Y up
         CAssetScene blender;
-        blender.settings.SetAttribute( "coordinateSystem", MATH::CCoordinateSystem::Blender().ToString() );
-        blender.meshes.push_back( mesh );
+        blender.m_settings.SetAttribute( "coordinateSystem", MATH::CCoordinateSystem::Blender().ToString() );
+        blender.m_meshes.push_back( mesh );
         ASSERT_TRUE( CAssetNormaliser::Normalise( blender, report ) );
-        ASSERT_TRUE( Near( 300.0f, blender.meshes[ 0 ].subMeshes[ 0 ].positions[ 1 ] ) );
+        ASSERT_TRUE( Near( 300.0f, blender.m_meshes[ 0 ].subMeshes[ 0 ].m_positions[ 1 ] ) );
 
         // a setting that is no coordinate system is reported, and the system of the importer stays
         CAssetScene garbage;
-        garbage.settings.SetAttribute( "coordinateSystem", "sideways" );
-        garbage.meshes.push_back( mesh );
+        garbage.m_settings.SetAttribute( "coordinateSystem", "sideways" );
+        garbage.m_meshes.push_back( mesh );
         const UInt32 warnings = report.GetItemCount( REPORTITEM_WARNING );
         ASSERT_TRUE( CAssetNormaliser::Normalise( garbage, report ) && warnings + 1 == report.GetItemCount( REPORTITEM_WARNING ) );
-        ASSERT_TRUE( Near( 100.0f, garbage.meshes[ 0 ].subMeshes[ 0 ].positions[ 0 ] ) );
+        ASSERT_TRUE( Near( 100.0f, garbage.m_meshes[ 0 ].subMeshes[ 0 ].m_positions[ 0 ] ) );
     }
     catch ( ... )
     {
@@ -1063,35 +1065,35 @@ PerformAssetConverterProcessingTests( void )
 
         CAssetMesh mesh;
         CAssetSubMesh subMesh;
-        subMesh.positions.push_back( 1.0f ); subMesh.positions.push_back( 2.0f ); subMesh.positions.push_back( 3.0f );
+        subMesh.m_positions.push_back( 1.0f ); subMesh.m_positions.push_back( 2.0f ); subMesh.m_positions.push_back( 3.0f );
         mesh.subMeshes.push_back( subMesh );
 
         CAssetScene scene;
-        scene.coordinateSystem = invalid;
-        scene.meshes.push_back( mesh );
+        scene.m_coordinateSystem = invalid;
+        scene.m_meshes.push_back( mesh );
         CConversionReport report;
         ASSERT_FALSE( CAssetNormaliser::Normalise( scene, report ) );
         ASSERT_TRUE( 1 == report.GetItemCount( REPORTITEM_ERROR ) );
-        ASSERT_TRUE( scene.coordinateSystem == invalid );
-        ASSERT_TRUE( Near( 1.0f, scene.meshes[ 0 ].subMeshes[ 0 ].positions[ 0 ] ) && Near( 3.0f, scene.meshes[ 0 ].subMeshes[ 0 ].positions[ 2 ] ) );
+        ASSERT_TRUE( scene.m_coordinateSystem == invalid );
+        ASSERT_TRUE( Near( 1.0f, scene.m_meshes[ 0 ].subMeshes[ 0 ].m_positions[ 0 ] ) && Near( 3.0f, scene.m_meshes[ 0 ].subMeshes[ 0 ].m_positions[ 2 ] ) );
 
         // units of the settings do not make the axes valid
         CAssetScene scaled;
-        scaled.coordinateSystem = invalid;
-        scaled.settings.SetAttribute( "unitsPerMetre", (UInt32) 100 );
-        scaled.meshes.push_back( mesh );
+        scaled.m_coordinateSystem = invalid;
+        scaled.m_settings.SetAttribute( "unitsPerMetre", (UInt32) 100 );
+        scaled.m_meshes.push_back( mesh );
         ASSERT_FALSE( CAssetNormaliser::Normalise( scaled, report ) );
         ASSERT_TRUE( 2 == report.GetItemCount( REPORTITEM_ERROR ) );
 
         // a whole system from the settings takes the place of the invalid one
         CAssetScene overridden;
-        overridden.coordinateSystem = invalid;
-        overridden.settings.SetAttribute( "coordinateSystem", MATH::CCoordinateSystem::Blender().ToString() );
-        overridden.meshes.push_back( mesh );
+        overridden.m_coordinateSystem = invalid;
+        overridden.m_settings.SetAttribute( "coordinateSystem", MATH::CCoordinateSystem::Blender().ToString() );
+        overridden.m_meshes.push_back( mesh );
         ASSERT_TRUE( CAssetNormaliser::Normalise( overridden, report ) );
         ASSERT_TRUE( 2 == report.GetItemCount( REPORTITEM_ERROR ) );
-        ASSERT_TRUE( overridden.coordinateSystem == MATH::CCoordinateSystem::GucefDefault() );
-        ASSERT_TRUE( Near( 3.0f, overridden.meshes[ 0 ].subMeshes[ 0 ].positions[ 1 ] ) );
+        ASSERT_TRUE( overridden.m_coordinateSystem == MATH::CCoordinateSystem::GucefDefault() );
+        ASSERT_TRUE( Near( 3.0f, overridden.m_meshes[ 0 ].subMeshes[ 0 ].m_positions[ 1 ] ) );
     }
     catch ( ... )
     {
@@ -1105,13 +1107,13 @@ PerformAssetConverterProcessingTests( void )
         CAssetScene scene;
         const UInt32 root = scene.AddNode( "Root" );
         const UInt32 rock = scene.AddNode( "Rock", (Int32) root );
-        scene.nodes[ rock ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 5.0f, 0.0f, 0.0f );
+        scene.m_nodes[ rock ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 5.0f, 0.0f, 0.0f );
         AddBoxMesh( scene, rock, 2.0f, 4.0f, 6.0f );
         const char* const names[] = { "UBX_Rock", "USP_Rock_01", "UCP_Rock", "UCX_Rock" };
         for ( UInt32 i=0; i<4; ++i )
         {
             const UInt32 node = scene.AddNode( names[ i ], (Int32) root );
-            scene.nodes[ node ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 5.0f, 0.0f, 0.0f );
+            scene.m_nodes[ node ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 5.0f, 0.0f, 0.0f );
             if ( 2 == i )
                 AddBoxMesh( scene, node, 2.0f, 2.0f, 10.0f );
             else
@@ -1128,9 +1130,9 @@ PerformAssetConverterProcessingTests( void )
         ASSERT_TRUE( processor.Process( scene, settings, report ) );
 
         // the collision nodes are gone, the one without a mesh to belong to stays
-        ASSERT_TRUE( 3 == scene.nodes.size() && scene.FindNode( "UBX_Nothing" ) >= 0 && scene.FindNode( "UCX_Rock" ) < 0 );
+        ASSERT_TRUE( 3 == scene.m_nodes.size() && scene.FindNode( "UBX_Nothing" ) >= 0 && scene.FindNode( "UCX_Rock" ) < 0 );
         ASSERT_TRUE( 1 == CountItems( report, REPORTITEM_WARNING, "NameHints" ) );
-        const CAssetNode& rockNode = scene.nodes[ scene.FindNode( "Rock" ) ];
+        const CAssetNode& rockNode = scene.m_nodes[ scene.FindNode( "Rock" ) ];
         ASSERT_TRUE( 4 == rockNode.colliders.size() );
 
         const CAssetCollider* fittedBox = FindCollider( rockNode, COLLIDERSHAPE_BOX );
@@ -1153,13 +1155,13 @@ PerformAssetConverterProcessingTests( void )
             ASSERT_TRUE( Near( 1.0f, (Float32) fabs( axis.z ), 1e-3f ) );
         }
         const CAssetCollider* convex = FindCollider( rockNode, COLLIDERSHAPE_CONVEX );
-        ASSERT_TRUE( GUCEF_NULL != convex && convex->meshIndex >= 0 && (size_t) convex->meshIndex < scene.meshes.size() );
+        ASSERT_TRUE( GUCEF_NULL != convex && convex->meshIndex >= 0 && (size_t) convex->meshIndex < scene.m_meshes.size() );
         if ( GUCEF_NULL != convex && convex->meshIndex >= 0 )
         {
-            ASSERT_TRUE( 8 == scene.meshes[ convex->meshIndex ].GetVertexCount() && 12 == scene.meshes[ convex->meshIndex ].GetTriangleCount() );
+            ASSERT_TRUE( 8 == scene.m_meshes[ convex->meshIndex ].GetVertexCount() && 12 == scene.m_meshes[ convex->meshIndex ].GetTriangleCount() );
         }
         // the meshes of the collision nodes went, except the hull of the convex collider
-        ASSERT_TRUE( 3 == scene.meshes.size() );
+        ASSERT_TRUE( 3 == scene.m_meshes.size() );
     }
     catch ( ... )
     {
@@ -1190,61 +1192,61 @@ PerformAssetConverterProcessingTests( void )
         AddBoxMesh( scene, box, 1.0f, 1.0f, 1.0f );
         CAssetAnimation animation;
         animation.name = "Run-loop";
-        scene.animations.push_back( animation );
+        scene.m_animations.push_back( animation );
         animation.name = "Walk-cycle";
-        scene.animations.push_back( animation );
+        scene.m_animations.push_back( animation );
         animation.name = "Idle";
-        scene.animations.push_back( animation );
+        scene.m_animations.push_back( animation );
         ( void ) tree0; ( void ) tree1; ( void ) bush1; ( void ) bush0; ( void ) grass0; ( void ) grass1;
 
         CNameHintsPostProcessor processor;
         CConversionReport report;
         report.SelectAsset( "godot.stub" );
-        scene.settings.SetAttribute( "nameHints", "godot" );
+        scene.m_settings.SetAttribute( "nameHints", "godot" );
         CORE::CDataNode settings( "settings", GUCEF_DATATYPE_OBJECT );
         ASSERT_TRUE( processor.Process( scene, settings, report ) );
 
         // LOD groups, held by the sibling of the name, by the parent that holds only them, or by a new node
-        ASSERT_TRUE( 3 == scene.lodGroups.size() );
-        const CAssetNode& treeNode = scene.nodes[ scene.FindNode( "Tree" ) ];
+        ASSERT_TRUE( 3 == scene.m_lodGroups.size() );
+        const CAssetNode& treeNode = scene.m_nodes[ scene.FindNode( "Tree" ) ];
         ASSERT_TRUE( treeNode.lodGroup >= 0 );
         if ( treeNode.lodGroup >= 0 )
         {
-            ASSERT_TRUE( 2 == scene.lodGroups[ treeNode.lodGroup ].levels.size() );
-            ASSERT_TRUE( scene.FindNode( "Tree_LOD0" ) == (Int32) scene.lodGroups[ treeNode.lodGroup ].levels[ 0 ].node );
-            ASSERT_TRUE( scene.lodGroups[ treeNode.lodGroup ].levels[ 0 ].screenRelativeHeight < 0.0f );
+            ASSERT_TRUE( 2 == scene.m_lodGroups[ treeNode.lodGroup ].m_levels.size() );
+            ASSERT_TRUE( scene.FindNode( "Tree_LOD0" ) == (Int32) scene.m_lodGroups[ treeNode.lodGroup ].m_levels[ 0 ].node );
+            ASSERT_TRUE( scene.m_lodGroups[ treeNode.lodGroup ].m_levels[ 0 ].screenRelativeHeight < 0.0f );
         }
-        const CAssetNode& grassNode = scene.nodes[ scene.FindNode( "Grass" ) ];
-        ASSERT_TRUE( grassNode.lodGroup >= 0 && 2 == scene.lodGroups[ grassNode.lodGroup < 0 ? 0 : grassNode.lodGroup ].levels.size() );
+        const CAssetNode& grassNode = scene.m_nodes[ scene.FindNode( "Grass" ) ];
+        ASSERT_TRUE( grassNode.lodGroup >= 0 && 2 == scene.m_lodGroups[ grassNode.lodGroup < 0 ? 0 : grassNode.lodGroup ].m_levels.size() );
         const Int32 bushHolder = scene.FindNode( "Bush" );
-        ASSERT_TRUE( bushHolder >= 0 && scene.nodes[ bushHolder ].lodGroup >= 0 );
-        if ( bushHolder >= 0 && scene.nodes[ bushHolder ].lodGroup >= 0 )
+        ASSERT_TRUE( bushHolder >= 0 && scene.m_nodes[ bushHolder ].lodGroup >= 0 );
+        if ( bushHolder >= 0 && scene.m_nodes[ bushHolder ].lodGroup >= 0 )
         {
-            const CAssetLodGroup& bushGroup = scene.lodGroups[ scene.nodes[ bushHolder ].lodGroup ];
-            ASSERT_TRUE( scene.FindNode( "Bush_LOD0" ) == (Int32) bushGroup.levels[ 0 ].node && scene.FindNode( "Bush_LOD1" ) == (Int32) bushGroup.levels[ 1 ].node );
-            ASSERT_TRUE( bushHolder == scene.nodes[ bushGroup.levels[ 0 ].node ].parent );
+            const CAssetLodGroup& bushGroup = scene.m_lodGroups[ scene.m_nodes[ bushHolder ].lodGroup ];
+            ASSERT_TRUE( scene.FindNode( "Bush_LOD0" ) == (Int32) bushGroup.m_levels[ 0 ].node && scene.FindNode( "Bush_LOD1" ) == (Int32) bushGroup.m_levels[ 1 ].node );
+            ASSERT_TRUE( bushHolder == scene.m_nodes[ bushGroup.m_levels[ 0 ].node ].parent );
         }
         ( void ) tree;
 
         // Godot: colliders, left out nodes, loops; the Unreal prefixes are not of this set
         const Int32 wallNode = scene.FindNode( "Wall" );
-        ASSERT_TRUE( wallNode >= 0 && 1 == scene.nodes[ wallNode ].colliders.size() && COLLIDERSHAPE_TRIMESH == scene.nodes[ wallNode ].colliders[ 0 ].shape && scene.nodes[ wallNode ].mesh >= 0 );
+        ASSERT_TRUE( wallNode >= 0 && 1 == scene.m_nodes[ wallNode ].colliders.size() && COLLIDERSHAPE_TRIMESH == scene.m_nodes[ wallNode ].colliders[ 0 ].shape && scene.m_nodes[ wallNode ].mesh >= 0 );
         const Int32 fenceNode = scene.FindNode( "Fence" );
-        ASSERT_TRUE( fenceNode >= 0 && 1 == scene.nodes[ fenceNode ].colliders.size() && COLLIDERSHAPE_CONVEX == scene.nodes[ fenceNode ].colliders[ 0 ].shape );
-        ASSERT_TRUE( fenceNode >= 0 && scene.nodes[ fenceNode ].mesh < 0 && scene.nodes[ fenceNode ].colliders[ 0 ].meshIndex >= 0 );
+        ASSERT_TRUE( fenceNode >= 0 && 1 == scene.m_nodes[ fenceNode ].colliders.size() && COLLIDERSHAPE_CONVEX == scene.m_nodes[ fenceNode ].colliders[ 0 ].shape );
+        ASSERT_TRUE( fenceNode >= 0 && scene.m_nodes[ fenceNode ].mesh < 0 && scene.m_nodes[ fenceNode ].colliders[ 0 ].meshIndex >= 0 );
         ASSERT_TRUE( scene.FindNode( "Junk-noimp" ) < 0 && scene.FindNode( "JunkChild" ) < 0 && 1 == CountItems( report, REPORTITEM_SKIPPED, "NameHints" ) );
         ASSERT_TRUE( scene.FindNode( "UBX_Wall" ) >= 0 );
-        ASSERT_TRUE( "Run" == scene.animations[ 0 ].name && scene.animations[ 0 ].loop && "Walk" == scene.animations[ 1 ].name && scene.animations[ 1 ].loop && !scene.animations[ 2 ].loop );
+        ASSERT_TRUE( "Run" == scene.m_animations[ 0 ].name && scene.m_animations[ 0 ].loop && "Walk" == scene.m_animations[ 1 ].name && scene.m_animations[ 1 ].loop && !scene.m_animations[ 2 ].loop );
 
         // what "auto" stands for
         CAssetScene probe;
         ASSERT_TRUE( "both" == CNameHintsPostProcessor::ResolveSet( "auto", probe ) );
-        probe.provenance.sourceEngine = "Unreal";
+        probe.m_provenance.sourceEngine = "Unreal";
         ASSERT_TRUE( "unreal" == CNameHintsPostProcessor::ResolveSet( "", probe ) );
-        probe.provenance.sourceEngine = "unity";
+        probe.m_provenance.sourceEngine = "unity";
         ASSERT_TRUE( "none" == CNameHintsPostProcessor::ResolveSet( "auto", probe ) );
-        probe.provenance.sourceEngine.Clear();
-        probe.provenance.importerName = "godot";
+        probe.m_provenance.sourceEngine.Clear();
+        probe.m_provenance.importerName = "godot";
         ASSERT_TRUE( "godot" == CNameHintsPostProcessor::ResolveSet( "AUTO", probe ) );
         ASSERT_TRUE( "none" == CNameHintsPostProcessor::ResolveSet( "none", probe ) );
 
@@ -1254,7 +1256,7 @@ PerformAssetConverterProcessingTests( void )
         untouched.AddNode( "A" );
         AddBoxMesh( untouched, 0, 1.0f, 1.0f, 1.0f );
         settings.SetAttribute( "set", "none" );
-        ASSERT_TRUE( processor.Process( untouched, settings, report ) && 2 == untouched.nodes.size() );
+        ASSERT_TRUE( processor.Process( untouched, settings, report ) && 2 == untouched.m_nodes.size() );
     }
     catch ( ... )
     {
@@ -1267,57 +1269,57 @@ PerformAssetConverterProcessingTests( void )
     {
         CAssetScene scene;
         CAssetMaterial normalMapped;
-        normalMapped.normalTexture = CAssetTextureReference( 0 );
-        scene.materials.push_back( normalMapped );
-        scene.materials.push_back( CAssetMaterial() );
+        normalMapped.m_normalTexture = CAssetTextureReference( 0 );
+        scene.m_materials.push_back( normalMapped );
+        scene.m_materials.push_back( CAssetMaterial() );
         CAssetMesh mesh;
         CAssetSubMesh quad;
         const Float32 positions[] = { 0,0,0,  1,0,0,  1,1,0,  0,1,0 };
         const Float32 uvs[] = { 0,0,  1,0,  1,1,  0,1 };
         for ( UInt32 i=0; i<12; ++i )
-            quad.positions.push_back( positions[ i ] );
+            quad.m_positions.push_back( positions[ i ] );
         for ( UInt32 i=0; i<8; ++i )
-            quad.uvSets[ 0 ].push_back( uvs[ i ] );
+            quad.m_uvSets[ 0 ].push_back( uvs[ i ] );
         for ( UInt32 v=0; v<4; ++v )
         {
-            quad.normals.push_back( 0.0f ); quad.normals.push_back( 0.0f ); quad.normals.push_back( 1.0f );
+            quad.m_normals.push_back( 0.0f ); quad.m_normals.push_back( 0.0f ); quad.m_normals.push_back( 1.0f );
         }
         const UInt32 indices[] = { 0,1,2, 0,2,3 };
         for ( UInt32 i=0; i<6; ++i )
-            quad.indices.push_back( indices[ i ] );
-        quad.materialIndex = 0;
+            quad.m_indices.push_back( indices[ i ] );
+        quad.m_materialIndex = 0;
         mesh.subMeshes.push_back( quad );
         CAssetSubMesh mirrored = quad;
         for ( UInt32 v=0; v<4; ++v )
-            mirrored.uvSets[ 0 ][ v*2 ] = 1.0f - mirrored.uvSets[ 0 ][ v*2 ];
+            mirrored.m_uvSets[ 0 ][ v*2 ] = 1.0f - mirrored.m_uvSets[ 0 ][ v*2 ];
         mesh.subMeshes.push_back( mirrored );
         CAssetSubMesh plain = quad;
-        plain.materialIndex = 1;
+        plain.m_materialIndex = 1;
         mesh.subMeshes.push_back( plain );
         CAssetSubMesh noNormals = quad;
-        noNormals.normals.clear();
+        noNormals.m_normals.clear();
         mesh.subMeshes.push_back( noNormals );
-        scene.meshes.push_back( mesh );
+        scene.m_meshes.push_back( mesh );
 
         CGenerateTangentsPostProcessor processor;
         CConversionReport report;
         report.SelectAsset( "quad.stub" );
         ASSERT_TRUE( processor.Process( scene, CORE::CDataNode(), report ) );
-        const CAssetSubMesh& first = scene.meshes[ 0 ].subMeshes[ 0 ];
+        const CAssetSubMesh& first = scene.m_meshes[ 0 ].subMeshes[ 0 ];
         ASSERT_TRUE( first.HasTangents() );
         for ( UInt32 v=0; v<4; ++v )
-            ASSERT_TRUE( Near( 1.0f, first.tangents[ v*4 ] ) && Near( 0.0f, first.tangents[ v*4+1 ] ) && Near( 0.0f, first.tangents[ v*4+2 ] ) && Near( -1.0f, first.tangents[ v*4+3 ] ) );
-        const CAssetSubMesh& second = scene.meshes[ 0 ].subMeshes[ 1 ];
-        ASSERT_TRUE( second.HasTangents() && Near( -1.0f, second.tangents[ 0 ] ) && Near( 1.0f, second.tangents[ 3 ] ) );
-        ASSERT_FALSE( scene.meshes[ 0 ].subMeshes[ 2 ].HasTangents() );
-        ASSERT_FALSE( scene.meshes[ 0 ].subMeshes[ 3 ].HasTangents() );
+            ASSERT_TRUE( Near( 1.0f, first.m_tangents[ v*4 ] ) && Near( 0.0f, first.m_tangents[ v*4+1 ] ) && Near( 0.0f, first.m_tangents[ v*4+2 ] ) && Near( -1.0f, first.m_tangents[ v*4+3 ] ) );
+        const CAssetSubMesh& second = scene.m_meshes[ 0 ].subMeshes[ 1 ];
+        ASSERT_TRUE( second.HasTangents() && Near( -1.0f, second.m_tangents[ 0 ] ) && Near( 1.0f, second.m_tangents[ 3 ] ) );
+        ASSERT_FALSE( scene.m_meshes[ 0 ].subMeshes[ 2 ].HasTangents() );
+        ASSERT_FALSE( scene.m_meshes[ 0 ].subMeshes[ 3 ].HasTangents() );
         ASSERT_TRUE( 1 == CountItems( report, REPORTITEM_INFO, "GenerateTangents" ) && 1 == CountItems( report, REPORTITEM_WARNING, "GenerateTangents" ) );
 
         // tangents that are there stay
-        scene.meshes[ 0 ].subMeshes[ 0 ].tangents[ 0 ] = 0.5f;
+        scene.m_meshes[ 0 ].subMeshes[ 0 ].m_tangents[ 0 ] = 0.5f;
         CConversionReport again;
         ASSERT_TRUE( processor.Process( scene, CORE::CDataNode(), again ) );
-        ASSERT_TRUE( 0.5f == scene.meshes[ 0 ].subMeshes[ 0 ].tangents[ 0 ] );
+        ASSERT_TRUE( 0.5f == scene.m_meshes[ 0 ].subMeshes[ 0 ].m_tangents[ 0 ] );
     }
     catch ( ... )
     {
@@ -1336,23 +1338,23 @@ PerformAssetConverterProcessingTests( void )
         const UInt32 animated = scene.AddNode( "Animated", (Int32) root );
         const UInt32 holder = scene.AddNode( "Holder", (Int32) root );
         const UInt32 tagged = scene.AddNode( "Tagged", (Int32) root );
-        scene.nodes[ tagged ].extras.SetAttribute( "tag", "keep" );
+        scene.m_nodes[ tagged ].extras.SetAttribute( "tag", "keep" );
         AddBoxMesh( scene, holder, 1.0f, 1.0f, 1.0f );
         CAssetSkin skin;
         skin.joints.push_back( joint );
         skin.inverseBindMatrices.push_back( MATH::TFloat32Matrix4D::Identity() );
-        scene.skins.push_back( skin );
+        scene.m_skins.push_back( skin );
         CAssetAnimation animation;
         CAssetAnimationChannel channel;
         channel.targetNode = animated;
         animation.channels.push_back( channel );
-        scene.animations.push_back( animation );
+        scene.m_animations.push_back( animation );
 
         CPruneEmptyNodesPostProcessor prune;
         CConversionReport report;
         report.SelectAsset( "prune.stub" );
         ASSERT_TRUE( prune.Process( scene, CORE::CDataNode(), report ) );
-        ASSERT_TRUE( 5 == scene.nodes.size() && scene.FindNode( "Empty" ) < 0 && scene.FindNode( "EmptyChild" ) < 0 );
+        ASSERT_TRUE( 5 == scene.m_nodes.size() && scene.FindNode( "Empty" ) < 0 && scene.FindNode( "EmptyChild" ) < 0 );
         ASSERT_TRUE( scene.FindNode( "Joint" ) >= 0 && scene.FindNode( "Animated" ) >= 0 && scene.FindNode( "Holder" ) >= 0 && scene.FindNode( "Tagged" ) >= 0 );
         ASSERT_TRUE( scene.IsJoint( (UInt32) scene.FindNode( "Joint" ) ) && scene.IsAnimationTarget( (UInt32) scene.FindNode( "Animated" ) ) );
         ASSERT_TRUE( 1 == CountItems( report, REPORTITEM_INFO, "PruneEmptyNodes" ) );
@@ -1363,26 +1365,26 @@ PerformAssetConverterProcessingTests( void )
         for ( UInt32 i=0; i<4; ++i )
         {
             CAssetMaterial material;
-            material.name = names[ i ];
+            material.m_name = names[ i ];
             for ( UInt32 c=0; c<3; ++c )
-                material.baseColorFactor[ c ] = colours[ i ][ c ];
-            material.source.shaderName = names[ i ];
-            materials.materials.push_back( material );
+                material.m_baseColorFactor[ c ] = colours[ i ][ c ];
+            material.m_source.shaderName = names[ i ];
+            materials.m_materials.push_back( material );
         }
         CAssetMesh mesh;
         for ( Int32 i=0; i<3; ++i )
         {
             CAssetSubMesh subMesh;
-            subMesh.materialIndex = i;
+            subMesh.m_materialIndex = i;
             mesh.subMeshes.push_back( subMesh );
         }
-        materials.meshes.push_back( mesh );
-        ASSERT_TRUE( materials.materials[ 0 ].HasSameAppearance( materials.materials[ 2 ] ) && !materials.materials[ 0 ].HasSameAppearance( materials.materials[ 1 ] ) );
+        materials.m_meshes.push_back( mesh );
+        ASSERT_TRUE( materials.m_materials[ 0 ].HasSameAppearance( materials.m_materials[ 2 ] ) && !materials.m_materials[ 0 ].HasSameAppearance( materials.m_materials[ 1 ] ) );
 
         CMergeIdenticalMaterialsPostProcessor merge;
         ASSERT_TRUE( merge.Process( materials, CORE::CDataNode(), report ) );
-        ASSERT_TRUE( 3 == materials.materials.size() && "Red" == materials.materials[ 0 ].name && "Blue" == materials.materials[ 1 ].name && "Unused" == materials.materials[ 2 ].name );
-        ASSERT_TRUE( 0 == materials.meshes[ 0 ].subMeshes[ 0 ].materialIndex && 1 == materials.meshes[ 0 ].subMeshes[ 1 ].materialIndex && 0 == materials.meshes[ 0 ].subMeshes[ 2 ].materialIndex );
+        ASSERT_TRUE( 3 == materials.m_materials.size() && "Red" == materials.m_materials[ 0 ].m_name && "Blue" == materials.m_materials[ 1 ].m_name && "Unused" == materials.m_materials[ 2 ].m_name );
+        ASSERT_TRUE( 0 == materials.m_meshes[ 0 ].subMeshes[ 0 ].m_materialIndex && 1 == materials.m_meshes[ 0 ].subMeshes[ 1 ].m_materialIndex && 0 == materials.m_meshes[ 0 ].subMeshes[ 2 ].m_materialIndex );
         ASSERT_TRUE( 1 == CountItems( report, REPORTITEM_INFO, "MergeIdenticalMaterials" ) );
     }
     catch ( ... )
@@ -1396,29 +1398,29 @@ PerformAssetConverterProcessingTests( void )
     {
         CAssetPluginRegistry& plugins = CAssetConverterGlobal::Instance()->GetPluginRegistry();
         CAssetScene scene;
-        scene.provenance.assetPath = "props/rock.stub";
+        scene.m_provenance.assetPath = "props/rock.stub";
         CAssetTexture big;
-        big.name = "big";
-        big.width = 4096; big.height = 4096;
-        scene.textures.push_back( big );
+        big.m_name = "big";
+        big.m_width = 4096; big.m_height = 4096;
+        scene.m_textures.push_back( big );
         CAssetTexture odd;
-        odd.name = "odd";
-        odd.width = 300; odd.height = 200;
-        scene.textures.push_back( odd );
+        odd.m_name = "odd";
+        odd.m_width = 300; odd.m_height = 200;
+        scene.m_textures.push_back( odd );
         CAssetTexture lost;
-        lost.name = "lost";
-        lost.missing = true;
-        lost.sources.push_back( "work/none.png" );
-        scene.textures.push_back( lost );
+        lost.m_name = "lost";
+        lost.m_missing = true;
+        lost.m_sources.push_back( "work/none.png" );
+        scene.m_textures.push_back( lost );
         CAssetMaterial material;
-        material.name = "M_Rock";
-        material.emissiveTexture = CAssetTextureReference( 9 );
-        scene.materials.push_back( material );
+        material.m_name = "M_Rock";
+        material.m_emissiveTexture = CAssetTextureReference( 9 );
+        scene.m_materials.push_back( material );
 
         TAssetValidatorPtr validator;
         CORE::CDataNode settings( "settings", GUCEF_DATATYPE_OBJECT );
         CConversionReport report;
-        report.SelectAsset( scene.provenance.assetPath );
+        report.SelectAsset( scene.m_provenance.assetPath );
 
         ASSERT_TRUE( plugins.TryGetValidator( "TextureSize", validator ) );
         settings.SetAttribute( "maxSize", (UInt32) 2048 );
@@ -1434,16 +1436,16 @@ PerformAssetConverterProcessingTests( void )
         CAssetMesh mesh;
         mesh.name = "Rock";
         CAssetSubMesh skinned;
-        skinned.influencesPerVertex = 4;
+        skinned.m_influencesPerVertex = 4;
         for ( UInt32 j=0; j<4; ++j )
         {
-            skinned.joints.push_back( j );
-            skinned.weights.push_back( 0.25f );
+            skinned.m_joints.push_back( j );
+            skinned.m_weights.push_back( 0.25f );
         }
         for ( UInt32 i=0; i<12; ++i )
-            skinned.indices.push_back( i % 3 );
+            skinned.m_indices.push_back( i % 3 );
         mesh.subMeshes.push_back( skinned );
-        scene.meshes.push_back( mesh );
+        scene.m_meshes.push_back( mesh );
         ASSERT_TRUE( 4 == skinned.GetUsedJointCount() );
         ASSERT_TRUE( plugins.TryGetValidator( "BoneLimit", validator ) );
         CORE::CDataNode bones( "settings", GUCEF_DATATYPE_OBJECT );
@@ -1455,13 +1457,13 @@ PerformAssetConverterProcessingTests( void )
         const UInt32 level0 = scene.AddNode( "Level0" );
         const UInt32 level1 = scene.AddNode( "Level1" );
         const UInt32 other = scene.AddNode( "Other" );
-        scene.nodes[ level0 ].mesh = 0;
-        scene.nodes[ level1 ].mesh = 0;
-        scene.nodes[ other ].mesh = 0;
+        scene.m_nodes[ level0 ].mesh = 0;
+        scene.m_nodes[ level1 ].mesh = 0;
+        scene.m_nodes[ other ].mesh = 0;
         CAssetLodGroup group;
         group.AddLevel( level0, 0.5f );
         group.AddLevel( level1, 0.2f );
-        scene.lodGroups.push_back( group );
+        scene.m_lodGroups.push_back( group );
         ASSERT_TRUE( plugins.TryGetValidator( "TriangleBudget", validator ) );
         CORE::CDataNode budget( "settings", GUCEF_DATATYPE_OBJECT );
         CORE::CDataNode* budgets = budget.AddChild( "budgets", GUCEF_DATATYPE_ARRAY );
@@ -1510,30 +1512,30 @@ PerformAssetConverterProcessingTests( void )
         IMAGE::TPixelMapPtr result;
         CORE::CString problem;
 
-        texture.operations.push_back( CTextureOperation::ExtractChannel( 1 ) );
+        texture.m_operations.push_back( CTextureOperation::ExtractChannel( 1 ) );
         ASSERT_TRUE( CTextureBaker::ApplyOperations( texture, sources, result, problem ) );
         ASSERT_TRUE( IMAGE::PSF_SINGLE_CHANNEL_GRAYSCALE == result->GetPixelStorageFormat() && 100 == Texels( *result )[ 0 ] );
 
-        texture.operations.clear();
-        texture.operations.push_back( CTextureOperation::Swizzle( "bgra" ) );
+        texture.m_operations.clear();
+        texture.m_operations.push_back( CTextureOperation::Swizzle( "bgra" ) );
         ASSERT_TRUE( CTextureBaker::ApplyOperations( texture, sources, result, problem ) && 50 == Texels( *result )[ 0 ] && 200 == Texels( *result )[ 2 ] );
 
-        texture.operations.clear();
-        texture.operations.push_back( CTextureOperation::Invert( 0x8 ) );
-        texture.operations.push_back( CTextureOperation::ScaleBias( 0x1, 0.5f, 0.0f ) );
+        texture.m_operations.clear();
+        texture.m_operations.push_back( CTextureOperation::Invert( 0x8 ) );
+        texture.m_operations.push_back( CTextureOperation::ScaleBias( 0x1, 0.5f, 0.0f ) );
         ASSERT_TRUE( CTextureBaker::ApplyOperations( texture, sources, result, problem ) );
         ASSERT_TRUE( 0 == Texels( *result )[ 3 ] && 100 == Texels( *result )[ 0 ] && 100 == Texels( *result )[ 1 ] );
 
         // the green flip of a DirectX normal map
-        texture.operations.clear();
+        texture.m_operations.clear();
         texture.AddGreenFlip();
         ASSERT_TRUE( CTextureBaker::ApplyOperations( texture, sources, result, problem ) && 155 == Texels( *result )[ 1 ] && 200 == Texels( *result )[ 0 ] );
 
         // a repack of channels of two sources of other sizes: the second is resampled to the size of the first
         const Int32 packSources[ 4 ] = { 0, 1, -1, 1 };
         const UInt32 packChannels[ 4 ] = { 0, 1, 0, 3 };
-        texture.operations.clear();
-        texture.operations.push_back( CTextureOperation::Pack( packSources, packChannels ) );
+        texture.m_operations.clear();
+        texture.m_operations.push_back( CTextureOperation::Pack( packSources, packChannels ) );
         ASSERT_TRUE( CTextureBaker::ApplyOperations( texture, sources, result, problem ) );
         ASSERT_TRUE( 2 == result->GetWidthInPixels() && 200 == Texels( *result )[ 0 ] && 20 == Texels( *result )[ 1 ] && 0 == Texels( *result )[ 2 ] && 40 == Texels( *result )[ 3 ] );
 
@@ -1542,31 +1544,31 @@ PerformAssetConverterProcessingTests( void )
         metallic.push_back( MakePicture( 2, 2, 255, 0, 0, 204 ) );
         const Int32 mrSources[ 4 ] = { -1, 0, 0, -1 };
         const UInt32 mrChannels[ 4 ] = { 0, 3, 0, 0 };
-        texture.operations.clear();
-        texture.operations.push_back( CTextureOperation::Pack( mrSources, mrChannels ) );
-        texture.operations.push_back( CTextureOperation::Invert( 0x2 ) );
+        texture.m_operations.clear();
+        texture.m_operations.push_back( CTextureOperation::Pack( mrSources, mrChannels ) );
+        texture.m_operations.push_back( CTextureOperation::Invert( 0x2 ) );
         ASSERT_TRUE( CTextureBaker::ApplyOperations( texture, metallic, result, problem ) );
         ASSERT_TRUE( 0 == Texels( *result )[ 0 ] && 51 == Texels( *result )[ 1 ] && 255 == Texels( *result )[ 2 ] );
 
         // alpha premultiplication on and off
         CTextureBaker::TPixelMapVector translucent;
         translucent.push_back( MakePicture( 1, 1, 200, 100, 50, 128 ) );
-        texture.operations.clear();
-        texture.operations.push_back( CTextureOperation::PremultiplyAlpha( IMAGE::COLOURSPACE_LINEAR ) );
+        texture.m_operations.clear();
+        texture.m_operations.push_back( CTextureOperation::PremultiplyAlpha( IMAGE::COLOURSPACE_LINEAR ) );
         ASSERT_TRUE( CTextureBaker::ApplyOperations( texture, translucent, result, problem ) );
         ASSERT_TRUE( abs( 100 - (Int32) Texels( *result )[ 0 ] ) <= 1 && 128 == Texels( *result )[ 3 ] );
-        texture.operations.push_back( CTextureOperation::UnpremultiplyAlpha( IMAGE::COLOURSPACE_LINEAR ) );
+        texture.m_operations.push_back( CTextureOperation::UnpremultiplyAlpha( IMAGE::COLOURSPACE_LINEAR ) );
         ASSERT_TRUE( CTextureBaker::ApplyOperations( texture, translucent, result, problem ) && abs( 200 - (Int32) Texels( *result )[ 0 ] ) <= 2 );
 
         // a colour space tag names the space and changes no texel
-        texture.operations.clear();
-        texture.usage = TEXTUREUSAGE_COLOUR;
+        texture.m_operations.clear();
+        texture.m_usage = TEXTUREUSAGE_COLOUR;
         ASSERT_TRUE( IMAGE::COLOURSPACE_SRGB == texture.GetColourSpace() );
-        texture.operations.push_back( CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
+        texture.m_operations.push_back( CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
         ASSERT_TRUE( IMAGE::COLOURSPACE_LINEAR == texture.GetColourSpace() && !texture.HasTexelOperations() && texture.GetChainKeyText().IsNULLOrEmpty() );
         ASSERT_TRUE( CTextureBaker::ApplyOperations( texture, sources, result, problem ) && 200 == Texels( *result )[ 0 ] && 100 == Texels( *result )[ 1 ] );
-        texture.usage = TEXTUREUSAGE_NORMAL;
-        texture.operations.clear();
+        texture.m_usage = TEXTUREUSAGE_NORMAL;
+        texture.m_operations.clear();
         ASSERT_TRUE( IMAGE::COLOURSPACE_LINEAR == texture.GetColourSpace() );
 
         // the operations as data and as key text
@@ -1581,13 +1583,13 @@ PerformAssetConverterProcessingTests( void )
         ASSERT_TRUE( read.Deserialize( node ) && read == pack && -1 == read.packSources[ 2 ] && 3 == read.packChannels[ 3 ] );
 
         // a step that cannot be done fails the chain, with the step named
-        texture.operations.clear();
-        texture.operations.push_back( CTextureOperation::ExtractChannel( 7 ) );
+        texture.m_operations.clear();
+        texture.m_operations.push_back( CTextureOperation::ExtractChannel( 7 ) );
         ASSERT_FALSE( CTextureBaker::ApplyOperations( texture, sources, result, problem ) );
         ASSERT_TRUE( problem.HasSubstr( "extractChannel(7)", 0 ) >= 0 );
-        texture.operations.clear();
+        texture.m_operations.clear();
         const Int32 badSources[ 4 ] = { 5, -1, -1, -1 };
-        texture.operations.push_back( CTextureOperation::Pack( badSources, packChannels ) );
+        texture.m_operations.push_back( CTextureOperation::Pack( badSources, packChannels ) );
         ASSERT_FALSE( CTextureBaker::ApplyOperations( texture, sources, result, problem ) );
     }
     catch ( ... )
@@ -1633,16 +1635,16 @@ PerformAssetConverterProcessingTests( void )
                 ASSERT_TRUE( StoreBytes( source, formats[ f ].bytes ) );
             }
             CAssetTexture texture;
-            texture.name = extension;
-            texture.sources.push_back( source );
+            texture.m_name = extension;
+            texture.m_sources.push_back( source );
             const bool baked = baker.Bake( texture, report );
             bool pixelsRight = false;
             if ( baked )
             {
                 IMAGE::TPixelMapPtr back;
                 const UInt32 expectedSize = formats[ f ].tolerance >= 1000 ? 8 : FormatSize;     // the JPEG is 8 x 8
-                pixelsRight = expectedSize == texture.width && expectedSize == texture.height && ( "jpg" == extension ? "jpg" : "png" ) == CVfsPaths::ExtensionOf( texture.bakedPath ) &&
-                              CTextureBaker::LoadPicture( texture.bakedPath, back ) && !back.IsNULL();
+                pixelsRight = expectedSize == texture.m_width && expectedSize == texture.m_height && ( "jpg" == extension ? "jpg" : "png" ) == CVfsPaths::ExtensionOf( texture.m_bakedPath ) &&
+                              CTextureBaker::LoadPicture( texture.m_bakedPath, back ) && !back.IsNULL();
                 if ( pixelsRight )
                 {
                     const UInt32 channels = IMAGE::PSF_RGBA == back->GetPixelStorageFormat() ? 4 : ( IMAGE::PSF_RGB == back->GetPixelStorageFormat() ? 3 : 0 );
@@ -1666,7 +1668,7 @@ PerformAssetConverterProcessingTests( void )
             if ( baked && !pixelsRight )
             {
                 IMAGE::TPixelMapPtr back;
-                if ( CTextureBaker::LoadPicture( texture.bakedPath, back ) && !back.IsNULL() )
+                if ( CTextureBaker::LoadPicture( texture.m_bakedPath, back ) && !back.IsNULL() )
                     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Texture formats: ." << extension << " first texel " << (UInt32) Texels( *back )[ 0 ] << "," << (UInt32) Texels( *back )[ 1 ] << "," << (UInt32) Texels( *back )[ 2 ] <<
                                " storage format " << (UInt32) back->GetPixelStorageFormat() << " size " << back->GetWidthInPixels() << "x" << back->GetHeightInPixels() );
             }
@@ -1681,10 +1683,10 @@ PerformAssetConverterProcessingTests( void )
         PutText( garbage, "this is not a picture" );
         ASSERT_TRUE( StoreBytes( "work/formats/src/broken.xyz", garbage ) );
         CAssetTexture broken;
-        broken.name = "broken";
-        broken.sources.push_back( "work/formats/src/broken.xyz" );
+        broken.m_name = "broken";
+        broken.m_sources.push_back( "work/formats/src/broken.xyz" );
         ASSERT_FALSE( baker.Bake( broken, report ) );
-        ASSERT_TRUE( broken.missing && CountItems( report, REPORTITEM_ERROR, "TextureBaker" ) >= 1 );
+        ASSERT_TRUE( broken.m_missing && CountItems( report, REPORTITEM_ERROR, "TextureBaker" ) >= 1 );
     }
     catch ( ... )
     {
@@ -1719,20 +1721,20 @@ PerformAssetConverterProcessingTests( void )
         report.SelectAsset( "halffloat.stub" );
         CTextureBaker baker( "work/halffloat/textures" );
         CAssetTexture atlas;
-        atlas.name = "atlas";
-        atlas.sources.push_back( "work/halffloat/src/atlas.dds" );
-        ASSERT_TRUE( baker.Bake( atlas, report ) && !atlas.missing );
-        ASSERT_TRUE( "dds" == CVfsPaths::ExtensionOf( atlas.bakedPath ).Lowercase() && 2 == atlas.width && 2 == atlas.height );
-        ASSERT_TRUE( CContentHash::HashFile( atlas.bakedPath ) == CContentHash::HashFile( "work/halffloat/src/atlas.dds" ) );
+        atlas.m_name = "atlas";
+        atlas.m_sources.push_back( "work/halffloat/src/atlas.dds" );
+        ASSERT_TRUE( baker.Bake( atlas, report ) && !atlas.m_missing );
+        ASSERT_TRUE( "dds" == CVfsPaths::ExtensionOf( atlas.m_bakedPath ).Lowercase() && 2 == atlas.m_width && 2 == atlas.m_height );
+        ASSERT_TRUE( CContentHash::HashFile( atlas.m_bakedPath ) == CContentHash::HashFile( "work/halffloat/src/atlas.dds" ) );
         ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_ERROR, "TextureBaker" ) );
 
         // with an operation the picture is read (8 bits) and baked as PNG
         CAssetTexture inverted;
-        inverted.name = "inverted";
-        inverted.sources.push_back( "work/halffloat/src/atlas.dds" );
-        inverted.operations.push_back( CTextureOperation::Invert( 0x2 ) );
-        ASSERT_TRUE( baker.Bake( inverted, report ) && !inverted.missing );
-        ASSERT_TRUE( "png" == CVfsPaths::ExtensionOf( inverted.bakedPath ) && 2 == inverted.width && 2 == inverted.height );
+        inverted.m_name = "inverted";
+        inverted.m_sources.push_back( "work/halffloat/src/atlas.dds" );
+        inverted.m_operations.push_back( CTextureOperation::Invert( 0x2 ) );
+        ASSERT_TRUE( baker.Bake( inverted, report ) && !inverted.m_missing );
+        ASSERT_TRUE( "png" == CVfsPaths::ExtensionOf( inverted.m_bakedPath ) && 2 == inverted.m_width && 2 == inverted.m_height );
     }
     catch ( ... )
     {
@@ -1771,11 +1773,11 @@ PerformAssetConverterProcessingTests( void )
 
             // the baker writes it as a PNG that reads back the same
             CAssetTexture texture;
-            texture.name = "grey" + CORE::UInt32ToString( bitDepths[ d ] );
-            texture.sources.push_back( source );
-            ASSERT_TRUE( baker.Bake( texture, report ) && !texture.missing );
+            texture.m_name = "grey" + CORE::UInt32ToString( bitDepths[ d ] );
+            texture.m_sources.push_back( source );
+            ASSERT_TRUE( baker.Bake( texture, report ) && !texture.m_missing );
             IMAGE::TPixelMapPtr back;
-            ASSERT_TRUE( CTextureBaker::LoadPicture( texture.bakedPath, back ) && !back.IsNULL() && FormatSize == back->GetWidthInPixels() );
+            ASSERT_TRUE( CTextureBaker::LoadPicture( texture.m_bakedPath, back ) && !back.IsNULL() && FormatSize == back->GetWidthInPixels() );
         }
         ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_ERROR, "TextureBaker" ) );
     }
@@ -1918,41 +1920,41 @@ PerformAssetConverterProcessingTests( void )
         report.SelectAsset( "baker.stub" );
         CTextureBaker baker( "work/baker/textures" );
         CAssetTexture flipped;
-        flipped.name = "flipped";
-        flipped.sources.push_back( "work/baker/src/a.png" );
-        flipped.operations.push_back( CTextureOperation::Invert( 0x2 ) );
+        flipped.m_name = "flipped";
+        flipped.m_sources.push_back( "work/baker/src/a.png" );
+        flipped.m_operations.push_back( CTextureOperation::Invert( 0x2 ) );
         CAssetTexture same = flipped;
         CAssetTexture tagged = flipped;
-        tagged.operations.push_back( CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
+        tagged.m_operations.push_back( CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
         CAssetTexture copied;
-        copied.name = "copied";
-        copied.sources.push_back( "work/baker/src/a.png" );
+        copied.m_name = "copied";
+        copied.m_sources.push_back( "work/baker/src/a.png" );
         CAssetTexture lost;
-        lost.name = "lost";
-        lost.sources.push_back( "work/baker/src/none.png" );
+        lost.m_name = "lost";
+        lost.m_sources.push_back( "work/baker/src/none.png" );
 
         ASSERT_TRUE( baker.Bake( flipped, report ) && baker.Bake( same, report ) && baker.Bake( tagged, report ) && baker.Bake( copied, report ) );
-        ASSERT_TRUE( flipped.bakedPath == same.bakedPath && flipped.bakedPath == tagged.bakedPath && flipped.bakedPath != copied.bakedPath );
-        ASSERT_TRUE( "work/baker/textures" == CVfsPaths::FolderOf( flipped.bakedPath ) );
+        ASSERT_TRUE( flipped.m_bakedPath == same.m_bakedPath && flipped.m_bakedPath == tagged.m_bakedPath && flipped.m_bakedPath != copied.m_bakedPath );
+        ASSERT_TRUE( "work/baker/textures" == CVfsPaths::FolderOf( flipped.m_bakedPath ) );
         // the name is the hash of the contents and the chain alone, without the name of the source
-        ASSERT_TRUE( 20 == CVfsPaths::NameOf( flipped.bakedPath ).Length() && "png" == CVfsPaths::ExtensionOf( flipped.bakedPath ) );
-        ASSERT_TRUE( 4 == flipped.width && 4 == flipped.height && !flipped.missing );
+        ASSERT_TRUE( 20 == CVfsPaths::NameOf( flipped.m_bakedPath ).Length() && "png" == CVfsPaths::ExtensionOf( flipped.m_bakedPath ) );
+        ASSERT_TRUE( 4 == flipped.m_width && 4 == flipped.m_height && !flipped.m_missing );
         ASSERT_TRUE( 2 == baker.GetWrittenCount() && 2 == baker.GetReusedCount() );
         IMAGE::TPixelMapPtr baked;
-        ASSERT_TRUE( CTextureBaker::LoadPicture( flipped.bakedPath, baked ) && 155 == Texels( *baked )[ 1 ] && 200 == Texels( *baked )[ 0 ] );
-        ASSERT_TRUE( CContentHash::HashFile( copied.bakedPath ) == CContentHash::HashFile( "work/baker/src/a.png" ) );
+        ASSERT_TRUE( CTextureBaker::LoadPicture( flipped.m_bakedPath, baked ) && 155 == Texels( *baked )[ 1 ] && 200 == Texels( *baked )[ 0 ] );
+        ASSERT_TRUE( CContentHash::HashFile( copied.m_bakedPath ) == CContentHash::HashFile( "work/baker/src/a.png" ) );
 
         ASSERT_FALSE( baker.Bake( lost, report ) );
-        ASSERT_TRUE( lost.missing && 1 == CountItems( report, REPORTITEM_ERROR, "TextureBaker" ) );
+        ASSERT_TRUE( lost.m_missing && 1 == CountItems( report, REPORTITEM_ERROR, "TextureBaker" ) );
         CAssetTexture sourceless;
         ASSERT_FALSE( baker.Bake( sourceless, report ) );
 
         // a later run finds the file of the chain and writes nothing
         CTextureBaker later( "work/baker/textures" );
         CAssetTexture again;
-        again.sources.push_back( "work/baker/src/a.png" );
-        again.operations.push_back( CTextureOperation::Invert( 0x2 ) );
-        ASSERT_TRUE( later.Bake( again, report ) && again.bakedPath == flipped.bakedPath && 0 == later.GetWrittenCount() && 1 == later.GetReusedCount() );
+        again.m_sources.push_back( "work/baker/src/a.png" );
+        again.m_operations.push_back( CTextureOperation::Invert( 0x2 ) );
+        ASSERT_TRUE( later.Bake( again, report ) && again.m_bakedPath == flipped.m_bakedPath && 0 == later.GetWrittenCount() && 1 == later.GetReusedCount() );
 
         // the files are listed for the asset
         const CConversionReportEntry* entry = report.FindEntry( "baker.stub" );
@@ -1968,51 +1970,51 @@ PerformAssetConverterProcessingTests( void )
     try
     {
         CAssetSubMesh source;
-        source.materialIndex = 3;
-        source.influencesPerVertex = 5;
+        source.m_materialIndex = 3;
+        source.m_influencesPerVertex = 5;
         CAssetMorphTarget target;
         target.name = "smile";
         target.defaultWeight = 0.5f;
         for ( UInt32 v=0; v<4; ++v )
         {
             const Float32 f = (Float32) v;
-            source.positions.push_back( f ); source.positions.push_back( f + 0.1f ); source.positions.push_back( f + 0.2f );
-            source.normals.push_back( 0.0f ); source.normals.push_back( 0.0f ); source.normals.push_back( 1.0f );
-            for ( UInt32 c=0; c<4; ++c ) source.tangents.push_back( c == 3 ? -1.0f : f );
-            source.uvSets[ 0 ].push_back( f * 0.25f ); source.uvSets[ 0 ].push_back( 1.0f - f * 0.25f );
-            source.uvSets[ 1 ].push_back( f ); source.uvSets[ 1 ].push_back( f );
-            for ( UInt32 c=0; c<4; ++c ) source.colours.push_back( f / 4.0f );
-            for ( UInt32 c=0; c<4; ++c ) source.masks.push_back( c == 0 ? f / 3.0f : 1.0f );
-            for ( UInt32 k=0; k<5; ++k ) { source.joints.push_back( v * 10 + k ); source.weights.push_back( 0.2f ); }
+            source.m_positions.push_back( f ); source.m_positions.push_back( f + 0.1f ); source.m_positions.push_back( f + 0.2f );
+            source.m_normals.push_back( 0.0f ); source.m_normals.push_back( 0.0f ); source.m_normals.push_back( 1.0f );
+            for ( UInt32 c=0; c<4; ++c ) source.m_tangents.push_back( c == 3 ? -1.0f : f );
+            source.m_uvSets[ 0 ].push_back( f * 0.25f ); source.m_uvSets[ 0 ].push_back( 1.0f - f * 0.25f );
+            source.m_uvSets[ 1 ].push_back( f ); source.m_uvSets[ 1 ].push_back( f );
+            for ( UInt32 c=0; c<4; ++c ) source.m_colours.push_back( f / 4.0f );
+            for ( UInt32 c=0; c<4; ++c ) source.m_masks.push_back( c == 0 ? f / 3.0f : 1.0f );
+            for ( UInt32 k=0; k<5; ++k ) { source.m_joints.push_back( v * 10 + k ); source.m_weights.push_back( 0.2f ); }
             for ( UInt32 c=0; c<3; ++c ) { target.positionDeltas.push_back( f * 2.0f ); target.normalDeltas.push_back( 0.0f ); }
         }
-        source.coloursAreBaseColour = true;
-        source.morphTargets.push_back( target );
+        source.m_coloursAreBaseColour = true;
+        source.m_morphTargets.push_back( target );
         const UInt32 indices[] = { 0, 1, 2,  2, 1, 3 };
-        source.indices.assign( indices, indices + 6 );
+        source.m_indices.assign( indices, indices + 6 );
 
         CAssetSubMesh::TUInt32Vector second;
         second.push_back( 1 );
         CAssetSubMesh out;
         source.ExtractTriangles( second, out );
         // the vertices 2, 1, 3 become 0, 1, 2 in the order of first use
-        ASSERT_TRUE( 3 == out.GetVertexCount() && 1 == out.GetTriangleCount() && 0 == out.indices[ 0 ] && 1 == out.indices[ 1 ] && 2 == out.indices[ 2 ] );
-        ASSERT_TRUE( 3 == out.materialIndex && 5 == out.influencesPerVertex && 15 == out.joints.size() && 15 == out.weights.size() );
-        ASSERT_TRUE( 2.0f == out.positions[ 0 ] && 1.0f == out.positions[ 3 ] && 3.0f == out.positions[ 6 ] );
-        ASSERT_TRUE( 20 == out.joints[ 0 ] && 24 == out.joints[ 4 ] && 10 == out.joints[ 5 ] && 30 == out.joints[ 10 ] );
-        ASSERT_TRUE( 12 == out.tangents.size() && 6 == out.uvSets[ 0 ].size() && 6 == out.uvSets[ 1 ].size() && out.uvSets[ 2 ].empty() );
-        ASSERT_TRUE( 0.5f == out.uvSets[ 0 ][ 0 ] && 0.5f == out.uvSets[ 0 ][ 1 ] );
-        ASSERT_TRUE( out.coloursAreBaseColour && out.HasBaseColourTint() && 12 == out.colours.size() && 0.5f == out.colours[ 0 ] && 12 == out.masks.size() && fabs( out.masks[ 0 ] - 2.0f / 3.0f ) < 1e-6f && 1.0f == out.masks[ 1 ] );
-        ASSERT_TRUE( 1 == out.morphTargets.size() && "smile" == out.morphTargets[ 0 ].name && 0.5f == out.morphTargets[ 0 ].defaultWeight );
-        ASSERT_TRUE( 9 == out.morphTargets[ 0 ].positionDeltas.size() && 4.0f == out.morphTargets[ 0 ].positionDeltas[ 0 ] && out.morphTargets[ 0 ].tangentDeltas.empty() );
+        ASSERT_TRUE( 3 == out.GetVertexCount() && 1 == out.GetTriangleCount() && 0 == out.m_indices[ 0 ] && 1 == out.m_indices[ 1 ] && 2 == out.m_indices[ 2 ] );
+        ASSERT_TRUE( 3 == out.m_materialIndex && 5 == out.m_influencesPerVertex && 15 == out.m_joints.size() && 15 == out.m_weights.size() );
+        ASSERT_TRUE( 2.0f == out.m_positions[ 0 ] && 1.0f == out.m_positions[ 3 ] && 3.0f == out.m_positions[ 6 ] );
+        ASSERT_TRUE( 20 == out.m_joints[ 0 ] && 24 == out.m_joints[ 4 ] && 10 == out.m_joints[ 5 ] && 30 == out.m_joints[ 10 ] );
+        ASSERT_TRUE( 12 == out.m_tangents.size() && 6 == out.m_uvSets[ 0 ].size() && 6 == out.m_uvSets[ 1 ].size() && out.m_uvSets[ 2 ].empty() );
+        ASSERT_TRUE( 0.5f == out.m_uvSets[ 0 ][ 0 ] && 0.5f == out.m_uvSets[ 0 ][ 1 ] );
+        ASSERT_TRUE( out.m_coloursAreBaseColour && out.HasBaseColourTint() && 12 == out.m_colours.size() && 0.5f == out.m_colours[ 0 ] && 12 == out.m_masks.size() && fabs( out.m_masks[ 0 ] - 2.0f / 3.0f ) < 1e-6f && 1.0f == out.m_masks[ 1 ] );
+        ASSERT_TRUE( 1 == out.m_morphTargets.size() && "smile" == out.m_morphTargets[ 0 ].name && 0.5f == out.m_morphTargets[ 0 ].defaultWeight );
+        ASSERT_TRUE( 9 == out.m_morphTargets[ 0 ].positionDeltas.size() && 4.0f == out.m_morphTargets[ 0 ].positionDeltas[ 0 ] && out.m_morphTargets[ 0 ].tangentDeltas.empty() );
 
         // both triangles: every vertex once, a stream that is not there stays empty
         CAssetSubMesh::TUInt32Vector both;
         both.push_back( 0 );
         both.push_back( 1 );
-        source.tangents.clear();
+        source.m_tangents.clear();
         source.ExtractTriangles( both, out );
-        ASSERT_TRUE( 4 == out.GetVertexCount() && 2 == out.GetTriangleCount() && out.tangents.empty() && 16 == out.masks.size() );
+        ASSERT_TRUE( 4 == out.GetVertexCount() && 2 == out.GetTriangleCount() && out.m_tangents.empty() && 16 == out.m_masks.size() );
     }
     catch ( ... )
     {
@@ -2028,7 +2030,7 @@ PerformAssetConverterProcessingTests( void )
         const Float32 defaults[] = { 0.0f, 0.25f, 0.0f };
         const UInt32 mesh = AddMorphMesh( scene, names, defaults, 3 );
         const UInt32 node = scene.AddNode( "Body" );
-        scene.nodes[ node ].mesh = (Int32) mesh;
+        scene.m_nodes[ node ].mesh = (Int32) mesh;
         CAssetAnimation animation;
         animation.name = "Emote";
         CAssetAnimationChannel channel;
@@ -2041,13 +2043,13 @@ PerformAssetConverterProcessingTests( void )
         channel.values.assign( values, values + 6 );
         ASSERT_TRUE( 3 == channel.GetComponentCount() );
         animation.channels.push_back( channel );
-        scene.animations.push_back( animation );
+        scene.m_animations.push_back( animation );
 
         CConversionReport report;
         report.SelectAsset( "morph.stub" );
         ASSERT_TRUE( 1 == CAssetMorphWeightBinder::Bind( scene, &report ) );
-        ASSERT_TRUE( 1 == scene.animations[ 0 ].channels.size() );
-        const CAssetAnimationChannel& bound = scene.animations[ 0 ].channels[ 0 ];
+        ASSERT_TRUE( 1 == scene.m_animations[ 0 ].channels.size() );
+        const CAssetAnimationChannel& bound = scene.m_animations[ 0 ].channels[ 0 ];
         ASSERT_TRUE( node == bound.targetNode && bound.targetNames.empty() && ANIMATIONPATH_WEIGHTS == bound.path && 6 == bound.values.size() && 3 == bound.GetComponentCount() );
         const Float32 expected[] = { 0.4f, 0.25f, 0.2f, 0.0f, 0.25f, 1.0f };
         for ( UInt32 i=0; i<6; ++i )
@@ -2070,7 +2072,7 @@ PerformAssetConverterProcessingTests( void )
         const Float32 defaults[] = { 0.0f };
         const UInt32 mesh = AddMorphMesh( scene, names, defaults, 1 );
         const UInt32 node = scene.AddNode( "Body" );
-        scene.nodes[ node ].mesh = (Int32) mesh;
+        scene.m_nodes[ node ].mesh = (Int32) mesh;
         ASSERT_TRUE( 0 == CAssetMorphWeightBinder::FindTarget( *CAssetMorphWeightBinder::GetTargets( scene, (Int32) mesh ), "Body.Lift" ) );
         ASSERT_TRUE( -1 == CAssetMorphWeightBinder::FindTarget( *CAssetMorphWeightBinder::GetTargets( scene, (Int32) mesh ), "Body.Drop" ) );
         CAssetAnimation animation;
@@ -2081,11 +2083,11 @@ PerformAssetConverterProcessingTests( void )
         channel.times.push_back( 0.0f );
         channel.values.push_back( 0.7f );
         animation.channels.push_back( channel );
-        scene.animations.push_back( animation );
+        scene.m_animations.push_back( animation );
         CConversionReport report;
         report.SelectAsset( "morph.stub" );
         ASSERT_TRUE( 1 == CAssetMorphWeightBinder::Bind( scene, &report ) );
-        ASSERT_TRUE( 1 == scene.animations[ 0 ].channels.size() && scene.animations[ 0 ].channels[ 0 ].targetNames.empty() && Near( 0.7f, scene.animations[ 0 ].channels[ 0 ].values[ 0 ] ) );
+        ASSERT_TRUE( 1 == scene.m_animations[ 0 ].channels.size() && scene.m_animations[ 0 ].channels[ 0 ].targetNames.empty() && Near( 0.7f, scene.m_animations[ 0 ].channels[ 0 ].values[ 0 ] ) );
     }
     catch ( ... )
     {
@@ -2104,8 +2106,8 @@ PerformAssetConverterProcessingTests( void )
         const UInt32 root = scene.AddNode( "Root" );
         const UInt32 first = scene.AddNode( "First", (Int32) root );
         const UInt32 second = scene.AddNode( "Second", (Int32) root );
-        scene.nodes[ first ].mesh = (Int32) meshOne;
-        scene.nodes[ second ].mesh = (Int32) meshTwo;
+        scene.m_nodes[ first ].mesh = (Int32) meshOne;
+        scene.m_nodes[ second ].mesh = (Int32) meshTwo;
         CAssetAnimation animation;
         CAssetAnimationChannel channel;
         channel.targetNode = root;
@@ -2114,12 +2116,12 @@ PerformAssetConverterProcessingTests( void )
         channel.times.push_back( 0.0f );
         channel.values.push_back( 0.5f );
         animation.channels.push_back( channel );
-        scene.animations.push_back( animation );
+        scene.m_animations.push_back( animation );
         CConversionReport report;
         report.SelectAsset( "morph.stub" );
         ASSERT_TRUE( 1 == CAssetMorphWeightBinder::Bind( scene, &report ) );
-        ASSERT_TRUE( 2 == scene.animations[ 0 ].channels.size() );
-        ASSERT_TRUE( first == scene.animations[ 0 ].channels[ 0 ].targetNode && second == scene.animations[ 0 ].channels[ 1 ].targetNode );
+        ASSERT_TRUE( 2 == scene.m_animations[ 0 ].channels.size() );
+        ASSERT_TRUE( first == scene.m_animations[ 0 ].channels[ 0 ].targetNode && second == scene.m_animations[ 0 ].channels[ 1 ].targetNode );
         ASSERT_TRUE( 0 == CountItems( report, REPORTITEM_INFO, "MorphWeightBinder" ) && 0 == CountItems( report, REPORTITEM_APPROXIMATION, "MorphWeightBinder" ) );
     }
     catch ( ... )
@@ -2136,7 +2138,7 @@ PerformAssetConverterProcessingTests( void )
         const Float32 defaults[] = { 0.0f, 0.0f };
         const UInt32 mesh = AddMorphMesh( scene, names, defaults, 2 );
         const UInt32 node = scene.AddNode( "Body" );
-        scene.nodes[ node ].mesh = (Int32) mesh;
+        scene.m_nodes[ node ].mesh = (Int32) mesh;
         CAssetAnimation animation;
         CAssetAnimationChannel channel;
         channel.targetNode = node;
@@ -2148,11 +2150,11 @@ PerformAssetConverterProcessingTests( void )
         channel.values.assign( values, values + 6 );
         ASSERT_TRUE( 2 == channel.GetComponentCount() );
         animation.channels.push_back( channel );
-        scene.animations.push_back( animation );
+        scene.m_animations.push_back( animation );
         CConversionReport report;
         report.SelectAsset( "morph.stub" );
         ASSERT_TRUE( 1 == CAssetMorphWeightBinder::Bind( scene, &report ) );
-        const CAssetAnimationChannel& bound = scene.animations[ 0 ].channels[ 0 ];
+        const CAssetAnimationChannel& bound = scene.m_animations[ 0 ].channels[ 0 ];
         const Float32 expected[] = { 2.0f, 1.0f, 4.0f, 3.0f, 6.0f, 5.0f };
         ASSERT_TRUE( 6 == bound.values.size() && 2 == bound.GetComponentCount() );
         for ( UInt32 i=0; i<6; ++i )
@@ -2177,11 +2179,11 @@ PerformAssetConverterProcessingTests( void )
         channel.times.push_back( 0.0f );
         channel.values.push_back( 1.0f );
         animation.channels.push_back( channel );
-        scene.animations.push_back( animation );
+        scene.m_animations.push_back( animation );
         CConversionReport report;
         report.SelectAsset( "morph.stub" );
         ASSERT_TRUE( 0 == CAssetMorphWeightBinder::Bind( scene, &report ) );
-        ASSERT_TRUE( 1 == scene.animations[ 0 ].channels.size() && 1 == scene.animations[ 0 ].channels[ 0 ].targetNames.size() && node == scene.animations[ 0 ].channels[ 0 ].targetNode );
+        ASSERT_TRUE( 1 == scene.m_animations[ 0 ].channels.size() && 1 == scene.m_animations[ 0 ].channels[ 0 ].targetNames.size() && node == scene.m_animations[ 0 ].channels[ 0 ].targetNode );
         ASSERT_TRUE( 1 == CountItems( report, REPORTITEM_APPROXIMATION, "MorphWeightBinder" ) );
     }
     catch ( ... )
@@ -2196,7 +2198,7 @@ PerformAssetConverterProcessingTests( void )
         // a body: a flat patch of 11 x 11 vertices, 0.2 m square in x and y, facing +z; two garments: one 1 cm in front of the
         // part with x below 0.099 m (covers it), one 5 mm behind the rest (the body shows through there)
         CAssetScene scene;
-        scene.name = "layers";
+        scene.m_name = "layers";
         CAssetMesh bodyMesh;
         bodyMesh.name = "Body";
         CAssetSubMesh patch;
@@ -2204,18 +2206,18 @@ PerformAssetConverterProcessingTests( void )
         {
             for ( UInt32 x=0; x<=10; ++x )
             {
-                patch.positions.push_back( 0.02f * x ); patch.positions.push_back( 0.02f * y ); patch.positions.push_back( 0.0f );
-                patch.normals.push_back( 0.0f ); patch.normals.push_back( 0.0f ); patch.normals.push_back( 1.0f );
+                patch.m_positions.push_back( 0.02f * x ); patch.m_positions.push_back( 0.02f * y ); patch.m_positions.push_back( 0.0f );
+                patch.m_normals.push_back( 0.0f ); patch.m_normals.push_back( 0.0f ); patch.m_normals.push_back( 1.0f );
                 if ( x < 10 && y < 10 )
                 {
                     const UInt32 a = y * 11 + x;
-                    patch.indices.push_back( a ); patch.indices.push_back( a + 1 ); patch.indices.push_back( a + 12 );
-                    patch.indices.push_back( a ); patch.indices.push_back( a + 12 ); patch.indices.push_back( a + 11 );
+                    patch.m_indices.push_back( a ); patch.m_indices.push_back( a + 1 ); patch.m_indices.push_back( a + 12 );
+                    patch.m_indices.push_back( a ); patch.m_indices.push_back( a + 12 ); patch.m_indices.push_back( a + 11 );
                 }
             }
         }
         bodyMesh.subMeshes.push_back( patch );
-        scene.meshes.push_back( bodyMesh );
+        scene.m_meshes.push_back( bodyMesh );
         CAssetMesh clothMesh;
         clothMesh.name = "Cloth";
         const Float32 quads[ 2 ][ 3 ] = { { -0.01f, 0.099f, 0.01f }, { 0.099f, 0.21f, -0.005f } };
@@ -2226,14 +2228,14 @@ PerformAssetConverterProcessingTests( void )
             const Float32 corners[ 4 ][ 2 ] = { { x0, -0.01f }, { x1, -0.01f }, { x1, 0.21f }, { x0, 0.21f } };
             for ( UInt32 c=0; c<4; ++c )
             {
-                quad.positions.push_back( corners[ c ][ 0 ] ); quad.positions.push_back( corners[ c ][ 1 ] ); quad.positions.push_back( z );
-                quad.normals.push_back( 0.0f ); quad.normals.push_back( 0.0f ); quad.normals.push_back( 1.0f );
+                quad.m_positions.push_back( corners[ c ][ 0 ] ); quad.m_positions.push_back( corners[ c ][ 1 ] ); quad.m_positions.push_back( z );
+                quad.m_normals.push_back( 0.0f ); quad.m_normals.push_back( 0.0f ); quad.m_normals.push_back( 1.0f );
             }
             const UInt32 indices[] = { 0, 1, 2,  0, 2, 3 };
-            quad.indices.assign( indices, indices + 6 );
+            quad.m_indices.assign( indices, indices + 6 );
             clothMesh.subMeshes.push_back( quad );
         }
-        scene.meshes.push_back( clothMesh );
+        scene.m_meshes.push_back( clothMesh );
 
         CAssetPluginRegistry& plugins = CAssetConverterGlobal::Instance()->GetPluginRegistry();
         TAssetValidatorPtr validator;
@@ -2243,18 +2245,18 @@ PerformAssetConverterProcessingTests( void )
         const UInt32 root = scene.AddNode( "Character" );
         const UInt32 bodyHolder = scene.AddNode( "BodyHolder", (Int32) root );
         const UInt32 bodyNode = scene.AddNode( "BodyLod0", (Int32) bodyHolder );
-        scene.nodes[ bodyNode ].mesh = 0;
+        scene.m_nodes[ bodyNode ].mesh = 0;
         const UInt32 clothHolder = scene.AddNode( "ClothHolder", (Int32) root );
         const UInt32 clothNode = scene.AddNode( "ClothLod0", (Int32) clothHolder );
-        scene.nodes[ clothNode ].mesh = 1;
+        scene.m_nodes[ clothNode ].mesh = 1;
         CConversionReport report;
         report.SelectAsset( "layers.stub" );
         CLayerPenetrationValidator::SResult result;
         ASSERT_FALSE( CLayerPenetrationValidator::Measure( scene, 0.10f, 0.03f, 0.0002f, result ) );
         ASSERT_TRUE( validator->Validate( scene, CORE::CDataNode(), report ) && 0 == CountItems( report, REPORTITEM_WARNING, "LayerPenetration" ) );
 
-        scene.nodes[ bodyHolder ].extras.SetAttribute( CLayerPenetrationValidator::PartAttribute, CLayerPenetrationValidator::BodyPart );
-        scene.nodes[ clothHolder ].extras.SetAttribute( CLayerPenetrationValidator::PartAttribute, CLayerPenetrationValidator::GarmentPart );
+        scene.m_nodes[ bodyHolder ].extras.SetAttribute( CLayerPenetrationValidator::PartAttribute, CLayerPenetrationValidator::BodyPart );
+        scene.m_nodes[ clothHolder ].extras.SetAttribute( CLayerPenetrationValidator::PartAttribute, CLayerPenetrationValidator::GarmentPart );
         ASSERT_TRUE( CLayerPenetrationValidator::Measure( scene, 0.10f, 0.03f, 0.0002f, result ) );
         ASSERT_TRUE( 121 == result.bodyVertices && 55 == result.coveredVertices && 66 == result.pokingVertices );
         ASSERT_TRUE( fabs( result.deepestPoke - 0.005f ) < 1e-5f && 1 == result.pokesPerJoint.size() && 66 == result.pokesPerJoint[ "none" ] );
@@ -2266,7 +2268,7 @@ PerformAssetConverterProcessingTests( void )
 
         // with the poking garment moved 2 mm in front, the whole body is covered
         for ( UInt32 c=0; c<4; ++c )
-            scene.meshes[ 1 ].subMeshes[ 1 ].positions[ c * 3 + 2 ] = 0.002f;
+            scene.m_meshes[ 1 ].subMeshes[ 1 ].m_positions[ c * 3 + 2 ] = 0.002f;
         ASSERT_TRUE( CLayerPenetrationValidator::Measure( scene, 0.10f, 0.03f, 0.0002f, result ) && 121 == result.coveredVertices && 0 == result.pokingVertices );
         CORE::CDataNode lenient( "settings", GUCEF_DATATYPE_OBJECT );
         lenient.SetAttribute( "severity", "error" );
@@ -2284,22 +2286,22 @@ PerformAssetConverterProcessingTests( void )
         // the body patch of the test above; the garment covers the left part (1 cm in front) and lies 5 mm behind the right part.
         // The outfit hides the triangles that touch the right part (x of 0.1 m and more): the body stays complete in two submeshes
         CAssetScene scene;
-        scene.name = "outfit";
+        scene.m_name = "outfit";
         CAssetMesh bodyMesh;
         bodyMesh.name = "Body";
         CAssetSubMesh patch;
-        patch.materialIndex = 0;
+        patch.m_materialIndex = 0;
         for ( UInt32 y=0; y<=10; ++y )
         {
             for ( UInt32 x=0; x<=10; ++x )
             {
-                patch.positions.push_back( 0.02f * x ); patch.positions.push_back( 0.02f * y ); patch.positions.push_back( 0.0f );
-                patch.normals.push_back( 0.0f ); patch.normals.push_back( 0.0f ); patch.normals.push_back( 1.0f );
+                patch.m_positions.push_back( 0.02f * x ); patch.m_positions.push_back( 0.02f * y ); patch.m_positions.push_back( 0.0f );
+                patch.m_normals.push_back( 0.0f ); patch.m_normals.push_back( 0.0f ); patch.m_normals.push_back( 1.0f );
                 if ( x < 10 && y < 10 )
                 {
                     const UInt32 a = y * 11 + x;
-                    patch.indices.push_back( a ); patch.indices.push_back( a + 1 ); patch.indices.push_back( a + 12 );
-                    patch.indices.push_back( a ); patch.indices.push_back( a + 12 ); patch.indices.push_back( a + 11 );
+                    patch.m_indices.push_back( a ); patch.m_indices.push_back( a + 1 ); patch.m_indices.push_back( a + 12 );
+                    patch.m_indices.push_back( a ); patch.m_indices.push_back( a + 12 ); patch.m_indices.push_back( a + 11 );
                 }
             }
         }
@@ -2309,19 +2311,19 @@ PerformAssetConverterProcessingTests( void )
         {
             bool right = false;
             for ( UInt32 c=0; c<3; ++c )
-                right = right || patch.positions[ patch.indices[ t * 3 + c ] * 3 ] >= 0.099f;
+                right = right || patch.m_positions[ patch.m_indices[ t * 3 + c ] * 3 ] >= 0.099f;
             ( right ? hidden : shown ).push_back( t );
         }
         CAssetSubMesh shownPart;
         CAssetSubMesh hiddenPart;
         patch.ExtractTriangles( shown, shownPart );
-        patch.hiddenBy = CAssetHiddenFaceSet::BitOf( 0 );
+        patch.m_hiddenBy = CAssetHiddenFaceSet::BitOf( 0 );
         patch.ExtractTriangles( hidden, hiddenPart );
-        ASSERT_TRUE( 1 == hiddenPart.hiddenBy && 0 == hiddenPart.materialIndex && 0 == shownPart.hiddenBy );   // ExtractTriangles keeps the sets of its source
+        ASSERT_TRUE( 1 == hiddenPart.m_hiddenBy && 0 == hiddenPart.m_materialIndex && 0 == shownPart.m_hiddenBy );   // ExtractTriangles keeps the sets of its source
         ASSERT_TRUE( 80 == shownPart.GetTriangleCount() && 120 == hiddenPart.GetTriangleCount() && 55 == shownPart.GetVertexCount() && 77 == hiddenPart.GetVertexCount() );
         bodyMesh.subMeshes.push_back( shownPart );
         bodyMesh.subMeshes.push_back( hiddenPart );
-        scene.meshes.push_back( bodyMesh );
+        scene.m_meshes.push_back( bodyMesh );
         CAssetMesh shellMesh;
         shellMesh.name = "Shell";
         const Float32 quads[ 2 ][ 3 ] = { { -0.01f, 0.099f, 0.01f }, { 0.099f, 0.21f, -0.005f } };
@@ -2332,26 +2334,26 @@ PerformAssetConverterProcessingTests( void )
             const Float32 corners[ 4 ][ 2 ] = { { x0, -0.01f }, { x1, -0.01f }, { x1, 0.21f }, { x0, 0.21f } };
             for ( UInt32 c=0; c<4; ++c )
             {
-                quad.positions.push_back( corners[ c ][ 0 ] ); quad.positions.push_back( corners[ c ][ 1 ] ); quad.positions.push_back( z );
-                quad.normals.push_back( 0.0f ); quad.normals.push_back( 0.0f ); quad.normals.push_back( 1.0f );
+                quad.m_positions.push_back( corners[ c ][ 0 ] ); quad.m_positions.push_back( corners[ c ][ 1 ] ); quad.m_positions.push_back( z );
+                quad.m_normals.push_back( 0.0f ); quad.m_normals.push_back( 0.0f ); quad.m_normals.push_back( 1.0f );
             }
             const UInt32 indices[] = { 0, 1, 2,  0, 2, 3 };
-            quad.indices.assign( indices, indices + 6 );
+            quad.m_indices.assign( indices, indices + 6 );
             shellMesh.subMeshes.push_back( quad );
         }
-        scene.meshes.push_back( shellMesh );
+        scene.m_meshes.push_back( shellMesh );
         const UInt32 root = scene.AddNode( "Character" );
         const UInt32 bodyNode = scene.AddNode( "Body", (Int32) root );
-        scene.nodes[ bodyNode ].mesh = 0;
-        scene.nodes[ bodyNode ].extras.SetAttribute( CLayerPenetrationValidator::PartAttribute, CLayerPenetrationValidator::BodyPart );
+        scene.m_nodes[ bodyNode ].mesh = 0;
+        scene.m_nodes[ bodyNode ].extras.SetAttribute( CLayerPenetrationValidator::PartAttribute, CLayerPenetrationValidator::BodyPart );
         const UInt32 shellNode = scene.AddNode( "Shell", (Int32) root );
-        scene.nodes[ shellNode ].mesh = 1;
-        scene.nodes[ shellNode ].extras.SetAttribute( CLayerPenetrationValidator::PartAttribute, CLayerPenetrationValidator::GarmentPart );
+        scene.m_nodes[ shellNode ].mesh = 1;
+        scene.m_nodes[ shellNode ].extras.SetAttribute( CLayerPenetrationValidator::PartAttribute, CLayerPenetrationValidator::GarmentPart );
         CAssetHiddenFaceSet outfit;
         outfit.name = "Outfit";
         outfit.garments.push_back( "Shell" );
         outfit.hiddenTriangles = 120;
-        scene.hiddenFaceSets.push_back( outfit );
+        scene.m_hiddenFaceSets.push_back( outfit );
 
         // the outfit not worn: the whole body counts, as without sets (the vertices on the seam are in both submeshes)
         CLayerPenetrationValidator::SResult result;
@@ -2360,8 +2362,8 @@ PerformAssetConverterProcessingTests( void )
         ASSERT_TRUE( 132 == result.bodyVertices && 0 == result.hiddenBodyVertices && 66 == result.coveredVertices && 66 == result.pokingVertices );
 
         // worn: only the visible part is measured, and it is covered
-        scene.hiddenFaceSets[ 0 ].active = true;
-        ASSERT_TRUE( 1 == scene.GetActiveHiddenFaceMask() && scene.IsHiddenByActiveSet( scene.meshes[ 0 ].subMeshes[ 1 ] ) && !scene.IsHiddenByActiveSet( scene.meshes[ 0 ].subMeshes[ 0 ] ) );
+        scene.m_hiddenFaceSets[ 0 ].active = true;
+        ASSERT_TRUE( 1 == scene.GetActiveHiddenFaceMask() && scene.IsHiddenByActiveSet( scene.m_meshes[ 0 ].subMeshes[ 1 ] ) && !scene.IsHiddenByActiveSet( scene.m_meshes[ 0 ].subMeshes[ 0 ] ) );
         ASSERT_TRUE( CLayerPenetrationValidator::Measure( scene, 0.10f, 0.03f, 0.0002f, result ) );
         ASSERT_TRUE( 55 == result.bodyVertices && 77 == result.hiddenBodyVertices && 55 == result.coveredVertices && 0 == result.pokingVertices && 0.0f == result.deepestPoke );
         CAssetPluginRegistry& plugins = CAssetConverterGlobal::Instance()->GetPluginRegistry();
@@ -2373,7 +2375,7 @@ PerformAssetConverterProcessingTests( void )
 
         // the sets are part of the model: the sidecar lists them
         CORE::CDataNode array( "sets", GUCEF_DATATYPE_ARRAY );
-        ASSERT_TRUE( CAssetHiddenFaceSet::SerializeList( scene.hiddenFaceSets, array ) );
+        ASSERT_TRUE( CAssetHiddenFaceSet::SerializeList( scene.m_hiddenFaceSets, array ) );
         CAssetHiddenFaceSet::THiddenFaceSetVector back;
         ASSERT_TRUE( CAssetHiddenFaceSet::DeserializeList( array, back ) && 1 == back.size() && "Outfit" == back[ 0 ].name && back[ 0 ].active && 120 == back[ 0 ].hiddenTriangles );
         ASSERT_TRUE( 1 == back[ 0 ].garments.size() && "Shell" == back[ 0 ].garments[ 0 ] );

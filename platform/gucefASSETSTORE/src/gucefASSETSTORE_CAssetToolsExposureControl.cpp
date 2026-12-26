@@ -108,7 +108,7 @@ CAssetToolsExposureControl::ReadLocked( void )
             next = CAssetToolsExposure();
             if ( !missing )
             {
-                next.problem = problem;
+                next.m_problem = problem;
                 GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetToolsExposure: The exposure file is refused, the closed defaults apply: " << problem );
             }
         }
@@ -117,12 +117,12 @@ CAssetToolsExposureControl::ReadLocked( void )
     if ( changed )
     {
         m_state = next;
-        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetToolsExposure: In force from " << m_state.origin << ": mcpEnabled " << CORE::ToString( m_state.mcpEnabled ) <<
-            ", convert " << CORE::ToString( m_state.convertEnabled ) << ", author " << CORE::ToString( m_state.authorEnabled ) <<
-            ", store " << CORE::ToString( m_state.storeEnabled ) << ", session " << CORE::ToString( m_state.sessionEnabled ) <<
-            ", rig " << CORE::ToString( m_state.rigEnabled ) << ", anim " << CORE::ToString( m_state.animEnabled ) <<
-            ", catalog " << CORE::ToString( m_state.catalogEnabled ) << ", publish " << CORE::ToString( m_state.publishEnabled ) <<
-            ", profile " << m_state.profile << ", unattendedPublish " << CORE::ToString( m_state.unattendedPublish ) );
+        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetToolsExposure: In force from " << m_state.m_origin << ": mcpEnabled " << CORE::ToString( m_state.m_mcpEnabled ) <<
+            ", convert " << CORE::ToString( m_state.m_convertEnabled ) << ", author " << CORE::ToString( m_state.m_authorEnabled ) <<
+            ", store " << CORE::ToString( m_state.m_storeEnabled ) << ", session " << CORE::ToString( m_state.m_sessionEnabled ) <<
+            ", rig " << CORE::ToString( m_state.m_rigEnabled ) << ", anim " << CORE::ToString( m_state.m_animEnabled ) <<
+            ", catalog " << CORE::ToString( m_state.m_catalogEnabled ) << ", publish " << CORE::ToString( m_state.m_publishEnabled ) <<
+            ", profile " << m_state.m_profile << ", unattendedPublish " << CORE::ToString( m_state.m_unattendedPublish ) );
     }
     return changed;
 }

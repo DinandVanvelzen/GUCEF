@@ -445,15 +445,15 @@ CAssetConverterApp::Run( void )
             return ExitConfig;
         }
         const CORE::CString input = CVfsPaths::Normalize( m_input );
-        manifest.id = m_packId.IsNULLOrEmpty() ? CVfsPaths::StemOf( input ) : m_packId;
-        manifest.title = manifest.id;
-        manifest.licenceRecord = record.id;
-        manifest.licenceFolder = "/" + CVfsPaths::FolderOf( licencePath );
-        manifest.source = "/" + CVfsPaths::FolderOf( input );
-        manifest.include.push_back( CVfsPaths::NameOf( input ) );
-        manifest.importer = m_importer;
-        manifest.intermediate = "/out/intermediate";
-        manifest.output = "/out";
+        manifest.m_id = m_packId.IsNULLOrEmpty() ? CVfsPaths::StemOf( input ) : m_packId;
+        manifest.m_title = manifest.m_id;
+        manifest.m_licenceRecord = record.m_id;
+        manifest.m_licenceFolder = "/" + CVfsPaths::FolderOf( licencePath );
+        manifest.m_source = "/" + CVfsPaths::FolderOf( input );
+        manifest.m_include.push_back( CVfsPaths::NameOf( input ) );
+        manifest.m_importer = m_importer;
+        manifest.m_intermediate = "/out/intermediate";
+        manifest.m_output = "/out";
     }
     if ( m_simplify.AttributeBegin() != m_simplify.AttributeEnd() )
     {
@@ -462,14 +462,14 @@ CAssetConverterApp::Run( void )
         layer.SetNodeType( GUCEF_DATATYPE_OBJECT );
         CORE::CDataNode* settings = layer.AddChild( CSimplifyMeshesPostProcessor::TypeName, GUCEF_DATATYPE_OBJECT );
         CImportSettingsBuilder::Merge( *settings, m_simplify );
-        CImportSettingsBuilder::Merge( manifest.rules, layer );
+        CImportSettingsBuilder::Merge( manifest.m_rules, layer );
     }
     if ( !m_intermediateFolder.IsNULLOrEmpty() )
     {
         // the folder of the command line replaces the one the manifest names
         if ( !MountFolder( m_intermediateFolder, "intermediate", true, true ) )
             return ExitConfig;
-        manifest.intermediate = "/intermediate";
+        manifest.m_intermediate = "/intermediate";
     }
     for ( size_t t=0; t<m_targetOutFolders.size(); ++t )
     {
@@ -479,11 +479,11 @@ CAssetConverterApp::Run( void )
         if ( !MountFolder( given.output, mountPoint, true, true ) )
             return ExitConfig;
         size_t entry = 0;
-        while ( entry < manifest.targetOutputs.size() && manifest.targetOutputs[ entry ].target != given.target )
+        while ( entry < manifest.m_targetOutputs.size() && manifest.m_targetOutputs[ entry ].target != given.target )
             ++entry;
-        if ( entry == manifest.targetOutputs.size() )
-            manifest.targetOutputs.push_back( given );
-        manifest.targetOutputs[ entry ].output = "/" + mountPoint;
+        if ( entry == manifest.m_targetOutputs.size() )
+            manifest.m_targetOutputs.push_back( given );
+        manifest.m_targetOutputs[ entry ].output = "/" + mountPoint;
     }
 
     CAssetPipeline pipeline;

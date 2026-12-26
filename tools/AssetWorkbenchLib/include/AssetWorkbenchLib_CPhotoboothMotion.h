@@ -120,8 +120,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothMotion : public CORE::CIConfigurab
     };
 
     /** What a frame of a direction shows, relative to the content at rest */
-    struct SPose
+    class SPose
     {
+        public:
+
         MATH::CTQuaternion< Float32 > rotation;     /**< about the pivot, in world axes */
         MATH::CTVector3D< Float32 > offset;         /**< along the world axes, in radii of the bounds of the content */
         UInt32 clipTimeMs;                          /**< of the clip, KIND_CLIP only */

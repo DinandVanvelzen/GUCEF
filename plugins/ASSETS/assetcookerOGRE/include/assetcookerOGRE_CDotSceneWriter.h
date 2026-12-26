@@ -266,12 +266,21 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CDotSceneWriter : public OGRECOMMON::CIS
     };
     typedef GUCEF::map< UInt32, SEntity > TEntityMap;
 
-    struct SParticles
+    class SParticles
     {
+        public:
+
         CORE::CString templateName;
         Float32 prewarm;
         Float32 startDelay;
         bool playOnAwake;
+
+        SParticles( void )
+            : templateName()
+            , prewarm( 0.0f )
+            , startDelay( 0.0f )
+            , playOnAwake( false )
+        {}
     };
     typedef GUCEF::map< UInt32, SParticles > TParticleMap;
 

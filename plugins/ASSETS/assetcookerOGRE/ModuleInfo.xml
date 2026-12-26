@@ -33,6 +33,7 @@
             <Dependency Name="gucefAUDIO" />
             <Dependency Name="gucefINPUT" />
             <Dependency Name="gucefBEHAVETREE" />
+            <Dependency Name="gucefSCENE" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -52,6 +53,7 @@
             <Dependency Name="gucefAUDIO" />
             <Dependency Name="gucefINPUT" />
             <Dependency Name="gucefBEHAVETREE" />
+            <Dependency Name="gucefSCENE" />
         </Linker>
         <Preprocessor>
             <Define String="GUCEF_ASSETCOOKER_OGRE_BUILD_MODULE" />

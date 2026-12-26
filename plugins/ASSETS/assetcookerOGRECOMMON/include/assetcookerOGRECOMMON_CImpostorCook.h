@@ -129,8 +129,10 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CImpostorCook
         OUTCOME_FAILED          /**< a file could not be made or written (reported as error) */
     };
 
-    struct GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP SSettings
+    class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP SSettings
     {
+        public:
+
         bool enabled;
         bool isForTreesOnly;            /**< the settings do not say which meshes get one */
         Float32 minRadius;

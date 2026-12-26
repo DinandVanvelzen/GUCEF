@@ -105,8 +105,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealRuntimeVirtualTextureConverter
     public:
 
     /** The settings of a RuntimeVirtualTexture asset as the package holds them */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SAsset
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SAsset
     {
+        public:
+
         CORE::CString name;
         CORE::CString materialType;     /**< without the enum prefix; "BaseColor_Normal_Specular" when the asset saves none: the default of the engine (the asset registry tags of 15 assets that save no MaterialType all give BaseColor_Normal_Specular) */
         bool isMaterialTypeSaved;

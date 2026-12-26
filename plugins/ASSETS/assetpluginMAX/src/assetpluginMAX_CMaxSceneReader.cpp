@@ -161,8 +161,8 @@ CMaxSceneReader::Read( void )
     ReadFacts();
     ReadNodes();
 
-    m_report.AddInfo( SourceName, m_vfsPath, "read " + CORE::UInt32ToString( (UInt32) m_scene.nodes.size() ) + " nodes, " + CORE::UInt32ToString( (UInt32) m_scene.meshes.size() ) + " meshes, " +
-                      CORE::UInt32ToString( (UInt32) m_scene.materials.size() ) + " materials, " + CORE::UInt32ToString( (UInt32) m_scene.textures.size() ) + " textures" );
+    m_report.AddInfo( SourceName, m_vfsPath, "read " + CORE::UInt32ToString( (UInt32) m_scene.m_nodes.size() ) + " nodes, " + CORE::UInt32ToString( (UInt32) m_scene.m_meshes.size() ) + " meshes, " +
+                      CORE::UInt32ToString( (UInt32) m_scene.m_materials.size() ) + " materials, " + CORE::UInt32ToString( (UInt32) m_scene.m_textures.size() ) + " textures" );
     m_report.AddSkipped( SourceName, m_vfsPath, "the streams Config, VideoPostQueue, SaveConfigData, ClassData, DllDirectory, ScriptedCustAttribDefs and the summaries hold render, viewport and plug-in settings: they are not part of the model" );
     return true;
 }
@@ -173,16 +173,16 @@ void
 CMaxSceneReader::ReadFacts( void )
 {GUCEF_TRACE;
 
-    if ( m_scene.provenance.sourceFormat.IsNULLOrEmpty() )
-        m_scene.provenance.sourceFormat = "max";
-    if ( m_scene.name.IsNULLOrEmpty() )
-        m_scene.name = ASSETCONVERTER::CVfsPaths::StemOf( m_vfsPath );
+    if ( m_scene.m_provenance.sourceFormat.IsNULLOrEmpty() )
+        m_scene.m_provenance.sourceFormat = "max";
+    if ( m_scene.m_name.IsNULLOrEmpty() )
+        m_scene.m_name = ASSETCONVERTER::CVfsPaths::StemOf( m_vfsPath );
 
     // right is +X, up is +Z and forward is +Y; the unit is an inch unless the file says otherwise, which is not read
-    m_scene.coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Z, MATH::SIGNEDAXIS_POSITIVE_Y, InchesPerMetre );
+    m_scene.m_coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Z, MATH::SIGNEDAXIS_POSITIVE_Y, InchesPerMetre );
     m_report.AddApproximation( SourceName, m_vfsPath, "the system unit of the scene is not read from the file: one unit is taken as one inch, the default of 3ds Max" );
 
-    CORE::CDataNode* facts = m_scene.extras.AddChild( "max", GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* facts = m_scene.m_extras.AddChild( "max", GUCEF_DATATYPE_OBJECT );
     facts->SetAttribute( "objects", m_model.GetObjectCount() );
     facts->SetAttribute( "classes", m_model.GetClassCount() );
     facts->SetAttribute( "assetRecords", m_assets.GetRecordCount() );
@@ -252,7 +252,7 @@ CMaxSceneReader::ReadNode( UInt32 object, Int32 parent, const TChildMap& childre
     const UInt32 index = m_scene.AddNode( name, parent );
     MATH::TFloat32Transform3D transform;
     controllers.ReadNodeTransform( object, name, transform );
-    m_scene.nodes[ index ].transform = transform;
+    m_scene.m_nodes[ index ].transform = transform;
     ReadGeometry( object, (Int32) index, name, controllers, materials );
 
     TChildMap::const_iterator found = children.find( object );
@@ -359,7 +359,7 @@ CMaxSceneReader::ReadGeometry( UInt32 object, Int32 assetNode, const CORE::CStri
     TMeshMap::const_iterator known = m_meshes.find( key );
     if ( known != m_meshes.end() )
     {
-        m_scene.nodes[ assetNode ].mesh = (*known).second;
+        m_scene.m_nodes[ assetNode ].mesh = (*known).second;
         return;
     }
 
@@ -386,10 +386,10 @@ CMaxSceneReader::ReadGeometry( UInt32 object, Int32 assetNode, const CORE::CStri
         m_report.AddWarning( SourceName, nodeName, "the geometry has no triangles: it is left out" );
         return;
     }
-    m_scene.meshes.push_back( mesh );
-    const Int32 meshIndex = (Int32) m_scene.meshes.size() - 1;
+    m_scene.m_meshes.push_back( mesh );
+    const Int32 meshIndex = (Int32) m_scene.m_meshes.size() - 1;
     m_meshes[ key ] = meshIndex;
-    m_scene.nodes[ assetNode ].mesh = meshIndex;
+    m_scene.m_nodes[ assetNode ].mesh = meshIndex;
 }
 
 /*-------------------------------------------------------------------------//

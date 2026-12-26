@@ -415,10 +415,10 @@ CUnrealWindDescriptor::Apply( const CUnrealMaterialGraph& graph, const CUnrealRe
     CORE::CDataNode wind( ExtensionName, GUCEF_DATATYPE_OBJECT );
     if ( !Describe( graph, resolved, wind ) )
         return false;
-    out.extensions.DelChild( ExtensionName );
-    out.extensions.AddChild( wind );
+    out.m_extensions.DelChild( ExtensionName );
+    out.m_extensions.AddChild( wind );
     if ( !hasOffsetGraph )
-        report.AddApproximation( SourceName, out.name, "world position offset (wind, model " + wind.GetAttributeValue( "model" ).AsString() + ") is described in " + ExtensionName + "; the engine has no wind shader yet" );
+        report.AddApproximation( SourceName, out.m_name, "world position offset (wind, model " + wind.GetAttributeValue( "model" ).AsString() + ") is described in " + ExtensionName + "; the engine has no wind shader yet" );
     return true;
 }
 

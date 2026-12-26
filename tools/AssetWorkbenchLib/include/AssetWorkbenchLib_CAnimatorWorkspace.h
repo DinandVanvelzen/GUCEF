@@ -286,13 +286,17 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAnimatorWorkspace : public GUI::CWorkspace
     typedef CORE::CTEventHandlerFunctor< CAnimatorWorkspace > TEventCallback;
 
     /** A widget of the shell shown in a host of the mode, and where it goes back to */
-    struct SBorrowed
+    class SBorrowed
     {
+        public:
+
         GUI::CWidget* widget;
         GUI::CWidget* home;
         bool wasVisible;
         CORE::CString position;
         CORE::CString size;
+    
+        SBorrowed( void ) : widget( GUCEF_NULL ), home( GUCEF_NULL ), wasVisible( false ), position(), size() {}
     };
     typedef GUCEF::vector< SBorrowed > TBorrowedVector;
 

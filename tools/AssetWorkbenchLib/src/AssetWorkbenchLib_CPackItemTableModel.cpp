@@ -612,9 +612,9 @@ void
 CPackItemTableModel::GetFormats( const CORE::CString& itemType, GUCEF::vector< CORE::CString >& formats )
 {GUCEF_TRACE;
 
-    static const char* const pictures[] = { "auto", "copy", "dds", "dds:bc7", "dds:bc3", "dds:bc1", "ktx:astc_6x6", "ktx:etc2", "png", GUCEF_NULL };
+    static const char* const pictures[] = { "auto", "copy", "dds", "dds:bc7", "dds:bc3", "dds:bc1", "ktx:astc_6x6", "ktx:etc2", "png", "webp", "jpg", "gupimg", "webm:vp9", GUCEF_NULL };
     static const char* const sounds[] = { "auto", "copy", "ogg", "opus", "flac", "wav", GUCEF_NULL };
-    static const char* const clips[] = { "auto", "copy", "webm", "webm:vp9", "webm:av1", GUCEF_NULL };
+    static const char* const clips[] = { "auto", "copy", "webm", "webm:vp9", "webm:av1", "webp", "gupimg", GUCEF_NULL };
     static const char* const engines[] = { "auto", "engine", "copy", GUCEF_NULL };
     static const char* const others[] = { "auto", "copy", GUCEF_NULL };
     const char* const* names = others;

@@ -444,14 +444,14 @@ void
 ResolveImporters( const CAssetPackManifest& manifest, SRunSetup& setup )
 {
     setup.importers.clear();
-    if ( CAssetPackManifest::AutoImporter == manifest.importer.Lowercase() )
+    if ( CAssetPackManifest::AutoImporter == manifest.m_importer.Lowercase() )
     {
         Plugins().GetImporters( setup.importers );
     }
     else
     {
         TAssetImporterPtr importer;
-        if ( Plugins().TryGetImporter( manifest.importer, importer ) )
+        if ( Plugins().TryGetImporter( manifest.m_importer, importer ) )
             setup.importers.push_back( importer );
     }
 }
@@ -466,7 +466,7 @@ CheckCookerRules( const CAssetPackManifest& manifest, SRunSetup& setup )
     CAssetPackManifest::GetCookerRules( names );
     for ( size_t r=0; r<names.size(); ++r )
     {
-        if ( !CAssetPackManifest::HasRule( manifest.rules, names[ r ] ) )
+        if ( !CAssetPackManifest::HasRule( manifest.m_rules, names[ r ] ) )
             continue;
         bool isSupported = false;
         for ( size_t c=0; c<setup.cookers.size(); ++c )
@@ -474,11 +474,11 @@ CheckCookerRules( const CAssetPackManifest& manifest, SRunSetup& setup )
         if ( isSupported )
             continue;
         CORE::CString otherTarget;
-        for ( size_t t=0; t<manifest.cookTargets.size() && otherTarget.IsNULLOrEmpty(); ++t )
+        for ( size_t t=0; t<manifest.m_cookTargets.size() && otherTarget.IsNULLOrEmpty(); ++t )
         {
             TAssetCookerPtr cooker;
-            if ( !Plugins().TryGetCooker( manifest.cookTargets[ t ], cooker ) || cooker->SupportsRule( names[ r ] ) )
-                otherTarget = manifest.cookTargets[ t ];
+            if ( !Plugins().TryGetCooker( manifest.m_cookTargets[ t ], cooker ) || cooker->SupportsRule( names[ r ] ) )
+                otherTarget = manifest.m_cookTargets[ t ];
         }
         if ( otherTarget.IsNULLOrEmpty() )
         {
@@ -502,8 +502,8 @@ FindOverriddenCookerRule( const CAssetPackManifest& manifest, const CORE::CDataN
         if ( !CAssetPackManifest::HasRule( settings, names[ r ] ) )
             continue;
         const CORE::CDataNode* own = settings.FindChild( names[ r ] );
-        const CORE::CDataNode* ofPack = manifest.rules.FindChild( names[ r ] );
-        if ( !CAssetPackManifest::HasRule( manifest.rules, names[ r ] ) || ( GUCEF_NULL == own ) != ( GUCEF_NULL == ofPack ) )
+        const CORE::CDataNode* ofPack = manifest.m_rules.FindChild( names[ r ] );
+        if ( !CAssetPackManifest::HasRule( manifest.m_rules, names[ r ] ) || ( GUCEF_NULL == own ) != ( GUCEF_NULL == ofPack ) )
             return names[ r ];
         if ( GUCEF_NULL != own && CCanonicalJson::Hash( *own ) != CCanonicalJson::Hash( *ofPack ) )
             return names[ r ];
@@ -518,21 +518,21 @@ ResolvePlugins( const CAssetPackManifest& manifest, const CAssetPipelineOptions&
     CAssetPluginRegistry& plugins = Plugins();
     if ( setup.importers.empty() )
     {
-        setup.problemSubject = manifest.importer;
-        if ( CAssetPackManifest::AutoImporter == manifest.importer.Lowercase() )
+        setup.problemSubject = manifest.m_importer;
+        if ( CAssetPackManifest::AutoImporter == manifest.m_importer.Lowercase() )
             setup.problem = "no importer is registered (are the importer plugins loaded?)";
         else
             setup.problem = "the importer is not registered (is its plugin loaded?)";
         return false;
     }
-    if ( !plugins.TryGetExporter( manifest.exporter, setup.exporter ) && PIPELINEMODE_FULL == options.mode )
+    if ( !plugins.TryGetExporter( manifest.m_exporter, setup.exporter ) && PIPELINEMODE_FULL == options.mode )
     {
-        setup.problemSubject = manifest.exporter;
+        setup.problemSubject = manifest.m_exporter;
         setup.problem = "the exporter of the intermediate is not registered (is its plugin loaded?)";
         return false;
     }
     if ( !options.noCook )
-        setup.targets = options.cookTargets.empty() ? manifest.cookTargets : options.cookTargets;
+        setup.targets = options.cookTargets.empty() ? manifest.m_cookTargets : options.cookTargets;
     for ( size_t i=0; i<setup.targets.size(); ++i )
     {
         TAssetCookerPtr cooker;
@@ -552,7 +552,7 @@ ResolvePlugins( const CAssetPackManifest& manifest, const CAssetPipelineOptions&
     }
     if ( !CheckCookerRules( manifest, setup ) )
         return false;
-    setup.profiles = manifest.cookProfiles;
+    setup.profiles = manifest.m_cookProfiles;
     if ( setup.profiles.empty() )
         setup.profiles.push_back( CCookProfile() );
 
@@ -576,8 +576,8 @@ CheckLicence( const CAssetPackManifest& manifest, CLicenceRecord& record, bool& 
     if ( !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( recordPath ) || !record.Load( recordPath ) )
         return "there is no readable licence record at " + recordPath;
     recordRead = true;
-    if ( record.id != manifest.licenceRecord )
-        return "the licence record at " + recordPath + " has the identifier " + record.id + ", not " + manifest.licenceRecord;
+    if ( record.m_id != manifest.m_licenceRecord )
+        return "the licence record at " + recordPath + " has the identifier " + record.m_id + ", not " + manifest.m_licenceRecord;
     CORE::CString refusal;
     record.AllowsConversion( refusal );
     return refusal;
@@ -752,21 +752,21 @@ ImportReplacementMesh( const CORE::CString& meshPath, const CAssetPackManifest& 
         return false;
     }
     CAssetPackManifest replacement;
-    replacement.id = manifest.id;
-    replacement.source = "/" + CVfsPaths::Normalize( CVfsPaths::FolderOf( meshPath ) );
-    replacement.intermediate = replacement.source;
+    replacement.m_id = manifest.m_id;
+    replacement.m_source = "/" + CVfsPaths::Normalize( CVfsPaths::FolderOf( meshPath ) );
+    replacement.m_intermediate = replacement.m_source;
     CAssetPackContext replacementContext;
     if ( !replacementContext.Open( replacement ) )
     {
         report.AddError( "AssetPipeline", meshPath, "the folder of the replacement mesh cannot be read" );
         return false;
     }
-    const CORE::CDataNode settings = scene.settings;
+    const CORE::CDataNode settings = scene.m_settings;
     CORE::CDataNode defaults( "settings", GUCEF_DATATYPE_OBJECT );
     importer->GetDefaultSettings( defaults );
-    scene.settings = defaults;
+    scene.m_settings = defaults;
     const bool imported = importer->Import( CVfsPaths::Join( CVfsPaths::FolderOf( meshPath ), CVfsPaths::NameOf( meshPath ) ), replacementContext, scene, report );
-    scene.settings = settings;
+    scene.m_settings = settings;
     scene.AddDependency( meshPath );
     if ( imported )
         report.AddInfo( "AssetPipeline", meshPath, "the authored mesh takes the place of the source" );
@@ -793,12 +793,12 @@ FindStaleCookTargets( const CAssetCacheEntry& stored, const CAssetCacheEntry::TP
     for ( CAssetCacheEntry::TPluginVersionMap::const_iterator c=cookerVersions.begin(); c!=cookerVersions.end(); ++c )
     {
         const CORE::CString target = GetTargetOfCookerKey( (*c).first );
-        CAssetCacheEntry::TPluginVersionMap::const_iterator recorded = stored.cookedBy.find( target );
-        if ( recorded != stored.cookedBy.end() && (*recorded).second == (*c).second )
+        CAssetCacheEntry::TPluginVersionMap::const_iterator recorded = stored.m_cookedBy.find( target );
+        if ( recorded != stored.m_cookedBy.end() && (*recorded).second == (*c).second )
             continue;
         if ( detail.IsNULLOrEmpty() )
         {
-            if ( recorded == stored.cookedBy.end() )
+            if ( recorded == stored.m_cookedBy.end() )
                 detail = (*c).first + " added";
             else
                 detail = (*c).first + " " + CORE::UInt32ToString( (*recorded).second ) + " -> " + CORE::UInt32ToString( (*c).second );
@@ -843,24 +843,24 @@ SaveCacheEntry( CAssetConversionJob& job, const CConversionReportEntry* entry, b
 {
     if ( GUCEF_NULL == entry || entry->HasErrors() )
         return;
-    job.cacheEntry.files = entry->files;
+    job.cacheEntry.m_files = entry->files;
     const CORE::CString entryPath = CAssetCacheEntry::GetEntryPath( intermediateDir, job.assetPath );
     CAssetCacheEntry previous;
     if ( VFS::CVfsGlobal::Instance()->GetVfs().FileExists( entryPath ) && previous.Load( entryPath ) )
     {
-        for ( size_t f=0; f<previous.superseded.size(); ++f )
-            if ( !HasFile( job.cacheEntry.superseded, previous.superseded[ f ] ) )
-                job.cacheEntry.superseded.push_back( previous.superseded[ f ] );
-        for ( size_t f=0; f<previous.files.size(); ++f )
+        for ( size_t f=0; f<previous.m_superseded.size(); ++f )
+            if ( !HasFile( job.cacheEntry.m_superseded, previous.m_superseded[ f ] ) )
+                job.cacheEntry.m_superseded.push_back( previous.m_superseded[ f ] );
+        for ( size_t f=0; f<previous.m_files.size(); ++f )
         {
-            const CConversionReportFile& old = previous.files[ f ];
-            if ( !old.IsCooked() || old.target.IsNULLOrEmpty() || HasFile( job.cacheEntry.files, old ) )
+            const CConversionReportFile& old = previous.m_files[ f ];
+            if ( !old.IsCooked() || old.target.IsNULLOrEmpty() || HasFile( job.cacheEntry.m_files, old ) )
                 continue;
             if ( job.cookerVersions.end() == job.cookerVersions.find( "cooker:" + old.target ) )
-                job.cacheEntry.files.push_back( old );
+                job.cacheEntry.m_files.push_back( old );
             else
-            if ( !HasFile( job.cacheEntry.superseded, old ) )
-                job.cacheEntry.superseded.push_back( old );
+            if ( !HasFile( job.cacheEntry.m_superseded, old ) )
+                job.cacheEntry.m_superseded.push_back( old );
         }
     }
     // the cookers that made the cooked files of this run; the stored versions of the other targets stay
@@ -870,10 +870,10 @@ SaveCacheEntry( CAssetConversionJob& job, const CConversionReportEntry* entry, b
         {
             CAssetCacheEntry::TPluginVersionMap::const_iterator v = job.cookerVersions.find( "cooker:" + job.cookTargets[ t ] );
             if ( v != job.cookerVersions.end() )
-                job.cacheEntry.cookedBy[ job.cookTargets[ t ] ] = (*v).second;
+                job.cacheEntry.m_cookedBy[ job.cookTargets[ t ] ] = (*v).second;
         }
     }
-    job.cacheEntry.cookPending = cookPending;
+    job.cacheEntry.m_cookPending = cookPending;
     if ( !job.cacheEntry.Save( CAssetCacheEntry::GetEntryPath( intermediateDir, job.assetPath ) ) )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: The cache entry of " << job.assetPath << " cannot be written" );
 }
@@ -919,11 +919,11 @@ MovePath( CORE::CString& path, const CORE::CString& from, const CORE::CString& t
 CORE::CString
 GetRecordedIntermediateDir( const CAssetCacheEntry& entry )
 {
-    const CORE::CString sidecar = "/" + CVfsPaths::WithoutExtension( entry.assetPath ) + ".conversion.json";
-    for ( size_t f=0; f<entry.files.size(); ++f )
+    const CORE::CString sidecar = "/" + CVfsPaths::WithoutExtension( entry.m_assetPath ) + ".conversion.json";
+    for ( size_t f=0; f<entry.m_files.size(); ++f )
     {
-        const CORE::CString path = CVfsPaths::Normalize( entry.files[ f ].path );
-        if ( !entry.files[ f ].IsCooked() && path.Length() > sidecar.Length() && path.EndsWith( sidecar ) )
+        const CORE::CString path = CVfsPaths::Normalize( entry.m_files[ f ].path );
+        if ( !entry.m_files[ f ].IsCooked() && path.Length() > sidecar.Length() && path.EndsWith( sidecar ) )
             return path.CutChars( sidecar.Length(), false );
     }
     return CORE::CString::Empty;
@@ -940,20 +940,20 @@ void
 CheckRigEditDocument( const CAssetCacheEntry& stored, CAssetCacheEntry& now )
 {
     const CORE::CString recordedDir = GetRecordedIntermediateDir( stored );
-    const CORE::CString intermediateDir = stored.intermediateDir.IsNULLOrEmpty() ? recordedDir : stored.intermediateDir;
-    const CORE::CString documentPath = CRigEditPostProcessor::GetDocumentPath( intermediateDir, stored.assetPath );
+    const CORE::CString intermediateDir = stored.m_intermediateDir.IsNULLOrEmpty() ? recordedDir : stored.m_intermediateDir;
+    const CORE::CString documentPath = CRigEditPostProcessor::GetDocumentPath( intermediateDir, stored.m_assetPath );
     if ( documentPath.IsNULLOrEmpty() )
         return;
-    CORE::CString key = CRigEditPostProcessor::GetDocumentPath( recordedDir, stored.assetPath );
-    if ( stored.dependencies.end() == stored.dependencies.find( key ) )
+    CORE::CString key = CRigEditPostProcessor::GetDocumentPath( recordedDir, stored.m_assetPath );
+    if ( stored.m_dependencies.end() == stored.m_dependencies.find( key ) )
         key = documentPath;
 
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     if ( vfs.FileExists( documentPath ) )
-        now.dependencies[ key ] = CContentHash::HashFile( documentPath );
+        now.m_dependencies[ key ] = CContentHash::HashFile( documentPath );
     else
-    if ( stored.dependencies.end() != stored.dependencies.find( key ) && vfs.FileExists( CConversionSidecar::GetPath( intermediateDir, stored.assetPath ) ) )
-        now.dependencies[ key ] = CORE::CString::Empty;
+    if ( stored.m_dependencies.end() != stored.m_dependencies.find( key ) && vfs.FileExists( CConversionSidecar::GetPath( intermediateDir, stored.m_assetPath ) ) )
+        now.m_dependencies[ key ] = CORE::CString::Empty;
 }
 
 /**
@@ -964,7 +964,7 @@ void
 ListRigMappingDocuments( const CAssetCacheEntry& stored, const CORE::CString& intermediateDir, const CORE::CString& assetPath, CORE::CString::StringVector& documents )
 {
     documents.clear();
-    if ( stored.plugins.end() != stored.plugins.find( CAssetAnimationExporter::SettingsName ) )
+    if ( stored.m_plugins.end() != stored.m_plugins.find( CAssetAnimationExporter::SettingsName ) )
     {
         CRigMappingLookup::ListDocuments( intermediateDir, assetPath, documents );
         return;
@@ -983,11 +983,11 @@ void
 CheckRigMappingDocuments( const CAssetCacheEntry& stored, CAssetCacheEntry& now )
 {
     const CORE::CString recordedDir = GetRecordedIntermediateDir( stored );
-    const CORE::CString intermediateDir = stored.intermediateDir.IsNULLOrEmpty() ? recordedDir : stored.intermediateDir;
+    const CORE::CString intermediateDir = stored.m_intermediateDir.IsNULLOrEmpty() ? recordedDir : stored.m_intermediateDir;
     if ( intermediateDir.IsNULLOrEmpty() )
         return;
     CORE::CString::StringVector documents;
-    ListRigMappingDocuments( stored, intermediateDir, stored.assetPath, documents );
+    ListRigMappingDocuments( stored, intermediateDir, stored.m_assetPath, documents );
     for ( size_t i=0; i<documents.size(); ++i )
     {
         // a file the conversion read keeps the path it was recorded with, which can be that of a staging folder
@@ -996,17 +996,17 @@ CheckRigMappingDocuments( const CAssetCacheEntry& stored, CAssetCacheEntry& now 
         if ( !recordedDir.IsNULLOrEmpty() && CVfsPaths::MakeRelative( intermediateDir, documents[ i ], relative ) )
         {
             const CORE::CString recorded = CVfsPaths::Join( recordedDir, relative );
-            if ( stored.dependencies.end() != stored.dependencies.find( recorded ) )
+            if ( stored.m_dependencies.end() != stored.m_dependencies.find( recorded ) )
                 key = recorded;
         }
-        now.dependencies[ key ] = CContentHash::HashFile( documents[ i ] );
+        now.m_dependencies[ key ] = CContentHash::HashFile( documents[ i ] );
     }
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-    if ( !vfs.FileExists( CConversionSidecar::GetPath( intermediateDir, stored.assetPath ) ) )
+    if ( !vfs.FileExists( CConversionSidecar::GetPath( intermediateDir, stored.m_assetPath ) ) )
         return;
-    for ( CAssetCacheEntry::THashMap::const_iterator d = stored.dependencies.begin(); d != stored.dependencies.end(); ++d )
+    for ( CAssetCacheEntry::THashMap::const_iterator d = stored.m_dependencies.begin(); d != stored.m_dependencies.end(); ++d )
         if ( (*d).first.EndsWith( CRigMappingLookup::FileSuffix ) && !vfs.FileExists( (*d).first ) && documents.end() == std::find( documents.begin(), documents.end(), (*d).first ) )
-            now.dependencies[ (*d).first ] = CORE::CString::Empty;
+            now.m_dependencies[ (*d).first ] = CORE::CString::Empty;
 }
 
 /**
@@ -1017,13 +1017,13 @@ void
 CheckAuthoredFiles( const CAssetCacheEntry& stored, CAssetCacheEntry& now )
 {
     const CORE::CString recordedDir = GetRecordedIntermediateDir( stored );
-    const CORE::CString intermediateDir = stored.intermediateDir.IsNULLOrEmpty() ? recordedDir : stored.intermediateDir;
+    const CORE::CString intermediateDir = stored.m_intermediateDir.IsNULLOrEmpty() ? recordedDir : stored.m_intermediateDir;
     if ( intermediateDir.IsNULLOrEmpty() )
         return;
     CORE::CString::StringVector placements;
     CAuthoredInputFiles::GetDefaultPlacements( placements );
     CORE::CString::StringVector paths;
-    CAuthoredInputFiles::ListOfAsset( intermediateDir, stored.assetPath, placements, paths );
+    CAuthoredInputFiles::ListOfAsset( intermediateDir, stored.m_assetPath, placements, paths );
     CORE::CString::StringSet keys;
     for ( size_t i=0; i<paths.size(); ++i )
     {
@@ -1032,18 +1032,18 @@ CheckAuthoredFiles( const CAssetCacheEntry& stored, CAssetCacheEntry& now )
         if ( !recordedDir.IsNULLOrEmpty() && CVfsPaths::MakeRelative( intermediateDir, paths[ i ], relative ) )
         {
             const CORE::CString recorded = CVfsPaths::Join( recordedDir, relative );
-            if ( stored.dependencies.end() != stored.dependencies.find( recorded ) )
+            if ( stored.m_dependencies.end() != stored.m_dependencies.find( recorded ) )
                 key = recorded;
         }
         keys.insert( key );
-        now.dependencies[ key ] = CContentHash::HashFile( paths[ i ] );
+        now.m_dependencies[ key ] = CContentHash::HashFile( paths[ i ] );
     }
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-    if ( !vfs.FileExists( CConversionSidecar::GetPath( intermediateDir, stored.assetPath ) ) )
+    if ( !vfs.FileExists( CConversionSidecar::GetPath( intermediateDir, stored.m_assetPath ) ) )
         return;
-    for ( CAssetCacheEntry::THashMap::const_iterator d = stored.dependencies.begin(); d != stored.dependencies.end(); ++d )
+    for ( CAssetCacheEntry::THashMap::const_iterator d = stored.m_dependencies.begin(); d != stored.m_dependencies.end(); ++d )
         if ( keys.end() == keys.find( (*d).first ) && CAuthoredInputFiles::IsAuthoredInput( (*d).first, placements ) && !vfs.FileExists( (*d).first ) )
-            now.dependencies[ (*d).first ] = CORE::CString::Empty;
+            now.m_dependencies[ (*d).first ] = CORE::CString::Empty;
 }
 
 /**
@@ -1080,7 +1080,7 @@ RelocateEntry( CAssetCacheEntry& entry, const CORE::CString& intermediateDir, co
 {
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     CORE::CString madeIn = GetRecordedIntermediateDir( entry );
-    if ( !madeIn.IsNULLOrEmpty() && vfs.FileExists( CConversionSidecar::GetPath( madeIn, entry.assetPath ) ) )
+    if ( !madeIn.IsNULLOrEmpty() && vfs.FileExists( CConversionSidecar::GetPath( madeIn, entry.m_assetPath ) ) )
         madeIn.Clear();
     const CORE::CString marker = "/" + ( target.IsNULLOrEmpty() ? CORE::CString::Empty : target + "/" ) + profile + "/" + packId + "/";
     CORE::CString::StringVector packMarkers;
@@ -1091,12 +1091,12 @@ RelocateEntry( CAssetCacheEntry& entry, const CORE::CString& intermediateDir, co
     packMarkers.push_back( "/" + packId + "/" );
     // the folder the cooked files of the present layout were made in: what comes before the folder of the asset
     CORE::CString cookedIn;
-    const CORE::CString assetMarker = "/" + CVfsPaths::WithoutExtension( CVfsPaths::Normalize( entry.assetPath ) ) + "/";
-    for ( size_t f=0; f<entry.files.size() && cookedIn.IsNULLOrEmpty() && !profileDir.IsNULLOrEmpty(); ++f )
+    const CORE::CString assetMarker = "/" + CVfsPaths::WithoutExtension( CVfsPaths::Normalize( entry.m_assetPath ) ) + "/";
+    for ( size_t f=0; f<entry.m_files.size() && cookedIn.IsNULLOrEmpty() && !profileDir.IsNULLOrEmpty(); ++f )
     {
-        if ( !entry.files[ f ].IsCooked() || entry.files[ f ].profile != profile || !IsFileOfCookTarget( entry.files[ f ], cookTarget ) )
+        if ( !entry.m_files[ f ].IsCooked() || entry.m_files[ f ].profile != profile || !IsFileOfCookTarget( entry.m_files[ f ], cookTarget ) )
             continue;
-        const CORE::CString path = "/" + CVfsPaths::Normalize( entry.files[ f ].path );
+        const CORE::CString path = "/" + CVfsPaths::Normalize( entry.m_files[ f ].path );
         const Int32 at = path.HasSubstr( assetMarker, true );
         if ( at <= 0 || path.HasSubstr( marker, true ) >= 0 )
             continue;
@@ -1108,9 +1108,9 @@ RelocateEntry( CAssetCacheEntry& entry, const CORE::CString& intermediateDir, co
     if ( cookedIn == CVfsPaths::Normalize( profileDir ) )
         cookedIn.Clear();
     bool changed = false;
-    for ( size_t f=0; f<entry.files.size(); ++f )
+    for ( size_t f=0; f<entry.m_files.size(); ++f )
     {
-        CConversionReportFile& file = entry.files[ f ];
+        CConversionReportFile& file = entry.m_files[ f ];
         CORE::CString::StringVector paths( file.references );
         paths.push_back( file.path );
         for ( size_t p=0; p<paths.size(); ++p )
@@ -1168,7 +1168,7 @@ RelocateDependencies( CAssetCacheEntry& entry, const CAssetPackContext& context,
     bool sidecarRead = false;
     bool changed = false;
     CAssetCacheEntry::THashMap moved;
-    for ( CAssetCacheEntry::THashMap::const_iterator d=entry.dependencies.begin(); d!=entry.dependencies.end(); ++d )
+    for ( CAssetCacheEntry::THashMap::const_iterator d=entry.m_dependencies.begin(); d!=entry.m_dependencies.end(); ++d )
     {
         CORE::CString path = (*d).first;
         if ( !vfs.FileExists( path ) )
@@ -1183,7 +1183,7 @@ RelocateDependencies( CAssetCacheEntry& entry, const CAssetPackContext& context,
                 if ( !sidecarRead )
                 {
                     CORE::CDataNode sidecar;
-                    const CORE::CString sidecarPath = CConversionSidecar::GetPath( intermediateDir, entry.assetPath );
+                    const CORE::CString sidecarPath = CConversionSidecar::GetPath( intermediateDir, entry.m_assetPath );
                     if ( vfs.FileExists( sidecarPath ) && CCanonicalJson::Load( sidecarPath, sidecar ) )
                         sidecar.GetValuesOfChildByName( "dependencies", named );
                     sidecarRead = true;
@@ -1200,7 +1200,7 @@ RelocateDependencies( CAssetCacheEntry& entry, const CAssetPackContext& context,
         }
         moved[ path ] = (*d).second;
     }
-    entry.dependencies = moved;
+    entry.m_dependencies = moved;
     return changed;
 }
 
@@ -1215,23 +1215,23 @@ RelocateStoredEntry( const CAssetConversionJob& job, CAssetCacheEntry& stored )
 
     // the dependencies first: the folder the entry was made in is read from the files before they move
     CORE::CString madeIn = GetRecordedIntermediateDir( stored );
-    if ( !madeIn.IsNULLOrEmpty() && vfs.FileExists( CConversionSidecar::GetPath( madeIn, stored.assetPath ) ) )
+    if ( !madeIn.IsNULLOrEmpty() && vfs.FileExists( CConversionSidecar::GetPath( madeIn, stored.m_assetPath ) ) )
         madeIn.Clear();
     bool changed = RelocateDependencies( stored, *job.context, madeIn, intermediateDir );
-    changed = RelocateEntry( stored, intermediateDir, CORE::CString::Empty, CORE::CString::Empty, manifest.id, CORE::CString::Empty, CORE::CString::Empty ) || changed;
+    changed = RelocateEntry( stored, intermediateDir, CORE::CString::Empty, CORE::CString::Empty, manifest.m_id, CORE::CString::Empty, CORE::CString::Empty ) || changed;
 
     CORE::CString::StringSet profiles;
-    for ( size_t f=0; f<stored.files.size(); ++f )
-        if ( stored.files[ f ].IsCooked() )
-            profiles.insert( stored.files[ f ].profile );
-    const UInt32 profileCount = manifest.cookProfiles.empty() ? 1 : (UInt32) manifest.cookProfiles.size();
+    for ( size_t f=0; f<stored.m_files.size(); ++f )
+        if ( stored.m_files[ f ].IsCooked() )
+            profiles.insert( stored.m_files[ f ].profile );
+    const UInt32 profileCount = manifest.m_cookProfiles.empty() ? 1 : (UInt32) manifest.m_cookProfiles.size();
     for ( CORE::CString::StringSet::const_iterator p=profiles.begin(); p!=profiles.end(); ++p )
     {
         if ( job.cookerVersions.size() <= 1 )
         {
             const CORE::CString variant = CAssetPipeline::GetCookVariantFolder( CORE::CString::Empty, (*p), 1, profileCount );
             const CORE::CString singleTarget = job.cookerVersions.empty() ? CORE::CString::Empty : GetTargetOfCookerKey( job.cookerVersions.begin()->first );
-            changed = RelocateEntry( stored, intermediateDir, (*p), CVfsPaths::Join( manifest.GetTargetOutputPath( singleTarget, outputDir ), variant ), manifest.id, CORE::CString::Empty, singleTarget ) || changed;
+            changed = RelocateEntry( stored, intermediateDir, (*p), CVfsPaths::Join( manifest.GetTargetOutputPath( singleTarget, outputDir ), variant ), manifest.m_id, CORE::CString::Empty, singleTarget ) || changed;
             continue;
         }
         for ( CAssetCacheEntry::TPluginVersionMap::const_iterator c=job.cookerVersions.begin(); c!=job.cookerVersions.end(); ++c )
@@ -1240,7 +1240,7 @@ RelocateStoredEntry( const CAssetConversionJob& job, CAssetCacheEntry& stored )
             const CORE::CString target = GetTargetOfCookerKey( (*c).first );
             const bool ownOutput = GUCEF_NULL != manifest.FindTargetOutput( target );
             const CORE::CString variant = GetTargetVariantFolder( manifest, target, (*p), (UInt32) job.cookerVersions.size(), profileCount );
-            changed = RelocateEntry( stored, intermediateDir, (*p), CVfsPaths::Join( manifest.GetTargetOutputPath( target, outputDir ), variant ), manifest.id,
+            changed = RelocateEntry( stored, intermediateDir, (*p), CVfsPaths::Join( manifest.GetTargetOutputPath( target, outputDir ), variant ), manifest.m_id,
                                      ownOutput ? CORE::CString::Empty : target, target ) || changed;
         }
     }
@@ -1307,52 +1307,52 @@ CookAssets( const CAssetPackManifest& manifest, const CAssetPipelineOptions& opt
         {
             const CORE::CString targetName = setup.cookers[ c ]->GetTargetName();
             const bool ownOutput = GUCEF_NULL != manifest.FindTargetOutput( targetName );
-            const CORE::CString variantFolder = GetTargetVariantFolder( manifest, targetName, setup.profiles[ p ].name,
+            const CORE::CString variantFolder = GetTargetVariantFolder( manifest, targetName, setup.profiles[ p ].m_name,
                                                                         (UInt32) setup.cookers.size(), (UInt32) setup.profiles.size() );
             const CORE::CString profileDir = CVfsPaths::Join( manifest.GetTargetOutputPath( targetName, outputDir ), variantFolder );
             CCookSettings cookSettings;
-            cookSettings.target = setup.cookers[ c ]->GetTargetName();
-            cookSettings.profile = setup.profiles[ p ];
-            cookSettings.packId = manifest.id;
-            cookSettings.resourcePath = CVfsPaths::Join( manifest.GetTargetOutputResourcePath( targetName ), variantFolder );
-            cookSettings.variantFolder = variantFolder;
-            cookSettings.sourceRoot = context.GetSourceRoot();
-            cookSettings.lodPolicy = manifest.GetLodPolicy();
-            const CORE::CDataNode* lod = manifest.rules.FindChild( "lod" );
+            cookSettings.m_target = setup.cookers[ c ]->GetTargetName();
+            cookSettings.m_profile = setup.profiles[ p ];
+            cookSettings.m_packId = manifest.m_id;
+            cookSettings.m_resourcePath = CVfsPaths::Join( manifest.GetTargetOutputResourcePath( targetName ), variantFolder );
+            cookSettings.m_variantFolder = variantFolder;
+            cookSettings.m_sourceRoot = context.GetSourceRoot();
+            cookSettings.m_lodPolicy = manifest.GetLodPolicy();
+            const CORE::CDataNode* lod = manifest.m_rules.FindChild( "lod" );
             if ( GUCEF_NULL != lod )
-                cookSettings.lodSettings = *lod;
-            cookSettings.colliderPolicy = manifest.GetColliderPolicy();
-            cookSettings.force = options.force;
-            manifest.GetPackSettings( cookSettings.settings );
+                cookSettings.m_lodSettings = *lod;
+            cookSettings.m_colliderPolicy = manifest.GetColliderPolicy();
+            cookSettings.m_force = options.force;
+            manifest.GetPackSettings( cookSettings.m_settings );
             for ( size_t j=0; j<jobs.size(); ++j )
             {
-                if ( !jobs[ j ].cookAllowed || !HasCookTarget( jobs[ j ].cookTargets, cookSettings.target ) )
+                if ( !jobs[ j ].cookAllowed || !HasCookTarget( jobs[ j ].cookTargets, cookSettings.m_target ) )
                     continue;
                 CCookSettings::SAsset asset;
                 asset.assetPath = jobs[ j ].assetPath;
                 asset.sidecarFile = CConversionSidecar::GetPath( intermediateDir, jobs[ j ].assetPath );
-                for ( size_t f=0; f<jobs[ j ].cacheEntry.files.size(); ++f )
-                    if ( !jobs[ j ].cacheEntry.files[ f ].IsCooked() )
-                        asset.files.push_back( jobs[ j ].cacheEntry.files[ f ].path );
-                cookSettings.assets.push_back( asset );
+                for ( size_t f=0; f<jobs[ j ].cacheEntry.m_files.size(); ++f )
+                    if ( !jobs[ j ].cacheEntry.m_files[ f ].IsCooked() )
+                        asset.files.push_back( jobs[ j ].cacheEntry.m_files[ f ].path );
+                cookSettings.m_assets.push_back( asset );
             }
             TAssetCookerPtr cooker = setup.cookers[ c ];
             // one cook at a time in the process: a caller that holds the lock for its whole cook phase is on this thread
             CCookPhaseLock cookLock;
             cookLock.OnPhase( PIPELINEPHASE_COOK );
-            report.SetCookTarget( cookSettings.target );
-            const bool cooked = cookSettings.assets.empty() || cooker->Cook( intermediateDir, profileDir, cookSettings, report );
+            report.SetCookTarget( cookSettings.m_target );
+            const bool cooked = cookSettings.m_assets.empty() || cooker->Cook( intermediateDir, profileDir, cookSettings, report );
             report.SetCookTarget( CORE::CString::Empty );
             cookLock.OnPhase( PIPELINEPHASE_REPORT );
             if ( !cooked )
             {
                 report.SelectAsset( CORE::CString::Empty );
-                report.AddError( setup.cookers[ c ]->GetTargetName(), setup.profiles[ p ].name, "the cooking failed" );
+                report.AddError( setup.cookers[ c ]->GetTargetName(), setup.profiles[ p ].m_name, "the cooking failed" );
                 // the cooked files of the target are not those of its cooker
                 for ( size_t j=0; j<jobs.size(); ++j )
                 {
                     CORE::CString::StringVector& cookTargets = jobs[ j ].cookTargets;
-                    cookTargets.erase( std::remove( cookTargets.begin(), cookTargets.end(), cookSettings.target ), cookTargets.end() );
+                    cookTargets.erase( std::remove( cookTargets.begin(), cookTargets.end(), cookSettings.m_target ), cookTargets.end() );
                 }
             }
 
@@ -1364,20 +1364,20 @@ CookAssets( const CAssetPackManifest& manifest, const CAssetPipelineOptions& opt
                 graphReport = report;
                 for ( size_t o=0; o<otherEntries.size(); ++o )
                 {
-                    if ( GUCEF_NULL != graphReport.FindEntry( otherEntries[ o ].assetPath ) )
+                    if ( GUCEF_NULL != graphReport.FindEntry( otherEntries[ o ].m_assetPath ) )
                         continue;
                     CAssetCacheEntry moved = otherEntries[ o ];
-                    RelocateEntry( moved, intermediateDir, setup.profiles[ p ].name, profileDir, manifest.id,
+                    RelocateEntry( moved, intermediateDir, setup.profiles[ p ].m_name, profileDir, manifest.m_id,
                                    setup.cookers.size() > 1 && !ownOutput ? targetName : CORE::CString::Empty, targetName );
-                    CConversionReportEntry& other = graphReport.SelectAsset( moved.assetPath );
+                    CConversionReportEntry& other = graphReport.SelectAsset( moved.m_assetPath );
                     other.cached = true;
-                    for ( size_t f=0; f<moved.files.size(); ++f )
-                        other.AddFile( moved.files[ f ] );
+                    for ( size_t f=0; f<moved.m_files.size(); ++f )
+                        other.AddFile( moved.m_files[ f ] );
                 }
                 graphSource = &graphReport;
             }
             CReferenceGraph graph;
-            graph.Build( *graphSource, setup.profiles[ p ].name, profileDir, cookSettings.target );
+            graph.Build( *graphSource, setup.profiles[ p ].m_name, profileDir, cookSettings.m_target );
             // the normalized relations of every asset with cooked files in the profile, from its sidecar
             const CConversionReport::TEntryVector& graphEntries = graphSource->GetEntries();
             for ( size_t e=0; e<graphEntries.size(); ++e )
@@ -1440,19 +1440,19 @@ RemoveSupersededFiles( const CAssetPackManifest& manifest, const CAssetPipelineO
             continue;
         CAssetCacheEntry stored;
         const CORE::CString entryPath = CAssetCacheEntry::GetEntryPath( intermediateDir, job.assetPath );
-        if ( !vfs.FileExists( entryPath ) || !stored.Load( entryPath ) || stored.cookPending || stored.superseded.empty() )
+        if ( !vfs.FileExists( entryPath ) || !stored.Load( entryPath ) || stored.m_cookPending || stored.m_superseded.empty() )
             continue;
         CAssetCacheEntry::TFileVector kept;
-        for ( size_t f=0; f<stored.superseded.size(); ++f )
+        for ( size_t f=0; f<stored.m_superseded.size(); ++f )
         {
-            if ( HasCookTarget( job.cookTargets, stored.superseded[ f ].target ) )
-                candidates.push_back( stored.superseded[ f ] );
+            if ( HasCookTarget( job.cookTargets, stored.m_superseded[ f ].target ) )
+                candidates.push_back( stored.m_superseded[ f ] );
             else
-                kept.push_back( stored.superseded[ f ] );
+                kept.push_back( stored.m_superseded[ f ] );
         }
-        if ( kept.size() == stored.superseded.size() )
+        if ( kept.size() == stored.m_superseded.size() )
             continue;
-        stored.superseded = kept;
+        stored.m_superseded = kept;
         changed.push_back( stored );
     }
     if ( candidates.empty() )
@@ -1491,7 +1491,7 @@ RemoveSupersededFiles( const CAssetPackManifest& manifest, const CAssetPipelineO
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: The cache entry " << relative << " cannot be read: files of earlier cooks are not removed" );
             return;
         }
-        AddNamedPaths( stored.files, named );
+        AddNamedPaths( stored.m_files, named );
         // an entry can record the folders a run made its files in before they were put in place
         for ( size_t c=0; c<setup.cookers.size(); ++c )
         {
@@ -1500,11 +1500,11 @@ RemoveSupersededFiles( const CAssetPackManifest& manifest, const CAssetPipelineO
             for ( size_t p=0; p<setup.profiles.size(); ++p )
             {
                 const CORE::CString profileDir = CVfsPaths::Join( manifest.GetTargetOutputPath( targetName, outputDir ),
-                    GetTargetVariantFolder( manifest, targetName, setup.profiles[ p ].name, (UInt32) setup.cookers.size(), (UInt32) setup.profiles.size() ) );
+                    GetTargetVariantFolder( manifest, targetName, setup.profiles[ p ].m_name, (UInt32) setup.cookers.size(), (UInt32) setup.profiles.size() ) );
                 CAssetCacheEntry moved = stored;
-                if ( RelocateEntry( moved, intermediateDir, setup.profiles[ p ].name, profileDir, manifest.id,
+                if ( RelocateEntry( moved, intermediateDir, setup.profiles[ p ].m_name, profileDir, manifest.m_id,
                                     setup.cookers.size() > 1 && !ownOutput ? targetName : CORE::CString::Empty, targetName ) )
-                    AddNamedPaths( moved.files, named );
+                    AddNamedPaths( moved.m_files, named );
             }
         }
     }
@@ -1519,7 +1519,7 @@ RemoveSupersededFiles( const CAssetPackManifest& manifest, const CAssetPipelineO
             continue;
         for ( size_t p=0; p<setup.profiles.size(); ++p )
         {
-            if ( setup.profiles[ p ].name != file.profile )
+            if ( setup.profiles[ p ].m_name != file.profile )
                 continue;
             const CORE::CString profileDir = CVfsPaths::Join( manifest.GetTargetOutputPath( file.target, outputDir ),
                 GetTargetVariantFolder( manifest, file.target, file.profile, (UInt32) setup.cookers.size(), (UInt32) setup.profiles.size() ) );
@@ -1533,11 +1533,11 @@ RemoveSupersededFiles( const CAssetPackManifest& manifest, const CAssetPipelineO
         }
     }
     for ( size_t i=0; i<changed.size(); ++i )
-        if ( !changed[ i ].Save( CAssetCacheEntry::GetEntryPath( intermediateDir, changed[ i ].assetPath ) ) )
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: The cache entry of " << changed[ i ].assetPath << " cannot be written" );
+        if ( !changed[ i ].Save( CAssetCacheEntry::GetEntryPath( intermediateDir, changed[ i ].m_assetPath ) ) )
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: The cache entry of " << changed[ i ].m_assetPath << " cannot be written" );
     if ( removed > 0 )
     {
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: Pack " << manifest.id << ": " << removed << " files of earlier cooks removed" );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: Pack " << manifest.m_id << ": " << removed << " files of earlier cooks removed" );
     }
 }
 
@@ -1564,10 +1564,10 @@ CookOnlyRun( const CAssetPackManifest& manifest, const CAssetPipelineOptions& op
         if ( !vfs.FileExists( entryPath ) || !stored.Load( entryPath ) )
             missing = "there is no cache entry of the asset in the intermediate";
         else
-            RelocateEntry( stored, intermediateDir, CORE::CString::Empty, CORE::CString::Empty, manifest.id, CORE::CString::Empty, CORE::CString::Empty );
-        for ( size_t f=0; missing.IsNULLOrEmpty() && f<stored.files.size(); ++f )
-            if ( !stored.files[ f ].IsCooked() && !vfs.FileExists( stored.files[ f ].path ) )
-                missing = "the intermediate file " + stored.files[ f ].path + " is gone";
+            RelocateEntry( stored, intermediateDir, CORE::CString::Empty, CORE::CString::Empty, manifest.m_id, CORE::CString::Empty, CORE::CString::Empty );
+        for ( size_t f=0; missing.IsNULLOrEmpty() && f<stored.m_files.size(); ++f )
+            if ( !stored.m_files[ f ].IsCooked() && !vfs.FileExists( stored.m_files[ f ].path ) )
+                missing = "the intermediate file " + stored.m_files[ f ].path + " is gone";
         if ( !missing.IsNULLOrEmpty() )
         {
             entry.skipped = true;
@@ -1575,9 +1575,9 @@ CookOnlyRun( const CAssetPackManifest& manifest, const CAssetPipelineOptions& op
             continue;
         }
         entry.cached = true;
-        for ( size_t f=0; f<stored.files.size(); ++f )
-            if ( !stored.files[ f ].IsCooked() )
-                entry.AddFile( stored.files[ f ] );
+        for ( size_t f=0; f<stored.m_files.size(); ++f )
+            if ( !stored.m_files[ f ].IsCooked() )
+                entry.AddFile( stored.m_files[ f ] );
         job.cacheEntry = stored;
         job.cached = true;
         job.cookPending = true;
@@ -1619,7 +1619,7 @@ CookOnlyRun( const CAssetPackManifest& manifest, const CAssetPipelineOptions& op
     RemoveSupersededFiles( manifest, options, setup, jobs, report );
     report.SaveJson( reportPath );
     report.SaveSummary( CVfsPaths::WithoutExtension( reportPath ) + ".txt" );
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: Pack " << manifest.id << " cooked from its intermediate: " << withIntermediate << " of " << (UInt32) jobs.size() << " assets" );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: Pack " << manifest.m_id << " cooked from its intermediate: " << withIntermediate << " of " << (UInt32) jobs.size() << " assets" );
     return !report.HasFailures();
 }
 
@@ -1766,29 +1766,29 @@ CAssetPipeline::CheckStoredEntry( const CAssetCacheEntry& stored, const CORE::CS
     const CORE::CString sourceHash = sourceVfsPath.IsNULLOrEmpty() ? CORE::CString::Empty : CContentHash::HashFile( sourceVfsPath );
     sourceVerified = !sourceHash.IsNULLOrEmpty();
     if ( sourceVerified )
-        now.sourceHash = sourceHash;
+        now.m_sourceHash = sourceHash;
 
     // the settings, when the caller knows them
     if ( !expectedSettingsHash.IsNULLOrEmpty() )
-        now.settingsHash = expectedSettingsHash;
+        now.m_settingsHash = expectedSettingsHash;
 
     // the plugins that are there now; the others cannot be judged
-    CAssetCacheEntry::TPluginVersionMap::const_iterator p = stored.plugins.begin();
-    while ( judgePluginVersions && p != stored.plugins.end() )
+    CAssetCacheEntry::TPluginVersionMap::const_iterator p = stored.m_plugins.begin();
+    while ( judgePluginVersions && p != stored.m_plugins.end() )
     {
         UInt32 version = 0;
         if ( GetCurrentPluginVersion( (*p).first, version ) )
-            now.plugins[ (*p).first ] = version;
+            now.m_plugins[ (*p).first ] = version;
         ++p;
     }
 
     // the files the import read besides the source
-    CAssetCacheEntry::THashMap::const_iterator d = stored.dependencies.begin();
-    while ( d != stored.dependencies.end() )
+    CAssetCacheEntry::THashMap::const_iterator d = stored.m_dependencies.begin();
+    while ( d != stored.m_dependencies.end() )
     {
         const CORE::CString hash = CContentHash::HashFile( (*d).first );
         if ( !hash.IsNULLOrEmpty() )
-            now.dependencies[ (*d).first ] = hash;
+            now.m_dependencies[ (*d).first ] = hash;
         ++d;
     }
 
@@ -1801,8 +1801,8 @@ CAssetPipeline::CheckStoredEntry( const CAssetCacheEntry& stored, const CORE::CS
         return reason;
 
     // the cookers that are there now: the cooked files of another version are out of date
-    CAssetCacheEntry::TPluginVersionMap::const_iterator c = stored.cookedBy.begin();
-    while ( c != stored.cookedBy.end() )
+    CAssetCacheEntry::TPluginVersionMap::const_iterator c = stored.m_cookedBy.begin();
+    while ( c != stored.m_cookedBy.end() )
     {
         UInt32 version = 0;
         if ( GetCurrentPluginVersion( "cooker:" + (*c).first, version ) && version != (*c).second )
@@ -1850,9 +1850,9 @@ CAssetPipeline::EvaluateCache( const CAssetConversionJob& job        ,
 
     // the parts of the key that are known before the import
     current = CAssetCacheEntry();
-    current.assetPath = job.assetPath;
-    current.sourceHash = CContentHash::HashFile( vfsPath );
-    if ( current.sourceHash.IsNULLOrEmpty() )
+    current.m_assetPath = job.assetPath;
+    current.m_sourceHash = CContentHash::HashFile( vfsPath );
+    if ( current.m_sourceHash.IsNULLOrEmpty() )
     {
         sourceProblem = "the source " + vfsPath + " cannot be read";
         return false;
@@ -1862,7 +1862,7 @@ CAssetPipeline::EvaluateCache( const CAssetConversionJob& job        ,
         CORE::CDataNode* effective = keySettings.AddChild( settings );
         effective->SetName( "effective" );
         keySettings.SetAttribute( "processing", job.processingHash );
-        current.settingsHash = CCanonicalJson::Hash( keySettings );
+        current.m_settingsHash = CCanonicalJson::Hash( keySettings );
     }
 
     // the stored entry with the current versions of its plugins and the current hashes of its dependencies
@@ -1871,49 +1871,49 @@ CAssetPipeline::EvaluateCache( const CAssetConversionJob& job        ,
         return false;
     hasStored = true;
     // a run into staging folders that were put in place afterwards recorded the paths of those
-    stored.relocated = RelocateStoredEntry( job, stored );
+    stored.m_relocated = RelocateStoredEntry( job, stored );
     CAssetCacheEntry now = current;
-    CAssetCacheEntry::TPluginVersionMap::const_iterator p = stored.plugins.begin();
-    while ( p != stored.plugins.end() )
+    CAssetCacheEntry::TPluginVersionMap::const_iterator p = stored.m_plugins.begin();
+    while ( p != stored.m_plugins.end() )
     {
         UInt32 version = 0;
         if ( GetCurrentPluginVersion( (*p).first, version ) )
-            now.plugins[ (*p).first ] = version;
+            now.m_plugins[ (*p).first ] = version;
         ++p;
     }
     CORE::CString::StringVector dependencyPaths;
-    CAssetCacheEntry::THashMap::const_iterator d = stored.dependencies.begin();
-    while ( d != stored.dependencies.end() )
+    CAssetCacheEntry::THashMap::const_iterator d = stored.m_dependencies.begin();
+    while ( d != stored.m_dependencies.end() )
     {
         dependencyPaths.push_back( (*d).first );
         ++d;
     }
     // an authored input of the asset in the intermediate (its rig edit document) that came since the last run is a changed dependency
     const CORE::CString rigEditPath = CRigEditPostProcessor::GetDocumentPath( intermediateDir, job.assetPath );
-    if ( stored.dependencies.end() == stored.dependencies.find( rigEditPath ) && VFS::CVfsGlobal::Instance()->GetVfs().FileExists( rigEditPath ) )
+    if ( stored.m_dependencies.end() == stored.m_dependencies.find( rigEditPath ) && VFS::CVfsGlobal::Instance()->GetVfs().FileExists( rigEditPath ) )
         dependencyPaths.push_back( rigEditPath );
     // so are its rig mapping files
     CORE::CString::StringVector mappingPaths;
     ListRigMappingDocuments( stored, intermediateDir, job.assetPath, mappingPaths );
     for ( size_t i=0; i<mappingPaths.size(); ++i )
-        if ( stored.dependencies.end() == stored.dependencies.find( mappingPaths[ i ] ) )
+        if ( stored.m_dependencies.end() == stored.m_dependencies.find( mappingPaths[ i ] ) )
             dependencyPaths.push_back( mappingPaths[ i ] );
     // and the other authored inputs of the asset the run names
     CORE::CString::StringVector authoredPaths;
     ListAuthoredInputs( intermediateDir, job.assetPath, job.authoredInputPlacements, authoredPaths );
     for ( size_t i=0; i<authoredPaths.size(); ++i )
-        if ( stored.dependencies.end() == stored.dependencies.find( authoredPaths[ i ] ) )
+        if ( stored.m_dependencies.end() == stored.m_dependencies.find( authoredPaths[ i ] ) )
             dependencyPaths.push_back( authoredPaths[ i ] );
-    HashFiles( dependencyPaths, now.dependencies );
+    HashFiles( dependencyPaths, now.m_dependencies );
     reason = stored.CompareWith( now, detail );
     if ( ACTIVITYREASON_UNCHANGED == reason )
     {
-        for ( size_t f=0; f<stored.files.size(); ++f )
+        for ( size_t f=0; f<stored.m_files.size(); ++f )
         {
-            if ( !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( stored.files[ f ].path ) )
+            if ( !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( stored.m_files[ f ].path ) )
             {
                 reason = ACTIVITYREASON_OUTPUT_MISSING;
-                detail = stored.files[ f ].path;
+                detail = stored.m_files[ f ].path;
                 break;
             }
         }
@@ -1939,8 +1939,8 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
     const CAssetPackManifest& manifest = *job.manifest;
     CAssetPackContext& context = *job.context;
     CConversionReport& report = job.report;
-    report.SetPackId( manifest.id );
-    report.SetLicenceRecordId( manifest.licenceRecord );
+    report.SetPackId( manifest.m_id );
+    report.SetLicenceRecordId( manifest.m_licenceRecord );
     CConversionReportEntry& entry = report.SelectAsset( job.assetPath );
     entry.importer = job.importer->GetName();
     const CORE::CString vfsPath = context.ToVfsPath( job.assetPath );
@@ -1975,13 +1975,13 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
         CORE::CString::StringVector staleTargets;
         CORE::CString staleDetail;
         FindStaleCookTargets( stored, job.cookerVersions, staleTargets, staleDetail );
-        if ( stored.cookPending )
+        if ( stored.m_cookPending )
             GetAllCookTargets( job.cookerVersions, staleTargets );
         entry.cached = true;
-        for ( size_t f=0; f<stored.files.size(); ++f )
-            if ( !( stored.files[ f ].IsCooked() && HasCookTarget( staleTargets, stored.files[ f ].target ) ) )
-                entry.AddFile( stored.files[ f ] );
-        if ( stored.relocated )
+        for ( size_t f=0; f<stored.m_files.size(); ++f )
+            if ( !( stored.m_files[ f ].IsCooked() && HasCookTarget( staleTargets, stored.m_files[ f ].target ) ) )
+                entry.AddFile( stored.m_files[ f ] );
+        if ( stored.m_relocated )
         {
             // other readers of the entry find the files where they are
             stored.ComputeKey();
@@ -1990,7 +1990,7 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
         }
         job.cacheEntry = stored;
         job.cached = true;
-        if ( stored.cookPending )
+        if ( stored.m_cookPending )
         {
             // the intermediate stands, an earlier run did not get to the cooking: this run cooks it
             job.cookPending = true;
@@ -2015,15 +2015,15 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
 
     // the import
     CAssetScene scene;
-    scene.name = CVfsPaths::StemOf( job.assetPath );
-    scene.settings = settings;
-    scene.provenance.packId = manifest.id;
-    scene.provenance.assetPath = job.assetPath;
-    scene.provenance.sourceId = job.assetPath;
-    scene.provenance.sourceFormat = CVfsPaths::ExtensionOf( job.assetPath );
-    scene.provenance.importerName = job.importer->GetName();
-    scene.provenance.importerVersion = job.importer->GetVersion();
-    scene.provenance.converterVersion = CAssetConverterGlobal::GetConverterVersion();
+    scene.m_name = CVfsPaths::StemOf( job.assetPath );
+    scene.m_settings = settings;
+    scene.m_provenance.packId = manifest.m_id;
+    scene.m_provenance.assetPath = job.assetPath;
+    scene.m_provenance.sourceId = job.assetPath;
+    scene.m_provenance.sourceFormat = CVfsPaths::ExtensionOf( job.assetPath );
+    scene.m_provenance.importerName = job.importer->GetName();
+    scene.m_provenance.importerVersion = job.importer->GetVersion();
+    scene.m_provenance.converterVersion = CAssetConverterGlobal::GetConverterVersion();
     // an authored mesh takes the place of what the importer makes of the source
     CORE::CString replacementMesh;
     CORE::CString replacementProblem;
@@ -2050,14 +2050,14 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
         Finish( job, ACTIVITYACTION_FAILED, reason, detail, startTicks );
         return false;
     }
-    if ( scene.provenance.sourceFormat.IsNULLOrEmpty() )
-        scene.provenance.sourceFormat = CVfsPaths::ExtensionOf( job.assetPath );
-    current.plugins[ "importer:" + job.importer->GetName() ] = job.importer->GetVersion();
+    if ( scene.m_provenance.sourceFormat.IsNULLOrEmpty() )
+        scene.m_provenance.sourceFormat = CVfsPaths::ExtensionOf( job.assetPath );
+    current.m_plugins[ "importer:" + job.importer->GetName() ] = job.importer->GetVersion();
     CORE::CString::StringVector missingTools;
     job.importer->GetMissingTools( missingTools );
     for ( size_t i=0; i<missingTools.size(); ++i )
-        current.plugins[ CIAssetImporter::GetMissingToolKey( job.importer->GetName(), missingTools[ i ] ) ] = 1;
-    current.plugins[ ConverterPluginKey ] = CAssetConverterGlobal::GetConverterVersion();
+        current.m_plugins[ CIAssetImporter::GetMissingToolKey( job.importer->GetName(), missingTools[ i ] ) ] = 1;
+    current.m_plugins[ ConverterPluginKey ] = CAssetConverterGlobal::GetConverterVersion();
 
     // the normalisation
     if ( !CAssetNormaliser::Normalise( scene, report ) )
@@ -2071,7 +2071,7 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
 
     // the post-processors: the stack of the manifest for the source format, else the default of the importer
     CPluginStackEntry::TEntryVector stack;
-    if ( !manifest.GetPostProcessorStack( scene.provenance.sourceFormat, stack ) )
+    if ( !manifest.GetPostProcessorStack( scene.m_provenance.sourceFormat, stack ) )
     {
         CORE::CString::StringVector names;
         job.importer->GetDefaultPostProcessors( names );
@@ -2094,18 +2094,18 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
             report.AddError( PipelineSource, stack[ i ].name, "the post-processor is not registered" );
             continue;
         }
-        if ( !processor->AppliesTo( scene.provenance.sourceFormat ) )
+        if ( !processor->AppliesTo( scene.m_provenance.sourceFormat ) )
             continue;
         CORE::CDataNode pluginSettings;
-        CImportSettingsBuilder::GetPluginSettings( scene.settings, stack[ i ].settings, processor->GetName(), pluginSettings );
+        CImportSettingsBuilder::GetPluginSettings( scene.m_settings, stack[ i ].settings, processor->GetName(), pluginSettings );
         pluginSettings.SetAttribute( CIAssetPostProcessor::SettingIntermediateDir, intermediateDir );
         pluginSettings.SetAttribute( CIAssetPostProcessor::SettingAssetPath, job.assetPath );
-        pluginSettings.SetAttribute( CIAssetPostProcessor::SettingSourceHash, current.sourceHash );
+        pluginSettings.SetAttribute( CIAssetPostProcessor::SettingSourceHash, current.m_sourceHash );
         if ( !processor->IsActiveFor( scene, pluginSettings ) )
             continue;
         if ( !processor->Process( scene, pluginSettings, report ) )
             report.AddError( processor->GetName(), job.assetPath, "the post-processor failed" );
-        current.plugins[ "postProcessor:" + processor->GetName() ] = processor->GetVersion();
+        current.m_plugins[ "postProcessor:" + processor->GetName() ] = processor->GetVersion();
     }
     if ( entry.HasErrors() )
     {
@@ -2114,11 +2114,11 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
     }
 
     // the textures
-    for ( size_t t=0; t<scene.textures.size(); ++t )
+    for ( size_t t=0; t<scene.m_textures.size(); ++t )
     {
         if ( report.IsCancellationRequested() )
             return FinishCancelled( job, entry, startTicks );
-        job.baker->Bake( scene.textures[ t ], report );
+        job.baker->Bake( scene.m_textures[ t ], report );
     }
     if ( report.IsCancellationRequested() )
         return FinishCancelled( job, entry, startTicks );
@@ -2136,12 +2136,12 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
             continue;
         }
         CORE::CDataNode pluginSettings;
-        CImportSettingsBuilder::GetPluginSettings( scene.settings, validators[ i ].settings, validator->GetName(), pluginSettings );
+        CImportSettingsBuilder::GetPluginSettings( scene.m_settings, validators[ i ].settings, validator->GetName(), pluginSettings );
         if ( job.maxBones > 0 && pluginSettings.GetAttributeValueOrChildValueByName( "maxBones" ).IsNULLOrEmpty() )
             pluginSettings.SetAttribute( "maxBones", job.maxBones );
         if ( !validator->Validate( scene, pluginSettings, report ) )
             report.AddWarning( validator->GetName(), job.assetPath, "the validator could not run" );
-        current.plugins[ "validator:" + validator->GetName() ] = validator->GetVersion();
+        current.m_plugins[ "validator:" + validator->GetName() ] = validator->GetVersion();
     }
     const bool validationErrors = entry.GetItemCount( REPORTITEM_ERROR ) > errorsBefore;
 
@@ -2165,7 +2165,7 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
     if ( CMaterialGraphExporter::AppliesTo( scene ) )
     {
         CMaterialGraphExporter::Export( scene, intermediateDir, job.assetPath, report );
-        current.plugins[ "materialGraphs" ] = CMaterialGraphExporter::Version;
+        current.m_plugins[ "materialGraphs" ] = CMaterialGraphExporter::Version;
         if ( entry.HasErrors() && !validationErrors )
         {
             Finish( job, ACTIVITYACTION_FAILED, reason, detail, startTicks );
@@ -2179,13 +2179,13 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
         Finish( job, ACTIVITYACTION_FAILED, reason, detail, startTicks );
         return false;
     }
-    current.plugins[ "exporter:" + job.exporter->GetName() ] = job.exporter->GetVersion();
+    current.m_plugins[ "exporter:" + job.exporter->GetName() ] = job.exporter->GetVersion();
 
     // the skeletons, rig mapping proposals and clips of a skinned asset; their facts go into the sidecar
     if ( CAssetAnimationExporter::AppliesTo( scene ) )
     {
-        CAssetAnimationExporter::Export( scene, intermediateDir, job.assetPath, manifest.licenceRecord, report );
-        current.plugins[ CAssetAnimationExporter::SettingsName ] = CAssetAnimationExporter::Version;
+        CAssetAnimationExporter::Export( scene, intermediateDir, job.assetPath, manifest.m_licenceRecord, report );
+        current.m_plugins[ CAssetAnimationExporter::SettingsName ] = CAssetAnimationExporter::Version;
         if ( entry.HasErrors() && !validationErrors )
         {
             Finish( job, ACTIVITYACTION_FAILED, reason, detail, startTicks );
@@ -2197,7 +2197,7 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
     if ( CAssetAnimationGraphExporter::AppliesTo( scene ) )
     {
         CAssetAnimationGraphExporter::Export( scene, intermediateDir, job.assetPath, report );
-        current.plugins[ "animationGraphs" ] = CAssetAnimationGraphExporter::Version;
+        current.m_plugins[ "animationGraphs" ] = CAssetAnimationGraphExporter::Version;
         if ( entry.HasErrors() && !validationErrors )
         {
             Finish( job, ACTIVITYACTION_FAILED, reason, detail, startTicks );
@@ -2210,7 +2210,7 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
     if ( CAssetRigDocumentExporter::AppliesTo( scene ) )
     {
         CAssetRigDocumentExporter::Export( scene, intermediateDir, job.assetPath, report );
-        current.plugins[ "rigDocuments" ] = CAssetRigDocumentExporter::Version;
+        current.m_plugins[ "rigDocuments" ] = CAssetRigDocumentExporter::Version;
         if ( entry.HasErrors() && !validationErrors )
         {
             Finish( job, ACTIVITYACTION_FAILED, reason, detail, startTicks );
@@ -2222,7 +2222,7 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
     if ( CAssetSocketExporter::AppliesTo( scene ) )
     {
         CAssetSocketExporter::Export( scene, intermediateDir, job.assetPath, report );
-        current.plugins[ "originSockets" ] = CAssetSocketExporter::Version;
+        current.m_plugins[ "originSockets" ] = CAssetSocketExporter::Version;
         if ( entry.HasErrors() && !validationErrors )
         {
             Finish( job, ACTIVITYACTION_FAILED, reason, detail, startTicks );
@@ -2232,7 +2232,7 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
 
     const CORE::CString sidecarPath = CConversionSidecar::GetPath( intermediateDir, job.assetPath );
     CORE::CDataNode sidecar;
-    CConversionSidecar::Build( scene, entry, layers, manifest.licenceRecord, context, intermediateDir, sidecar );
+    CConversionSidecar::Build( scene, entry, layers, manifest.m_licenceRecord, context, intermediateDir, sidecar );
     if ( !CCanonicalJson::Store( sidecarPath, sidecar ) )
     {
         report.AddError( PipelineSource, sidecarPath, "the sidecar cannot be written" );
@@ -2246,8 +2246,8 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
     ListAuthoredInputs( intermediateDir, job.assetPath, job.authoredInputPlacements, authoredPaths );
     for ( size_t i=0; i<authoredPaths.size(); ++i )
         scene.AddDependency( authoredPaths[ i ] );
-    HashFiles( scene.dependencies, current.dependencies );
-    current.files = entry.files;
+    HashFiles( scene.m_dependencies, current.m_dependencies );
+    current.m_files = entry.files;
     current.ComputeKey();
     job.cacheEntry = current;
     job.converted = true;
@@ -2313,7 +2313,7 @@ CAssetPipeline::Refuse( const CORE::CString& reason, const CAssetPipelineOptions
 {GUCEF_TRACE;
 
     report.SetRefused( reason );
-    GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetPipeline: Pack " << context.GetManifest().id << " is refused: " << reason );
+    GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetPipeline: Pack " << context.GetManifest().m_id << " is refused: " << reason );
     const CORE::CString::StringVector& files = context.GetFiles();
     for ( size_t f=0; f<files.size(); ++f )
     {
@@ -2348,15 +2348,15 @@ MakeIndexInputs( const CAssetPackManifest& manifest, const CAssetPackContext& co
 {GUCEF_TRACE;
 
     listing.SetVfsRoot( context.GetSourceRoot() );
-    listing.SetPackName( manifest.id );
+    listing.SetPackName( manifest.m_id );
     const CORE::CString::StringVector& files = context.GetFiles();
     for ( size_t i=0; i<files.size(); ++i )
         listing.AddFile( files[ i ] );
 
     CAssetPluginRegistry& registry = Plugins();
     registry.RecognisePack( listing, profile );
-    buildOptions.packName = manifest.id;
-    buildOptions.packTitle = manifest.title;
+    buildOptions.packName = manifest.m_id;
+    buildOptions.packTitle = manifest.m_title;
     buildOptions.tool = "AssetConverterLib";
     buildOptions.toolVersion = CORE::UInt32ToString( CAssetConverterGlobal::GetConverterVersion() );
     buildOptions.outputRoot = "intermediate";
@@ -2365,9 +2365,9 @@ MakeIndexInputs( const CAssetPackManifest& manifest, const CAssetPackContext& co
     registry.GetImporters( importers );
     for ( size_t i=0; i<importers.size(); ++i )
         buildOptions.plugins[ "recogniser:" + importers[ i ]->GetName() ] = importers[ i ]->GetVersion();
-    buildOptions.licence.recordId = manifest.licenceRecord;
+    buildOptions.licence.recordId = manifest.m_licenceRecord;
     if ( GUCEF_NULL != record )
-        for ( CORE::CString::StringSet::const_iterator r = record->restrictions.begin(); r != record->restrictions.end(); ++r )
+        for ( CORE::CString::StringSet::const_iterator r = record->m_restrictions.begin(); r != record->m_restrictions.end(); ++r )
             buildOptions.licence.restrictions.push_back( *r );
 }
 
@@ -2415,7 +2415,7 @@ CAssetPipeline::UpdateIndex( const CAssetPackManifest& manifest, const CAssetPip
     CPackIndexUpdater updater( Plugins().GetKinds() );
     CPackIndexDocument document;
     updater.EnsureIndex( listing, profile, buildOptions, updateOptions, indexFolder, document, m_lastIndexResult );
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: Pack " << manifest.id << ": " << m_lastIndexResult.ToSummaryText() );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: Pack " << manifest.m_id << ": " << m_lastIndexResult.ToSummaryText() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2425,16 +2425,16 @@ CAssetPipeline::PlanPack( const CAssetPackManifest& manifest, const CAssetPipeli
 {GUCEF_TRACE;
 
     plan.Clear();
-    plan.packId = manifest.id;
+    plan.packId = manifest.m_id;
     plan.mode = options.mode;
-    plan.licenceRecordId = manifest.licenceRecord;
+    plan.licenceRecordId = manifest.m_licenceRecord;
     plan.assetFilter = options.assetGlobs;
     plan.intermediateDir = manifest.GetIntermediatePath();
     CIntermediateLock::GetCurrentHolder( plan.intermediateDir, plan.lockHolder );
 
     SRunSetup setup;
     ResolveImporters( manifest, setup );
-    plan.cookTargets = options.cookTargets.empty() ? manifest.cookTargets : options.cookTargets;
+    plan.cookTargets = options.cookTargets.empty() ? manifest.m_cookTargets : options.cookTargets;
 
     CAssetPackContext context;
     if ( !context.Open( manifest ) )
@@ -2450,7 +2450,7 @@ CAssetPipeline::PlanPack( const CAssetPackManifest& manifest, const CAssetPipeli
     CORE::CString::StringMap requestProblems;
     PrepareSources( options, context, setup.importers, requestProblems );
     if ( recordRead )
-        plan.restrictions = record.restrictions;
+        plan.restrictions = record.m_restrictions;
     plan.conversionAllowed = plan.licenceReason.IsNULLOrEmpty() || options.bypassLicence;
     if ( !options.noIndex )
     {
@@ -2581,7 +2581,7 @@ CAssetPipeline::PlanPack( const CAssetPackManifest& manifest, const CAssetPipeli
             CORE::CString::StringVector staleTargets;
             CORE::CString staleDetail;
             FindStaleCookTargets( stored, job.cookerVersions, staleTargets, staleDetail );
-            if ( stored.cookPending )
+            if ( stored.m_cookPending )
             {
                 entry.action = PLANACTION_COOK;
                 entry.reason = ACTIVITYREASON_COOK_PENDING;
@@ -2614,13 +2614,13 @@ CAssetPipeline::RunPack( const CAssetPackManifest& manifest, const CAssetPipelin
 {GUCEF_TRACE;
 
     report.Clear();
-    report.SetPackId( manifest.id );
-    report.SetLicenceRecordId( manifest.licenceRecord );
+    report.SetPackId( manifest.m_id );
+    report.SetLicenceRecordId( manifest.m_licenceRecord );
     report.SetMode( options.mode );
     report.SetAssetFilter( options.assetGlobs );
     m_lastRun = CImportActivityLog::SRun();
     m_lastRun.time = CImportActivityLog::GetUtcTimeText();
-    m_lastRun.packId = manifest.id;
+    m_lastRun.packId = manifest.m_id;
 
     // a run that writes holds the lock of the intermediate: two runs never write the same intermediate at once
     if ( PIPELINEMODE_VALIDATE_ONLY == options.mode )
@@ -2631,7 +2631,7 @@ CAssetPipeline::RunPack( const CAssetPackManifest& manifest, const CAssetPipelin
     {
         report.SetLocked( lock.GetHolder() );
         report.AddError( PipelineSource, intermediateDir, "the intermediate is in use by " + lock.GetHolder() );
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetPipeline: Pack " << manifest.id << " is not run: its intermediate " << intermediateDir << " is in use by " << lock.GetHolder() );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetPipeline: Pack " << manifest.m_id << " is not run: its intermediate " << intermediateDir << " is in use by " << lock.GetHolder() );
         return false;
     }
     return RunPackImpl( manifest, options, report );
@@ -2675,7 +2675,7 @@ CAssetPipeline::RunPackImpl( const CAssetPackManifest& manifest, const CAssetPip
         UpdateIndex( manifest, options, context, GUCEF_NULL, false );
         const bool indexed = m_lastIndexResult.reused || m_lastIndexResult.written || m_lastIndexResult.locked;
         if ( !indexed )
-            report.AddError( PipelineSource, manifest.id, "the pack index could not be built: " + m_lastIndexResult.message );
+            report.AddError( PipelineSource, manifest.m_id, "the pack index could not be built: " + m_lastIndexResult.message );
         return indexed && !report.HasFailures();
     }
 
@@ -2687,8 +2687,8 @@ CAssetPipeline::RunPackImpl( const CAssetPackManifest& manifest, const CAssetPip
     const CORE::CString refusal = CheckLicence( manifest, record, recordRead );
     if ( !refusal.IsNULLOrEmpty() && options.bypassLicence )
     {
-        report.AddWarning( PipelineSource, manifest.id, "licence restriction bypassed by setting: " + refusal );
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetPipeline: Pack " << manifest.id << ": licence restriction bypassed by setting: " << refusal );
+        report.AddWarning( PipelineSource, manifest.m_id, "licence restriction bypassed by setting: " + refusal );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetPipeline: Pack " << manifest.m_id << ": licence restriction bypassed by setting: " << refusal );
     }
     else
     if ( !refusal.IsNULLOrEmpty() )
@@ -2714,7 +2714,7 @@ CAssetPipeline::RunPackImpl( const CAssetPackManifest& manifest, const CAssetPip
         return false;
     }
     for ( size_t n=0; n<setup.notes.size(); ++n )
-        report.AddWarning( PipelineSource, manifest.id, setup.notes[ n ] );
+        report.AddWarning( PipelineSource, manifest.m_id, setup.notes[ n ] );
 
     // the index of the pack, then the assets: the files an importer can import that the run is for
     if ( GUCEF_NULL != observer )
@@ -2722,7 +2722,7 @@ CAssetPipeline::RunPackImpl( const CAssetPackManifest& manifest, const CAssetPip
     for ( size_t i=0; i<setup.importers.size(); ++i )
     {
         if ( !setup.importers[ i ]->IndexPack( context ) )
-            report.AddWarning( setup.importers[ i ]->GetName(), manifest.id, "the index of the pack could not be built completely" );
+            report.AddWarning( setup.importers[ i ]->GetName(), manifest.m_id, "the index of the pack could not be built completely" );
     }
     CTextureBaker baker( CVfsPaths::Join( intermediateDir, "textures" ) );
     baker.SetWritesFiles( !validateOnly );
@@ -2769,7 +2769,7 @@ CAssetPipeline::RunPackImpl( const CAssetPackManifest& manifest, const CAssetPip
         jobs.push_back( job );
     }
     const CORE::CString::StringVector& files = context.GetFiles();
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: Pack " << manifest.id << ": " << (UInt32) jobs.size() << " assets of " << (UInt32) files.size() << " files"
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: Pack " << manifest.m_id << ": " << (UInt32) jobs.size() << " assets of " << (UInt32) files.size() << " files"
                << ( filteredOut.empty() ? CORE::CString::Empty : ", " + CORE::ToString( (UInt32) filteredOut.size() ) + " left out by the asset filter" )
                << ( PIPELINEMODE_FULL == options.mode ? CORE::CString::Empty : CORE::CString( ", mode " ) + ToString( options.mode ) ) );
     const UInt32 totalAssets = (UInt32) jobs.size();
@@ -2845,7 +2845,7 @@ CAssetPipeline::RunPackImpl( const CAssetPackManifest& manifest, const CAssetPip
             {
                 // a busy lock on the thread of the task: a delay for the caller (who may run the pack again), once
                 // nothing of this run is at work any more
-                GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetPipeline: Pack " << manifest.id << ": the task of " << jobs[ j ].assetPath
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetPipeline: Pack " << manifest.m_id << ": the task of " << jobs[ j ].assetPath
                                    << " met a busy lock; the run ends in a timeout once its other tasks are done" );
                 taskScope.CancelAndAwait();
                 throw timeout_exception();
@@ -2914,7 +2914,7 @@ CAssetPipeline::RunPackImpl( const CAssetPackManifest& manifest, const CAssetPip
             report.SaveJson( reportPath );
             report.SaveSummary( CVfsPaths::WithoutExtension( reportPath ) + ".txt" );
         }
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: Pack " << manifest.id << " was cancelled after " << finishedAssets << " of " << totalAssets << " assets" );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: Pack " << manifest.m_id << " was cancelled after " << finishedAssets << " of " << totalAssets << " assets" );
         return false;
     }
 
@@ -2928,7 +2928,7 @@ CAssetPipeline::RunPackImpl( const CAssetPackManifest& manifest, const CAssetPip
             report.SaveJson( reportPath );
             report.SaveSummary( CVfsPaths::WithoutExtension( reportPath ) + ".txt" );
         }
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: Pack " << manifest.id << " validated: " << report.GetItemCount( REPORTITEM_ERROR ) << " errors, "
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: Pack " << manifest.m_id << " validated: " << report.GetItemCount( REPORTITEM_ERROR ) << " errors, "
                    << report.GetItemCount( REPORTITEM_WARNING ) << " warnings in " << totalAssets << " assets" );
         return !report.HasFailures();
     }
@@ -2953,7 +2953,7 @@ CAssetPipeline::RunPackImpl( const CAssetPackManifest& manifest, const CAssetPip
     report.SaveJson( reportPath );
     report.SaveSummary( CVfsPaths::WithoutExtension( reportPath ) + ".txt" );
     UpdateIndex( manifest, options, context, &report, false );
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: Pack " << manifest.id << " done: " << report.GetAssetCount( ASSETSTATUS_CONVERTED ) << " converted, "
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPipeline: Pack " << manifest.m_id << " done: " << report.GetAssetCount( ASSETSTATUS_CONVERTED ) << " converted, "
                << report.GetAssetCount( ASSETSTATUS_APPROXIMATED ) << " approximated, " << report.GetAssetCount( ASSETSTATUS_CACHED ) << " cached, "
                << report.GetAssetCount( ASSETSTATUS_FAILED ) << " failed" );
     return !report.HasFailures();

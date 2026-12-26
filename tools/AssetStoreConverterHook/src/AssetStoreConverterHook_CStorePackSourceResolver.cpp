@@ -214,7 +214,7 @@ CORE::CString
 GetAssetPath( const ASSETSTORE::CAssetRecord& asset )
 {GUCEF_TRACE;
 
-    const CORE::CString path = ASSETCONVERTER::CVfsPaths::Normalize( asset.originalPath );
+    const CORE::CString path = ASSETCONVERTER::CVfsPaths::Normalize( asset.m_originalPath );
     CORE::CString relative;
     return ASSETCONVERTER::CVfsPaths::MakeRelative( ASSETSTORE::CPackStorageLayout::OriginalArea, path, relative ) ? relative : path;
 }
@@ -225,7 +225,7 @@ bool
 IsOnlineSource( const ASSETSTORE::CAssetPackRecord& pack )
 {GUCEF_TRACE;
 
-    return !pack.sourceId.IsNULLOrEmpty() && !pack.sourceItemId.IsNULLOrEmpty() && ASSETSTORE::CPrimaryAssetStoreSettings::DiskSourceId != pack.sourceId;
+    return !pack.m_sourceId.IsNULLOrEmpty() && !pack.m_sourceItemId.IsNULLOrEmpty() && ASSETSTORE::CPrimaryAssetStoreSettings::DiskSourceId != pack.m_sourceId;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -346,7 +346,7 @@ CStorePackSourceResolver::FindPack( const CORE::CString& sourcePack, const CORE:
     {
         const CORE::CString folder = ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::Join( roots[ r ], ASSETSTORE::CPackStorageLayout::OriginalArea ), sourcePack );
         if ( ASSETSTORE::ASSETSTORE_STATUS_OK == m_service->FindPackOfPath( ASSETCONVERTER::CVfsPaths::Join( folder, assetPath ), pack ) &&
-             ASSETSTORE::CPackStorageLayout( pack.rootPath ).GetPackFolder() == sourcePack )
+             ASSETSTORE::CPackStorageLayout( pack.m_rootPath ).GetPackFolder() == sourcePack )
             return true;
     }
     return false;
@@ -361,7 +361,7 @@ CStorePackSourceResolver::FindAsset( const ASSETSTORE::CAssetPackRecord& pack, c
     CORE::CString assetId;
     {
         MT::CScopeMutex lock( m_lock );
-        if ( m_indexedPackId == pack.packId )
+        if ( m_indexedPackId == pack.m_packId )
         {
             const CORE::CString::StringMap::const_iterator i = m_assetIds.find( assetPath );
             if ( i != m_assetIds.end() )
@@ -377,12 +377,12 @@ CStorePackSourceResolver::FindAsset( const ASSETSTORE::CAssetPackRecord& pack, c
     do
     {
         ASSETSTORE::CAssetRecordPage page;
-        if ( ASSETSTORE::ASSETSTORE_STATUS_OK != m_service->GetAssets( pack.packId, pageToken, AssetPageEntries, page ) )
+        if ( ASSETSTORE::ASSETSTORE_STATUS_OK != m_service->GetAssets( pack.m_packId, pageToken, AssetPageEntries, page ) )
             return found;
         for ( size_t a=0; a<page.entries.size(); ++a )
         {
             const CORE::CString path = GetAssetPath( page.entries[ a ] );
-            assetIds[ path ] = page.entries[ a ].assetId;
+            assetIds[ path ] = page.entries[ a ].m_assetId;
             if ( path == assetPath )
             {
                 asset = page.entries[ a ];
@@ -395,7 +395,7 @@ CStorePackSourceResolver::FindAsset( const ASSETSTORE::CAssetPackRecord& pack, c
     }
     while ( !pageToken.IsNULLOrEmpty() );
     MT::CScopeMutex lock( m_lock );
-    m_indexedPackId = pack.packId;
+    m_indexedPackId = pack.m_packId;
     m_assetIds = assetIds;
     return found;
 }
@@ -406,9 +406,9 @@ void
 CStorePackSourceResolver::DescribeLink( const ASSETSTORE::CAssetPackRecord& pack, const ASSETSTORE::CAssetRecord& asset, ASSETCONVERTER::CPackProjectLink& link ) const
 {GUCEF_TRACE;
 
-    link.SetLicence( !pack.licence.name.IsNULLOrEmpty() ? pack.licence.name : pack.licence.licenceClass );
+    link.SetLicence( !pack.m_licence.m_name.IsNULLOrEmpty() ? pack.m_licence.m_name : pack.m_licence.m_licenceClass );
     ASSETSTORE::CAssetServiceDocument revisions;
-    if ( !asset.assetId.IsNULLOrEmpty() && ASSETSTORE::ASSETSTORE_STATUS_OK == m_service->GetAssetRevisions( asset.assetId, 0, 0, revisions ) )
+    if ( !asset.m_assetId.IsNULLOrEmpty() && ASSETSTORE::ASSETSTORE_STATUS_OK == m_service->GetAssetRevisions( asset.m_assetId, 0, 0, revisions ) )
         link.SetRevision( revisions.document.GetAttributeValueOrChildValueByName( "currentRevision" ).AsUInt64( 0, true ) );
 }
 
@@ -521,12 +521,12 @@ CStorePackSourceResolver::Trace( const CORE::CString& mount, const CORE::CString
     }
     CORE::CString area, packFolder, assetPath;
     if ( !ASSETSTORE::CPackStorageLayout::SplitAreaPath( relative, area, packFolder, assetPath ) || ASSETSTORE::CPackStorageLayout::OriginalArea != area ||
-         assetPath.IsNULLOrEmpty() || !FindPack( packFolder, assetPath, pack ) || !FindAsset( pack, assetPath, asset ) || asset.digest.IsNULLOrEmpty() )
+         assetPath.IsNULLOrEmpty() || !FindPack( packFolder, assetPath, pack ) || !FindAsset( pack, assetPath, asset ) || asset.m_digest.IsNULLOrEmpty() )
         return false;
     link.SetMount( mount );
     link.SetSourcePack( packFolder );
     link.SetAssetPath( assetPath );
-    link.SetSha256( asset.digest );
+    link.SetSha256( asset.m_digest );
     link.SetPickedStage( ASSETCONVERTER::PACKASSETSTAGE_ORIGINAL );
     link.SetPickedPath( relative );
     link.SetIsExactFile( exactFile );
@@ -563,19 +563,19 @@ CStorePackSourceResolver::Resolve( const ASSETCONVERTER::CPackProjectLink& link,
     ASSETSTORE::CAssetPackRecord pack;
     if ( link.GetSourcePack().IsNULLOrEmpty() || !FindPack( link.GetSourcePack(), link.GetAssetPath(), pack ) )
         return true;
-    source.SetLicence( !pack.licence.name.IsNULLOrEmpty() ? pack.licence.name : pack.licence.licenceClass );
-    source.SetRestrictions( pack.licence.restrictions );
+    source.SetLicence( !pack.m_licence.m_name.IsNULLOrEmpty() ? pack.m_licence.m_name : pack.m_licence.m_licenceClass );
+    source.SetRestrictions( pack.m_licence.m_restrictions );
     if ( !source.GetOriginalVfsPath().IsNULLOrEmpty() )
         return true;
     ASSETSTORE::CAssetRecord asset;
     if ( !FindAsset( pack, link.GetAssetPath(), asset ) )
         return true;
-    source.SetOriginalSha256( asset.digest );
-    source.SetOriginalSize( asset.sizeBytes > 0 ? (UInt64) asset.sizeBytes : 0 );
+    source.SetOriginalSha256( asset.m_digest );
+    source.SetOriginalSize( asset.m_sizeBytes > 0 ? (UInt64) asset.m_sizeBytes : 0 );
     if ( IsOnlineSource( pack ) )
     {
         source.SetAvailability( ASSETCONVERTER::PACKSOURCEAVAILABILITY_FETCHABLE );
-        source.SetReason( "The original \"" + link.GetAssetPath() + "\" is not in the asset store; it can be downloaded again from \"" + pack.sourceId + "\"" );
+        source.SetReason( "The original \"" + link.GetAssetPath() + "\" is not in the asset store; it can be downloaded again from \"" + pack.m_sourceId + "\"" );
     }
     else
         source.SetReason( "The original \"" + link.GetAssetPath() + "\" is not in the asset store, and its source pack did not come from an online store" );
@@ -597,7 +597,7 @@ CStorePackSourceResolver::Fetch( const ASSETCONVERTER::CPackProjectLink& link, A
         return false;
     ASSETSTORE::CAssetReprocessRequest spec;
     spec.operation = ASSETSTORE::CAssetPipelineOperations::PackRedownloadOriginal;
-    spec.packId = pack.packId;
+    spec.packId = pack.m_packId;
     spec.thenConvert = false;
     spec.repairOriginals = true;
     CORE::CString problem;
@@ -631,8 +631,8 @@ CStorePackSourceResolver::MakeIntermediate( const ASSETCONVERTER::CPackProjectLi
     }
     ASSETSTORE::CAssetReprocessRequest spec;
     spec.operation = ASSETSTORE::CAssetPipelineOperations::AssetRegenerateIntermediate;
-    spec.packId = pack.packId;
-    spec.storeAssetIds.push_back( asset.assetId );
+    spec.packId = pack.m_packId;
+    spec.storeAssetIds.push_back( asset.m_assetId );
     spec.cook = false;
     CORE::CString problem;
     const bool done = RunJob( spec, observer, problem );
@@ -668,38 +668,38 @@ CStorePackSourceResolver::Suggest( const ASSETCONVERTER::CPackProjectItem& item,
     while ( w != wanted.end() )
     {
         ASSETSTORE::CAssetSearchQuery query;
-        query.text = (*w).ReplaceChar( '_', ' ' ).ReplaceChar( '-', ' ' );
-        query.pageSize = 4 * (Int64) maxCount;
+        query.m_text = (*w).ReplaceChar( '_', ' ' ).ReplaceChar( '-', ' ' );
+        query.m_pageSize = 4 * (Int64) maxCount;
         if ( m_isForLearning )
             ASSETSTORE::CPrimaryAssetStore::ExcludeRestricted( query, ASSETSTORE::CAssetLicence::NoMachineLearning );
         ++w;
         ASSETSTORE::CAssetSearchResultPage page;
         if ( ASSETSTORE::ASSETSTORE_STATUS_OK != m_service->Search( query, page ) )
             return false;
-        for ( size_t h=0; h<page.hits.size() && candidates.size()<maxCount; ++h )
+        for ( size_t h=0; h<page.m_hits.size() && candidates.size()<maxCount; ++h )
         {
-            const ASSETSTORE::CAssetSearchHit& hit = page.hits[ h ];
+            const ASSETSTORE::CAssetSearchHit& hit = page.m_hits[ h ];
             ASSETSTORE::CAssetPackRecord pack;
             ASSETSTORE::CAssetRecord asset;
-            if ( hit.assetId.IsNULLOrEmpty() || !offered.insert( hit.assetId ).second ||
-                 ASSETSTORE::ASSETSTORE_STATUS_OK != m_service->GetAsset( hit.assetId, asset ) || ASSETSTORE::ASSETSTORE_STATUS_OK != m_service->GetPack( hit.packId, pack ) )
+            if ( hit.m_assetId.IsNULLOrEmpty() || !offered.insert( hit.m_assetId ).second ||
+                 ASSETSTORE::ASSETSTORE_STATUS_OK != m_service->GetAsset( hit.m_assetId, asset ) || ASSETSTORE::ASSETSTORE_STATUS_OK != m_service->GetPack( hit.m_packId, pack ) )
                 continue;
             ASSETCONVERTER::CPackBuildSourceCandidate candidate;
             candidate.GetLink().SetMount( m_mountName );
-            candidate.GetLink().SetSourcePack( ASSETSTORE::CPackStorageLayout( pack.rootPath ).GetPackFolder() );
+            candidate.GetLink().SetSourcePack( ASSETSTORE::CPackStorageLayout( pack.m_rootPath ).GetPackFolder() );
             candidate.GetLink().SetAssetPath( GetAssetPath( asset ) );
-            candidate.GetLink().SetSha256( asset.digest );
+            candidate.GetLink().SetSha256( asset.m_digest );
             candidate.GetLink().SetPickedStage( ASSETCONVERTER::PACKASSETSTAGE_ORIGINAL );
             candidate.GetLink().SetPickedPath( ASSETCONVERTER::CVfsPaths::Join( ASSETCONVERTER::CVfsPaths::Join( ASSETSTORE::CPackStorageLayout::OriginalArea, candidate.GetLink().GetSourcePack() ), candidate.GetLink().GetAssetPath() ) );
             candidate.SetKind( ASSETCONVERTER::CAssetKindRegistry::GetKindId( kinds.GetKindOfPath( candidate.GetLink().GetAssetPath() ) ) );
             if ( candidate.GetLink().GetSourcePack().IsNULLOrEmpty() || candidate.GetLink().GetSha256().IsNULLOrEmpty() || ( !item.GetType().IsNULLOrEmpty() && candidate.GetKind() != item.GetType() ) )
                 continue;
             DescribeLink( pack, asset, candidate.GetLink() );
-            candidate.SetName( asset.name );
+            candidate.SetName( asset.m_name );
             // the order of the search is kept: the best hit of a name has 1
-            candidate.SetScore( page.hits[ 0 ].score > 0 ? (Float64) hit.score / (Float64) page.hits[ 0 ].score : 1.0 );
+            candidate.SetScore( page.m_hits[ 0 ].m_score > 0 ? (Float64) hit.m_score / (Float64) page.m_hits[ 0 ].m_score : 1.0 );
             candidate.SetScore( candidate.GetScore() > 1.0 ? 1.0 : ( candidate.GetScore() < 0.0 ? 0.0 : candidate.GetScore() ) );
-            candidate.SetText( pack.title + ( pack.seller.IsNULLOrEmpty() ? CORE::CString() : ", " + pack.seller ) );
+            candidate.SetText( pack.m_title + ( pack.m_seller.IsNULLOrEmpty() ? CORE::CString() : ", " + pack.m_seller ) );
             candidates.push_back( candidate );
         }
     }

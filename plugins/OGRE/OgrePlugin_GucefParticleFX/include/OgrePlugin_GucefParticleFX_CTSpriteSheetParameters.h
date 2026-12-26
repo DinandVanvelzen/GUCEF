@@ -25,7 +25,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <sstream>
+#include <stdlib.h>
+#include <ctype.h>
 
 #include "OgreStringConverter.h"
 #include "OgreStringInterface.h"
@@ -102,11 +103,14 @@ class CTSpriteSheetParameters
     static Ogre::String GetStartPhase( const T& t ) { return Ogre::StringConverter::toString( t.GetAnimation().GetStartPhaseLow() ) + " " + Ogre::StringConverter::toString( t.GetAnimation().GetStartPhaseHigh() ); }
     static void SetStartPhase( T& t, const Ogre::String& v )
     {
-        std::istringstream in( v );
-        float low = 0.0f, high = 0.0f;
-        if ( in >> low )
+        const char* cursor = v.c_str();
+        char* end = GUCEF_NULL;
+        const float low = strtof( cursor, &end );
+        if ( end != cursor )
         {
-            if ( !( in >> high ) )
+            cursor = end;
+            float high = strtof( cursor, &end );
+            if ( end == cursor )
                 high = low;
             t.GetAnimation().SetStartPhase( low, high );
         }

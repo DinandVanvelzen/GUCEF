@@ -200,8 +200,8 @@ CUnityVolumeEnvironmentConverter::ConvertHdriSky( const CORE::CDataNode& sky, co
     const Int32 index = CUnityRenderSettingsReader::FindOrAddSkyTexture( m_project, path, TEXTUREUSAGE_HDR, "sky" );
     environment.skyKind = "equirect";
     environment.skyTexture = index;
-    environment.sky.textureRotation = MATH::CTAngleUnitConversion< Float32 >::DegreesToRadians( P::GetFloat( sky, "rotation", 0.0f ) );
-    environment.sky.textureIntensity = GetSkyIntensity( sky );
+    environment.sky.m_textureRotation = MATH::CTAngleUnitConversion< Float32 >::DegreesToRadians( P::GetFloat( sky, "rotation", 0.0f ) );
+    environment.sky.m_textureIntensity = GetSkyIntensity( sky );
     m_project.Approximate( subject, "the HDRI sky cubemap is read as the latitude-longitude picture it was made from; the intensity is the exposure, multiplier or lux factor of the sky settings and the rotation direction is not measured" );
     if ( P::GetBool( sky, "enableBackplate", false ) )
         m_project.Approximate( subject, "the backplate of the HDRI sky is not converted" );
@@ -214,13 +214,13 @@ CUnityVolumeEnvironmentConverter::ConvertGradientSky( const CORE::CDataNode& sky
 {GUCEF_TRACE;
 
     environment.skyKind = "gradient";
-    environment.sky.zenithColour[ 0 ] = environment.sky.zenithColour[ 1 ] = environment.sky.zenithColour[ 2 ] = 0.0f;
-    environment.sky.horizonColour[ 0 ] = environment.sky.horizonColour[ 1 ] = environment.sky.horizonColour[ 2 ] = 0.0f;
-    environment.sky.groundColour[ 0 ] = environment.sky.groundColour[ 1 ] = environment.sky.groundColour[ 2 ] = 0.0f;
-    P::GetLinearColour( sky, "top", environment.sky.zenithColour );
-    P::GetLinearColour( sky, "middle", environment.sky.horizonColour );
-    P::GetLinearColour( sky, "bottom", environment.sky.groundColour );
-    environment.sky.textureIntensity = GetSkyIntensity( sky );
+    environment.sky.m_zenithColour[ 0 ] = environment.sky.m_zenithColour[ 1 ] = environment.sky.m_zenithColour[ 2 ] = 0.0f;
+    environment.sky.m_horizonColour[ 0 ] = environment.sky.m_horizonColour[ 1 ] = environment.sky.m_horizonColour[ 2 ] = 0.0f;
+    environment.sky.m_groundColour[ 0 ] = environment.sky.m_groundColour[ 1 ] = environment.sky.m_groundColour[ 2 ] = 0.0f;
+    P::GetLinearColour( sky, "top", environment.sky.m_zenithColour );
+    P::GetLinearColour( sky, "middle", environment.sky.m_horizonColour );
+    P::GetLinearColour( sky, "bottom", environment.sky.m_groundColour );
+    environment.sky.m_textureIntensity = GetSkyIntensity( sky );
     m_project.Approximate( subject, "the gradient sky keeps its three colours and its intensity; the gradient diffusion " + CORE::FloatToString( P::GetFloat( sky, "gradientDiffusion", 1.0f ) ) +
                                     " is not converted: the falloff of the runtime stands in" );
 }
@@ -234,26 +234,26 @@ CUnityVolumeEnvironmentConverter::ConvertPhysicallyBasedSky( const CORE::CDataNo
     environment.skyKind = "atmosphere";
     const Float32 radius = P::GetFloat( sky, "planetaryRadius", 0.0f );
     if ( radius > 0.0f )
-        environment.sky.groundSphereRadius = radius;
+        environment.sky.m_groundSphereRadius = radius;
     const Float32 airHeight = P::GetFloat( sky, "airMaximumAltitude", 0.0f );
     if ( airHeight > 0.0f )
-        environment.sky.rayleighScaleHeight = airHeight;
+        environment.sky.m_rayleighScaleHeight = airHeight;
     const Float32 aerosolHeight = P::GetFloat( sky, "aerosolMaximumAltitude", 0.0f );
     if ( aerosolHeight > 0.0f )
-        environment.sky.mieScaleHeight = aerosolHeight;
-    environment.sky.mieAnisotropy = P::GetFloat( sky, "aerosolAnisotropy", environment.sky.mieAnisotropy );
-    P::GetLinearColour( sky, "groundTint", environment.sky.groundAlbedo );
+        environment.sky.m_mieScaleHeight = aerosolHeight;
+    environment.sky.m_mieAnisotropy = P::GetFloat( sky, "aerosolAnisotropy", environment.sky.m_mieAnisotropy );
+    P::GetLinearColour( sky, "groundTint", environment.sky.m_groundAlbedo );
     // the ozone layer from ozoneMinimumAltitude over ozoneLayerWidth is a tent profile around its middle
     const Float32 ozoneWidth = P::GetFloat( sky, "ozoneLayerWidth", 0.0f );
     if ( ozoneWidth > 0.0f )
     {
-        environment.sky.ozoneTipAltitude = P::GetFloat( sky, "ozoneMinimumAltitude", 20000.0f ) + 0.5f * ozoneWidth;
-        environment.sky.ozoneWidth = 0.5f * ozoneWidth;
+        environment.sky.m_ozoneTipAltitude = P::GetFloat( sky, "ozoneMinimumAltitude", 20000.0f ) + 0.5f * ozoneWidth;
+        environment.sky.m_ozoneWidth = 0.5f * ozoneWidth;
     }
     const Float32 ozoneDimmer = P::GetFloat( sky, "ozoneDensityDimmer", 1.0f );
     for ( UInt32 c=0; c<3; ++c )
-        environment.sky.ozoneAbsorption[ c ] *= ozoneDimmer;
-    environment.sky.textureIntensity = GetSkyIntensity( sky );
+        environment.sky.m_ozoneAbsorption[ c ] *= ozoneDimmer;
+    environment.sky.m_textureIntensity = GetSkyIntensity( sky );
 
     CORE::CDataNode* record = environment.source.FindOrAddChild( "unityPhysicallyBasedSky", GUCEF_DATATYPE_OBJECT );
     record->SetAttribute( "airDensityR", P::GetFloat( sky, "airDensityR", 0.04534f ) );
@@ -274,18 +274,18 @@ CUnityVolumeEnvironmentConverter::ConvertClouds( const CORE::CDataNode& clouds, 
 
     if ( !P::GetBool( clouds, "enable", true ) )
         return;
-    CAssetCloudLayer& layer = environment.sky.clouds;
-    layer.kind = CAssetCloudLayer::CLOUDS_VOLUMETRIC;
-    layer.bottomAltitude = P::GetFloat( clouds, "bottomAltitude", 1200.0f );
-    layer.thickness = P::GetFloat( clouds, "altitudeRange", 2000.0f );
-    layer.density = P::GetFloat( clouds, "densityMultiplier", 0.4f );
-    layer.shapeScale = P::GetFloat( clouds, "shapeScale", 3.0f );
-    layer.erosion = MATH::Clamp01( P::GetFloat( clouds, "erosionFactor", 0.8f ) );
-    layer.castsShadows = P::GetBool( clouds, "shadows", true );
+    CAssetCloudLayer& layer = environment.sky.m_clouds;
+    layer.m_kind = CAssetCloudLayer::CLOUDS_VOLUMETRIC;
+    layer.m_bottomAltitude = P::GetFloat( clouds, "bottomAltitude", 1200.0f );
+    layer.m_thickness = P::GetFloat( clouds, "altitudeRange", 2000.0f );
+    layer.m_density = P::GetFloat( clouds, "densityMultiplier", 0.4f );
+    layer.m_shapeScale = P::GetFloat( clouds, "shapeScale", 3.0f );
+    layer.m_erosion = MATH::Clamp01( P::GetFloat( clouds, "erosionFactor", 0.8f ) );
+    layer.m_castsShadows = P::GetBool( clouds, "shadows", true );
     // the simple cloud control (0) takes its coverage from the preset; the other controls use maps that are not converted
     const Int32 control = P::GetInt( clouds, "cloudControl", 0 );
     const Int32 preset = P::GetInt( clouds, "cloudPreset", 1 );
-    layer.coverage = PresetCoverage( preset );
+    layer.m_coverage = PresetCoverage( preset );
     if ( 0 == control && 4 != preset )
         m_project.Approximate( subject, "the volumetric clouds take the coverage of their preset from a table that is not measured (sparse 0.3, cloudy 0.5, overcast 0.75, stormy 0.9)" );
     else
@@ -358,7 +358,7 @@ CUnityVolumeEnvironmentConverter::Convert( const TComponentVector& components, c
         }
     }
     if ( P::IsOverridden( v, "skyAmbientMode" ) && 1 == P::GetInt( v, "skyAmbientMode", 0 ) )
-        environment.sky.ambientFromSky = true;
+        environment.sky.m_ambientFromSky = true;
     return any;
 }
 

@@ -67,8 +67,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealTransitionRule
     public:
 
     /** A comparison of a parameter with a number; 'op' is one of < <= > >= == != */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SAtom
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SAtom
     {
+        public:
+
         CORE::CString parameter;
         CORE::CString op;
         Float64 value;
@@ -77,8 +79,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealTransitionRule
     };
 
     /** One AND group; with an exit time or remaining time the group also waits for the source state to reach it */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SGroup
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SGroup
     {
+        public:
+
         GUCEF::vector< SAtom > atoms;
         bool hasExitTime;
         Float64 exitTime;                   /**< normalised time of the source state */

@@ -82,8 +82,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetRenderSheetTool : public CAssetToolBase
     };
 
     /** A target of a render */
-    struct GUCEF_ASSETSTORE_PUBLIC_CPP STarget
+    class GUCEF_ASSETSTORE_PUBLIC_CPP STarget
     {
+        public:
+
         CORE::CString label;
         CORE::CString packId;
         CORE::CString assetPath;

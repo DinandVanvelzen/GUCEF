@@ -119,14 +119,14 @@ AddSquare( CAssetSubMesh& subMesh, const TVector3& corner, const TVector3& along
         const Float32 u = 1 == c || 2 == c ? 1.0f : 0.0f, v = c >= 2 ? 1.0f : 0.0f;
         const TVector3 p = corner + along * u + up * v;
         const Float32 values[ 6 ] = { p.x, p.y, p.z, n.x, n.y, n.z };
-        subMesh.positions.insert( subMesh.positions.end(), values, values + 3 );
-        subMesh.normals.insert( subMesh.normals.end(), values + 3, values + 6 );
-        subMesh.uvSets[ 0 ].push_back( left + ( right - left ) * u );
-        subMesh.uvSets[ 0 ].push_back( v );
+        subMesh.m_positions.insert( subMesh.m_positions.end(), values, values + 3 );
+        subMesh.m_normals.insert( subMesh.m_normals.end(), values + 3, values + 6 );
+        subMesh.m_uvSets[ 0 ].push_back( left + ( right - left ) * u );
+        subMesh.m_uvSets[ 0 ].push_back( v );
     }
     static const UInt32 corners[ 6 ] = { 0, 1, 2, 0, 2, 3 };
     for ( UInt32 c=0; c<6; ++c )
-        subMesh.indices.push_back( first + corners[ c ] );
+        subMesh.m_indices.push_back( first + corners[ c ] );
 }
 
 /** Two walls of 1 x 1 that meet in a right angle: at an edge, or in a crease */
@@ -180,10 +180,10 @@ MakeSettings( Float32 occlusion, Float32 height, Float32 curvature )
 {GUCEF_TRACE;
 
     CSurfaceTransferSettings settings;
-    settings.colourOcclusion = occlusion;
-    settings.heightGradient = height;
-    settings.curvature = curvature;
-    settings.compares = false;
+    settings.m_colourOcclusion = occlusion;
+    settings.m_heightGradient = height;
+    settings.m_curvature = curvature;
+    settings.m_compares = false;
     return settings;
 }
 
@@ -249,19 +249,19 @@ PerformSurfaceTunerTests( void )
     try
     {
         CAssetScene scene;
-        scene.textures.resize( 3 );
+        scene.m_textures.resize( 3 );
         CAssetMaterial material;
-        material.name = "painted";
-        material.masks.push_back( CAssetMaterialMask( "team", CAssetTextureReference( 2, 1 ) ) );
+        material.m_name = "painted";
+        material.m_masks.push_back( CAssetMaterialMask( "team", CAssetTextureReference( 2, 1 ) ) );
         CORE::CDataNode node( "material", GUCEF_DATATYPE_OBJECT );
         ASSERT_TRUE( material.Serialize( node ) );
         CAssetMaterial read;
-        ASSERT_TRUE( read.Deserialize( node ) && 1 == read.masks.size() && read.HasSameAppearance( material ) );
-        ASSERT_TRUE( GUCEF_NULL != read.FindMask( "team" ) && GUCEF_NULL == read.FindMask( "other" ) && 1 == read.FindMask( "team" )->texture.texCoord );
-        read.masks[ 0 ].name = "other";
+        ASSERT_TRUE( read.Deserialize( node ) && 1 == read.m_masks.size() && read.HasSameAppearance( material ) );
+        ASSERT_TRUE( GUCEF_NULL != read.FindMask( "team" ) && GUCEF_NULL == read.FindMask( "other" ) && 1 == read.FindMask( "team" )->m_texture.texCoord );
+        read.m_masks[ 0 ].m_name = "other";
         ASSERT_FALSE( read.HasSameAppearance( material ) );
-        scene.materials.push_back( material );
-        ASSERT_TRUE( 2 == scene.RemoveUnusedTextures() && 0 == scene.materials[ 0 ].masks[ 0 ].texture.textureIndex );
+        scene.m_materials.push_back( material );
+        ASSERT_TRUE( 2 == scene.RemoveUnusedTextures() && 0 == scene.m_materials[ 0 ].m_masks[ 0 ].m_texture.textureIndex );
     }
     catch ( ... )
     {
@@ -284,41 +284,41 @@ PerformSurfaceTunerTests( void )
         {
             CAssetScene scene;
             CAssetMaterial material;
-            material.unlit = 1 == r;
+            material.m_unlit = 1 == r;
             if ( 0 == r )
             {
                 CAssetTexture texture;
-                texture.sources.push_back( "work/masks/team.png" );
-                texture.usage = TEXTUREUSAGE_MASK;
-                scene.textures.push_back( texture );
-                material.masks.push_back( CAssetMaterialMask( "team", CAssetTextureReference( 0 ) ) );
+                texture.m_sources.push_back( "work/masks/team.png" );
+                texture.m_usage = TEXTUREUSAGE_MASK;
+                scene.m_textures.push_back( texture );
+                material.m_masks.push_back( CAssetMaterialMask( "team", CAssetTextureReference( 0 ) ) );
             }
             else
-                material.source.textures.SetAttribute( "team", "work/masks/team.png" );
-            scene.materials.push_back( material );
+                material.m_source.textures.SetAttribute( "team", "work/masks/team.png" );
+            scene.m_materials.push_back( material );
             CAssetMesh mesh = MakeCorner( true );
             mesh.name = "Corner";
-            mesh.subMeshes[ 0 ].tangents.clear();
-            mesh.subMeshes[ 0 ].materialIndex = 0;
-            scene.meshes.push_back( mesh );
-            scene.nodes[ scene.AddNode( "Corner" ) ].mesh = 0;
+            mesh.subMeshes[ 0 ].m_tangents.clear();
+            mesh.subMeshes[ 0 ].m_materialIndex = 0;
+            scene.m_meshes.push_back( mesh );
+            scene.m_nodes[ scene.AddNode( "Corner" ) ].mesh = 0;
 
             CSurfaceTransferSettings settings;
-            settings.method = CSurfaceTransferSettings::METHOD_REBAKE;
-            settings.textureSize = 64;
-            settings.compares = false;
-            settings.masks.push_back( "team" );
-            settings.masks.push_back( "unknown" );
+            settings.m_method = CSurfaceTransferSettings::METHOD_REBAKE;
+            settings.m_textureSize = 64;
+            settings.m_compares = false;
+            settings.m_masks.push_back( "team" );
+            settings.m_masks.push_back( "unknown" );
             CConversionReport report;
             ASSERT_TRUE( 1 == CTransferSurfacePostProcessor::TransferScene( scene, settings, "work/masks/out", "corner" + CORE::UInt32ToString( r ), report ) );
-            ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_WARNING ) && 1 == scene.materials.size() && 1 == scene.materials[ 0 ].masks.size() && "team" == scene.materials[ 0 ].masks[ 0 ].name );
-            const CAssetTexture& made = scene.textures[ scene.materials[ 0 ].masks[ 0 ].texture.textureIndex ];
+            ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_WARNING ) && 1 == scene.m_materials.size() && 1 == scene.m_materials[ 0 ].m_masks.size() && "team" == scene.m_materials[ 0 ].m_masks[ 0 ].m_name );
+            const CAssetTexture& made = scene.m_textures[ scene.m_materials[ 0 ].m_masks[ 0 ].m_texture.textureIndex ];
             IMAGE::TPixelMapPtr mask;
-            ASSERT_TRUE( TEXTUREUSAGE_MASK == made.usage && CTextureBaker::LoadPicture( made.sources[ 0 ], mask ) && 64 == mask->GetWidthInPixels() );
+            ASSERT_TRUE( TEXTUREUSAGE_MASK == made.m_usage && CTextureBaker::LoadPicture( made.m_sources[ 0 ], mask ) && 64 == mask->GetWidthInPixels() );
             const UInt32 channels = mask->GetNumberOfChannelsPerPixel();
             ASSERT_TRUE( 64 == Texels( *mask )[ ( 32 * 64 + 10 ) * channels ] && 200 == Texels( *mask )[ ( 32 * 64 + 50 ) * channels ] );
-            const CORE::CString extras = CCanonicalJson::ToJson( scene.extras );
-            ASSERT_TRUE( ( 0 == r ) == ( extras.HasSubstr( "tuning" ) >= 0 ) && ( 0 == r ) == scene.materials[ 0 ].baseColorTexture.IsUsed() );
+            const CORE::CString extras = CCanonicalJson::ToJson( scene.m_extras );
+            ASSERT_TRUE( ( 0 == r ) == ( extras.HasSubstr( "tuning" ) >= 0 ) && ( 0 == r ) == scene.m_materials[ 0 ].m_baseColorTexture.IsUsed() );
         }
     }
     catch ( ... )

@@ -66,8 +66,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRigPoseTester
 {
     public:
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SSettings
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SSettings
     {
+        public:
+
         bool wholeChain;
         Float32 bendDegrees;        /**< -90 .. 90 */
         Float32 twistDegrees;       /**< -90 .. 90 */

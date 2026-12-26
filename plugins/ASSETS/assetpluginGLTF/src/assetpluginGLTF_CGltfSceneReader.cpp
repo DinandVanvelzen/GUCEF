@@ -341,8 +341,8 @@ CGltfSceneReader::Read( void )
     ReadColliders();
     ReadDependencies();
 
-    m_report.AddInfo( SourceName, m_vfsPath, "read " + CORE::UInt32ToString( (UInt32) m_scene.nodes.size() ) + " nodes, " + CORE::UInt32ToString( (UInt32) m_scene.meshes.size() ) +
-                      " meshes, " + CORE::UInt32ToString( (UInt32) m_scene.materials.size() ) + " materials, " + CORE::UInt32ToString( (UInt32) m_scene.animations.size() ) + " animations" );
+    m_report.AddInfo( SourceName, m_vfsPath, "read " + CORE::UInt32ToString( (UInt32) m_scene.m_nodes.size() ) + " nodes, " + CORE::UInt32ToString( (UInt32) m_scene.m_meshes.size() ) +
+                      " meshes, " + CORE::UInt32ToString( (UInt32) m_scene.m_materials.size() ) + " materials, " + CORE::UInt32ToString( (UInt32) m_scene.m_animations.size() ) + " animations" );
     return true;
 }
 
@@ -353,17 +353,17 @@ CGltfSceneReader::ReadAsset( void )
 {GUCEF_TRACE;
 
     const cgltf_data* data = m_document.GetData();
-    if ( m_scene.provenance.sourceFormat.IsNULLOrEmpty() )
-        m_scene.provenance.sourceFormat = cgltf_file_type_glb == data->file_type ? "glb" : "gltf";
+    if ( m_scene.m_provenance.sourceFormat.IsNULLOrEmpty() )
+        m_scene.m_provenance.sourceFormat = cgltf_file_type_glb == data->file_type ? "glb" : "gltf";
     if ( GUCEF_NULL != data->asset.version )
-        m_scene.provenance.sourceFormatVersion = data->asset.version;
+        m_scene.m_provenance.sourceFormatVersion = data->asset.version;
     if ( GUCEF_NULL != data->asset.generator )
-        m_scene.provenance.sourceEngine = data->asset.generator;
-    m_scene.coordinateSystem = MATH::CCoordinateSystem::GucefDefault();
-    m_scene.normalMapConvention = ASSETCONVERTER::NORMALMAPCONVENTION_OPENGL;
+        m_scene.m_provenance.sourceEngine = data->asset.generator;
+    m_scene.m_coordinateSystem = MATH::CCoordinateSystem::GucefDefault();
+    m_scene.m_normalMapConvention = ASSETCONVERTER::NORMALMAPCONVENTION_OPENGL;
 
     // the facts of the source that the model has no place for go to the extras, and with them to the sidecar
-    CORE::CDataNode* facts = m_scene.extras.AddChild( "gltf", GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* facts = m_scene.m_extras.AddChild( "gltf", GUCEF_DATATYPE_OBJECT );
     if ( GUCEF_NULL != data->asset.version )
         facts->SetAttribute( "version", CORE::CString( data->asset.version ) );
     if ( GUCEF_NULL != data->asset.generator )
@@ -397,7 +397,7 @@ CGltfSceneReader::ReadAsset( void )
         CORE::CDataNode::TAttributeMap::const_iterator a = sceneExtras->AttributeBegin();
         while ( a != sceneExtras->AttributeEnd() )
         {
-            m_scene.extras.SetAttribute( (*a).first, (*a).second );
+            m_scene.m_extras.SetAttribute( (*a).first, (*a).second );
             ++a;
         }
         CORE::CDataNode::const_iterator c = sceneExtras->ConstBegin();
@@ -409,8 +409,8 @@ CGltfSceneReader::ReadAsset( void )
                 ++c;
                 continue;
             }
-            m_scene.extras.DelChild( (*c)->GetName() );
-            m_scene.extras.AddChild( *(*c) );
+            m_scene.m_extras.DelChild( (*c)->GetName() );
+            m_scene.m_extras.AddChild( *(*c) );
             ++c;
         }
     }
@@ -519,12 +519,12 @@ CGltfSceneReader::ReadTextures( void )
             image = source.webp_image;
 
         if ( GUCEF_NULL != source.name )
-            texture.name = source.name;
+            texture.m_name = source.name;
         else
         if ( GUCEF_NULL != image && GUCEF_NULL != image->name )
-            texture.name = image->name;
+            texture.m_name = image->name;
         else
-            texture.name = "texture" + CORE::UInt32ToString( (UInt32) t );
+            texture.m_name = "texture" + CORE::UInt32ToString( (UInt32) t );
 
         // a cube texture has no image: the writer names its shape and the six face files in the extras
         const CORE::CDataNode* cubeExtras = GetMember( GetElement( &m_json, "textures", t ), "extras" );
@@ -533,43 +533,43 @@ CGltfSceneReader::ReadTextures( void )
         if ( GUCEF_NULL != cubeFaces && ASSETCONVERTER::FromString( GetValue( cubeExtras, "shape" ).AsString(), shape ) &&
              ASSETCONVERTER::TEXTURESHAPE_CUBE == shape )
         {
-            texture.shape = shape;
+            texture.m_shape = shape;
             for ( CORE::CDataNode::const_iterator f = cubeFaces->ConstBegin(); f != cubeFaces->ConstEnd(); ++f )
-                texture.faceFiles.push_back( CGltfUri::Resolve( folder, (*f)->GetValue().AsString() ) );
+                texture.m_faceFiles.push_back( CGltfUri::Resolve( folder, (*f)->GetValue().AsString() ) );
             if ( !texture.IsCube() )
             {
-                texture.missing = true;
-                m_report.AddSkipped( SourceName, texture.name, "the cube texture does not list its six faces" );
+                texture.m_missing = true;
+                m_report.AddSkipped( SourceName, texture.m_name, "the cube texture does not list its six faces" );
             }
         }
         else
         if ( GUCEF_NULL == image )
         {
-            texture.missing = true;
-            m_report.AddSkipped( SourceName, texture.name, "the texture has no image this converter reads" );
+            texture.m_missing = true;
+            m_report.AddSkipped( SourceName, texture.m_name, "the texture has no image this converter reads" );
         }
         else
         if ( GUCEF_NULL != image->uri && !CGltfUri::IsDataUri( image->uri ) )
         {
-            texture.sources.push_back( CGltfUri::Resolve( folder, image->uri ) );
+            texture.m_sources.push_back( CGltfUri::Resolve( folder, image->uri ) );
         }
         else
         {
             const CORE::CString path = ExtractEmbeddedImage( *image, (UInt32) cgltf_image_index( data, image ) );
             if ( path.IsNULLOrEmpty() )
             {
-                texture.missing = true;
-                m_report.AddSkipped( SourceName, texture.name, "the image inside the file cannot be used" );
+                texture.m_missing = true;
+                m_report.AddSkipped( SourceName, texture.m_name, "the image inside the file cannot be used" );
             }
             else
             {
-                texture.sources.push_back( path );
+                texture.m_sources.push_back( path );
             }
         }
         if ( GUCEF_NULL != source.sampler )
         {
-            texture.wrapS = GetWrapMode( source.sampler->wrap_s );
-            texture.wrapT = GetWrapMode( source.sampler->wrap_t );
+            texture.m_wrapS = GetWrapMode( source.sampler->wrap_s );
+            texture.m_wrapT = GetWrapMode( source.sampler->wrap_t );
         }
 
         // the usage the writer put in the extras; otherwise it follows from the slots that use the texture
@@ -580,12 +580,12 @@ CGltfSceneReader::ReadTextures( void )
             ASSETCONVERTER::TTextureUsage usage = ASSETCONVERTER::TEXTUREUSAGE_COLOUR;
             if ( ASSETCONVERTER::FromString( GetValue( extras, "usage" ).AsString(), usage ) )
             {
-                texture.usage = usage;
+                texture.m_usage = usage;
                 fixed = true;
             }
         }
         m_textureUsageFixed.push_back( fixed );
-        m_scene.textures.push_back( texture );
+        m_scene.m_textures.push_back( texture );
     }
 }
 
@@ -612,9 +612,9 @@ CGltfSceneReader::ReadTextureReference( const cgltf_texture_view& view, ASSETCON
         if ( view.transform.has_texcoord )
             reference.texCoord = (UInt32) view.transform.texcoord;
     }
-    if ( (size_t) index < m_scene.textures.size() && !m_textureUsageFixed[ index ] )
+    if ( (size_t) index < m_scene.m_textures.size() && !m_textureUsageFixed[ index ] )
     {
-        m_scene.textures[ index ].usage = usage;
+        m_scene.m_textures[ index ].m_usage = usage;
         m_textureUsageFixed[ index ] = true;
     }
 }
@@ -626,7 +626,7 @@ CGltfSceneReader::ReadTextureReference( const CORE::CDataNode* info, ASSETCONVER
 {GUCEF_TRACE;
 
     const Int32 index = GetValue( info, "index" ).AsInt32( -1, true );
-    if ( index < 0 || (size_t) index >= m_scene.textures.size() )
+    if ( index < 0 || (size_t) index >= m_scene.m_textures.size() )
         return;
     reference = ASSETCONVERTER::CAssetTextureReference( index, GetValue( info, "texCoord" ).AsUInt32( 0, true ) );
     reference.scale = GetValue( info, "scale" ).AsFloat32( 1.0f, true );
@@ -647,7 +647,7 @@ CGltfSceneReader::ReadTextureReference( const CORE::CDataNode* info, ASSETCONVER
     }
     if ( !m_textureUsageFixed[ (size_t) index ] )
     {
-        m_scene.textures[ (size_t) index ].usage = usage;
+        m_scene.m_textures[ (size_t) index ].m_usage = usage;
         m_textureUsageFixed[ (size_t) index ] = true;
     }
 }
@@ -663,45 +663,45 @@ CGltfSceneReader::ReadMaterials( void )
     {
         const cgltf_material& source = data->materials[ m ];
         ASSETCONVERTER::CAssetMaterial material;
-        material.name = GUCEF_NULL != source.name ? CORE::CString( source.name ) : CORE::CString::Empty;
+        material.m_name = GUCEF_NULL != source.name ? CORE::CString( source.name ) : CORE::CString::Empty;
 
         if ( source.has_pbr_metallic_roughness )
         {
             const cgltf_pbr_metallic_roughness& pbr = source.pbr_metallic_roughness;
             for ( UInt32 c=0; c<4; ++c )
-                material.baseColorFactor[ c ] = pbr.base_color_factor[ c ];
-            material.metallicFactor = pbr.metallic_factor;
-            material.roughnessFactor = pbr.roughness_factor;
-            ReadTextureReference( pbr.base_color_texture, material.baseColorTexture, ASSETCONVERTER::TEXTUREUSAGE_COLOUR );
-            ReadTextureReference( pbr.metallic_roughness_texture, material.metallicRoughnessTexture, ASSETCONVERTER::TEXTUREUSAGE_MASK );
+                material.m_baseColorFactor[ c ] = pbr.base_color_factor[ c ];
+            material.m_metallicFactor = pbr.metallic_factor;
+            material.m_roughnessFactor = pbr.roughness_factor;
+            ReadTextureReference( pbr.base_color_texture, material.m_baseColorTexture, ASSETCONVERTER::TEXTUREUSAGE_COLOUR );
+            ReadTextureReference( pbr.metallic_roughness_texture, material.m_metallicRoughnessTexture, ASSETCONVERTER::TEXTUREUSAGE_MASK );
         }
         else
         if ( source.has_pbr_specular_glossiness )
         {
             const cgltf_pbr_specular_glossiness& pbr = source.pbr_specular_glossiness;
             for ( UInt32 c=0; c<4; ++c )
-                material.baseColorFactor[ c ] = pbr.diffuse_factor[ c ];
-            material.metallicFactor = 0.0f;
-            material.roughnessFactor = 1.0f - pbr.glossiness_factor;
-            ReadTextureReference( pbr.diffuse_texture, material.baseColorTexture, ASSETCONVERTER::TEXTUREUSAGE_COLOUR );
-            m_report.AddApproximation( SourceName, material.name, "specular-glossiness material: the diffuse colour is the base colour, the roughness is one minus the glossiness factor and the specular values and textures are not used" );
+                material.m_baseColorFactor[ c ] = pbr.diffuse_factor[ c ];
+            material.m_metallicFactor = 0.0f;
+            material.m_roughnessFactor = 1.0f - pbr.glossiness_factor;
+            ReadTextureReference( pbr.diffuse_texture, material.m_baseColorTexture, ASSETCONVERTER::TEXTUREUSAGE_COLOUR );
+            m_report.AddApproximation( SourceName, material.m_name, "specular-glossiness material: the diffuse colour is the base colour, the roughness is one minus the glossiness factor and the specular values and textures are not used" );
         }
-        ReadTextureReference( source.normal_texture, material.normalTexture, ASSETCONVERTER::TEXTUREUSAGE_NORMAL );
-        ReadTextureReference( source.occlusion_texture, material.occlusionTexture, ASSETCONVERTER::TEXTUREUSAGE_MASK );
-        ReadTextureReference( source.emissive_texture, material.emissiveTexture, ASSETCONVERTER::TEXTUREUSAGE_COLOUR );
+        ReadTextureReference( source.normal_texture, material.m_normalTexture, ASSETCONVERTER::TEXTUREUSAGE_NORMAL );
+        ReadTextureReference( source.occlusion_texture, material.m_occlusionTexture, ASSETCONVERTER::TEXTUREUSAGE_MASK );
+        ReadTextureReference( source.emissive_texture, material.m_emissiveTexture, ASSETCONVERTER::TEXTUREUSAGE_COLOUR );
         for ( UInt32 c=0; c<3; ++c )
-            material.emissiveFactor[ c ] = source.emissive_factor[ c ];
+            material.m_emissiveFactor[ c ] = source.emissive_factor[ c ];
         if ( source.has_emissive_strength )
-            material.emissiveStrength = source.emissive_strength.emissive_strength;
+            material.m_emissiveStrength = source.emissive_strength.emissive_strength;
         switch ( source.alpha_mode )
         {
-            case cgltf_alpha_mode_mask : material.alphaMode = ASSETCONVERTER::ALPHAMODE_MASK; break;
-            case cgltf_alpha_mode_blend : material.alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND; break;
-            default : material.alphaMode = ASSETCONVERTER::ALPHAMODE_OPAQUE; break;
+            case cgltf_alpha_mode_mask : material.m_alphaMode = ASSETCONVERTER::ALPHAMODE_MASK; break;
+            case cgltf_alpha_mode_blend : material.m_alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND; break;
+            default : material.m_alphaMode = ASSETCONVERTER::ALPHAMODE_OPAQUE; break;
         }
-        material.alphaCutoff = source.alpha_cutoff;
-        material.doubleSided = 0 != source.double_sided;
-        material.unlit = 0 != source.unlit;
+        material.m_alphaCutoff = source.alpha_cutoff;
+        material.m_doubleSided = 0 != source.double_sided;
+        material.m_unlit = 0 != source.unlit;
 
         // the domain and the decal facts of a decal material, and the exposure weight of the emissive light
         const CORE::CDataNode* materialExtras = GetMember( GetElement( &m_json, "materials", m ), "extras" );
@@ -709,26 +709,26 @@ CGltfSceneReader::ReadMaterials( void )
         {
             if ( GetValue( materialExtras, "domain" ).AsString() == "decal" )
             {
-                material.domain = ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL;
-                ASSETCONVERTER::CAssetMaterial::FindDecalBlend( GetValue( materialExtras, "decalBlend" ).AsString(), material.decalBlend );
-                material.decalAffects = GetValue( materialExtras, "decalAffects" ).AsUInt32( material.decalAffects );
+                material.m_domain = ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL;
+                ASSETCONVERTER::CAssetMaterial::FindDecalBlend( GetValue( materialExtras, "decalBlend" ).AsString(), material.m_decalBlend );
+                material.m_decalAffects = GetValue( materialExtras, "decalAffects" ).AsUInt32( material.m_decalAffects );
             }
-            material.emissiveExposureWeight = GetValue( materialExtras, "emissiveExposureWeight" ).AsFloat32( material.emissiveExposureWeight );
+            material.m_emissiveExposureWeight = GetValue( materialExtras, "emissiveExposureWeight" ).AsFloat32( material.m_emissiveExposureWeight );
         }
 
         // the data of the other extensions, as the file has it
         const CORE::CDataNode* extensions = GetMember( GetElement( &m_json, "materials", m ), "extensions" );
         if ( GUCEF_NULL != extensions )
         {
-            ReadTextureReference( GetMember( GetMember( extensions, "GUCEF_materials_tangent_frame" ), "normalisedNormalTexture" ), material.normalisedNormalTexture, ASSETCONVERTER::TEXTUREUSAGE_NORMAL );
+            ReadTextureReference( GetMember( GetMember( extensions, "GUCEF_materials_tangent_frame" ), "normalisedNormalTexture" ), material.m_normalisedNormalTexture, ASSETCONVERTER::TEXTUREUSAGE_NORMAL );
             const CORE::CDataNode* const masks = GetMember( GetMember( extensions, "GUCEF_materials_masks" ), "masks" );
             for ( const CORE::CDataNode* entry = GUCEF_NULL != masks ? masks->GetFirstChild() : GUCEF_NULL; GUCEF_NULL != entry; entry = entry->GetNext() )
             {
                 ASSETCONVERTER::CAssetMaterialMask mask;
-                mask.name = GetValue( entry, "name" ).AsString( CORE::CString::Empty, true );
-                ReadTextureReference( GetMember( entry, "texture" ), mask.texture, ASSETCONVERTER::TEXTUREUSAGE_MASK );
-                if ( !mask.name.IsNULLOrEmpty() )
-                    material.masks.push_back( mask );
+                mask.m_name = GetValue( entry, "name" ).AsString( CORE::CString::Empty, true );
+                ReadTextureReference( GetMember( entry, "texture" ), mask.m_texture, ASSETCONVERTER::TEXTUREUSAGE_MASK );
+                if ( !mask.m_name.IsNULLOrEmpty() )
+                    material.m_masks.push_back( mask );
             }
             CORE::CDataNode::const_iterator e = extensions->ConstBegin();
             while ( e != extensions->ConstEnd() )
@@ -736,7 +736,7 @@ CGltfSceneReader::ReadMaterials( void )
                 const CORE::CString& name = (*e)->GetName();
                 if ( name != "KHR_materials_emissive_strength" && name != "KHR_materials_unlit" && name != "KHR_texture_transform" && name != "GUCEF_materials_tangent_frame" && name != "GUCEF_materials_masks" )
                 {
-                    CORE::CDataNode* copy = material.extensions.AddChild( *(*e) );
+                    CORE::CDataNode* copy = material.m_extensions.AddChild( *(*e) );
                     copy->SetName( name );
                 }
                 ++e;
@@ -744,37 +744,37 @@ CGltfSceneReader::ReadMaterials( void )
         }
 
         // the source material: what the file said
-        material.source.shaderName = source.has_pbr_specular_glossiness && !source.has_pbr_metallic_roughness ? "glTF/specularGlossiness" : "glTF/metallicRoughness";
-        CORE::CDataNode& properties = material.source.properties;
-        properties.SetAttribute( "metallicFactor", material.metallicFactor );
-        properties.SetAttribute( "roughnessFactor", material.roughnessFactor );
-        properties.SetAttribute( "alphaMode", ASSETCONVERTER::ToString( material.alphaMode ) );
-        properties.SetAttribute( "alphaCutoff", material.alphaCutoff );
-        properties.SetAttribute( "doubleSided", material.doubleSided );
-        properties.SetAttribute( "unlit", material.unlit );
+        material.m_source.shaderName = source.has_pbr_specular_glossiness && !source.has_pbr_metallic_roughness ? "glTF/specularGlossiness" : "glTF/metallicRoughness";
+        CORE::CDataNode& properties = material.m_source.properties;
+        properties.SetAttribute( "metallicFactor", material.m_metallicFactor );
+        properties.SetAttribute( "roughnessFactor", material.m_roughnessFactor );
+        properties.SetAttribute( "alphaMode", ASSETCONVERTER::ToString( material.m_alphaMode ) );
+        properties.SetAttribute( "alphaCutoff", material.m_alphaCutoff );
+        properties.SetAttribute( "doubleSided", material.m_doubleSided );
+        properties.SetAttribute( "unlit", material.m_unlit );
         CORE::CDataNode::TVariantVector colour;
         for ( UInt32 c=0; c<4; ++c )
-            colour.push_back( CORE::CVariant( material.baseColorFactor[ c ] ) );
+            colour.push_back( CORE::CVariant( material.m_baseColorFactor[ c ] ) );
         properties.SetValuesOfChildByName( "baseColorFactor", colour );
         CORE::CDataNode::TVariantVector emissive;
         for ( UInt32 c=0; c<3; ++c )
-            emissive.push_back( CORE::CVariant( material.emissiveFactor[ c ] ) );
+            emissive.push_back( CORE::CVariant( material.m_emissiveFactor[ c ] ) );
         properties.SetValuesOfChildByName( "emissiveFactor", emissive );
         struct SSlot { const char* name; const ASSETCONVERTER::CAssetTextureReference* reference; };
         const SSlot slots[] =
         {
-            { "baseColorTexture", &material.baseColorTexture }, { "metallicRoughnessTexture", &material.metallicRoughnessTexture },
-            { "normalTexture", &material.normalTexture }, { "occlusionTexture", &material.occlusionTexture }, { "emissiveTexture", &material.emissiveTexture }
+            { "baseColorTexture", &material.m_baseColorTexture }, { "metallicRoughnessTexture", &material.m_metallicRoughnessTexture },
+            { "normalTexture", &material.m_normalTexture }, { "occlusionTexture", &material.m_occlusionTexture }, { "emissiveTexture", &material.m_emissiveTexture }
         };
         for ( size_t s=0; s<sizeof( slots ) / sizeof( slots[ 0 ] ); ++s )
         {
             if ( !slots[ s ].reference->IsUsed() )
                 continue;
-            CORE::CDataNode* slot = material.source.textures.AddChild( slots[ s ].name, GUCEF_DATATYPE_OBJECT );
+            CORE::CDataNode* slot = material.m_source.textures.AddChild( slots[ s ].name, GUCEF_DATATYPE_OBJECT );
             slot->SetAttribute( "texture", slots[ s ].reference->textureIndex );
             slot->SetAttribute( "texCoord", slots[ s ].reference->texCoord );
         }
-        m_scene.materials.push_back( material );
+        m_scene.m_materials.push_back( material );
     }
 }
 
@@ -810,7 +810,7 @@ CGltfSceneReader::ReadMorphTargets( const cgltf_mesh& mesh, const cgltf_primitiv
             if ( cgltf_attribute_type_tangent == attribute.type )
                 target.tangentDeltas.swap( values );
         }
-        subMesh.morphTargets.push_back( target );
+        subMesh.m_morphTargets.push_back( target );
     }
 }
 
@@ -841,7 +841,7 @@ CGltfSceneReader::ReadPrimitive( const cgltf_mesh& mesh, UInt32 meshIndex, UInt3
         m_report.AddSkipped( SourceName, subject, "the primitive has no readable positions" );
         return false;
     }
-    if ( !ReadFloats( positions, 3, subMesh.positions ) )
+    if ( !ReadFloats( positions, 3, subMesh.m_positions ) )
     {
         m_report.AddSkipped( SourceName, subject, "the positions cannot be read" );
         return false;
@@ -850,18 +850,18 @@ CGltfSceneReader::ReadPrimitive( const cgltf_mesh& mesh, UInt32 meshIndex, UInt3
 
     TFloatVector values;
     if ( ReadFloats( cgltf_find_accessor( &primitive, cgltf_attribute_type_normal, 0 ), 3, values ) && values.size() == vertexCount * 3 )
-        subMesh.normals.swap( values );
+        subMesh.m_normals.swap( values );
     if ( ReadFloats( cgltf_find_accessor( &primitive, cgltf_attribute_type_tangent, 0 ), 4, values ) && values.size() == vertexCount * 4 )
-        subMesh.tangents.swap( values );
+        subMesh.m_tangents.swap( values );
     for ( UInt32 uv=0; uv<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++uv )
         if ( ReadFloats( cgltf_find_accessor( &primitive, cgltf_attribute_type_texcoord, (cgltf_int) uv ), 2, values ) && values.size() == vertexCount * 2 )
-            subMesh.uvSets[ uv ].swap( values );
+            subMesh.m_uvSets[ uv ].swap( values );
     if ( GUCEF_NULL != cgltf_find_accessor( &primitive, cgltf_attribute_type_texcoord, (cgltf_int) ASSETCONVERTER::CAssetSubMesh::MaxUvSets ) )
         m_report.AddApproximation( SourceName, subject, "more than 4 UV sets: the first 4 are kept" );
 
     // COLOR_0 multiplies the base colour; colours that are not for the base colour are the attribute _COLOR_0 of the GUCEF converter
     const cgltf_accessor* colours = cgltf_find_accessor( &primitive, cgltf_attribute_type_color, 0 );
-    subMesh.coloursAreBaseColour = GUCEF_NULL != colours;
+    subMesh.m_coloursAreBaseColour = GUCEF_NULL != colours;
     for ( cgltf_size a=0; a<primitive.attributes_count && GUCEF_NULL == colours; ++a )
         if ( cgltf_attribute_type_custom == primitive.attributes[ a ].type && GUCEF_NULL != primitive.attributes[ a ].name && CORE::CString( "_COLOR_0" ) == primitive.attributes[ a ].name )
             colours = primitive.attributes[ a ].data;
@@ -872,17 +872,17 @@ CGltfSceneReader::ReadPrimitive( const cgltf_mesh& mesh, UInt32 meshIndex, UInt3
         {
             if ( 4 == components )
             {
-                subMesh.colours.swap( values );
+                subMesh.m_colours.swap( values );
             }
             else
             {
-                subMesh.colours.reserve( vertexCount * 4 );
+                subMesh.m_colours.reserve( vertexCount * 4 );
                 for ( size_t v=0; v<vertexCount; ++v )
                 {
-                    subMesh.colours.push_back( values[ v * 3 ] );
-                    subMesh.colours.push_back( values[ v * 3 + 1 ] );
-                    subMesh.colours.push_back( values[ v * 3 + 2 ] );
-                    subMesh.colours.push_back( 1.0f );
+                    subMesh.m_colours.push_back( values[ v * 3 ] );
+                    subMesh.m_colours.push_back( values[ v * 3 + 1 ] );
+                    subMesh.m_colours.push_back( values[ v * 3 + 2 ] );
+                    subMesh.m_colours.push_back( 1.0f );
                 }
             }
         }
@@ -897,7 +897,7 @@ CGltfSceneReader::ReadPrimitive( const cgltf_mesh& mesh, UInt32 meshIndex, UInt3
         if ( cgltf_attribute_type_custom != attribute.type || GUCEF_NULL == attribute.name || CORE::CString( "_MASK_0" ) != attribute.name || GUCEF_NULL == attribute.data )
             continue;
         if ( 4 == cgltf_num_components( attribute.data->type ) && ReadFloats( attribute.data, 4, values ) && values.size() == vertexCount * 4 )
-            subMesh.masks.swap( values );
+            subMesh.m_masks.swap( values );
         else
             m_report.AddWarning( SourceName, subject, "the attribute _MASK_0 is not four values per vertex: left out" );
     }
@@ -942,15 +942,15 @@ CGltfSceneReader::ReadPrimitive( const cgltf_mesh& mesh, UInt32 meshIndex, UInt3
             const Int32 written = GetValue( extras, "gucefInfluences" ).AsInt32( 0 );
             if ( written > 0 && (UInt32) written <= slots && (UInt32) written >= used )
                 used = (UInt32) written;
-            subMesh.influencesPerVertex = used;
-            subMesh.joints.reserve( vertexCount * used );
-            subMesh.weights.reserve( vertexCount * used );
+            subMesh.m_influencesPerVertex = used;
+            subMesh.m_joints.reserve( vertexCount * used );
+            subMesh.m_weights.reserve( vertexCount * used );
             for ( size_t v=0; v<vertexCount; ++v )
             {
                 for ( UInt32 slot=0; slot<used; ++slot )
                 {
-                    subMesh.joints.push_back( joints[ v * slots + slot ] );
-                    subMesh.weights.push_back( weights[ v * slots + slot ] );
+                    subMesh.m_joints.push_back( joints[ v * slots + slot ] );
+                    subMesh.m_weights.push_back( weights[ v * slots + slot ] );
                 }
             }
         }
@@ -979,7 +979,7 @@ CGltfSceneReader::ReadPrimitive( const cgltf_mesh& mesh, UInt32 meshIndex, UInt3
     }
     if ( cgltf_primitive_type_triangles == primitive.type )
     {
-        subMesh.indices.swap( raw );
+        subMesh.m_indices.swap( raw );
     }
     else
     if ( cgltf_primitive_type_triangle_strip == primitive.type )
@@ -987,21 +987,21 @@ CGltfSceneReader::ReadPrimitive( const cgltf_mesh& mesh, UInt32 meshIndex, UInt3
         for ( size_t i=2; i<raw.size(); ++i )
         {
             const bool even = 0 == ( i % 2 );
-            subMesh.indices.push_back( even ? raw[ i-2 ] : raw[ i-1 ] );
-            subMesh.indices.push_back( even ? raw[ i-1 ] : raw[ i-2 ] );
-            subMesh.indices.push_back( raw[ i ] );
+            subMesh.m_indices.push_back( even ? raw[ i-2 ] : raw[ i-1 ] );
+            subMesh.m_indices.push_back( even ? raw[ i-1 ] : raw[ i-2 ] );
+            subMesh.m_indices.push_back( raw[ i ] );
         }
     }
     else
     {
         for ( size_t i=2; i<raw.size(); ++i )
         {
-            subMesh.indices.push_back( raw[ 0 ] );
-            subMesh.indices.push_back( raw[ i-1 ] );
-            subMesh.indices.push_back( raw[ i ] );
+            subMesh.m_indices.push_back( raw[ 0 ] );
+            subMesh.m_indices.push_back( raw[ i-1 ] );
+            subMesh.m_indices.push_back( raw[ i ] );
         }
     }
-    subMesh.materialIndex = GUCEF_NULL != primitive.material ? (Int32) cgltf_material_index( data, primitive.material ) : -1;
+    subMesh.m_materialIndex = GUCEF_NULL != primitive.material ? (Int32) cgltf_material_index( data, primitive.material ) : -1;
     ReadMorphTargets( mesh, primitive, subMesh );
     return true;
 }
@@ -1014,7 +1014,7 @@ CGltfSceneReader::ReadMeshes( void )
 
     // the outfits whose faces of a body the primitives name (written by the GUCEF converter in the extras of the scene)
     const CORE::CDataNode* sets = GetMember( GetMember( GetElement( &m_json, "scenes", 0 ), "extras" ), ASSETCONVERTER::CAssetHiddenFaceSet::SceneExtrasKey.C_String() );
-    if ( GUCEF_NULL != sets && !ASSETCONVERTER::CAssetHiddenFaceSet::DeserializeList( *sets, m_scene.hiddenFaceSets ) )
+    if ( GUCEF_NULL != sets && !ASSETCONVERTER::CAssetHiddenFaceSet::DeserializeList( *sets, m_scene.m_hiddenFaceSets ) )
         m_report.AddWarning( SourceName, m_vfsPath, "a hidden face set of the extras cannot be read (or there are more than " + CORE::UInt32ToString( ASSETCONVERTER::CAssetHiddenFaceSet::MaxSets ) + "): left out" );
 
     const cgltf_data* data = m_document.GetData();
@@ -1032,9 +1032,9 @@ CGltfSceneReader::ReadMeshes( void )
             if ( GUCEF_NULL != hiddenBy )
                 for ( const CORE::CDataNode* entry = hiddenBy->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
                 {
-                    const Int32 set = ASSETCONVERTER::CAssetHiddenFaceSet::Find( m_scene.hiddenFaceSets, entry->GetValue().AsString() );
+                    const Int32 set = ASSETCONVERTER::CAssetHiddenFaceSet::Find( m_scene.m_hiddenFaceSets, entry->GetValue().AsString() );
                     if ( set >= 0 )
-                        subMesh.hiddenBy |= ASSETCONVERTER::CAssetHiddenFaceSet::BitOf( (UInt32) set );
+                        subMesh.m_hiddenBy |= ASSETCONVERTER::CAssetHiddenFaceSet::BitOf( (UInt32) set );
                     else
                         m_report.AddWarning( SourceName, mesh.name, "a primitive names the hidden face set " + entry->GetValue().AsString() + " that the scene does not have" );
                 }
@@ -1048,7 +1048,7 @@ CGltfSceneReader::ReadMeshes( void )
             mesh.lightmapResolution = GetValue( meshExtras, "gucefLightmapResolution" ).AsUInt32( 0 );
             mesh.lightmapUvGenerated = GetValue( meshExtras, "gucefLightmapUvGenerated" ).AsBool( false );
         }
-        m_scene.meshes.push_back( mesh );
+        m_scene.m_meshes.push_back( mesh );
     }
 }
 
@@ -1076,7 +1076,7 @@ CGltfSceneReader::ReadLights( void )
         light.range = source.range;
         light.innerConeAngle = source.spot_inner_cone_angle;
         light.outerConeAngle = source.spot_outer_cone_angle;
-        m_scene.lights.push_back( light );
+        m_scene.m_lights.push_back( light );
     }
 }
 
@@ -1151,7 +1151,7 @@ CGltfSceneReader::ReadCameras( void )
             camera.extras = copy;
             camera.extras.SetName( "extras" );
         }
-        m_scene.cameras.push_back( camera );
+        m_scene.m_cameras.push_back( camera );
     }
 }
 
@@ -1435,11 +1435,11 @@ CGltfSceneReader::ReadCarriage( void )
         size_t index = 0;
         for ( const CORE::CDataNode* entry = cloths->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext(), ++index )
         {
-            if ( m_scene.cloths.size() <= index )
-                m_scene.cloths.resize( index + 1 );
+            if ( m_scene.m_cloths.size() <= index )
+                m_scene.m_cloths.resize( index + 1 );
             ASSETCONVERTER::CAssetCloth cloth;
             if ( ReadCloth( *entry, cloth ) )
-                m_scene.cloths[ index ] = cloth;
+                m_scene.m_cloths[ index ] = cloth;
             else
                 m_report.AddSkipped( SourceName, "GUCEF_cloth " + CORE::UInt32ToString( (UInt32) index ), "an array of the cloth cannot be read: the arrays of the cloth are skipped" );
         }
@@ -1451,11 +1451,11 @@ CGltfSceneReader::ReadCarriage( void )
         size_t index = 0;
         for ( const CORE::CDataNode* entry = grooms->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext(), ++index )
         {
-            if ( m_scene.grooms.size() <= index )
-                m_scene.grooms.resize( index + 1 );
+            if ( m_scene.m_grooms.size() <= index )
+                m_scene.m_grooms.resize( index + 1 );
             ASSETCONVERTER::CAssetGroom groom;
             if ( ReadGroom( *entry, groom ) )
-                m_scene.grooms[ index ].groups = groom.groups;
+                m_scene.m_grooms[ index ].groups = groom.groups;
             else
                 m_report.AddSkipped( SourceName, "GUCEF_groom " + CORE::UInt32ToString( (UInt32) index ), "an array of the groom cannot be read: the arrays of the groom are skipped" );
         }
@@ -1467,11 +1467,11 @@ CGltfSceneReader::ReadCarriage( void )
         size_t index = 0;
         for ( const CORE::CDataNode* entry = rigLogics->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext(), ++index )
         {
-            if ( m_scene.rigLogics.size() <= index )
-                m_scene.rigLogics.resize( index + 1 );
+            if ( m_scene.m_rigLogics.size() <= index )
+                m_scene.m_rigLogics.resize( index + 1 );
             ASSETCONVERTER::CAssetRigLogic rig;
             if ( ReadRigLogic( *entry, rig ) )
-                m_scene.rigLogics[ index ] = rig;
+                m_scene.m_rigLogics[ index ] = rig;
             else
                 m_report.AddSkipped( SourceName, "GUCEF_rig_logic " + CORE::UInt32ToString( (UInt32) index ), "an array of the rig logic cannot be read: the arrays of the rig logic are skipped" );
         }
@@ -1485,9 +1485,9 @@ CGltfSceneReader::ReadCarriage( void )
         size_t index = 0;
         for ( const CORE::CDataNode* entry = bindings->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext(), ++index )
         {
-            if ( m_scene.bakedLighting.bindings.size() <= index )
-                m_scene.bakedLighting.bindings.resize( index + 1 );
-            ASSETCONVERTER::CAssetLightmapBinding& binding = m_scene.bakedLighting.bindings[ index ];
+            if ( m_scene.m_bakedLighting.bindings.size() <= index )
+                m_scene.m_bakedLighting.bindings.resize( index + 1 );
+            ASSETCONVERTER::CAssetLightmapBinding& binding = m_scene.m_bakedLighting.bindings[ index ];
             binding.node = GetValue( entry, "node" ).AsInt32( -1 );
             binding.instanceBatch = GetValue( entry, "instanceBatch" ).AsInt32( -1 );
             TFloatVector biases;
@@ -1503,12 +1503,12 @@ CGltfSceneReader::ReadCarriage( void )
         size_t index = 0;
         for ( const CORE::CDataNode* entry = probeFields->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext(), ++index )
         {
-            if ( m_scene.bakedLighting.probeFields.size() <= index )
-                m_scene.bakedLighting.probeFields.resize( index + 1 );
+            if ( m_scene.m_bakedLighting.probeFields.size() <= index )
+                m_scene.m_bakedLighting.probeFields.resize( index + 1 );
             ASSETCONVERTER::CAssetLightProbeField field;
             if ( ReadLightProbeField( *entry, field ) )
             {
-                ASSETCONVERTER::CAssetLightProbeField& target = m_scene.bakedLighting.probeFields[ index ];
+                ASSETCONVERTER::CAssetLightProbeField& target = m_scene.m_bakedLighting.probeFields[ index ];
                 target.positions = field.positions;
                 target.sh = field.sh;
                 target.tetrahedra = field.tetrahedra;
@@ -1532,12 +1532,12 @@ CGltfSceneReader::ReadInstanceBatch( const CORE::CDataNode& extension, UInt32 no
     const Int32 index = GetValue( &extension, "batch" ).AsInt32( -1 );
     if ( index < 0 )
     {
-        m_report.AddSkipped( SourceName, m_scene.nodes[ node ].name, "the instance batch of the node has no index and is skipped" );
+        m_report.AddSkipped( SourceName, m_scene.m_nodes[ node ].name, "the instance batch of the node has no index and is skipped" );
         return;
     }
-    if ( m_scene.instanceBatches.size() <= (size_t) index )
-        m_scene.instanceBatches.resize( (size_t) index + 1 );
-    ASSETCONVERTER::CAssetInstanceBatch& batch = m_scene.instanceBatches[ index ];
+    if ( m_scene.m_instanceBatches.size() <= (size_t) index )
+        m_scene.m_instanceBatches.resize( (size_t) index + 1 );
+    ASSETCONVERTER::CAssetInstanceBatch& batch = m_scene.m_instanceBatches[ index ];
     batch.node = node;
     batch.transforms.clear();
     if ( !extension.IsAttribute( "TRANSLATION" ) && GUCEF_NULL == extension.FindChild( "TRANSLATION" ) )
@@ -1551,14 +1551,14 @@ CGltfSceneReader::ReadInstanceBatch( const CORE::CDataNode& extension, UInt32 no
         if ( accessorIndices[ s ] < 0 || (cgltf_size) accessorIndices[ s ] >= data->accessors_count ||
              !ReadFloats( &data->accessors[ accessorIndices[ s ] ], components[ s ], streams[ s ] ) )
         {
-            m_report.AddSkipped( SourceName, m_scene.nodes[ node ].name, "the transforms of the instance batch cannot be read and are skipped" );
+            m_report.AddSkipped( SourceName, m_scene.m_nodes[ node ].name, "the transforms of the instance batch cannot be read and are skipped" );
             return;
         }
     }
     const size_t count = streams[ 0 ].size() / 3;
     if ( streams[ 1 ].size() != count * 4 || streams[ 2 ].size() != count * 3 )
     {
-        m_report.AddSkipped( SourceName, m_scene.nodes[ node ].name, "the translations, rotations and scales of the instance batch differ in number and are skipped" );
+        m_report.AddSkipped( SourceName, m_scene.m_nodes[ node ].name, "the translations, rotations and scales of the instance batch differ in number and are skipped" );
         return;
     }
     batch.transforms.reserve( count * ASSETCONVERTER::CAssetInstanceBatch::FloatsPerInstance );
@@ -1577,11 +1577,11 @@ CGltfSceneReader::ReadNodes( void )
 {GUCEF_TRACE;
 
     const cgltf_data* data = m_document.GetData();
-    m_scene.nodes.assign( data->nodes_count, ASSETCONVERTER::CAssetNode() );
+    m_scene.m_nodes.assign( data->nodes_count, ASSETCONVERTER::CAssetNode() );
     for ( cgltf_size n=0; n<data->nodes_count; ++n )
     {
         const cgltf_node& source = data->nodes[ n ];
-        ASSETCONVERTER::CAssetNode& node = m_scene.nodes[ n ];
+        ASSETCONVERTER::CAssetNode& node = m_scene.m_nodes[ n ];
         node.name = GUCEF_NULL != source.name ? CORE::CString( source.name ) : CORE::CString::Empty;
         node.parent = GUCEF_NULL != source.parent ? (Int32) cgltf_node_index( data, source.parent ) : -1;
         for ( cgltf_size c=0; c<source.children_count; ++c )
@@ -1666,15 +1666,15 @@ CGltfSceneReader::ReadNodes( void )
         {
             const UInt32 index = (UInt32) cgltf_node_index( data, scenes[ s ]->nodes[ r ] );
             if ( seen.insert( index ).second )
-                m_scene.rootNodes.push_back( index );
+                m_scene.m_rootNodes.push_back( index );
         }
     }
     if ( scenes.empty() )
     {
         // no scene: the nodes without a parent
         for ( cgltf_size n=0; n<data->nodes_count; ++n )
-            if ( m_scene.nodes[ n ].parent < 0 )
-                m_scene.rootNodes.push_back( (UInt32) n );
+            if ( m_scene.m_nodes[ n ].parent < 0 )
+                m_scene.m_rootNodes.push_back( (UInt32) n );
     }
 }
 
@@ -1706,7 +1706,7 @@ CGltfSceneReader::ReadSkins( void )
             for ( size_t j=0; j<source.joints_count; ++j )
                 skin.inverseBindMatrices.push_back( MATH::TFloat32Matrix4D() );
         }
-        m_scene.skins.push_back( skin );
+        m_scene.m_skins.push_back( skin );
     }
 }
 
@@ -1815,7 +1815,7 @@ CGltfSceneReader::ReadAnimations( void )
                 animation.channels.push_back( result );
             }
         }
-        m_scene.animations.push_back( animation );
+        m_scene.m_animations.push_back( animation );
     }
 }
 
@@ -1830,7 +1830,7 @@ CGltfSceneReader::ReadLodGroups( void )
 
     // the holders of the groups by the first level they name: the first node that names it
     GUCEF::map< Int32, UInt32 > holders;
-    for ( size_t h=0; h<m_scene.nodes.size(); ++h )
+    for ( size_t h=0; h<m_scene.m_nodes.size(); ++h )
     {
         const CORE::CDataNode* holderGroup = GetMember( GetMember( GetElement( &m_json, "nodes", h ), "extras" ), "gucefLodGroup" );
         if ( GUCEF_NULL != holderGroup )
@@ -1855,7 +1855,7 @@ CGltfSceneReader::ReadLodGroups( void )
         while ( i != ids->ConstEnd() )
         {
             const Int32 id = (*i)->GetValue().AsInt32( -1 );
-            if ( id >= 0 && (size_t) id < m_scene.nodes.size() )
+            if ( id >= 0 && (size_t) id < m_scene.m_nodes.size() )
             {
                 group.AddLevel( (UInt32) id, level < coverage.size() ? coverage[ level ] : -1.0f );
                 lowerLevels.insert( (UInt32) id );
@@ -1863,8 +1863,8 @@ CGltfSceneReader::ReadLodGroups( void )
             ++level;
             ++i;
         }
-        group.name = m_scene.nodes[ n ].name;
-        m_scene.lodGroups.push_back( group );
+        group.m_name = m_scene.m_nodes[ n ].name;
+        m_scene.m_lodGroups.push_back( group );
 
         // the holder of the group is the node that says so, else the first level
         UInt32 holder = (UInt32) n;
@@ -1873,21 +1873,21 @@ CGltfSceneReader::ReadLodGroups( void )
         {
             holder = (*held).second;
             const CORE::CDataNode* holderGroup = GetMember( GetMember( GetElement( &m_json, "nodes", holder ), "extras" ), "gucefLodGroup" );
-            m_scene.lodGroups.back().name = GetValue( holderGroup, "name" ).AsString();
+            m_scene.m_lodGroups.back().m_name = GetValue( holderGroup, "name" ).AsString();
         }
-        m_scene.nodes[ holder ].lodGroup = (Int32) m_scene.lodGroups.size() - 1;
+        m_scene.m_nodes[ holder ].lodGroup = (Int32) m_scene.m_lodGroups.size() - 1;
     }
 
     // the parents of the lower levels: those the writer kept, else the parent of the first level of the last group with the level
     GUCEF::map< UInt32, UInt32 > firstLevels;
-    for ( size_t g=0; g<m_scene.lodGroups.size(); ++g )
-        for ( size_t lv=1; lv<m_scene.lodGroups[ g ].levels.size(); ++lv )
-            firstLevels[ m_scene.lodGroups[ g ].levels[ lv ].node ] = m_scene.lodGroups[ g ].levels[ 0 ].node;
+    for ( size_t g=0; g<m_scene.m_lodGroups.size(); ++g )
+        for ( size_t lv=1; lv<m_scene.m_lodGroups[ g ].m_levels.size(); ++lv )
+            firstLevels[ m_scene.m_lodGroups[ g ].m_levels[ lv ].node ] = m_scene.m_lodGroups[ g ].m_levels[ 0 ].node;
     GUCEF::set< UInt32 >::const_iterator l = lowerLevels.begin();
     while ( l != lowerLevels.end() )
     {
         const UInt32 index = *l;
-        ASSETCONVERTER::CAssetNode& node = m_scene.nodes[ index ];
+        ASSETCONVERTER::CAssetNode& node = m_scene.m_nodes[ index ];
         ++l;
         if ( node.parent >= 0 )
             continue;
@@ -1901,12 +1901,12 @@ CGltfSceneReader::ReadLodGroups( void )
         {
             GUCEF::map< UInt32, UInt32 >::const_iterator found = firstLevels.find( index );
             if ( found != firstLevels.end() )
-                parent = m_scene.nodes[ (*found).second ].parent;
+                parent = m_scene.m_nodes[ (*found).second ].parent;
         }
-        if ( parent >= (Int32) m_scene.nodes.size() )
+        if ( parent >= (Int32) m_scene.m_nodes.size() )
             parent = -1;
         node.parent = parent;
-        ASSETCONVERTER::CAssetScene::TUInt32Vector& siblings = parent >= 0 ? m_scene.nodes[ parent ].children : m_scene.rootNodes;
+        ASSETCONVERTER::CAssetScene::TUInt32Vector& siblings = parent >= 0 ? m_scene.m_nodes[ parent ].children : m_scene.m_rootNodes;
         size_t position = 0;
         while ( position < siblings.size() && siblings[ position ] < index )
             ++position;
@@ -1949,7 +1949,7 @@ CGltfSceneReader::ReadPhysicalMaterials( void )
             material = ASSETCONVERTER::CAssetPhysicalMaterial();
             material.name = keepName;
         }
-        m_scene.physicalMaterials.push_back( material );
+        m_scene.m_physicalMaterials.push_back( material );
     }
 }
 
@@ -1964,7 +1964,7 @@ CGltfSceneReader::ReadColliders( void )
         return;
 
     ASSETCONVERTER::CAssetScene::TUInt32Set carriers;
-    const size_t nodeCount = m_scene.nodes.size();
+    const size_t nodeCount = m_scene.m_nodes.size();
     for ( size_t n=0; n<nodeCount; ++n )
     {
         const CORE::CDataNode* json = GetElement( &m_json, "nodes", n );
@@ -1984,9 +1984,9 @@ CGltfSceneReader::ReadColliders( void )
 
             ASSETCONVERTER::CAssetCollider collider;
             collider.trigger = 1 == kind;
-            collider.name = m_scene.nodes[ n ].name;
+            collider.name = m_scene.m_nodes[ n ].name;
             const Int32 materialIndex = GetValue( reference, "physicsMaterial" ).AsInt32( -1 );
-            if ( materialIndex >= 0 && (size_t) materialIndex < m_scene.physicalMaterials.size() )
+            if ( materialIndex >= 0 && (size_t) materialIndex < m_scene.m_physicalMaterials.size() )
                 collider.physicalMaterial = materialIndex;
             const CORE::CString type = GetValue( shape, "type" ).AsString();
             const CORE::CDataNode* parameters = GetMember( shape, type.C_String() );
@@ -2021,7 +2021,7 @@ CGltfSceneReader::ReadColliders( void )
                 default :
                 {
                     collider.meshIndex = GetValue( parameters, "mesh" ).AsInt32( -1 );
-                    if ( collider.meshIndex < 0 || (size_t) collider.meshIndex >= m_scene.meshes.size() )
+                    if ( collider.meshIndex < 0 || (size_t) collider.meshIndex >= m_scene.m_meshes.size() )
                     {
                         collider.meshIndex = -1;
                         m_report.AddWarning( SourceName, collider.name, "the collider shape has no mesh" );
@@ -2032,16 +2032,16 @@ CGltfSceneReader::ReadColliders( void )
 
             // a carrier node of this converter folds into the node it hangs from; a node of another file keeps the collider itself
             const bool carrier = GetValue( GetMember( json, "extras" ), "gucefCollider" ).AsBool( false );
-            if ( carrier && m_scene.nodes[ n ].parent >= 0 && m_scene.nodes[ n ].mesh < 0 )
+            if ( carrier && m_scene.m_nodes[ n ].parent >= 0 && m_scene.m_nodes[ n ].mesh < 0 )
             {
-                collider.transform = m_scene.nodes[ n ].transform;
+                collider.transform = m_scene.m_nodes[ n ].transform;
                 collider.transform.scale = MATH::TFloat32Transform3D::TVector::One();
-                m_scene.nodes[ m_scene.nodes[ n ].parent ].colliders.push_back( collider );
+                m_scene.m_nodes[ m_scene.m_nodes[ n ].parent ].colliders.push_back( collider );
                 carriers.insert( (UInt32) n );
             }
             else
             {
-                m_scene.nodes[ n ].colliders.push_back( collider );
+                m_scene.m_nodes[ n ].colliders.push_back( collider );
             }
         }
     }
@@ -2074,10 +2074,10 @@ CGltfSceneReader::ReadDependencies( void )
             }
         }
     }
-    for ( size_t t=0; t<m_scene.textures.size(); ++t )
-        for ( size_t s=0; s<m_scene.textures[ t ].sources.size(); ++s )
-            if ( m_embedded.find( m_scene.textures[ t ].sources[ s ] ) == m_embedded.end() && vfs.FileExists( m_scene.textures[ t ].sources[ s ] ) )
-                m_scene.AddDependency( m_scene.textures[ t ].sources[ s ] );
+    for ( size_t t=0; t<m_scene.m_textures.size(); ++t )
+        for ( size_t s=0; s<m_scene.m_textures[ t ].m_sources.size(); ++s )
+            if ( m_embedded.find( m_scene.m_textures[ t ].m_sources[ s ] ) == m_embedded.end() && vfs.FileExists( m_scene.m_textures[ t ].m_sources[ s ] ) )
+                m_scene.AddDependency( m_scene.m_textures[ t ].m_sources[ s ] );
 
     // the normalized relations: every external image, with its uri as the source wrote it
     for ( cgltf_size i=0; i<data->images_count; ++i )

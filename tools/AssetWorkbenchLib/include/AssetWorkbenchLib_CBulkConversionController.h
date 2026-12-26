@@ -94,8 +94,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CBulkConversionController : public CORE::CObs
     static const CORE::CEvent NotificationEvent;        /**< TCloneableString: the text of a completion of a job it follows */
     static void RegisterEvents( void );
 
-    struct SPackScope
+    class SPackScope
     {
+        public:
+
         CORE::CString packId;
         CORE::CString::StringVector assets;     /**< empty: all of the pack */
         bool refused;                           /**< the licence refuses the conversion */

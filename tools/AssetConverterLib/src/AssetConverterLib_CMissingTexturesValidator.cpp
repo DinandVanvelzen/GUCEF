@@ -100,20 +100,20 @@ CMissingTexturesValidator::Validate( const CAssetScene& scene, const CORE::CData
 {GUCEF_TRACE;
 
     const TReportItemKind severity = GetSeverity( settings, REPORTITEM_ERROR );
-    for ( size_t t=0; t<scene.textures.size(); ++t )
+    for ( size_t t=0; t<scene.m_textures.size(); ++t )
     {
-        if ( scene.textures[ t ].missing )
-            report.AddItem( severity, TypeName, scene.textures[ t ].name, "is missing: " + ( scene.textures[ t ].sources.empty() ? CORE::CString( "no source" ) : scene.textures[ t ].sources[ 0 ] ) );
+        if ( scene.m_textures[ t ].m_missing )
+            report.AddItem( severity, TypeName, scene.m_textures[ t ].m_name, "is missing: " + ( scene.m_textures[ t ].m_sources.empty() ? CORE::CString( "no source" ) : scene.m_textures[ t ].m_sources[ 0 ] ) );
     }
     static const char* const slots[] = { "baseColorTexture", "metallicRoughnessTexture", "normalTexture", "occlusionTexture", "emissiveTexture", "normalisedNormalTexture" };
-    for ( size_t m=0; m<scene.materials.size(); ++m )
+    for ( size_t m=0; m<scene.m_materials.size(); ++m )
     {
         GUCEF::vector< const CAssetTextureReference* > references;
-        scene.materials[ m ].GetTextureReferences( references );
+        scene.m_materials[ m ].GetTextureReferences( references );
         for ( size_t r=0; r<references.size(); ++r )
         {
-            if ( references[ r ]->IsUsed() && (size_t) references[ r ]->textureIndex >= scene.textures.size() )
-                report.AddItem( severity, TypeName, scene.materials[ m ].name, ( r < sizeof( slots ) / sizeof( slots[ 0 ] ) ? CORE::CString( slots[ r ] ) : "the mask " + scene.materials[ m ].masks[ r - sizeof( slots ) / sizeof( slots[ 0 ] ) ].name ) + " refers to texture " + CORE::Int32ToString( references[ r ]->textureIndex ) + ", which is not there" );
+            if ( references[ r ]->IsUsed() && (size_t) references[ r ]->textureIndex >= scene.m_textures.size() )
+                report.AddItem( severity, TypeName, scene.m_materials[ m ].m_name, ( r < sizeof( slots ) / sizeof( slots[ 0 ] ) ? CORE::CString( slots[ r ] ) : "the mask " + scene.m_materials[ m ].m_masks[ r - sizeof( slots ) / sizeof( slots[ 0 ] ) ].m_name ) + " refers to texture " + CORE::Int32ToString( references[ r ]->textureIndex ) + ", which is not there" );
         }
     }
     return true;

@@ -224,8 +224,8 @@ PerformAssetSceneMathTests( void )
         CAssetScene scene;
         const UInt32 parent = scene.AddNode( "Parent" );
         const UInt32 child = scene.AddNode( "Child", (Int32) parent );
-        scene.nodes[ parent ].transform = MakeTransform( 0.0f, 1.0f, 0.0f, TurnZ( 90.0f ), 2.0f, 2.0f, 2.0f );
-        scene.nodes[ child ].transform = MakeTransform( 1.0f, 0.0f, 0.0f, TurnZ( 0.0f ), 1.0f, 1.0f, 1.0f );
+        scene.m_nodes[ parent ].transform = MakeTransform( 0.0f, 1.0f, 0.0f, TurnZ( 90.0f ), 2.0f, 2.0f, 2.0f );
+        scene.m_nodes[ child ].transform = MakeTransform( 1.0f, 0.0f, 0.0f, TurnZ( 0.0f ), 1.0f, 1.0f, 1.0f );
         const MATH::TFloat32Transform3D world = CSceneMath::Decompose( CSceneMath::GetWorld( scene, (Int32) child ) );
         ASSERT_TRUE( IsClose( world.position, 0.0f, 3.0f, 0.0f ) && IsClose( world.scale, 2.0f, 2.0f, 2.0f ) );
         ASSERT_TRUE( CSceneMath::GetDegreesApart( world.rotation, TurnZ( 90.0f ) ) < 0.01f );
@@ -279,7 +279,7 @@ PerformAssetSceneMathTests( void )
     {
         CAssetScene scene;
         const UInt32 node = scene.AddNode( "Node" );
-        scene.nodes[ node ].transform = MakeTransform( 0.0f, 0.0f, 0.0f, TurnZ( 0.0f ), 1.0f, 2.0f, 3.0f );
+        scene.m_nodes[ node ].transform = MakeTransform( 0.0f, 0.0f, 0.0f, TurnZ( 0.0f ), 1.0f, 2.0f, 3.0f );
         CAssetAnimation clip;
         CAssetAnimationChannel move;
         move.targetNode = node;

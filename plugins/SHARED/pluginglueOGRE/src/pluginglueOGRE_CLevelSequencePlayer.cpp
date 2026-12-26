@@ -306,14 +306,14 @@ CLevelSequencePlayer::Bind( Ogre::SceneManager& sceneManager, const SFX::CLevelS
     m_resolvedCount = resolved;
     if ( 0 == resolved && !unresolved.empty() )
     {
-        m_problem = "none of the " + CORE::UInt32ToString( (UInt32) unresolved.size() ) + " names of the sequence " + definition.name + " is in the scene (the first: " + unresolved.front() + ")";
+        m_problem = "none of the " + CORE::UInt32ToString( (UInt32) unresolved.size() ) + " names of the sequence " + definition.m_name + " is in the scene (the first: " + unresolved.front() + ")";
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CLevelSequencePlayer:Bind: " << m_problem );
         Unbind();
         m_unresolved = unresolved;
         return false;
     }
     for ( size_t i=0; i<unresolved.size(); ++i )
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CLevelSequencePlayer:Bind: the sequence " << definition.name << " names " << unresolved[ i ] << ", which the scene does not have" );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CLevelSequencePlayer:Bind: the sequence " << definition.m_name << " names " << unresolved[ i ] << ", which the scene does not have" );
     return true;
 }
 
@@ -327,34 +327,34 @@ CLevelSequencePlayer::BindDefinition( Ogre::SceneManager& sceneManager, const SF
     m_sceneManager = &sceneManager;
     m_definition = definition;
     m_namePrefix = namePrefix;
-    m_time = definition.start;
+    m_time = definition.m_start;
     m_state = STATE_STOPPED;
 
     // keys and the order of cuts and events by time
-    for ( size_t t=0; t<m_definition.properties.size(); ++t )
-        std::stable_sort( m_definition.properties[ t ].keys.begin(), m_definition.properties[ t ].keys.end(), IsKeyEarlier );
-    for ( size_t t=0; t<m_definition.materials.size(); ++t )
-        std::stable_sort( m_definition.materials[ t ].keys.begin(), m_definition.materials[ t ].keys.end(), IsKeyEarlier );
+    for ( size_t t=0; t<m_definition.m_properties.size(); ++t )
+        std::stable_sort( m_definition.m_properties[ t ].keys.begin(), m_definition.m_properties[ t ].keys.end(), IsKeyEarlier );
+    for ( size_t t=0; t<m_definition.m_materials.size(); ++t )
+        std::stable_sort( m_definition.m_materials[ t ].keys.begin(), m_definition.m_materials[ t ].keys.end(), IsKeyEarlier );
     m_cutOrder.clear();
-    for ( UInt32 i=0; i<(UInt32) m_definition.cameraCuts.size(); ++i )
+    for ( UInt32 i=0; i<(UInt32) m_definition.m_cameraCuts.size(); ++i )
     {
         size_t at = m_cutOrder.size();
-        while ( at > 0 && m_definition.cameraCuts[ m_cutOrder[ at-1 ] ].time > m_definition.cameraCuts[ i ].time )
+        while ( at > 0 && m_definition.m_cameraCuts[ m_cutOrder[ at-1 ] ].time > m_definition.m_cameraCuts[ i ].time )
             --at;
         m_cutOrder.insert( m_cutOrder.begin() + at, i );
     }
     m_eventOrder.clear();
-    for ( UInt32 i=0; i<(UInt32) m_definition.events.size(); ++i )
+    for ( UInt32 i=0; i<(UInt32) m_definition.m_events.size(); ++i )
     {
         size_t at = m_eventOrder.size();
-        while ( at > 0 && m_definition.events[ m_eventOrder[ at-1 ] ].time > m_definition.events[ i ].time )
+        while ( at > 0 && m_definition.m_events[ m_eventOrder[ at-1 ] ].time > m_definition.m_events[ i ].time )
             --at;
         m_eventOrder.insert( m_eventOrder.begin() + at, i );
     }
 
-    for ( size_t i=0; i<m_definition.animations.size(); ++i )
+    for ( size_t i=0; i<m_definition.m_animations.size(); ++i )
     {
-        const CORE::CString& name = m_definition.animations[ i ];
+        const CORE::CString& name = m_definition.m_animations[ i ];
         TSequenceAnimationState* state = GUCEF_NULL;
         if ( sceneManager.hasAnimationState( ( namePrefix + name ).STL_String() ) )
             state = sceneManager.getAnimationState( ( namePrefix + name ).STL_String() );
@@ -367,9 +367,9 @@ CLevelSequencePlayer::BindDefinition( Ogre::SceneManager& sceneManager, const SF
             ++resolved;
     }
 
-    for ( size_t i=0; i<m_definition.cameraCuts.size(); ++i )
+    for ( size_t i=0; i<m_definition.m_cameraCuts.size(); ++i )
     {
-        const CORE::CString& name = m_definition.cameraCuts[ i ].camera;
+        const CORE::CString& name = m_definition.m_cameraCuts[ i ].camera;
         Ogre::Camera* camera = name.IsNULLOrEmpty() ? GUCEF_NULL : FindCamera( name );
         Ogre::SceneNode* node = FindNode( name );
         m_cutCameras.push_back( camera );
@@ -383,9 +383,9 @@ CLevelSequencePlayer::BindDefinition( Ogre::SceneManager& sceneManager, const SF
         }
     }
 
-    for ( size_t i=0; i<m_definition.properties.size(); ++i )
+    for ( size_t i=0; i<m_definition.m_properties.size(); ++i )
     {
-        const SFX::CLevelSequenceDefinition::SPropertyTrack& track = m_definition.properties[ i ];
+        const SFX::CLevelSequenceDefinition::SPropertyTrack& track = m_definition.m_properties[ i ];
         Ogre::SceneNode* node = FindNode( track.node );
         m_trackNodes.push_back( node );
         m_trackCameras.push_back( static_cast< Ogre::Camera* >( GetAttached( node, "Camera" ) ) );
@@ -401,9 +401,9 @@ CLevelSequencePlayer::BindDefinition( Ogre::SceneManager& sceneManager, const SF
             ++resolved;
     }
 
-    for ( size_t i=0; i<m_definition.materials.size(); ++i )
+    for ( size_t i=0; i<m_definition.m_materials.size(); ++i )
     {
-        const SFX::CLevelSequenceDefinition::SMaterialTrack& track = m_definition.materials[ i ];
+        const SFX::CLevelSequenceDefinition::SMaterialTrack& track = m_definition.m_materials[ i ];
         Float32 value[ 4 ];
         const bool isFound = CLevelSequenceLine::GetMaterialValue( track, value );
         m_hasMaterialValue.push_back( isFound ? 1 : 0 );
@@ -413,28 +413,28 @@ CLevelSequencePlayer::BindDefinition( Ogre::SceneManager& sceneManager, const SF
             unresolved.push_back( "parameter " + track.parameter + " of " + ( track.material.IsNULLOrEmpty() ? "collection " + track.collection : "material " + track.material ) );
     }
 
-    for ( size_t i=0; i<m_definition.events.size(); ++i )
+    for ( size_t i=0; i<m_definition.m_events.size(); ++i )
     {
-        Ogre::SceneNode* node = FindNode( m_definition.events[ i ].node );
-        m_eventNodes.push_back( GUCEF_NULL != node ? CORE::CString( node->getName().c_str() ) : m_definition.events[ i ].node );
+        Ogre::SceneNode* node = FindNode( m_definition.m_events[ i ].node );
+        m_eventNodes.push_back( GUCEF_NULL != node ? CORE::CString( node->getName().c_str() ) : m_definition.m_events[ i ].node );
     }
-    for ( size_t i=0; i<m_definition.audio.size(); ++i )
+    for ( size_t i=0; i<m_definition.m_audio.size(); ++i )
     {
-        Ogre::SceneNode* node = FindNode( m_definition.audio[ i ].node );
-        m_audioNodes.push_back( GUCEF_NULL != node ? CORE::CString( node->getName().c_str() ) : m_definition.audio[ i ].node );
+        Ogre::SceneNode* node = FindNode( m_definition.m_audio[ i ].node );
+        m_audioNodes.push_back( GUCEF_NULL != node ? CORE::CString( node->getName().c_str() ) : m_definition.m_audio[ i ].node );
         m_audioSounding.push_back( 0 );
     }
-    for ( size_t i=0; i<m_definition.clips.size(); ++i )
+    for ( size_t i=0; i<m_definition.m_clips.size(); ++i )
     {
-        Ogre::SceneNode* node = FindNode( m_definition.clips[ i ].node );
-        m_clipNodes.push_back( GUCEF_NULL != node ? CORE::CString( node->getName().c_str() ) : m_definition.clips[ i ].node );
+        Ogre::SceneNode* node = FindNode( m_definition.m_clips[ i ].node );
+        m_clipNodes.push_back( GUCEF_NULL != node ? CORE::CString( node->getName().c_str() ) : m_definition.m_clips[ i ].node );
     }
 
     // the sub sequences get a player each when their definition is known
     const CLevelSequencePlayer* top = GetTop();
-    for ( UInt32 i=0; i<(UInt32) m_definition.subSequences.size(); ++i )
+    for ( UInt32 i=0; i<(UInt32) m_definition.m_subSequences.size(); ++i )
     {
-        const CORE::CString& file = m_definition.subSequences[ i ].file;
+        const CORE::CString& file = m_definition.m_subSequences[ i ].file;
         m_subPlayers.push_back( GUCEF_NULL );
         TDefinitionMap::const_iterator found = top->m_subDefinitions.find( file );
         if ( top->m_subDefinitions.end() == found )
@@ -537,8 +537,8 @@ Float32
 CLevelSequencePlayer::ToSubTime( UInt32 section, Float32 time ) const
 {GUCEF_TRACE;
 
-    const SFX::CLevelSequenceDefinition::SSubSequence& sub = m_definition.subSequences[ section ];
-    const Float32 subStart = GUCEF_NULL != m_subPlayers[ section ] ? m_subPlayers[ section ]->m_definition.start : 0.0f;
+    const SFX::CLevelSequenceDefinition::SSubSequence& sub = m_definition.m_subSequences[ section ];
+    const Float32 subStart = GUCEF_NULL != m_subPlayers[ section ] ? m_subPlayers[ section ]->m_definition.m_start : 0.0f;
     return subStart + sub.offset + ( time - sub.start ) * sub.timeScale;
 }
 
@@ -550,8 +550,8 @@ CLevelSequencePlayer::ToTopTime( Float32 time ) const
 
     if ( GUCEF_NULL == m_parent )
         return time;
-    const SFX::CLevelSequenceDefinition::SSubSequence& sub = m_parent->m_definition.subSequences[ m_parentSection ];
-    return m_parent->ToTopTime( sub.start + ( time - m_definition.start - sub.offset ) / sub.timeScale );
+    const SFX::CLevelSequenceDefinition::SSubSequence& sub = m_parent->m_definition.m_subSequences[ m_parentSection ];
+    return m_parent->ToTopTime( sub.start + ( time - m_definition.m_start - sub.offset ) / sub.timeScale );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -569,7 +569,7 @@ void
 CLevelSequencePlayer::ApplyState( Float32 time )
 {GUCEF_TRACE;
 
-    const Float32 local = time - m_definition.start;
+    const Float32 local = time - m_definition.m_start;
     for ( size_t i=0; i<m_animationStates.size(); ++i )
     {
         TSequenceAnimationState* state = m_animationStates[ i ];
@@ -581,9 +581,9 @@ CLevelSequencePlayer::ApplyState( Float32 time )
         state->setTimePosition( local );
     }
 
-    for ( size_t i=0; i<m_definition.materials.size(); ++i )
+    for ( size_t i=0; i<m_definition.m_materials.size(); ++i )
     {
-        const SFX::CLevelSequenceDefinition::SMaterialTrack& track = m_definition.materials[ i ];
+        const SFX::CLevelSequenceDefinition::SMaterialTrack& track = m_definition.m_materials[ i ];
         Float32 value[ 4 ];
         if ( 0 == m_hasMaterialValue[ i ] || track.keys.empty() || !CLevelSequenceLine::GetMaterialValue( track, value ) )
             continue;
@@ -593,9 +593,9 @@ CLevelSequencePlayer::ApplyState( Float32 time )
 
     GUCEF::vector< Ogre::SceneNode* > shownNodes;
     GUCEF::vector< UInt8 > shown;
-    for ( size_t i=0; i<m_definition.properties.size(); ++i )
+    for ( size_t i=0; i<m_definition.m_properties.size(); ++i )
     {
-        const SFX::CLevelSequenceDefinition::SPropertyTrack& track = m_definition.properties[ i ];
+        const SFX::CLevelSequenceDefinition::SPropertyTrack& track = m_definition.m_properties[ i ];
         Ogre::SceneNode* node = m_trackNodes[ i ];
         if ( GUCEF_NULL == node || track.keys.empty() )
             continue;
@@ -658,12 +658,12 @@ CLevelSequencePlayer::Advance( Float32 from, Float32 to, bool includeFrom )
     const Float32 low = forwards ? from : to;
     const Float32 high = forwards ? to : from;
 
-    if ( !m_definition.disableCameraCuts )
+    if ( !m_definition.m_disableCameraCuts )
     {
         for ( size_t n=0; n<m_cutOrder.size(); ++n )
         {
             const UInt32 i = m_cutOrder[ forwards ? n : m_cutOrder.size() - 1 - n ];
-            const SFX::CLevelSequenceDefinition::SCameraCut& cut = m_definition.cameraCuts[ i ];
+            const SFX::CLevelSequenceDefinition::SCameraCut& cut = m_definition.m_cameraCuts[ i ];
             if ( !IsPassed( cut.time, from, to, includeFrom ) )
                 continue;
             CLevelSequenceCameraCutEventData data;
@@ -678,7 +678,7 @@ CLevelSequencePlayer::Advance( Float32 from, Float32 to, bool includeFrom )
     for ( size_t n=0; n<m_eventOrder.size(); ++n )
     {
         const UInt32 i = m_eventOrder[ forwards ? n : m_eventOrder.size() - 1 - n ];
-        const SFX::CLevelSequenceDefinition::SEvent& event = m_definition.events[ i ];
+        const SFX::CLevelSequenceDefinition::SEvent& event = m_definition.m_events[ i ];
         if ( forwards ? !event.forwards : !event.backwards )
             continue;
         Float32 at = event.time;
@@ -707,7 +707,7 @@ CLevelSequencePlayer::Advance( Float32 from, Float32 to, bool includeFrom )
         CLevelSequencePlayer* sub = m_subPlayers[ i ];
         if ( GUCEF_NULL == sub )
             continue;
-        const SFX::CLevelSequenceDefinition::SSubSequence& section = m_definition.subSequences[ i ];
+        const SFX::CLevelSequenceDefinition::SSubSequence& section = m_definition.m_subSequences[ i ];
         if ( high < section.start || low > section.end )
             continue;
         const bool startsInside = from >= section.start && from <= section.end;
@@ -725,9 +725,9 @@ CLevelSequencePlayer::Advance( Float32 from, Float32 to, bool includeFrom )
         }
     }
 
-    for ( size_t i=0; i<m_definition.audio.size(); ++i )
+    for ( size_t i=0; i<m_definition.m_audio.size(); ++i )
     {
-        const SFX::CLevelSequenceDefinition::SAudio& section = m_definition.audio[ i ];
+        const SFX::CLevelSequenceDefinition::SAudio& section = m_definition.m_audio[ i ];
         const bool sounding = to >= section.start && to < section.end;
         if ( sounding == ( 0 != m_audioSounding[ i ] ) )
             continue;
@@ -743,9 +743,9 @@ CLevelSequencePlayer::Advance( Float32 from, Float32 to, bool includeFrom )
 
     ApplyState( to );
 
-    for ( size_t i=0; i<m_definition.clips.size(); ++i )
+    for ( size_t i=0; i<m_definition.m_clips.size(); ++i )
     {
-        const SFX::CLevelSequenceDefinition::SClip& clip = m_definition.clips[ i ];
+        const SFX::CLevelSequenceDefinition::SClip& clip = m_definition.m_clips[ i ];
         if ( to < clip.start || to >= clip.end )
             continue;
         CLevelSequenceClipEventData data;
@@ -761,9 +761,9 @@ CLevelSequencePlayer::Advance( Float32 from, Float32 to, bool includeFrom )
     if ( m_hasFade )
     {
         CLevelSequenceFadeEventData data;
-        for ( size_t i=0; i<m_definition.properties.size(); ++i )
+        for ( size_t i=0; i<m_definition.m_properties.size(); ++i )
         {
-            const SFX::CLevelSequenceDefinition::SPropertyTrack& track = m_definition.properties[ i ];
+            const SFX::CLevelSequenceDefinition::SPropertyTrack& track = m_definition.m_properties[ i ];
             if ( "fade" == track.property )
                 data.amount = EvaluateKeys( track.keys, to );
             const Int32 channel = GetChannel( track.property, "fadeColour." );
@@ -792,9 +792,9 @@ CLevelSequencePlayer::StopAudio( void )
             continue;
         m_audioSounding[ i ] = 0;
         CLevelSequenceAudioEventData data;
-        data.effect = m_definition.audio[ i ].effect;
+        data.effect = m_definition.m_audio[ i ].effect;
         data.node = m_audioNodes[ i ];
-        data.offset = m_definition.audio[ i ].offset;
+        data.offset = m_definition.m_audio[ i ].offset;
         data.time = ToTopTime( m_time );
         if ( !Notify( AudioStopEvent, &data ) )
             return false;
@@ -874,11 +874,11 @@ CLevelSequencePlayer::RecordInitialState( void )
         const Float32 values[ 5 ] = { light->getPowerScale(), colour.r, colour.g, colour.b, colour.a };
         m_restoreLightValues.insert( m_restoreLightValues.end(), values, values + 5 );
     }
-    for ( size_t i=0; i<m_definition.materials.size(); ++i )
+    for ( size_t i=0; i<m_definition.m_materials.size(); ++i )
     {
         Float32 value[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
         if ( 0 != m_hasMaterialValue[ i ] )
-            CLevelSequenceLine::GetMaterialValue( m_definition.materials[ i ], value );
+            CLevelSequenceLine::GetMaterialValue( m_definition.m_materials[ i ], value );
         m_restoreMaterialValues.insert( m_restoreMaterialValues.end(), value, value + 4 );
     }
     for ( size_t i=0; i<m_subPlayers.size(); ++i )
@@ -923,7 +923,7 @@ CLevelSequencePlayer::RestoreInitialState( void )
     }
     for ( size_t i=0; i*4<m_restoreMaterialValues.size(); ++i )
         if ( 0 != m_hasMaterialValue[ i ] )
-            CLevelSequenceLine::SetMaterialValue( m_definition.materials[ i ], &m_restoreMaterialValues[ i * 4 ] );
+            CLevelSequenceLine::SetMaterialValue( m_definition.m_materials[ i ], &m_restoreMaterialValues[ i * 4 ] );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -942,13 +942,13 @@ CLevelSequencePlayer::Play( void )
         return true;
     }
 
-    const Float32 length = m_definition.end - m_definition.start;
-    Float32 time = m_definition.playRate < 0.0f ? m_definition.end - m_definition.startTime : m_definition.start + m_definition.startTime;
-    if ( m_definition.randomStartTime )
-        time = m_definition.start + length * (Float32) ( m_random.NextUInt32() / 4294967296.0 );
-    m_time = MATH::Clamp< Float32 >( time, m_definition.start, m_definition.end );
+    const Float32 length = m_definition.m_end - m_definition.m_start;
+    Float32 time = m_definition.m_playRate < 0.0f ? m_definition.m_end - m_definition.m_startTime : m_definition.m_start + m_definition.m_startTime;
+    if ( m_definition.m_randomStartTime )
+        time = m_definition.m_start + length * (Float32) ( m_random.NextUInt32() / 4294967296.0 );
+    m_time = MATH::Clamp< Float32 >( time, m_definition.m_start, m_definition.m_end );
     m_completedLoops = 0;
-    if ( m_definition.restoreState )
+    if ( m_definition.m_restoreState )
         RecordInitialState();
     m_state = STATE_PLAYING;
     return Advance( m_time, m_time, true );
@@ -978,9 +978,9 @@ CLevelSequencePlayer::Stop( void )
     m_state = STATE_STOPPED;
     if ( !StopAudio() )
         return false;
-    if ( wasActive && m_definition.restoreState )
+    if ( wasActive && m_definition.m_restoreState )
         RestoreInitialState();
-    m_time = m_definition.start;
+    m_time = m_definition.m_start;
     m_completedLoops = 0;
     return true;
 }
@@ -993,11 +993,11 @@ CLevelSequencePlayer::SetTime( Float32 time )
 
     if ( !IsBound() )
         return false;
-    m_time = MATH::Clamp< Float32 >( time, m_definition.start, m_definition.end );
+    m_time = MATH::Clamp< Float32 >( time, m_definition.m_start, m_definition.m_end );
     ApplyState( m_time );
     for ( UInt32 i=0; i<(UInt32) m_subPlayers.size(); ++i )
     {
-        const SFX::CLevelSequenceDefinition::SSubSequence& section = m_definition.subSequences[ i ];
+        const SFX::CLevelSequenceDefinition::SSubSequence& section = m_definition.m_subSequences[ i ];
         if ( GUCEF_NULL != m_subPlayers[ i ] && m_time >= section.start && m_time <= section.end )
             m_subPlayers[ i ]->SetTime( ToSubTime( i, m_time ) );
     }
@@ -1010,7 +1010,7 @@ bool
 CLevelSequencePlayer::HasLoopsLeft( void ) const
 {GUCEF_TRACE;
 
-    return m_definition.loopCount < 0 || m_completedLoops < (UInt32) m_definition.loopCount;
+    return m_definition.m_loopCount < 0 || m_completedLoops < (UInt32) m_definition.m_loopCount;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1019,7 +1019,7 @@ bool
 CLevelSequencePlayer::Finish( void )
 {GUCEF_TRACE;
 
-    if ( m_definition.pauseAtEnd )
+    if ( m_definition.m_pauseAtEnd )
     {
         m_state = STATE_PAUSED;
         return true;
@@ -1036,10 +1036,10 @@ CLevelSequencePlayer::Update( Float32 deltaSeconds )
     if ( !IsBound() || STATE_PLAYING != m_state )
         return false;
 
-    const Float32 start = m_definition.start;
-    const Float32 end = m_definition.end;
+    const Float32 start = m_definition.m_start;
+    const Float32 end = m_definition.m_end;
     const Float32 length = end - start;
-    Float32 remaining = deltaSeconds * m_definition.playRate;
+    Float32 remaining = deltaSeconds * m_definition.m_playRate;
     if ( length <= 0.0f )
     {
         if ( !Advance( m_time, m_time, false ) )

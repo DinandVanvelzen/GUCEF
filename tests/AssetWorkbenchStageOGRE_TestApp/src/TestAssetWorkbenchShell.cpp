@@ -903,7 +903,7 @@ class CRigTestCooker : public ASSETCONVERTER::CIAssetCooker
     virtual bool BuildInMemory( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNode& options, CORE::CDataNode& built, ASSETCONVERTER::CConversionReport& )
     {
         ++builds;
-        lastJointCount = scene.skins.empty() ? 0 : (UInt32) scene.skins[ 0 ].joints.size();
+        lastJointCount = scene.m_skins.empty() ? 0 : (UInt32) scene.m_skins[ 0 ].joints.size();
         built.Clear();
         built.SetAttribute( "resourceGroup", group );
         CORE::CDataNode* entry = built.AddChild( "mesh" );
@@ -1786,7 +1786,7 @@ TestShellAddBoneUnrigged( void )
         shell.GetRigSelection().Clear();
         ASSERT_TRUE( shell.ExecuteAction( "RigAddBone" ) );
         ASSERT_TRUE( WaitWhileBusy( fixture, shell ) );
-        ASSERT_TRUE( session.IsActive() && session.GetScene().skins.empty() && tool.IsActive() && tool.GetParent().IsNULLOrEmpty() );
+        ASSERT_TRUE( session.IsActive() && session.GetScene().m_skins.empty() && tool.IsActive() && tool.GetParent().IsNULLOrEmpty() );
         ASSERT_TRUE( tool.GetInstruction().HasSubstr( "root bone" ) >= 0 );
 
         // the click on the side of the tube near its base: the joint lies on the axis
@@ -1801,15 +1801,15 @@ TestShellAddBoneUnrigged( void )
         fixture.Frames( 2 );
         ASSERT_TRUE( !tool.GetDrawList().IsEmpty() );
         ASSERT_TRUE( tool.Accept( message ) && !tool.IsActive() && 1 == session.GetOperationCount() );
-        ASSERT_TRUE( 1 == session.GetScene().skins.size() && session.GetScene().FindNode( CAddBoneTool::RootBoneName ) >= 0 );
+        ASSERT_TRUE( 1 == session.GetScene().m_skins.size() && session.GetScene().FindNode( CAddBoneTool::RootBoneName ) >= 0 );
         ASSERT_TRUE( fabs( JointY( session, CAddBoneTool::RootBoneName ) - 0.4 ) < 0.02 );
 
         // weights are offered: Yes skins the mesh on the joints of the skin
         ASSERT_TRUE( GUCEF_NULL != shell.GetRigAskDialog() && shell.GetRigAskDialog()->IsOpen() );
-        ASSERT_FALSE( session.GetScene().meshes[ 0 ].subMeshes[ 0 ].IsSkinned() );
+        ASSERT_FALSE( session.GetScene().m_meshes[ 0 ].subMeshes[ 0 ].IsSkinned() );
         shell.GetRigAskDialog()->Choose( GUI::CMessageBoxForm::MESSAGEBOXRESULT_YES );
         ASSERT_TRUE( session.IsSolvingWeights() && WaitWhileBusy( fixture, shell ) );
-        ASSERT_TRUE( 2 == session.GetOperationCount() && session.GetScene().meshes[ 0 ].subMeshes[ 0 ].IsSkinned() );
+        ASSERT_TRUE( 2 == session.GetOperationCount() && session.GetScene().m_meshes[ 0 ].subMeshes[ 0 ].IsSkinned() );
 
         // a child of the new bone by the console (name given); No to the weights leaves them
         ASSERT_TRUE( CAddBoneTool::RootBoneName == shell.GetRigSelection().GetPrimary() );

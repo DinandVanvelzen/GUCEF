@@ -63,8 +63,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstanceCellPartition
     public:
 
     /** A cell of the grid that divides the space in cubes of the cell size, the cube that holds the origin of the batch has the key 0,0,0 */
-    struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SCellKey
+    class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SCellKey
     {
+        public:
+
         Int32 x;
         Int32 y;
         Int32 z;

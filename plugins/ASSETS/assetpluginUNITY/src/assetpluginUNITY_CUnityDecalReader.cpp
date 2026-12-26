@@ -138,7 +138,7 @@ CUnityDecalReader::ReadDecals( const TDecalSourceVector& projectors, const GUCEF
         const CDecalSource& source = projectors[ p ];
         const CORE::CDataNode& body = source.GetBody();
         const UInt32 node = source.GetNode();
-        const CORE::CString subject = scene.nodes[ node ].name + ".DecalProjector";
+        const CORE::CString subject = scene.m_nodes[ node ].name + ".DecalProjector";
         if ( inactive.find( (Int64) node ) != inactive.end() )
         {
             m_project.Info( subject, "the projector is on an object that is not active in Unity: it is left out" );
@@ -152,27 +152,27 @@ CUnityDecalReader::ReadDecals( const TDecalSourceVector& projectors, const GUCEF
 
         const CUnityReference materialReference = CUnityReference::Get( body, "m_Material" );
         const Int32 material = materialReference.IsNull() ? -1 : m_materials.GetMaterial( materialReference, subject );
-        if ( material < 0 || (size_t) material >= scene.materials.size() )
+        if ( material < 0 || (size_t) material >= scene.m_materials.size() )
         {
             m_project.Warn( subject, "the projector has no material: it is left out" );
             continue;
         }
-        CAssetMaterial& decalMaterial = scene.materials[ material ];
-        if ( CAssetMaterial::DOMAIN_DECAL != decalMaterial.domain )
+        CAssetMaterial& decalMaterial = scene.m_materials[ material ];
+        if ( CAssetMaterial::DOMAIN_DECAL != decalMaterial.m_domain )
         {
             // the material of a projector is a decal material, whatever its shader
-            decalMaterial.domain = CAssetMaterial::DOMAIN_DECAL;
-            decalMaterial.alphaMode = ALPHAMODE_BLEND;
-            m_project.Approximate( subject, "the shader " + decalMaterial.source.shaderName + " of the material of the projector is not a known decal shader: the material is taken as a decal material that changes the base colour, the normal, the roughness and the metallic" );
+            decalMaterial.m_domain = CAssetMaterial::DOMAIN_DECAL;
+            decalMaterial.m_alphaMode = ALPHAMODE_BLEND;
+            m_project.Approximate( subject, "the shader " + decalMaterial.m_source.shaderName + " of the material of the projector is not a known decal shader: the material is taken as a decal material that changes the base colour, the normal, the roughness and the metallic" );
         }
 
         // the lossy scale of the hierarchy of the projector
         Float32 lossy[ 3 ] = { 1.0f, 1.0f, 1.0f };
-        for ( Int32 n = (Int32) node; n >= 0; n = scene.nodes[ n ].parent )
+        for ( Int32 n = (Int32) node; n >= 0; n = scene.m_nodes[ n ].parent )
         {
-            lossy[ 0 ] *= scene.nodes[ n ].transform.scale.x;
-            lossy[ 1 ] *= scene.nodes[ n ].transform.scale.y;
-            lossy[ 2 ] *= scene.nodes[ n ].transform.scale.z;
+            lossy[ 0 ] *= scene.m_nodes[ n ].transform.scale.x;
+            lossy[ 1 ] *= scene.m_nodes[ n ].transform.scale.y;
+            lossy[ 2 ] *= scene.m_nodes[ n ].transform.scale.z;
         }
         for ( UInt32 a=0; a<3; ++a )
             if ( fabsf( lossy[ a ] ) < 1.0e-9f )
@@ -180,7 +180,7 @@ CUnityDecalReader::ReadDecals( const TDecalSourceVector& projectors, const GUCEF
         const bool inheritsScale = 1 == CUnityYamlReader::GetInt32( body, "m_ScaleMode", 1 );
 
         CAssetDecal decal;
-        decal.name = scene.nodes[ node ].name + ".decal";
+        decal.name = scene.m_nodes[ node ].name + ".decal";
         decal.material = material;
         Float32 size[ 3 ] = { 1.0f, 1.0f, 1.0f };
         Float32 offset[ 3 ] = { 0.0f, 0.0f, 0.0f };
@@ -210,8 +210,8 @@ CUnityDecalReader::ReadDecals( const TDecalSourceVector& projectors, const GUCEF
         decal.affectsTransparency = CUnityYamlReader::GetBool( body, "m_AffectsTransparency", false );
         if ( CUnityYamlReader::HasScalar( body, "m_DecalLayerMask" ) )
             decal.layerMask = (UInt32) CUnityYamlReader::GetInt32( body, "m_DecalLayerMask", -1 );
-        decal.affects = decalMaterial.decalAffects;
-        const CORE::CDataNode* floats = decalMaterial.source.properties.FindChild( "floats" );
+        decal.affects = decalMaterial.m_decalAffects;
+        const CORE::CDataNode* floats = decalMaterial.m_source.properties.FindChild( "floats" );
         if ( GUCEF_NULL != floats && GUCEF_NULL != floats->GetAttribute( "_DrawOrder" ) )
             decal.sortOrder = floats->GetAttributeValue( "_DrawOrder" ).AsInt32();
         if ( decal.startAngleFade < 180.0f || decal.endAngleFade < 180.0f )
@@ -219,16 +219,16 @@ CUnityDecalReader::ReadDecals( const TDecalSourceVector& projectors, const GUCEF
         if ( CUnityYamlReader::HasScalar( body, "m_UVScale" ) && ( fabsf( uvScale[ 0 ] - 1.0f ) > 1.0e-6f || fabsf( uvScale[ 1 ] - 1.0f ) > 1.0e-6f ) )
             m_project.Approximate( subject, "the order of the UV scale and the UV bias of the projector (scale first, then bias) is not measured" );
 
-        scene.decals.push_back( decal );
-        const Int32 decalIndex = (Int32) scene.decals.size() - 1;
+        scene.m_decals.push_back( decal );
+        const Int32 decalIndex = (Int32) scene.m_decals.size() - 1;
 
         // the decal sits on a child node without scale: +Z of the projector is the forward axis of the scene, as for a light
         const UInt32 child = scene.AddNode( decal.name, (Int32) node );
-        scene.nodes[ child ].transform.scale.x = 1.0f / lossy[ 0 ];
-        scene.nodes[ child ].transform.scale.y = 1.0f / lossy[ 1 ];
-        scene.nodes[ child ].transform.scale.z = 1.0f / lossy[ 2 ];
-        scene.nodes[ child ].decal = decalIndex;
-        CORE::CDataNode& extras = scene.nodes[ child ].extras;
+        scene.m_nodes[ child ].transform.scale.x = 1.0f / lossy[ 0 ];
+        scene.m_nodes[ child ].transform.scale.y = 1.0f / lossy[ 1 ];
+        scene.m_nodes[ child ].transform.scale.z = 1.0f / lossy[ 2 ];
+        scene.m_nodes[ child ].decal = decalIndex;
+        CORE::CDataNode& extras = scene.m_nodes[ child ].extras;
         extras.SetAttribute( "unityClass", CORE::CVariant( CORE::CString( "DecalProjector" ) ) );
         extras.SetAttribute( "decalPipeline", CORE::CVariant( CORE::CString( CUnityPostProcessConverter::PIPELINE_HDRP == GetProjectorPipeline( body ) ? "hdrp" : "urp" ) ) );
         extras.SetAttribute( "decalScaleMode", inheritsScale ? 1 : 0 );

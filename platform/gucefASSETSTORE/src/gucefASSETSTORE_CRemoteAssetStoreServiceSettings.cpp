@@ -79,25 +79,25 @@ IsKnownKey( const CORE::CString& key )
 
 CRemoteAssetStoreServiceSettings::CRemoteAssetStoreServiceSettings( void )
     : CORE::CIConfigurable()
-    , endpoint()
-    , credentialsDirectory()
-    , credentialsKeyFile()
-    , credentialsSlot( "assetstore" )
-    , clientKind( "viewer" )
-    , clientVersion( "0.1.0" )
-    , bulkChannels( 1 )
-    , plan()
-    , bulkPlan()
-    , connectTimeoutMs( 20000 )
-    , eventWaitMs( 2000 )
-    , linkTimeoutMs( 15000 )
-    , echoIntervalMs( 1000 )
-    , reconnectBaseMs( 500 )
-    , reconnectMaxMs( 30000 )
-    , autoReconnect( true )
-    , lanDiscovery( true )
-    , lanServiceType( DefaultServiceType )
-    , lanFindTimeoutMs( 3000 )
+    , m_endpoint()
+    , m_credentialsDirectory()
+    , m_credentialsKeyFile()
+    , m_credentialsSlot( "assetstore" )
+    , m_clientKind( "viewer" )
+    , m_clientVersion( "0.1.0" )
+    , m_bulkChannels( 1 )
+    , m_plan()
+    , m_bulkPlan()
+    , m_connectTimeoutMs( 20000 )
+    , m_eventWaitMs( 2000 )
+    , m_linkTimeoutMs( 15000 )
+    , m_echoIntervalMs( 1000 )
+    , m_reconnectBaseMs( 500 )
+    , m_reconnectMaxMs( 30000 )
+    , m_autoReconnect( true )
+    , m_lanDiscovery( true )
+    , m_lanServiceType( DefaultServiceType )
+    , m_lanFindTimeoutMs( 3000 )
 {GUCEF_TRACE;
 
 }
@@ -108,7 +108,7 @@ CORE::CString
 CRemoteAssetStoreServiceSettings::GetHostAndPort( void ) const
 {GUCEF_TRACE;
 
-    CORE::CString hostAndPort = endpoint.Trim( true );
+    CORE::CString hostAndPort = m_endpoint.Trim( true );
     const Int32 scheme = hostAndPort.HasSubstr( "://" );
     if ( scheme >= 0 )
         hostAndPort = hostAndPort.CutChars( (UInt32) scheme + 3, true );
@@ -123,26 +123,26 @@ void
 CRemoteAssetStoreServiceSettings::GetConnectionSettings( DRNUTILS::CRemoteServiceConnectionSettings& settings ) const
 {GUCEF_TRACE;
 
-    settings.clientKind = clientKind;
-    settings.clientVersion = clientVersion;
+    settings.clientKind = m_clientKind;
+    settings.clientVersion = m_clientVersion;
     settings.wantedContracts.clear();
     settings.wantedContracts.push_back( CAssetStoreRemoteContracts::ControlContractName );
     settings.wantedContracts.push_back( CAssetStoreRemoteContracts::FilesContractName );
     settings.bulkContracts.clear();
     settings.bulkContracts.push_back( CAssetStoreRemoteContracts::FilesContractName );
-    settings.bulkChannels = bulkChannels > 2 ? 2 : bulkChannels;
-    settings.plan = plan;
-    settings.bulkPlan = bulkPlan;
+    settings.bulkChannels = m_bulkChannels > 2 ? 2 : m_bulkChannels;
+    settings.plan = m_plan;
+    settings.bulkPlan = m_bulkPlan;
     settings.hostOverride = GetHostAndPort();
-    settings.connectTimeoutMs = connectTimeoutMs;
-    settings.linkTimeoutMs = linkTimeoutMs;
-    settings.echoIntervalMs = echoIntervalMs;
-    settings.reconnectBaseMs = reconnectBaseMs;
-    settings.reconnectMaxMs = reconnectMaxMs;
-    settings.autoReconnect = autoReconnect;
-    settings.lanDiscovery = lanDiscovery;
-    settings.lanDiscoveryFinder.serviceType = lanServiceType;
-    settings.lanDiscoveryFinder.findTimeoutMs = lanFindTimeoutMs;
+    settings.connectTimeoutMs = m_connectTimeoutMs;
+    settings.linkTimeoutMs = m_linkTimeoutMs;
+    settings.echoIntervalMs = m_echoIntervalMs;
+    settings.reconnectBaseMs = m_reconnectBaseMs;
+    settings.reconnectMaxMs = m_reconnectMaxMs;
+    settings.autoReconnect = m_autoReconnect;
+    settings.lanDiscovery = m_lanDiscovery;
+    settings.lanDiscoveryFinder.serviceType = m_lanServiceType;
+    settings.lanDiscoveryFinder.findTimeoutMs = m_lanFindTimeoutMs;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -152,25 +152,25 @@ CRemoteAssetStoreServiceSettings::SaveConfig( CORE::CDataNode& config ) const
 {GUCEF_TRACE;
 
     bool success = true;
-    success = config.SetAttribute( "endpoint", endpoint ) && success;
-    success = config.SetAttribute( "credentialsDirectory", credentialsDirectory ) && success;
-    success = config.SetAttribute( "credentialsKeyFile", credentialsKeyFile ) && success;
-    success = config.SetAttribute( "credentialsSlot", credentialsSlot ) && success;
-    success = config.SetAttribute( "clientKind", clientKind ) && success;
-    success = config.SetAttribute( "clientVersion", clientVersion ) && success;
-    success = config.SetAttribute( "bulkChannels", bulkChannels ) && success;
-    success = DRNUTILS::CRemoteServiceConnectionSettings::SavePlanSection( config, "plan", plan ) && success;
-    success = DRNUTILS::CRemoteServiceConnectionSettings::SavePlanSection( config, "bulkPlan", bulkPlan ) && success;
-    success = config.SetAttribute( "connectTimeoutMs", connectTimeoutMs ) && success;
-    success = config.SetAttribute( "eventWaitMs", eventWaitMs ) && success;
-    success = config.SetAttribute( "linkTimeoutMs", linkTimeoutMs ) && success;
-    success = config.SetAttribute( "echoIntervalMs", echoIntervalMs ) && success;
-    success = config.SetAttribute( "reconnectBaseMs", reconnectBaseMs ) && success;
-    success = config.SetAttribute( "reconnectMaxMs", reconnectMaxMs ) && success;
-    success = config.SetAttribute( "autoReconnect", autoReconnect ) && success;
-    success = config.SetAttribute( "lanDiscovery", lanDiscovery ) && success;
-    success = config.SetAttribute( "lanServiceType", lanServiceType ) && success;
-    success = config.SetAttribute( "lanFindTimeoutMs", lanFindTimeoutMs ) && success;
+    success = config.SetAttribute( "endpoint", m_endpoint ) && success;
+    success = config.SetAttribute( "credentialsDirectory", m_credentialsDirectory ) && success;
+    success = config.SetAttribute( "credentialsKeyFile", m_credentialsKeyFile ) && success;
+    success = config.SetAttribute( "credentialsSlot", m_credentialsSlot ) && success;
+    success = config.SetAttribute( "clientKind", m_clientKind ) && success;
+    success = config.SetAttribute( "clientVersion", m_clientVersion ) && success;
+    success = config.SetAttribute( "bulkChannels", m_bulkChannels ) && success;
+    success = DRNUTILS::CRemoteServiceConnectionSettings::SavePlanSection( config, "plan", m_plan ) && success;
+    success = DRNUTILS::CRemoteServiceConnectionSettings::SavePlanSection( config, "bulkPlan", m_bulkPlan ) && success;
+    success = config.SetAttribute( "connectTimeoutMs", m_connectTimeoutMs ) && success;
+    success = config.SetAttribute( "eventWaitMs", m_eventWaitMs ) && success;
+    success = config.SetAttribute( "linkTimeoutMs", m_linkTimeoutMs ) && success;
+    success = config.SetAttribute( "echoIntervalMs", m_echoIntervalMs ) && success;
+    success = config.SetAttribute( "reconnectBaseMs", m_reconnectBaseMs ) && success;
+    success = config.SetAttribute( "reconnectMaxMs", m_reconnectMaxMs ) && success;
+    success = config.SetAttribute( "autoReconnect", m_autoReconnect ) && success;
+    success = config.SetAttribute( "lanDiscovery", m_lanDiscovery ) && success;
+    success = config.SetAttribute( "lanServiceType", m_lanServiceType ) && success;
+    success = config.SetAttribute( "lanFindTimeoutMs", m_lanFindTimeoutMs ) && success;
     return success;
 }
 
@@ -196,27 +196,27 @@ CRemoteAssetStoreServiceSettings::LoadConfig( const CORE::CDataNode& config )
             return false;
         }
     }
-    if ( !DRNUTILS::CRemoteServiceConnectionSettings::LoadPlanSection( config, "plan", plan ) ||
-         !DRNUTILS::CRemoteServiceConnectionSettings::LoadPlanSection( config, "bulkPlan", bulkPlan ) )
+    if ( !DRNUTILS::CRemoteServiceConnectionSettings::LoadPlanSection( config, "plan", m_plan ) ||
+         !DRNUTILS::CRemoteServiceConnectionSettings::LoadPlanSection( config, "bulkPlan", m_bulkPlan ) )
         return false;
-    endpoint = config.GetAttributeValueOrChildValueByName( "endpoint" ).AsString( endpoint, true );
-    credentialsDirectory = config.GetAttributeValueOrChildValueByName( "credentialsDirectory" ).AsString( credentialsDirectory, true );
-    credentialsKeyFile = config.GetAttributeValueOrChildValueByName( "credentialsKeyFile" ).AsString( credentialsKeyFile, true );
-    credentialsSlot = config.GetAttributeValueOrChildValueByName( "credentialsSlot" ).AsString( credentialsSlot, true );
-    clientKind = config.GetAttributeValueOrChildValueByName( "clientKind" ).AsString( clientKind, true );
-    clientVersion = config.GetAttributeValueOrChildValueByName( "clientVersion" ).AsString( clientVersion, true );
-    bulkChannels = config.GetAttributeValueOrChildValueByName( "bulkChannels" ).AsUInt32( bulkChannels, true );
-    connectTimeoutMs = config.GetAttributeValueOrChildValueByName( "connectTimeoutMs" ).AsUInt32( connectTimeoutMs, true );
-    eventWaitMs = config.GetAttributeValueOrChildValueByName( "eventWaitMs" ).AsUInt32( eventWaitMs, true );
-    linkTimeoutMs = config.GetAttributeValueOrChildValueByName( "linkTimeoutMs" ).AsUInt32( linkTimeoutMs, true );
-    echoIntervalMs = config.GetAttributeValueOrChildValueByName( "echoIntervalMs" ).AsUInt32( echoIntervalMs, true );
-    reconnectBaseMs = config.GetAttributeValueOrChildValueByName( "reconnectBaseMs" ).AsUInt32( reconnectBaseMs, true );
-    reconnectMaxMs = config.GetAttributeValueOrChildValueByName( "reconnectMaxMs" ).AsUInt32( reconnectMaxMs, true );
-    autoReconnect = config.GetAttributeValueOrChildValueByName( "autoReconnect" ).AsBool( autoReconnect, true );
-    lanDiscovery = config.GetAttributeValueOrChildValueByName( "lanDiscovery" ).AsBool( lanDiscovery, true );
-    lanServiceType = config.GetAttributeValueOrChildValueByName( "lanServiceType" ).AsString( lanServiceType, true );
-    lanFindTimeoutMs = config.GetAttributeValueOrChildValueByName( "lanFindTimeoutMs" ).AsUInt32( lanFindTimeoutMs, true );
-    if ( bulkChannels > 2 )
+    m_endpoint = config.GetAttributeValueOrChildValueByName( "endpoint" ).AsString( m_endpoint, true );
+    m_credentialsDirectory = config.GetAttributeValueOrChildValueByName( "credentialsDirectory" ).AsString( m_credentialsDirectory, true );
+    m_credentialsKeyFile = config.GetAttributeValueOrChildValueByName( "credentialsKeyFile" ).AsString( m_credentialsKeyFile, true );
+    m_credentialsSlot = config.GetAttributeValueOrChildValueByName( "credentialsSlot" ).AsString( m_credentialsSlot, true );
+    m_clientKind = config.GetAttributeValueOrChildValueByName( "clientKind" ).AsString( m_clientKind, true );
+    m_clientVersion = config.GetAttributeValueOrChildValueByName( "clientVersion" ).AsString( m_clientVersion, true );
+    m_bulkChannels = config.GetAttributeValueOrChildValueByName( "bulkChannels" ).AsUInt32( m_bulkChannels, true );
+    m_connectTimeoutMs = config.GetAttributeValueOrChildValueByName( "connectTimeoutMs" ).AsUInt32( m_connectTimeoutMs, true );
+    m_eventWaitMs = config.GetAttributeValueOrChildValueByName( "eventWaitMs" ).AsUInt32( m_eventWaitMs, true );
+    m_linkTimeoutMs = config.GetAttributeValueOrChildValueByName( "linkTimeoutMs" ).AsUInt32( m_linkTimeoutMs, true );
+    m_echoIntervalMs = config.GetAttributeValueOrChildValueByName( "echoIntervalMs" ).AsUInt32( m_echoIntervalMs, true );
+    m_reconnectBaseMs = config.GetAttributeValueOrChildValueByName( "reconnectBaseMs" ).AsUInt32( m_reconnectBaseMs, true );
+    m_reconnectMaxMs = config.GetAttributeValueOrChildValueByName( "reconnectMaxMs" ).AsUInt32( m_reconnectMaxMs, true );
+    m_autoReconnect = config.GetAttributeValueOrChildValueByName( "autoReconnect" ).AsBool( m_autoReconnect, true );
+    m_lanDiscovery = config.GetAttributeValueOrChildValueByName( "lanDiscovery" ).AsBool( m_lanDiscovery, true );
+    m_lanServiceType = config.GetAttributeValueOrChildValueByName( "lanServiceType" ).AsString( m_lanServiceType, true );
+    m_lanFindTimeoutMs = config.GetAttributeValueOrChildValueByName( "lanFindTimeoutMs" ).AsUInt32( m_lanFindTimeoutMs, true );
+    if ( m_bulkChannels > 2 )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "RemoteAssetStoreServiceSettings: bulkChannels is 0, 1 or 2" );
         return false;

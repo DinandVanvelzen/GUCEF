@@ -119,24 +119,24 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CSurfaceTransferSettings
     };
     typedef enum ETangentFrame TTangentFrame;
 
-    TMethod method;
-    UInt32 textureSize;
-    Float32 quality;
-    UInt32 samplesPerSide;
-    Float32 maxDistance;
-    Float32 lowestElevation;
-    Float32 lowestLight;
-    bool removesHidden;
-    bool keepsOutlines;
-    UInt32 maps;                            /**< bits of EMap */
-    CORE::CString::StringVector masks;
-    Float32 colourOcclusion;
-    Float32 heightGradient;
-    Float32 curvature;
-    TTangentFrame tangentFrame;
-    Float32 pixelSizeAtNearest;             /**< metres, 0 when it is not known */
-    bool compares;                          /**< whether the result is compared with the source */
-    CSurfaceComparison::CSettings comparison;
+    TMethod m_method;
+    UInt32 m_textureSize;
+    Float32 m_quality;
+    UInt32 m_samplesPerSide;
+    Float32 m_maxDistance;
+    Float32 m_lowestElevation;
+    Float32 m_lowestLight;
+    bool m_removesHidden;
+    bool m_keepsOutlines;
+    UInt32 m_maps;                            /**< bits of EMap */
+    CORE::CString::StringVector m_masks;
+    Float32 m_colourOcclusion;
+    Float32 m_heightGradient;
+    Float32 m_curvature;
+    TTangentFrame m_tangentFrame;
+    Float32 m_pixelSizeAtNearest;             /**< metres, 0 when it is not known */
+    bool m_compares;                          /**< whether the result is compared with the source */
+    CSurfaceComparison::CSettings m_comparison;
 
     CSurfaceTransferSettings( void );
 

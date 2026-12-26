@@ -100,12 +100,12 @@ FindSunNode( const CAssetScene& scene )
     Int32 sunIndex = 0;
     Int32 brightest = -1;
     Float32 brightestIntensity = 0.0f;
-    for ( size_t i=0; i<scene.nodes.size(); ++i )
+    for ( size_t i=0; i<scene.m_nodes.size(); ++i )
     {
-        const Int32 lightIndex = scene.nodes[ i ].light;
-        if ( lightIndex < 0 || (size_t) lightIndex >= scene.lights.size() || LIGHTTYPE_DIRECTIONAL != scene.lights[ lightIndex ].type )
+        const Int32 lightIndex = scene.m_nodes[ i ].light;
+        if ( lightIndex < 0 || (size_t) lightIndex >= scene.m_lights.size() || LIGHTTYPE_DIRECTIONAL != scene.m_lights[ lightIndex ].type )
             continue;
-        const CORE::CDataNode& extras = scene.nodes[ i ].extras;
+        const CORE::CDataNode& extras = scene.m_nodes[ i ].extras;
         if ( extras.GetAttributeValue( "atmosphereSunLight" ).AsBool( false ) )
         {
             const Int32 index = extras.GetAttributeValue( "atmosphereSunLightIndex" ).AsInt32( 0, true );
@@ -115,10 +115,10 @@ FindSunNode( const CAssetScene& scene )
                 sunIndex = index;
             }
         }
-        if ( brightest < 0 || scene.lights[ lightIndex ].intensity > brightestIntensity )
+        if ( brightest < 0 || scene.m_lights[ lightIndex ].intensity > brightestIntensity )
         {
             brightest = (Int32) i;
-            brightestIntensity = scene.lights[ lightIndex ].intensity;
+            brightestIntensity = scene.m_lights[ lightIndex ].intensity;
         }
     }
     return sun >= 0 ? sun : brightest;
@@ -195,9 +195,9 @@ AddPostProcess( const CUnrealObjectProperties& component, const CORE::CString& c
     if ( !unbound )
     {
         // a volume with bounds applies where it is: it stays with the node it belongs to
-        if ( node >= 0 && (size_t) node < scene.nodes.size() )
+        if ( node >= 0 && (size_t) node < scene.m_nodes.size() )
         {
-            CORE::CDataNode* extras = scene.nodes[ node ].extras.FindOrAddChild( "postProcess" );
+            CORE::CDataNode* extras = scene.m_nodes[ node ].extras.FindOrAddChild( "postProcess" );
             if ( GUCEF_NULL != extras )
             {
                 extras->Clear();
@@ -206,7 +206,7 @@ AddPostProcess( const CUnrealObjectProperties& component, const CORE::CString& c
             }
         }
         note = "post process volume with bounds kept as data of its node";
-        if ( GUCEF_NULL != volumeSize && node >= 0 && (size_t) node < scene.nodes.size() && component.GetBool( "bEnabled", true ) )
+        if ( GUCEF_NULL != volumeSize && node >= 0 && (size_t) node < scene.m_nodes.size() && component.GetBool( "bEnabled", true ) )
         {
             CAssetLookVolume volume;
             volume.node = node;
@@ -217,13 +217,13 @@ AddPostProcess( const CUnrealObjectProperties& component, const CORE::CString& c
             volume.priority = (Float32) priority;
             volume.weight = (Float32) component.GetDouble( "BlendWeight", 1.0 );
             volume.settings = look;
-            scene.lookVolumes.push_back( volume );
+            scene.m_lookVolumes.push_back( volume );
             note = "post process volume with bounds becomes a look volume of the scene";
         }
         return true;
     }
 
-    CORE::CDataNode* existing = scene.environment.source.FindChild( "postProcess" );
+    CORE::CDataNode* existing = scene.m_environment.source.FindChild( "postProcess" );
     if ( GUCEF_NULL != existing )
     {
         if ( priority <= existing->GetAttributeValue( "Priority" ).AsFloat64( 0.0 ) )
@@ -231,13 +231,13 @@ AddPostProcess( const CUnrealObjectProperties& component, const CORE::CString& c
             note = "unbound post process volume of a lower or equal priority than the first one: left out";
             return false;
         }
-        scene.environment.source.DelChild( "postProcess" );
+        scene.m_environment.source.DelChild( "postProcess" );
         note = "unbound post process volume replaces one of a lower priority; ";
     }
-    CORE::CDataNode* stored = scene.environment.source.AddChild( data );
+    CORE::CDataNode* stored = scene.m_environment.source.AddChild( data );
     if ( GUCEF_NULL != stored )
         stored->SetName( "postProcess" );
-    scene.environment.look = look;
+    scene.m_environment.look = look;
     note += "post process settings are the look of the scene (" + CORE::UInt32ToString( overrides ) + " overridden values)";
     return true;
 }
@@ -250,7 +250,7 @@ CUnrealEnvironmentConverter::Add( const CUnrealObjectProperties& component, cons
 {GUCEF_TRACE;
 
     note.Clear();
-    CAssetEnvironment& env = scene.environment;
+    CAssetEnvironment& env = scene.m_environment;
 
     if ( "SkyLightComponent" == className || "SkyLight" == className )
     {
@@ -439,8 +439,8 @@ void
 CUnrealEnvironmentConverter::AddSkySphere( const CUnrealObjectProperties& actor, ASSETCONVERTER::CAssetScene& scene, CORE::CString& sunReference, CORE::CString& note )
 {GUCEF_TRACE;
 
-    scene.environment.skyKind = "sphere";
-    CUnrealSkyConverter::ConvertSkySphere( actor, scene.environment.sky, sunReference, note );
+    scene.m_environment.skyKind = "sphere";
+    CUnrealSkyConverter::ConvertSkySphere( actor, scene.m_environment.sky, sunReference, note );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -458,16 +458,16 @@ void
 CUnrealEnvironmentConverter::Finish( ASSETCONVERTER::CAssetScene& scene )
 {GUCEF_TRACE;
 
-    CAssetEnvironment& env = scene.environment;
+    CAssetEnvironment& env = scene.m_environment;
     if ( env.skyKind.IsNULLOrEmpty() || ( "atmosphere" != env.skyKind && "sphere" != env.skyKind ) )
         return;
-    if ( env.sunNode < 0 || (size_t) env.sunNode >= scene.nodes.size() )
+    if ( env.sunNode < 0 || (size_t) env.sunNode >= scene.m_nodes.size() )
         env.sunNode = FindSunNode( scene );
-    if ( env.sunNode >= 0 && (size_t) env.sunNode < scene.nodes.size() )
+    if ( env.sunNode >= 0 && (size_t) env.sunNode < scene.m_nodes.size() )
     {
-        const CORE::CVariant angle = scene.nodes[ (size_t) env.sunNode ].extras.GetAttributeValue( "lightSourceAngle" );
+        const CORE::CVariant angle = scene.m_nodes[ (size_t) env.sunNode ].extras.GetAttributeValue( "lightSourceAngle" );
         if ( angle.IsInitialized() )
-            env.sky.sunDiscAngle = MATH::CTAngleUnitConversion< Float32 >::DegreesToRadians( angle.AsFloat32( 0.5357f, true ) );
+            env.sky.m_sunDiscAngle = MATH::CTAngleUnitConversion< Float32 >::DegreesToRadians( angle.AsFloat32( 0.5357f, true ) );
     }
 }
 

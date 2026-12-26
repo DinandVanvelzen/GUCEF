@@ -29,6 +29,11 @@
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
+#include "gucefASSETSTORE_CAssetStoreSafeNames.h"
+#define GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETREVISIONENTRY_H
 #include "gucefASSETSTORE_CAssetRevisionEntry.h"
 #define GUCEF_ASSETSTORE_CASSETREVISIONENTRY_H
@@ -56,13 +61,6 @@ namespace {
 const char StemToken[] = "{stem}";
 const char NameToken[] = "{name}";
 const UInt32 TokenBytes = 6;
-
-inline UInt32
-ByteLengthOf( const CORE::CString& text )
-{
-    const UInt32 size = text.ByteSize();
-    return size > 0 ? size - 1 : 0;
-}
 
 /** Whether text[ t.. ] matches the template from p on: literal bytes and "{name}" for one or more bytes without a '/' */
 bool
@@ -184,7 +182,7 @@ CAssetAdjustmentKind::IsValid( CORE::CString& problem ) const
     {
         // "{stem}" only at the start: the placement then ends in a fixed suffix the authored input check can use
         const char* chars = placement.C_String();
-        const UInt32 length = ByteLengthOf( placement );
+        const UInt32 length = CAssetStoreSafeNames::ByteLengthOf( placement );
         for ( UInt32 i=1; i+TokenBytes<=length; ++i )
             if ( 0 == memcmp( chars + i, StemToken, TokenBytes ) )
                 problem = "the kind " + kind + " has \"{stem}\" elsewhere than at the start of its placement";
@@ -201,7 +199,7 @@ CAssetAdjustmentKind::MatchesPlacement( const CORE::CString& relativePath, const
     if ( assetStem.IsNULLOrEmpty() )
         return false;
     const CORE::CString tmpl = placement.ReplaceSubstr( StemToken, assetStem );
-    return MatchTemplateAt( relativePath.C_String(), ByteLengthOf( relativePath ), 0, tmpl.C_String(), ByteLengthOf( tmpl ), 0 );
+    return MatchTemplateAt( relativePath.C_String(), CAssetStoreSafeNames::ByteLengthOf( relativePath ), 0, tmpl.C_String(), CAssetStoreSafeNames::ByteLengthOf( tmpl ), 0 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -212,8 +210,8 @@ CAssetAdjustmentKind::MatchesPlacementOfAnyAsset( const CORE::CString& path ) co
 
     const CORE::CString normalized = path.ReplaceChar( '\\', '/' );
     const char* text = normalized.C_String();
-    const UInt32 textLength = ByteLengthOf( normalized );
-    const UInt32 tmplLength = ByteLengthOf( placement );
+    const UInt32 textLength = CAssetStoreSafeNames::ByteLengthOf( normalized );
+    const UInt32 tmplLength = CAssetStoreSafeNames::ByteLengthOf( placement );
     if ( tmplLength < TokenBytes || 0 != memcmp( placement.C_String(), StemToken, TokenBytes ) )
     {
         // a placement without a stem: the whole last parts of the path
@@ -240,7 +238,7 @@ bool
 CAssetAdjustmentKind::MatchesGlob( const CORE::CString& text, const CORE::CString& glob )
 {GUCEF_TRACE;
 
-    return MatchGlobAt( text.C_String(), ByteLengthOf( text ), 0, glob.C_String(), ByteLengthOf( glob ), 0 );
+    return MatchGlobAt( text.C_String(), CAssetStoreSafeNames::ByteLengthOf( text ), 0, glob.C_String(), CAssetStoreSafeNames::ByteLengthOf( glob ), 0 );
 }
 
 /*-------------------------------------------------------------------------*/

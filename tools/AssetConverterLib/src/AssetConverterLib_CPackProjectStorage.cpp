@@ -249,9 +249,10 @@ CPackProjectStorage::Load( const CORE::CString& vfsPath, CPackProject& project, 
         bytes += 3;
         size -= 3;
     }
-    GUCEF::vector< char > text( bytes, bytes + size );
-    text.push_back( '\0' );
-    return Parse( CORE::CString( &text[ 0 ], (UInt32) text.size(), true ), project, problems );
+    CORE::CString text;
+    if ( size > 0 )
+        text.Set( bytes, size );
+    return Parse( text, project, problems );
 }
 
 /*-------------------------------------------------------------------------*/

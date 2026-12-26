@@ -73,15 +73,15 @@ AddTube( CAssetSubMesh& subMesh, Float32 cx, Float32 cy, Float32 zTop, Float32 z
         for ( UInt32 j=0; j<columns; ++j )
         {
             const Float64 a = 2.0 * Pi * (Float64) ( j % segments ) / (Float64) segments;
-            subMesh.positions.push_back( cx + radius * (Float32) cos( a ) );
-            subMesh.positions.push_back( cy + radius * (Float32) sin( a ) );
-            subMesh.positions.push_back( z );
+            subMesh.m_positions.push_back( cx + radius * (Float32) cos( a ) );
+            subMesh.m_positions.push_back( cy + radius * (Float32) sin( a ) );
+            subMesh.m_positions.push_back( z );
         }
     }
     const UInt32 top = base + rings * columns;
-    subMesh.positions.push_back( cx ); subMesh.positions.push_back( cy ); subMesh.positions.push_back( zTop );
+    subMesh.m_positions.push_back( cx ); subMesh.m_positions.push_back( cy ); subMesh.m_positions.push_back( zTop );
     const UInt32 bottom = top + 1;
-    subMesh.positions.push_back( cx ); subMesh.positions.push_back( cy ); subMesh.positions.push_back( zBottom );
+    subMesh.m_positions.push_back( cx ); subMesh.m_positions.push_back( cy ); subMesh.m_positions.push_back( zBottom );
 
     for ( UInt32 k=0; k+1<rings; ++k )
     {
@@ -90,27 +90,27 @@ AddTube( CAssetSubMesh& subMesh, Float32 cx, Float32 cy, Float32 zTop, Float32 z
             const UInt32 jn = splitSeam ? j + 1 : ( j + 1 ) % segments;
             const UInt32 a = base + k * columns + j, b = base + ( k + 1 ) * columns + j;
             const UInt32 c = base + k * columns + jn, d = base + ( k + 1 ) * columns + jn;
-            subMesh.indices.push_back( a ); subMesh.indices.push_back( b ); subMesh.indices.push_back( c );
-            subMesh.indices.push_back( c ); subMesh.indices.push_back( b ); subMesh.indices.push_back( d );
+            subMesh.m_indices.push_back( a ); subMesh.m_indices.push_back( b ); subMesh.m_indices.push_back( c );
+            subMesh.m_indices.push_back( c ); subMesh.m_indices.push_back( b ); subMesh.m_indices.push_back( d );
         }
     }
     for ( UInt32 j=0; j<segments; ++j )
     {
         const UInt32 jn = splitSeam ? j + 1 : ( j + 1 ) % segments;
-        subMesh.indices.push_back( top ); subMesh.indices.push_back( base + j ); subMesh.indices.push_back( base + jn );
+        subMesh.m_indices.push_back( top ); subMesh.m_indices.push_back( base + j ); subMesh.m_indices.push_back( base + jn );
         const UInt32 last = base + ( rings - 1 ) * columns;
-        subMesh.indices.push_back( bottom ); subMesh.indices.push_back( last + jn ); subMesh.indices.push_back( last + j );
+        subMesh.m_indices.push_back( bottom ); subMesh.m_indices.push_back( last + jn ); subMesh.m_indices.push_back( last + j );
     }
 
-    if ( subMesh.influencesPerVertex > 0 )
+    if ( subMesh.m_influencesPerVertex > 0 )
     {
         const UInt32 added = subMesh.GetVertexCount() - base;
         for ( UInt32 v=0; v<added; ++v )
         {
-            for ( UInt32 k=0; k<subMesh.influencesPerVertex; ++k )
+            for ( UInt32 k=0; k<subMesh.m_influencesPerVertex; ++k )
             {
-                subMesh.joints.push_back( 0 == k ? joint : 0 );
-                subMesh.weights.push_back( 0 == k ? 1.0f : 0.0f );
+                subMesh.m_joints.push_back( 0 == k ? joint : 0 );
+                subMesh.m_weights.push_back( 0 == k ? 1.0f : 0.0f );
             }
         }
     }
@@ -136,7 +136,7 @@ void
 BuildTailProblem( CAssetSubMesh& subMesh, SSkinWeightProblem& problem, Float64 blendBand )
 {
     subMesh = CAssetSubMesh();
-    subMesh.influencesPerVertex = 2;
+    subMesh.m_influencesPerVertex = 2;
     AddTube( subMesh, 0.0f, 0.0f, 1.0f, -2.0f, 0.1f, 31, 12, true, 0 );
     problem = SSkinWeightProblem();
     problem.subMesh = &subMesh;
@@ -211,7 +211,7 @@ SameSets( const SSkinWeightResult& a, const SSkinWeightResult& b )
 Float32
 ZOf( const CAssetSubMesh& subMesh, UInt32 v )
 {
-    return subMesh.positions[ (size_t) v * 3 + 2 ];
+    return subMesh.m_positions[ (size_t) v * 3 + 2 ];
 }
 
 /**
@@ -223,16 +223,16 @@ BuildGradientTube( CAssetSubMesh& subMesh, UInt32 rings, UInt32 segments )
 {
     subMesh = CAssetSubMesh();
     AddTube( subMesh, 0.0f, 0.0f, 0.0f, -2.0f, 0.1f, rings, segments, false, 0 );
-    subMesh.influencesPerVertex = 2;
-    subMesh.joints.clear();
-    subMesh.weights.clear();
+    subMesh.m_influencesPerVertex = 2;
+    subMesh.m_joints.clear();
+    subMesh.m_weights.clear();
     for ( UInt32 v=0; v<subMesh.GetVertexCount(); ++v )
     {
         const Float32 b = -ZOf( subMesh, v ) / 2.0f;
-        subMesh.joints.push_back( 0 );
-        subMesh.weights.push_back( 1.0f - b );
-        subMesh.joints.push_back( 1 );
-        subMesh.weights.push_back( b );
+        subMesh.m_joints.push_back( 0 );
+        subMesh.m_weights.push_back( 1.0f - b );
+        subMesh.m_joints.push_back( 1 );
+        subMesh.m_weights.push_back( b );
     }
 }
 
@@ -242,9 +242,9 @@ MoveSubMesh( CAssetSubMesh& subMesh, Float32 s, Float32 dx, Float32 dy, Float32 
 {
     for ( UInt32 v=0; v<subMesh.GetVertexCount(); ++v )
     {
-        subMesh.positions[ v * 3 ] = subMesh.positions[ v * 3 ] * s + dx;
-        subMesh.positions[ v * 3 + 1 ] = subMesh.positions[ v * 3 + 1 ] * s + dy;
-        subMesh.positions[ v * 3 + 2 ] = subMesh.positions[ v * 3 + 2 ] * s + dz;
+        subMesh.m_positions[ v * 3 ] = subMesh.m_positions[ v * 3 ] * s + dx;
+        subMesh.m_positions[ v * 3 + 1 ] = subMesh.m_positions[ v * 3 + 1 ] * s + dy;
+        subMesh.m_positions[ v * 3 + 2 ] = subMesh.m_positions[ v * 3 + 2 ] * s + dz;
     }
 }
 
@@ -629,17 +629,17 @@ PerformAssetConverterSkinWeightTests( void )
         // a body tube with a bone along its axis, the lower end of it a target; a loose patch just outside the tube, turned
         // to face it, and a second target far out on the other side of the patch
         CAssetSubMesh subMesh;
-        subMesh.influencesPerVertex = 2;
+        subMesh.m_influencesPerVertex = 2;
         AddTube( subMesh, 0.0f, 0.0f, 1.0f, -2.0f, 0.1f, 31, 16, false, 0 );
         const UInt32 patch = subMesh.GetVertexCount();
         const Float32 corners[ 3 ][ 3 ] = { { 0.15f, -0.01f, 0.5f }, { 0.15f, 0.01f, 0.5f }, { 0.15f, 0.0f, 0.52f } };
         for ( UInt32 v=0; v<3; ++v )
         {
             for ( UInt32 i=0; i<3; ++i )
-                subMesh.positions.push_back( corners[ v ][ i ] );
-            subMesh.indices.push_back( patch + ( 0 == v ? 0 : 3 - v ) );
-            subMesh.joints.push_back( 0 ); subMesh.joints.push_back( 0 );
-            subMesh.weights.push_back( 1.0f ); subMesh.weights.push_back( 0.0f );
+                subMesh.m_positions.push_back( corners[ v ][ i ] );
+            subMesh.m_indices.push_back( patch + ( 0 == v ? 0 : 3 - v ) );
+            subMesh.m_joints.push_back( 0 ); subMesh.m_joints.push_back( 0 );
+            subMesh.m_weights.push_back( 1.0f ); subMesh.m_weights.push_back( 0.0f );
         }
         SSkinWeightProblem problem;
         problem.subMesh = &subMesh;
@@ -665,7 +665,7 @@ PerformAssetConverterSkinWeightTests( void )
     {
         // a long body above a two-bone tail: most of the mesh lies outside the region and its band
         CAssetSubMesh subMesh;
-        subMesh.influencesPerVertex = 2;
+        subMesh.m_influencesPerVertex = 2;
         AddTube( subMesh, 0.0f, 0.0f, 3.0f, -2.0f, 0.1f, 51, 12, true, 0 );
         SSkinWeightProblem problem;
         problem.subMesh = &subMesh;
@@ -770,14 +770,14 @@ PerformAssetConverterSkinWeightTests( void )
     try
     {
         CAssetScene scene;
-        scene.name = "tail";
+        scene.m_name = "tail";
         const UInt32 body = scene.AddNode( "Body", -1 );
         const UInt32 hips = scene.AddNode( "Hips", -1 );
         const UInt32 t1 = scene.AddNode( "T1", (Int32) hips );
         const UInt32 t2 = scene.AddNode( "T2", (Int32) t1 );
-        scene.nodes[ hips ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 0.0f, 1.0f );
-        scene.nodes[ t1 ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 0.0f, -1.0f );
-        scene.nodes[ t2 ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 0.0f, -1.0f );
+        scene.m_nodes[ hips ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 0.0f, 1.0f );
+        scene.m_nodes[ t1 ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 0.0f, -1.0f );
+        scene.m_nodes[ t2 ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 0.0f, -1.0f );
         CAssetSkin skin;
         skin.name = "Skeleton";
         skin.skeletonRoot = (Int32) hips;
@@ -787,16 +787,16 @@ PerformAssetConverterSkinWeightTests( void )
             skin.joints.push_back( joints[ j ] );
             skin.inverseBindMatrices.push_back( scene.GetWorldMatrix( joints[ j ] ).Inverse() );
         }
-        scene.skins.push_back( skin );
+        scene.m_skins.push_back( skin );
         CAssetSubMesh subMesh;
-        subMesh.influencesPerVertex = 2;
+        subMesh.m_influencesPerVertex = 2;
         AddTube( subMesh, 0.0f, 0.0f, 1.0f, -2.0f, 0.1f, 31, 12, true, 0 );
         CAssetMesh mesh;
         mesh.name = "Body";
         mesh.subMeshes.push_back( subMesh );
-        scene.meshes.push_back( mesh );
-        scene.nodes[ body ].mesh = 0;
-        scene.nodes[ body ].skin = 0;
+        scene.m_meshes.push_back( mesh );
+        scene.m_nodes[ body ].mesh = 0;
+        scene.m_nodes[ body ].skin = 0;
         const CAssetScene original = scene;
 
         CORE::CString::StringVector targets;
@@ -825,17 +825,17 @@ PerformAssetConverterSkinWeightTests( void )
         ASSERT_TRUE( applier.Apply( document, scene, report, "sha" ) );
         ASSERT_TRUE( 1 == applier.GetAppliedCount() && 0 == applier.GetSkippedCount() );
 
-        const CAssetSubMesh& applied = scene.meshes[ 0 ].subMeshes[ 0 ];
-        const CAssetSubMesh& before = original.meshes[ 0 ].subMeshes[ 0 ];
+        const CAssetSubMesh& applied = scene.m_meshes[ 0 ].subMeshes[ 0 ];
+        const CAssetSubMesh& before = original.m_meshes[ 0 ].subMeshes[ 0 ];
         UInt32 untouched = 0;
         for ( UInt32 v=0; v<applied.GetVertexCount(); ++v )
         {
             const Int32 i = ListedIndex( result.weightSet, v );
             if ( i < 0 )
             {
-                for ( UInt32 k=0; k<before.influencesPerVertex; ++k )
-                    ASSERT_TRUE( applied.weights[ v * applied.influencesPerVertex + k ] == before.weights[ v * before.influencesPerVertex + k ] &&
-                                 applied.joints[ v * applied.influencesPerVertex + k ] == before.joints[ v * before.influencesPerVertex + k ] );
+                for ( UInt32 k=0; k<before.m_influencesPerVertex; ++k )
+                    ASSERT_TRUE( applied.m_weights[ v * applied.m_influencesPerVertex + k ] == before.m_weights[ v * before.m_influencesPerVertex + k ] &&
+                                 applied.m_joints[ v * applied.m_influencesPerVertex + k ] == before.m_joints[ v * before.m_influencesPerVertex + k ] );
                 ++untouched;
                 continue;
             }
@@ -843,10 +843,10 @@ PerformAssetConverterSkinWeightTests( void )
             for ( UInt32 b=0; b<3; ++b )
             {
                 Float32 onJoint = 0.0f;
-                for ( UInt32 k=0; k<applied.influencesPerVertex; ++k )
-                    if ( applied.joints[ v * applied.influencesPerVertex + k ] == b )
-                        onJoint += applied.weights[ v * applied.influencesPerVertex + k ];
-                ASSERT_TRUE( Near( WeightOf( result.weightSet, (UInt32) i, scene.nodes[ joints[ b ] ].name.C_String() ), onJoint, 1e-5f ) );
+                for ( UInt32 k=0; k<applied.m_influencesPerVertex; ++k )
+                    if ( applied.m_joints[ v * applied.m_influencesPerVertex + k ] == b )
+                        onJoint += applied.m_weights[ v * applied.m_influencesPerVertex + k ];
+                ASSERT_TRUE( Near( WeightOf( result.weightSet, (UInt32) i, scene.m_nodes[ joints[ b ] ].name.C_String() ), onJoint, 1e-5f ) );
             }
         }
         ASSERT_TRUE( untouched > 0 );
@@ -864,9 +864,9 @@ PerformAssetConverterSkinWeightTests( void )
         BuildGradientTube( source, 21, 12 );
         CAssetSubMesh target;
         BuildGradientTube( target, 33, 24 );
-        target.influencesPerVertex = 0;
-        target.joints.clear();
-        target.weights.clear();
+        target.m_influencesPerVertex = 0;
+        target.m_joints.clear();
+        target.m_weights.clear();
         MoveSubMesh( target, 0.5f, 3.0f, -1.0f, 2.0f );
 
         CSkinWeightTransfer transfer;
@@ -908,7 +908,7 @@ PerformAssetConverterSkinWeightTests( void )
         for ( UInt32 i=0; i<same.GetVertexCount(); ++i )
         {
             const UInt32 v = same.vertices[ i ];
-            const Float32 b = source.weights[ v * 2 + 1 ];
+            const Float32 b = source.m_weights[ v * 2 + 1 ];
             if ( b >= 0.01f && b <= 0.99f )
                 ASSERT_TRUE( Near( b, WeightOf( same, i, "B" ), 1e-5f ) );
         }
@@ -929,7 +929,7 @@ PerformAssetConverterSkinWeightTests( void )
         // the second half of the target moved 1 away from the tube
         for ( UInt32 v=0; v<target.GetVertexCount(); ++v )
             if ( v % 2 == 1 )
-                target.positions[ v * 3 ] += 1.0f;
+                target.m_positions[ v * 3 ] += 1.0f;
         CSkinWeightTransfer transfer;
         CORE::CString problem;
         const CSkinWeightTransfer::TMatrix identity = CSkinWeightTransfer::TMatrix::Identity();
@@ -939,9 +939,9 @@ PerformAssetConverterSkinWeightTests( void )
         ASSERT_FALSE( transfer.Transfer( target, 0, 0, identity, settings, set, statistics, problem ) );
         ASSERT_FALSE( transfer.Build( problem ) );
         CAssetSubMesh bare = source;
-        bare.influencesPerVertex = 0;
-        bare.joints.clear();
-        bare.weights.clear();
+        bare.m_influencesPerVertex = 0;
+        bare.m_joints.clear();
+        bare.m_weights.clear();
         ASSERT_FALSE( transfer.AddSourceSubMesh( bare, AbNames(), identity, problem ) );
         CORE::CString::StringVector oneName;
         oneName.push_back( "A" );
@@ -961,7 +961,7 @@ PerformAssetConverterSkinWeightTests( void )
         ASSERT_TRUE( transfer.Transfer( target, 0, 0, identity, settings, set, statistics, problem ) );
         ASSERT_TRUE( statistics.listedCount + statistics.unmatchedCount == target.GetVertexCount() && statistics.unmatchedCount > 0 );
         for ( UInt32 i=0; i<set.GetVertexCount(); ++i )
-            ASSERT_TRUE( 0 == set.vertices[ i ] % 2 || target.positions[ set.vertices[ i ] * 3 ] < 0.6f );
+            ASSERT_TRUE( 0 == set.vertices[ i ] % 2 || target.m_positions[ set.vertices[ i ] * 3 ] < 0.6f );
 
         transfer.SetControl( CancelAlways, GUCEF_NULL, GUCEF_NULL );
         CAssetSubMesh large;
@@ -1021,11 +1021,11 @@ PerformAssetConverterSkinWeightTests( void )
     {
         // source: the gradient tube skinned to A (bind at the top) and B (bind halfway)
         CAssetScene source;
-        source.name = "rigged";
+        source.m_name = "rigged";
         const UInt32 body = source.AddNode( "Body", -1 );
         const UInt32 a = source.AddNode( "A", -1 );
         const UInt32 b = source.AddNode( "B", (Int32) a );
-        source.nodes[ b ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 0.0f, -1.0f );
+        source.m_nodes[ b ].transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 0.0f, -1.0f );
         CAssetSkin skin;
         skin.name = "Skeleton";
         skin.skeletonRoot = (Int32) a;
@@ -1033,31 +1033,31 @@ PerformAssetConverterSkinWeightTests( void )
         skin.joints.push_back( b );
         skin.inverseBindMatrices.push_back( source.GetWorldMatrix( a ).Inverse() );
         skin.inverseBindMatrices.push_back( source.GetWorldMatrix( b ).Inverse() );
-        source.skins.push_back( skin );
+        source.m_skins.push_back( skin );
         CAssetMesh mesh;
         mesh.name = "Body";
         CAssetSubMesh subMesh;
         BuildGradientTube( subMesh, 21, 12 );
         mesh.subMeshes.push_back( subMesh );
-        source.meshes.push_back( mesh );
-        source.nodes[ body ].mesh = 0;
-        source.nodes[ body ].skin = 0;
+        source.m_meshes.push_back( mesh );
+        source.m_nodes[ body ].mesh = 0;
+        source.m_nodes[ body ].skin = 0;
 
         // target: the same shape, twice the size, moved, unrigged
         CAssetScene target;
-        target.name = "variant";
+        target.m_name = "variant";
         const UInt32 targetBody = target.AddNode( "Body", -1 );
         CAssetMesh targetMesh;
         targetMesh.name = "Body";
         CAssetSubMesh targetSubMesh;
         BuildGradientTube( targetSubMesh, 41, 16 );
-        targetSubMesh.influencesPerVertex = 0;
-        targetSubMesh.joints.clear();
-        targetSubMesh.weights.clear();
+        targetSubMesh.m_influencesPerVertex = 0;
+        targetSubMesh.m_joints.clear();
+        targetSubMesh.m_weights.clear();
         MoveSubMesh( targetSubMesh, 2.0f, 0.0f, 1.0f, 0.0f );
         targetMesh.subMeshes.push_back( targetSubMesh );
-        target.meshes.push_back( targetMesh );
-        target.nodes[ targetBody ].mesh = 0;
+        target.m_meshes.push_back( targetMesh );
+        target.m_nodes[ targetBody ].mesh = 0;
         const CAssetScene pristine = target;
 
         CRigEditTransfer rigTransfer;
@@ -1075,15 +1075,15 @@ PerformAssetConverterSkinWeightTests( void )
         ASSERT_TRUE( applier.Apply( document, target, report ) );
         ASSERT_TRUE( 3 == applier.GetAppliedCount() && 0 == applier.GetSkippedCount() && 0 == applier.GetDegradedCount() );
         const Int32 targetA = target.FindNode( "A" ), targetB = target.FindNode( "B" );
-        ASSERT_TRUE( targetA >= 0 && targetB >= 0 && 1 == target.skins.size() );
+        ASSERT_TRUE( targetA >= 0 && targetB >= 0 && 1 == target.m_skins.size() );
         // binds in target space: A at the top of the scaled tube, B 2 below it; the local of B keeps the source length
         const MATH::TFloat32Vector3D bindA = target.GetWorldMatrix( (UInt32) targetA ).GetTranslation();
         const MATH::TFloat32Vector3D bindB = target.GetWorldMatrix( (UInt32) targetB ).GetTranslation();
         ASSERT_TRUE( Near( 0.0f, bindA.x, 1e-4f ) && Near( 1.0f, bindA.y, 1e-4f ) && Near( 0.0f, bindA.z, 1e-4f ) && Near( -2.0f, bindB.z, 1e-4f ) );
-        ASSERT_TRUE( Near( -1.0f, target.nodes[ targetB ].transform.position.z, 1e-4f ) );
+        ASSERT_TRUE( Near( -1.0f, target.m_nodes[ targetB ].transform.position.z, 1e-4f ) );
         // the weights follow the height of the scaled tube
-        const CAssetSubMesh& applied = target.meshes[ 0 ].subMeshes[ 0 ];
-        const CAssetSkin& targetSkin = target.skins[ 0 ];
+        const CAssetSubMesh& applied = target.m_meshes[ 0 ].subMeshes[ 0 ];
+        const CAssetSkin& targetSkin = target.m_skins[ 0 ];
         UInt32 checked = 0;
         for ( UInt32 v=0; v<41 * 16; ++v )
         {
@@ -1091,9 +1091,9 @@ PerformAssetConverterSkinWeightTests( void )
             if ( expected < 0.02f || expected > 0.98f )
                 continue;
             Float32 onB = 0.0f;
-            for ( UInt32 k=0; k<applied.influencesPerVertex; ++k )
-                if ( targetSkin.joints[ applied.joints[ v * applied.influencesPerVertex + k ] ] == (UInt32) targetB )
-                    onB += applied.weights[ v * applied.influencesPerVertex + k ];
+            for ( UInt32 k=0; k<applied.m_influencesPerVertex; ++k )
+                if ( targetSkin.joints[ applied.m_joints[ v * applied.m_influencesPerVertex + k ] ] == (UInt32) targetB )
+                    onB += applied.m_weights[ v * applied.m_influencesPerVertex + k ];
             ASSERT_TRUE( Near( expected, onB, 1e-3f ) );
             ++checked;
         }
@@ -1105,7 +1105,7 @@ PerformAssetConverterSkinWeightTests( void )
         ASSERT_TRUE( 0 == result.bonesAdded && 2 == result.bonesExisting && 1 == second.GetOperationCount() );
 
         // a bind a little off orthogonal (a Float32 inverse of a small bone) still becomes a bone
-        source.skins[ 0 ].inverseBindMatrices[ 1 ]( 0, 1 ) += 0.005f;
+        source.m_skins[ 0 ].inverseBindMatrices[ 1 ]( 0, 1 ) += 0.005f;
         CRigEditDocument third;
         ASSERT_TRUE( rigTransfer.Build( source, 0, pristine, settings, third, result ) && 2 == result.bonesAdded );
     }

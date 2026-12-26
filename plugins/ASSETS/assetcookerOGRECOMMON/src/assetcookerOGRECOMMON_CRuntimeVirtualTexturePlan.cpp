@@ -110,7 +110,7 @@ CRuntimeVirtualTexturePlan::GetVolumes( TVolumeVector& volumes ) const
     volumes.clear();
 
     // the volumes: those of the scene, else those of the sidecar with the nodes found by name
-    ASSETCONVERTER::CAssetRuntimeVirtualTextureVolume::TRuntimeVirtualTextureVolumeVector sources( m_scene.runtimeVirtualTextureVolumes );
+    ASSETCONVERTER::CAssetRuntimeVirtualTextureVolume::TRuntimeVirtualTextureVolumeVector sources( m_scene.m_runtimeVirtualTextureVolumes );
     if ( sources.empty() && GUCEF_NULL != m_sidecar )
     {
         if ( !ASSETCONVERTER::CConversionSidecar::ReadRuntimeVirtualTextureVolumes( *m_sidecar, sources ) )
@@ -124,8 +124,8 @@ CRuntimeVirtualTexturePlan::GetVolumes( TVolumeVector& volumes ) const
             {
                 const CORE::CString nodeName = entry->GetAttributeValueOrChildValueByName( "nodeName" ).AsString();
                 const CORE::CString terrainName = entry->GetAttributeValueOrChildValueByName( "terrainNodeName" ).AsString();
-                sources[ v ].node = nodeName.IsNULLOrEmpty() ? -1 : m_scene.FindNode( nodeName );
-                sources[ v ].terrainNode = terrainName.IsNULLOrEmpty() ? -1 : m_scene.FindNode( terrainName );
+                sources[ v ].m_node = nodeName.IsNULLOrEmpty() ? -1 : m_scene.FindNode( nodeName );
+                sources[ v ].m_terrainNode = terrainName.IsNULLOrEmpty() ? -1 : m_scene.FindNode( terrainName );
                 entry = entry->GetNext();
             }
         }
@@ -135,27 +135,27 @@ CRuntimeVirtualTexturePlan::GetVolumes( TVolumeVector& volumes ) const
     for ( size_t v=0; v<sources.size(); ++v )
     {
         const ASSETCONVERTER::CAssetRuntimeVirtualTextureVolume& volume = sources[ v ];
-        const CORE::CString subject = volume.name.IsNULLOrEmpty() ? "runtime virtual texture volume " + CORE::UInt32ToString( (UInt32) v ) : volume.name;
-        if ( !IsWord( volume.name ) )
+        const CORE::CString subject = volume.m_name.IsNULLOrEmpty() ? "runtime virtual texture volume " + CORE::UInt32ToString( (UInt32) v ) : volume.m_name;
+        if ( !IsWord( volume.m_name ) )
         {
             m_report.AddWarning( m_sourceName, subject, "the volume is left out: its name is empty or holds a space, a comma or '=', which the text of the runtime cannot hold" );
             continue;
         }
         bool isUsed = false;
         for ( size_t u=0; u<usedNames.size() && !isUsed; ++u )
-            isUsed = usedNames[ u ] == volume.name;
+            isUsed = usedNames[ u ] == volume.m_name;
         if ( isUsed )
         {
             m_report.AddWarning( m_sourceName, subject, "the volume is left out: an earlier volume has the same name, which the runtime knows it by" );
             continue;
         }
-        if ( !( volume.size[ 0 ] > 0.0f ) || !( volume.size[ 1 ] > 0.0f ) || !( volume.size[ 2 ] > 0.0f ) )
+        if ( !( volume.m_size[ 0 ] > 0.0f ) || !( volume.m_size[ 1 ] > 0.0f ) || !( volume.m_size[ 2 ] > 0.0f ) )
         {
             m_report.AddWarning( m_sourceName, subject, "the volume is left out: its size is not above 0 along every axis" );
             continue;
         }
-        CIScenePropertySink::TNameMap::const_iterator written = volume.node < 0 ? m_nodeNames.end() : m_nodeNames.find( (UInt32) volume.node );
-        if ( written == m_nodeNames.end() || volume.node < 0 || (size_t) volume.node >= m_scene.nodes.size() )
+        CIScenePropertySink::TNameMap::const_iterator written = volume.m_node < 0 ? m_nodeNames.end() : m_nodeNames.find( (UInt32) volume.m_node );
+        if ( written == m_nodeNames.end() || volume.m_node < 0 || (size_t) volume.m_node >= m_scene.m_nodes.size() )
         {
             m_report.AddWarning( m_sourceName, subject, "the volume is left out: its node is not in the scene file" );
             continue;
@@ -166,7 +166,7 @@ CRuntimeVirtualTexturePlan::GetVolumes( TVolumeVector& volumes ) const
         CORE::CString terrainName;
         if ( hasWorldHeight )
         {
-            CIScenePropertySink::TNameMap::const_iterator terrain = volume.terrainNode < 0 ? m_nodeNames.end() : m_nodeNames.find( (UInt32) volume.terrainNode );
+            CIScenePropertySink::TNameMap::const_iterator terrain = volume.m_terrainNode < 0 ? m_nodeNames.end() : m_nodeNames.find( (UInt32) volume.m_terrainNode );
             if ( terrain == m_nodeNames.end() )
             {
                 m_report.AddWarning( m_sourceName, subject, "the world height of the volume is left out: it has no terrain node in the scene file" );
@@ -188,11 +188,11 @@ CRuntimeVirtualTexturePlan::GetVolumes( TVolumeVector& volumes ) const
         }
 
         // the size in world metres: along every local axis of the node, the size times the length of that axis of the world matrix
-        const MATH::TFloat32Matrix4D world = ASSETCONVERTER::CSceneMath::GetWorld( m_scene, volume.node );
+        const MATH::TFloat32Matrix4D world = ASSETCONVERTER::CSceneMath::GetWorld( m_scene, volume.m_node );
         Float32 worldSize[ 3 ];
         for ( UInt32 a=0; a<3; ++a )
         {
-            worldSize[ a ] = volume.size[ a ] * sqrtf( world( 0, a ) * world( 0, a ) + world( 1, a ) * world( 1, a ) + world( 2, a ) * world( 2, a ) );
+            worldSize[ a ] = volume.m_size[ a ] * sqrtf( world( 0, a ) * world( 0, a ) + world( 1, a ) * world( 1, a ) + world( 2, a ) * world( 2, a ) );
         }
         if ( !( worldSize[ 0 ] > 0.0f ) || !( worldSize[ 1 ] > 0.0f ) || !( worldSize[ 2 ] > 0.0f ) )
         {
@@ -201,24 +201,24 @@ CRuntimeVirtualTexturePlan::GetVolumes( TVolumeVector& volumes ) const
         }
 
         CRuntimeVirtualTextureVolume cooked;
-        cooked.name = volume.name;
-        cooked.node = (UInt32) volume.node;
+        cooked.name = volume.m_name;
+        cooked.node = (UInt32) volume.m_node;
         cooked.nodeName = (*written).second;
         for ( UInt32 a=0; a<3; ++a )
         {
-            cooked.size[ a ] = volume.size[ a ];
+            cooked.size[ a ] = volume.m_size[ a ];
             cooked.worldSize[ a ] = worldSize[ a ];
         }
         cooked.terrainNodeName = terrainName;
         cooked.hasWorldHeight = hasWorldHeight;
         cooked.hasSurface = hasSurface;
-        cooked.levels = volume.levels;
-        cooked.resolution = volume.resolution;
-        cooked.firstLevelSide = volume.firstLevelSide;
-        cooked.mipCount = volume.mipCount;
-        cooked.isCompressed = volume.isCompressed;
+        cooked.levels = volume.m_levels;
+        cooked.resolution = volume.m_resolution;
+        cooked.firstLevelSide = volume.m_firstLevelSide;
+        cooked.mipCount = volume.m_mipCount;
+        cooked.isCompressed = volume.m_isCompressed;
         volumes.push_back( cooked );
-        usedNames.push_back( volume.name );
+        usedNames.push_back( volume.m_name );
         typedef ASSETCONVERTER::CCanonicalJson J;
         m_report.AddInfo( m_sourceName, subject, "runtime virtual texture volume " + cooked.GetKindName() + ", " + J::FormatFloat32( worldSize[ 0 ] ) + " by " + J::FormatFloat32( worldSize[ 1 ] ) + " by " + J::FormatFloat32( worldSize[ 2 ] ) + " metres" );
     }

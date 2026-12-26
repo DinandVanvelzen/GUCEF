@@ -292,12 +292,12 @@ CUnrealGroomConverter::AddGroom( const CUnrealGroomReader& groom                
     // the binding of the roots
     if ( bindMesh >= 0 )
     {
-        if ( (size_t) bindMesh >= scene.meshes.size() || bindSubMesh < 0 || (size_t) bindSubMesh >= scene.meshes[ (size_t) bindMesh ].subMeshes.size() )
+        if ( (size_t) bindMesh >= scene.m_meshes.size() || bindSubMesh < 0 || (size_t) bindSubMesh >= scene.m_meshes[ (size_t) bindMesh ].subMeshes.size() )
         {
             report.AddError( "unreal", name, "The groom " + name + " is to be bound to a submesh the scene does not have" );
             return false;
         }
-        const ASSETCONVERTER::CAssetSubMesh& target = scene.meshes[ (size_t) bindMesh ].subMeshes[ (size_t) bindSubMesh ];
+        const ASSETCONVERTER::CAssetSubMesh& target = scene.m_meshes[ (size_t) bindMesh ].subMeshes[ (size_t) bindSubMesh ];
         ASSETCONVERTER::CHairRootBinder binder;
         CORE::CString problem;
         if ( !binder.SetTarget( target, source, problem ) )
@@ -345,7 +345,7 @@ CUnrealGroomConverter::AddGroom( const CUnrealGroomReader& groom                
                 }
             }
         }
-        report.AddInfo( "unreal", name, "Groom " + name + ": " + CORE::UInt64ToString( roots ) + " strand roots bound to submesh " + CORE::Int32ToString( bindSubMesh ) + " of " + scene.meshes[ (size_t) bindMesh ].name +
+        report.AddInfo( "unreal", name, "Groom " + name + ": " + CORE::UInt64ToString( roots ) + " strand roots bound to submesh " + CORE::Int32ToString( bindSubMesh ) + " of " + scene.m_meshes[ (size_t) bindMesh ].name +
                         " with " + CORE::UInt32ToString( BindInfluences ) + " influences; distance root to surface mean " + CORE::DoubleToString( roots > 0 ? sum / (Float64) roots : 0.0 ) +
                         ", largest " + CORE::DoubleToString( largest ) + ( GUCEF_NULL != source ? ", carried from the template source mesh" : "" ) );
         if ( frameless > 0 )
@@ -380,8 +380,8 @@ CUnrealGroomConverter::AddGroom( const CUnrealGroomReader& groom                
             guideCount += out.groups[ g ].guide[ s ];
     report.AddInfo( "unreal", name, "Groom " + name + ": " + CORE::UInt64ToString( out.groups.size() ) + " groups, " + CORE::UInt32ToString( out.GetStrandCount() ) + " strands (" + CORE::UInt64ToString( guideCount ) + " guides), " +
                     CORE::UInt32ToString( out.GetPointCount() ) + " points, " + CORE::UInt64ToString( out.lods.size() ) + " levels of detail" );
-    groomIndex = (Int32) scene.grooms.size();
-    scene.grooms.push_back( out );
+    groomIndex = (Int32) scene.m_grooms.size();
+    scene.m_grooms.push_back( out );
     return true;
 }
 

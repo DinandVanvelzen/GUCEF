@@ -88,8 +88,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CLocalPackIndexSource : public IPackIndexSour
 
     private:
 
-    struct SPack
+    class SPack
     {
+        public:
+
         CORE::CString folder;
         bool hasRecords;
         CORE::CString recordsHash;

@@ -66,8 +66,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealReferenceSkeleton
 {
     public:
 
-    struct SBone
+    class SBone
     {
+        public:
+
         CORE::CString name;
         Int32 parent;
         Float64 rotation[ 4 ];

@@ -66,8 +66,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetParticleCurve
 {
     public:
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SKey
+    class ASSETCONVERTERLIB_PUBLIC_CPP SKey
     {
+        public:
+
         Float32 time;
         Float32 value;
         Float32 inTangent;

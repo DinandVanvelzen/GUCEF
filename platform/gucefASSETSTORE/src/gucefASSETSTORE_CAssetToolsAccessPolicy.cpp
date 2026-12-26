@@ -94,7 +94,7 @@ bool
 CAssetToolsAccessPolicy::IsToolVisible( const CAssetToolsExposure& exposure, const CORE::CString& name, COM::EMcpToolEffect effect )
 {GUCEF_TRACE;
 
-    return CAssetToolsProfile::Contains( exposure.profile, name ) && IsToolEnabled( exposure, name, effect );
+    return CAssetToolsProfile::Contains( exposure.m_profile, name ) && IsToolEnabled( exposure, name, effect );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -103,7 +103,7 @@ bool
 CAssetToolsAccessPolicy::IsToolEnabled( const CAssetToolsExposure& exposure, const CORE::CString& name, COM::EMcpToolEffect effect )
 {GUCEF_TRACE;
 
-    if ( !exposure.mcpEnabled || exposure.IsDenied( name ) )
+    if ( !exposure.m_mcpEnabled || exposure.IsDenied( name ) )
         return false;
     const CORE::CString group = CAssetToolCatalogue::GetGroup( name );
     if ( group.IsNULLOrEmpty() )
@@ -111,7 +111,7 @@ CAssetToolsAccessPolicy::IsToolEnabled( const CAssetToolsExposure& exposure, con
     if ( CAssetToolsExposure::GroupRead == group )
         return true;
     if ( "job_cancel" == name )
-        return exposure.convertEnabled || exposure.storeEnabled || exposure.animEnabled || exposure.catalogEnabled || exposure.IsAllowedWriteTool( name );
+        return exposure.m_convertEnabled || exposure.m_storeEnabled || exposure.m_animEnabled || exposure.m_catalogEnabled || exposure.IsAllowedWriteTool( name );
     // moving a storage location takes the group and the name of the tool in allowedWriteTools
     if ( "location_relocate" == name )
         return exposure.IsGroupEnabled( group ) && exposure.IsAllowedWriteTool( name );
@@ -124,8 +124,8 @@ CORE::CString
 CAssetToolsAccessPolicy::GetHiddenReason( const CAssetToolsExposure& exposure, const CORE::CString& name, COM::EMcpToolEffect effect )
 {GUCEF_TRACE;
 
-    if ( !CAssetToolsProfile::Contains( exposure.profile, name ) && IsToolEnabled( exposure, name, effect ) )
-        return CAssetToolsProfile::GetNotInProfileReason( exposure.profile, name );
+    if ( !CAssetToolsProfile::Contains( exposure.m_profile, name ) && IsToolEnabled( exposure, name, effect ) )
+        return CAssetToolsProfile::GetNotInProfileReason( exposure.m_profile, name );
     return CORE::CString::Empty;
 }
 
@@ -148,7 +148,7 @@ bool
 CAssetToolsAccessPolicy::IsToolListCompact( const COM::CMcpPrincipal& principal ) const
 {GUCEF_TRACE;
 
-    return CAssetToolsProfile::IsLocal( m_context.GetExposure().profile );
+    return CAssetToolsProfile::IsLocal( m_context.GetExposure().m_profile );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -213,7 +213,7 @@ bool
 CAssetToolsAccessPolicy::IsResourceVisible( const COM::CMcpPrincipal& principal, const CORE::CString& uri ) const
 {GUCEF_TRACE;
 
-    return m_context.GetExposure().mcpEnabled;
+    return m_context.GetExposure().m_mcpEnabled;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -222,7 +222,7 @@ COM::EMcpAccessDecision
 CAssetToolsAccessPolicy::AuthorizeResourceRead( const COM::CMcpRequestContext& context, const CORE::CString& uri, CORE::CString& reason ) const
 {GUCEF_TRACE;
 
-    if ( !m_context.GetExposure().mcpEnabled )
+    if ( !m_context.GetExposure().m_mcpEnabled )
     {
         reason = "MCP is not enabled";
         return COM::MCP_ACCESS_HIDE;
@@ -260,7 +260,7 @@ bool
 CAssetToolsAccessPolicy::IsPromptVisible( const COM::CMcpPrincipal& principal, const COM::CMcpPromptEntry& prompt ) const
 {GUCEF_TRACE;
 
-    if ( !m_context.GetExposure().mcpEnabled )
+    if ( !m_context.GetExposure().m_mcpEnabled )
         return false;
     // a recipe is offered with the tools it cannot do without
     COM::CMcpServer* server = m_context.GetServer();
@@ -273,7 +273,7 @@ COM::EMcpAccessDecision
 CAssetToolsAccessPolicy::AuthorizePromptGet( const COM::CMcpRequestContext& context, const COM::CMcpPromptEntry& prompt, CORE::CString& reason ) const
 {GUCEF_TRACE;
 
-    if ( !m_context.GetExposure().mcpEnabled )
+    if ( !m_context.GetExposure().m_mcpEnabled )
     {
         reason = "MCP is not enabled";
         return COM::MCP_ACCESS_HIDE;
@@ -292,7 +292,7 @@ COM::EMcpAccessDecision
 CAssetToolsAccessPolicy::AuthorizeSubscription( const COM::CMcpRequestContext& context, CORE::CString& reason ) const
 {GUCEF_TRACE;
 
-    if ( !m_context.GetExposure().mcpEnabled )
+    if ( !m_context.GetExposure().m_mcpEnabled )
     {
         reason = "MCP is not enabled";
         return COM::MCP_ACCESS_DENY;

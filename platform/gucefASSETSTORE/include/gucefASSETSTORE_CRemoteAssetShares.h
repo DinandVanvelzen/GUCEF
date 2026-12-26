@@ -130,8 +130,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CRemoteAssetShares : public CORE::CObservingNo
     static void RegisterEvents( void );
 
     /** One share of the service as it is mounted on this computer */
-    struct GUCEF_ASSETSTORE_PUBLIC_CPP SShare
+    class GUCEF_ASSETSTORE_PUBLIC_CPP SShare
     {
+        public:
+
         CORE::CString name;                 /**< the name the service shares the files under */
         CORE::CString serviceRoot;          /**< the VFS root of the service that the share is the root of */
         CORE::CString mountPoint;           /**< the VFS path of this computer the share is mounted at */
@@ -253,8 +255,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CRemoteAssetShares : public CORE::CObservingNo
     CRemoteAssetShares( const CRemoteAssetShares& src );
     CRemoteAssetShares& operator=( const CRemoteAssetShares& src );
 
-    struct SMounted
+    class SMounted
     {
+        public:
+
         SShare share;
         DRNUTILS::CRemoteShareMount* mount;
         SMounted( void );

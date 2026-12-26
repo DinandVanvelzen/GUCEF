@@ -56,7 +56,7 @@ bool
 CAssetTerrainGrassMap::IsValid( void ) const
 {GUCEF_TRACE;
 
-    return layer >= 0 || !density.sources.empty();
+    return layer >= 0 || !density.m_sources.empty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -70,7 +70,7 @@ CAssetTerrainGrassMap::Serialize( CORE::CDataNode& node ) const
         node.SetAttribute( "grassTypeVfsPath", grassTypeVfsPath );
     node.SetAttribute( "input", input );
     node.SetAttribute( "layer", layer );
-    if ( !density.sources.empty() )
+    if ( !density.m_sources.empty() )
     {
         CORE::CDataNode* densityNode = node.AddChild( "density", GUCEF_DATATYPE_OBJECT );
         if ( GUCEF_NULL == densityNode || !density.Serialize( *densityNode ) )

@@ -82,19 +82,19 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CArrangeModelSettings
     };
     typedef enum EOrigin TOrigin;
 
-    CORE::CString::StringVector nodes;
-    CORE::CString::StringVector withoutNodes;
-    CORE::CString::StringVector withoutMaterials;
-    bool hasClip;
-    Float32 clipLow[ 3 ];
-    Float32 clipHigh[ 3 ];
-    Float32 turn[ 3 ];
-    TOrigin origin;
-    Float32 originPoint[ 3 ];
-    Float32 fit[ 3 ];
-    Float32 scale;
-    Float32 stretch[ 3 ];
-    bool isGiven;               /**< the settings ask for something: a model is made */
+    CORE::CString::StringVector m_nodes;
+    CORE::CString::StringVector m_withoutNodes;
+    CORE::CString::StringVector m_withoutMaterials;
+    bool m_hasClip;
+    Float32 m_clipLow[ 3 ];
+    Float32 m_clipHigh[ 3 ];
+    Float32 m_turn[ 3 ];
+    TOrigin m_origin;
+    Float32 m_originPoint[ 3 ];
+    Float32 m_fit[ 3 ];
+    Float32 m_scale;
+    Float32 m_stretch[ 3 ];
+    bool m_isGiven;               /**< the settings ask for something: a model is made */
 
     CArrangeModelSettings( void );
 

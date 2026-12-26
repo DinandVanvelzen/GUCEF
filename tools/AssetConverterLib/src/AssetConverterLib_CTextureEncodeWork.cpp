@@ -212,17 +212,17 @@ CTextureEncodeWork::TakePiece( void )
     try
     {
         const IMAGE::CPixelMap& level = *shared.levels[ piece.level ];
-        IMAGE::CImageCompressor* compressor = IMAGE::CImageGlobal::Instance()->GetImageCompressorRegistry().FindByFormat( shared.settings.format );
+        IMAGE::CImageCompressor* compressor = IMAGE::CImageGlobal::Instance()->GetImageCompressorRegistry().FindByFormat( shared.settings.m_format );
         if ( GUCEF_NULL != compressor )
         {
             if ( piece.rowCount == level.GetHeightInPixels() )
-                piece.isMade = compressor->Compress( level, shared.settings.format, shared.settings.quality, shared.settings.colourSpace, piece.blocks, GUCEF_NULL );
+                piece.isMade = compressor->Compress( level, shared.settings.m_format, shared.settings.m_quality, shared.settings.m_colourSpace, piece.blocks, GUCEF_NULL );
             else
             {
                 const UInt64 rowSize = level.GetTotalSizeInBytes() / level.GetHeightInPixels();
                 const IMAGE::CPixelMap rows( static_cast< const UInt8* >( level.GetDataPtr() ) + piece.firstRow * rowSize, level.GetWidthInPixels(), piece.rowCount,
                                              level.GetPixelStorageFormat(), level.GetPixelComponentDataType() );
-                piece.isMade = compressor->Compress( rows, shared.settings.format, shared.settings.quality, shared.settings.colourSpace, piece.blocks, GUCEF_NULL );
+                piece.isMade = compressor->Compress( rows, shared.settings.m_format, shared.settings.m_quality, shared.settings.m_colourSpace, piece.blocks, GUCEF_NULL );
             }
         }
     }

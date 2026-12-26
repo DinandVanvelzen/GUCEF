@@ -180,7 +180,7 @@ CAssimpMeshReader::ReadNodeMeshes( const aiNode& node, Int32& meshIndex, Int32& 
     {
         ASSETCONVERTER::CAssetSubMesh subMesh;
         BuildSubMesh( *m_source.mMeshes[ sources[ s ] ], jointOfNode, skin >= 0, subMesh );
-        if ( subMesh.positions.empty() )
+        if ( subMesh.m_positions.empty() )
             continue;
         mesh.subMeshes.push_back( subMesh );
     }
@@ -188,8 +188,8 @@ CAssimpMeshReader::ReadNodeMeshes( const aiNode& node, Int32& meshIndex, Int32& 
         return false;
     EqualiseMorphTargets( mesh );
 
-    m_scene.meshes.push_back( mesh );
-    meshIndex = (Int32) m_scene.meshes.size() - 1;
+    m_scene.m_meshes.push_back( mesh );
+    meshIndex = (Int32) m_scene.m_meshes.size() - 1;
     m_meshes[ key ] = (UInt32) meshIndex;
     skinIndex = skin;
     if ( skin >= 0 )
@@ -243,7 +243,7 @@ CAssimpMeshReader::ReadSkin( const GUCEF::vector< UInt32 >& sources, const CORE:
     UInt32 roots = 0;
     for ( size_t j=0; j<skin.joints.size(); ++j )
     {
-        const Int32 parent = m_scene.nodes[ skin.joints[ j ] ].parent;
+        const Int32 parent = m_scene.m_nodes[ skin.joints[ j ] ].parent;
         if ( parent < 0 || joints.find( (UInt32) parent ) == joints.end() )
         {
             root = (Int32) skin.joints[ j ];
@@ -251,8 +251,8 @@ CAssimpMeshReader::ReadSkin( const GUCEF::vector< UInt32 >& sources, const CORE:
         }
     }
     skin.skeletonRoot = 1 == roots ? root : -1;
-    m_scene.skins.push_back( skin );
-    return (Int32) m_scene.skins.size() - 1;
+    m_scene.m_skins.push_back( skin );
+    return (Int32) m_scene.m_skins.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -264,40 +264,40 @@ CAssimpMeshReader::BuildSubMesh( const aiMesh& mesh, const TJointOfNodeMap& join
     const UInt32 vertexCount = mesh.mNumVertices;
     const CORE::CString subject = CAssimpConversions::ToString( mesh.mName );
 
-    subMesh.positions.reserve( vertexCount * 3 );
+    subMesh.m_positions.reserve( vertexCount * 3 );
     for ( UInt32 v=0; v<vertexCount; ++v )
     {
-        subMesh.positions.push_back( (Float32) mesh.mVertices[ v ].x );
-        subMesh.positions.push_back( (Float32) mesh.mVertices[ v ].y );
-        subMesh.positions.push_back( (Float32) mesh.mVertices[ v ].z );
+        subMesh.m_positions.push_back( (Float32) mesh.mVertices[ v ].x );
+        subMesh.m_positions.push_back( (Float32) mesh.mVertices[ v ].y );
+        subMesh.m_positions.push_back( (Float32) mesh.mVertices[ v ].z );
     }
 
     const bool hasNormals = GUCEF_NULL != mesh.mNormals;
     if ( hasNormals )
     {
-        subMesh.normals.reserve( vertexCount * 3 );
+        subMesh.m_normals.reserve( vertexCount * 3 );
         for ( UInt32 v=0; v<vertexCount; ++v )
         {
-            subMesh.normals.push_back( (Float32) mesh.mNormals[ v ].x );
-            subMesh.normals.push_back( (Float32) mesh.mNormals[ v ].y );
-            subMesh.normals.push_back( (Float32) mesh.mNormals[ v ].z );
+            subMesh.m_normals.push_back( (Float32) mesh.mNormals[ v ].x );
+            subMesh.m_normals.push_back( (Float32) mesh.mNormals[ v ].y );
+            subMesh.m_normals.push_back( (Float32) mesh.mNormals[ v ].z );
         }
     }
 
     // the tangent has the handedness of the bitangent in its fourth component
     if ( hasNormals && GUCEF_NULL != mesh.mTangents && GUCEF_NULL != mesh.mBitangents )
     {
-        subMesh.tangents.reserve( vertexCount * 4 );
+        subMesh.m_tangents.reserve( vertexCount * 4 );
         for ( UInt32 v=0; v<vertexCount; ++v )
         {
             const aiVector3D& n = mesh.mNormals[ v ];
             const aiVector3D& t = mesh.mTangents[ v ];
             const aiVector3D& b = mesh.mBitangents[ v ];
             const aiVector3D cross = n ^ t;
-            subMesh.tangents.push_back( (Float32) t.x );
-            subMesh.tangents.push_back( (Float32) t.y );
-            subMesh.tangents.push_back( (Float32) t.z );
-            subMesh.tangents.push_back( cross * b < 0.0f ? -1.0f : 1.0f );
+            subMesh.m_tangents.push_back( (Float32) t.x );
+            subMesh.m_tangents.push_back( (Float32) t.y );
+            subMesh.m_tangents.push_back( (Float32) t.z );
+            subMesh.m_tangents.push_back( cross * b < 0.0f ? -1.0f : 1.0f );
         }
     }
 
@@ -312,7 +312,7 @@ CAssimpMeshReader::BuildSubMesh( const aiMesh& mesh, const TJointOfNodeMap& join
             ++droppedUvSets;
             continue;
         }
-        ASSETCONVERTER::CAssetSubMesh::TFloatVector& uv = subMesh.uvSets[ uvSets ];
+        ASSETCONVERTER::CAssetSubMesh::TFloatVector& uv = subMesh.m_uvSets[ uvSets ];
         uv.reserve( vertexCount * 2 );
         for ( UInt32 v=0; v<vertexCount; ++v )
         {
@@ -328,13 +328,13 @@ CAssimpMeshReader::BuildSubMesh( const aiMesh& mesh, const TJointOfNodeMap& join
 
     if ( GUCEF_NULL != mesh.mColors[ 0 ] )
     {
-        subMesh.colours.reserve( vertexCount * 4 );
+        subMesh.m_colours.reserve( vertexCount * 4 );
         for ( UInt32 v=0; v<vertexCount; ++v )
         {
-            subMesh.colours.push_back( (Float32) mesh.mColors[ 0 ][ v ].r );
-            subMesh.colours.push_back( (Float32) mesh.mColors[ 0 ][ v ].g );
-            subMesh.colours.push_back( (Float32) mesh.mColors[ 0 ][ v ].b );
-            subMesh.colours.push_back( (Float32) mesh.mColors[ 0 ][ v ].a );
+            subMesh.m_colours.push_back( (Float32) mesh.mColors[ 0 ][ v ].r );
+            subMesh.m_colours.push_back( (Float32) mesh.mColors[ 0 ][ v ].g );
+            subMesh.m_colours.push_back( (Float32) mesh.mColors[ 0 ][ v ].b );
+            subMesh.m_colours.push_back( (Float32) mesh.mColors[ 0 ][ v ].a );
         }
     }
     UInt32 extraColourSets = 0;
@@ -344,16 +344,16 @@ CAssimpMeshReader::BuildSubMesh( const aiMesh& mesh, const TJointOfNodeMap& join
     if ( extraColourSets > 0 )
         m_report.AddApproximation( SourceName, subject, CORE::UInt32ToString( extraColourSets ) + " colour sets beyond the first are dropped" );
 
-    subMesh.indices.reserve( mesh.mNumFaces * 3 );
+    subMesh.m_indices.reserve( mesh.mNumFaces * 3 );
     for ( UInt32 f=0; f<mesh.mNumFaces; ++f )
     {
         const aiFace& face = mesh.mFaces[ f ];
         if ( 3 != face.mNumIndices )
             continue;
         for ( UInt32 i=0; i<3; ++i )
-            subMesh.indices.push_back( face.mIndices[ i ] );
+            subMesh.m_indices.push_back( face.mIndices[ i ] );
     }
-    subMesh.materialIndex = mesh.mMaterialIndex < m_source.mNumMaterials ? (Int32) mesh.mMaterialIndex : -1;
+    subMesh.m_materialIndex = mesh.mMaterialIndex < m_source.mNumMaterials ? (Int32) mesh.mMaterialIndex : -1;
 
     // the influences: all of them, strongest first, normalised
     if ( skinned && mesh.mNumBones > 0 )
@@ -390,9 +390,9 @@ CAssimpMeshReader::BuildSubMesh( const aiMesh& mesh, const TJointOfNodeMap& join
         {
             if ( unbound > 0 )
                 m_report.AddApproximation( SourceName, subject, "vertices without a skin weight are bound to the first joint" );
-            subMesh.influencesPerVertex = most;
-            subMesh.joints.assign( (size_t) vertexCount * most, 0 );
-            subMesh.weights.assign( (size_t) vertexCount * most, 0.0f );
+            subMesh.m_influencesPerVertex = most;
+            subMesh.m_joints.assign( (size_t) vertexCount * most, 0 );
+            subMesh.m_weights.assign( (size_t) vertexCount * most, 0.0f );
             for ( UInt32 v=0; v<vertexCount; ++v )
             {
                 Float32 sum = 0.0f;
@@ -400,13 +400,13 @@ CAssimpMeshReader::BuildSubMesh( const aiMesh& mesh, const TJointOfNodeMap& join
                     sum += influences[ v ][ i ].first;
                 if ( influences[ v ].empty() )
                 {
-                    subMesh.weights[ (size_t) v * most ] = 1.0f;
+                    subMesh.m_weights[ (size_t) v * most ] = 1.0f;
                     continue;
                 }
                 for ( size_t i=0; i<influences[ v ].size(); ++i )
                 {
-                    subMesh.joints[ (size_t) v * most + i ] = influences[ v ][ i ].second;
-                    subMesh.weights[ (size_t) v * most + i ] = influences[ v ][ i ].first / sum;
+                    subMesh.m_joints[ (size_t) v * most + i ] = influences[ v ][ i ].second;
+                    subMesh.m_weights[ (size_t) v * most + i ] = influences[ v ][ i ].first / sum;
                 }
             }
         }
@@ -465,7 +465,7 @@ CAssimpMeshReader::BuildMorphTargets( const aiMesh& mesh, ASSETCONVERTER::CAsset
                 target.tangentDeltas[ v * 3 + 2 ] = (Float32) ( animMesh->mTangents[ v ].z - mesh.mTangents[ v ].z );
             }
         }
-        subMesh.morphTargets.push_back( target );
+        subMesh.m_morphTargets.push_back( target );
     }
 }
 
@@ -479,9 +479,9 @@ CAssimpMeshReader::EqualiseMorphTargets( ASSETCONVERTER::CAssetMesh& mesh )
     CORE::CString::StringVector names;
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
-        for ( size_t t=0; t<mesh.subMeshes[ s ].morphTargets.size(); ++t )
+        for ( size_t t=0; t<mesh.subMeshes[ s ].m_morphTargets.size(); ++t )
         {
-            const CORE::CString& name = mesh.subMeshes[ s ].morphTargets[ t ].name;
+            const CORE::CString& name = mesh.subMeshes[ s ].m_morphTargets[ t ].name;
             if ( std::find( names.begin(), names.end(), name ) == names.end() )
                 names.push_back( name );
         }
@@ -496,11 +496,11 @@ CAssimpMeshReader::EqualiseMorphTargets( ASSETCONVERTER::CAssetMesh& mesh )
         for ( size_t n=0; n<names.size(); ++n )
         {
             bool found = false;
-            for ( size_t t=0; t<subMesh.morphTargets.size() && !found; ++t )
+            for ( size_t t=0; t<subMesh.m_morphTargets.size() && !found; ++t )
             {
-                if ( subMesh.morphTargets[ t ].name == names[ n ] )
+                if ( subMesh.m_morphTargets[ t ].name == names[ n ] )
                 {
-                    ordered.push_back( subMesh.morphTargets[ t ] );
+                    ordered.push_back( subMesh.m_morphTargets[ t ] );
                     found = true;
                 }
             }
@@ -512,7 +512,7 @@ CAssimpMeshReader::EqualiseMorphTargets( ASSETCONVERTER::CAssetMesh& mesh )
                 ordered.push_back( empty );
             }
         }
-        subMesh.morphTargets = ordered;
+        subMesh.m_morphTargets = ordered;
     }
 }
 

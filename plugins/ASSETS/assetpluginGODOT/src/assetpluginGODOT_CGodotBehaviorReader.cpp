@@ -521,16 +521,16 @@ CGodotBehaviorReader::ConvertToScene( const BEHAVETREE::CBehaveSourceNode& root,
         if ( !isPresent[ d ] )
             continue;
         ASSETCONVERTER::CAssetDataObject object( name, kinds[ d ] );
-        object.sourcePath = m_work.document.GetAssetPath();
+        object.m_sourcePath = m_work.document.GetAssetPath();
         if ( 0 == d )
         {
-            object.className = className;
+            object.m_className = className;
             ASSETCONVERTER::CAssetReference::Normalise( m_references );
-            object.references = m_references;
+            object.m_references = m_references;
         }
-        if ( documents[ d ]->SaveConfig( object.payload ) )
+        if ( documents[ d ]->SaveConfig( object.m_payload ) )
         {
-            m_work.scene.dataObjects.push_back( object );
+            m_work.scene.m_dataObjects.push_back( object );
             continue;
         }
         report.AddError( SourceName, name, "The " + kinds[ d ] + " of the behavior tree cannot be written" );

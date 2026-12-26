@@ -288,6 +288,13 @@ PerformCookerOutputsTests( void )
         cooked = CookHouse( "house", CCookProfile(), report );
         ASSERT_TRUE( cooked );
         ASSERT_FALSE( report.HasFailures() );
+        // Verify canonical .gupscene.json is emitted alongside DotScene .scene
+        const CORE::CString gupSceneText = ReadVfsText( GetProfileDir( "house" ) + "/" + HouseFolder + "House.gupscene.json" );
+        ASSERT_FALSE( gupSceneText.IsNULLOrEmpty() );
+        ASSERT_TRUE( gupSceneText.HasSubstr( "\"gupscene\"" ) >= 0 );
+        ASSERT_TRUE( gupSceneText.HasSubstr( "\"House\"" ) >= 0 );
+        ASSERT_TRUE( gupSceneText.HasSubstr( "\"Door\"" ) >= 0 );
+        ASSERT_TRUE( gupSceneText.HasSubstr( "\"Lamp\"" ) >= 0 );
         ASSERT_TRUE( Ogre::Codec::isCodecRegistered( "scene" ) );
         ASSERT_TRUE( UseOgreGroup( HouseGroup, GetProfileDir( "house" ), false ) );
         Ogre::SceneManager* sceneManager = LoadScene( ( HouseFolder + "House.scene" ).STL_String() );

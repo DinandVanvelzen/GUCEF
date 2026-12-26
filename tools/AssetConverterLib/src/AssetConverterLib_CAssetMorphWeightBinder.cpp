@@ -67,11 +67,11 @@ CollectSubtree( const CAssetScene& scene, UInt32 root, GUCEF::vector< UInt32 >& 
     nodes.push_back( root );
     for ( size_t i=0; i<nodes.size(); ++i )
     {
-        const CAssetNode& node = scene.nodes[ nodes[ i ] ];
+        const CAssetNode& node = scene.m_nodes[ nodes[ i ] ];
         for ( size_t c=0; c<node.children.size(); ++c )
         {
             const UInt32 child = node.children[ c ];
-            if ( child < scene.nodes.size() && child != root )
+            if ( child < scene.m_nodes.size() && child != root )
                 nodes.push_back( child );
         }
     }
@@ -103,12 +103,12 @@ const CAssetSubMesh::TMorphTargetVector*
 CAssetMorphWeightBinder::GetTargets( const CAssetScene& scene, Int32 meshIndex )
 {GUCEF_TRACE;
 
-    if ( meshIndex < 0 || (size_t) meshIndex >= scene.meshes.size() )
+    if ( meshIndex < 0 || (size_t) meshIndex >= scene.m_meshes.size() )
         return GUCEF_NULL;
-    const CAssetMesh& mesh = scene.meshes[ meshIndex ];
+    const CAssetMesh& mesh = scene.m_meshes[ meshIndex ];
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-        if ( !mesh.subMeshes[ s ].morphTargets.empty() )
-            return &mesh.subMeshes[ s ].morphTargets;
+        if ( !mesh.subMeshes[ s ].m_morphTargets.empty() )
+            return &mesh.subMeshes[ s ].m_morphTargets;
     return GUCEF_NULL;
 }
 
@@ -136,9 +136,9 @@ CAssetMorphWeightBinder::Bind( CAssetScene& scene, CConversionReport* report )
 {GUCEF_TRACE;
 
     UInt32 bound = 0;
-    for ( size_t a=0; a<scene.animations.size(); ++a )
+    for ( size_t a=0; a<scene.m_animations.size(); ++a )
     {
-        CAssetAnimation& animation = scene.animations[ a ];
+        CAssetAnimation& animation = scene.m_animations[ a ];
         CAssetAnimation::TChannelVector result;
         CORE::CString::StringVector unmatched;
         bool changed = false;
@@ -156,7 +156,7 @@ CAssetMorphWeightBinder::Bind( CAssetScene& scene, CConversionReport* report )
             const bool cubic = ANIMATIONINTERPOLATION_CUBICSPLINE == channel.interpolation;
             const size_t blocks = cubic ? 3 : 1;
             const size_t keyCount = channel.times.size();
-            const bool shapeOk = channel.targetNode < scene.nodes.size() && channel.values.size() == keyCount * nameCount * blocks;
+            const bool shapeOk = channel.targetNode < scene.m_nodes.size() && channel.values.size() == keyCount * nameCount * blocks;
 
             CAssetAnimation::TChannelVector bindings;
             GUCEF::vector< bool > nameMatched( nameCount, false );
@@ -166,7 +166,7 @@ CAssetMorphWeightBinder::Bind( CAssetScene& scene, CConversionReport* report )
                 CollectSubtree( scene, channel.targetNode, nodes );
                 for ( size_t n=0; n<nodes.size(); ++n )
                 {
-                    const CAssetNode& node = scene.nodes[ nodes[ n ] ];
+                    const CAssetNode& node = scene.m_nodes[ nodes[ n ] ];
                     const CAssetSubMesh::TMorphTargetVector* targets = GetTargets( scene, node.mesh );
                     if ( GUCEF_NULL == targets )
                         continue;

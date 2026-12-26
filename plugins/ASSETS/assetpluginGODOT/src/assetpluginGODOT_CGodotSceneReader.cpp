@@ -311,16 +311,16 @@ bool
 CGodotSceneReader::Read( void )
 {GUCEF_TRACE;
 
-    m_scene.coordinateSystem = MATH::CCoordinateSystem::GucefDefault();
-    m_scene.provenance.sourceEngine = "godot";
+    m_scene.m_coordinateSystem = MATH::CCoordinateSystem::GucefDefault();
+    m_scene.m_provenance.sourceEngine = "godot";
 
     CGodotDocument* document = LoadDocument( m_assetPath );
     if ( GUCEF_NULL == document )
         return false;
-    m_scene.provenance.sourceFormatVersion = "format " + CORE::Int32ToString( document->GetFormat() );
+    m_scene.m_provenance.sourceFormatVersion = "format " + CORE::Int32ToString( document->GetFormat() );
     const CORE::CString uid = document->GetUid();
     if ( !uid.IsNULLOrEmpty() )
-        m_scene.provenance.sourceId = uid;
+        m_scene.m_provenance.sourceId = uid;
 
     const CORE::CString kind = document->GetKind();
     if ( "gd_scene" == kind )
@@ -385,7 +385,7 @@ CGodotSceneReader::ReadMeshResource( const CGodotDocument& document )
     const Int32 mesh = MeshFromSection( document, *main, m_assetPath + "#resource" );
     if ( mesh < 0 )
         return false;
-    m_scene.nodes[ node ].mesh = mesh;
+    m_scene.m_nodes[ node ].mesh = mesh;
     return true;
 }
 
@@ -469,7 +469,7 @@ CGodotSceneReader::InstanceNode( const CGodotDocument& document, const CORE::CDa
     CORE::CString type;
     CORE::CString path;
     CORE::CString uid;
-    const CORE::CString nodeName = m_scene.nodes[ node ].name;
+    const CORE::CString nodeName = m_scene.m_nodes[ node ].name;
     if ( !document.GetExtResourceInfo( id, type, path, uid ) )
     {
         m_report.AddWarning( SourceName, nodeName, "the instanced scene " + id + " is not declared in the file" );
@@ -482,7 +482,7 @@ CGodotSceneReader::InstanceNode( const CGodotDocument& document, const CORE::CDa
         m_scene.AddUnresolvedReference( ASSETCONVERTER::CAssetReference::KindInstancesPrefab, path.IsNULLOrEmpty() ? uid : path );
         return;
     }
-    m_scene.nodes[ node ].extras.SetAttribute( "instanceOf", assetPath );
+    m_scene.m_nodes[ node ].extras.SetAttribute( "instanceOf", assetPath );
     const CORE::CString extension = ASSETCONVERTER::CVfsPaths::ExtensionOf( assetPath );
     m_scene.AddReference( "tscn" == extension || "scn" == extension ? ASSETCONVERTER::CAssetReference::KindInstancesPrefab : ASSETCONVERTER::CAssetReference::KindUsesMesh, m_context.ToVfsPath( assetPath ),
                           path.IsNULLOrEmpty() ? uid : path );
@@ -502,7 +502,7 @@ CGodotSceneReader::InstanceNode( const CGodotDocument& document, const CORE::CDa
         instance->key = key;
         instance->sourcePrefab = assetPath;
         m_instances.push_back( instance );
-        m_scene.nodes[ node ].prefabInstance = assetPath;
+        m_scene.m_nodes[ node ].prefabInstance = assetPath;
         m_active.insert( assetPath );
         ReadScene( *nested, (Int32) node, key, depth + 1 );
         m_active.erase( assetPath );
@@ -537,11 +537,11 @@ CGodotSceneReader::ApplyImportSettings( ASSETCONVERTER::CAssetScene& model, cons
 
     // the nodes the settings skip, by their path below the root
     ASSETCONVERTER::CAssetScene::TUInt32Set skipped;
-    for ( size_t n=0; n<model.nodes.size(); ++n )
+    for ( size_t n=0; n<model.m_nodes.size(); ++n )
     {
-        CORE::CString path = model.nodes[ n ].name;
-        for ( Int32 p = model.nodes[ n ].parent; p >= 0; p = model.nodes[ p ].parent )
-            path = model.nodes[ p ].name + "/" + path;
+        CORE::CString path = model.m_nodes[ n ].name;
+        for ( Int32 p = model.m_nodes[ n ].parent; p >= 0; p = model.m_nodes[ p ].parent )
+            path = model.m_nodes[ p ].name + "/" + path;
         if ( settings.IsNodeSkipped( path ) )
             skipped.insert( (UInt32) n );
     }
@@ -551,31 +551,31 @@ CGodotSceneReader::ApplyImportSettings( ASSETCONVERTER::CAssetScene& model, cons
         m_report.AddInfo( SourceName, assetPath, CORE::UInt32ToString( (UInt32) skipped.size() ) + " node(s) are skipped by the import settings" );
     }
 
-    if ( !settings.GetImportAnimations() && !model.animations.empty() )
+    if ( !settings.GetImportAnimations() && !model.m_animations.empty() )
     {
-        model.animations.clear();
+        model.m_animations.clear();
         m_report.AddInfo( SourceName, assetPath, "the import settings turn the animations off: they are not imported" );
     }
-    for ( size_t a=0; a<model.animations.size(); ++a )
+    for ( size_t a=0; a<model.m_animations.size(); ++a )
     {
         bool loop = false;
-        if ( settings.GetAnimationLoop( model.animations[ a ].name, loop ) )
-            model.animations[ a ].loop = loop;
+        if ( settings.GetAnimationLoop( model.m_animations[ a ].name, loop ) )
+            model.m_animations[ a ].loop = loop;
     }
 
     const Float64 scale = settings.GetRootScale();
     if ( scale != 1.0 && scale > 0.0 )
     {
-        for ( size_t r=0; r<model.rootNodes.size(); ++r )
+        for ( size_t r=0; r<model.m_rootNodes.size(); ++r )
         {
-            MATH::TFloat32Transform3D& transform = model.nodes[ model.rootNodes[ r ] ].transform;
+            MATH::TFloat32Transform3D& transform = model.m_nodes[ model.m_rootNodes[ r ] ].transform;
             transform.position = transform.position * (Float32) scale;
             transform.scale = transform.scale * (Float32) scale;
         }
         m_report.AddInfo( SourceName, assetPath, "the import settings scale the scene by " + CORE::DoubleToString( scale ) );
     }
 
-    CORE::CDataNode* record = m_scene.extras.FindOrAddChild( "godotImport", GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* record = m_scene.m_extras.FindOrAddChild( "godotImport", GUCEF_DATATYPE_OBJECT );
     CORE::CDataNode* file = record->AddChild( assetPath, GUCEF_DATATYPE_OBJECT );
     settings.AddPlain( *file );
 }
@@ -599,13 +599,13 @@ CGodotSceneReader::GetModel( const CORE::CString& assetPath, const CORE::CString
     }
 
     ASSETCONVERTER::CAssetScene* model = GUCEF_NEW ASSETCONVERTER::CAssetScene();
-    model->name = Stem( assetPath );
-    model->settings = m_scene.settings;
-    model->provenance.packId = m_scene.provenance.packId;
-    model->provenance.assetPath = assetPath;
-    model->provenance.sourceId = assetPath;
-    model->provenance.sourceFormat = ASSETCONVERTER::CVfsPaths::ExtensionOf( assetPath );
-    model->provenance.sourceEngine = "godot";
+    model->m_name = Stem( assetPath );
+    model->m_settings = m_scene.m_settings;
+    model->m_provenance.packId = m_scene.m_provenance.packId;
+    model->m_provenance.assetPath = assetPath;
+    model->m_provenance.sourceId = assetPath;
+    model->m_provenance.sourceFormat = ASSETCONVERTER::CVfsPaths::ExtensionOf( assetPath );
+    model->m_provenance.sourceEngine = "godot";
     const CORE::CString vfsPath = m_context.ToVfsPath( assetPath );
     if ( !importer->Import( vfsPath, m_context, *model, m_report ) || !ASSETCONVERTER::CAssetNormaliser::Normalise( *model, m_report ) )
     {
@@ -633,11 +633,11 @@ void
 CGodotSceneReader::RegisterModelNodes( UInt32 node, const CORE::CString& key )
 {GUCEF_TRACE;
 
-    SetNodeType( node, m_scene.nodes[ node ].mesh >= 0 ? "MeshInstance3D" : "Node3D" );
-    const GUCEF::vector< UInt32 > children = m_scene.nodes[ node ].children;
+    SetNodeType( node, m_scene.m_nodes[ node ].mesh >= 0 ? "MeshInstance3D" : "Node3D" );
+    const GUCEF::vector< UInt32 > children = m_scene.m_nodes[ node ].children;
     for ( size_t c=0; c<children.size(); ++c )
     {
-        const CORE::CString childKey = JoinKey( key, m_scene.nodes[ children[ c ] ].name );
+        const CORE::CString childKey = JoinKey( key, m_scene.m_nodes[ children[ c ] ].name );
         if ( m_paths.find( childKey ) == m_paths.end() )
             m_paths[ childKey ] = children[ c ];
         RegisterModelNodes( children[ c ], childKey );
@@ -650,16 +650,16 @@ void
 CGodotSceneReader::ReplaceExternalMaterials( const ASSETCONVERTER::CAssetScene& model, const CGodotImportSettings& settings, UInt32 materialBase )
 {GUCEF_TRACE;
 
-    for ( size_t m=0; m<model.materials.size(); ++m )
+    for ( size_t m=0; m<model.m_materials.size(); ++m )
     {
         CORE::CString path;
         CORE::CString uid;
-        if ( !settings.GetExternalMaterial( model.materials[ m ].name, path, uid ) )
+        if ( !settings.GetExternalMaterial( model.m_materials[ m ].m_name, path, uid ) )
             continue;
         CORE::CString assetPath;
         if ( !CGodotPaths::Resolve( m_context, settings.GetSettingsPath(), path, uid, assetPath ) )
         {
-            m_report.AddWarning( SourceName, model.materials[ m ].name, "the external material " + path + " of the import settings is not in the pack: the material of the file stays" );
+            m_report.AddWarning( SourceName, model.m_materials[ m ].m_name, "the external material " + path + " of the import settings is not in the pack: the material of the file stays" );
             m_scene.AddUnresolvedReference( ASSETCONVERTER::CAssetReference::KindUsesMaterial, path.IsNULLOrEmpty() ? uid : path );
             continue;
         }
@@ -694,7 +694,7 @@ CGodotSceneReader::InstanceModel( const CORE::CString& assetPath, const CORE::CS
     }
     for ( size_t r=0; r<roots.size(); ++r )
     {
-        const CORE::CString rootKey = JoinKey( key, m_scene.nodes[ roots[ r ] ].name );
+        const CORE::CString rootKey = JoinKey( key, m_scene.m_nodes[ roots[ r ] ].name );
         if ( m_paths.find( rootKey ) == m_paths.end() )
             m_paths[ rootKey ] = roots[ r ];
         RegisterModelNodes( roots[ r ], rootKey );
@@ -797,14 +797,14 @@ CGodotSceneReader::MeshFromSection( const CGodotDocument& document, const CORE::
         }
         for ( size_t s=0; s<mesh.subMeshes.size() && s<materials.size(); ++s )
             if ( GUCEF_NULL != materials[ s ] )
-                mesh.subMeshes[ s ].materialIndex = ResolveMaterial( document, materials[ s ] );
+                mesh.subMeshes[ s ].m_materialIndex = ResolveMaterial( document, materials[ s ] );
     }
     else
     if ( CGodotPrimitiveMeshes::IsPrimitiveType( type ) )
     {
         CGodotPrimitiveMeshes::Build( type, section, mesh );
         if ( !mesh.subMeshes.empty() )
-            mesh.subMeshes[ 0 ].materialIndex = ResolveMaterial( document, CGodotVariant::FindProperty( section, "material" ) );
+            mesh.subMeshes[ 0 ].m_materialIndex = ResolveMaterial( document, CGodotVariant::FindProperty( section, "material" ) );
     }
     else
     {
@@ -812,8 +812,8 @@ CGodotSceneReader::MeshFromSection( const CGodotDocument& document, const CORE::
         m_meshes[ key ] = -1;
         return -1;
     }
-    m_scene.meshes.push_back( mesh );
-    const Int32 index = (Int32) m_scene.meshes.size() - 1;
+    m_scene.m_meshes.push_back( mesh );
+    const Int32 index = (Int32) m_scene.m_meshes.size() - 1;
     m_meshes[ key ] = index;
     m_ownMeshes.insert( index );
     return index;
@@ -841,7 +841,7 @@ void
 CGodotSceneReader::ApplyTransform( UInt32 node, const CORE::CDataNode& section )
 {GUCEF_TRACE;
 
-    MATH::TFloat32Transform3D transform = m_scene.nodes[ node ].transform;
+    MATH::TFloat32Transform3D transform = m_scene.m_nodes[ node ].transform;
     const CORE::CDataNode* whole = CGodotVariant::FindProperty( section, "transform" );
     if ( GUCEF_NULL != whole )
     {
@@ -849,7 +849,7 @@ CGodotSceneReader::ApplyTransform( UInt32 node, const CORE::CDataNode& section )
         if ( CGodotVariant::GetTransform( whole, parsed ) )
             transform = parsed;
         else
-            m_report.AddApproximation( SourceName, m_scene.nodes[ node ].name, "the transform has a shear that translation, rotation and scale cannot hold: it is not applied" );
+            m_report.AddApproximation( SourceName, m_scene.m_nodes[ node ].name, "the transform has a shear that translation, rotation and scale cannot hold: it is not applied" );
     }
     else
     {
@@ -883,7 +883,7 @@ CGodotSceneReader::ApplyTransform( UInt32 node, const CORE::CDataNode& section )
         if ( CGodotVariant::GetVector3( CGodotVariant::FindProperty( section, "scale" ), value ) )
             transform.scale = MATH::TFloat32Transform3D::TVector( value[ 0 ], value[ 1 ], value[ 2 ] );
     }
-    m_scene.nodes[ node ].transform = transform;
+    m_scene.m_nodes[ node ].transform = transform;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -896,23 +896,23 @@ CGodotSceneReader::ApplyMesh( const CGodotDocument& document, const CORE::CDataN
     if ( GUCEF_NULL != meshValue )
     {
         if ( CGodotVariant::IsType( meshValue, "null" ) )
-            m_scene.nodes[ node ].mesh = -1;
+            m_scene.m_nodes[ node ].mesh = -1;
         else
         {
             const Int32 mesh = ResolveMesh( document, meshValue );
             if ( mesh >= 0 )
-                m_scene.nodes[ node ].mesh = mesh;
+                m_scene.m_nodes[ node ].mesh = mesh;
         }
     }
 
-    const Int32 current = m_scene.nodes[ node ].mesh;
+    const Int32 current = m_scene.m_nodes[ node ].mesh;
     if ( current < 0 )
         return;
 
     // the materials the node sets for the surfaces of the mesh
     TInt32Vector materials;
-    for ( size_t s=0; s<m_scene.meshes[ current ].subMeshes.size(); ++s )
-        materials.push_back( m_scene.meshes[ current ].subMeshes[ s ].materialIndex );
+    for ( size_t s=0; s<m_scene.m_meshes[ current ].subMeshes.size(); ++s )
+        materials.push_back( m_scene.m_meshes[ current ].subMeshes[ s ].m_materialIndex );
     const TInt32Vector before = materials;
 
     const CORE::CDataNode* all = CGodotVariant::FindProperty( section, "material_override" );
@@ -934,7 +934,7 @@ CGodotSceneReader::ApplyMesh( const CGodotDocument& document, const CORE::CDataN
             const Int32 surface = atoi( propertyName.C_String() + 26 );
             if ( surface < 0 || (size_t) surface >= materials.size() )
             {
-                m_report.AddWarning( SourceName, m_scene.nodes[ node ].name, "the material override " + propertyName + " is for a surface the mesh does not have" );
+                m_report.AddWarning( SourceName, m_scene.m_nodes[ node ].name, "the material override " + propertyName + " is for a surface the mesh does not have" );
                 continue;
             }
             if ( CGodotVariant::IsType( property, "null" ) )
@@ -954,18 +954,18 @@ CGodotSceneReader::ApplyMesh( const CGodotDocument& document, const CORE::CDataN
     TIndexMap::const_iterator known = m_meshVariants.find( variantKey );
     if ( known != m_meshVariants.end() )
     {
-        m_scene.nodes[ node ].mesh = (*known).second;
+        m_scene.m_nodes[ node ].mesh = (*known).second;
         return;
     }
-    ASSETCONVERTER::CAssetMesh copy = m_scene.meshes[ current ];
+    ASSETCONVERTER::CAssetMesh copy = m_scene.m_meshes[ current ];
     for ( size_t s=0; s<materials.size(); ++s )
-        copy.subMeshes[ s ].materialIndex = materials[ s ];
-    m_scene.meshes.push_back( copy );
-    const Int32 index = (Int32) m_scene.meshes.size() - 1;
+        copy.subMeshes[ s ].m_materialIndex = materials[ s ];
+    m_scene.m_meshes.push_back( copy );
+    const Int32 index = (Int32) m_scene.m_meshes.size() - 1;
     if ( m_ownMeshes.find( current ) != m_ownMeshes.end() )
         m_ownMeshes.insert( index );
     m_meshVariants[ variantKey ] = index;
-    m_scene.nodes[ node ].mesh = index;
+    m_scene.m_nodes[ node ].mesh = index;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -976,7 +976,7 @@ CGodotSceneReader::ApplyLight( UInt32 node, const CORE::CString& type, const COR
 
     const bool spot = "SpotLight3D" == type;
     ASSETCONVERTER::CAssetLight light;
-    light.name = m_scene.nodes[ node ].name;
+    light.name = m_scene.m_nodes[ node ].name;
     light.type = "DirectionalLight3D" == type ? ASSETCONVERTER::LIGHTTYPE_DIRECTIONAL : ( spot ? ASSETCONVERTER::LIGHTTYPE_SPOT : ASSETCONVERTER::LIGHTTYPE_POINT );
     Float32 colour[ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
     CGodotVariant::GetColour( CGodotVariant::FindProperty( section, "light_color" ), colour );
@@ -994,15 +994,15 @@ CGodotSceneReader::ApplyLight( UInt32 node, const CORE::CString& type, const COR
     }
     m_report.AddApproximation( SourceName, light.name, "light_energy is used as the intensity of the glTF light without a unit conversion" );
 
-    ASSETCONVERTER::CAssetNode& target = m_scene.nodes[ node ];
-    if ( target.light >= 0 && (size_t) target.light < m_scene.lights.size() )
-        m_scene.lights[ target.light ] = light;
+    ASSETCONVERTER::CAssetNode& target = m_scene.m_nodes[ node ];
+    if ( target.light >= 0 && (size_t) target.light < m_scene.m_lights.size() )
+        m_scene.m_lights[ target.light ] = light;
     else
     {
-        m_scene.lights.push_back( light );
-        m_scene.nodes[ node ].light = (Int32) m_scene.lights.size() - 1;
+        m_scene.m_lights.push_back( light );
+        m_scene.m_nodes[ node ].light = (Int32) m_scene.m_lights.size() - 1;
     }
-    CORE::CDataNode* record = m_scene.nodes[ node ].extras.FindOrAddChild( "godotLight", GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* record = m_scene.m_nodes[ node ].extras.FindOrAddChild( "godotLight", GUCEF_DATATYPE_OBJECT );
     record->SetAttribute( "shadowEnabled", CGodotVariant::GetBool( CGodotVariant::FindProperty( section, "shadow_enabled" ), false ) );
     record->SetAttribute( "indirectEnergy", (Float32) CGodotVariant::GetNumber( CGodotVariant::FindProperty( section, "light_indirect_energy" ), 1.0 ) );
     record->SetAttribute( "specular", (Float32) CGodotVariant::GetNumber( CGodotVariant::FindProperty( section, "light_specular" ), 0.5 ) );
@@ -1024,7 +1024,7 @@ CGodotSceneReader::ApplyBody( const CGodotDocument& document, UInt32 node, const
     if ( "Area3D" == type )
         motion = "trigger";
 
-    CORE::CDataNode* record = m_scene.nodes[ node ].extras.FindOrAddChild( "godotBody", GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* record = m_scene.m_nodes[ node ].extras.FindOrAddChild( "godotBody", GUCEF_DATATYPE_OBJECT );
     record->SetAttribute( "type", type );
     record->SetAttribute( "motion", motion );
     record->SetAttribute( "layer", (Int32) CGodotVariant::GetInteger( CGodotVariant::FindProperty( section, "collision_layer" ), 1 ) );
@@ -1101,14 +1101,14 @@ CGodotSceneReader::ApplyProperties( const CGodotDocument& document, const CORE::
 {GUCEF_TRACE;
 
     if ( !type.IsNULLOrEmpty() )
-        m_scene.nodes[ node ].extras.SetAttribute( "godotType", type );
+        m_scene.m_nodes[ node ].extras.SetAttribute( "godotType", type );
     if ( !isOverride && IsUnsupportedType( type ) )
-        m_report.AddSkipped( SourceName, m_scene.nodes[ node ].name, "the node type " + type + " has no counterpart in the model: the node is kept without its content" );
+        m_report.AddSkipped( SourceName, m_scene.m_nodes[ node ].name, "the node type " + type + " has no counterpart in the model: the node is kept without its content" );
 
     ApplyTransform( node, section );
     const CORE::CDataNode* visible = CGodotVariant::FindProperty( section, "visible" );
     if ( GUCEF_NULL != visible )
-        m_scene.nodes[ node ].extras.SetAttribute( "visible", CGodotVariant::GetBool( visible, true ) );
+        m_scene.m_nodes[ node ].extras.SetAttribute( "visible", CGodotVariant::GetBool( visible, true ) );
 
     ApplyMesh( document, section, node );
 
@@ -1135,8 +1135,8 @@ CGodotSceneReader::ApplyProperties( const CGodotDocument& document, const CORE::
         {
             CORE::CString subEmitterPath;
             ASSETCONVERTER::TParticleTrigger trigger = ASSETCONVERTER::PARTICLETRIGGER_BIRTH;
-            const Int32 system = m_particles.Read( document, section, type, m_scene.nodes[ node ].name, subEmitterPath, trigger );
-            m_scene.nodes[ node ].particleSystem = system;
+            const Int32 system = m_particles.Read( document, section, type, m_scene.m_nodes[ node ].name, subEmitterPath, trigger );
+            m_scene.m_nodes[ node ].particleSystem = system;
             if ( system >= 0 && !subEmitterPath.IsNULLOrEmpty() )
             {
                 SSubEmitterLink link;
@@ -1148,7 +1148,7 @@ CGodotSceneReader::ApplyProperties( const CGodotDocument& document, const CORE::
             }
         }
     }
-    if ( isOverride && m_scene.nodes[ node ].particleSystem >= 0 )
+    if ( isOverride && m_scene.m_nodes[ node ].particleSystem >= 0 )
     {
         // an instancing scene that changes more than the place of a particle node: those changes are not applied
         const CORE::CDataNode* properties = section.FindChild( "properties" );
@@ -1157,7 +1157,7 @@ CGodotSceneReader::ApplyProperties( const CGodotDocument& document, const CORE::
             const CORE::CString& name = property->GetName();
             if ( "transform" != name && "position" != name && "rotation" != name && "quaternion" != name && "scale" != name && "visible" != name )
             {
-                m_report.AddApproximation( SourceName, m_scene.nodes[ node ].name, "the instancing scene changes the property " + name + " of the particle system: not applied" );
+                m_report.AddApproximation( SourceName, m_scene.m_nodes[ node ].name, "the instancing scene changes the property " + name + " of the particle system: not applied" );
                 break;
             }
         }
@@ -1183,7 +1183,7 @@ CGodotSceneReader::BuildColliders( void )
         const SShape& shape = (*s).second;
         if ( shape.disabled || GUCEF_NULL == shape.value || GUCEF_NULL == shape.document )
             continue;
-        const CORE::CString name = m_scene.nodes[ shapeNode ].name;
+        const CORE::CString name = m_scene.m_nodes[ shapeNode ].name;
 
         const CGodotDocument* resourceDocument = GUCEF_NULL;
         const CORE::CDataNode* section = GUCEF_NULL;
@@ -1196,7 +1196,7 @@ CGodotSceneReader::BuildColliders( void )
 
         // the nearest body above the shape
         Int32 body = -1;
-        for ( Int32 p = m_scene.nodes[ shapeNode ].parent; p >= 0; p = m_scene.nodes[ p ].parent )
+        for ( Int32 p = m_scene.m_nodes[ shapeNode ].parent; p >= 0; p = m_scene.m_nodes[ p ].parent )
         {
             if ( IsBodyType( GetNodeType( (UInt32) p ) ) )
             {
@@ -1220,8 +1220,8 @@ CGodotSceneReader::BuildColliders( void )
         ASSETCONVERTER::CAssetCollider collider;
         if ( CGodotShapeReader::Read( type, *section, relative, trigger, name, m_scene, collider, m_report ) )
         {
-            m_scene.nodes[ body >= 0 ? (UInt32) body : shapeNode ].colliders.push_back( collider );
-            if ( body >= 0 && m_scene.nodes[ shapeNode ].children.empty() && m_scene.nodes[ shapeNode ].mesh < 0 && m_scene.nodes[ shapeNode ].light < 0 )
+            m_scene.m_nodes[ body >= 0 ? (UInt32) body : shapeNode ].colliders.push_back( collider );
+            if ( body >= 0 && m_scene.m_nodes[ shapeNode ].children.empty() && m_scene.m_nodes[ shapeNode ].mesh < 0 && m_scene.m_nodes[ shapeNode ].light < 0 )
                 m_carriers.insert( shapeNode );
         }
     }
@@ -1236,18 +1236,18 @@ CGodotSceneReader::FinishMeshes( void )
     // Godot uses the colours of the vertices only when the material says so
     for ( TInt32Set::const_iterator m = m_ownMeshes.begin(); m != m_ownMeshes.end(); ++m )
     {
-        ASSETCONVERTER::CAssetMesh& mesh = m_scene.meshes[ *m ];
+        ASSETCONVERTER::CAssetMesh& mesh = m_scene.m_meshes[ *m ];
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
         {
             ASSETCONVERTER::CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-            if ( subMesh.colours.empty() )
+            if ( subMesh.m_colours.empty() )
                 continue;
-            const Int32 material = subMesh.materialIndex;
-            const bool used = material >= 0 && (size_t) material < m_scene.materials.size() &&
-                              m_scene.materials[ material ].source.properties.GetAttributeValue( "vertex_color_use_as_albedo" ).AsBool( false );
-            subMesh.coloursAreBaseColour = used;
+            const Int32 material = subMesh.m_materialIndex;
+            const bool used = material >= 0 && (size_t) material < m_scene.m_materials.size() &&
+                              m_scene.m_materials[ material ].m_source.properties.GetAttributeValue( "vertex_color_use_as_albedo" ).AsBool( false );
+            subMesh.m_coloursAreBaseColour = used;
             if ( !used )
-                subMesh.colours.clear();
+                subMesh.m_colours.clear();
         }
     }
 }
@@ -1314,8 +1314,8 @@ CGodotSceneReader::ResolveSubEmitters( void )
             key = JoinKey( key, segments[ s ] );
 
         TPathMap::const_iterator found = m_paths.find( key );
-        const Int32 target = found != m_paths.end() ? m_scene.nodes[ (*found).second ].particleSystem : -1;
-        ASSETCONVERTER::CAssetParticleSystem& system = m_scene.particleSystems[ link.system ];
+        const Int32 target = found != m_paths.end() ? m_scene.m_nodes[ (*found).second ].particleSystem : -1;
+        ASSETCONVERTER::CAssetParticleSystem& system = m_scene.m_particleSystems[ link.system ];
         if ( target < 0 )
         {
             m_report.AddWarning( SourceName, system.name, "the sub-emitter " + link.path + " is not a particle node of the scene" );
@@ -1338,7 +1338,7 @@ CGodotSceneReader::FinishPrefab( void )
     if ( root == m_paths.end() )
         return;
     ASSETCONVERTER::CAssetPrefab prefab;
-    prefab.name = m_scene.name.IsNULLOrEmpty() ? Stem( m_assetPath ) : m_scene.name;
+    prefab.name = m_scene.m_name.IsNULLOrEmpty() ? Stem( m_assetPath ) : m_scene.m_name;
     prefab.rootNode = (*root).second;
     for ( size_t i=0; i<m_instances.size(); ++i )
     {
@@ -1348,7 +1348,7 @@ CGodotSceneReader::FinishPrefab( void )
         instance.overrides = m_instances[ i ]->overrides;
         prefab.instances.push_back( instance );
     }
-    m_scene.prefabs.push_back( prefab );
+    m_scene.m_prefabs.push_back( prefab );
 }
 
 /*-------------------------------------------------------------------------//

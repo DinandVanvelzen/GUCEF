@@ -111,14 +111,14 @@ CGenerateTangentsPostProcessor::Process( CAssetScene& scene, const CORE::CDataNo
 {GUCEF_TRACE;
 
     UInt32 generated = 0, addedVertices = 0;
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
     {
-        for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
+        for ( size_t s=0; s<scene.m_meshes[ m ].subMeshes.size(); ++s )
         {
-            CAssetSubMesh& subMesh = scene.meshes[ m ].subMeshes[ s ];
-            if ( subMesh.HasTangents() || subMesh.materialIndex < 0 || (size_t) subMesh.materialIndex >= scene.materials.size() )
+            CAssetSubMesh& subMesh = scene.m_meshes[ m ].subMeshes[ s ];
+            if ( subMesh.HasTangents() || subMesh.m_materialIndex < 0 || (size_t) subMesh.m_materialIndex >= scene.m_materials.size() )
                 continue;
-            const CAssetTextureReference& normalMap = scene.materials[ subMesh.materialIndex ].normalTexture;
+            const CAssetTextureReference& normalMap = scene.m_materials[ subMesh.m_materialIndex ].m_normalTexture;
             if ( !normalMap.IsUsed() )
                 continue;
             UInt32 added = 0;
@@ -128,7 +128,7 @@ CGenerateTangentsPostProcessor::Process( CAssetScene& scene, const CORE::CDataNo
                 addedVertices += added;
             }
             else
-                report.AddWarning( TypeName, scene.meshes[ m ].name + "/" + CORE::UInt32ToString( (UInt32) s ), "has a normal map but no normals or no UV set " + CORE::UInt32ToString( normalMap.texCoord ) + ": no tangents" );
+                report.AddWarning( TypeName, scene.m_meshes[ m ].name + "/" + CORE::UInt32ToString( (UInt32) s ), "has a normal map but no normals or no UV set " + CORE::UInt32ToString( normalMap.texCoord ) + ": no tangents" );
         }
     }
     if ( generated > 0 )

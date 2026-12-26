@@ -71,8 +71,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSpriteSheetPacker
     public:
 
     /** Where a frame is: its rectangle on the sheet, and that rectangle in the picture it was cut from */
-    struct SPlacement
+    class SPlacement
     {
+        public:
+
         UInt32 sheet;
         UInt32 x;
         UInt32 y;
@@ -130,8 +132,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSpriteSheetPacker
     CSpriteSheetPacker( const CSpriteSheetPacker& src );
     CSpriteSheetPacker& operator=( const CSpriteSheetPacker& src );
 
-    struct SSheet
+    class SSheet
     {
+        public:
+
         UInt32 width;
         UInt32 height;
 

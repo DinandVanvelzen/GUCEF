@@ -138,14 +138,14 @@ CUnrealFoliageConverter::AddFoliageTypeAsset( CUnrealPackage& package, UInt32 ex
     }
     ReportNotes( notes, subject, report );
 
-    const UInt32 index = (UInt32) scene.foliageTypes.size();
-    scene.foliageTypes.push_back( type );
+    const UInt32 index = (UInt32) scene.m_foliageTypes.size();
+    scene.m_foliageTypes.push_back( type );
     rootNode = scene.AddNode( subject );
     const CORE::CDataNode::TKeyValuePair* objectPath = type.extras.GetAttribute( "meshObjectPath" );
     const bool meshResolved = !type.mesh.IsNULLOrEmpty() && ( GUCEF_NULL == objectPath || objectPath->second.AsString() != type.mesh );
     if ( meshResolved )
-        scene.nodes[ rootNode ].prefabInstance = type.mesh;
-    scene.nodes[ rootNode ].extras.SetAttribute( "foliageType", (Int32) index );
+        scene.m_nodes[ rootNode ].prefabInstance = type.mesh;
+    scene.m_nodes[ rootNode ].extras.SetAttribute( "foliageType", (Int32) index );
 
     report.AddInfo( SourceName, subject, "foliage type: mesh " + ( type.mesh.IsNULLOrEmpty() ? CORE::CString( "none" ) : type.mesh ) + ", density " + CORE::FloatToString( type.density ) +
         " per square cm, scale " + ScaleText( type ) + ", cull " + CORE::FloatToString( type.cullEnd ) + " cm" );
@@ -177,17 +177,17 @@ CUnrealFoliageConverter::AddGrassTypeAsset( CUnrealPackage& package, UInt32 expo
     }
     ReportNotes( notes, subject, report );
 
-    const UInt32 index = (UInt32) scene.grassTypes.size();
-    scene.grassTypes.push_back( grass );
+    const UInt32 index = (UInt32) scene.m_grassTypes.size();
+    scene.m_grassTypes.push_back( grass );
     rootNode = scene.AddNode( subject );
-    scene.nodes[ rootNode ].extras.SetAttribute( "grassType", (Int32) index );
+    scene.m_nodes[ rootNode ].extras.SetAttribute( "grassType", (Int32) index );
     for ( size_t v=0; v<grass.varieties.size(); ++v )
     {
         const ASSETCONVERTER::CAssetFoliageType& variety = grass.varieties[ v ];
         const UInt32 child = scene.AddNode( variety.name, (Int32) rootNode );
         const CORE::CDataNode::TKeyValuePair* objectPath = variety.extras.GetAttribute( "meshObjectPath" );
         if ( !variety.mesh.IsNULLOrEmpty() && ( GUCEF_NULL == objectPath || objectPath->second.AsString() != variety.mesh ) )
-            scene.nodes[ child ].prefabInstance = variety.mesh;
+            scene.m_nodes[ child ].prefabInstance = variety.mesh;
         ReportApproximations( variety, subject, report );
     }
     report.AddInfo( SourceName, subject, "grass type: " + CORE::UInt64ToString( grass.varieties.size() ) + " varieties" );
@@ -218,9 +218,9 @@ CUnrealFoliageConverter::AddProceduralSpawnerAsset( CUnrealPackage& package, UIn
 
     // a scene holds one spawner under the plain name, the others under the name with their asset
     CORE::CString key = "proceduralFoliageSpawner";
-    if ( GUCEF_NULL != scene.extras.FindChild( key ) )
+    if ( GUCEF_NULL != scene.m_extras.FindChild( key ) )
         key += "_" + subject;
-    CORE::CDataNode* stored = scene.extras.AddChild( spawner );
+    CORE::CDataNode* stored = scene.m_extras.AddChild( spawner );
     stored->SetName( key );
     rootNode = scene.AddNode( subject );
 
@@ -341,8 +341,8 @@ CUnrealFoliageConverter::AddFoliageActor( CUnrealPackage& package, UInt32 foliag
             {
                 ReportNotes( typeNotes, typeName, report );
                 haveType = true;
-                typeIndex = (Int32) scene.foliageTypes.size();
-                scene.foliageTypes.push_back( type );
+                typeIndex = (Int32) scene.m_foliageTypes.size();
+                scene.m_foliageTypes.push_back( type );
             }
         }
         else
@@ -452,7 +452,7 @@ CUnrealFoliageConverter::AddFoliageActor( CUnrealPackage& package, UInt32 foliag
 
         batch.node = scene.AddNode( "Foliage/" + typeName, (Int32) parentNode );
         instanceCount += batch.GetInstanceCount();
-        scene.instanceBatches.push_back( batch );
+        scene.m_instanceBatches.push_back( batch );
         ++batches;
     }
 

@@ -124,17 +124,17 @@ CHairCook::Cook( const CORE::CString& sceneStem, CIScenePropertySink& sceneSink,
 {GUCEF_TRACE;
 
     m_files.clear();
-    if ( m_scene.grooms.empty() )
+    if ( m_scene.m_grooms.empty() )
         return true;
     if ( !ASSETCONVERTER::CDataFileCodec::IsCodecAvailable( CORE::CString( "x." ) + m_codec ) )
     {
         m_report.AddError( m_sourceName, sceneStem, "the data node codec \"" + m_codec + "\" of the setting " + CDataObjectCook::CodecSetting +
-                           " is not registered: " + CORE::UInt32ToString( (UInt32) m_scene.grooms.size() ) + " groom(s) not written" );
+                           " is not registered: " + CORE::UInt32ToString( (UInt32) m_scene.m_grooms.size() ) + " groom(s) not written" );
         return false;
     }
 
     // the facts of the sidecar with the arrays of the scene, else the grooms of the scene as they are
-    ASSETCONVERTER::CAssetGroom::TGroomVector grooms( m_scene.grooms );
+    ASSETCONVERTER::CAssetGroom::TGroomVector grooms( m_scene.m_grooms );
     ASSETCONVERTER::CAssetGroom::TGroomVector facts;
     if ( GUCEF_NULL != m_sidecar && ASSETCONVERTER::CConversionSidecar::ReadGrooms( *m_sidecar, facts ) && facts.size() == grooms.size() )
         for ( size_t c=0; c<grooms.size(); ++c )
@@ -170,7 +170,7 @@ CHairCook::Cook( const CORE::CString& sceneStem, CIScenePropertySink& sceneSink,
         // the character the strands are bound to, else the character with the skin of the groom, else the node the groom sits on
         Int32 node = CSceneNodeFinder::FindNodeOfMesh( m_scene, groom.bindMesh );
         node = node < 0 ? CSceneNodeFinder::FindNodeOfSkin( m_scene, groom.skin ) : node;
-        node = ( node < 0 && groom.node >= 0 && (size_t) groom.node < m_scene.nodes.size() ) ? groom.node : node;
+        node = ( node < 0 && groom.node >= 0 && (size_t) groom.node < m_scene.m_nodes.size() ) ? groom.node : node;
         if ( node < 0 )
         {
             m_report.AddWarning( m_sourceName, fileName, "no node of the scene shows the groom: the bind mesh, the skin and the node of the groom name none that the scene has: the node property " + CORE::CString( NodePropertyName ) + " is not set" );

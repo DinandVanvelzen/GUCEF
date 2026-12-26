@@ -46,24 +46,24 @@ namespace ASSETSTORE {
 
 CAssetSearchFileHit::CAssetSearchFileHit( void )
     : CORE::CIDataNodeSerializable()
-    , assetId()
-    , assetName()
-    , kind()
-    , categoryId()
-    , packId()
-    , packTitle()
-    , sourceId()
-    , seller()
-    , licenceClass()
-    , locationId()
-    , path()
-    , name()
-    , digest()
-    , role()
-    , vfsPath()
-    , sizeBytes( 0 )
-    , score( 0 )
-    , available( false )
+    , m_assetId()
+    , m_assetName()
+    , m_kind()
+    , m_categoryId()
+    , m_packId()
+    , m_packTitle()
+    , m_sourceId()
+    , m_seller()
+    , m_licenceClass()
+    , m_locationId()
+    , m_path()
+    , m_name()
+    , m_digest()
+    , m_role()
+    , m_vfsPath()
+    , m_sizeBytes( 0 )
+    , m_score( 0 )
+    , m_available( false )
 {GUCEF_TRACE;
 
 }
@@ -92,24 +92,24 @@ CAssetSearchFileHit::Serialize( CORE::CDataNode& domRootNode                    
 {GUCEF_TRACE;
 
     bool success = true;
-    success = domRootNode.SetAttribute( "assetId", assetId ) && success;
-    success = domRootNode.SetAttribute( "assetName", assetName ) && success;
-    success = domRootNode.SetAttribute( "kind", kind ) && success;
-    success = domRootNode.SetAttribute( "categoryId", categoryId ) && success;
-    success = domRootNode.SetAttribute( "packId", packId ) && success;
-    success = domRootNode.SetAttribute( "packTitle", packTitle ) && success;
-    success = domRootNode.SetAttribute( "sourceId", sourceId ) && success;
-    success = domRootNode.SetAttribute( "seller", seller ) && success;
-    success = domRootNode.SetAttribute( "licenceClass", licenceClass ) && success;
-    success = domRootNode.SetAttribute( "locationId", locationId ) && success;
-    success = domRootNode.SetAttribute( "path", path ) && success;
-    success = domRootNode.SetAttribute( "name", name ) && success;
-    success = domRootNode.SetAttribute( "digest", digest ) && success;
-    success = domRootNode.SetAttribute( "role", role ) && success;
-    success = domRootNode.SetAttribute( "vfsPath", vfsPath ) && success;
-    success = domRootNode.SetAttribute( "sizeBytes", sizeBytes ) && success;
-    success = domRootNode.SetAttribute( "score", score ) && success;
-    success = domRootNode.SetAttribute( "available", available ) && success;
+    success = domRootNode.SetAttribute( "assetId", m_assetId ) && success;
+    success = domRootNode.SetAttribute( "assetName", m_assetName ) && success;
+    success = domRootNode.SetAttribute( "kind", m_kind ) && success;
+    success = domRootNode.SetAttribute( "categoryId", m_categoryId ) && success;
+    success = domRootNode.SetAttribute( "packId", m_packId ) && success;
+    success = domRootNode.SetAttribute( "packTitle", m_packTitle ) && success;
+    success = domRootNode.SetAttribute( "sourceId", m_sourceId ) && success;
+    success = domRootNode.SetAttribute( "seller", m_seller ) && success;
+    success = domRootNode.SetAttribute( "licenceClass", m_licenceClass ) && success;
+    success = domRootNode.SetAttribute( "locationId", m_locationId ) && success;
+    success = domRootNode.SetAttribute( "path", m_path ) && success;
+    success = domRootNode.SetAttribute( "name", m_name ) && success;
+    success = domRootNode.SetAttribute( "digest", m_digest ) && success;
+    success = domRootNode.SetAttribute( "role", m_role ) && success;
+    success = domRootNode.SetAttribute( "vfsPath", m_vfsPath ) && success;
+    success = domRootNode.SetAttribute( "sizeBytes", m_sizeBytes ) && success;
+    success = domRootNode.SetAttribute( "score", m_score ) && success;
+    success = domRootNode.SetAttribute( "available", m_available ) && success;
     return success;
 }
 
@@ -120,24 +120,24 @@ CAssetSearchFileHit::Deserialize( const CORE::CDataNode& domRootNode            
                                  const CORE::CDataNodeSerializableSettings& settings )
 {GUCEF_TRACE;
 
-    assetId = domRootNode.GetAttributeValueOrChildValueByName( "assetId" ).AsString( CORE::CString::Empty );
-    assetName = domRootNode.GetAttributeValueOrChildValueByName( "assetName" ).AsString( CORE::CString::Empty );
-    kind = domRootNode.GetAttributeValueOrChildValueByName( "kind" ).AsString( CORE::CString::Empty );
-    categoryId = domRootNode.GetAttributeValueOrChildValueByName( "categoryId" ).AsString( CORE::CString::Empty );
-    packId = domRootNode.GetAttributeValueOrChildValueByName( "packId" ).AsString( CORE::CString::Empty );
-    packTitle = domRootNode.GetAttributeValueOrChildValueByName( "packTitle" ).AsString( CORE::CString::Empty );
-    sourceId = domRootNode.GetAttributeValueOrChildValueByName( "sourceId" ).AsString( CORE::CString::Empty );
-    seller = domRootNode.GetAttributeValueOrChildValueByName( "seller" ).AsString( CORE::CString::Empty );
-    licenceClass = domRootNode.GetAttributeValueOrChildValueByName( "licenceClass" ).AsString( CORE::CString::Empty );
-    locationId = domRootNode.GetAttributeValueOrChildValueByName( "locationId" ).AsString( CORE::CString::Empty );
-    path = domRootNode.GetAttributeValueOrChildValueByName( "path" ).AsString( CORE::CString::Empty );
-    name = domRootNode.GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty );
-    digest = domRootNode.GetAttributeValueOrChildValueByName( "digest" ).AsString( CORE::CString::Empty );
-    role = domRootNode.GetAttributeValueOrChildValueByName( "role" ).AsString( CORE::CString::Empty );
-    vfsPath = domRootNode.GetAttributeValueOrChildValueByName( "vfsPath" ).AsString( CORE::CString::Empty );
-    sizeBytes = domRootNode.GetAttributeValueOrChildValueByName( "sizeBytes" ).AsInt64( 0, true );
-    score = domRootNode.GetAttributeValueOrChildValueByName( "score" ).AsInt64( 0, true );
-    available = domRootNode.GetAttributeValueOrChildValueByName( "available" ).AsBool( false, true );
+    m_assetId = domRootNode.GetAttributeValueOrChildValueByName( "assetId" ).AsString( CORE::CString::Empty );
+    m_assetName = domRootNode.GetAttributeValueOrChildValueByName( "assetName" ).AsString( CORE::CString::Empty );
+    m_kind = domRootNode.GetAttributeValueOrChildValueByName( "kind" ).AsString( CORE::CString::Empty );
+    m_categoryId = domRootNode.GetAttributeValueOrChildValueByName( "categoryId" ).AsString( CORE::CString::Empty );
+    m_packId = domRootNode.GetAttributeValueOrChildValueByName( "packId" ).AsString( CORE::CString::Empty );
+    m_packTitle = domRootNode.GetAttributeValueOrChildValueByName( "packTitle" ).AsString( CORE::CString::Empty );
+    m_sourceId = domRootNode.GetAttributeValueOrChildValueByName( "sourceId" ).AsString( CORE::CString::Empty );
+    m_seller = domRootNode.GetAttributeValueOrChildValueByName( "seller" ).AsString( CORE::CString::Empty );
+    m_licenceClass = domRootNode.GetAttributeValueOrChildValueByName( "licenceClass" ).AsString( CORE::CString::Empty );
+    m_locationId = domRootNode.GetAttributeValueOrChildValueByName( "locationId" ).AsString( CORE::CString::Empty );
+    m_path = domRootNode.GetAttributeValueOrChildValueByName( "path" ).AsString( CORE::CString::Empty );
+    m_name = domRootNode.GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty );
+    m_digest = domRootNode.GetAttributeValueOrChildValueByName( "digest" ).AsString( CORE::CString::Empty );
+    m_role = domRootNode.GetAttributeValueOrChildValueByName( "role" ).AsString( CORE::CString::Empty );
+    m_vfsPath = domRootNode.GetAttributeValueOrChildValueByName( "vfsPath" ).AsString( CORE::CString::Empty );
+    m_sizeBytes = domRootNode.GetAttributeValueOrChildValueByName( "sizeBytes" ).AsInt64( 0, true );
+    m_score = domRootNode.GetAttributeValueOrChildValueByName( "score" ).AsInt64( 0, true );
+    m_available = domRootNode.GetAttributeValueOrChildValueByName( "available" ).AsBool( false, true );
     return true;
 }
 

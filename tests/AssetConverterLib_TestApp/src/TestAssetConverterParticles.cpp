@@ -212,16 +212,16 @@ PerformAssetConverterParticleTests( void )
         const UInt32 root = scene.AddNode( "Root" );
         const UInt32 fire = scene.AddNode( "Fire", (Int32) root );
         CAssetMaterial plain;
-        plain.name = "Plain";
-        scene.materials.push_back( plain );
+        plain.m_name = "Plain";
+        scene.m_materials.push_back( plain );
         CAssetMaterial flame;
-        flame.name = "Flame";
-        scene.materials.push_back( flame );
-        scene.particleSystems.push_back( MakeFullSystem() );
+        flame.m_name = "Flame";
+        scene.m_materials.push_back( flame );
+        scene.m_particleSystems.push_back( MakeFullSystem() );
         CAssetParticleSystem splash;
         splash.name = "Splash";
-        scene.particleSystems.push_back( splash );
-        scene.nodes[ fire ].particleSystem = 0;
+        scene.m_particleSystems.push_back( splash );
+        scene.m_nodes[ fire ].particleSystem = 0;
 
         CConversionReportEntry entry;
         CAssetPackContext context;
@@ -290,30 +290,30 @@ PerformAssetConverterParticleTests( void )
         CAssetScene scene;
         scene.AddNode( "Root" );
         CAssetMaterial unused;
-        unused.name = "Unused";
+        unused.m_name = "Unused";
         CAssetMaterial flame;
-        flame.name = "Flame";
-        scene.materials.push_back( unused );
-        scene.materials.push_back( flame );
-        scene.materials.push_back( flame );
+        flame.m_name = "Flame";
+        scene.m_materials.push_back( unused );
+        scene.m_materials.push_back( flame );
+        scene.m_materials.push_back( flame );
         CAssetMesh rock;
         rock.name = "Rock";
-        scene.meshes.push_back( rock );
+        scene.m_meshes.push_back( rock );
         CAssetParticleSystem system;
         system.renderer.material = 1;
         system.renderer.trailMaterial = 2;
         system.renderer.mesh = 0;
-        scene.particleSystems.push_back( system );
+        scene.m_particleSystems.push_back( system );
 
         ASSERT_TRUE( scene.IsMeshUsed( 0 ) && 0 == scene.RemoveUnusedMeshes() );
         ASSERT_TRUE( 1 == scene.RemoveUnusedMaterials() );
-        ASSERT_TRUE( 2 == scene.materials.size() && 0 == scene.particleSystems[ 0 ].renderer.material && 1 == scene.particleSystems[ 0 ].renderer.trailMaterial );
+        ASSERT_TRUE( 2 == scene.m_materials.size() && 0 == scene.m_particleSystems[ 0 ].renderer.material && 1 == scene.m_particleSystems[ 0 ].renderer.trailMaterial );
         scene.ReplaceMaterial( 1, 0 );
-        ASSERT_TRUE( 0 == scene.particleSystems[ 0 ].renderer.trailMaterial );
-        ASSERT_TRUE( 1 == scene.RemoveUnusedMaterials() && 1 == scene.materials.size() );
+        ASSERT_TRUE( 0 == scene.m_particleSystems[ 0 ].renderer.trailMaterial );
+        ASSERT_TRUE( 1 == scene.RemoveUnusedMaterials() && 1 == scene.m_materials.size() );
         CAssetScene::TUInt32Set meshes;
         meshes.insert( 0 );
-        ASSERT_TRUE( 1 == scene.RemoveMeshes( meshes ) && -1 == scene.particleSystems[ 0 ].renderer.mesh );
+        ASSERT_TRUE( 1 == scene.RemoveMeshes( meshes ) && -1 == scene.m_particleSystems[ 0 ].renderer.mesh );
     }
     catch ( ... )
     {
@@ -325,7 +325,7 @@ PerformAssetConverterParticleTests( void )
     try
     {
         CAssetScene scene;
-        scene.coordinateSystem = MATH::CCoordinateSystem::Unity();
+        scene.m_coordinateSystem = MATH::CCoordinateSystem::Unity();
         const UInt32 node = scene.AddNode( "Emitter" );
         CAssetParticleSystem system;
         system.shape.position[ 2 ] = 2.0f;
@@ -341,13 +341,13 @@ PerformAssetConverterParticleTests( void )
         system.orbitalVelocity.y = CAssetParticleCurve( 3.0f );
         system.orbitalVelocity.z = CAssetParticleCurve( 1.0f );
         system.orbitalOffset[ 2 ] = 2.0f;
-        scene.particleSystems.push_back( system );
-        scene.nodes[ node ].particleSystem = 0;
+        scene.m_particleSystems.push_back( system );
+        scene.m_nodes[ node ].particleSystem = 0;
 
         CConversionReport report;
         report.SelectAsset( "particles.stub" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
-        const CAssetParticleSystem& converted = scene.particleSystems[ 0 ];
+        const CAssetParticleSystem& converted = scene.m_particleSystems[ 0 ];
         ASSERT_TRUE( Near( -2.0f, converted.shape.position[ 2 ] ) && Near( -1.0f, converted.shape.direction[ 2 ] ) );
         ASSERT_TRUE( Near( -9.81f, converted.gravity[ 1 ] ) && Near( -4.0f, converted.velocity.z.GetAverage() ) && Near( 3.0f, converted.startSpeed.GetAverage() ) );
         // the angular velocity is an axial vector: the mirror of Z turns the orbit about Y the other way and keeps that about Z
@@ -358,7 +358,7 @@ PerformAssetConverterParticleTests( void )
 
         CAssetScene centimetres;
         const MATH::CCoordinateSystem metric = MATH::CCoordinateSystem::GucefDefault();
-        centimetres.coordinateSystem = MATH::CCoordinateSystem( metric.GetRightAxis(), metric.GetUpAxis(), metric.GetForwardAxis(), 100.0 );
+        centimetres.m_coordinateSystem = MATH::CCoordinateSystem( metric.GetRightAxis(), metric.GetUpAxis(), metric.GetForwardAxis(), 100.0 );
         centimetres.AddNode( "Emitter" );
         CAssetParticleSystem small;
         small.startSize = CAssetParticleCurve( 50.0f );
@@ -373,9 +373,9 @@ PerformAssetConverterParticleTests( void )
         small.radialVelocity = CAssetParticleCurve( 100.0f );
         small.renderer.mode = PARTICLERENDER_LIGHT;
         small.renderer.lightRadius = 300.0f;
-        centimetres.particleSystems.push_back( small );
+        centimetres.m_particleSystems.push_back( small );
         ASSERT_TRUE( CAssetNormaliser::Normalise( centimetres, report ) );
-        const CAssetParticleSystem& metres = centimetres.particleSystems[ 0 ];
+        const CAssetParticleSystem& metres = centimetres.m_particleSystems[ 0 ];
         ASSERT_TRUE( Near( 0.5f, metres.startSize.GetAverage() ) && Near( 2.0f, metres.shape.radius ) && Near( 1.0f, metres.shape.boxSize[ 0 ] ) && Near( -9.81f, metres.gravity[ 1 ], 1e-3f ) );
         // the wind is a velocity (8 m/s); the quadratic drag is per unit of length (0.001 per cm is 0.1 per m)
         ASSERT_TRUE( Near( 8.0f, metres.windVelocity[ 0 ], 1e-3f ) && Near( 0.1f, metres.quadraticDrag, 1e-4f ) );
@@ -471,7 +471,7 @@ PerformAssetConverterParticleTests( void )
     try
     {
         CAssetScene scene;
-        scene.coordinateSystem = MATH::CCoordinateSystem::Unreal();
+        scene.m_coordinateSystem = MATH::CCoordinateSystem::Unreal();
         scene.AddNode( "Emitter" );
         CAssetParticleSystem system;
         system.renderer.mode = PARTICLERENDER_MESH;
@@ -490,16 +490,16 @@ PerformAssetConverterParticleTests( void )
         system.startRotation3D = true;
         system.startRotationY = CAssetParticleCurve( 30.0f );
         system.rotationOrder = PARTICLEEULER_ZXY;
-        scene.particleSystems.push_back( system );
-        scene.particleSystems[ 0 ].meshParticles.meshes.push_back( entry );
-        scene.particleSystems[ 0 ].meshParticles.meshes[ 1 ].rotation[ 2 ] = 0.70710678f;
-        scene.particleSystems[ 0 ].meshParticles.meshes[ 1 ].rotation[ 3 ] = 0.70710678f;
-        scene.nodes[ 0 ].particleSystem = 0;
+        scene.m_particleSystems.push_back( system );
+        scene.m_particleSystems[ 0 ].meshParticles.meshes.push_back( entry );
+        scene.m_particleSystems[ 0 ].meshParticles.meshes[ 1 ].rotation[ 2 ] = 0.70710678f;
+        scene.m_particleSystems[ 0 ].meshParticles.meshes[ 1 ].rotation[ 3 ] = 0.70710678f;
+        scene.m_nodes[ 0 ].particleSystem = 0;
 
         CConversionReport report;
         report.SelectAsset( "meshparticles.stub" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
-        const CAssetParticleSystem& c = scene.particleSystems[ 0 ];
+        const CAssetParticleSystem& c = scene.m_particleSystems[ 0 ];
         const CAssetParticleSystem::SMeshParticles& m = c.meshParticles;
         // source Z (up) is the target Y; the pivot is in the units of the mesh and follows the unit scale of the scene
         ASSERT_TRUE( 2 == m.meshes.size() && Near( 0.037f, m.meshes[ 0 ].pivot[ 1 ], 1e-5f ) && Near( 0.0f, m.meshes[ 0 ].pivot[ 2 ], 1e-5f ) && Near( 0.0f, m.meshes[ 0 ].pivot[ 0 ], 1e-5f ) );
@@ -534,24 +534,24 @@ PerformAssetConverterParticleTests( void )
         unused.name = "Unused";
         CAssetMesh rock;
         rock.name = "Rock";
-        scene.meshes.push_back( unused );
-        scene.meshes.push_back( rock );
+        scene.m_meshes.push_back( unused );
+        scene.m_meshes.push_back( rock );
         CAssetMaterial none;
-        none.name = "Unused";
+        none.m_name = "Unused";
         CAssetMaterial stone;
-        stone.name = "Stone";
-        scene.materials.push_back( none );
-        scene.materials.push_back( stone );
+        stone.m_name = "Stone";
+        scene.m_materials.push_back( none );
+        scene.m_materials.push_back( stone );
         CAssetParticleSystem system;
         system.renderer.mode = PARTICLERENDER_MESH;
         CAssetParticleSystem::SMeshEntry entry;
         entry.mesh = 1;
         system.meshParticles.meshes.push_back( entry );
         system.meshParticles.overrideMaterials.push_back( 1 );
-        scene.particleSystems.push_back( system );
+        scene.m_particleSystems.push_back( system );
         ASSERT_TRUE( scene.IsMeshUsed( 1 ) && !scene.IsMeshUsed( 0 ) );
-        ASSERT_TRUE( 1 == scene.RemoveUnusedMeshes() && 1 == scene.meshes.size() && 0 == scene.particleSystems[ 0 ].meshParticles.meshes[ 0 ].mesh );
-        ASSERT_TRUE( 1 == scene.RemoveUnusedMaterials() && 0 == scene.particleSystems[ 0 ].meshParticles.overrideMaterials[ 0 ] );
+        ASSERT_TRUE( 1 == scene.RemoveUnusedMeshes() && 1 == scene.m_meshes.size() && 0 == scene.m_particleSystems[ 0 ].meshParticles.meshes[ 0 ].mesh );
+        ASSERT_TRUE( 1 == scene.RemoveUnusedMaterials() && 0 == scene.m_particleSystems[ 0 ].meshParticles.overrideMaterials[ 0 ] );
     }
     catch ( ... )
     {

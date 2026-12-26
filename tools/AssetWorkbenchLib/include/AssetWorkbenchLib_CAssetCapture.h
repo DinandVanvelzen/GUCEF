@@ -107,8 +107,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetCapture
     };
 
     /** What a contact sheet showed */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SSheetInfo
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SSheetInfo
     {
+        public:
+
         EAssetKind kind;
         bool hasBounds;                 /**< a 3D asset: boundsMin and boundsMax are its bounds */
         Float32 boundsMin[ 3 ];
@@ -230,12 +232,16 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetCapture
 
     bool CaptureTextureSheet( const CORE::CString& vfsPath, UInt32 size, bool square, IMAGE::TPixelMapPtr& pixels );
     /** A photo to take of what CaptureNonTexture() loads, instead of the sheet or the thumbnail */
-    struct SPhotoRequest
+    class SPhotoRequest
     {
+        public:
+
         const CPhotoboothSettings* settings;
         const CStageLightRig* rig;
         const CPhotoboothLimits* limits;
         CPhotoboothResult* result;
+    
+        SPhotoRequest( void ) : settings( GUCEF_NULL ), rig( GUCEF_NULL ), limits( GUCEF_NULL ), result( GUCEF_NULL ) {}
     };
 
     bool CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& vfsPath, EAssetKind kind, bool sheetNotThumbnail, UInt32 thumbnailSize, IMAGE::TPixelMapPtr& result, bool fourViews = false, const SPhotoRequest* photo = GUCEF_NULL );

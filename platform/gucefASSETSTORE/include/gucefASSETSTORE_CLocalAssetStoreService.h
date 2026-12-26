@@ -543,8 +543,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
 
     typedef CORE::CTEventHandlerFunctor< CLocalAssetStoreService > TEventCallback;
 
-    struct SIngest
+    class SIngest
     {
+        public:
+
         CORE::CString ingestId;
         CORE::CString packId;
         CORE::CString name;
@@ -560,8 +562,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     };
     typedef GUCEF::vector< SIngest > TIngestVector;
 
-    struct SConversion
+    class SConversion
     {
+        public:
+
         CORE::CString key;
         CORE::CString jobId;                     /**< the job id of the events of the store */
         CORE::CString packId;
@@ -578,8 +582,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     };
     typedef GUCEF::vector< SConversion > TConversionVector;
 
-    struct SPipelineJob
+    class SPipelineJob
     {
+        public:
+
         CORE::CString key;
         CAssetPipelineRequest request;
         CORE::CString name;
@@ -613,8 +619,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     };
     typedef GUCEF::map< CORE::CString, SRate > TRateMap;
 
-    struct SAddJob
+    class SAddJob
     {
+        public:
+
         CORE::CString jobId;
         CORE::CString keep;
         CORE::CString locationId;
@@ -633,8 +641,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     typedef GUCEF::map< CORE::CString, SCommand > TCommandMap;
 
     /** A call of the sign in that is carried out on the thread of the pulse generator */
-    struct SSignInCommand
+    class SSignInCommand
     {
+        public:
+
         enum EKind
         {
             KIND_BEGIN = 0  ,
@@ -659,8 +669,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     typedef GUCEF::vector< TSignInCommandPtr > TSignInCommandVector;
 
     /** A sign in that runs */
-    struct SSignInRun
+    class SSignInRun
     {
+        public:
+
         TAssetStoreProviderPtr provider;
         CORE::CString storeId;
         CORE::CString::StringVector promptIds;
@@ -672,8 +684,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     typedef GUCEF::map< CORE::CString, SSignInRun > TSignInRunMap;
 
     /** What the service knows of the sign in of a store besides what its provider says */
-    struct SStoreSignInInfo
+    class SStoreSignInInfo
     {
+        public:
+
         TAssetStoreSignInState state;           /**< of the last sign in that ended: failed, expired or signed out; signed in follows the provider */
         CORE::CString message;
         CORE::CString problem;                  /**< why the store cannot sign in here, from CIAssetStoreProvider::ConfigureSignIn() */
@@ -867,8 +881,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     CORE::CString GetThumbnailFolder( void ) const;
     bool GetThumbnailDigest( const CORE::CString& id, CORE::CString& digest, CORE::CString& message ) const;
 
-    struct SPathRestriction
+    class SPathRestriction
     {
+        public:
+
         bool inPack;
         CORE::CString::StringSet flags;
         UInt64 revision;
@@ -879,8 +895,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     /** The key the restrictions of a path are kept under: the folder of its pack, else its directory (what lies in one directory is in one pack or in none) */
     CORE::CString MakeRestrictionKey( const CORE::CString& vfsPath ) const;
 
-    struct SPackFiles
+    class SPackFiles
     {
+        public:
+
         UInt64 revision;
         GUCEF::map< CORE::CString, CAssetFileRecord > files;        /**< by VFS path */
         SPackFiles( void ) : revision( 0 ), files() {}

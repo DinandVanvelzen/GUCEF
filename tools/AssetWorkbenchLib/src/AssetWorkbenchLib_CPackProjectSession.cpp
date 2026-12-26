@@ -234,13 +234,6 @@ const size_t MaxScriptSteps = 200;
 
 /*-------------------------------------------------------------------------*/
 
-VFS::CVFS&
-GetVfs( void )
-{GUCEF_TRACE;
-
-    return VFS::CVfsGlobal::Instance()->GetVfs();
-}
-
 /*-------------------------------------------------------------------------*/
 
 /** What the history keeps of a state: everything but the items */
@@ -617,7 +610,6 @@ class CPackProjectSession::CPlanJob : public CIAssetLoadJob
 
     void SetRevision( const CORE::CString& value ) { m_revision = value; }
 
-
     CPlanJob( void )
         : CIAssetLoadJob()
         , m_session( GUCEF_NULL )
@@ -638,7 +630,7 @@ class CPackProjectSession::CPlanJob : public CIAssetLoadJob
         TPackProjectProblemVector found;
         m_profiles.LoadShipped( found );
         const CORE::CString folder = CVfsPaths::Join( m_host.GetProjectFolder(), ProfileFolderName );
-        if ( GetVfs().DirExists( folder ) )
+        if ( VFS::CVfsGlobal::Instance()->GetVfs().DirExists( folder ) )
             m_profiles.LoadFolder( folder, found );
         CPackBuildCache cache;
         CORE::CString cacheFolder;
@@ -1060,7 +1052,7 @@ bool
 CPackProjectSession::MountProjectFolder( const CORE::CString& diskFolder, CORE::CString& mountPoint, CORE::CString& reason )
 {GUCEF_TRACE;
 
-    VFS::CVFS& vfs = GetVfs();
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     if ( !CORE::DirExists( diskFolder ) )
     {
         reason = "There is no folder \"" + diskFolder + "\"";
@@ -1084,7 +1076,7 @@ CPackProjectSession::UnmountAll( void )
 
     while ( !m_mountedArchives.empty() )
     {
-        GetVfs().UnmountArchiveByName( m_mountedArchives.back() );
+        VFS::CVfsGlobal::Instance()->GetVfs().UnmountArchiveByName( m_mountedArchives.back() );
         m_mountedArchives.pop_back();
     }
     m_sourceFolders.clear();
@@ -1134,10 +1126,10 @@ CPackProjectSession::MountSources( void )
         }
         const CORE::CString base = CPackProjectStorage::GetSourceMountPoint( vfsFolder, mount.GetName() );
         CORE::CString mountPoint = base;
-        for ( UInt32 n=2; GetVfs().DirExists( mountPoint ); ++n )
+        for ( UInt32 n=2; VFS::CVfsGlobal::Instance()->GetVfs().DirExists( mountPoint ); ++n )
             mountPoint = base + "-" + CORE::UInt32ToString( n );
         const CORE::CString archive = ArchivePrefix + mountPoint;
-        if ( CORE::DirExists( disk ) && GetVfs().MountArchive( archive, disk, VFS::CVFS::FileSystemArchiveTypeName, mountPoint, false, false, disk ) )
+        if ( CORE::DirExists( disk ) && VFS::CVfsGlobal::Instance()->GetVfs().MountArchive( archive, disk, VFS::CVFS::FileSystemArchiveTypeName, mountPoint, false, false, disk ) )
         {
             m_mountedArchives.push_back( archive );
             folders[ mount.GetName() ] = mountPoint;
@@ -1246,12 +1238,12 @@ CPackProjectSession::OpenFile( const CORE::CString& diskPath, TPackProjectProble
     CORE::CString revision;
     if ( !CPackProjectStorage::Load( vfsPath, project, revision, problems ) )
     {
-        GetVfs().UnmountArchiveByName( ArchivePrefix + mountPoint );
+        VFS::CVfsGlobal::Instance()->GetVfs().UnmountArchiveByName( ArchivePrefix + mountPoint );
         return false;
     }
     Close();
     // the place of the project that was open is free: a folder has the same place each time, as the paths are a part of the keys of conversions
-    GetVfs().UnmountArchiveByName( ArchivePrefix + mountPoint );
+    VFS::CVfsGlobal::Instance()->GetVfs().UnmountArchiveByName( ArchivePrefix + mountPoint );
     if ( !MountProjectFolder( CORE::StripFilename( path ), mountPoint, reason ) )
     {
         problems.push_back( CPackProjectProblem::Make( PACKPROBLEMSEVERITY_ERROR, CPackProjectProblem::CodeUnreadable, reason ) );
@@ -1300,7 +1292,7 @@ CPackProjectSession::CreateFile( const CORE::CString& diskPath, const CORE::CStr
     request.SetMayWrite( true );
     CPackProjectOperationResult result;
     const bool isMade = CPackProjectOperations( host ).Run( request, result );
-    GetVfs().UnmountArchiveByName( ArchivePrefix + mountPoint );
+    VFS::CVfsGlobal::Instance()->GetVfs().UnmountArchiveByName( ArchivePrefix + mountPoint );
     if ( isMade )
         return OpenFile( path, problems );
     if ( result.GetProblems().empty() )
@@ -1455,7 +1447,7 @@ CPackProjectSession::GetProfiles( void )
         m_profiles.Clear();
         m_profiles.LoadShipped( problems );
         const CORE::CString folder = CVfsPaths::Join( CVfsPaths::FolderOf( m_vfsPath ), ProfileFolderName );
-        if ( m_open && GetVfs().DirExists( folder ) )
+        if ( m_open && VFS::CVfsGlobal::Instance()->GetVfs().DirExists( folder ) )
             m_profiles.LoadFolder( folder, problems );
         m_hasProfiles = true;
     }
@@ -2461,7 +2453,7 @@ CPackProjectSession::GetSourcePath( const CORE::CString& itemId, CORE::CString& 
         for ( size_t d=0; d<folders.size() && !paths[ p ]->IsNULLOrEmpty(); ++d )
         {
             const CORE::CString path = CVfsPaths::Join( folders[ d ], *paths[ p ] );
-            if ( !GetVfs().FileExists( path ) )
+            if ( !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( path ) )
                 continue;
             vfsPath = path;
             return true;

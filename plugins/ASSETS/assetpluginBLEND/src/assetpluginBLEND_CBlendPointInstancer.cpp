@@ -132,7 +132,7 @@ CBlendPointInstancer::Build( const CORE::CString& parentName, UInt32 parentNode,
         batch.extras.SetAttribute( "alignToNormal", isRotated || !isVertices );
         total += batch.GetInstanceCount();
         m_report.AddInfo( SourceName, parentName, CORE::UInt32ToString( batch.GetInstanceCount() ) + " instance(s) of " + child.GetName() + " at the " + ( isVertices ? "vertices" : "faces" ) + " of the mesh" );
-        m_scene.instanceBatches.push_back( batch );
+        m_scene.m_instanceBatches.push_back( batch );
     }
     if ( sheared > 0 )
         m_report.AddApproximation( SourceName, parentName, CORE::UInt32ToString( sheared ) + " instance(s) have a shear that a transform of translation, rotation and scale cannot hold: the shear is left out" );

@@ -99,21 +99,38 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextRootSetup : public CORE::CGl
     public:
 
     /** A row of the configuration, filled member by member: plain data of the configuration, no behaviour */
-    struct SResourceGroup
+    class SResourceGroup
     {
+        public:
+
         CORE::CString name;
         CORE::CString path;
         bool recursive;
         CORE::CString archiveType;
+
+        SResourceGroup( void )
+            : name()
+            , path()
+            , recursive( false )
+            , archiveType()
+        {}
     };
     typedef GUCEF::vector< SResourceGroup >     TResourceGroupVector;
 
     /** A row of the configuration: a config option that is set on a render system before the Root initialises */
-    struct SRenderSystemOption
+    class SRenderSystemOption
     {
+        public:
+
         CORE::CString renderer;
         CORE::CString name;
         CORE::CString value;
+
+        SRenderSystemOption( void )
+            : renderer()
+            , name()
+            , value()
+        {}
     };
     typedef GUCEF::vector< SRenderSystemOption >  TRenderSystemOptionVector;
 

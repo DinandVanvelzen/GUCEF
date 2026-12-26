@@ -140,8 +140,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothMotionStage
     typedef GUCEF::vector< TVector > TPointVector;
 
     /** The corners of the box around what a joint moves, in the space of the bind pose */
-    struct SJointBox
+    class SJointBox
     {
+        public:
+
         UInt32 joint;
         TVector minimum;
         TVector maximum;

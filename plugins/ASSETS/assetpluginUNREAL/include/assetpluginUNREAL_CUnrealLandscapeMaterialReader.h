@@ -66,8 +66,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLandscapeMaterialReader
 {
     public:
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SLayerSurface
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SLayerSurface
     {
+        public:
+
         CORE::CString layerName;
         CORE::CString blendType;                /**< without the LB_ prefix: WeightBlend, AlphaBlend, HeightBlend */
         CORE::CString baseColorTexture;         /**< object path, empty when none */
@@ -98,8 +100,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealLandscapeMaterialReader
      *  the grass comes from: the input "GrassTypes[<entry>].Input" of the expression 'node', or the layer whose LandscapeLayerSample
      *  feeds the input directly ('layer' not empty)
      */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SGrassOutput
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SGrassOutput
     {
+        public:
+
         CORE::CString grassType;                /**< object path */
         CORE::CString input;
         Int32 node;                             /**< export index of the LandscapeGrassOutput expression */

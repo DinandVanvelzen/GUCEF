@@ -138,7 +138,7 @@ CORE::CString
 CAudioCook::ToVfsPath( const CORE::CString& name ) const
 {GUCEF_TRACE;
 
-    return ASSETCONVERTER::CVfsPaths::Join( m_profileDir, COutputNames::ToOutputPath( name, m_settings.resourcePath ) );
+    return ASSETCONVERTER::CVfsPaths::Join( m_profileDir, COutputNames::ToOutputPath( name, m_settings.m_resourcePath ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -198,7 +198,7 @@ CAudioCook::CookClip( const CORE::CString& source, Float32& duration )
         if ( AUDIO::CAudioGlobal::Instance()->GetAudioCodecRegistry().TryFindCodec( "ogg", codec ) && codec != GUCEF_NULL && codec->CanEncode() )
         {
             CORE::CValueList options;
-            const Float32 quality = m_settings.settings.GetAttributeValueOrChildValueByName( QualitySetting ).AsFloat32( 0.6f );
+            const Float32 quality = m_settings.m_settings.GetAttributeValueOrChildValueByName( QualitySetting ).AsFloat32( 0.6f );
             options.Set( "quality", CORE::FloatToString( quality ) );
             CORE::CDynamicBufferAccess output( &encoded, false );
             isEncoded = codec->Encode( clip->GetBuffer(), output, options ) && encoded.GetDataSize() > 0;
@@ -223,7 +223,7 @@ CAudioCook::CookClip( const CORE::CString& source, Float32& duration )
         m_report.AddError( m_reportSource, path, "the file cannot be written" );
         return CORE::CString::Empty;
     }
-    m_report.AddOutputFile( path, CORE::CString::StringVector(), m_settings.profile.name );
+    m_report.AddOutputFile( path, CORE::CString::StringVector(), m_settings.m_profile.m_name );
     m_clips[ key ] = cooked;
     return cooked.fileName;
 }
@@ -306,7 +306,7 @@ CAudioCook::CookEffects( const ASSETCONVERTER::CAssetAudioEffect::TAudioEffectVe
                 CORE::CString::StringVector references;
                 for ( size_t c=0; c<clipFiles.size(); ++c )
                     references.push_back( ToVfsPath( clipFiles[ c ] ) );
-                m_report.AddOutputFile( path, references, m_settings.profile.name );
+                m_report.AddOutputFile( path, references, m_settings.m_profile.m_name );
                 result.fileName = fileName;
             }
             else
@@ -445,7 +445,7 @@ CAudioCook::CookSpecialEffect( const CORE::CString& name                        
         m_report.AddError( m_reportSource, fileName, "the special effect cannot be written" );
         return false;
     }
-    m_report.AddOutputFile( path, references, m_settings.profile.name );
+    m_report.AddOutputFile( path, references, m_settings.m_profile.m_name );
     specialEffectFile = fileName;
     return true;
 }

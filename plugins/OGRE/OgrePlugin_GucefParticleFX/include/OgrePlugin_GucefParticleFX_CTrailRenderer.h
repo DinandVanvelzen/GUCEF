@@ -25,7 +25,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <vector>
+#ifndef GUCEF_STL_H
+#include "gucef_stl.h"
+#define GUCEF_STL_H
+#endif /* GUCEF_STL_H ? */
 
 #include "OgreParticleSystemRenderer.h"
 #include "OgreBillboardChain.h"
@@ -122,8 +125,8 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_EXPORT_CPP CTrailRenderer : public Ogre::
     float trailLifetime;
     float minVertexDistance;
     size_t maxElements;
-    std::vector< float > widthKeys;
-    std::vector< float > colourKeys;
+    GUCEF::vector< float > widthKeys;
+    GUCEF::vector< float > colourKeys;
     bool inheritColour;
 
     private:

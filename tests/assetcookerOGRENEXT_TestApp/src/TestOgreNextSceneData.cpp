@@ -1115,13 +1115,13 @@ PerformOgreNextSceneDataTests( void )
         SFX::CLevelSequenceDefinition cooked;
         CORE::CString problem;
         ASSERT_TRUE( SFX::CLevelSequenceDefinition::Load( CookedPath( report, "graphs", ".Intro.gupseq.json" ), cooked, problem ) );
-        ASSERT_TRUE( 5 == cooked.materials.size() && "rough" == cooked.materials[ 0 ].parameter && 1 == cooked.materials[ 0 ].keys.size() );
-        for ( size_t m=1; m<5 && 5 == cooked.materials.size(); ++m )
+        ASSERT_TRUE( 5 == cooked.m_materials.size() && "rough" == cooked.m_materials[ 0 ].parameter && 1 == cooked.m_materials[ 0 ].keys.size() );
+        for ( size_t m=1; m<5 && 5 == cooked.m_materials.size(); ++m )
         {
-            ASSERT_TRUE( factors[ m - 1 ] == cooked.materials[ m ].parameter && GUCEF_NULL != pbs && GUCEF_NULL != pbs->FindChild( cooked.materials[ m ].material ) );
-            ASSERT_TRUE( IsNearValue( cooked.materials[ m ].keys[ 0 ].value, 2 == m ? 1.5f : 0.5f, 0.0001f ) );
+            ASSERT_TRUE( factors[ m - 1 ] == cooked.m_materials[ m ].parameter && GUCEF_NULL != pbs && GUCEF_NULL != pbs->FindChild( cooked.m_materials[ m ].material ) );
+            ASSERT_TRUE( IsNearValue( cooked.m_materials[ m ].keys[ 0 ].value, 2 == m ? 1.5f : 0.5f, 0.0001f ) );
         }
-        ASSERT_TRUE( 5 == cooked.materials.size() && GUCEF_NULL != pbs && GUCEF_NULL != pbs->FindChild( cooked.materials[ 0 ].material ) );
+        ASSERT_TRUE( 5 == cooked.m_materials.size() && GUCEF_NULL != pbs && GUCEF_NULL != pbs->FindChild( cooked.m_materials[ 0 ].material ) );
         ASSERT_TRUE( ReportHasItem( report, REPORTITEM_WARNING, "names a material without a cooked material graph" ) );
         ASSERT_TRUE( !FindCookedFile( report, "work/graphs/out", "albedo.dds" ).IsNULLOrEmpty() || !FindCookedFile( report, "work/graphs/out", "albedo.png" ).IsNULLOrEmpty() );
         ASSERT_TRUE( !ReportHasItem( report, REPORTITEM_SKIPPED, "graphs: not cooked" ) );
@@ -1221,11 +1221,11 @@ PerformOgreNextSceneDataTests( void )
         SFX::CLevelSequenceDefinition cooked;
         CORE::CString problem;
         ASSERT_TRUE( SFX::CLevelSequenceDefinition::Load( CookedPath( report, "valuegraphs", ".Intro.gupseq.json" ), cooked, problem ) );
-        ASSERT_TRUE( 4 == cooked.materials.size() );
-        for ( size_t m=0; m<4 && 4 == cooked.materials.size(); ++m )
+        ASSERT_TRUE( 4 == cooked.m_materials.size() );
+        for ( size_t m=0; m<4 && 4 == cooked.m_materials.size(); ++m )
         {
-            ASSERT_TRUE( lacquer == cooked.materials[ m ].material && parameters[ m ] == cooked.materials[ m ].parameter && 0.5f == cooked.materials[ m ].keys[ 0 ].value );
-            ASSERT_TRUE( 0 < lacquerGraph.GetParameterWidth( cooked.materials[ m ].parameter ) );
+            ASSERT_TRUE( lacquer == cooked.m_materials[ m ].material && parameters[ m ] == cooked.m_materials[ m ].parameter && 0.5f == cooked.m_materials[ m ].keys[ 0 ].value );
+            ASSERT_TRUE( 0 < lacquerGraph.GetParameterWidth( cooked.m_materials[ m ].parameter ) );
         }
     }
     catch ( ... )

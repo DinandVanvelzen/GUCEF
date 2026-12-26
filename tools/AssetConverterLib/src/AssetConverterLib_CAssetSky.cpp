@@ -44,56 +44,56 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 CAssetSky::CAssetSky( void )
-    : groundSphereRadius( 6360000.0f )
-    , atmosphereHeight( 60000.0f )
-    , rayleighScaleHeight( 8000.0f )
-    , mieScaleHeight( 1200.0f )
-    , mieAnisotropy( 0.8f )
-    , ozoneTipAltitude( 25000.0f )
-    , ozoneWidth( 15000.0f )
-    , multiScattering( 1.0f )
-    , aerialPerspectiveScale( 1.0f )
-    , aerialPerspectiveStart( 100.0f )
-    , heightFogContribution( 1.0f )
-    , groundSphereTopAtOrigin( true )
-    , sunDiscAngle( 0.00934992f )
-    , sunDiscLuminanceScale( 1.0f )
-    , horizonFalloff( 3.0f )
-    , coloursFromSun( false )
-    , starsBrightness( 0.1f )
-    , textureRotation( 0.0f )
-    , textureIntensity( 1.0f )
-    , sunElevation( 0.785398163f )
-    , sunAzimuth( 0.0f )
-    , clouds()
-    , ambientFromSky( false )
-    , lowerHemisphereBlack( false )
-    , skyLightCubemap( -1 )
-    , skyLightCubemapAngle( 0.0f )
-    , skyLightIntensity( 1.0f )
-    , skyLightRecaptureAngle( 0.0174532925f )
-    , skyLightRecaptureInterval( 0.0f )
+    : m_groundSphereRadius( 6360000.0f )
+    , m_atmosphereHeight( 60000.0f )
+    , m_rayleighScaleHeight( 8000.0f )
+    , m_mieScaleHeight( 1200.0f )
+    , m_mieAnisotropy( 0.8f )
+    , m_ozoneTipAltitude( 25000.0f )
+    , m_ozoneWidth( 15000.0f )
+    , m_multiScattering( 1.0f )
+    , m_aerialPerspectiveScale( 1.0f )
+    , m_aerialPerspectiveStart( 100.0f )
+    , m_heightFogContribution( 1.0f )
+    , m_groundSphereTopAtOrigin( true )
+    , m_sunDiscAngle( 0.00934992f )
+    , m_sunDiscLuminanceScale( 1.0f )
+    , m_horizonFalloff( 3.0f )
+    , m_coloursFromSun( false )
+    , m_starsBrightness( 0.1f )
+    , m_textureRotation( 0.0f )
+    , m_textureIntensity( 1.0f )
+    , m_sunElevation( 0.785398163f )
+    , m_sunAzimuth( 0.0f )
+    , m_clouds()
+    , m_ambientFromSky( false )
+    , m_lowerHemisphereBlack( false )
+    , m_skyLightCubemap( -1 )
+    , m_skyLightCubemapAngle( 0.0f )
+    , m_skyLightIntensity( 1.0f )
+    , m_skyLightRecaptureAngle( 0.0174532925f )
+    , m_skyLightRecaptureInterval( 0.0f )
 {GUCEF_TRACE;
 
     // the atmosphere of the Earth (Hillaire 2020), per metre
-    rayleighScattering[ 0 ] = 5.8055e-6f; rayleighScattering[ 1 ] = 1.3558e-5f; rayleighScattering[ 2 ] = 3.31e-5f;
-    mieScattering[ 0 ] = mieScattering[ 1 ] = mieScattering[ 2 ] = 3.996e-6f;
-    mieAbsorption[ 0 ] = mieAbsorption[ 1 ] = mieAbsorption[ 2 ] = 4.44e-7f;
-    ozoneAbsorption[ 0 ] = 6.5e-7f; ozoneAbsorption[ 1 ] = 1.881e-6f; ozoneAbsorption[ 2 ] = 8.5e-8f;
-    groundAlbedo[ 0 ] = groundAlbedo[ 1 ] = groundAlbedo[ 2 ] = 0.402f;
-    skyLuminanceFactor[ 0 ] = skyLuminanceFactor[ 1 ] = skyLuminanceFactor[ 2 ] = 1.0f;
+    m_rayleighScattering[ 0 ] = 5.8055e-6f; m_rayleighScattering[ 1 ] = 1.3558e-5f; m_rayleighScattering[ 2 ] = 3.31e-5f;
+    m_mieScattering[ 0 ] = m_mieScattering[ 1 ] = m_mieScattering[ 2 ] = 3.996e-6f;
+    m_mieAbsorption[ 0 ] = m_mieAbsorption[ 1 ] = m_mieAbsorption[ 2 ] = 4.44e-7f;
+    m_ozoneAbsorption[ 0 ] = 6.5e-7f; m_ozoneAbsorption[ 1 ] = 1.881e-6f; m_ozoneAbsorption[ 2 ] = 8.5e-8f;
+    m_groundAlbedo[ 0 ] = m_groundAlbedo[ 1 ] = m_groundAlbedo[ 2 ] = 0.402f;
+    m_skyLuminanceFactor[ 0 ] = m_skyLuminanceFactor[ 1 ] = m_skyLuminanceFactor[ 2 ] = 1.0f;
 
-    zenithColour[ 0 ] = 0.1f; zenithColour[ 1 ] = 0.3f; zenithColour[ 2 ] = 0.9f;
-    horizonColour[ 0 ] = 0.5f; horizonColour[ 1 ] = 0.6f; horizonColour[ 2 ] = 0.7f;
-    groundColour[ 0 ] = groundColour[ 1 ] = groundColour[ 2 ] = 0.2f;
+    m_zenithColour[ 0 ] = 0.1f; m_zenithColour[ 1 ] = 0.3f; m_zenithColour[ 2 ] = 0.9f;
+    m_horizonColour[ 0 ] = 0.5f; m_horizonColour[ 1 ] = 0.6f; m_horizonColour[ 2 ] = 0.7f;
+    m_groundColour[ 0 ] = m_groundColour[ 1 ] = m_groundColour[ 2 ] = 0.2f;
 
     // the defaults of the procedural skybox of Unity
-    unityProcedural[ 0 ] = 0.04f; unityProcedural[ 1 ] = 5.0f; unityProcedural[ 2 ] = 1.0f;
-    unityProcedural[ 3 ] = 1.3f; unityProcedural[ 4 ] = 2.0f; unityProcedural[ 5 ] = 0.0f;
-    unitySkyTint[ 0 ] = unitySkyTint[ 1 ] = unitySkyTint[ 2 ] = 0.5f;
-    unityGroundColour[ 0 ] = 0.369f; unityGroundColour[ 1 ] = 0.349f; unityGroundColour[ 2 ] = 0.341f;
+    m_unityProcedural[ 0 ] = 0.04f; m_unityProcedural[ 1 ] = 5.0f; m_unityProcedural[ 2 ] = 1.0f;
+    m_unityProcedural[ 3 ] = 1.3f; m_unityProcedural[ 4 ] = 2.0f; m_unityProcedural[ 5 ] = 0.0f;
+    m_unitySkyTint[ 0 ] = m_unitySkyTint[ 1 ] = m_unitySkyTint[ 2 ] = 0.5f;
+    m_unityGroundColour[ 0 ] = 0.369f; m_unityGroundColour[ 1 ] = 0.349f; m_unityGroundColour[ 2 ] = 0.341f;
 
-    lowerHemisphereColour[ 0 ] = lowerHemisphereColour[ 1 ] = lowerHemisphereColour[ 2 ] = 0.0f;
+    m_lowerHemisphereColour[ 0 ] = m_lowerHemisphereColour[ 1 ] = m_lowerHemisphereColour[ 2 ] = 0.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -116,56 +116,56 @@ CAssetSky::Serialize( CORE::CDataNode& node ) const
     const CAssetSky d;
     typedef CAssetValueCodec C;
 
-    C::WriteFloat( node, "groundSphereRadius", groundSphereRadius, d.groundSphereRadius );
-    C::WriteFloat( node, "atmosphereHeight", atmosphereHeight, d.atmosphereHeight );
-    C::WriteFloats( node, "rayleighScattering", rayleighScattering, d.rayleighScattering, 3 );
-    C::WriteFloat( node, "rayleighScaleHeight", rayleighScaleHeight, d.rayleighScaleHeight );
-    C::WriteFloats( node, "mieScattering", mieScattering, d.mieScattering, 3 );
-    C::WriteFloats( node, "mieAbsorption", mieAbsorption, d.mieAbsorption, 3 );
-    C::WriteFloat( node, "mieScaleHeight", mieScaleHeight, d.mieScaleHeight );
-    C::WriteFloat( node, "mieAnisotropy", mieAnisotropy, d.mieAnisotropy );
-    C::WriteFloats( node, "ozoneAbsorption", ozoneAbsorption, d.ozoneAbsorption, 3 );
-    C::WriteFloat( node, "ozoneTipAltitude", ozoneTipAltitude, d.ozoneTipAltitude );
-    C::WriteFloat( node, "ozoneWidth", ozoneWidth, d.ozoneWidth );
-    C::WriteFloats( node, "groundAlbedo", groundAlbedo, d.groundAlbedo, 3 );
-    C::WriteFloat( node, "multiScattering", multiScattering, d.multiScattering );
-    C::WriteFloats( node, "skyLuminanceFactor", skyLuminanceFactor, d.skyLuminanceFactor, 3 );
-    C::WriteFloat( node, "aerialPerspectiveScale", aerialPerspectiveScale, d.aerialPerspectiveScale );
-    C::WriteFloat( node, "aerialPerspectiveStart", aerialPerspectiveStart, d.aerialPerspectiveStart );
-    C::WriteFloat( node, "heightFogContribution", heightFogContribution, d.heightFogContribution );
-    C::WriteBool( node, "groundSphereTopAtOrigin", groundSphereTopAtOrigin, d.groundSphereTopAtOrigin );
-    C::WriteFloat( node, "sunDiscAngle", sunDiscAngle, d.sunDiscAngle );
-    C::WriteFloat( node, "sunDiscLuminanceScale", sunDiscLuminanceScale, d.sunDiscLuminanceScale );
+    C::WriteFloat( node, "groundSphereRadius", m_groundSphereRadius, d.m_groundSphereRadius );
+    C::WriteFloat( node, "atmosphereHeight", m_atmosphereHeight, d.m_atmosphereHeight );
+    C::WriteFloats( node, "rayleighScattering", m_rayleighScattering, d.m_rayleighScattering, 3 );
+    C::WriteFloat( node, "rayleighScaleHeight", m_rayleighScaleHeight, d.m_rayleighScaleHeight );
+    C::WriteFloats( node, "mieScattering", m_mieScattering, d.m_mieScattering, 3 );
+    C::WriteFloats( node, "mieAbsorption", m_mieAbsorption, d.m_mieAbsorption, 3 );
+    C::WriteFloat( node, "mieScaleHeight", m_mieScaleHeight, d.m_mieScaleHeight );
+    C::WriteFloat( node, "mieAnisotropy", m_mieAnisotropy, d.m_mieAnisotropy );
+    C::WriteFloats( node, "ozoneAbsorption", m_ozoneAbsorption, d.m_ozoneAbsorption, 3 );
+    C::WriteFloat( node, "ozoneTipAltitude", m_ozoneTipAltitude, d.m_ozoneTipAltitude );
+    C::WriteFloat( node, "ozoneWidth", m_ozoneWidth, d.m_ozoneWidth );
+    C::WriteFloats( node, "groundAlbedo", m_groundAlbedo, d.m_groundAlbedo, 3 );
+    C::WriteFloat( node, "multiScattering", m_multiScattering, d.m_multiScattering );
+    C::WriteFloats( node, "skyLuminanceFactor", m_skyLuminanceFactor, d.m_skyLuminanceFactor, 3 );
+    C::WriteFloat( node, "aerialPerspectiveScale", m_aerialPerspectiveScale, d.m_aerialPerspectiveScale );
+    C::WriteFloat( node, "aerialPerspectiveStart", m_aerialPerspectiveStart, d.m_aerialPerspectiveStart );
+    C::WriteFloat( node, "heightFogContribution", m_heightFogContribution, d.m_heightFogContribution );
+    C::WriteBool( node, "groundSphereTopAtOrigin", m_groundSphereTopAtOrigin, d.m_groundSphereTopAtOrigin );
+    C::WriteFloat( node, "sunDiscAngle", m_sunDiscAngle, d.m_sunDiscAngle );
+    C::WriteFloat( node, "sunDiscLuminanceScale", m_sunDiscLuminanceScale, d.m_sunDiscLuminanceScale );
 
-    C::WriteFloats( node, "zenithColour", zenithColour, d.zenithColour, 3 );
-    C::WriteFloats( node, "horizonColour", horizonColour, d.horizonColour, 3 );
-    C::WriteFloats( node, "groundColour", groundColour, d.groundColour, 3 );
-    C::WriteFloat( node, "horizonFalloff", horizonFalloff, d.horizonFalloff );
-    C::WriteBool( node, "coloursFromSun", coloursFromSun, d.coloursFromSun );
-    C::WriteFloat( node, "starsBrightness", starsBrightness, d.starsBrightness );
-    C::WriteFloat( node, "textureRotation", textureRotation, d.textureRotation );
-    C::WriteFloat( node, "textureIntensity", textureIntensity, d.textureIntensity );
+    C::WriteFloats( node, "zenithColour", m_zenithColour, d.m_zenithColour, 3 );
+    C::WriteFloats( node, "horizonColour", m_horizonColour, d.m_horizonColour, 3 );
+    C::WriteFloats( node, "groundColour", m_groundColour, d.m_groundColour, 3 );
+    C::WriteFloat( node, "horizonFalloff", m_horizonFalloff, d.m_horizonFalloff );
+    C::WriteBool( node, "coloursFromSun", m_coloursFromSun, d.m_coloursFromSun );
+    C::WriteFloat( node, "starsBrightness", m_starsBrightness, d.m_starsBrightness );
+    C::WriteFloat( node, "textureRotation", m_textureRotation, d.m_textureRotation );
+    C::WriteFloat( node, "textureIntensity", m_textureIntensity, d.m_textureIntensity );
 
-    C::WriteFloats( node, "unityProcedural", unityProcedural, d.unityProcedural, 6 );
-    C::WriteFloats( node, "unitySkyTint", unitySkyTint, d.unitySkyTint, 3 );
-    C::WriteFloats( node, "unityGroundColour", unityGroundColour, d.unityGroundColour, 3 );
-    C::WriteFloat( node, "sunElevation", sunElevation, d.sunElevation );
-    C::WriteFloat( node, "sunAzimuth", sunAzimuth, d.sunAzimuth );
+    C::WriteFloats( node, "unityProcedural", m_unityProcedural, d.m_unityProcedural, 6 );
+    C::WriteFloats( node, "unitySkyTint", m_unitySkyTint, d.m_unitySkyTint, 3 );
+    C::WriteFloats( node, "unityGroundColour", m_unityGroundColour, d.m_unityGroundColour, 3 );
+    C::WriteFloat( node, "sunElevation", m_sunElevation, d.m_sunElevation );
+    C::WriteFloat( node, "sunAzimuth", m_sunAzimuth, d.m_sunAzimuth );
 
-    if ( !clouds.IsDefault() )
+    if ( !m_clouds.IsDefault() )
     {
         CORE::CDataNode* child = node.AddChild( "clouds", GUCEF_DATATYPE_OBJECT );
-        if ( GUCEF_NULL == child || !clouds.Serialize( *child ) )
+        if ( GUCEF_NULL == child || !m_clouds.Serialize( *child ) )
             return false;
     }
-    C::WriteBool( node, "ambientFromSky", ambientFromSky, d.ambientFromSky );
-    C::WriteFloats( node, "lowerHemisphereColour", lowerHemisphereColour, d.lowerHemisphereColour, 3 );
-    C::WriteBool( node, "lowerHemisphereBlack", lowerHemisphereBlack, d.lowerHemisphereBlack );
-    C::WriteInt32( node, "skyLightCubemap", skyLightCubemap, d.skyLightCubemap );
-    C::WriteFloat( node, "skyLightCubemapAngle", skyLightCubemapAngle, d.skyLightCubemapAngle );
-    C::WriteFloat( node, "skyLightIntensity", skyLightIntensity, d.skyLightIntensity );
-    C::WriteFloat( node, "skyLightRecaptureAngle", skyLightRecaptureAngle, d.skyLightRecaptureAngle );
-    C::WriteFloat( node, "skyLightRecaptureInterval", skyLightRecaptureInterval, d.skyLightRecaptureInterval );
+    C::WriteBool( node, "ambientFromSky", m_ambientFromSky, d.m_ambientFromSky );
+    C::WriteFloats( node, "lowerHemisphereColour", m_lowerHemisphereColour, d.m_lowerHemisphereColour, 3 );
+    C::WriteBool( node, "lowerHemisphereBlack", m_lowerHemisphereBlack, d.m_lowerHemisphereBlack );
+    C::WriteInt32( node, "skyLightCubemap", m_skyLightCubemap, d.m_skyLightCubemap );
+    C::WriteFloat( node, "skyLightCubemapAngle", m_skyLightCubemapAngle, d.m_skyLightCubemapAngle );
+    C::WriteFloat( node, "skyLightIntensity", m_skyLightIntensity, d.m_skyLightIntensity );
+    C::WriteFloat( node, "skyLightRecaptureAngle", m_skyLightRecaptureAngle, d.m_skyLightRecaptureAngle );
+    C::WriteFloat( node, "skyLightRecaptureInterval", m_skyLightRecaptureInterval, d.m_skyLightRecaptureInterval );
     return true;
 }
 
@@ -179,53 +179,53 @@ CAssetSky::Deserialize( const CORE::CDataNode& node )
     typedef CAssetValueCodec C;
     *this = d;
 
-    groundSphereRadius = C::ReadFloat( node, "groundSphereRadius", d.groundSphereRadius );
-    atmosphereHeight = C::ReadFloat( node, "atmosphereHeight", d.atmosphereHeight );
-    C::ReadFloats( node, "rayleighScattering", rayleighScattering, d.rayleighScattering, 3 );
-    rayleighScaleHeight = C::ReadFloat( node, "rayleighScaleHeight", d.rayleighScaleHeight );
-    C::ReadFloats( node, "mieScattering", mieScattering, d.mieScattering, 3 );
-    C::ReadFloats( node, "mieAbsorption", mieAbsorption, d.mieAbsorption, 3 );
-    mieScaleHeight = C::ReadFloat( node, "mieScaleHeight", d.mieScaleHeight );
-    mieAnisotropy = C::ReadFloat( node, "mieAnisotropy", d.mieAnisotropy );
-    C::ReadFloats( node, "ozoneAbsorption", ozoneAbsorption, d.ozoneAbsorption, 3 );
-    ozoneTipAltitude = C::ReadFloat( node, "ozoneTipAltitude", d.ozoneTipAltitude );
-    ozoneWidth = C::ReadFloat( node, "ozoneWidth", d.ozoneWidth );
-    C::ReadFloats( node, "groundAlbedo", groundAlbedo, d.groundAlbedo, 3 );
-    multiScattering = C::ReadFloat( node, "multiScattering", d.multiScattering );
-    C::ReadFloats( node, "skyLuminanceFactor", skyLuminanceFactor, d.skyLuminanceFactor, 3 );
-    aerialPerspectiveScale = C::ReadFloat( node, "aerialPerspectiveScale", d.aerialPerspectiveScale );
-    aerialPerspectiveStart = C::ReadFloat( node, "aerialPerspectiveStart", d.aerialPerspectiveStart );
-    heightFogContribution = C::ReadFloat( node, "heightFogContribution", d.heightFogContribution );
-    groundSphereTopAtOrigin = C::ReadBool( node, "groundSphereTopAtOrigin", d.groundSphereTopAtOrigin );
-    sunDiscAngle = C::ReadFloat( node, "sunDiscAngle", d.sunDiscAngle );
-    sunDiscLuminanceScale = C::ReadFloat( node, "sunDiscLuminanceScale", d.sunDiscLuminanceScale );
+    m_groundSphereRadius = C::ReadFloat( node, "groundSphereRadius", d.m_groundSphereRadius );
+    m_atmosphereHeight = C::ReadFloat( node, "atmosphereHeight", d.m_atmosphereHeight );
+    C::ReadFloats( node, "rayleighScattering", m_rayleighScattering, d.m_rayleighScattering, 3 );
+    m_rayleighScaleHeight = C::ReadFloat( node, "rayleighScaleHeight", d.m_rayleighScaleHeight );
+    C::ReadFloats( node, "mieScattering", m_mieScattering, d.m_mieScattering, 3 );
+    C::ReadFloats( node, "mieAbsorption", m_mieAbsorption, d.m_mieAbsorption, 3 );
+    m_mieScaleHeight = C::ReadFloat( node, "mieScaleHeight", d.m_mieScaleHeight );
+    m_mieAnisotropy = C::ReadFloat( node, "mieAnisotropy", d.m_mieAnisotropy );
+    C::ReadFloats( node, "ozoneAbsorption", m_ozoneAbsorption, d.m_ozoneAbsorption, 3 );
+    m_ozoneTipAltitude = C::ReadFloat( node, "ozoneTipAltitude", d.m_ozoneTipAltitude );
+    m_ozoneWidth = C::ReadFloat( node, "ozoneWidth", d.m_ozoneWidth );
+    C::ReadFloats( node, "groundAlbedo", m_groundAlbedo, d.m_groundAlbedo, 3 );
+    m_multiScattering = C::ReadFloat( node, "multiScattering", d.m_multiScattering );
+    C::ReadFloats( node, "skyLuminanceFactor", m_skyLuminanceFactor, d.m_skyLuminanceFactor, 3 );
+    m_aerialPerspectiveScale = C::ReadFloat( node, "aerialPerspectiveScale", d.m_aerialPerspectiveScale );
+    m_aerialPerspectiveStart = C::ReadFloat( node, "aerialPerspectiveStart", d.m_aerialPerspectiveStart );
+    m_heightFogContribution = C::ReadFloat( node, "heightFogContribution", d.m_heightFogContribution );
+    m_groundSphereTopAtOrigin = C::ReadBool( node, "groundSphereTopAtOrigin", d.m_groundSphereTopAtOrigin );
+    m_sunDiscAngle = C::ReadFloat( node, "sunDiscAngle", d.m_sunDiscAngle );
+    m_sunDiscLuminanceScale = C::ReadFloat( node, "sunDiscLuminanceScale", d.m_sunDiscLuminanceScale );
 
-    C::ReadFloats( node, "zenithColour", zenithColour, d.zenithColour, 3 );
-    C::ReadFloats( node, "horizonColour", horizonColour, d.horizonColour, 3 );
-    C::ReadFloats( node, "groundColour", groundColour, d.groundColour, 3 );
-    horizonFalloff = C::ReadFloat( node, "horizonFalloff", d.horizonFalloff );
-    coloursFromSun = C::ReadBool( node, "coloursFromSun", d.coloursFromSun );
-    starsBrightness = C::ReadFloat( node, "starsBrightness", d.starsBrightness );
-    textureRotation = C::ReadFloat( node, "textureRotation", d.textureRotation );
-    textureIntensity = C::ReadFloat( node, "textureIntensity", d.textureIntensity );
+    C::ReadFloats( node, "zenithColour", m_zenithColour, d.m_zenithColour, 3 );
+    C::ReadFloats( node, "horizonColour", m_horizonColour, d.m_horizonColour, 3 );
+    C::ReadFloats( node, "groundColour", m_groundColour, d.m_groundColour, 3 );
+    m_horizonFalloff = C::ReadFloat( node, "horizonFalloff", d.m_horizonFalloff );
+    m_coloursFromSun = C::ReadBool( node, "coloursFromSun", d.m_coloursFromSun );
+    m_starsBrightness = C::ReadFloat( node, "starsBrightness", d.m_starsBrightness );
+    m_textureRotation = C::ReadFloat( node, "textureRotation", d.m_textureRotation );
+    m_textureIntensity = C::ReadFloat( node, "textureIntensity", d.m_textureIntensity );
 
-    C::ReadFloats( node, "unityProcedural", unityProcedural, d.unityProcedural, 6 );
-    C::ReadFloats( node, "unitySkyTint", unitySkyTint, d.unitySkyTint, 3 );
-    C::ReadFloats( node, "unityGroundColour", unityGroundColour, d.unityGroundColour, 3 );
-    sunElevation = C::ReadFloat( node, "sunElevation", d.sunElevation );
-    sunAzimuth = C::ReadFloat( node, "sunAzimuth", d.sunAzimuth );
+    C::ReadFloats( node, "unityProcedural", m_unityProcedural, d.m_unityProcedural, 6 );
+    C::ReadFloats( node, "unitySkyTint", m_unitySkyTint, d.m_unitySkyTint, 3 );
+    C::ReadFloats( node, "unityGroundColour", m_unityGroundColour, d.m_unityGroundColour, 3 );
+    m_sunElevation = C::ReadFloat( node, "sunElevation", d.m_sunElevation );
+    m_sunAzimuth = C::ReadFloat( node, "sunAzimuth", d.m_sunAzimuth );
 
     const CORE::CDataNode* cloudNode = node.FindChild( "clouds" );
-    if ( GUCEF_NULL != cloudNode && !clouds.Deserialize( *cloudNode ) )
+    if ( GUCEF_NULL != cloudNode && !m_clouds.Deserialize( *cloudNode ) )
         return false;
-    ambientFromSky = C::ReadBool( node, "ambientFromSky", d.ambientFromSky );
-    C::ReadFloats( node, "lowerHemisphereColour", lowerHemisphereColour, d.lowerHemisphereColour, 3 );
-    lowerHemisphereBlack = C::ReadBool( node, "lowerHemisphereBlack", d.lowerHemisphereBlack );
-    skyLightCubemap = C::ReadInt32( node, "skyLightCubemap", d.skyLightCubemap );
-    skyLightCubemapAngle = C::ReadFloat( node, "skyLightCubemapAngle", d.skyLightCubemapAngle );
-    skyLightIntensity = C::ReadFloat( node, "skyLightIntensity", d.skyLightIntensity );
-    skyLightRecaptureAngle = C::ReadFloat( node, "skyLightRecaptureAngle", d.skyLightRecaptureAngle );
-    skyLightRecaptureInterval = C::ReadFloat( node, "skyLightRecaptureInterval", d.skyLightRecaptureInterval );
+    m_ambientFromSky = C::ReadBool( node, "ambientFromSky", d.m_ambientFromSky );
+    C::ReadFloats( node, "lowerHemisphereColour", m_lowerHemisphereColour, d.m_lowerHemisphereColour, 3 );
+    m_lowerHemisphereBlack = C::ReadBool( node, "lowerHemisphereBlack", d.m_lowerHemisphereBlack );
+    m_skyLightCubemap = C::ReadInt32( node, "skyLightCubemap", d.m_skyLightCubemap );
+    m_skyLightCubemapAngle = C::ReadFloat( node, "skyLightCubemapAngle", d.m_skyLightCubemapAngle );
+    m_skyLightIntensity = C::ReadFloat( node, "skyLightIntensity", d.m_skyLightIntensity );
+    m_skyLightRecaptureAngle = C::ReadFloat( node, "skyLightRecaptureAngle", d.m_skyLightRecaptureAngle );
+    m_skyLightRecaptureInterval = C::ReadFloat( node, "skyLightRecaptureInterval", d.m_skyLightRecaptureInterval );
     return true;
 }
 

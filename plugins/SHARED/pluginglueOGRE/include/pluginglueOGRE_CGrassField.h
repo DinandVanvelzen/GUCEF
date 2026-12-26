@@ -106,8 +106,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGrassField
     /** Gives the foliage definition of a resource name; false with a text in 'problem' */
     typedef bool ( *TFoliageLookup )( void* user, const CORE::CString& resourceName, SFX::CFoliageDefinition& out, CORE::CString& problem );
 
-    struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SSettings
+    class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SSettings
     {
+        public:
+
         Float32 cellSize;                       /**< metres, the side of a cell; 32 */
         Float32 defaultViewDistance;            /**< metres, the range of a variety without visibleTo; 150 */
         Float32 viewDistanceScale;              /**< multiplies visibleTo (the cull distance scale of the quality settings); 1 */
@@ -129,8 +131,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGrassField
     };
 
     /** A grass type of a foliage definition with the weight it grows with */
-    struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SSource
+    class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SSource
     {
+        public:
+
         CORE::CString foliage;                              /**< resource name of the foliage definition */
         CORE::CString grassType;
         CORE::CString seedName;                             /**< the grass type name of CGrassScatter::CellSeed(): the grass type, with "#<n>" for the n-th source of the same grass type after the first */
@@ -148,8 +152,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGrassField
     typedef GUCEF::vector< SSource > TSourceVector;
 
     /** A cell of a variety of a source */
-    struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SCellKey
+    class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SCellKey
     {
+        public:
+
         UInt32 source;
         UInt32 variety;
         Int32 x;

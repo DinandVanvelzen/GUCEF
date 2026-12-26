@@ -336,10 +336,10 @@ CUnrealUserTypeReader::ReadEnum( UInt32 exportIndex, ASSETCONVERTER::CAssetDataO
         AddNote( "The entries of the enumeration " + object.objectName + " are those of its display names: the list of entries in the package could not be read" );
     }
 
-    out.name = object.objectName;
-    out.kind = ASSETCONVERTER::CAssetDataObject::KindEnum;
-    out.className = "UserDefinedEnum";
-    CORE::CDataNode* entries = out.payload.AddChild( "entries", GUCEF_DATATYPE_ARRAY );
+    out.m_name = object.objectName;
+    out.m_kind = ASSETCONVERTER::CAssetDataObject::KindEnum;
+    out.m_className = "UserDefinedEnum";
+    CORE::CDataNode* entries = out.m_payload.AddChild( "entries", GUCEF_DATATYPE_ARRAY );
     const CORE::CString sentinel = object.objectName + "_MAX";
     for ( size_t i=0; i<names.size(); ++i )
     {
@@ -466,10 +466,10 @@ CUnrealUserTypeReader::ReadStruct( UInt32 exportIndex, ASSETCONVERTER::CAssetDat
     }
     const CORE::CDataNode* variables = editorRoot.FindChild( "VariablesDescriptions" );
 
-    out.name = object.objectName;
-    out.kind = ASSETCONVERTER::CAssetDataObject::KindStruct;
-    out.className = "UserDefinedStruct";
-    CORE::CDataNode* fields = out.payload.AddChild( "fields", GUCEF_DATATYPE_ARRAY );
+    out.m_name = object.objectName;
+    out.m_kind = ASSETCONVERTER::CAssetDataObject::KindStruct;
+    out.m_className = "UserDefinedStruct";
+    CORE::CDataNode* fields = out.m_payload.AddChild( "fields", GUCEF_DATATYPE_ARRAY );
     if ( GUCEF_NULL != variables )
         ReadVariables( *variables, false, *fields );
     return true;

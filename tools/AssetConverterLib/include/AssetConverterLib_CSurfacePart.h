@@ -72,9 +72,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CSurfacePart
 
     static const Float32 MaxImportance;     /**< 4 */
 
-    TKind kind;
-    CORE::CString name;     /**< with * for any characters; upper and lower case are the same */
-    Float32 importance;     /**< 0 for a part that only needs its shape, 1 for one like the others, up to MaxImportance */
+    TKind m_kind;
+    CORE::CString m_name;     /**< with * for any characters; upper and lower case are the same */
+    Float32 m_importance;     /**< 0 for a part that only needs its shape, 1 for one like the others, up to MaxImportance */
 
     CSurfacePart( void );
 

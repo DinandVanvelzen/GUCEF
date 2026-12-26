@@ -211,8 +211,8 @@ CUsdLuxReader::ReadDome( const CUsdPrim& prim )
         return false;
     }
     m_context->Remember( CUsdImportContext::CACHE_NODE, "dome light", 1 );
-    scene.environment.skyIntensity = GetIntensity( prim );
-    scene.environment.hasAmbient = false;
+    scene.m_environment.skyIntensity = GetIntensity( prim );
+    scene.m_environment.hasAmbient = false;
     CORE::CString file;
     CORE::CString layer;
     if ( !CUsdAttributeReader::GetAsset( prim, "inputs:texture:file", file, layer ) && !CUsdAttributeReader::GetAsset( prim, "texture:file", file, layer ) )
@@ -224,18 +224,18 @@ CUsdLuxReader::ReadDome( const CUsdPrim& prim )
         return true;
     }
     ASSETCONVERTER::CAssetTexture texture;
-    texture.name = prim.GetName();
-    texture.sources.push_back( resolved );
-    texture.usage = ASSETCONVERTER::TEXTUREUSAGE_HDR;
-    scene.textures.push_back( texture );
-    scene.environment.skyTexture = (Int32) scene.textures.size() - 1;
+    texture.m_name = prim.GetName();
+    texture.m_sources.push_back( resolved );
+    texture.m_usage = ASSETCONVERTER::TEXTUREUSAGE_HDR;
+    scene.m_textures.push_back( texture );
+    scene.m_environment.skyTexture = (Int32) scene.m_textures.size() - 1;
     CORE::CString format;
     CUsdAttributeReader::GetText( prim, "inputs:texture:format", format );
     if ( format.IsNULLOrEmpty() || "automatic" == format || "latlong" == format )
-        scene.environment.skyKind = "equirect";
+        scene.m_environment.skyKind = "equirect";
     else
     {
-        scene.environment.skyKind = "equirect";
+        scene.m_environment.skyKind = "equirect";
         m_context->Approximated( subject, "The dome light texture has the format " + format + ": it is read as a latitude-longitude map" );
     }
     if ( !m_context->GetStage().GetResolver().IsPackageFile( resolved ) )

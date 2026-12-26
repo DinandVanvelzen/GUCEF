@@ -114,21 +114,21 @@ IsShownWithoutNode( const CAssetScene& scene, UInt32 mesh )
 {GUCEF_TRACE;
 
     const Int32 index = (Int32) mesh;
-    for ( size_t b=0; b<scene.instanceBatches.size(); ++b )
-        if ( scene.instanceBatches[ b ].mesh == index )
+    for ( size_t b=0; b<scene.m_instanceBatches.size(); ++b )
+        if ( scene.m_instanceBatches[ b ].mesh == index )
             return true;
-    for ( size_t p=0; p<scene.particleSystems.size(); ++p )
+    for ( size_t p=0; p<scene.m_particleSystems.size(); ++p )
     {
-        if ( scene.particleSystems[ p ].renderer.mesh == index )
+        if ( scene.m_particleSystems[ p ].renderer.mesh == index )
             return true;
-        for ( size_t e=0; e<scene.particleSystems[ p ].meshParticles.meshes.size(); ++e )
-            if ( scene.particleSystems[ p ].meshParticles.meshes[ e ].mesh == index )
+        for ( size_t e=0; e<scene.m_particleSystems[ p ].meshParticles.meshes.size(); ++e )
+            if ( scene.m_particleSystems[ p ].meshParticles.meshes[ e ].mesh == index )
                 return true;
     }
-    for ( size_t g=0; g<scene.grooms.size(); ++g )
-        for ( size_t l=0; l<scene.grooms[ g ].lods.size(); ++l )
-            for ( size_t m=0; m<scene.grooms[ g ].lods[ l ].groupMeshes.size(); ++m )
-                if ( scene.grooms[ g ].lods[ l ].groupMeshes[ m ] == index )
+    for ( size_t g=0; g<scene.m_grooms.size(); ++g )
+        for ( size_t l=0; l<scene.m_grooms[ g ].lods.size(); ++l )
+            for ( size_t m=0; m<scene.m_grooms[ g ].lods[ l ].groupMeshes.size(); ++m )
+                if ( scene.m_grooms[ g ].lods[ l ].groupMeshes[ m ] == index )
                     return true;
     return false;
 }
@@ -147,9 +147,9 @@ MarkImportantParts( const CAssetScene& scene, UInt32 mesh, const CAssetMesh& sho
     const CSurfaceImportance importance( scene, mesh, parts, isOpen && usesNames );
     if ( importance.IsEven() )
         return;
-    guide.isImportant.resize( shown.subMeshes.size() );
+    guide.m_isImportant.resize( shown.subMeshes.size() );
     for ( size_t s=0; s<shown.subMeshes.size(); ++s )
-        importance.MarkVertices( (UInt32) s, shown.subMeshes[ s ], guide.isImportant[ s ] );
+        importance.MarkVertices( (UInt32) s, shown.subMeshes[ s ], guide.m_isImportant[ s ] );
 }
 
 }
@@ -205,7 +205,7 @@ CSimplifyMeshesPostProcessor::IsActiveFor( const CAssetScene& scene, const CORE:
     CMeshSimplifySettings simplify;
     CORE::CString problem;
     // settings that are not allowed are for Process() to report
-    return ( !simplify.Deserialize( settings, problem ) || simplify.HasTarget() || !simplify.levels.empty() ) && !scene.meshes.empty();
+    return ( !simplify.Deserialize( settings, problem ) || simplify.HasTarget() || !simplify.m_levels.empty() ) && !scene.m_meshes.empty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -234,7 +234,7 @@ bool
 CSimplifyMeshesPostProcessor::KeepsSource( const CAssetScene& scene )
 {GUCEF_TRACE;
 
-    const CORE::CDataNode* transfer = scene.settings.FindChild( TransferSettingsName );
+    const CORE::CDataNode* transfer = scene.m_settings.FindChild( TransferSettingsName );
     if ( GUCEF_NULL == transfer )
         return false;
     CSurfaceTransferSettings::TMethod method = CSurfaceTransferSettings::METHOD_AUTO;
@@ -249,32 +249,32 @@ CSimplifyMeshesPostProcessor::GetAssetTriangles( const CAssetScene& scene, TMesh
 {GUCEF_TRACE;
 
     // the nodes below one that is a further level, with that one
-    GUCEF::vector< bool > isLowerLevel( scene.nodes.size(), false );
+    GUCEF::vector< bool > isLowerLevel( scene.m_nodes.size(), false );
     bool hasLowerLevels = false;
-    for ( size_t g=0; g<scene.lodGroups.size(); ++g )
-        for ( size_t l=1; l<scene.lodGroups[ g ].levels.size(); ++l )
+    for ( size_t g=0; g<scene.m_lodGroups.size(); ++g )
+        for ( size_t l=1; l<scene.m_lodGroups[ g ].m_levels.size(); ++l )
         {
-            const UInt32 node = scene.lodGroups[ g ].levels[ l ].node;
-            if ( node < isLowerLevel.size() && node != scene.lodGroups[ g ].levels[ 0 ].node )
+            const UInt32 node = scene.m_lodGroups[ g ].m_levels[ l ].node;
+            if ( node < isLowerLevel.size() && node != scene.m_lodGroups[ g ].m_levels[ 0 ].node )
                 isLowerLevel[ node ] = hasLowerLevels = true;
         }
 
-    shares.assign( scene.meshes.size(), MESHSHARE_COUNTED );
-    GUCEF::vector< bool > isInFirst( scene.meshes.size(), false ), isInLower( scene.meshes.size(), false ), isCollider( scene.meshes.size(), false );
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    shares.assign( scene.m_meshes.size(), MESHSHARE_COUNTED );
+    GUCEF::vector< bool > isInFirst( scene.m_meshes.size(), false ), isInLower( scene.m_meshes.size(), false ), isCollider( scene.m_meshes.size(), false );
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        const CAssetNode& node = scene.nodes[ n ];
+        const CAssetNode& node = scene.m_nodes[ n ];
         for ( size_t c=0; c<node.colliders.size(); ++c )
             if ( node.colliders[ c ].meshIndex >= 0 && (size_t) node.colliders[ c ].meshIndex < isCollider.size() )
                 isCollider[ (size_t) node.colliders[ c ].meshIndex ] = true;
-        if ( node.mesh < 0 || (size_t) node.mesh >= scene.meshes.size() )
+        if ( node.mesh < 0 || (size_t) node.mesh >= scene.m_meshes.size() )
             continue;
         bool isLower = false;
         Int32 at = (Int32) n;
-        for ( size_t step=0; hasLowerLevels && !isLower && at >= 0 && (size_t) at < scene.nodes.size() && step<=scene.nodes.size(); ++step )
+        for ( size_t step=0; hasLowerLevels && !isLower && at >= 0 && (size_t) at < scene.m_nodes.size() && step<=scene.m_nodes.size(); ++step )
         {
             isLower = isLowerLevel[ (size_t) at ];
-            at = scene.nodes[ (size_t) at ].parent;
+            at = scene.m_nodes[ (size_t) at ].parent;
         }
         if ( isLower )
             isInLower[ (size_t) node.mesh ] = true;
@@ -283,9 +283,9 @@ CSimplifyMeshesPostProcessor::GetAssetTriangles( const CAssetScene& scene, TMesh
     }
 
     UInt32 counted = 0, all = 0;
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
     {
-        const UInt32 triangles = scene.meshes[ m ].GetTriangleCount();
+        const UInt32 triangles = scene.m_meshes[ m ].GetTriangleCount();
         all += triangles;
         if ( !isInFirst[ m ] && isInLower[ m ] )
             shares[ m ] = MESHSHARE_LOWERLEVEL;
@@ -304,25 +304,25 @@ UInt32
 CSimplifyMeshesPostProcessor::GetLevelTargets( const CAssetScene& scene, const CMeshSimplifySettings& settings, const TMeshShareVector& shares, CAssetSubMesh::TUInt32Vector& targets )
 {GUCEF_TRACE;
 
-    targets.assign( scene.meshes.size(), 0 );
-    if ( settings.levels.empty() )
+    targets.assign( scene.m_meshes.size(), 0 );
+    if ( settings.m_levels.empty() )
         return 0;
-    CAssetSubMesh::TUInt32Vector levelOfNode( scene.nodes.size(), 0 ), levelOfMesh( scene.meshes.size(), 0 ), triangles;
-    for ( size_t g=0; g<scene.lodGroups.size(); ++g )
-        for ( size_t l=1; l<scene.lodGroups[ g ].levels.size(); ++l )
-            if ( scene.lodGroups[ g ].levels[ l ].node < levelOfNode.size() )
-                levelOfNode[ scene.lodGroups[ g ].levels[ l ].node ] = (UInt32) l;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    CAssetSubMesh::TUInt32Vector levelOfNode( scene.m_nodes.size(), 0 ), levelOfMesh( scene.m_meshes.size(), 0 ), triangles;
+    for ( size_t g=0; g<scene.m_lodGroups.size(); ++g )
+        for ( size_t l=1; l<scene.m_lodGroups[ g ].m_levels.size(); ++l )
+            if ( scene.m_lodGroups[ g ].m_levels[ l ].node < levelOfNode.size() )
+                levelOfNode[ scene.m_lodGroups[ g ].m_levels[ l ].node ] = (UInt32) l;
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        const Int32 mesh = scene.nodes[ n ].mesh;
+        const Int32 mesh = scene.m_nodes[ n ].mesh;
         if ( mesh < 0 || (size_t) mesh >= shares.size() || MESHSHARE_LOWERLEVEL != shares[ (size_t) mesh ] )
             continue;
         UInt32 level = 0;
         Int32 at = (Int32) n;
-        for ( size_t step=0; 0 == level && at >= 0 && (size_t) at < scene.nodes.size() && step<=scene.nodes.size(); ++step )
+        for ( size_t step=0; 0 == level && at >= 0 && (size_t) at < scene.m_nodes.size() && step<=scene.m_nodes.size(); ++step )
         {
             level = levelOfNode[ (size_t) at ];
-            at = scene.nodes[ (size_t) at ].parent;
+            at = scene.m_nodes[ (size_t) at ].parent;
         }
         // a mesh of several levels is that of the finest
         UInt32& known = levelOfMesh[ (size_t) mesh ];
@@ -334,13 +334,13 @@ CSimplifyMeshesPostProcessor::GetLevelTargets( const CAssetScene& scene, const C
         {
             if ( triangles.size() < levelOfMesh[ m ] )
                 triangles.resize( levelOfMesh[ m ], 0 );
-            triangles[ levelOfMesh[ m ] - 1 ] += scene.meshes[ m ].GetTriangleCount();
+            triangles[ levelOfMesh[ m ] - 1 ] += scene.m_meshes[ m ].GetTriangleCount();
         }
     for ( size_t m=0; m<levelOfMesh.size(); ++m )
-        if ( levelOfMesh[ m ] > 0 && levelOfMesh[ m ] <= settings.levels.size() )
+        if ( levelOfMesh[ m ] > 0 && levelOfMesh[ m ] <= settings.m_levels.size() )
         {
-            const Float64 part = (Float64) settings.levels[ levelOfMesh[ m ] - 1 ] / (Float64) std::max( 1u, triangles[ levelOfMesh[ m ] - 1 ] );
-            targets[ m ] = std::max( 1u, (UInt32) ( part * scene.meshes[ m ].GetTriangleCount() + 0.5 ) );
+            const Float64 part = (Float64) settings.m_levels[ levelOfMesh[ m ] - 1 ] / (Float64) std::max( 1u, triangles[ levelOfMesh[ m ] - 1 ] );
+            targets[ m ] = std::max( 1u, (UInt32) ( part * scene.m_meshes[ m ].GetTriangleCount() + 0.5 ) );
         }
     return (UInt32) triangles.size();
 }
@@ -353,22 +353,22 @@ CSimplifyMeshesPostProcessor::AddLevels( CAssetScene& scene, const CMeshSimplify
 
     TMeshShareVector shares;
     const UInt32 assetTriangles = GetAssetTriangles( scene, shares );
-    if ( settings.levels.empty() || 0 == assetTriangles )
+    if ( settings.m_levels.empty() || 0 == assetTriangles )
         return 0;
 
     UInt32 changed = 0;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        if ( scene.nodes[ n ].mesh < 0 )
+        if ( scene.m_nodes[ n ].mesh < 0 )
             continue;
         CAssetLodGroup* group = GUCEF_NULL;
         bool hasLevels = false;
-        for ( size_t g=0; g<scene.lodGroups.size(); ++g )
-            for ( size_t l=0; l<scene.lodGroups[ g ].levels.size(); ++l )
-                if ( scene.lodGroups[ g ].levels[ l ].node == n )
+        for ( size_t g=0; g<scene.m_lodGroups.size(); ++g )
+            for ( size_t l=0; l<scene.m_lodGroups[ g ].m_levels.size(); ++l )
+                if ( scene.m_lodGroups[ g ].m_levels[ l ].node == n )
                 {
-                    group = &scene.lodGroups[ g ];
-                    hasLevels = group->levels.size() > 1;
+                    group = &scene.m_lodGroups[ g ];
+                    hasLevels = group->m_levels.size() > 1;
                 }
         if ( hasLevels )
         {
@@ -377,27 +377,27 @@ CSimplifyMeshesPostProcessor::AddLevels( CAssetScene& scene, const CMeshSimplify
         }
         if ( GUCEF_NULL == group )
         {
-            scene.nodes[ n ].lodGroup = (Int32) scene.lodGroups.size();
-            scene.lodGroups.push_back( CAssetLodGroup() );
-            group = &scene.lodGroups.back();
-            group->name = scene.nodes[ n ].name;
+            scene.m_nodes[ n ].lodGroup = (Int32) scene.m_lodGroups.size();
+            scene.m_lodGroups.push_back( CAssetLodGroup() );
+            group = &scene.m_lodGroups.back();
+            group->m_name = scene.m_nodes[ n ].name;
             group->AddLevel( (UInt32) n, -1.0f );
         }
-        group->generated.clear();
-        group->autoScreenSize = true;
-        for ( size_t l=0; l<settings.levels.size(); ++l )
+        group->m_generated.clear();
+        group->m_autoScreenSize = true;
+        for ( size_t l=0; l<settings.m_levels.size(); ++l )
         {
             // a mesh that has no more triangles than the level is good for it as it is
-            if ( settings.levels[ l ] >= assetTriangles )
+            if ( settings.m_levels[ l ] >= assetTriangles )
                 continue;
             CAssetLodGroup::SGeneratedLevel level;
-            level.lodIndex = (UInt32) group->generated.size() + 1;
-            level.screenRelativeHeight = l < settings.screenSizes.size() ? settings.screenSizes[ l ] : -1.0f;
-            level.percentTriangles = (Float32) settings.levels[ l ] / (Float32) assetTriangles;
+            level.lodIndex = (UInt32) group->m_generated.size() + 1;
+            level.screenRelativeHeight = l < settings.m_screenSizes.size() ? settings.m_screenSizes[ l ] : -1.0f;
+            level.percentTriangles = (Float32) settings.m_levels[ l ] / (Float32) assetTriangles;
             level.criterion = "triangles";
-            level.pixelError = settings.pixelError;
-            level.weights = settings.levelWeights;
-            group->generated.push_back( level );
+            level.pixelError = settings.m_pixelError;
+            level.weights = settings.m_levelWeights;
+            group->m_generated.push_back( level );
         }
         ++changed;
     }
@@ -414,10 +414,10 @@ CSimplifyMeshesPostProcessor::SimplifyScene( CAssetScene& scene, const CMeshSimp
     const UInt32 assetTriangles = GetAssetTriangles( scene, shares );
     CAssetSubMesh::TUInt32Vector levelTargets;
     const UInt32 authoredLevels = GetLevelTargets( scene, settings, shares, levelTargets );
-    if ( authoredLevels > 0 && settings.levels.size() > authoredLevels )
-        report.AddSkipped( TypeName, scene.name, "the asset has " + CORE::UInt32ToString( authoredLevels ) + " further levels of detail of its own: the settings have the triangles of " + CORE::UInt32ToString( (UInt32) settings.levels.size() ) );
-    if ( authoredLevels > 0 && !settings.screenSizes.empty() )
-        report.AddSkipped( TypeName, scene.name, "the asset has levels of detail of its own: they keep their screen sizes" );
+    if ( authoredLevels > 0 && settings.m_levels.size() > authoredLevels )
+        report.AddSkipped( TypeName, scene.m_name, "the asset has " + CORE::UInt32ToString( authoredLevels ) + " further levels of detail of its own: the settings have the triangles of " + CORE::UInt32ToString( (UInt32) settings.m_levels.size() ) );
+    if ( authoredLevels > 0 && !settings.m_screenSizes.empty() )
+        report.AddSkipped( TypeName, scene.m_name, "the asset has levels of detail of its own: they keep their screen sizes" );
     if ( !settings.HasTarget() && 0 == authoredLevels )
         return 0;
     const bool keepsSource = KeepsSource( scene );
@@ -425,27 +425,27 @@ CSimplifyMeshesPostProcessor::SimplifyScene( CAssetScene& scene, const CMeshSimp
     CORE::CString problem;
     // settings that are not allowed are for the later step to report
     if ( keepsSource )
-        transfer.Deserialize( *scene.settings.FindChild( TransferSettingsName ), problem );
+        transfer.Deserialize( *scene.m_settings.FindChild( TransferSettingsName ), problem );
     UInt32 reducedMeshes = 0;
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
     {
-        const UInt32 triangles = scene.meshes[ m ].GetTriangleCount();
-        if ( triangles < 2 || triangles < settings.minTriangles || ( !settings.HasTarget() && 0 == levelTargets[ m ] ) )
+        const UInt32 triangles = scene.m_meshes[ m ].GetTriangleCount();
+        if ( triangles < 2 || triangles < settings.m_minTriangles || ( !settings.HasTarget() && 0 == levelTargets[ m ] ) )
             continue;
         if ( !CIndexOrderOptimiser::CanRenumber( scene, (UInt32) m ) )
         {
-            report.AddSkipped( TypeName, scene.meshes[ m ].name, "a cloth addresses the vertices by their number: the mesh is not reduced" );
+            report.AddSkipped( TypeName, scene.m_meshes[ m ].name, "a cloth addresses the vertices by their number: the mesh is not reduced" );
             continue;
         }
         if ( MESHSHARE_COLLISION == shares[ m ] )
         {
-            report.AddInfo( TypeName, scene.meshes[ m ].name, "the mesh is only the shape of a collider: it stays as it is" );
+            report.AddInfo( TypeName, scene.m_meshes[ m ].name, "the mesh is only the shape of a collider: it stays as it is" );
             continue;
         }
         const UInt32 target = levelTargets[ m ] > 0 ? levelTargets[ m ] : settings.GetTargetTriangles( triangles, assetTriangles );
         if ( levelTargets[ m ] >= triangles )
         {
-            report.AddInfo( TypeName, scene.meshes[ m ].name, "the level has no more triangles than the settings give it: it stays as it is" );
+            report.AddInfo( TypeName, scene.m_meshes[ m ].name, "the level has no more triangles than the settings give it: it stays as it is" );
             continue;
         }
         CAssetMesh reduced;
@@ -455,25 +455,25 @@ CSimplifyMeshesPostProcessor::SimplifyScene( CAssetScene& scene, const CMeshSimp
         if ( keepsSource )
         {
             CHiddenTriangleFinder::TTrianglesVector hidden, none;
-            if ( transfer.removesHidden )
+            if ( transfer.m_removesHidden )
                 hiddenCount = CHiddenTriangleFinder::Find( scene, (UInt32) m, transfer.GetLowestView(), hidden );
-            CAssetMesh shown( scene.meshes[ m ] );
+            CAssetMesh shown( scene.m_meshes[ m ] );
             const bool isRemoved = hiddenCount > 0 && CHiddenTriangleFinder::CanRemove( scene, (UInt32) m );
             if ( isRemoved )
                 CHiddenTriangleFinder::Remove( shown, hidden );
             else
                 hiddenCount = 0;
             // the method is only certain before the reduction when so few triangles are left
-            const bool isNewLayout = !( settings.maxDeviation > 0.0f ) && ( CSurfaceTransferSettings::METHOD_NEWLAYOUT == transfer.method ||
-                                     ( CSurfaceTransferSettings::METHOD_AUTO == transfer.method && (Float32) target < CSurfaceTransferMethodSelector::LeastTrianglePart * (Float32) shown.GetTriangleCount() ) ) &&
+            const bool isNewLayout = !( settings.m_maxDeviation > 0.0f ) && ( CSurfaceTransferSettings::METHOD_NEWLAYOUT == transfer.m_method ||
+                                     ( CSurfaceTransferSettings::METHOD_AUTO == transfer.m_method && (Float32) target < CSurfaceTransferMethodSelector::LeastTrianglePart * (Float32) shown.GetTriangleCount() ) ) &&
                                      CTransferSurfacePostProcessor::CanReplaceLayout( scene, (UInt32) m );
             isReduced = ReduceForTransfer( scene, (UInt32) m, shown, isRemoved ? none : hidden, settings, transfer, target, isNewLayout, reduced, level );
             if ( isReduced || isRemoved )
             {
-                if ( scene.surfaceTransferSource.AddMesh( (UInt32) m, scene.meshes[ m ] ) && isRemoved )
-                    scene.surfaceTransferSource.SetHiddenTriangles( (UInt32) m, hidden );
+                if ( scene.m_surfaceTransferSource.AddMesh( (UInt32) m, scene.m_meshes[ m ] ) && isRemoved )
+                    scene.m_surfaceTransferSource.SetHiddenTriangles( (UInt32) m, hidden );
                 if ( isReduced && isNewLayout )
-                    scene.surfaceTransferSource.SetNeedsLayout( (UInt32) m, target );
+                    scene.m_surfaceTransferSource.SetNeedsLayout( (UInt32) m, target );
             }
             if ( !isReduced && isRemoved )
                 reduced = shown;
@@ -482,29 +482,29 @@ CSimplifyMeshesPostProcessor::SimplifyScene( CAssetScene& scene, const CMeshSimp
         {
             // without a transfer only parts that the settings name count
             CMeshSimplifyGuide guide;
-            MarkImportantParts( scene, (UInt32) m, scene.meshes[ m ], false, guide );
-            isReduced = CMeshSimplifier::Simplify( scene, scene.meshes[ m ], settings, target, reduced, level, &guide );
+            MarkImportantParts( scene, (UInt32) m, scene.m_meshes[ m ], false, guide );
+            isReduced = CMeshSimplifier::Simplify( scene, scene.m_meshes[ m ], settings, target, reduced, level, &guide );
         }
         if ( !isReduced && 0 == hiddenCount )
         {
-            report.AddInfo( TypeName, scene.meshes[ m ].name, "the mesh has no triangles to spare for these settings: it stays as it is" );
+            report.AddInfo( TypeName, scene.m_meshes[ m ].name, "the mesh has no triangles to spare for these settings: it stays as it is" );
             continue;
         }
-        scene.meshes[ m ] = reduced;
+        scene.m_meshes[ m ] = reduced;
         ++reducedMeshes;
         CORE::CString text = isReduced ? level.ToString() : CORE::CString( "the rest has no triangles to spare for these settings" );
         if ( hiddenCount > 0 )
             text = CORE::UInt32ToString( hiddenCount ) + " triangles that no view shows are left out; " + text;
-        report.AddInfo( TypeName, scene.meshes[ m ].name, text );
+        report.AddInfo( TypeName, scene.m_meshes[ m ].name, text );
 
         // the sidecar tells it too: a conversion that is taken from the cache has no report of its steps
-        CORE::CDataNode* list = scene.extras.FindChild( ExtrasName );
+        CORE::CDataNode* list = scene.m_extras.FindChild( ExtrasName );
         if ( GUCEF_NULL == list )
-            list = scene.extras.AddChild( ExtrasName, GUCEF_DATATYPE_ARRAY );
+            list = scene.m_extras.AddChild( ExtrasName, GUCEF_DATATYPE_ARRAY );
         CORE::CDataNode* made = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-        made->SetAttribute( "mesh", scene.meshes[ m ].name );
+        made->SetAttribute( "mesh", scene.m_meshes[ m ].name );
         made->SetAttribute( "sourceTriangles", triangles );
-        made->SetAttribute( "triangles", scene.meshes[ m ].GetTriangleCount() );
+        made->SetAttribute( "triangles", scene.m_meshes[ m ].GetTriangleCount() );
         if ( hiddenCount > 0 )
             made->SetAttribute( "hiddenTriangles", hiddenCount );
         made->SetAttribute( "result", text );
@@ -519,9 +519,9 @@ CSimplifyMeshesPostProcessor::ReduceForTransfer( const CAssetScene& scene, UInt3
 {GUCEF_TRACE;
 
     CMeshSimplifyGuide guide;
-    guide.isLaidOutAgain = isLaidOutAgain;
-    if ( transfer.keepsOutlines )
-        CSilhouetteFinder::Find( scene, mesh, shown, hidden, transfer.GetLowestView(), std::max( 1u, targetTriangles / TrianglesPerOutlineVertex ), guide.isImportant );
+    guide.m_isLaidOutAgain = isLaidOutAgain;
+    if ( transfer.m_keepsOutlines )
+        CSilhouetteFinder::Find( scene, mesh, shown, hidden, transfer.GetLowestView(), std::max( 1u, targetTriangles / TrianglesPerOutlineVertex ), guide.m_isImportant );
     MarkImportantParts( scene, mesh, shown, true, guide );
     return CMeshSimplifier::Simplify( scene, shown, settings, targetTriangles, reduced, level, &guide );
 }

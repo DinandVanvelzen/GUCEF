@@ -24,7 +24,9 @@
 
 #include <cmath>
 #include <algorithm>
-#include <sstream>
+#include <stdlib.h>
+#include <ctype.h>
+#include <string.h>
 
 #include "OgreMatrix3.h"
 
@@ -127,44 +129,87 @@ bool
 SMeshParticleEntry::Parse( const Ogre::String& value )
 {GUCEF_TRACE;
 
-    std::istringstream in( value );
-    if ( !( in >> mesh ) )
+    const char* cursor = value.c_str();
+    while ( '\0' != *cursor && isspace( (unsigned char) *cursor ) )
+        ++cursor;
+    if ( '\0' == *cursor )
         return false;
-    Ogre::String token;
+    const char* meshStart = cursor;
+    while ( '\0' != *cursor && !isspace( (unsigned char) *cursor ) )
+        ++cursor;
+    mesh.assign( meshStart, (size_t) ( cursor - meshStart ) );
+
     bool isFirst = true;
-    while ( in >> token )
+    while ( '\0' != *cursor )
     {
+        while ( '\0' != *cursor && isspace( (unsigned char) *cursor ) )
+            ++cursor;
+        if ( '\0' == *cursor )
+            break;
+        const char* tokenStart = cursor;
+        while ( '\0' != *cursor && !isspace( (unsigned char) *cursor ) )
+            ++cursor;
+        const size_t tokenLen = (size_t) ( cursor - tokenStart );
         float v[ 4 ];
-        const std::streampos at = in.tellg();
-        if ( "scale" == token )
+        if ( 5 == tokenLen && 0 == memcmp( tokenStart, "scale", 5 ) )
         {
-            if ( !( in >> v[ 0 ] >> v[ 1 ] >> v[ 2 ] ) ) return false;
+            for ( int i=0; i<3; ++i )
+            {
+                char* end = GUCEF_NULL;
+                v[ i ] = strtof( cursor, &end );
+                if ( end == cursor ) return false;
+                cursor = end;
+            }
             scale = Ogre::Vector3( v[ 0 ], v[ 1 ], v[ 2 ] );
         }
-        else if ( "rotation" == token )
+        else if ( 8 == tokenLen && 0 == memcmp( tokenStart, "rotation", 8 ) )
         {
-            if ( !( in >> v[ 0 ] >> v[ 1 ] >> v[ 2 ] >> v[ 3 ] ) ) return false;
+            for ( int i=0; i<4; ++i )
+            {
+                char* end = GUCEF_NULL;
+                v[ i ] = strtof( cursor, &end );
+                if ( end == cursor ) return false;
+                cursor = end;
+            }
             rotation = Ogre::Quaternion( v[ 0 ], v[ 1 ], v[ 2 ], v[ 3 ] );     // w x y z
             rotation.normalise();
         }
-        else if ( "pivot" == token )
+        else if ( 5 == tokenLen && 0 == memcmp( tokenStart, "pivot", 5 ) )
         {
-            if ( !( in >> v[ 0 ] >> v[ 1 ] >> v[ 2 ] ) ) return false;
+            for ( int i=0; i<3; ++i )
+            {
+                char* end = GUCEF_NULL;
+                v[ i ] = strtof( cursor, &end );
+                if ( end == cursor ) return false;
+                cursor = end;
+            }
             pivot = Ogre::Vector3( v[ 0 ], v[ 1 ], v[ 2 ] );
         }
-        else if ( "materials" == token )
+        else if ( 9 == tokenLen && 0 == memcmp( tokenStart, "materials", 9 ) )
         {
             // the rest of the value: a material per submesh, - keeps the material the mesh has
-            Ogre::String name;
-            while ( in >> name )
-                materials.push_back( "-" == name ? Ogre::String() : name );
+            while ( '\0' != *cursor )
+            {
+                while ( '\0' != *cursor && isspace( (unsigned char) *cursor ) )
+                    ++cursor;
+                if ( '\0' == *cursor )
+                    break;
+                const char* matStart = cursor;
+                while ( '\0' != *cursor && !isspace( (unsigned char) *cursor ) )
+                    ++cursor;
+                const size_t matLen = (size_t) ( cursor - matStart );
+                if ( 1 == matLen && '-' == *matStart )
+                    materials.push_back( Ogre::String() );
+                else
+                    materials.push_back( Ogre::String( matStart, matLen ) );
+            }
         }
         else if ( isFirst )
         {
             // the weight
-            in.seekg( at );
-            std::istringstream number( token );
-            if ( !( number >> weight ) )
+            char* end = GUCEF_NULL;
+            weight = strtof( tokenStart, &end );
+            if ( end != cursor )
                 return false;
         }
         else

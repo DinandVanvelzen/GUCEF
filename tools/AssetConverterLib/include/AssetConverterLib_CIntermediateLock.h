@@ -91,12 +91,16 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CIntermediateLock
 
     private:
 
-    struct SLockInfo
+    class SLockInfo
     {
+        public:
+
         UInt32 processId;
         CORE::CString host;
         CORE::CString started;
         CORE::CString token;
+    
+        SLockInfo( void ) : processId( 0 ), host(), started(), token() {}
     };
 
     CIntermediateLock( const CIntermediateLock& src );              /**< not implemented */

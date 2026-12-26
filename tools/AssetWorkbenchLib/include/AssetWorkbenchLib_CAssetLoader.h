@@ -182,8 +182,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetLoader : public CORE::CObservingNotifie
         STATE_STEPPING
     };
 
-    struct SRequest
+    class SRequest
     {
+        public:
+
         UInt32 id;
         TAssetLoadJobPtr job;
         CORE::CFutureResult future;

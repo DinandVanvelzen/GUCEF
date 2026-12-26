@@ -155,12 +155,12 @@ CAssetRecord
 MakeModelAsset( const CString& name, const CString& path )
 {
     CAssetRecord asset;
-    asset.assetId = "as" + name;
-    asset.packId = "pkDirect";
-    asset.name = name;
-    asset.kind = "static-model";
-    asset.sourceFormat = "gltf";
-    asset.originalPath = path;
+    asset.m_assetId = "as" + name;
+    asset.m_packId = "pkDirect";
+    asset.m_name = name;
+    asset.m_kind = "static-model";
+    asset.m_sourceFormat = "gltf";
+    asset.m_originalPath = path;
     return asset;
 }
 
@@ -168,13 +168,13 @@ CAssetPackRecord
 MakePackWithLicence( const CString& licenceClass, const CString& licenceName, const CString& restriction )
 {
     CAssetPackRecord pack;
-    pack.packId = "pkDirect";
-    pack.sourceId = "disk";
-    pack.title = "Direct pack";
-    pack.licence.licenceClass = licenceClass;
-    pack.licence.name = licenceName;
+    pack.m_packId = "pkDirect";
+    pack.m_sourceId = "disk";
+    pack.m_title = "Direct pack";
+    pack.m_licence.m_licenceClass = licenceClass;
+    pack.m_licence.m_name = licenceName;
     if ( !restriction.IsNULLOrEmpty() )
-        pack.licence.restrictions.insert( restriction );
+        pack.m_licence.m_restrictions.insert( restriction );
     return pack;
 }
 
@@ -200,7 +200,7 @@ const CAssetRecord*
 FindAsset( const TAssetRecordVector& assets, const CString& name )
 {
     for ( size_t a=0; a<assets.size(); ++a )
-        if ( assets[ a ].name == name )
+        if ( assets[ a ].m_name == name )
             return &assets[ a ];
     return GUCEF_NULL;
 }
@@ -304,13 +304,13 @@ RunHookSuite( SHookFixture& fixture )
             bothId = result.packId;
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( bothId, pack ) );
-            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.state && pack.stateReason.IsNULLOrEmpty() );
-            ASSERT_TRUE( pack.formatsConverted.end() != pack.formatsConverted.find( "gltf" ) );
-            ASSERT_TRUE( CAssetConversionRecord::OutcomeConverted == pack.conversion.outcome && "desktop" == pack.conversion.profile && 2 == pack.conversion.convertedCount );
-            ASSERT_TRUE( HasConverter( pack.conversion, "importer:gltf" ) && HasConverter( pack.conversion, "exporter:gltf" ) && HasConverter( pack.conversion, "converter:AssetConverterLib" ) );
-            ASSERT_TRUE( pack.conversion.reportPath == "intermediate/report.json" );
+            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.m_state && pack.m_stateReason.IsNULLOrEmpty() );
+            ASSERT_TRUE( pack.m_formatsConverted.end() != pack.m_formatsConverted.find( "gltf" ) );
+            ASSERT_TRUE( CAssetConversionRecord::OutcomeConverted == pack.m_conversion.outcome && "desktop" == pack.m_conversion.profile && 2 == pack.m_conversion.convertedCount );
+            ASSERT_TRUE( HasConverter( pack.m_conversion, "importer:gltf" ) && HasConverter( pack.m_conversion, "exporter:gltf" ) && HasConverter( pack.m_conversion, "converter:AssetConverterLib" ) );
+            ASSERT_TRUE( pack.m_conversion.reportPath == "intermediate/report.json" );
 
-            const CPackStorageLayout layout( pack.rootPath );
+            const CPackStorageLayout layout( pack.m_rootPath );
             const CString root = base + "/main";
             ASSERT_TRUE( vfs.FileExists( layout.Resolve( root, "original/Models/SM_Tri_01.gltf" ) ) && vfs.FileExists( layout.Resolve( root, "original/Models/tex.png" ) ) );
             ASSERT_TRUE( vfs.FileExists( layout.Resolve( root, "intermediate/report.json" ) ) && vfs.FileExists( layout.Resolve( root, "intermediate/report.txt" ) ) );
@@ -326,13 +326,13 @@ RunHookSuite( SHookFixture& fixture )
             ASSERT_TRUE( GUCEF_NULL != model && GUCEF_NULL != texture );
             if ( GUCEF_NULL != model && GUCEF_NULL != texture )
             {
-                ASSERT_TRUE( "gltf" == model->convertedFormat && model->convertedPath.HasSubstr( "intermediate/" ) == 0 && model->convertedPath.HasSubstr( ".gltf" ) > 0 );
-                ASSERT_TRUE( texture->convertedPath.IsNULLOrEmpty() );
+                ASSERT_TRUE( "gltf" == model->m_convertedFormat && model->m_convertedPath.HasSubstr( "intermediate/" ) == 0 && model->m_convertedPath.HasSubstr( ".gltf" ) > 0 );
+                ASSERT_TRUE( texture->m_convertedPath.IsNULLOrEmpty() );
 
                 // the converted file resolves from the catalogue and is a glTF file
                 CString vfsPath, message;
-                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssetConvertedVfsPath( model->assetId, vfsPath, message ) );
-                ASSERT_TRUE( vfs.FileExists( vfsPath ) && vfsPath == layout.Resolve( root, model->convertedPath ) );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssetConvertedVfsPath( model->m_assetId, vfsPath, message ) );
+                ASSERT_TRUE( vfs.FileExists( vfsPath ) && vfsPath == layout.Resolve( root, model->m_convertedPath ) );
                 const CString gltf = ReadVfsText( vfsPath );
                 ASSERT_TRUE( gltf.HasSubstr( "\"asset\"" ) >= 0 && gltf.HasSubstr( "\"2.0\"" ) >= 0 && gltf.HasSubstr( "SM_Tri_01" ) >= 0 );
             }
@@ -357,7 +357,7 @@ RunHookSuite( SHookFixture& fixture )
         {
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( bothId, pack ) );
-            const CPackStorageLayout layout( pack.rootPath );
+            const CPackStorageLayout layout( pack.m_rootPath );
             const CString root = base + "/main";
             const CString staging = root + "/staging/regen-hooktest";
             TAssetRecordVector assets;
@@ -379,7 +379,7 @@ RunHookSuite( SHookFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.ConvertPack( request, converted, outcome ) );
             const CAssetRecord* first = FindAsset( converted, "SM_Tri_01" );
             const CAssetRecord* second = FindAsset( converted, "SM_Tri_02" );
-            ASSERT_TRUE( GUCEF_NULL != first && GUCEF_NULL != second && first->convertedPath.IsNULLOrEmpty() && !second->convertedPath.IsNULLOrEmpty() );
+            ASSERT_TRUE( GUCEF_NULL != first && GUCEF_NULL != second && first->m_convertedPath.IsNULLOrEmpty() && !second->m_convertedPath.IsNULLOrEmpty() );
             const CString stagedReport = ReadVfsText( staging + "/intermediate/report.json" );
             ASSERT_TRUE( stagedReport.HasSubstr( "SM_Tri_02" ) >= 0 && stagedReport.HasSubstr( "SM_Tri_01" ) < 0 );
             ASSERT_TRUE( vfs.FileExists( layout.Resolve( root, "original/Models/SM_Tri_02.gltf" ) ) );
@@ -413,8 +413,8 @@ RunHookSuite( SHookFixture& fixture )
             CAssetPackRecord pack;
             TAssetRecordVector assets;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) && ASSETSTORE_STATUS_OK == store.GetAssets( result.packId, assets ) );
-            ASSERT_TRUE( CAssetConversionRecord::OutcomeConverted == pack.conversion.outcome && 2 == pack.conversion.convertedCount );
-            const CPackStorageLayout layout( pack.rootPath );
+            ASSERT_TRUE( CAssetConversionRecord::OutcomeConverted == pack.m_conversion.outcome && 2 == pack.m_conversion.convertedCount );
+            const CPackStorageLayout layout( pack.m_rootPath );
             const CString root = base + "/main";
             const CString intermediate = layout.GetIntermediateFolder( root, CString::Empty );
             CAssetConversionRequest request;
@@ -489,7 +489,7 @@ RunHookSuite( SHookFixture& fixture )
             ASSERT_TRUE( ASSETPACK_STATE_INGESTED == result.state );
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) );
-            const CPackStorageLayout layout( pack.rootPath );
+            const CPackStorageLayout layout( pack.m_rootPath );
             const CString root = base + "/main";
             ASSERT_FALSE( vfs.FileExists( layout.Resolve( root, "original/Models/SM_Tri_01.gltf" ) ) );
             ASSERT_FALSE( vfs.FileExists( layout.Resolve( root, "original/Models/SM_Tri_02.gltf" ) ) );
@@ -497,11 +497,11 @@ RunHookSuite( SHookFixture& fixture )
             TAssetRecordVector assets;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( result.packId, assets ) );
             const CAssetRecord* model = FindAsset( assets, "SM_Tri_02" );
-            ASSERT_TRUE( GUCEF_NULL != model && model->files.empty() && !model->convertedPath.IsNULLOrEmpty() );
+            ASSERT_TRUE( GUCEF_NULL != model && model->m_files.empty() && !model->m_convertedPath.IsNULLOrEmpty() );
             if ( GUCEF_NULL != model )
             {
                 CString vfsPath, message;
-                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssetConvertedVfsPath( model->assetId, vfsPath, message ) && vfs.FileExists( vfsPath ) );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssetConvertedVfsPath( model->m_assetId, vfsPath, message ) && vfs.FileExists( vfsPath ) );
             }
             CAssetVerificationReport report;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.VerifyLocation( "main", report ) && report.IsIntact() );
@@ -524,18 +524,18 @@ RunHookSuite( SHookFixture& fixture )
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == IngestPack( store, base + "/source/" + folders[ c ], "both", result ) );
                 CAssetPackRecord pack;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) );
-                ASSERT_TRUE( CString( classes[ c ] ) == pack.licence.licenceClass );
-                ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.state && !pack.formatsConverted.empty() && pack.conversion.reason.IsNULLOrEmpty() );
+                ASSERT_TRUE( CString( classes[ c ] ) == pack.m_licence.m_licenceClass );
+                ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.m_state && !pack.m_formatsConverted.empty() && pack.m_conversion.reason.IsNULLOrEmpty() );
             }
             CAssetIngestResult result;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == IngestPack( store, base + "/source/Hook_LicenceText", "both", result ) );
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) );
             licenceTextId = result.packId;
-            ASSERT_TRUE( "unknown" == pack.licence.licenceClass && pack.licence.text.HasSubstr( "Ask the studio" ) >= 0 );
-            ASSERT_TRUE( ASSETPACK_STATE_CONVERSION_REFUSED == pack.state && pack.formatsConverted.empty() );
-            ASSERT_TRUE( pack.stateReason.HasSubstr( "conversion refused: " ) == 0 );
-            const CPackStorageLayout layout( pack.rootPath );
+            ASSERT_TRUE( "unknown" == pack.m_licence.m_licenceClass && pack.m_licence.m_text.HasSubstr( "Ask the studio" ) >= 0 );
+            ASSERT_TRUE( ASSETPACK_STATE_CONVERSION_REFUSED == pack.m_state && pack.m_formatsConverted.empty() );
+            ASSERT_TRUE( pack.m_stateReason.HasSubstr( "conversion refused: " ) == 0 );
+            const CPackStorageLayout layout( pack.m_rootPath );
             ASSERT_TRUE( vfs.FileExists( layout.Resolve( root, "original/Models/SM_Tri_01.gltf" ) ) && !vfs.DirExists( layout.GetIntermediateFolder( root, "desktop" ) ) );
         }
         catch ( ... )
@@ -563,13 +563,13 @@ RunHookSuite( SHookFixture& fixture )
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) );
                 if ( cases[ c ].refused )
                 {
-                    ASSERT_TRUE( ASSETPACK_STATE_CONVERSION_REFUSED == pack.state && ASSETSTORE_STATUS_OK == result.status );
-                    ASSERT_TRUE( pack.stateReason.HasSubstr( "conversion refused: " ) == 0 && pack.stateReason.HasSubstr( cases[ c ].part ) > 0 );
-                    ASSERT_TRUE( pack.formatsConverted.empty() );
+                    ASSERT_TRUE( ASSETPACK_STATE_CONVERSION_REFUSED == pack.m_state && ASSETSTORE_STATUS_OK == result.status );
+                    ASSERT_TRUE( pack.m_stateReason.HasSubstr( "conversion refused: " ) == 0 && pack.m_stateReason.HasSubstr( cases[ c ].part ) > 0 );
+                    ASSERT_TRUE( pack.m_formatsConverted.empty() );
                 }
                 else
                 {
-                    ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.state && !pack.formatsConverted.empty() );
+                    ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.m_state && !pack.m_formatsConverted.empty() );
                 }
             }
         }
@@ -587,10 +587,10 @@ RunHookSuite( SHookFixture& fixture )
             ASSERT_TRUE( ASSETPACK_STATE_CONVERSION_PENDING == result.state && ASSETSTORE_STATUS_OK == result.status );
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) );
-            ASSERT_TRUE( pack.stateReason.HasSubstr( "conversion failed: " ) == 0 && pack.stateReason.HasSubstr( "error(s) in the conversion report" ) > 0 );
-            ASSERT_TRUE( CAssetConversionRecord::OutcomeFailed == pack.conversion.outcome && pack.formatsConverted.empty() && pack.conversion.failedCount >= 1 );
+            ASSERT_TRUE( pack.m_stateReason.HasSubstr( "conversion failed: " ) == 0 && pack.m_stateReason.HasSubstr( "error(s) in the conversion report" ) > 0 );
+            ASSERT_TRUE( CAssetConversionRecord::OutcomeFailed == pack.m_conversion.outcome && pack.m_formatsConverted.empty() && pack.m_conversion.failedCount >= 1 );
             ASSERT_TRUE( HasProblemWith( result.problems, "SM_Tri_02" ) && HasProblemWith( result.problems, "kept as original" ) );
-            const CPackStorageLayout layout( pack.rootPath );
+            const CPackStorageLayout layout( pack.m_rootPath );
             const CString root = base + "/main";
             ASSERT_TRUE( vfs.FileExists( layout.Resolve( root, "original/Models/SM_Tri_01.gltf" ) ) && vfs.FileExists( layout.Resolve( root, "original/Models/SM_Tri_02.gltf" ) ) );
             ASSERT_TRUE( vfs.FileExists( layout.Resolve( root, "intermediate/report.json" ) ) );
@@ -601,7 +601,7 @@ RunHookSuite( SHookFixture& fixture )
             TAssetRecordVector assets;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( result.packId, assets ) );
             for ( size_t a=0; a<assets.size(); ++a )
-                ASSERT_TRUE( assets[ a ].convertedPath.IsNULLOrEmpty() );
+                ASSERT_TRUE( assets[ a ].m_convertedPath.IsNULLOrEmpty() );
 
             // the rig edit documents written into the intermediate are authored inputs: a failed run takes its own work away, not them
             const CString intermediate = layout.GetIntermediateFolder( root, "desktop" );
@@ -637,7 +637,7 @@ RunHookSuite( SHookFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == outcome.status && ASSETPACK_STATE_INGESTED == outcome.state && 2 == outcome.record.convertedCount );
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( laterId, pack ) );
-            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.state && !pack.formatsConverted.empty() && HasConverter( pack.conversion, "importer:gltf" ) );
+            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.m_state && !pack.m_formatsConverted.empty() && HasConverter( pack.m_conversion, "importer:gltf" ) );
             TAssetRecordVector assets;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( laterId, assets ) );
             const CAssetRecord* model = FindAsset( assets, "SM_Tri_01" );
@@ -645,7 +645,7 @@ RunHookSuite( SHookFixture& fixture )
             if ( GUCEF_NULL != model )
             {
                 CString vfsPath, message;
-                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssetConvertedVfsPath( model->assetId, vfsPath, message ) && vfs.FileExists( vfsPath ) );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssetConvertedVfsPath( model->m_assetId, vfsPath, message ) && vfs.FileExists( vfsPath ) );
             }
             GUCEF::vector< CAssetIngestHistoryEntry > history;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetIngestHistory( history, laterId ) && 2 == history.size() && "converted" == history[ 1 ].outcome );
@@ -693,12 +693,12 @@ RunHookSuite( SHookFixture& fixture )
             ASSERT_TRUE( HasProblemWith( outcome.problems, "no cooker" ) || outcome.message.HasSubstr( "error(s)" ) >= 0 );
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( laterId, pack ) );
-            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.state && CAssetConversionRecord::OutcomeConverted == pack.conversion.outcome && !pack.formatsConverted.empty() );
+            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.m_state && CAssetConversionRecord::OutcomeConverted == pack.m_conversion.outcome && !pack.m_formatsConverted.empty() );
             TAssetRecordVector assets;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( laterId, assets ) );
             for ( size_t a=0; a<assets.size(); ++a )
-                if ( assets[ a ].kind == "static-model" )
-                    ASSERT_TRUE( !assets[ a ].convertedPath.IsNULLOrEmpty() );
+                if ( assets[ a ].m_kind == "static-model" )
+                    ASSERT_TRUE( !assets[ a ].m_convertedPath.IsNULLOrEmpty() );
 
             settings.cookTarget.Clear();
             hook.SetSettings( settings );
@@ -728,12 +728,12 @@ RunHookSuite( SHookFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Ingest( ingest, result ) );
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) );
-            ASSERT_TRUE( "teststore" == pack.sourceId && pack.licence.HasRestriction( "ueOnly" ) );
+            ASSERT_TRUE( "teststore" == pack.m_sourceId && pack.m_licence.HasRestriction( "ueOnly" ) );
             // off: refused
-            ASSERT_TRUE( ASSETPACK_STATE_CONVERSION_REFUSED == pack.state && pack.formatsConverted.empty() );
+            ASSERT_TRUE( ASSETPACK_STATE_CONVERSION_REFUSED == pack.m_state && pack.m_formatsConverted.empty() );
             CAssetConversionOutcome outcome;
             ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED == store.ConvertPack( result.packId, outcome ) );
-            const CAssetLicence before = pack.licence;
+            const CAssetLicence before = pack.m_licence;
 
             CAssetLicenceSettings licences;
             licences.bypassStoreRestrictions = true;
@@ -749,11 +749,11 @@ RunHookSuite( SHookFixture& fixture )
             ASSERT_TRUE( outcome.licenceBypass.HasSubstr( "licence restriction bypassed by setting: " ) == 0 && outcome.licenceBypass.HasSubstr( "ueOnly" ) > 0 );
             ASSERT_TRUE( HasProblemWith( outcome.problems, "licence restriction bypassed by setting: " ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) );
-            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.state && !pack.formatsConverted.empty() );
-            ASSERT_TRUE( outcome.licenceBypass == pack.conversion.reason );
-            ASSERT_TRUE( before.licenceClass == pack.licence.licenceClass && before.name == pack.licence.name && before.restrictions == pack.licence.restrictions );
+            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.m_state && !pack.m_formatsConverted.empty() );
+            ASSERT_TRUE( outcome.licenceBypass == pack.m_conversion.reason );
+            ASSERT_TRUE( before.m_licenceClass == pack.m_licence.m_licenceClass && before.m_name == pack.m_licence.m_name && before.m_restrictions == pack.m_licence.m_restrictions );
             const CString root = base + "/main";
-            const CPackStorageLayout layout( pack.rootPath );
+            const CPackStorageLayout layout( pack.m_rootPath );
             const CString report = ReadVfsText( layout.Resolve( root, "intermediate/report.json" ) );
             ASSERT_TRUE( report.HasSubstr( "licence restriction bypassed by setting: " ) >= 0 );
             const CString licenceText = ReadVfsText( layout.Resolve( root, "intermediate/licence/" + CLicenceRecordBuilder::GetRecordId( pack ) + ".licence.json" ) );
@@ -762,13 +762,13 @@ RunHookSuite( SHookFixture& fixture )
             ASSETCONVERTER::CLicenceRecord record;
             ASSERT_TRUE( record.Deserialize( licenceNode ) );
             CString why;
-            ASSERT_TRUE( record.ueOnly && !record.reviewed && !record.AllowsConversion( why ) );
-            ASSERT_TRUE( record.restrictions.end() != record.restrictions.find( ASSETCONVERTER::CLicenceRecord::NoMachineLearning ) );
+            ASSERT_TRUE( record.m_ueOnly && !record.m_reviewed && !record.AllowsConversion( why ) );
+            ASSERT_TRUE( record.m_restrictions.end() != record.m_restrictions.find( ASSETCONVERTER::CLicenceRecord::NoMachineLearning ) );
 
             // content of the disk is no content of a store: its refusal stays
             CAssetPackRecord diskPack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( licenceTextId, diskPack ) );
-            ASSERT_TRUE( "disk" == diskPack.sourceId && diskPack.formatsConverted.empty() );
+            ASSERT_TRUE( "disk" == diskPack.m_sourceId && diskPack.m_formatsConverted.empty() );
             CAssetConversionOutcome diskOutcome;
             ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED == store.ConvertPack( licenceTextId, diskOutcome ) && diskOutcome.licenceBypass.IsNULLOrEmpty() );
             store.SetLicenceSettings( CAssetLicenceSettings() );
@@ -799,7 +799,7 @@ RunHookSuite( SHookFixture& fixture )
             CAssetPackRecord pack;
             CString assetPath;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.FindPackOfVfsPath( folder + "/Models/SM_Tri_01.gltf", pack, assetPath ) );
-            const CString packId = pack.packId;
+            const CString packId = pack.m_packId;
             CAssetConversionOutcome outcome;
             ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED == store.ConvertPack( packId, outcome ) );
 
@@ -812,8 +812,8 @@ RunHookSuite( SHookFixture& fixture )
             ASSERT_TRUE( 0 == report.adopted && 1 == report.licenceChanges );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.ConvertPack( packId, outcome ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) );
-            ASSERT_TRUE( "owned" == pack.licence.licenceClass && ASSETPACK_STATE_INGESTED == pack.state && !pack.formatsConverted.empty() );
-            const CPackStorageLayout layout( pack.rootPath );
+            ASSERT_TRUE( "owned" == pack.m_licence.m_licenceClass && ASSETPACK_STATE_INGESTED == pack.m_state && !pack.m_formatsConverted.empty() );
+            const CPackStorageLayout layout( pack.m_rootPath );
             ASSERT_TRUE( "SelfVendor/Made Pack" == layout.GetPackFolder() );
             ASSERT_TRUE( vfs.FileExists( layout.GetIntermediateFolder( root, "desktop" ) + "/pack.assetpack.json" ) );
             ASSERT_TRUE( !gltfBefore.IsNULLOrEmpty() && gltfBefore == ReadVfsText( folder + "/Models/SM_Tri_01.gltf" ) );
@@ -852,12 +852,12 @@ PerformHookUnitTests( void )
         try
         {
             CConverterHookSettings defaults;
-            ASSERT_TRUE( "desktop" == defaults.cookProfile.name && "auto" == defaults.importer && "gltf" == defaults.exporter && defaults.cookTarget.IsNULLOrEmpty() );
+            ASSERT_TRUE( "desktop" == defaults.cookProfile.m_name && "auto" == defaults.importer && "gltf" == defaults.exporter && defaults.cookTarget.IsNULLOrEmpty() );
             ASSERT_TRUE( defaults.convertibleKinds.end() != defaults.convertibleKinds.find( "static-model" ) && defaults.nonStandardLicenceClasses.end() != defaults.nonStandardLicenceClasses.find( "unknown" ) );
 
             CConverterHookSettings custom;
-            custom.cookProfile.name = "android";
-            custom.cookProfile.maxTextureSize = 1024;
+            custom.cookProfile.m_name = "android";
+            custom.cookProfile.m_maxTextureSize = 1024;
             custom.cookTarget = "ogre";
             custom.threads = 3;
             custom.mainExtensions.clear();
@@ -868,13 +868,13 @@ PerformHookUnitTests( void )
             ASSERT_TRUE( custom.Serialize( node, serializerSettings ) );
             CConverterHookSettings back;
             ASSERT_TRUE( back.Deserialize( node, serializerSettings ) );
-            ASSERT_TRUE( "android" == back.cookProfile.name && 1024 == back.cookProfile.maxTextureSize && "ogre" == back.cookTarget && 3 == back.threads );
+            ASSERT_TRUE( "android" == back.cookProfile.m_name && 1024 == back.cookProfile.m_maxTextureSize && "ogre" == back.cookTarget && 3 == back.threads );
             ASSERT_TRUE( 1 == back.mainExtensions.size() && "mesh" == back.mainExtensions[ 0 ] );
 
             CDataNode empty( "conversion", GUCEF_DATATYPE_OBJECT );
             CConverterHookSettings kept;
             ASSERT_TRUE( kept.Deserialize( empty, serializerSettings ) );
-            ASSERT_TRUE( "desktop" == kept.cookProfile.name && "auto" == kept.importer && kept.mainExtensions.size() == defaults.mainExtensions.size() );
+            ASSERT_TRUE( "desktop" == kept.cookProfile.m_name && "auto" == kept.importer && kept.mainExtensions.size() == defaults.mainExtensions.size() );
         }
         catch ( ... )
         {
@@ -895,31 +895,31 @@ PerformHookUnitTests( void )
 
             // a licence with a standard class
             ASSERT_TRUE( CLicenceRecordBuilder::Build( MakePackWithLicence( "attribution", "CC BY 4.0", CString::Empty ), settings, record, problem ) );
-            ASSERT_TRUE( !record.ueOnly && !record.referenceOnly && !record.restrictedOrNonStandard && !record.reviewed && 1 == record.seats );
-            ASSERT_TRUE( "CC BY 4.0" == record.licenceName && "disk" == record.store && "Direct pack" == record.product && !record.id.IsNULLOrEmpty() );
+            ASSERT_TRUE( !record.m_ueOnly && !record.m_referenceOnly && !record.m_restrictedOrNonStandard && !record.m_reviewed && 1 == record.m_seats );
+            ASSERT_TRUE( "CC BY 4.0" == record.m_licenceName && "disk" == record.m_store && "Direct pack" == record.m_product && !record.m_id.IsNULLOrEmpty() );
             CString reason;
             ASSERT_TRUE( record.AllowsConversion( reason ) );
 
             // the flags
-            ASSERT_TRUE( CLicenceRecordBuilder::Build( MakePackWithLicence( "attribution", "CC BY 4.0", "ueOnly" ), settings, record, problem ) && record.ueOnly && !record.AllowsConversion( reason ) );
-            ASSERT_TRUE( CLicenceRecordBuilder::Build( MakePackWithLicence( "attribution", "CC BY 4.0", "referenceOnly" ), settings, record, problem ) && record.referenceOnly && !record.AllowsConversion( reason ) );
-            ASSERT_TRUE( CLicenceRecordBuilder::Build( MakePackWithLicence( "attribution", "CC BY 4.0", "restrictedOrNonStandard" ), settings, record, problem ) && record.restrictedOrNonStandard && !record.AllowsConversion( reason ) );
-            ASSERT_TRUE( CLicenceRecordBuilder::Build( MakePackWithLicence( "attribution", "CC BY 4.0", "humbleOneSeat" ), settings, record, problem ) && record.humbleOneSeat && record.AllowsConversion( reason ) );
-            ASSERT_TRUE( record.restrictions.empty() );
+            ASSERT_TRUE( CLicenceRecordBuilder::Build( MakePackWithLicence( "attribution", "CC BY 4.0", "ueOnly" ), settings, record, problem ) && record.m_ueOnly && !record.AllowsConversion( reason ) );
+            ASSERT_TRUE( CLicenceRecordBuilder::Build( MakePackWithLicence( "attribution", "CC BY 4.0", "referenceOnly" ), settings, record, problem ) && record.m_referenceOnly && !record.AllowsConversion( reason ) );
+            ASSERT_TRUE( CLicenceRecordBuilder::Build( MakePackWithLicence( "attribution", "CC BY 4.0", "restrictedOrNonStandard" ), settings, record, problem ) && record.m_restrictedOrNonStandard && !record.AllowsConversion( reason ) );
+            ASSERT_TRUE( CLicenceRecordBuilder::Build( MakePackWithLicence( "attribution", "CC BY 4.0", "humbleOneSeat" ), settings, record, problem ) && record.m_humbleOneSeat && record.AllowsConversion( reason ) );
+            ASSERT_TRUE( record.m_restrictions.empty() );
 
             // the other flags of the store's licence reach the record by name, without changing the conversion
             ASSERT_TRUE( CLicenceRecordBuilder::Build( MakePackWithLicence( "attribution", "CC BY 4.0", "noMachineLearning" ), settings, record, problem ) );
-            ASSERT_TRUE( record.HasRestriction( ASSETCONVERTER::CLicenceRecord::NoMachineLearning ) && 1 == record.restrictions.size() && record.AllowsConversion( reason ) );
+            ASSERT_TRUE( record.HasRestriction( ASSETCONVERTER::CLicenceRecord::NoMachineLearning ) && 1 == record.m_restrictions.size() && record.AllowsConversion( reason ) );
 
             // a class that is non-standard until it is reviewed
             ASSERT_TRUE( CLicenceRecordBuilder::Build( MakePackWithLicence( "unknown", "Studio Custom Terms", CString::Empty ), settings, record, problem ) );
-            ASSERT_TRUE( record.restrictedOrNonStandard && !record.reviewed && !record.AllowsConversion( reason ) );
+            ASSERT_TRUE( record.m_restrictedOrNonStandard && !record.m_reviewed && !record.AllowsConversion( reason ) );
             CAssetPackRecord reviewed = MakePackWithLicence( "unknown", "Studio Custom Terms", "reviewed" );
-            ASSERT_TRUE( CLicenceRecordBuilder::Build( reviewed, settings, record, problem ) && record.restrictedOrNonStandard && record.reviewed && record.AllowsConversion( reason ) );
+            ASSERT_TRUE( CLicenceRecordBuilder::Build( reviewed, settings, record, problem ) && record.m_restrictedOrNonStandard && record.m_reviewed && record.AllowsConversion( reason ) );
 
             // the classes that count as non-standard are a setting
             settings.nonStandardLicenceClasses.clear();
-            ASSERT_TRUE( CLicenceRecordBuilder::Build( MakePackWithLicence( "unknown", "Studio Custom Terms", CString::Empty ), settings, record, problem ) && !record.restrictedOrNonStandard && record.AllowsConversion( reason ) );
+            ASSERT_TRUE( CLicenceRecordBuilder::Build( MakePackWithLicence( "unknown", "Studio Custom Terms", CString::Empty ), settings, record, problem ) && !record.m_restrictedOrNonStandard && record.AllowsConversion( reason ) );
         }
         catch ( ... )
         {
@@ -939,20 +939,20 @@ PerformHookUnitTests( void )
             ASSETCONVERTER::CAssetPackManifest manifest;
             CString problem;
             ASSERT_TRUE( hook.BuildManifest( request, manifest, problem ) );
-            ASSERT_TRUE( "pkDirect" == manifest.id && "disk" == manifest.store && "auto" == manifest.importer && "gltf" == manifest.exporter );
+            ASSERT_TRUE( "pkDirect" == manifest.m_id && "disk" == manifest.m_store && "auto" == manifest.m_importer && "gltf" == manifest.m_exporter );
             ASSERT_TRUE( "hooktest/pack/original" == manifest.GetSourcePath() );
             ASSERT_TRUE( "hooktest/pack/converted/desktop/intermediate" == manifest.GetIntermediatePath() );
             // the folder of the conversion is the folder of the profile: the cooked files of the one profile go into it
             ASSERT_TRUE( "hooktest/pack/converted/desktop" == manifest.GetOutputPath() );
             ASSERT_TRUE( manifest.GetLicenceRecordPath() == "hooktest/pack/converted/desktop/licence/" + CLicenceRecordBuilder::GetRecordId( request.pack ) + ".licence.json" );
-            ASSERT_TRUE( manifest.cookTargets.empty() && 1 == manifest.cookProfiles.size() && "desktop" == manifest.cookProfiles[ 0 ].name );
+            ASSERT_TRUE( manifest.m_cookTargets.empty() && 1 == manifest.m_cookProfiles.size() && "desktop" == manifest.m_cookProfiles[ 0 ].m_name );
 
             CConverterHookSettings settings = hook.GetSettings();
             settings.cookTarget = "ogre";
-            settings.cookProfile.name = "web";
+            settings.cookProfile.m_name = "web";
             hook.SetSettings( settings );
             ASSERT_TRUE( hook.BuildManifest( request, manifest, problem ) );
-            ASSERT_TRUE( 1 == manifest.cookTargets.size() && "ogre" == manifest.cookTargets[ 0 ] && "web" == manifest.cookProfiles[ 0 ].name );
+            ASSERT_TRUE( 1 == manifest.m_cookTargets.size() && "ogre" == manifest.m_cookTargets[ 0 ] && "web" == manifest.m_cookProfiles[ 0 ].m_name );
             // the folder is not named after the profile: the output is the folder of the profile below it
             ASSERT_TRUE( "hooktest/pack/converted/desktop/web" == manifest.GetOutputPath() );
             request.convertedVfsFolder.Clear();
@@ -985,7 +985,7 @@ PerformHookUnitTests( void )
             ASSERT_TRUE( "hooktest/loc/intermediate/Pack.zip" == manifest.GetIntermediatePath() );
             ASSERT_TRUE( "hooktest/loc/gucef-ogre3d/Pack.zip" == manifest.GetOutputPath() );
             ASSERT_TRUE( manifest.GetLicenceRecordPath() == "hooktest/loc/intermediate/Pack.zip/licence/" + CLicenceRecordBuilder::GetRecordId( request.pack ) + ".licence.json" );
-            ASSERT_TRUE( 1 == manifest.cookTargets.size() && "ogre" == manifest.cookTargets[ 0 ] );
+            ASSERT_TRUE( 1 == manifest.m_cookTargets.size() && "ogre" == manifest.m_cookTargets[ 0 ] );
         }
         catch ( ... )
         {
@@ -1040,20 +1040,20 @@ PerformHookUnitTests( void )
             CPipelineConverterHook hook;
             ASSERT_TRUE( hook.CanConvert( MakeModelAsset( "SM_Tri_01", "Models/SM_Tri_01.gltf" ) ) );
             CAssetRecord texture;
-            texture.kind = "texture";
+            texture.m_kind = "texture";
             ASSERT_FALSE( hook.CanConvert( texture ) );
 
             // a package of an engine, which the store has no kind of its own for: convertible, an importer reads packages; a note is not
             CAssetRecord package;
-            package.kind = "other";
-            package.originalPath = "Characters/Hero/Hero.uasset";
+            package.m_kind = "other";
+            package.m_originalPath = "Characters/Hero/Hero.uasset";
             ASSERT_TRUE( hook.CanConvert( package ) );
             CAssetRecord notes;
-            notes.kind = "other";
-            notes.originalPath = "Characters/Hero/readme.txt";
+            notes.m_kind = "other";
+            notes.m_originalPath = "Characters/Hero/readme.txt";
             ASSERT_FALSE( hook.CanConvert( notes ) );
             CAssetRecord unnamed;
-            unnamed.kind = "other";
+            unnamed.m_kind = "other";
             ASSERT_FALSE( hook.CanConvert( unnamed ) );
 
             TAssetRecordVector assets;
@@ -1072,7 +1072,7 @@ PerformHookUnitTests( void )
             ASSERT_TRUE( outcome.message == "the pack has no licence record in the catalogue" );
             ASSERT_FALSE( vfs.DirExists( "hooktest/direct/refused" ) );
             for ( size_t a=0; a<assets.size(); ++a )
-                ASSERT_TRUE( assets[ a ].convertedPath.IsNULLOrEmpty() );
+                ASSERT_TRUE( assets[ a ].m_convertedPath.IsNULLOrEmpty() );
 
             // asked to stop before it starts
             request.pack = MakePackWithLicence( "attribution", "CC BY 4.0", CString::Empty );
@@ -1082,7 +1082,7 @@ PerformHookUnitTests( void )
             outcome = CAssetConversionOutcome();
             ASSERT_TRUE( ASSETSTORE_STATUS_CANCELLED == hook.ConvertPack( request, assets, outcome ) );
             for ( size_t a=0; a<assets.size(); ++a )
-                ASSERT_TRUE( assets[ a ].convertedPath.IsNULLOrEmpty() );
+                ASSERT_TRUE( assets[ a ].m_convertedPath.IsNULLOrEmpty() );
             ASSERT_TRUE( vfs.FileExists( "hooktest/direct/cancelled/converted/desktop/report.json" ) );
             ASSERT_TRUE( ReadVfsText( "hooktest/direct/cancelled/converted/desktop/report.json" ).HasSubstr( "\"cancelled\": true" ) >= 0 );
 
@@ -1094,7 +1094,7 @@ PerformHookUnitTests( void )
             ASSERT_TRUE( ASSETSTORE_STATUS_CANCELLED == hook.ConvertPack( request, assets, outcome ) );
             ASSERT_TRUE( midway.progress >= 1 && midway.progress <= 4 );
             for ( size_t a=0; a<assets.size(); ++a )
-                ASSERT_TRUE( assets[ a ].convertedPath.IsNULLOrEmpty() );
+                ASSERT_TRUE( assets[ a ].m_convertedPath.IsNULLOrEmpty() );
 
             // not stopped: every asset reports and gets its converted file
             request.convertedVfsFolder = "hooktest/direct/done/converted/desktop";
@@ -1105,8 +1105,8 @@ PerformHookUnitTests( void )
             ASSERT_TRUE( 4 == watching.progress && 4 == outcome.record.convertedCount && 0 == outcome.record.failedCount );
             for ( size_t a=0; a<assets.size(); ++a )
             {
-                ASSERT_TRUE( assets[ a ].convertedPath.HasSubstr( "converted/desktop/" ) == 0 && "gltf" == assets[ a ].convertedFormat );
-                ASSERT_TRUE( vfs.FileExists( "hooktest/direct/done/" + assets[ a ].convertedPath ) );
+                ASSERT_TRUE( assets[ a ].m_convertedPath.HasSubstr( "converted/desktop/" ) == 0 && "gltf" == assets[ a ].m_convertedFormat );
+                ASSERT_TRUE( vfs.FileExists( "hooktest/direct/done/" + assets[ a ].m_convertedPath ) );
             }
             ASSERT_TRUE( outcome.record.reportPath == "converted/desktop/report.json" && HasConverter( outcome.record, "importer:gltf" ) );
 
@@ -1117,7 +1117,7 @@ PerformHookUnitTests( void )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.ConvertPack( request, assets, again ) );
             ASSERT_TRUE( 4 == again.record.cachedCount && 0 == again.record.convertedCount );
             for ( size_t a=0; a<assets.size(); ++a )
-                ASSERT_TRUE( !assets[ a ].convertedPath.IsNULLOrEmpty() );
+                ASSERT_TRUE( !assets[ a ].m_convertedPath.IsNULLOrEmpty() );
             UnmountDirectory( "hk_direct" );
         }
         catch ( ... )

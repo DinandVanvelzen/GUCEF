@@ -103,39 +103,39 @@ static CAssetSequence
 MakeFullSequence( void )
 {
     CAssetSequence sequence;
-    sequence.name = "Flythrough";
-    sequence.node = 1;
-    sequence.animation = 2;
-    sequence.start = 0.5f;
-    sequence.end = 12.25f;
-    sequence.frameRate = 24.0f;
-    sequence.autoPlay = true;
-    sequence.loopCount = -1;
-    sequence.playRate = 1.5f;
-    sequence.startTime = 0.25f;
-    sequence.randomStartTime = true;
-    sequence.restoreState = true;
-    sequence.disableCameraCuts = true;
-    sequence.pauseAtEnd = true;
+    sequence.m_name = "Flythrough";
+    sequence.m_node = 1;
+    sequence.m_animation = 2;
+    sequence.m_start = 0.5f;
+    sequence.m_end = 12.25f;
+    sequence.m_frameRate = 24.0f;
+    sequence.m_autoPlay = true;
+    sequence.m_loopCount = -1;
+    sequence.m_playRate = 1.5f;
+    sequence.m_startTime = 0.25f;
+    sequence.m_randomStartTime = true;
+    sequence.m_restoreState = true;
+    sequence.m_disableCameraCuts = true;
+    sequence.m_pauseAtEnd = true;
 
     CAssetSequence::SPropertyTrack fov;
     fov.node = 2;
     fov.property = "horizontalFov";
     fov.keys.push_back( MakeKey( 0.0f, 1.5f, 0.0f, 0.25f, CAssetSequence::INTERPOLATION_CUBIC ) );
     fov.keys.push_back( MakeKey( 2.0f, 1.0f, -0.5f, 0.0f, CAssetSequence::INTERPOLATION_LINEAR ) );
-    sequence.properties.push_back( fov );
+    sequence.m_properties.push_back( fov );
     CAssetSequence::SPropertyTrack focus;
     focus.node = 2;
     focus.property = "focusDistance";
     focus.keys.push_back( MakeKey( 0.0f, 500.0f, 10.0f, 20.0f, CAssetSequence::INTERPOLATION_CUBIC ) );
     focus.keys.push_back( MakeKey( 1.0f, 100.0f, 0.0f, 0.0f, CAssetSequence::INTERPOLATION_STEP ) );
-    sequence.properties.push_back( focus );
+    sequence.m_properties.push_back( focus );
     CAssetSequence::SPropertyTrack visible;
     visible.node = 3;
     visible.property = "visible";
     visible.keys.push_back( MakeKey( 0.0f, 0.0f, 0.0f, 0.0f, CAssetSequence::INTERPOLATION_STEP ) );
     visible.keys.push_back( MakeKey( 1.5f, 1.0f, 0.0f, 0.0f, CAssetSequence::INTERPOLATION_STEP ) );
-    sequence.properties.push_back( visible );
+    sequence.m_properties.push_back( visible );
 
     CAssetSequence::SMaterialTrack tint;
     tint.material = 1;
@@ -143,21 +143,21 @@ MakeFullSequence( void )
     tint.component = 2;
     tint.keys.push_back( MakeKey( 0.0f, 0.25f, 0.0f, 0.5f, CAssetSequence::INTERPOLATION_CUBIC ) );
     tint.keys.push_back( MakeKey( 3.0f, 1.0f, 0.0f, 0.0f, CAssetSequence::INTERPOLATION_LINEAR ) );
-    sequence.materials.push_back( tint );
+    sequence.m_materials.push_back( tint );
     CAssetSequence::SMaterialTrack wetness;
     wetness.collection = "Weather";
     wetness.parameter = "wetness";
     wetness.keys.push_back( MakeKey( 0.0f, 1.0f, 0.0f, 0.0f, CAssetSequence::INTERPOLATION_STEP ) );
-    sequence.materials.push_back( wetness );
+    sequence.m_materials.push_back( wetness );
 
     CAssetSequence::SCameraCut first;
     first.time = 0.0f;
     first.cameraNode = 2;
-    sequence.cameraCuts.push_back( first );
+    sequence.m_cameraCuts.push_back( first );
     CAssetSequence::SCameraCut second;
     second.time = 4.0f;
     second.cameraNode = 4;
-    sequence.cameraCuts.push_back( second );
+    sequence.m_cameraCuts.push_back( second );
 
     CAssetSequence::SEvent event;
     event.time = 1.0f;
@@ -168,7 +168,7 @@ MakeFullSequence( void )
     event.backwards = true;
     event.payload.SetAttribute( "strength", 0.75f );
     event.payload.SetAttribute( "label", CORE::CString( "big" ) );
-    sequence.events.push_back( event );
+    sequence.m_events.push_back( event );
 
     CAssetSequence::SAudio sound;
     sound.start = 1.0f;
@@ -179,7 +179,7 @@ MakeFullSequence( void )
     sound.volume.push_back( MakeKey( 1.0f, 1.0f, 0.0f, 0.0f, CAssetSequence::INTERPOLATION_LINEAR ) );
     sound.volume.push_back( MakeKey( 6.0f, 0.0f, 0.0f, 0.0f, CAssetSequence::INTERPOLATION_LINEAR ) );
     sound.pitch.push_back( MakeKey( 1.0f, 1.0f, 0.0f, 0.0f, CAssetSequence::INTERPOLATION_STEP ) );
-    sequence.audio.push_back( sound );
+    sequence.m_audio.push_back( sound );
 
     CAssetSequence::SClip clip;
     clip.start = 2.0f;
@@ -189,7 +189,7 @@ MakeFullSequence( void )
     clip.reverse = true;
     clip.node = 3;
     clip.clip = "Walk";
-    sequence.clips.push_back( clip );
+    sequence.m_clips.push_back( clip );
 
     CAssetSequence::SSubSequence sub;
     sub.start = 6.0f;
@@ -198,9 +198,9 @@ MakeFullSequence( void )
     sub.timeScale = 0.5f;
     sub.sequence = 1;
     sub.source = "/Game/Shots/Shot01";
-    sequence.subSequences.push_back( sub );
+    sequence.m_subSequences.push_back( sub );
 
-    sequence.extras.SetAttribute( "cameraShake", CORE::CString( "Shake_A" ) );
+    sequence.m_extras.SetAttribute( "cameraShake", CORE::CString( "Shake_A" ) );
     return sequence;
 }
 
@@ -209,58 +209,58 @@ MakeFullSequence( void )
 static bool
 SameSequence( const CAssetSequence& a, const CAssetSequence& b )
 {
-    if ( a.name != b.name || a.node != b.node || a.animation != b.animation || !NearValue( a.start, b.start ) || !NearValue( a.end, b.end ) ||
-         !NearValue( a.frameRate, b.frameRate ) || a.autoPlay != b.autoPlay || a.loopCount != b.loopCount || !NearValue( a.playRate, b.playRate ) ||
-         !NearValue( a.startTime, b.startTime ) || a.randomStartTime != b.randomStartTime || a.restoreState != b.restoreState ||
-         a.disableCameraCuts != b.disableCameraCuts || a.pauseAtEnd != b.pauseAtEnd )
+    if ( a.m_name != b.m_name || a.m_node != b.m_node || a.m_animation != b.m_animation || !NearValue( a.m_start, b.m_start ) || !NearValue( a.m_end, b.m_end ) ||
+         !NearValue( a.m_frameRate, b.m_frameRate ) || a.m_autoPlay != b.m_autoPlay || a.m_loopCount != b.m_loopCount || !NearValue( a.m_playRate, b.m_playRate ) ||
+         !NearValue( a.m_startTime, b.m_startTime ) || a.m_randomStartTime != b.m_randomStartTime || a.m_restoreState != b.m_restoreState ||
+         a.m_disableCameraCuts != b.m_disableCameraCuts || a.m_pauseAtEnd != b.m_pauseAtEnd )
         return false;
-    if ( a.materials.size() != b.materials.size() || a.properties.size() != b.properties.size() || a.cameraCuts.size() != b.cameraCuts.size() || a.events.size() != b.events.size() ||
-         a.audio.size() != b.audio.size() || a.clips.size() != b.clips.size() || a.subSequences.size() != b.subSequences.size() )
+    if ( a.m_materials.size() != b.m_materials.size() || a.m_properties.size() != b.m_properties.size() || a.m_cameraCuts.size() != b.m_cameraCuts.size() || a.m_events.size() != b.m_events.size() ||
+         a.m_audio.size() != b.m_audio.size() || a.m_clips.size() != b.m_clips.size() || a.m_subSequences.size() != b.m_subSequences.size() )
         return false;
-    for ( size_t t=0; t<a.properties.size(); ++t )
-        if ( a.properties[ t ].node != b.properties[ t ].node || a.properties[ t ].property != b.properties[ t ].property || !SameKeys( a.properties[ t ].keys, b.properties[ t ].keys ) )
+    for ( size_t t=0; t<a.m_properties.size(); ++t )
+        if ( a.m_properties[ t ].node != b.m_properties[ t ].node || a.m_properties[ t ].property != b.m_properties[ t ].property || !SameKeys( a.m_properties[ t ].keys, b.m_properties[ t ].keys ) )
             return false;
-    for ( size_t t=0; t<a.materials.size(); ++t )
-        if ( a.materials[ t ].material != b.materials[ t ].material || a.materials[ t ].collection != b.materials[ t ].collection || a.materials[ t ].parameter != b.materials[ t ].parameter ||
-             a.materials[ t ].component != b.materials[ t ].component || !SameKeys( a.materials[ t ].keys, b.materials[ t ].keys ) )
+    for ( size_t t=0; t<a.m_materials.size(); ++t )
+        if ( a.m_materials[ t ].material != b.m_materials[ t ].material || a.m_materials[ t ].collection != b.m_materials[ t ].collection || a.m_materials[ t ].parameter != b.m_materials[ t ].parameter ||
+             a.m_materials[ t ].component != b.m_materials[ t ].component || !SameKeys( a.m_materials[ t ].keys, b.m_materials[ t ].keys ) )
             return false;
-    for ( size_t c=0; c<a.cameraCuts.size(); ++c )
-        if ( !NearValue( a.cameraCuts[ c ].time, b.cameraCuts[ c ].time ) || a.cameraCuts[ c ].cameraNode != b.cameraCuts[ c ].cameraNode )
+    for ( size_t c=0; c<a.m_cameraCuts.size(); ++c )
+        if ( !NearValue( a.m_cameraCuts[ c ].time, b.m_cameraCuts[ c ].time ) || a.m_cameraCuts[ c ].cameraNode != b.m_cameraCuts[ c ].cameraNode )
             return false;
-    for ( size_t e=0; e<a.events.size(); ++e )
+    for ( size_t e=0; e<a.m_events.size(); ++e )
     {
-        const CAssetSequence::SEvent& x = a.events[ e ];
-        const CAssetSequence::SEvent& y = b.events[ e ];
+        const CAssetSequence::SEvent& x = a.m_events[ e ];
+        const CAssetSequence::SEvent& y = b.m_events[ e ];
         if ( !NearValue( x.time, y.time ) || !NearValue( x.endTime, y.endTime ) || x.name != y.name || x.node != y.node || x.forwards != y.forwards ||
              x.backwards != y.backwards || !NearValue( x.payload.GetAttributeValue( "strength" ).AsFloat32( -1.0f ), y.payload.GetAttributeValue( "strength" ).AsFloat32( -2.0f ) ) ||
              x.payload.GetAttributeValue( "label" ).AsString() != y.payload.GetAttributeValue( "label" ).AsString() )
             return false;
     }
-    for ( size_t u=0; u<a.audio.size(); ++u )
+    for ( size_t u=0; u<a.m_audio.size(); ++u )
     {
-        const CAssetSequence::SAudio& x = a.audio[ u ];
-        const CAssetSequence::SAudio& y = b.audio[ u ];
+        const CAssetSequence::SAudio& x = a.m_audio[ u ];
+        const CAssetSequence::SAudio& y = b.m_audio[ u ];
         if ( !NearValue( x.start, y.start ) || !NearValue( x.end, y.end ) || !NearValue( x.offset, y.offset ) || x.node != y.node || x.audioEffect != y.audioEffect ||
              !SameKeys( x.volume, y.volume ) || !SameKeys( x.pitch, y.pitch ) )
             return false;
     }
-    for ( size_t c=0; c<a.clips.size(); ++c )
+    for ( size_t c=0; c<a.m_clips.size(); ++c )
     {
-        const CAssetSequence::SClip& x = a.clips[ c ];
-        const CAssetSequence::SClip& y = b.clips[ c ];
+        const CAssetSequence::SClip& x = a.m_clips[ c ];
+        const CAssetSequence::SClip& y = b.m_clips[ c ];
         if ( !NearValue( x.start, y.start ) || !NearValue( x.end, y.end ) || !NearValue( x.offset, y.offset ) || !NearValue( x.playRate, y.playRate ) ||
              x.reverse != y.reverse || x.node != y.node || x.clip != y.clip )
             return false;
     }
-    for ( size_t s=0; s<a.subSequences.size(); ++s )
+    for ( size_t s=0; s<a.m_subSequences.size(); ++s )
     {
-        const CAssetSequence::SSubSequence& x = a.subSequences[ s ];
-        const CAssetSequence::SSubSequence& y = b.subSequences[ s ];
+        const CAssetSequence::SSubSequence& x = a.m_subSequences[ s ];
+        const CAssetSequence::SSubSequence& y = b.m_subSequences[ s ];
         if ( !NearValue( x.start, y.start ) || !NearValue( x.end, y.end ) || !NearValue( x.offset, y.offset ) || !NearValue( x.timeScale, y.timeScale ) ||
              x.sequence != y.sequence || x.source != y.source )
             return false;
     }
-    return a.extras.GetAttributeValue( "cameraShake" ).AsString() == b.extras.GetAttributeValue( "cameraShake" ).AsString();
+    return a.m_extras.GetAttributeValue( "cameraShake" ).AsString() == b.m_extras.GetAttributeValue( "cameraShake" ).AsString();
 }
 
 /*-------------------------------------------------------------------------//
@@ -301,11 +301,11 @@ PerformAssetCameraSequenceTests( void )
     try
     {
         CAssetSequence sequence;
-        ASSERT_TRUE( -1 == sequence.node && -1 == sequence.animation );
-        ASSERT_TRUE( 1.0f == sequence.playRate && 0 == sequence.loopCount );
-        ASSERT_FALSE( sequence.autoPlay );
-        ASSERT_TRUE( sequence.properties.empty() && sequence.cameraCuts.empty() && sequence.events.empty() );
-        ASSERT_TRUE( sequence.audio.empty() && sequence.clips.empty() && sequence.subSequences.empty() );
+        ASSERT_TRUE( -1 == sequence.m_node && -1 == sequence.m_animation );
+        ASSERT_TRUE( 1.0f == sequence.m_playRate && 0 == sequence.m_loopCount );
+        ASSERT_FALSE( sequence.m_autoPlay );
+        ASSERT_TRUE( sequence.m_properties.empty() && sequence.m_cameraCuts.empty() && sequence.m_events.empty() );
+        ASSERT_TRUE( sequence.m_audio.empty() && sequence.m_clips.empty() && sequence.m_subSequences.empty() );
         CORE::CDataNode node( "sequence", GUCEF_DATATYPE_OBJECT );
         ASSERT_TRUE( sequence.Serialize( node ) );
         ASSERT_FALSE( node.HasChildren() );
@@ -365,24 +365,24 @@ PerformAssetCameraSequenceTests( void )
         sequence.RemapNodes( map );
 
         // fov and focus tracks of node 2 go, the visible track of node 3 now names node 2
-        ASSERT_TRUE( 1 == sequence.properties.size() && "visible" == sequence.properties[ 0 ].property && 2 == sequence.properties[ 0 ].node );
+        ASSERT_TRUE( 1 == sequence.m_properties.size() && "visible" == sequence.m_properties[ 0 ].property && 2 == sequence.m_properties[ 0 ].node );
         // the cut to node 2 goes, the cut to node 4 names node 3
-        ASSERT_TRUE( 1 == sequence.cameraCuts.size() && 3 == sequence.cameraCuts[ 0 ].cameraNode && NearValue( 4.0f, sequence.cameraCuts[ 0 ].time ) );
+        ASSERT_TRUE( 1 == sequence.m_cameraCuts.size() && 3 == sequence.m_cameraCuts[ 0 ].cameraNode && NearValue( 4.0f, sequence.m_cameraCuts[ 0 ].time ) );
         // the event of node 5 names node 4
-        ASSERT_TRUE( 1 == sequence.events.size() && 4 == sequence.events[ 0 ].node );
+        ASSERT_TRUE( 1 == sequence.m_events.size() && 4 == sequence.m_events[ 0 ].node );
         // the positional sound of node 6 goes; the clip of node 3 names node 2
-        ASSERT_TRUE( sequence.audio.empty() );
-        ASSERT_TRUE( 1 == sequence.clips.size() && 2 == sequence.clips[ 0 ].node );
-        ASSERT_TRUE( 1 == sequence.node );
+        ASSERT_TRUE( sequence.m_audio.empty() );
+        ASSERT_TRUE( 1 == sequence.m_clips.size() && 2 == sequence.m_clips[ 0 ].node );
+        ASSERT_TRUE( 1 == sequence.m_node );
 
         // an event of a removed node keeps firing, without a node; the actor node of a removed node becomes -1
         CAssetSequence other = MakeFullSequence();
-        other.events[ 0 ].node = 6;
-        other.node = 2;
-        other.audio[ 0 ].node = -1;
+        other.m_events[ 0 ].node = 6;
+        other.m_node = 2;
+        other.m_audio[ 0 ].node = -1;
         other.RemapNodes( map );
-        ASSERT_TRUE( 1 == other.events.size() && -1 == other.events[ 0 ].node && -1 == other.node );
-        ASSERT_TRUE( 1 == other.audio.size() && -1 == other.audio[ 0 ].node );
+        ASSERT_TRUE( 1 == other.m_events.size() && -1 == other.m_events[ 0 ].node && -1 == other.m_node );
+        ASSERT_TRUE( 1 == other.m_audio.size() && -1 == other.m_audio[ 0 ].node );
     }
     catch( ... )
     {
@@ -394,27 +394,27 @@ PerformAssetCameraSequenceTests( void )
     try
     {
         CAssetScene scene;
-        scene.coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Z, MATH::SIGNEDAXIS_NEGATIVE_Y, 100.0 );
+        scene.m_coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Z, MATH::SIGNEDAXIS_NEGATIVE_Y, 100.0 );
         for ( UInt32 n=0; n<7; ++n )
             scene.AddNode( "Node" + CORE::UInt32ToString( n ), n > 0 ? 0 : -1 );
-        scene.sequences.push_back( MakeFullSequence() );
+        scene.m_sequences.push_back( MakeFullSequence() );
 
         CConversionReport report;
         report.SelectAsset( "sequence.stub" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
         // centimetres to metres: 500 -> 5 with the tangents ( 10, 20 ) -> ( 0.1, 0.2 ), the angles of the field of view stay
-        const CAssetSequence& normalised = scene.sequences[ 0 ];
-        ASSERT_TRUE( NearValue( 5.0f, normalised.properties[ 1 ].keys[ 0 ].value, 1e-4f ) && NearValue( 1.0f, normalised.properties[ 1 ].keys[ 1 ].value, 1e-4f ) );
-        ASSERT_TRUE( NearValue( 0.1f, normalised.properties[ 1 ].keys[ 0 ].inTangent, 1e-5f ) && NearValue( 0.2f, normalised.properties[ 1 ].keys[ 0 ].outTangent, 1e-5f ) );
-        ASSERT_TRUE( NearValue( 1.5f, normalised.properties[ 0 ].keys[ 0 ].value ) && NearValue( 0.25f, normalised.properties[ 0 ].keys[ 0 ].outTangent ) );
-        ASSERT_TRUE( 1.0f == normalised.properties[ 2 ].keys[ 1 ].value );
+        const CAssetSequence& normalised = scene.m_sequences[ 0 ];
+        ASSERT_TRUE( NearValue( 5.0f, normalised.m_properties[ 1 ].keys[ 0 ].value, 1e-4f ) && NearValue( 1.0f, normalised.m_properties[ 1 ].keys[ 1 ].value, 1e-4f ) );
+        ASSERT_TRUE( NearValue( 0.1f, normalised.m_properties[ 1 ].keys[ 0 ].inTangent, 1e-5f ) && NearValue( 0.2f, normalised.m_properties[ 1 ].keys[ 0 ].outTangent, 1e-5f ) );
+        ASSERT_TRUE( NearValue( 1.5f, normalised.m_properties[ 0 ].keys[ 0 ].value ) && NearValue( 0.25f, normalised.m_properties[ 0 ].keys[ 0 ].outTangent ) );
+        ASSERT_TRUE( 1.0f == normalised.m_properties[ 2 ].keys[ 1 ].value );
 
         // the scene removes nodes and its sequences follow
         CAssetScene::TUInt32Set removed;
         removed.insert( 2 );
         ASSERT_TRUE( 1 == scene.RemoveNodes( removed ) );
-        ASSERT_TRUE( 1 == scene.sequences.size() && 1 == scene.sequences[ 0 ].properties.size() );
-        ASSERT_TRUE( 2 == scene.sequences[ 0 ].properties[ 0 ].node );
+        ASSERT_TRUE( 1 == scene.m_sequences.size() && 1 == scene.m_sequences[ 0 ].m_properties.size() );
+        ASSERT_TRUE( 2 == scene.m_sequences[ 0 ].m_properties[ 0 ].node );
     }
     catch( ... )
     {
@@ -430,31 +430,31 @@ PerformAssetCameraSequenceTests( void )
         CAssetMaterial material;
         for ( UInt32 m=0; m<4; ++m )
         {
-            material.name = "Material" + CORE::UInt32ToString( m );
-            material.roughnessFactor = m < 2 ? 0.25f : 0.75f;
-            scene.materials.push_back( material );
+            material.m_name = "Material" + CORE::UInt32ToString( m );
+            material.m_roughnessFactor = m < 2 ? 0.25f : 0.75f;
+            scene.m_materials.push_back( material );
         }
-        scene.sequences.push_back( MakeFullSequence() );
-        ASSERT_TRUE( scene.sequences[ 0 ].HasTrackOfMaterial( 1 ) && !scene.sequences[ 0 ].HasTrackOfMaterial( 0 ) );
+        scene.m_sequences.push_back( MakeFullSequence() );
+        ASSERT_TRUE( scene.m_sequences[ 0 ].HasTrackOfMaterial( 1 ) && !scene.m_sequences[ 0 ].HasTrackOfMaterial( 0 ) );
         CConversionReport report;
         report.SelectAsset( "sequence.stub" );
         CMergeIdenticalMaterialsPostProcessor merge;
         ASSERT_TRUE( merge.Process( scene, CORE::CDataNode(), report ) );
-        ASSERT_TRUE( 3 == scene.materials.size() && 2 == scene.sequences[ 0 ].materials.size() );
+        ASSERT_TRUE( 3 == scene.m_materials.size() && 2 == scene.m_sequences[ 0 ].m_materials.size() );
 
         CAssetScene::TUInt32Set removed;
         removed.insert( 0 );
         ASSERT_TRUE( 1 == scene.RemoveMaterials( removed ) );
-        ASSERT_TRUE( 2 == scene.sequences[ 0 ].materials.size() && 0 == scene.sequences[ 0 ].materials[ 0 ].material && -1 == scene.sequences[ 0 ].materials[ 1 ].material );
-        ASSERT_TRUE( "Material1" == scene.materials[ 0 ].name );
+        ASSERT_TRUE( 2 == scene.m_sequences[ 0 ].m_materials.size() && 0 == scene.m_sequences[ 0 ].m_materials[ 0 ].material && -1 == scene.m_sequences[ 0 ].m_materials[ 1 ].material );
+        ASSERT_TRUE( "Material1" == scene.m_materials[ 0 ].m_name );
         scene.ReplaceMaterial( 0, 1 );
-        ASSERT_TRUE( 1 == scene.sequences[ 0 ].materials[ 0 ].material );
+        ASSERT_TRUE( 1 == scene.m_sequences[ 0 ].m_materials[ 0 ].material );
 
         // the track goes with its material, that of the collection stays
         removed.clear();
         removed.insert( 1 );
         ASSERT_TRUE( 1 == scene.RemoveMaterials( removed ) );
-        ASSERT_TRUE( 1 == scene.sequences[ 0 ].materials.size() && "Weather" == scene.sequences[ 0 ].materials[ 0 ].collection );
+        ASSERT_TRUE( 1 == scene.m_sequences[ 0 ].m_materials.size() && "Weather" == scene.m_sequences[ 0 ].m_materials[ 0 ].collection );
     }
     catch( ... )
     {
@@ -473,9 +473,9 @@ PerformAssetCameraSequenceTests( void )
         camera.name = "Cut";
         camera.horizontalFov = 1.5707964f;
         camera.focalLength = 35.0f;
-        scene.cameras.push_back( camera );
-        scene.nodes[ 2 ].camera = 0;
-        scene.sequences.push_back( MakeFullSequence() );
+        scene.m_cameras.push_back( camera );
+        scene.m_nodes[ 2 ].camera = 0;
+        scene.m_sequences.push_back( MakeFullSequence() );
 
         CConversionReportEntry entry;
         CAssetPackContext context;
@@ -488,7 +488,7 @@ PerformAssetCameraSequenceTests( void )
         ASSERT_TRUE( CConversionSidecar::ReadCameras( parsed, cameras ) && 1 == cameras.size() && "Cut" == cameras[ 0 ].name );
         GUCEF::vector< CAssetSequence > sequences;
         ASSERT_TRUE( CConversionSidecar::ReadSequences( parsed, sequences ) && 1 == sequences.size() );
-        ASSERT_TRUE( SameSequence( scene.sequences[ 0 ], sequences[ 0 ] ) );
+        ASSERT_TRUE( SameSequence( scene.m_sequences[ 0 ], sequences[ 0 ] ) );
         const CORE::CDataNode* list = parsed.FindChild( "sequences" );
         ASSERT_TRUE( GUCEF_NULL != list && GUCEF_NULL != list->GetFirstChild() );
         ASSERT_TRUE( "Node1" == list->GetFirstChild()->GetAttributeValueOrChildValueByName( "nodeName" ).AsString() );

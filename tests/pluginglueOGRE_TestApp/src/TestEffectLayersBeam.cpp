@@ -97,12 +97,12 @@ MakeEffect( const char* id, TLayer layer )
 {GUCEF_TRACE;
 
     TDefinition def;
-    def.id = id;
-    def.duration = 0.0f;
-    def.fadeOutTime = 0.25f;
-    def.category = "attack";
+    def.m_id = id;
+    def.m_duration = 0.0f;
+    def.m_fadeOutTime = 0.25f;
+    def.m_category = "attack";
     layer.name = "layer";
-    def.layers.push_back( layer );
+    def.m_layers.push_back( layer );
     return def;
 }
 

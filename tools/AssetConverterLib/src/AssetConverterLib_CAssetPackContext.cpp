@@ -161,12 +161,12 @@ CAssetPackContext::Open( const CAssetPackManifest& manifest )
         CORE::CString archiveType;
         if ( !vfs.TryGetArchiveTypeForFile( source, archiveType ) || archiveType.IsNULLOrEmpty() )
         {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetPackContext: The source " << source << " of pack " << manifest.id << " is no archive the VFS can read (is the plugin of its format loaded?)" );
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetPackContext: The source " << source << " of pack " << manifest.m_id << " is no archive the VFS can read (is the plugin of its format loaded?)" );
             return false;
         }
         // by its path, which every archive type supports; else from the opened file, which works for archives in archives
-        const CORE::CString mountName = "AssetConverter/" + manifest.id;
-        const CORE::CString mountPoint = "assetpacks/" + manifest.id;
+        const CORE::CString mountName = "AssetConverter/" + manifest.m_id;
+        const CORE::CString mountPoint = "assetpacks/" + manifest.m_id;
         bool mounted = vfs.MountArchive( mountName, source, archiveType, mountPoint, false, false );
         if ( !mounted )
         {
@@ -175,7 +175,7 @@ CAssetPackContext::Open( const CAssetPackManifest& manifest )
         }
         if ( !mounted )
         {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetPackContext: The source " << source << " of pack " << manifest.id << " cannot be mounted as " << archiveType );
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetPackContext: The source " << source << " of pack " << manifest.m_id << " cannot be mounted as " << archiveType );
             return false;
         }
         m_mountName = mountName;
@@ -183,7 +183,7 @@ CAssetPackContext::Open( const CAssetPackManifest& manifest )
     }
     else
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetPackContext: The source " << source << " of pack " << manifest.id << " is neither a folder nor a file of the VFS" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetPackContext: The source " << source << " of pack " << manifest.m_id << " is neither a folder nor a file of the VFS" );
         return false;
     }
 
@@ -205,7 +205,7 @@ CAssetPackContext::Open( const CAssetPackManifest& manifest )
     std::sort( m_archiveFiles.begin(), m_archiveFiles.end() );
     FilesChanged();
     m_open = true;
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackContext: Pack " << manifest.id << " has " << (UInt32) m_files.size() << " files in " << m_sourceRoot );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackContext: Pack " << manifest.m_id << " has " << (UInt32) m_files.size() << " files in " << m_sourceRoot );
     return true;
 }
 
@@ -326,7 +326,7 @@ CAssetPackContext::AddArchiveFiles( const CORE::CString& archivePath, CORE::CStr
         problem.message = "the archive file cannot be opened: " + result.ToString();
         problem.limitReached = CORE::FILESYSTEMACCESS_ARCHIVE_LIMIT_REACHED == result.result;
         m_archiveProblems.push_back( problem );
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackContext: Pack " << m_manifest.id << ": " << archivePath << ": " << problem.message );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackContext: Pack " << m_manifest.m_id << ": " << archivePath << ": " << problem.message );
         return false;
     }
     m_listedArchives.insert( archivePath );
@@ -340,7 +340,7 @@ CAssetPackContext::AddArchiveFiles( const CORE::CString& archivePath, CORE::CStr
             continue;
         if ( !StaysInSource( inside ) )
         {
-            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackContext: Pack " << m_manifest.id << ": the member \"" << inside << "\" of " << archivePath << " is left out: its name leads outside of the archive" );
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackContext: Pack " << m_manifest.m_id << ": the member \"" << inside << "\" of " << archivePath << " is left out: its name leads outside of the archive" );
             continue;
         }
         const CORE::CString assetPath = archivePath + "/" + inside;
@@ -375,8 +375,8 @@ CAssetPackContext::ExpandArchives( const TImporterVector& importers )
         if ( !vfs.TryGetArchiveTypeForFile( ToVfsPath( archivePath ), archiveType ) )
             continue;
         bool leftClosed = false;
-        for ( size_t e=0; e<m_manifest.exclude.size() && !leftClosed; ++e )
-            leftClosed = CORE::CGlobPattern::IsMatch( m_manifest.exclude[ e ], archivePath, false );
+        for ( size_t e=0; e<m_manifest.m_exclude.size() && !leftClosed; ++e )
+            leftClosed = CORE::CGlobPattern::IsMatch( m_manifest.m_exclude[ e ], archivePath, false );
         for ( size_t i=0; i<importers.size() && !leftClosed; ++i )
             leftClosed = importers[ i ]->ConsumesArchive( ToVfsPath( archivePath ), *this );
         if ( leftClosed )
@@ -402,7 +402,7 @@ CAssetPackContext::ExpandArchives( const TImporterVector& importers )
     FilesChanged();
     if ( !m_listedArchives.empty() )
     {
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackContext: Pack " << m_manifest.id << ": " << (UInt32) m_listedArchives.size() << " archive files were looked into, with them the pack has " << (UInt32) m_files.size() << " files" );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackContext: Pack " << m_manifest.m_id << ": " << (UInt32) m_listedArchives.size() << " archive files were looked into, with them the pack has " << (UInt32) m_files.size() << " files" );
     }
 }
 

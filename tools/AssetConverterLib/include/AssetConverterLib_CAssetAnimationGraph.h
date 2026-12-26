@@ -70,8 +70,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetAnimationGraph
     static const char* const ClipTokenPrefix;           /**< "@clip:" */
     static const char* const ProgramTokenPrefix;        /**< "@program:" */
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SParameter
+    class ASSETCONVERTERLIB_PUBLIC_CPP SParameter
     {
+        public:
+
         CORE::CString name;
         CORE::CString type;                             /**< "float", "int", "bool", "trigger", "vector2", "vector3" */
         Float32 defaultValue[ 3 ];
@@ -83,16 +85,20 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetAnimationGraph
         SParameter( void );
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SClipReference
+    class ASSETCONVERTERLIB_PUBLIC_CPP SClipReference
     {
+        public:
+
         CORE::CString assetPath;                        /**< VFS path of the asset whose conversion writes the clip; empty: this asset */
         CORE::CString animationName;                    /**< the CAssetAnimation::name of that conversion */
 
         SClipReference( void );
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SProgramReference
+    class ASSETCONVERTERLIB_PUBLIC_CPP SProgramReference
     {
+        public:
+
         CORE::CString assetPath;                        /**< VFS path of the asset whose conversion writes the rig program; empty: this asset */
         CORE::CString programName;                      /**< the CAssetRigDocument::name of the program */
 

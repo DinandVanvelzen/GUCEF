@@ -150,8 +150,8 @@ CUnrealRigConverter::AddToScene( const ASSETCONVERTER::CAssetRigDocument& docume
     for ( UInt32 suffix=2; ; ++suffix )
     {
         bool taken = false;
-        for ( size_t i=0; i<scene.rigDocuments.size() && !taken; ++i )
-            taken = scene.rigDocuments[ i ].kind == added.kind && scene.rigDocuments[ i ].name == added.name;
+        for ( size_t i=0; i<scene.m_rigDocuments.size() && !taken; ++i )
+            taken = scene.m_rigDocuments[ i ].kind == added.kind && scene.m_rigDocuments[ i ].name == added.name;
         if ( !taken )
             break;
         added.name = baseName + "_" + CORE::UInt32ToString( suffix );
@@ -166,7 +166,7 @@ CUnrealRigConverter::AddToScene( const ASSETCONVERTER::CAssetRigDocument& docume
     else
     if ( ASSETCONVERTER::CAssetRigDocument::KindIkRig == added.kind )
         report.AddInfo( "unreal", added.name, "IK rig: " + DescribeIkRig( added.document ) );
-    scene.rigDocuments.push_back( added );
+    scene.m_rigDocuments.push_back( added );
     return true;
 }
 

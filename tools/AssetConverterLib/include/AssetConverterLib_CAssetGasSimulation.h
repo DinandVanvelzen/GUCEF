@@ -62,8 +62,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetGasSimulation
 {
     public:
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP STurbulence
+    class ASSETCONVERTERLIB_PUBLIC_CPP STurbulence
     {
+        public:
+
         bool enabled;
         Float32 frequency;              /**< noise cells per metre */
         Float32 speed;                  /**< noise cells per second */
@@ -75,8 +77,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetGasSimulation
         STurbulence( void );
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SSource
+    class ASSETCONVERTERLIB_PUBLIC_CPP SSource
     {
+        public:
+
         Int32 sourceParticleSystem;     /**< index into the particle systems of the scene whose particles are the source; -1: a sphere */
         Float32 position[ 3 ];          /**< of the sphere, from the centre of the grid */
         Float32 radius;
@@ -98,8 +102,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetGasSimulation
     };
     typedef GUCEF::vector< SSource > TSourceVector;
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SLight
+    class ASSETCONVERTERLIB_PUBLIC_CPP SLight
     {
+        public:
+
         bool enabled;
         bool fromScene;
         Float32 direction[ 3 ];         /**< from the volume towards the light */
@@ -110,8 +116,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetGasSimulation
         SLight( void );
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SRampKey
+    class ASSETCONVERTERLIB_PUBLIC_CPP SRampKey
     {
+        public:
+
         Float32 t;
         Float32 colour[ 3 ];
         SRampKey( void );

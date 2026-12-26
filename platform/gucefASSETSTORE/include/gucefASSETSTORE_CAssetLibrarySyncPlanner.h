@@ -122,8 +122,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetLibrarySyncPlanner
     public:
 
     /** One download of the work list: a format of an item with the revision the plan saw */
-    struct GUCEF_ASSETSTORE_PUBLIC_CPP SWorkItem
+    class GUCEF_ASSETSTORE_PUBLIC_CPP SWorkItem
     {
+        public:
+
         CORE::CString itemId;
         CORE::CString title;
         CORE::CString formatId;
@@ -241,16 +243,22 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetLibrarySyncPlanner
 
     private:
 
-    struct SFormat
+    class SFormat
     {
+        public:
+
         CORE::CString formatId;
         UInt64 bytes;
         bool sizeKnown;
+    
+        SFormat( void ) : formatId(), bytes( 0 ), sizeKnown( false ) {}
     };
     typedef GUCEF::vector< SFormat > TFormatVector;
 
-    struct SListed
+    class SListed
     {
+        public:
+
         CORE::CString itemId;
         CORE::CString title;
         CORE::CString listingType;
@@ -268,15 +276,21 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetLibrarySyncPlanner
         UInt32 allFormatCount;
         bool enriched;
         TFormatVector formats;
+    
+        SListed( void ) : itemId(), title(), listingType(), licenceClass(), downloadable( false ), unavailableReason(), revision(), changedAtMs( 0 ), acquiredAtMs( 0 ), listingFingerprint(), formatFingerprint(), entryFingerprint(), formatsLevel( 0 ), listIndex( 0 ), allFormatCount( 0 ), enriched( false ), formats() {}
     };
     typedef GUCEF::vector< SListed > TListedVector;
 
-    struct SPack
+    class SPack
     {
+        public:
+
         CORE::CString packId;
         CORE::CString itemId;
         TAssetPackState state;
         Int64 ingestedMs;
+    
+        SPack( void ) : packId(), itemId(), state( ASSETPACK_STATE_STAGED ), ingestedMs( 0 ) {}
     };
     typedef GUCEF::vector< SPack > TPackVector;
 

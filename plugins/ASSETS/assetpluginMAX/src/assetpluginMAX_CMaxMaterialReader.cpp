@@ -179,21 +179,21 @@ CMaxMaterialReader::ReadMaterial( Int32 object )
         return (*known).second;
 
     ASSETCONVERTER::CAssetMaterial material;
-    material.name = GetMaterialName( object );
+    material.m_name = GetMaterialName( object );
     const CMaxClass* materialClass = m_scene.GetObjectClass( (UInt32) object );
     if ( GUCEF_NULL != materialClass )
-        material.source.shaderName = materialClass->name;
+        material.m_source.shaderName = materialClass->name;
     if ( GUCEF_NULL != materialClass && materialClass->IsOfFamily( SuperClassMaterial, ClassStandardMaterialA ) )
     {
         ReadStandardMaterial( object, material );
     }
     else
     {
-        m_report.AddApproximation( SourceName, material.name, "the material class \"" + ( GUCEF_NULL != materialClass ? materialClass->name : CORE::CString( "unknown" ) ) +
+        m_report.AddApproximation( SourceName, material.m_name, "the material class \"" + ( GUCEF_NULL != materialClass ? materialClass->name : CORE::CString( "unknown" ) ) +
                                    "\" is not converted: the material has the default appearance" );
     }
-    m_output.materials.push_back( material );
-    const Int32 index = (Int32) m_output.materials.size() - 1;
+    m_output.m_materials.push_back( material );
+    const Int32 index = (Int32) m_output.m_materials.size() - 1;
     m_materials[ object ] = index;
     return index;
 }
@@ -242,13 +242,13 @@ CMaxMaterialReader::ReadStandardMaterial( Int32 object, ASSETCONVERTER::CAssetMa
     extended.GetFloat( StdMaterialOpacity, opacity );
     opacity = Clamp01( opacity );
     for ( UInt32 c=0; c<3; ++c )
-        material.baseColorFactor[ c ] = Clamp01( diffuse[ c ] );
-    material.baseColorFactor[ 3 ] = opacity;
+        material.m_baseColorFactor[ c ] = Clamp01( diffuse[ c ] );
+    material.m_baseColorFactor[ 3 ] = opacity;
     if ( opacity < 1.0f )
-        material.alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
+        material.m_alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
     Int32 twoSided = 0;
     basic.GetInt( StdMaterialTwoSided, twoSided );
-    material.doubleSided = 0 != twoSided;
+    material.m_doubleSided = 0 != twoSided;
 
     // the self illumination: a colour, or the diffuse colour by an amount
     Int32 useColour = 0;
@@ -258,17 +258,17 @@ CMaxMaterialReader::ReadStandardMaterial( Int32 object, ASSETCONVERTER::CAssetMa
     shader.GetFloat( ShaderSelfIllumAmount, amount );
     shader.GetFloats( ShaderSelfIllumColour, 3, illumination );
     for ( UInt32 c=0; c<3; ++c )
-        material.emissiveFactor[ c ] = Clamp01( 0 != useColour ? illumination[ c ] : diffuse[ c ] * amount );
+        material.m_emissiveFactor[ c ] = Clamp01( 0 != useColour ? illumination[ c ] : diffuse[ c ] * amount );
 
     // Blinn and Phong shading has no metal: the roughness follows from the specular level and the glossiness
     Float32 level = 0.0f;
     Float32 glossiness = 0.0f;
     shader.GetFloat( ShaderSpecularLevel, level );
     shader.GetFloat( ShaderGlossiness, glossiness );
-    material.metallicFactor = 0.0f;
-    material.roughnessFactor = level <= 0.0f ? 1.0f : 1.0f - Clamp01( glossiness );
+    material.m_metallicFactor = 0.0f;
+    material.m_roughnessFactor = level <= 0.0f ? 1.0f : 1.0f - Clamp01( glossiness );
     if ( level > 0.0f )
-        m_report.AddApproximation( SourceName, material.name, "roughness is 1 - glossiness of the Standard material; the specular level only decides whether there is a highlight" );
+        m_report.AddApproximation( SourceName, material.m_name, "roughness is 1 - glossiness of the Standard material; the specular level only decides whether there is a highlight" );
 
     if ( texmaps >= 0 )
         ReadMaps( texmaps, material );
@@ -291,20 +291,20 @@ CMaxMaterialReader::ReadMaps( Int32 texmaps, ASSETCONVERTER::CAssetMaterial& mat
         ASSETCONVERTER::CAssetTextureReference reference;
         if ( TexmapDiffuse == map )
         {
-            if ( ReadBitmap( slots[ s ], material.name, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, reference ) )
-                material.baseColorTexture = reference;
+            if ( ReadBitmap( slots[ s ], material.m_name, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, reference ) )
+                material.m_baseColorTexture = reference;
         }
         else if ( TexmapSelfIllumination == map )
         {
-            if ( ReadBitmap( slots[ s ], material.name, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, reference ) )
+            if ( ReadBitmap( slots[ s ], material.m_name, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, reference ) )
             {
-                material.emissiveTexture = reference;
-                material.emissiveFactor[ 0 ] = material.emissiveFactor[ 1 ] = material.emissiveFactor[ 2 ] = 1.0f;
+                material.m_emissiveTexture = reference;
+                material.m_emissiveFactor[ 0 ] = material.m_emissiveFactor[ 1 ] = material.m_emissiveFactor[ 2 ] = 1.0f;
             }
         }
         else
         {
-            m_report.AddSkipped( SourceName, material.name, "the " + slotName + " map is not converted: the Standard (Legacy) shading of the " + slotName + " map has no equivalent in the material model" );
+            m_report.AddSkipped( SourceName, material.m_name, "the " + slotName + " map is not converted: the Standard (Legacy) shading of the " + slotName + " map has no equivalent in the material model" );
         }
     }
 }
@@ -365,11 +365,11 @@ CMaxMaterialReader::ReadBitmap( Int32 bitmap, const CORE::CString& owner, ASSETC
     else
     {
         ASSETCONVERTER::CAssetTexture result;
-        result.name = ASSETCONVERTER::CVfsPaths::NameOf( resolved );
-        result.sources.push_back( resolved );
-        result.usage = usage;
-        m_output.textures.push_back( result );
-        texture = (Int32) m_output.textures.size() - 1;
+        result.m_name = ASSETCONVERTER::CVfsPaths::NameOf( resolved );
+        result.m_sources.push_back( resolved );
+        result.m_usage = usage;
+        m_output.m_textures.push_back( result );
+        texture = (Int32) m_output.m_textures.size() - 1;
         m_textures[ key ] = texture;
         m_output.AddDependency( resolved );
         m_output.AddReference( ASSETCONVERTER::CAssetReference::KindUsesTexture, resolved, path );

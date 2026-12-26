@@ -143,9 +143,9 @@ CAbcSceneBuilder::Build( void )
     }
     FinishAnimation();
 
-    m_report.AddInfo( SourceName, m_vfsPath, "read " + CORE::UInt32ToString( (UInt32) m_scene.nodes.size() ) + " nodes, " + CORE::UInt32ToString( (UInt32) m_scene.meshes.size() ) + " meshes, " +
-                      CORE::UInt32ToString( (UInt32) m_scene.materials.size() ) + " materials, " + CORE::UInt32ToString( (UInt32) m_scene.cameras.size() ) + " cameras and " +
-                      CORE::UInt32ToString( (UInt32) m_scene.animations.size() ) + " animations" );
+    m_report.AddInfo( SourceName, m_vfsPath, "read " + CORE::UInt32ToString( (UInt32) m_scene.m_nodes.size() ) + " nodes, " + CORE::UInt32ToString( (UInt32) m_scene.m_meshes.size() ) + " meshes, " +
+                      CORE::UInt32ToString( (UInt32) m_scene.m_materials.size() ) + " materials, " + CORE::UInt32ToString( (UInt32) m_scene.m_cameras.size() ) + " cameras and " +
+                      CORE::UInt32ToString( (UInt32) m_scene.m_animations.size() ) + " animations" );
     return true;
 }
 
@@ -155,16 +155,16 @@ void
 CAbcSceneBuilder::ReadFacts( void )
 {GUCEF_TRACE;
 
-    if ( m_scene.provenance.sourceFormat.IsNULLOrEmpty() )
-        m_scene.provenance.sourceFormat = "abc";
-    if ( m_scene.name.IsNULLOrEmpty() )
-        m_scene.name = ASSETCONVERTER::CVfsPaths::StemOf( m_vfsPath );
+    if ( m_scene.m_provenance.sourceFormat.IsNULLOrEmpty() )
+        m_scene.m_provenance.sourceFormat = "abc";
+    if ( m_scene.m_name.IsNULLOrEmpty() )
+        m_scene.m_name = ASSETCONVERTER::CVfsPaths::StemOf( m_vfsPath );
 
     // right is +X, up is +Y and the camera looks along -Z
-    m_scene.coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Y, MATH::SIGNEDAXIS_NEGATIVE_Z, 1.0f );
+    m_scene.m_coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Y, MATH::SIGNEDAXIS_NEGATIVE_Z, 1.0f );
     m_report.AddApproximation( SourceName, m_vfsPath, "the archive does not state the unit of its lengths: one unit is taken as one metre" );
 
-    CORE::CDataNode* facts = m_scene.extras.AddChild( "alembic", GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* facts = m_scene.m_extras.AddChild( "alembic", GUCEF_DATATYPE_OBJECT );
     facts->SetAttribute( "libraryVersion", m_archive.GetLibraryVersion() );
     facts->SetAttribute( "objects", m_archive.GetObjectCount() );
     CORE::CDataNode* meta = facts->AddChild( "metaData", GUCEF_DATATYPE_OBJECT );
@@ -177,7 +177,7 @@ CORE::CDataNode*
 CAbcSceneBuilder::GetNodeFacts( UInt32 node )
 {GUCEF_TRACE;
 
-    CORE::CDataNode& extras = m_scene.nodes[ node ].extras;
+    CORE::CDataNode& extras = m_scene.m_nodes[ node ].extras;
     CORE::CDataNode* facts = extras.FindChild( "alembic" );
     return GUCEF_NULL != facts ? facts : extras.AddChild( "alembic", GUCEF_DATATYPE_OBJECT );
 }
@@ -309,7 +309,7 @@ CAbcSceneBuilder::ReadXform( UInt32 object, UInt32 node )
         return;
     }
     bool sheared = !ASSETCONVERTER::CTransformChannelBuilder::FromMatrix( matrix, transform );
-    m_scene.nodes[ node ].transform = transform;
+    m_scene.m_nodes[ node ].transform = transform;
 
     const UInt64 samples = reader.GetSampleCount();
     if ( !reader.IsConstant() && samples > 1 )
@@ -339,15 +339,15 @@ Int32
 CAbcSceneBuilder::FindOrAddMaterial( const CORE::CString& name )
 {GUCEF_TRACE;
 
-    for ( size_t m=0; m<m_scene.materials.size(); ++m )
-        if ( m_scene.materials[ m ].name == name )
+    for ( size_t m=0; m<m_scene.m_materials.size(); ++m )
+        if ( m_scene.m_materials[ m ].m_name == name )
             return (Int32) m;
 
     ASSETCONVERTER::CAssetMaterial material;
-    material.name = name;
-    m_scene.materials.push_back( material );
+    material.m_name = name;
+    m_scene.m_materials.push_back( material );
     m_report.AddApproximation( SourceName, name, "an Alembic archive holds no material data: the face set \"" + name + "\" becomes a material with default values, named like the face set" );
-    return (Int32) ( m_scene.materials.size() - 1 );
+    return (Int32) ( m_scene.m_materials.size() - 1 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -453,8 +453,8 @@ CAbcSceneBuilder::ReadMesh( UInt32 object, UInt32 node, bool isSubD )
         m_report.AddApproximation( SourceName, fullName, "the faces change over time: the first sample is converted" );
     }
 
-    m_scene.nodes[ node ].mesh = (Int32) m_scene.meshes.size();
-    m_scene.meshes.push_back( mesh );
+    m_scene.m_nodes[ node ].mesh = (Int32) m_scene.m_meshes.size();
+    m_scene.m_meshes.push_back( mesh );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -508,7 +508,7 @@ CAbcSceneBuilder::ReadMorphSamples( const CAbcMeshReader& reader, ASSETCONVERTER
             for ( size_t v=0; v<points.size(); ++v )
                 for ( UInt32 c=0; c<3; ++c )
                     target.positionDeltas[ v * 3 + c ] = positions[ points[ v ] * 3 + c ] - basePositions[ points[ v ] * 3 + c ];
-            mesh.subMeshes[ sm ].morphTargets.push_back( target );
+            mesh.subMeshes[ sm ].m_morphTargets.push_back( target );
         }
         ++targets;
     }
@@ -553,8 +553,8 @@ CAbcSceneBuilder::ReadCamera( UInt32 object, UInt32 node )
         m_report.AddSkipped( SourceName, source.GetFullName(), "the camera has " + CORE::UInt32ToString( (UInt32) reader.GetSampleCount() ) + " samples: the lens values of the first are converted, the animation of the transform of the camera is converted" );
     if ( reader.HasFilmBackOperations() )
         m_report.AddSkipped( SourceName, source.GetFullName(), "the film back operations of the camera are not applied" );
-    m_scene.nodes[ node ].camera = (Int32) m_scene.cameras.size();
-    m_scene.cameras.push_back( camera );
+    m_scene.m_nodes[ node ].camera = (Int32) m_scene.m_cameras.size();
+    m_scene.m_cameras.push_back( camera );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -633,13 +633,13 @@ CAbcSceneBuilder::FinishAnimation( void )
     if ( m_animation.channels.empty() )
         return;
     const Float32 rate = m_frameRate > 0.0f ? m_frameRate : 24.0f;
-    m_animation.name = m_scene.name.IsNULLOrEmpty() ? CORE::CString( "alembic" ) : m_scene.name;
+    m_animation.name = m_scene.m_name.IsNULLOrEmpty() ? CORE::CString( "alembic" ) : m_scene.m_name;
     m_animation.sampled = false;
     m_animation.frameRate = rate;
     m_animation.firstFrame = m_firstTime * rate;
     m_animation.lastFrame = m_lastTime * rate;
     m_animation.loop = false;
-    m_scene.animations.push_back( m_animation );
+    m_scene.m_animations.push_back( m_animation );
 }
 
 /*-------------------------------------------------------------------------//

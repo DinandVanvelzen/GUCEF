@@ -696,11 +696,11 @@ class CCookedStoreFixture
         hook.SetSettings( settings );
 
         ASSETSTORE::CAssetConversionRequest request;
-        request.pack.packId = "Props";
-        request.pack.sourceId = "disk";
-        request.pack.title = "Props";
-        request.pack.licence.licenceClass = "attribution";
-        request.pack.licence.name = "CC BY 4.0";
+        request.pack.m_packId = "Props";
+        request.pack.m_sourceId = "disk";
+        request.pack.m_title = "Props";
+        request.pack.m_licence.m_licenceClass = "attribution";
+        request.pack.m_licence.m_name = "CC BY 4.0";
         request.sourceVfsPath = "xtwstore/original/disk/Props";
         request.convertedVfsFolder = "xtwstore/intermediate/disk/Props";
         request.convertedPathPrefix = "intermediate/disk/Props";
@@ -712,12 +712,12 @@ class CCookedStoreFixture
 
         ASSETSTORE::TAssetRecordVector assets;
         ASSETSTORE::CAssetRecord asset;
-        asset.assetId = "asCrossTargetBox";
-        asset.packId = "Props";
-        asset.name = "box";
-        asset.kind = "model";
-        asset.sourceFormat = "gltf";
-        asset.originalPath = "box.gltf";
+        asset.m_assetId = "asCrossTargetBox";
+        asset.m_packId = "Props";
+        asset.m_name = "box";
+        asset.m_kind = "model";
+        asset.m_sourceFormat = "gltf";
+        asset.m_originalPath = "box.gltf";
         assets.push_back( asset );
         ASSETSTORE::CAssetConversionOutcome outcome;
         if ( ASSETSTORE::ASSETSTORE_STATUS_OK == hook.ConvertPack( request, assets, outcome ) && 0 == outcome.record.failedCount )

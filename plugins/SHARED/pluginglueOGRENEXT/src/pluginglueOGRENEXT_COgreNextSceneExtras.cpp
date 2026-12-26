@@ -382,10 +382,15 @@ CORE::CString
 COgreNextSceneExtras::GetNameForScene( const CORE::CString& sceneName )
 {GUCEF_TRACE;
 
-    const CORE::CString ending( SceneExtension );
-    if ( sceneName.Length() <= ending.Length() || !sceneName.EndsWith( ending ) )
-        return CORE::CString::Empty;
-    return sceneName.SubstrFromRange( 0, sceneName.Length() - ending.Length() ) + ExtrasExtension;
+    const CORE::CString lower = sceneName.Lowercase();
+    static const char* const endings[] = { ".scene.json", ".gupscene.json", ".gupscene", GUCEF_NULL };
+    for ( size_t i = 0; GUCEF_NULL != endings[ i ]; ++i )
+    {
+        const CORE::CString ending( endings[ i ] );
+        if ( lower.Length() > ending.Length() && lower.EndsWith( ending ) )
+            return sceneName.SubstrFromRange( 0, sceneName.Length() - ending.Length() ) + ExtrasExtension;
+    }
+    return CORE::CString::Empty;
 }
 
 /*-------------------------------------------------------------------------*/

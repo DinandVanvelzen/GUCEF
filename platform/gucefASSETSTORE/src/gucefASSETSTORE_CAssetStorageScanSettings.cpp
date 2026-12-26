@@ -122,13 +122,13 @@ CAssetStorageScanSettings::ParseVendorLicences( const CORE::CString& text, TVend
             continue;
         }
         CAssetLicence licence;
-        licence.licenceClass = value;
+        licence.m_licenceClass = value;
         const CORE::CString::StringVector flags = restrictions.ParseElements( ',', false );
         for ( size_t f=0; f<flags.size(); ++f )
         {
             const CORE::CString flag = Trimmed( flags[ f ] );
             if ( !flag.IsNULLOrEmpty() )
-                licence.restrictions.insert( flag );
+                licence.m_restrictions.insert( flag );
         }
         entries[ vendor.Lowercase() ] = licence;
     }

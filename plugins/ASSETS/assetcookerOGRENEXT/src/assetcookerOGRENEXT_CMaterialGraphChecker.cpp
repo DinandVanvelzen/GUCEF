@@ -157,7 +157,7 @@ CMaterialGraphChecker::NeedsTemplate( const ASSETCONVERTER::CAssetMaterial& mate
     typedef OGRECOMMON::CMaterialGraphCook TCook;
 
     // a datablock has the transparency of a transmission, which a graph does not
-    if ( material.unlit || TCook::HasValue( material, "KHR_materials_transmission", "transmissionFactor", 0.0f ) )
+    if ( material.m_unlit || TCook::HasValue( material, "KHR_materials_transmission", "transmissionFactor", 0.0f ) )
         return false;
     // the factors of a clear coat and of the reflectance and the detail maps are values of the datablock, the textures of the former are not
     const bool hasCoat = TCook::HasValue( material, "KHR_materials_clearcoat", "clearcoatFactor", 0.0f );

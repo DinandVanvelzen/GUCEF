@@ -58,24 +58,24 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetSearchHit : public CORE::CIDataNodeSeria
 {
     public:
 
-    CORE::CString assetId;
-    CORE::CString packId;
-    CORE::CString name;                          /**< the name of the asset, the title of a pack */
-    CORE::CString kind;
-    CORE::CString categoryId;
-    CORE::CString sourceId;
-    CORE::CString seller;
-    CORE::CString packTitle;
-    CORE::CString licenceClass;
-    CORE::CString locationId;
-    CORE::CString vfsPath;
-    bool available;
-    Int64 score;
-    Int64 sizeBytes;
-    Int64 ingestedAtMs;
-    Int64 currentRevision;                       /**< the current revision of the asset, 0 for the plain conversion of its original or for a pack */
-    bool needsReview;                            /**< the current revision of the asset (of an asset of the pack) has entries withheld */
-    Int64 adjustedAssets;                        /**< an asset: 1 when its current revision adjusts it; a pack: the number of its assets that are adjusted */
+    CORE::CString m_assetId;
+    CORE::CString m_packId;
+    CORE::CString m_name;                          /**< the name of the asset, the title of a pack */
+    CORE::CString m_kind;
+    CORE::CString m_categoryId;
+    CORE::CString m_sourceId;
+    CORE::CString m_seller;
+    CORE::CString m_packTitle;
+    CORE::CString m_licenceClass;
+    CORE::CString m_locationId;
+    CORE::CString m_vfsPath;
+    bool m_available;
+    Int64 m_score;
+    Int64 m_sizeBytes;
+    Int64 m_ingestedAtMs;
+    Int64 m_currentRevision;                       /**< the current revision of the asset, 0 for the plain conversion of its original or for a pack */
+    bool m_needsReview;                            /**< the current revision of the asset (of an asset of the pack) has entries withheld */
+    Int64 m_adjustedAssets;                        /**< an asset: 1 when its current revision adjusts it; a pack: the number of its assets that are adjusted */
 
     CAssetSearchHit( void );
     virtual ~CAssetSearchHit() GUCEF_VIRTUAL_OVERRIDE;

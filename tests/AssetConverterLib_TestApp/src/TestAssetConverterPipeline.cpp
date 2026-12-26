@@ -104,17 +104,17 @@ IsEntryWithin( const CORE::CString& packFolder, const CORE::CString& assetPath, 
 {
     secondTargetFiles = 0;
     CAssetCacheEntry entry;
-    if ( !entry.Load( CAssetCacheEntry::GetEntryPath( packFolder + "/intermediate", assetPath ) ) || entry.files.empty() )
+    if ( !entry.Load( CAssetCacheEntry::GetEntryPath( packFolder + "/intermediate", assetPath ) ) || entry.m_files.empty() )
         return false;
     CORE::CString::StringVector paths;
-    for ( size_t f=0; f<entry.files.size(); ++f )
+    for ( size_t f=0; f<entry.m_files.size(); ++f )
     {
-        paths.push_back( entry.files[ f ].path );
-        paths.insert( paths.end(), entry.files[ f ].references.begin(), entry.files[ f ].references.end() );
-        if ( entry.files[ f ].path.HasSubstr( "/out/stubcook2/", true ) >= 0 )
+        paths.push_back( entry.m_files[ f ].path );
+        paths.insert( paths.end(), entry.m_files[ f ].references.begin(), entry.m_files[ f ].references.end() );
+        if ( entry.m_files[ f ].path.HasSubstr( "/out/stubcook2/", true ) >= 0 )
             ++secondTargetFiles;
     }
-    for ( CAssetCacheEntry::THashMap::const_iterator d=entry.dependencies.begin(); d!=entry.dependencies.end(); ++d )
+    for ( CAssetCacheEntry::THashMap::const_iterator d=entry.m_dependencies.begin(); d!=entry.m_dependencies.end(); ++d )
         paths.push_back( (*d).first );
     for ( size_t p=0; p<paths.size(); ++p )
         if ( 0 != CVfsPaths::Normalize( paths[ p ] ).HasSubstr( packFolder + "/", true ) || !VfsFileExists( paths[ p ] ) )
@@ -551,7 +551,7 @@ PerformAssetConverterPipelineTests( void )
         WriteLicence( "ueonly/licences", "rec", false, true, false, false );
         ASSERT_TRUE( ReadVfsText( "work/ueonly/licences/rec.licence.json" ).HasSubstr( "\"referenceOnly\": true", 0 ) > 0 );
         CLicenceRecord probe;
-        ASSERT_TRUE( probe.Load( "work/ueonly/licences/rec.licence.json" ) && probe.referenceOnly && !probe.ueOnly );
+        ASSERT_TRUE( probe.Load( "work/ueonly/licences/rec.licence.json" ) && probe.m_referenceOnly && !probe.m_ueOnly );
         ASSERT_FALSE( RunPack( ueOnly, pipeline, report ) );
         ASSERT_TRUE( report.IsRefused() && report.GetRefusalReason().HasSubstr( "referenceOnly", 0 ) >= 0 );
         WriteLicence( "ueonly/licences", "rec", false, false, true, false );
@@ -726,7 +726,7 @@ PerformAssetConverterPipelineTests( void )
         if ( GUCEF_NULL != result )
         {
             ASSERT_TRUE( result->converted && !result->cached && ACTIVITYREASON_FORCED == result->activity.reason );
-            ASSERT_TRUE( ASSETSTATUS_CONVERTED == StatusOf( result->report, "props/crate.stub" ) && 64 == result->cacheEntry.key.Length() );
+            ASSERT_TRUE( ASSETSTATUS_CONVERTED == StatusOf( result->report, "props/crate.stub" ) && 64 == result->cacheEntry.m_key.Length() );
         }
 
         // and synchronous, on this thread, with the cache entry of the asynchronous one: unchanged, so from the cache

@@ -127,8 +127,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAgentAccess : public CORE::CObservi
     static const UInt32 MaxWaitingCalls = 8;            /**< calls held or asked about at a time; one more is answered busy */
     static const UInt32 WorkerThreads = 16;             /**< of the pool of the server: every waiting call keeps one */
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SOptions
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SOptions
     {
+        public:
+
         CORE::CString stateDir;                 /**< "$APPDATADIR$/AssetWorkbench/agent" */
         UInt32 inboxWaitMs;                     /**< how long a held write waits before it answers busy: 5000 */
         UInt32 confirmTimeoutMs;                /**< how long a question waits before the change is refused: 240000 */
@@ -266,8 +268,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAgentAccess : public CORE::CObservi
     };
 
     /** A change that waits for the answer of the person: a session command or a call of the pool */
-    struct SQuestion
+    class SQuestion
     {
+        public:
+
         CWorkbenchToolCommand* command;                     /**< owned, GUCEF_NULL for a call of the pool */
         CWorkbenchAgentConfirmation::SRequest request;      /**< of a call of the pool */
         CORE::CString key;                                  /**< of its line of the activity */

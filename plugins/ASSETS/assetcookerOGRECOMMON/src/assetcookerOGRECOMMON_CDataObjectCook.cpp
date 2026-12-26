@@ -96,7 +96,7 @@ CDataObjectCook::CDataObjectCook( const ASSETCONVERTER::CAssetScene& scene      
     , m_report( report )
     , m_steps( steps )
     , m_sourceName( sourceName )
-    , m_objects( scene.dataObjects )
+    , m_objects( scene.m_dataObjects )
     , m_files()
     , m_stepCooked( 0 )
 {GUCEF_TRACE;
@@ -142,12 +142,12 @@ CDataObjectCook::Cook( CDataObjectCookContext::TFileCallback addFile, void* cont
     m_files.clear();
     m_stepCooked = 0;
     for ( size_t o=m_objects.size(); o>0; --o )
-        if ( ASSETCONVERTER::CAssetDataObject::IsEditorOnlyKind( m_objects[ o-1 ].kind ) )
+        if ( ASSETCONVERTER::CAssetDataObject::IsEditorOnlyKind( m_objects[ o-1 ].m_kind ) )
             m_objects.erase( m_objects.begin() + ( o-1 ) );
     if ( m_objects.empty() )
         return true;
 
-    CORE::CString codec = m_settings.settings.GetAttributeValueOrChildValueByName( CodecSetting ).AsString( DefaultCodec );
+    CORE::CString codec = m_settings.m_settings.GetAttributeValueOrChildValueByName( CodecSetting ).AsString( DefaultCodec );
     codec = codec.Lowercase();
     if ( !ASSETCONVERTER::CDataFileCodec::IsCodecAvailable( CORE::CString( "x." ) + codec ) )
     {
@@ -156,16 +156,16 @@ CDataObjectCook::Cook( CDataObjectCookContext::TFileCallback addFile, void* cont
         return false;
     }
 
-    CDataObjectCookContext cookContext( m_names, m_steps, m_settings.resourcePath, m_assetPath, codec, m_report, addFile, context, m_sourceName );
+    CDataObjectCookContext cookContext( m_names, m_steps, m_settings.m_resourcePath, m_assetPath, codec, m_report, addFile, context, m_sourceName );
 
     // the names of the files first: objects of the asset refer to each other
     CORE::CString::StringVector fileNames;
     for ( size_t o=0; o<m_objects.size(); ++o )
     {
-        const CIDataObjectCookStep* step = m_steps.Find( m_objects[ o ].kind );
+        const CIDataObjectCookStep* step = m_steps.Find( m_objects[ o ].m_kind );
         const CORE::CString extension = GUCEF_NULL == step ? ASSETCONVERTER::CAssetDataObject::FileExtension : step->GetFileExtension();
-        fileNames.push_back( cookContext.MakeFileName( m_objects[ o ].name, extension ) );
-        cookContext.SetObjectFile( m_objects[ o ].name, fileNames.back() );
+        fileNames.push_back( cookContext.MakeFileName( m_objects[ o ].m_name, extension ) );
+        cookContext.SetObjectFile( m_objects[ o ].m_name, fileNames.back() );
     }
 
     bool ok = true;
@@ -174,9 +174,9 @@ CDataObjectCook::Cook( CDataObjectCookContext::TFileCallback addFile, void* cont
     {
         ASSETCONVERTER::CAssetDataObject object( m_objects[ o ] );
         CORE::CString::StringVector references;
-        cookContext.ResolveReferences( object.payload, references, unresolved );
+        cookContext.ResolveReferences( object.m_payload, references, unresolved );
 
-        CIDataObjectCookStep* step = m_steps.Find( object.kind );
+        CIDataObjectCookStep* step = m_steps.Find( object.m_kind );
         bool written = false;
         if ( GUCEF_NULL != step )
         {
@@ -184,7 +184,7 @@ CDataObjectCook::Cook( CDataObjectCookContext::TFileCallback addFile, void* cont
             if ( written )
                 ++m_stepCooked;
             else
-                m_report.AddError( m_sourceName, object.name, "the cook step of the data object kind \"" + object.kind + "\" failed" );
+                m_report.AddError( m_sourceName, object.m_name, "the cook step of the data object kind \"" + object.m_kind + "\" failed" );
         }
         else
         {
@@ -192,7 +192,7 @@ CDataObjectCook::Cook( CDataObjectCookContext::TFileCallback addFile, void* cont
             object.BuildDocument( document );
             written = cookContext.WriteDocument( fileNames[ o ], document, references );
             if ( !written )
-                m_report.AddError( m_sourceName, object.name, "the data object cannot be written" );
+                m_report.AddError( m_sourceName, object.m_name, "the data object cannot be written" );
         }
         if ( !written )
             ok = false;

@@ -675,11 +675,11 @@ COgreNextIndirectLight::Destroy( void )
 {GUCEF_TRACE;
 
     SetActive( false );
-    delete m_field;
+    OGRE_DELETE m_field;
     m_field = GUCEF_NULL;
-    delete m_lighting;
+    OGRE_DELETE m_lighting;
     m_lighting = GUCEF_NULL;
-    delete m_voxelizer;
+    OGRE_DELETE m_voxelizer;
     m_voxelizer = GUCEF_NULL;
     GUCEF_DELETE m_bodies;
     m_bodies = GUCEF_NULL;
@@ -1058,7 +1058,7 @@ COgreNextIndirectLight::Voxelize( const Ogre::Vector3& eye )
 
     if ( GUCEF_NULL == m_voxelizer )
     {
-        m_voxelizer = new Ogre::VctVoxelizer( Ogre::Id::generateNewId< Ogre::VctVoxelizer >(), Ogre::Root::getSingleton().getRenderSystem(), Ogre::Root::getSingleton().getHlmsManager(), true );
+        m_voxelizer = OGRE_NEW Ogre::VctVoxelizer( Ogre::Id::generateNewId< Ogre::VctVoxelizer >(), Ogre::Root::getSingleton().getRenderSystem(), Ogre::Root::getSingleton().getHlmsManager(), true );
         m_voxelizer->setResolution( m_voxelResolution, m_voxelResolution, m_voxelResolution );
     }
     const Ogre::Aabb cube( m_origin + Ogre::Vector3( m_size * 0.5f ), Ogre::Vector3( m_size * 0.5f ) );
@@ -1102,13 +1102,13 @@ COgreNextIndirectLight::Voxelize( const Ogre::Vector3& eye )
 
     if ( GUCEF_NULL == m_lighting )
     {
-        m_lighting = new Ogre::VctLighting( Ogre::Id::generateNewId< Ogre::VctLighting >(), m_voxelizer, true );
+        m_lighting = OGRE_NEW Ogre::VctLighting( Ogre::Id::generateNewId< Ogre::VctLighting >(), m_voxelizer, true );
         m_lighting->setAllowMultipleBounces( true );
     }
     if ( KIND_FIELD == m_kind )
     {
         if ( GUCEF_NULL == m_field )
-            m_field = new Ogre::IrradianceField( Ogre::Root::getSingletonPtr(), m_sceneManager );
+            m_field = OGRE_NEW Ogre::IrradianceField( Ogre::Root::getSingletonPtr(), m_sceneManager );
         Ogre::IrradianceFieldSettings settings;
         settings.mDepthProbeResolution = 16;
         settings.mIrradianceResolution = 8;

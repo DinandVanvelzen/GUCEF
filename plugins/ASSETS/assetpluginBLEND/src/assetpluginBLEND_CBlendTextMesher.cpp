@@ -262,7 +262,7 @@ UInt32
 Index( ASSETCONVERTER::CAssetSubMesh& sub, Float32 x, Float32 y, Float32 z )
 {
     const UInt32 index = sub.GetVertexCount();
-    sub.positions.push_back( x ); sub.positions.push_back( y ); sub.positions.push_back( z );
+    sub.m_positions.push_back( x ); sub.m_positions.push_back( y ); sub.m_positions.push_back( z );
     return index;
 }
 
@@ -500,7 +500,7 @@ CBlendTextMesher::BuildMesh( const CBlendStructView& curve, const CORE::CString&
         if ( known == subMeshOfSlot.end() )
         {
             ASSETCONVERTER::CAssetSubMesh created;
-            created.materialIndex = item.GetSlot();
+            created.m_materialIndex = item.GetSlot();
             mesh.subMeshes.push_back( created );
             known = subMeshOfSlot.insert( std::make_pair( item.GetSlot(), mesh.subMeshes.size() - 1 ) ).first;
         }
@@ -549,9 +549,9 @@ CBlendTextMesher::BuildMesh( const CBlendStructView& curve, const CORE::CString&
                     Index( sub, points[ p ].x, points[ p ].y, 0 == side ? top : bottom );
                 for ( size_t t=0; t+2<triangles.size(); t+=3 )
                 {
-                    sub.indices.push_back( base + triangles[ t ] );
-                    sub.indices.push_back( base + triangles[ t + ( 0 == side ? 1 : 2 ) ] );
-                    sub.indices.push_back( base + triangles[ t + ( 0 == side ? 2 : 1 ) ] );
+                    sub.m_indices.push_back( base + triangles[ t ] );
+                    sub.m_indices.push_back( base + triangles[ t + ( 0 == side ? 1 : 2 ) ] );
+                    sub.m_indices.push_back( base + triangles[ t + ( 0 == side ? 2 : 1 ) ] );
                 }
             }
 
@@ -587,14 +587,14 @@ CBlendTextMesher::BuildMesh( const CBlendStructView& curve, const CORE::CString&
                     {
                         const UInt32 a = base + j * (UInt32) n + i, b = base + j * (UInt32) n + ( i + 1 ) % (UInt32) n;
                         const UInt32 d = base + ( j + 1 ) * (UInt32) n + i, e = base + ( j + 1 ) * (UInt32) n + ( i + 1 ) % (UInt32) n;
-                        sub.indices.push_back( a ); sub.indices.push_back( b ); sub.indices.push_back( d );
-                        sub.indices.push_back( b ); sub.indices.push_back( e ); sub.indices.push_back( d );
+                        sub.m_indices.push_back( a ); sub.m_indices.push_back( b ); sub.m_indices.push_back( d );
+                        sub.m_indices.push_back( b ); sub.m_indices.push_back( e ); sub.m_indices.push_back( d );
                     }
             }
         }
     }
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-        CBlendMeshEditor::ComputeSurfaceNormals( mesh.subMeshes[ s ], mesh.subMeshes[ s ].normals );
+        CBlendMeshEditor::ComputeSurfaceNormals( mesh.subMeshes[ s ], mesh.subMeshes[ s ].m_normals );
     return !mesh.subMeshes.empty();
 }
 

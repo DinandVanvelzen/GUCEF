@@ -174,13 +174,13 @@ bool
 WriteRecord( const CString& path, const CString& id, const CString& restriction )
 {
     ASSETCONVERTER::CLicenceRecord record;
-    record.id = id;
-    record.store = "Test store";
-    record.product = "Pack " + id;
-    record.licenceName = "Test licence";
-    record.seats = 1;
+    record.m_id = id;
+    record.m_store = "Test store";
+    record.m_product = "Pack " + id;
+    record.m_licenceName = "Test licence";
+    record.m_seats = 1;
     if ( !restriction.IsNULLOrEmpty() )
-        record.restrictions.insert( restriction );
+        record.m_restrictions.insert( restriction );
     CDataNode node( "licence", GUCEF_DATATYPE_OBJECT );
     record.Serialize( node );
     return ASSETCONVERTER::CCanonicalJson::Store( path, node );
@@ -893,7 +893,7 @@ TestRenderThroughTools( void )
             CString error;
             ASSERT_TRUE( toolSet.RegisterInto( rig.GetServer(), error ) );
             CAssetToolsExposure exposure;
-            exposure.maxCapturesPerMinute = 2;
+            exposure.m_maxCapturesPerMinute = 2;
             toolSet.GetContext().GetExposureControl().SetState( exposure );
 
             CDataNode response;

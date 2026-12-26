@@ -222,8 +222,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchChangesController : public CORE::CO
     const CORE::CString& GetFetchProblem( void ) const;
 
     /** The files of a revision and of the current revision of an asset, fetched for a comparison */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SRevisionComparison
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SRevisionComparison
     {
+        public:
+
         CORE::CString assetId;
         Int64 revision;
         Int64 currentRevision;                      /**< -1 until it is known */
@@ -242,8 +244,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchChangesController : public CORE::CO
     const SRevisionComparison& GetComparison( void ) const;
 
     /** What an edit from a revision did */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SEditOutcome
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SEditOutcome
     {
+        public:
+
         CORE::CString assetId;
         CORE::CString servicePath;
         CORE::CString assetPath;
@@ -292,8 +296,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchChangesController : public CORE::CO
     void StartDueWork( void );
 
     /** A request to the service: its future, and whether one was started and not taken yet */
-    struct SSlot
+    class SSlot
     {
+        public:
+
         CORE::CFutureResult future;
         bool armed;
 

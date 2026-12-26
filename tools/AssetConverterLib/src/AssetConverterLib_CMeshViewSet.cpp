@@ -143,20 +143,20 @@ CMeshViewSet::AddPose( const CAssetScene& scene, UInt32 skinIndex, Int32 animati
 {GUCEF_TRACE;
 
     // the matrices of the joints with the nodes where the clip has them
-    const CAssetSkin& skin = scene.skins[ skinIndex ];
-    GUCEF::vector< MATH::TFloat32Matrix4D > locals( scene.nodes.size() );
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
-        locals[ n ] = CSceneMath::ToMatrix( animation >= 0 ? CNodeAnimationSampler( scene, scene.animations[ (size_t) animation ], (UInt32) n ).Sample( time ) : scene.nodes[ n ].transform );
+    const CAssetSkin& skin = scene.m_skins[ skinIndex ];
+    GUCEF::vector< MATH::TFloat32Matrix4D > locals( scene.m_nodes.size() );
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
+        locals[ n ] = CSceneMath::ToMatrix( animation >= 0 ? CNodeAnimationSampler( scene, scene.m_animations[ (size_t) animation ], (UInt32) n ).Sample( time ) : scene.m_nodes[ n ].transform );
     GUCEF::vector< MATH::TFloat32Matrix4D > matrices( skin.joints.size() );
     for ( size_t j=0; j<skin.joints.size(); ++j )
     {
         if ( j < skin.inverseBindMatrices.size() )
             matrices[ j ] = skin.inverseBindMatrices[ j ];
         Int32 node = (Int32) skin.joints[ j ];
-        for ( size_t step=0; node >= 0 && (size_t) node < scene.nodes.size() && step<scene.nodes.size(); ++step )
+        for ( size_t step=0; node >= 0 && (size_t) node < scene.m_nodes.size() && step<scene.m_nodes.size(); ++step )
         {
             matrices[ j ] = CSceneMath::Multiply( locals[ (size_t) node ], matrices[ j ] );
-            node = scene.nodes[ (size_t) node ].parent;
+            node = scene.m_nodes[ (size_t) node ].parent;
         }
     }
 
@@ -167,22 +167,22 @@ CMeshViewSet::AddPose( const CAssetScene& scene, UInt32 skinIndex, Int32 animati
         const CAssetSubMesh& from = m_mesh->subMeshes[ s ];
         pose.subMeshes.push_back( CAssetSubMesh() );
         CAssetSubMesh& to = pose.subMeshes.back();
-        to.indices = from.indices;
-        to.materialIndex = from.materialIndex;
-        to.hiddenBy = from.hiddenBy;
-        to.positions = from.positions;
-        const UInt32 influences = from.influencesPerVertex;
+        to.m_indices = from.m_indices;
+        to.m_materialIndex = from.m_materialIndex;
+        to.m_hiddenBy = from.m_hiddenBy;
+        to.m_positions = from.m_positions;
+        const UInt32 influences = from.m_influencesPerVertex;
         if ( 0 == influences )
             continue;
-        const size_t vertexCount = std::min( from.positions.size() / 3, std::min( from.joints.size(), from.weights.size() ) / influences );
+        const size_t vertexCount = std::min( from.m_positions.size() / 3, std::min( from.m_joints.size(), from.m_weights.size() ) / influences );
         for ( size_t v=0; v<vertexCount; ++v )
         {
-            const Float32* const p = &from.positions[ v*3 ];
+            const Float32* const p = &from.m_positions[ v*3 ];
             Float32 sum[ 3 ] = { 0.0f, 0.0f, 0.0f }, weights = 0.0f;
             for ( UInt32 i=0; i<influences; ++i )
             {
-                const UInt32 joint = from.joints[ v*influences+i ];
-                const Float32 weight = from.weights[ v*influences+i ];
+                const UInt32 joint = from.m_joints[ v*influences+i ];
+                const Float32 weight = from.m_weights[ v*influences+i ];
                 if ( !( weight > 0.0f ) || joint >= matrices.size() )
                     continue;
                 const MATH::TFloat32Matrix4D& m = matrices[ joint ];
@@ -191,7 +191,7 @@ CMeshViewSet::AddPose( const CAssetScene& scene, UInt32 skinIndex, Int32 animati
                 weights += weight;
             }
             for ( UInt32 c=0; c<3 && weights > 0.0f; ++c )
-                to.positions[ v*3+c ] = sum[ c ] / weights;
+                to.m_positions[ v*3+c ] = sum[ c ] / weights;
         }
     }
 }
@@ -205,27 +205,27 @@ CMeshViewSet::Build( const CAssetScene& scene, UInt32 mesh, Float32 lowestElevat
     m_mesh = GUCEF_NULL;
     m_poses.clear();
     m_directions.clear();
-    if ( mesh >= scene.meshes.size() )
+    if ( mesh >= scene.m_meshes.size() )
         return false;
-    m_mesh = &scene.meshes[ mesh ];
+    m_mesh = &scene.m_meshes[ mesh ];
     TVector3Vector directions;
     GetDirections( lowestElevation, directions );
 
     // a skin gives the vertices their place, not the node
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        const CAssetNode& node = scene.nodes[ n ];
-        if ( node.mesh != (Int32) mesh || node.skin < 0 || (size_t) node.skin >= scene.skins.size() )
+        const CAssetNode& node = scene.m_nodes[ n ];
+        if ( node.mesh != (Int32) mesh || node.skin < 0 || (size_t) node.skin >= scene.m_skins.size() )
             continue;
         AddPose( scene, (UInt32) node.skin, -1, 0.0f );
-        const UInt32 poses = scene.animations.empty() ? 0 : MostClipPoses;
+        const UInt32 poses = scene.m_animations.empty() ? 0 : MostClipPoses;
         for ( UInt32 p=0; p<poses; ++p )
         {
             // at times that are spread over the clips and through each
-            const Float32 place = ( (Float32) p + 0.5f ) / (Float32) poses * (Float32) scene.animations.size();
-            const Int32 clip = std::min( (Int32) place, (Int32) scene.animations.size() - 1 );
-            const Float32 part = scene.animations.size() < MostClipPoses ? place - (Float32) clip : 0.5f;
-            AddPose( scene, (UInt32) node.skin, clip, part * scene.animations[ (size_t) clip ].GetDuration() );
+            const Float32 place = ( (Float32) p + 0.5f ) / (Float32) poses * (Float32) scene.m_animations.size();
+            const Int32 clip = std::min( (Int32) place, (Int32) scene.m_animations.size() - 1 );
+            const Float32 part = scene.m_animations.size() < MostClipPoses ? place - (Float32) clip : 0.5f;
+            AddPose( scene, (UInt32) node.skin, clip, part * scene.m_animations[ (size_t) clip ].GetDuration() );
         }
         m_directions.assign( m_poses.size(), directions );
         return true;
@@ -234,9 +234,9 @@ CMeshViewSet::Build( const CAssetScene& scene, UInt32 mesh, Float32 lowestElevat
     m_directions.push_back( TVector3Vector() );
     GUCEF::vector< TVector3 > known;    // per place its vertical axis, and the columns of a matrix that does not keep angles
     UInt32 places = 0;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        if ( scene.nodes[ n ].mesh != (Int32) mesh )
+        if ( scene.m_nodes[ n ].mesh != (Int32) mesh )
             continue;
         const MATH::TFloat32Matrix4D world = scene.GetWorldMatrix( (UInt32) n );
         const MATH::TFloat32Matrix4D inverse = CSceneMath::Inverse( world );

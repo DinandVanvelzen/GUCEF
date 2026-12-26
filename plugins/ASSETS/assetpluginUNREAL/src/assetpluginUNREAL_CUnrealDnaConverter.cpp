@@ -191,7 +191,7 @@ FitNeutralPose( const CUnrealDnaReader::SDefinition& definition, const GUCEF::ve
         GUCEF::map< CORE::CString, UInt32 >::const_iterator found = jointByName.find( definition.joints[ j ].Lowercase() );
         if ( found == jointByName.end() )
             continue;
-        const MATH::TFloat32Matrix4D actual = scene.GetWorldMatrix( scene.skins[ skinIndex ].joints[ (*found).second ] );
+        const MATH::TFloat32Matrix4D actual = scene.GetWorldMatrix( scene.m_skins[ skinIndex ].joints[ (*found).second ] );
         Float64 dl = 0.0, dw = 0.0, trace = 0.0;
         for ( UInt32 a=0; a<3; ++a )
         {
@@ -487,9 +487,9 @@ BuildSubMesh( const CUnrealDnaReader::SMesh& source, const CUnrealDnaReader::SDe
 
     const UInt32 vertexCount = (UInt32) source.layoutPositions.size();
     const UInt32 positionCount = source.GetPositionCount();
-    out.positions.resize( (size_t) vertexCount * 3 );
-    out.normals.resize( (size_t) vertexCount * 3 );
-    out.uvSets[ 0 ].resize( (size_t) vertexCount * 2 );
+    out.m_positions.resize( (size_t) vertexCount * 3 );
+    out.m_normals.resize( (size_t) vertexCount * 3 );
+    out.m_uvSets[ 0 ].resize( (size_t) vertexCount * 2 );
     const UInt32 normalCount = (UInt32) source.normals[ 0 ].size();
     const UInt32 texCoordCount = (UInt32) source.texCoords[ 0 ].size();
     for ( UInt32 v=0; v<vertexCount; ++v )
@@ -498,14 +498,14 @@ BuildSubMesh( const CUnrealDnaReader::SMesh& source, const CUnrealDnaReader::SDe
         if ( p >= positionCount || t >= texCoordCount || n >= normalCount )
             return false;
         // (x, y, z) of the DNA is (x, z, y) of the engine; the V of the texture coordinates runs down in the engine
-        out.positions[ v * 3 ] = source.positions[ 0 ][ p ];
-        out.positions[ v * 3 + 1 ] = source.positions[ 2 ][ p ];
-        out.positions[ v * 3 + 2 ] = source.positions[ 1 ][ p ];
-        out.normals[ v * 3 ] = source.normals[ 0 ][ n ];
-        out.normals[ v * 3 + 1 ] = source.normals[ 2 ][ n ];
-        out.normals[ v * 3 + 2 ] = source.normals[ 1 ][ n ];
-        out.uvSets[ 0 ][ v * 2 ] = source.texCoords[ 0 ][ t ];
-        out.uvSets[ 0 ][ v * 2 + 1 ] = 1.0f - source.texCoords[ 1 ][ t ];
+        out.m_positions[ v * 3 ] = source.positions[ 0 ][ p ];
+        out.m_positions[ v * 3 + 1 ] = source.positions[ 2 ][ p ];
+        out.m_positions[ v * 3 + 2 ] = source.positions[ 1 ][ p ];
+        out.m_normals[ v * 3 ] = source.normals[ 0 ][ n ];
+        out.m_normals[ v * 3 + 1 ] = source.normals[ 2 ][ n ];
+        out.m_normals[ v * 3 + 2 ] = source.normals[ 1 ][ n ];
+        out.m_uvSets[ 0 ][ v * 2 ] = source.texCoords[ 0 ][ t ];
+        out.m_uvSets[ 0 ][ v * 2 + 1 ] = 1.0f - source.texCoords[ 1 ][ t ];
     }
     for ( UInt32 f=0; f<source.GetFaceCount(); ++f )
     {
@@ -519,7 +519,7 @@ BuildSubMesh( const CUnrealDnaReader::SMesh& source, const CUnrealDnaReader::SDe
             {
                 if ( c[ i ] >= vertexCount )
                     return false;
-                out.indices.push_back( c[ i ] );
+                out.m_indices.push_back( c[ i ] );
             }
         }
     }
@@ -532,9 +532,9 @@ BuildSubMesh( const CUnrealDnaReader::SMesh& source, const CUnrealDnaReader::SDe
             influences = std::max( influences, source.skinStarts[ p + 1 ] - source.skinStarts[ p ] );
         if ( influences > 0 )
         {
-            out.influencesPerVertex = influences;
-            out.joints.assign( (size_t) vertexCount * influences, 0 );
-            out.weights.assign( (size_t) vertexCount * influences, 0.0f );
+            out.m_influencesPerVertex = influences;
+            out.m_joints.assign( (size_t) vertexCount * influences, 0 );
+            out.m_weights.assign( (size_t) vertexCount * influences, 0.0f );
             for ( UInt32 v=0; v<vertexCount; ++v )
             {
                 const UInt32 p = source.layoutPositions[ v ];
@@ -543,8 +543,8 @@ BuildSubMesh( const CUnrealDnaReader::SMesh& source, const CUnrealDnaReader::SDe
                 {
                     if ( source.skinJoints[ k ] >= skinJoint.size() )
                         return false;
-                    out.joints[ (size_t) v * influences + slot ] = skinJoint[ source.skinJoints[ k ] ];
-                    out.weights[ (size_t) v * influences + slot ] = source.skinWeights[ k ];
+                    out.m_joints[ (size_t) v * influences + slot ] = skinJoint[ source.skinJoints[ k ] ];
+                    out.m_weights[ (size_t) v * influences + slot ] = source.skinWeights[ k ];
                     ++slot;
                 }
             }
@@ -555,7 +555,7 @@ BuildSubMesh( const CUnrealDnaReader::SMesh& source, const CUnrealDnaReader::SDe
     if ( !source.targets.empty() )
     {
         TFloatVector baseNormals;
-        CUnrealDnaConverter::ComputeNormals( out.positions, out.indices, baseNormals );
+        CUnrealDnaConverter::ComputeNormals( out.m_positions, out.m_indices, baseNormals );
         for ( size_t t=0; t<source.targets.size(); ++t )
         {
             const CUnrealDnaReader::SBlendShapeTarget& target = source.targets[ t ];
@@ -572,7 +572,7 @@ BuildSubMesh( const CUnrealDnaReader::SMesh& source, const CUnrealDnaReader::SDe
             ASSETCONVERTER::CAssetMorphTarget morph;
             morph.name = target.channel < definition.blendShapes.size() ? definition.blendShapes[ target.channel ] : "blendShape" + CORE::UInt32ToString( target.channel );
             morph.positionDeltas.resize( (size_t) vertexCount * 3 );
-            TFloatVector moved( out.positions );
+            TFloatVector moved( out.m_positions );
             for ( UInt32 v=0; v<vertexCount; ++v )
                 for ( UInt32 a=0; a<3; ++a )
                 {
@@ -580,11 +580,11 @@ BuildSubMesh( const CUnrealDnaReader::SMesh& source, const CUnrealDnaReader::SDe
                     moved[ v * 3 + a ] += morph.positionDeltas[ v * 3 + a ];
                 }
             TFloatVector movedNormals;
-            CUnrealDnaConverter::ComputeNormals( moved, out.indices, movedNormals );
+            CUnrealDnaConverter::ComputeNormals( moved, out.m_indices, movedNormals );
             morph.normalDeltas.resize( movedNormals.size() );
             for ( size_t i=0; i<movedNormals.size(); ++i )
                 morph.normalDeltas[ i ] = movedNormals[ i ] - baseNormals[ i ];
-            out.morphTargets.push_back( morph );
+            out.m_morphTargets.push_back( morph );
             ++morphCount;
         }
     }
@@ -980,14 +980,14 @@ CUnrealDnaConverter::AddDna( const CUnrealDnaReader& dna                        
         ASSETCONVERTER::CAssetSkin skin;
         skin.name = characterName;
         skin.skeletonRoot = -1;
-        scene.skins.push_back( skin );
-        out.skinIndex = (UInt32) scene.skins.size() - 1;
+        scene.m_skins.push_back( skin );
+        out.skinIndex = (UInt32) scene.m_skins.size() - 1;
     }
     GUCEF::map< CORE::CString, UInt32 > jointByName;
     {
-        const ASSETCONVERTER::CAssetSkin& skin = scene.skins[ out.skinIndex ];
+        const ASSETCONVERTER::CAssetSkin& skin = scene.m_skins[ out.skinIndex ];
         for ( size_t j=0; j<skin.joints.size(); ++j )
-            jointByName[ scene.nodes[ skin.joints[ j ] ].name.Lowercase() ] = (UInt32) j;
+            jointByName[ scene.m_nodes[ skin.joints[ j ] ].name.Lowercase() ] = (UInt32) j;
     }
 
     // local or world neutral translations: the joints the skin has say which reading puts them where they are
@@ -1068,7 +1068,7 @@ CUnrealDnaConverter::AddDna( const CUnrealDnaReader& dna                        
         if ( found != jointByName.end() )
         {
             out.skinJointOfDnaJoint[ j ] = (*found).second;
-            nodeOfJoint[ j ] = scene.skins[ out.skinIndex ].joints[ (*found).second ];
+            nodeOfJoint[ j ] = scene.m_skins[ out.skinIndex ].joints[ (*found).second ];
             ++out.mergedJoints;
             continue;
         }
@@ -1082,14 +1082,14 @@ CUnrealDnaConverter::AddDna( const CUnrealDnaReader& dna                        
             for ( UInt32 a=0; a<3; ++a )
                 local[ a ] = inverse( a, 0 ) * t[ 0 ] + inverse( a, 1 ) * t[ 1 ] + inverse( a, 2 ) * t[ 2 ] + inverse( a, 3 );
         }
-        MATH::TFloat32Transform3D& transform = scene.nodes[ node ].transform;
+        MATH::TFloat32Transform3D& transform = scene.m_nodes[ node ].transform;
         transform.position = MATH::TFloat32Transform3D::TPositionVector( local[ 0 ], local[ 1 ], local[ 2 ] );
         transform.rotation.x = quaternions[ (size_t) j * 4 ];
         transform.rotation.y = quaternions[ (size_t) j * 4 + 1 ];
         transform.rotation.z = quaternions[ (size_t) j * 4 + 2 ];
         transform.rotation.w = quaternions[ (size_t) j * 4 + 3 ];
         transform.scale.x = transform.scale.y = transform.scale.z = 1.0f;
-        ASSETCONVERTER::CAssetSkin& skin = scene.skins[ out.skinIndex ];
+        ASSETCONVERTER::CAssetSkin& skin = scene.m_skins[ out.skinIndex ];
         skin.joints.push_back( node );
         skin.inverseBindMatrices.push_back( scene.GetWorldMatrix( node ).InverseAffine() );
         if ( skin.skeletonRoot < 0 )
@@ -1112,7 +1112,7 @@ CUnrealDnaConverter::AddDna( const CUnrealDnaReader& dna                        
             return false;
         }
         out.holderNode = scene.AddNode( characterName + "_face", (Int32) out.rootNode );
-        out.meshFirst = (UInt32) scene.meshes.size();
+        out.meshFirst = (UInt32) scene.m_meshes.size();
         out.levelCount = levels;
         GUCEF::map< CORE::CString, Int32 > materialOfKind;
         ASSETCONVERTER::CAssetLodGroup group;
@@ -1145,27 +1145,27 @@ CUnrealDnaConverter::AddDna( const CUnrealDnaReader& dna                        
                 if ( material == materialOfKind.end() )
                 {
                     ASSETCONVERTER::CAssetMaterial created;
-                    created.name = characterName + "_" + kind;
-                    scene.materials.push_back( created );
-                    material = materialOfKind.insert( std::pair< CORE::CString, Int32 >( kind, (Int32) scene.materials.size() - 1 ) ).first;
+                    created.m_name = characterName + "_" + kind;
+                    scene.m_materials.push_back( created );
+                    material = materialOfKind.insert( std::pair< CORE::CString, Int32 >( kind, (Int32) scene.m_materials.size() - 1 ) ).first;
                     if ( "head" == kind )
                         out.headMaterial = (*material).second;
                 }
-                subMesh.materialIndex = (*material).second;
+                subMesh.m_materialIndex = (*material).second;
                 if ( 0 == l )
                     vertices0 += subMesh.GetVertexCount();
                 mesh.subMeshes.push_back( subMesh );
             }
-            scene.meshes.push_back( mesh );
+            scene.m_meshes.push_back( mesh );
             const UInt32 meshNode = scene.AddNode( mesh.name, (Int32) out.holderNode );
-            scene.nodes[ meshNode ].mesh = (Int32) scene.meshes.size() - 1;
-            scene.nodes[ meshNode ].skin = (Int32) out.skinIndex;
+            scene.m_nodes[ meshNode ].mesh = (Int32) scene.m_meshes.size() - 1;
+            scene.m_nodes[ meshNode ].skin = (Int32) out.skinIndex;
             group.AddLevel( meshNode, -1.0f );
         }
         if ( levels > 1 )
         {
-            scene.lodGroups.push_back( group );
-            scene.nodes[ out.holderNode ].lodGroup = (Int32) scene.lodGroups.size() - 1;
+            scene.m_lodGroups.push_back( group );
+            scene.m_nodes[ out.holderNode ].lodGroup = (Int32) scene.m_lodGroups.size() - 1;
             report.AddApproximation( SourceName, subject, "the DNA states no screen sizes for its levels of detail: the levels are in the order of the DNA" );
         }
     }
@@ -1188,8 +1188,8 @@ CUnrealDnaConverter::AddDna( const CUnrealDnaReader& dna                        
     CORE::CString problem;
     if ( !rig.IsValid( problem ) )
         report.AddWarning( SourceName, subject, "The rig logic of the DNA is not consistent: " + problem );
-    scene.rigLogics.push_back( rig );
-    out.rigLogic = (Int32) scene.rigLogics.size() - 1;
+    scene.m_rigLogics.push_back( rig );
+    out.rigLogic = (Int32) scene.m_rigLogics.size() - 1;
 
     if ( rigOnly )
     {
@@ -1219,30 +1219,30 @@ UInt32
 CUnrealDnaConverter::HideBodyHead( const CUnrealCharacterAssembler::SResult& assembly, const CORE::CString& setName, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
 
-    if ( scene.hiddenFaceSets.size() >= ASSETCONVERTER::CAssetHiddenFaceSet::MaxSets )
+    if ( scene.m_hiddenFaceSets.size() >= ASSETCONVERTER::CAssetHiddenFaceSet::MaxSets )
     {
         report.AddSkipped( SourceName, setName, "The head of the body is not hidden: the scene has " + CORE::UInt32ToString( ASSETCONVERTER::CAssetHiddenFaceSet::MaxSets ) + " hidden face sets already" );
         return 0;
     }
-    const UInt32 bit = ASSETCONVERTER::CAssetHiddenFaceSet::BitOf( (UInt32) scene.hiddenFaceSets.size() );
+    const UInt32 bit = ASSETCONVERTER::CAssetHiddenFaceSet::BitOf( (UInt32) scene.m_hiddenFaceSets.size() );
     UInt32 hidden = 0;
     GUCEF::vector< UInt32 > seen;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        const Int32 mesh = scene.nodes[ n ].mesh;
-        if ( mesh < 0 || (size_t) mesh >= scene.meshes.size() || !scene.IsInSubtree( (UInt32) n, assembly.bodyHolderNode ) || std::find( seen.begin(), seen.end(), (UInt32) mesh ) != seen.end() )
+        const Int32 mesh = scene.m_nodes[ n ].mesh;
+        if ( mesh < 0 || (size_t) mesh >= scene.m_meshes.size() || !scene.IsInSubtree( (UInt32) n, assembly.bodyHolderNode ) || std::find( seen.begin(), seen.end(), (UInt32) mesh ) != seen.end() )
             continue;
         seen.push_back( (UInt32) mesh );
-        for ( size_t s=0; s<scene.meshes[ mesh ].subMeshes.size(); ++s )
+        for ( size_t s=0; s<scene.m_meshes[ mesh ].subMeshes.size(); ++s )
         {
-            ASSETCONVERTER::CAssetSubMesh& subMesh = scene.meshes[ mesh ].subMeshes[ s ];
-            const Int32 material = subMesh.materialIndex;
-            if ( material < 0 || (size_t) material >= scene.materials.size() )
+            ASSETCONVERTER::CAssetSubMesh& subMesh = scene.m_meshes[ mesh ].subMeshes[ s ];
+            const Int32 material = subMesh.m_materialIndex;
+            if ( material < 0 || (size_t) material >= scene.m_materials.size() )
                 continue;
-            const CORE::CString& name = scene.materials[ (size_t) material ].name;
+            const CORE::CString& name = scene.m_materials[ (size_t) material ].m_name;
             if ( name.HasSubstr( "_UDIM1001" ) < 0 )
                 continue;
-            subMesh.hiddenBy |= bit;
+            subMesh.m_hiddenBy |= bit;
             hidden += subMesh.GetTriangleCount();
         }
     }
@@ -1256,7 +1256,7 @@ CUnrealDnaConverter::HideBodyHead( const CUnrealCharacterAssembler::SResult& ass
     set.active = true;
     set.hiddenTriangles = hidden;
     set.source = "the submeshes of the body with the head tile of the combined body: the face of the DNA replaces them";
-    scene.hiddenFaceSets.push_back( set );
+    scene.m_hiddenFaceSets.push_back( set );
     report.AddInfo( SourceName, setName, "Hidden face set, active: " + CORE::UInt32ToString( hidden ) + " triangles of the head tile of the body, which the face of the DNA replaces" );
     return hidden;
 }

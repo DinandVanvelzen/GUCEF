@@ -442,12 +442,12 @@ CUnrealParticleMaterialBaker::Bake( const CUnrealObjectPathResolver& resolver ,
     // the materials that particles draw with
     typedef GUCEF::map< Int32, GUCEF::vector< size_t > > TSystemsOfMaterial;
     TSystemsOfMaterial materials;
-    for ( size_t s=0; s<scene.particleSystems.size(); ++s )
+    for ( size_t s=0; s<scene.m_particleSystems.size(); ++s )
     {
-        const ASSETCONVERTER::CAssetParticleSystem& system = scene.particleSystems[ s ];
+        const ASSETCONVERTER::CAssetParticleSystem& system = scene.m_particleSystems[ s ];
         if ( ASSETCONVERTER::PARTICLERENDER_NONE == system.renderer.mode )
             continue;
-        if ( system.renderer.material >= 0 && (size_t) system.renderer.material < scene.materials.size() )
+        if ( system.renderer.material >= 0 && (size_t) system.renderer.material < scene.m_materials.size() )
             materials[ system.renderer.material ].push_back( s );
     }
     if ( materials.empty() )
@@ -462,30 +462,30 @@ CUnrealParticleMaterialBaker::Bake( const CUnrealObjectPathResolver& resolver ,
     UInt32 baked = 0;
     for ( TSystemsOfMaterial::const_iterator m = materials.begin(); m != materials.end(); ++m )
     {
-        ASSETCONVERTER::CAssetMaterial& material = scene.materials[ (size_t) (*m).first ];
+        ASSETCONVERTER::CAssetMaterial& material = scene.m_materials[ (size_t) (*m).first ];
         const GUCEF::vector< size_t >& systems = (*m).second;
-        const CORE::CString objectPath = material.source.properties.GetAttributeValue( "objectPath" ).AsString();
+        const CORE::CString objectPath = material.m_source.properties.GetAttributeValue( "objectPath" ).AsString();
         CORE::CString vfsPath;
         CUnrealResolvedMaterial resolved;
         if ( objectPath.IsNULLOrEmpty() )
         {
-            report.AddApproximation( SourceName, material.name, "The material graph is not baked: the material names no object path" );
+            report.AddApproximation( SourceName, material.m_name, "The material graph is not baked: the material names no object path" );
             continue;
         }
         if ( !resolver.ResolveReference( objectPath, ASSETCONVERTER::CAssetReference::KindUsesMaterial, vfsPath, true ) )
         {
-            report.AddApproximation( SourceName, material.name, "The material graph is not baked: " + objectPath + " is not in the pack" );
+            report.AddApproximation( SourceName, material.m_name, "The material graph is not baked: " + objectPath + " is not in the pack" );
             continue;
         }
         if ( !CUnrealMaterialInstanceReader::Resolve( vfsPath, resolver, resolved ) )
         {
-            report.AddApproximation( SourceName, material.name, "The material graph is not baked: " + vfsPath + " cannot be resolved" +
+            report.AddApproximation( SourceName, material.m_name, "The material graph is not baked: " + vfsPath + " cannot be resolved" +
                                      ( resolved.problems.empty() ? CORE::CString::Empty : ( " (" + resolved.problems.back() + ")" ) ) );
             continue;
         }
         if ( resolved.graph.nodes.empty() )
         {
-            report.AddApproximation( SourceName, material.name, "The material graph is not baked: the master material " + resolved.masterPath + " has no expressions" );
+            report.AddApproximation( SourceName, material.m_name, "The material graph is not baked: the master material " + resolved.masterPath + " has no expressions" );
             continue;
         }
 
@@ -496,7 +496,7 @@ CUnrealParticleMaterialBaker::Bake( const CUnrealObjectPathResolver& resolver ,
         bool otherSheets = false;
         for ( size_t i=0; i<systems.size(); ++i )
         {
-            const ASSETCONVERTER::CAssetParticleSystem::STextureSheet& sheet = scene.particleSystems[ systems[ i ] ].textureSheet;
+            const ASSETCONVERTER::CAssetParticleSystem::STextureSheet& sheet = scene.m_particleSystems[ systems[ i ] ].textureSheet;
             const UInt32 x = sheet.enabled ? sheet.tilesX : 1;
             const UInt32 y = sheet.enabled ? sheet.tilesY : 1;
             if ( 0 == i )
@@ -512,7 +512,7 @@ CUnrealParticleMaterialBaker::Bake( const CUnrealObjectPathResolver& resolver ,
                                            ( evaluator.HasOutput( "BaseColor" ) ? CORE::CString( "BaseColor" ) : CORE::CString::Empty );
         if ( colourOutput.IsNULLOrEmpty() )
         {
-            report.AddApproximation( SourceName, material.name, "The material graph is not baked: the master material " + resolved.masterPath + " has no EmissiveColor or BaseColor output" );
+            report.AddApproximation( SourceName, material.m_name, "The material graph is not baked: the master material " + resolved.masterPath + " has no EmissiveColor or BaseColor output" );
             continue;
         }
         CORE::CString opacityOutput = OpacityOutputOf( resolved.blendMode );
@@ -523,7 +523,7 @@ CUnrealParticleMaterialBaker::Bake( const CUnrealObjectPathResolver& resolver ,
         CUnrealMaterialGraphEvaluator::SValue probe;
         if ( !evaluator.Evaluate( colourOutput, 0.5f, 0.5f, probe ) || ( !opacityOutput.IsNULLOrEmpty() && !evaluator.Evaluate( opacityOutput, 0.5f, 0.5f, probe ) ) )
         {
-            report.AddApproximation( SourceName, material.name, "The material graph cannot be evaluated (" + ListOf( evaluator.GetUnsupported() ) +
+            report.AddApproximation( SourceName, material.m_name, "The material graph cannot be evaluated (" + ListOf( evaluator.GetUnsupported() ) +
                                      "): the particles draw the texture the material names" );
             continue;
         }
@@ -569,7 +569,7 @@ CUnrealParticleMaterialBaker::Bake( const CUnrealObjectPathResolver& resolver ,
         }
         if ( !evaluated )
         {
-            report.AddApproximation( SourceName, material.name, "The material graph cannot be evaluated over the whole particle (" + ListOf( evaluator.GetUnsupported() ) +
+            report.AddApproximation( SourceName, material.m_name, "The material graph cannot be evaluated over the whole particle (" + ListOf( evaluator.GetUnsupported() ) +
                                      "): the particles draw the texture the material names" );
             continue;
         }
@@ -594,54 +594,54 @@ CUnrealParticleMaterialBaker::Bake( const CUnrealObjectPathResolver& resolver ,
                 bytes[ texel * 4 + 3 ] = 254;
         }
         const IMAGE::CPixelMap picture( &bytes[ 0 ], size, size, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 );
-        const CORE::CString file = ASSETCONVERTER::CVfsPaths::Join( folder, FileNameOf( material.name ) + "_graph.png" );
+        const CORE::CString file = ASSETCONVERTER::CVfsPaths::Join( folder, FileNameOf( material.m_name ) + "_graph.png" );
         if ( !ASSETCONVERTER::CTextureBaker::SavePng( file, picture ) )
         {
-            report.AddWarning( SourceName, material.name, "The baked material graph cannot be written to " + file );
+            report.AddWarning( SourceName, material.m_name, "The baked material graph cannot be written to " + file );
             continue;
         }
         report.AddOutputFile( file, CORE::CString::StringVector() );
 
         ASSETCONVERTER::CAssetTexture texture;
-        texture.name = material.name + " graph";
-        texture.sources.push_back( file );
-        texture.usage = ASSETCONVERTER::TEXTUREUSAGE_COLOUR;
+        texture.m_name = material.m_name + " graph";
+        texture.m_sources.push_back( file );
+        texture.m_usage = ASSETCONVERTER::TEXTUREUSAGE_COLOUR;
         // the picture of a sprite covers its quad once; a mesh has the UV set of its own, which can run outside 0..1
         bool meshes = false;
         for ( size_t i=0; i<systems.size(); ++i )
-            meshes = meshes || ASSETCONVERTER::PARTICLERENDER_MESH == scene.particleSystems[ systems[ i ] ].renderer.mode;
-        texture.wrapS = meshes ? IMAGE::WRAPMODE_REPEAT : IMAGE::WRAPMODE_CLAMP;
-        texture.wrapT = meshes ? IMAGE::WRAPMODE_REPEAT : IMAGE::WRAPMODE_CLAMP;
-        scene.textures.push_back( texture );
-        material.baseColorTexture = ASSETCONVERTER::CAssetTextureReference( (Int32) scene.textures.size() - 1 );
+            meshes = meshes || ASSETCONVERTER::PARTICLERENDER_MESH == scene.m_particleSystems[ systems[ i ] ].renderer.mode;
+        texture.m_wrapS = meshes ? IMAGE::WRAPMODE_REPEAT : IMAGE::WRAPMODE_CLAMP;
+        texture.m_wrapT = meshes ? IMAGE::WRAPMODE_REPEAT : IMAGE::WRAPMODE_CLAMP;
+        scene.m_textures.push_back( texture );
+        material.m_baseColorTexture = ASSETCONVERTER::CAssetTextureReference( (Int32) scene.m_textures.size() - 1 );
         for ( UInt32 c=0; c<4; ++c )
-            material.baseColorFactor[ c ] = 1.0f;
-        material.source.properties.SetAttribute( "graphBaked", colourOutput + ( opacityOutput.IsNULLOrEmpty() ? CORE::CString::Empty : "+" + opacityOutput ) );
+            material.m_baseColorFactor[ c ] = 1.0f;
+        material.m_source.properties.SetAttribute( "graphBaked", colourOutput + ( opacityOutput.IsNULLOrEmpty() ? CORE::CString::Empty : "+" + opacityOutput ) );
         ++baked;
-        DropTextureChoice( report, material.name );
+        DropTextureChoice( report, material.m_name );
 
         // a sub image size only plays a flipbook in a graph that samples one: without, the particles show the whole picture
         if ( !evaluator.UsesSheet() )
         {
             for ( size_t i=0; i<systems.size(); ++i )
-                scene.particleSystems[ systems[ i ] ].textureSheet.enabled = false;
+                scene.m_particleSystems[ systems[ i ] ].textureSheet.enabled = false;
         }
         else
         if ( otherSheets )
-            report.AddApproximation( SourceName, material.name, "Particle systems play the flipbook of the material with different frame counts; the baked sheet has " +
+            report.AddApproximation( SourceName, material.m_name, "Particle systems play the flipbook of the material with different frame counts; the baked sheet has " +
                                      CORE::UInt32ToString( tilesX ) + " x " + CORE::UInt32ToString( tilesY ) + " frames" );
 
         CORE::CString info = "The material graph is baked into a " + CORE::UInt32ToString( size ) + " x " + CORE::UInt32ToString( size ) + " texture: " + colourOutput +
                              ( opacityOutput.IsNULLOrEmpty() ? CORE::CString( " (the blend mode ignores opacity)" ) : " and " + opacityOutput ) +
                              ( evaluator.UsesSheet() && tilesX * tilesY > 1 ? ", a flipbook of " + CORE::UInt32ToString( tilesX ) + " x " + CORE::UInt32ToString( tilesY ) + " frames" : CORE::CString::Empty );
-        report.AddInfo( SourceName, material.name, info );
+        report.AddInfo( SourceName, material.m_name, info );
         if ( peak > 1.0f )
-            report.AddApproximation( SourceName, material.name, "The colour of the material graph reaches " + PeakText( peak ) +
+            report.AddApproximation( SourceName, material.m_name, "The colour of the material graph reaches " + PeakText( peak ) +
                                      "; the baked texture compresses it into 0..1 with its brightest value at 1" );
         if ( !evaluator.GetApproximations().empty() )
-            report.AddApproximation( SourceName, material.name, "The baked material graph is a still picture: " + ListOf( evaluator.GetApproximations() ) );
+            report.AddApproximation( SourceName, material.m_name, "The baked material graph is a still picture: " + ListOf( evaluator.GetApproximations() ) );
         if ( meshes )
-            report.AddApproximation( SourceName, material.name, "The material graph is baked over the unit square of the first UV set: mesh particles whose UVs run outside the unit square show the picture repeated there, which is the graph only where the graph repeats itself" );
+            report.AddApproximation( SourceName, material.m_name, "The material graph is baked over the unit square of the first UV set: mesh particles whose UVs run outside the unit square show the picture repeated there, which is the graph only where the graph repeats itself" );
     }
 
     // the textures the graphs sample that could not be read

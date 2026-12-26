@@ -195,10 +195,10 @@ void
 Reparent( ASSETCONVERTER::CAssetScene& scene, UInt32 node, UInt32 newParent )
 {GUCEF_TRACE;
 
-    const Int32 oldParent = scene.nodes[ node ].parent;
+    const Int32 oldParent = scene.m_nodes[ node ].parent;
     if ( oldParent >= 0 )
     {
-        ASSETCONVERTER::CAssetNode::TUInt32Vector& siblings = scene.nodes[ (size_t) oldParent ].children;
+        ASSETCONVERTER::CAssetNode::TUInt32Vector& siblings = scene.m_nodes[ (size_t) oldParent ].children;
         for ( size_t c=0; c<siblings.size(); ++c )
             if ( siblings[ c ] == node )
             {
@@ -208,15 +208,15 @@ Reparent( ASSETCONVERTER::CAssetScene& scene, UInt32 node, UInt32 newParent )
     }
     else
     {
-        for ( size_t r=0; r<scene.rootNodes.size(); ++r )
-            if ( scene.rootNodes[ r ] == node )
+        for ( size_t r=0; r<scene.m_rootNodes.size(); ++r )
+            if ( scene.m_rootNodes[ r ] == node )
             {
-                scene.rootNodes.erase( scene.rootNodes.begin() + r );
+                scene.m_rootNodes.erase( scene.m_rootNodes.begin() + r );
                 break;
             }
     }
-    scene.nodes[ node ].parent = (Int32) newParent;
-    scene.nodes[ newParent ].children.push_back( node );
+    scene.m_nodes[ node ].parent = (Int32) newParent;
+    scene.m_nodes[ newParent ].children.push_back( node );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -226,9 +226,9 @@ UInt32
 CloneSubtree( ASSETCONVERTER::CAssetScene& scene, UInt32 source, UInt32 parent, GUCEF::map< UInt32, UInt32 >& oldToNew )
 {GUCEF_TRACE;
 
-    const ASSETCONVERTER::CAssetNode original = scene.nodes[ source ];
+    const ASSETCONVERTER::CAssetNode original = scene.m_nodes[ source ];
     const UInt32 copy = scene.AddNode( original.name, (Int32) parent );
-    ASSETCONVERTER::CAssetNode& node = scene.nodes[ copy ];
+    ASSETCONVERTER::CAssetNode& node = scene.m_nodes[ copy ];
     node.transform = original.transform;
     node.mesh = original.mesh;
     node.skin = original.skin;
@@ -255,18 +255,18 @@ CopySubtree( ASSETCONVERTER::CAssetScene& scene, UInt32 source, UInt32 parent )
     CloneSubtree( scene, source, parent, oldToNew );
     for ( GUCEF::map< UInt32, UInt32 >::const_iterator n = oldToNew.begin(); n != oldToNew.end(); ++n )
     {
-        const Int32 group = scene.nodes[ (*n).second ].lodGroup;
+        const Int32 group = scene.m_nodes[ (*n).second ].lodGroup;
         if ( group < 0 )
             continue;
-        ASSETCONVERTER::CAssetLodGroup copy = scene.lodGroups[ (size_t) group ];
-        for ( size_t l=0; l<copy.levels.size(); ++l )
+        ASSETCONVERTER::CAssetLodGroup copy = scene.m_lodGroups[ (size_t) group ];
+        for ( size_t l=0; l<copy.m_levels.size(); ++l )
         {
-            GUCEF::map< UInt32, UInt32 >::const_iterator moved = oldToNew.find( copy.levels[ l ].node );
+            GUCEF::map< UInt32, UInt32 >::const_iterator moved = oldToNew.find( copy.m_levels[ l ].node );
             if ( moved != oldToNew.end() )
-                copy.levels[ l ].node = (*moved).second;
+                copy.m_levels[ l ].node = (*moved).second;
         }
-        scene.lodGroups.push_back( copy );
-        scene.nodes[ (*n).second ].lodGroup = (Int32) scene.lodGroups.size() - 1;
+        scene.m_lodGroups.push_back( copy );
+        scene.m_nodes[ (*n).second ].lodGroup = (Int32) scene.m_lodGroups.size() - 1;
     }
 }
 
@@ -714,8 +714,8 @@ AddLight( const CUnrealObjectProperties& props, const CORE::CString& className, 
     const Float64 degreesToRadians = 3.14159265358979323846 / 180.0;
     light.outerConeAngle = (Float32) ( outerDegrees * degreesToRadians );
     light.innerConeAngle = (Float32) ( innerDegrees * degreesToRadians );
-    scene.lights.push_back( light );
-    const Int32 lightIndex = (Int32) scene.lights.size() - 1;
+    scene.m_lights.push_back( light );
+    const Int32 lightIndex = (Int32) scene.m_lights.size() - 1;
 
     if ( directional || spot )
     {
@@ -726,11 +726,11 @@ AddLight( const CUnrealObjectProperties& props, const CORE::CString& className, 
         const Float64 identityTranslation[ 3 ] = { 0.0, 0.0, 0.0 };
         const Float64 identityScale[ 3 ] = { 1.0, 1.0, 1.0 };
         const Float64 quarterTurn[ 4 ] = { 0.0, 0.0, half, half };
-        CUnrealTransformMath::SetNodeTransform( scene.nodes[ lightNode ], identityTranslation, quarterTurn, identityScale );
-        scene.nodes[ lightNode ].light = lightIndex;
+        CUnrealTransformMath::SetNodeTransform( scene.m_nodes[ lightNode ], identityTranslation, quarterTurn, identityScale );
+        scene.m_nodes[ lightNode ].light = lightIndex;
     }
     else
-        scene.nodes[ node ].light = lightIndex;
+        scene.m_nodes[ node ].light = lightIndex;
 
     if ( approximated )
         report.AddApproximation( SourceName, name, "the colour of the temperature or the units of the light intensity are estimates of what the engine computes" );
@@ -793,7 +793,7 @@ AddShapeCollider( const CUnrealObjectProperties& props, const CORE::CString& cla
     }
     else
         return false;
-    scene.nodes[ node ].colliders.push_back( collider );
+    scene.m_nodes[ node ].colliders.push_back( collider );
     return true;
 }
 
@@ -874,7 +874,7 @@ CUnrealBlueprintConverter::AddToScene( const CUnrealBlueprint& blueprint, const 
         return false;
     }
 
-    scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+    scene.m_coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
 
     SChain chain;
     CollectChain( blueprint, blueprint.name, resolver, scene, 0, chain );
@@ -887,8 +887,8 @@ CUnrealBlueprintConverter::AddToScene( const CUnrealBlueprint& blueprint, const 
 
     const UInt32 root = scene.AddNode( blueprint.name );
     rootNode = root;
-    SetString( scene.nodes[ root ].extras, "unrealClass", blueprint.generatedClassName );
-    SetString( scene.nodes[ root ].extras, "parentClass", blueprint.parentClassPath );
+    SetString( scene.m_nodes[ root ].extras, "unrealClass", blueprint.generatedClassName );
+    SetString( scene.m_nodes[ root ].extras, "parentClass", blueprint.parentClassPath );
 
     ASSETCONVERTER::CAssetPrefab prefab;
     prefab.name = blueprint.name;
@@ -973,9 +973,9 @@ CUnrealBlueprintConverter::AddToScene( const CUnrealBlueprint& blueprint, const 
                 ++socketAttachments;
             }
         }
-        CUnrealTransformMath::SetNodeTransform( scene.nodes[ node ], translation, rotation, scale );
+        CUnrealTransformMath::SetNodeTransform( scene.m_nodes[ node ], translation, rotation, scale );
 
-        CORE::CDataNode& extras = scene.nodes[ node ].extras;
+        CORE::CDataNode& extras = scene.m_nodes[ node ].extras;
         SetString( extras, "unrealClass", component.className );
         if ( !component.attachSocket.IsNULLOrEmpty() )
             SetString( extras, "attachSocket", component.attachSocket );
@@ -1009,7 +1009,7 @@ CUnrealBlueprintConverter::AddToScene( const CUnrealBlueprint& blueprint, const 
                 if ( instanced )
                 {
                     // the placer adds nodes to the scene: the reference to the extras of the node is taken again
-                    scene.nodes[ node ].extras.SetAttribute( "instanced", true );
+                    scene.m_nodes[ node ].extras.SetAttribute( "instanced", true );
                     const UInt32 instances = props.GetCount( "PerInstanceSMData" );
                     report.AddApproximation( SourceName, component.name, "an instanced static mesh component draws its mesh once at the component node: " + ( instances > 0 ? CORE::UInt32ToString( instances ) + " instances are" : CORE::CString( "its instances are" ) ) + " not carried" );
                 }
@@ -1039,7 +1039,7 @@ CUnrealBlueprintConverter::AddToScene( const CUnrealBlueprint& blueprint, const 
                 CORE::CString vfsPath;
                 if ( !resolver.ResolveReference( childPath, ASSETCONVERTER::CAssetReference::KindDependsOn, vfsPath, true ) )
                     report.AddInfo( SourceName, component.name, "The child actor class " + classPath + " is not in the pack: the instance names it without a converted prefab" );
-                scene.nodes[ node ].prefabInstance = childPath;
+                scene.m_nodes[ node ].prefabInstance = childPath;
                 ASSETCONVERTER::CAssetPrefabInstance instance;
                 instance.node = node;
                 instance.sourcePrefab = childPath;
@@ -1051,7 +1051,7 @@ CUnrealBlueprintConverter::AddToScene( const CUnrealBlueprint& blueprint, const 
              meshPlacer.PlaceSplineMesh( props.GetString( "StaticMesh" ), component.properties, OverrideMaterialsOf( props ), node, scene, report ) )
         {
             // the mesh is baked along the spline of the component; the placer added nodes to the scene, the reference to the extras of the node is taken again
-            CORE::CDataNode& splineExtras = scene.nodes[ node ].extras;
+            CORE::CDataNode& splineExtras = scene.m_nodes[ node ].extras;
             splineExtras.SetAttribute( "splineMesh", true );
             SetString( splineExtras, "staticMesh", props.GetString( "StaticMesh" ) );
             ++meshes;
@@ -1090,14 +1090,14 @@ CUnrealBlueprintConverter::AddToScene( const CUnrealBlueprint& blueprint, const 
         report.AddSkipped( SourceName, blueprint.name, "Blueprint logic is not converted: " + CORE::UInt32ToString( chain.eventGraphNodes ) + " event graph nodes, " + CORE::UInt32ToString( chain.functions ) + " functions, " +
             CORE::UInt32ToString( chain.macros ) + " macros, " + CORE::UInt32ToString( chain.timelines ) + " timelines, " + CORE::UInt32ToString( chain.addComponentNodes ) +
             " components added by the graphs (K2Node_AddComponent)" + ( 0 == blueprint.parentClassPath.Length() ? CORE::CString::Empty : " in the Blueprint and its parents" ) );
-        scene.nodes[ root ].extras.SetAttribute( "logicNodes", logic );
+        scene.m_nodes[ root ].extras.SetAttribute( "logicNodes", logic );
     }
 
     // the defaults of the class default objects
     if ( chain.defaults.HasChildren() )
-        CopyChildren( chain.defaults, *scene.nodes[ root ].extras.FindOrAddChild( "defaults" ) );
+        CopyChildren( chain.defaults, *scene.m_nodes[ root ].extras.FindOrAddChild( "defaults" ) );
 
-    scene.prefabs.push_back( prefab );
+    scene.m_prefabs.push_back( prefab );
     if ( socketAttachments > 0 )
         report.AddInfo( SourceName, blueprint.name, CORE::UInt32ToString( socketAttachments ) + " components attach to a socket of the static mesh of their parent component and are placed at the socket" );
     report.AddInfo( SourceName, blueprint.name, "Blueprint with " + CORE::UInt64ToString( chain.components.size() ) + " components: " + CORE::UInt32ToString( meshes ) + " meshes, " + CORE::UInt32ToString( lights ) + " lights, " + CORE::UInt32ToString( colliders ) + " colliders" + ( instancedComponents > 0 ? ", " + CORE::UInt32ToString( instancedComponents ) + " instanced mesh components" : CORE::CString::Empty ) );

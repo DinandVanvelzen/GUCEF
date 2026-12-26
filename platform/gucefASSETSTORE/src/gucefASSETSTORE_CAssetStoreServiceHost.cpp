@@ -1387,7 +1387,7 @@ CAssetStoreServiceHost::MarkMachineCaller( CAssetServiceCall& call )
         CAssetRevisionRequest request;
         if ( !call.GetRecord( "request", request ) )
             return;
-        request.machine = true;
+        request.m_machine = true;
         call.SetRecord( "request", request );
     }
 }
@@ -1413,10 +1413,10 @@ CAssetStoreServiceHost::SavedSearchToSearch( CAssetServiceCall& call, CORE::CStr
         }
         for ( size_t i=0; i<searches.entries.size(); ++i )
         {
-            if ( searches.entries[ i ].searchId != searchId )
+            if ( searches.entries[ i ].m_searchId != searchId )
                 continue;
-            CAssetSearchQuery query( searches.entries[ i ].query );
-            query.pageIndex = pageIndex;
+            CAssetSearchQuery query( searches.entries[ i ].m_query );
+            query.m_pageIndex = pageIndex;
             call.operation = CAssetServiceOperations::Search;
             call.SetRecord( "query", query );
             return ASSETSTORE_STATUS_OK;
@@ -1444,7 +1444,7 @@ CAssetStoreServiceHost::CheckPackForLearning( const CORE::CString& packId, CORE:
     const TAssetStoreStatus status = m_service->GetPack( packId, pack );
     if ( ASSETSTORE_STATUS_OK != status )
         return status;
-    if ( !pack.licence.AllowsMachineLearning() )
+    if ( !pack.m_licence.AllowsMachineLearning() )
     {
         message.Clear();        // as if it is not there
         return ASSETSTORE_STATUS_NOT_FOUND;
@@ -1462,7 +1462,7 @@ CAssetStoreServiceHost::CheckAssetForLearning( const CORE::CString& assetId, COR
     const TAssetStoreStatus status = m_service->GetAsset( assetId, asset );
     if ( ASSETSTORE_STATUS_OK != status )
         return status;
-    return CheckPackForLearning( asset.packId, message );
+    return CheckPackForLearning( asset.m_packId, message );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1507,7 +1507,7 @@ CAssetStoreServiceHost::FilterAnswerForLearning( const CORE::CString& operation,
     else
     if ( Op::FindPackOfPath == operation )
     {
-        status = CheckPackForLearning( static_cast< CAssetPackRecord* >( result )->packId, message );
+        status = CheckPackForLearning( static_cast< CAssetPackRecord* >( result )->m_packId, message );
     }
     else
     if ( Op::GetRelations == operation )
@@ -1617,16 +1617,16 @@ CAssetStoreServiceHost::PrepareRevisionCall( const DRNUTILS::CRemoteServicePrinc
         return "the publication of asset revisions (" + call.operation + ") is for the devices with the owner role or the machine role";
     CAssetRevisionRequest request;
     call.GetRecord( "request", request );
-    const CORE::CString said = request.caller;
-    request.caller = "device:" + principal.deviceId + ( said.IsNULLOrEmpty() ? CORE::CString::Empty : " via " + said );
-    request.machine = machine || IsLearningPrincipal( principal );
+    const CORE::CString said = request.m_caller;
+    request.m_caller = "device:" + principal.deviceId + ( said.IsNULLOrEmpty() ? CORE::CString::Empty : " via " + said );
+    request.m_machine = machine || IsLearningPrincipal( principal );
     // the device is what the host knows; the name of the client (an agent behind the device) is what the device reports
     const CORE::CString deviceName = CleanAuthorName( principal.deviceName );
-    request.authorDevice = deviceName.IsNULLOrEmpty() ? principal.deviceId : deviceName + " [" + principal.deviceId + "]";
-    request.authorClient = CleanAuthorName( request.authorClient );
-    if ( request.authorClient.IsNULLOrEmpty() )
-        request.authorClient = deviceName;
-    request.sourceVfsFolder.Clear();
+    request.m_authorDevice = deviceName.IsNULLOrEmpty() ? principal.deviceId : deviceName + " [" + principal.deviceId + "]";
+    request.m_authorClient = CleanAuthorName( request.m_authorClient );
+    if ( request.m_authorClient.IsNULLOrEmpty() )
+        request.m_authorClient = deviceName;
+    request.m_sourceVfsFolder.Clear();
     call.SetRecord( "request", request );
     return CORE::CString::Empty;
 }
@@ -1640,7 +1640,7 @@ CAssetStoreServiceHost::PublishRevision( const DRNUTILS::CRemoteServicePrincipal
     result.Clear();
     CAssetRevisionRequest request;
     call.GetRecord( "request", request );
-    const CORE::CString uploadId = request.uploadId;
+    const CORE::CString uploadId = request.m_uploadId;
     bool committed = false;
     if ( request.IsApply() && !uploadId.IsNULLOrEmpty() )
     {
@@ -1658,7 +1658,7 @@ CAssetStoreServiceHost::PublishRevision( const DRNUTILS::CRemoteServicePrincipal
             m_uploadIndexes.erase( uploadId );
         }
         committed = true;
-        request.sourceVfsFolder = m_settings.stagingVfsRoot + "/" + uploadId + "/files";
+        request.m_sourceVfsFolder = m_settings.stagingVfsRoot + "/" + uploadId + "/files";
     }
     CAssetServiceCall scoped( call );
     if ( !scoped.commandId.IsNULLOrEmpty() )
@@ -1676,7 +1676,7 @@ CAssetStoreServiceHost::PublishRevision( const DRNUTILS::CRemoteServicePrincipal
         result.message = message;
     if ( committed )
         m_staging.Release( uploadId );
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetStoreServiceHost: " << call.operation << " (" << request.mode << ") of pack " << request.packId << " by device "
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetStoreServiceHost: " << call.operation << " (" << request.m_mode << ") of pack " << request.m_packId << " by device "
                << principal.deviceId << ": " << AssetStoreStatusToString( status ) );
     return status;
 }
@@ -1787,7 +1787,7 @@ CAssetStoreServiceHost::GetRevisionFile( const DRNUTILS::CRemoteServicePrincipal
                 result.message = "The licence of the file cannot be read now";
                 return result.status = found;
             }
-            const CAssetFileServingGate::EDecision decision = ASSETSTORE_STATUS_OK == found ? m_fileGate.CheckPack( gateCaller, asset.packId, reason ) : CAssetFileServingGate::RESTRICTED_NO_REDISTRIBUTION;
+            const CAssetFileServingGate::EDecision decision = ASSETSTORE_STATUS_OK == found ? m_fileGate.CheckPack( gateCaller, asset.m_packId, reason ) : CAssetFileServingGate::RESTRICTED_NO_REDISTRIBUTION;
             if ( CAssetFileServingGate::UNDECIDED == decision )
             {
                 result.message = reason;

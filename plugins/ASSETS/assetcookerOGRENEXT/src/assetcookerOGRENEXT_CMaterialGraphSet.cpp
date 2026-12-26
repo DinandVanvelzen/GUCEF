@@ -76,27 +76,27 @@ CMaterialGraphSet::Cook( const ASSETCONVERTER::CAssetScene& scene, const ASSETCO
     GUCEF::set< Int32 > ofDecals;
     for ( size_t d=0; d<decals.size(); ++d )
         ofDecals.insert( decals[ d ].material );
-    for ( size_t s=0; s<scene.meshes.size(); ++s )
-        for ( size_t p=0; p<scene.meshes[ s ].subMeshes.size(); ++p )
-            ofDecals.erase( scene.meshes[ s ].subMeshes[ p ].materialIndex );
+    for ( size_t s=0; s<scene.m_meshes.size(); ++s )
+        for ( size_t p=0; p<scene.m_meshes[ s ].subMeshes.size(); ++p )
+            ofDecals.erase( scene.m_meshes[ s ].subMeshes[ p ].m_materialIndex );
     // a graph takes the whole surface: one that is made of plain values would lose the vertex colours that belong to the base colour
     GUCEF::set< Int32 > tinted;
-    for ( size_t s=0; s<scene.meshes.size(); ++s )
-        for ( size_t p=0; p<scene.meshes[ s ].subMeshes.size(); ++p )
-            if ( scene.meshes[ s ].subMeshes[ p ].HasBaseColourTint() )
-                tinted.insert( scene.meshes[ s ].subMeshes[ p ].materialIndex );
+    for ( size_t s=0; s<scene.m_meshes.size(); ++s )
+        for ( size_t p=0; p<scene.m_meshes[ s ].subMeshes.size(); ++p )
+            if ( scene.m_meshes[ s ].subMeshes[ p ].HasBaseColourTint() )
+                tinted.insert( scene.m_meshes[ s ].subMeshes[ p ].m_materialIndex );
 
-    for ( size_t m=0; m<scene.materials.size() && m<materialNames.size(); ++m )
+    for ( size_t m=0; m<scene.m_materials.size() && m<materialNames.size(); ++m )
     {
-        if ( ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL == scene.materials[ m ].domain && ofDecals.end() != ofDecals.find( (Int32) m ) )
+        if ( ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL == scene.m_materials[ m ].m_domain && ofDecals.end() != ofDecals.find( (Int32) m ) )
             continue;
         SEntry entry;
-        if ( !cook.Cook( materialNames[ m ], scene.materials[ m ], entry.graph, tinted.end() == tinted.find( (Int32) m ) ) )
+        if ( !cook.Cook( materialNames[ m ], scene.m_materials[ m ], entry.graph, tinted.end() == tinted.find( (Int32) m ) ) )
             continue;
         CORE::CString problem;
         if ( !entry.facts.Build( entry.graph.graph, problem ) )
         {
-            report.AddApproximation( COgreNextCooker::TargetName, scene.materials[ m ].name, "the material graph is not applied: " + problem );
+            report.AddApproximation( COgreNextCooker::TargetName, scene.m_materials[ m ].m_name, "the material graph is not applied: " + problem );
             continue;
         }
         const CORE::CString::StringVector& ignored = entry.facts.GetIgnoredOutputs();
@@ -104,7 +104,7 @@ CMaterialGraphSet::Cook( const ASSETCONVERTER::CAssetScene& scene, const ASSETCO
         for ( size_t i=0; i<ignored.size(); ++i )
             list += ( 0 == i ? "" : ", " ) + ignored[ i ];
         if ( !list.IsNULLOrEmpty() )
-            report.AddApproximation( COgreNextCooker::TargetName, scene.materials[ m ].name, "the PBS does not have these parts of the material graph: " + list );
+            report.AddApproximation( COgreNextCooker::TargetName, scene.m_materials[ m ].m_name, "the PBS does not have these parts of the material graph: " + list );
         for ( size_t t=0; t<entry.graph.textures.size(); ++t )
             AddNames( entry.graph.textures[ t ].files, m_textureFiles );
         AddNames( entry.graph.files, m_files );

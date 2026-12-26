@@ -130,28 +130,28 @@ AddBox( CAssetScene& scene, UInt32 node, Float32 size, Int32 material )
 {
     const Float32 h = size * 0.5f;
     CAssetMesh mesh;
-    mesh.name = scene.nodes[ node ].name;
+    mesh.name = scene.m_nodes[ node ].name;
     CAssetSubMesh subMesh;
     for ( UInt32 i=0; i<8; ++i )
     {
         const Float32 x = ( i & 1 ) ? h : -h, y = ( i & 2 ) ? h : -h, z = ( i & 4 ) ? h : -h;
-        subMesh.positions.push_back( x );
-        subMesh.positions.push_back( y );
-        subMesh.positions.push_back( z );
+        subMesh.m_positions.push_back( x );
+        subMesh.m_positions.push_back( y );
+        subMesh.m_positions.push_back( z );
         const Float32 n = 1.0f / (Float32) sqrt( 3.0 );
-        subMesh.normals.push_back( x > 0.0f ? n : -n );
-        subMesh.normals.push_back( y > 0.0f ? n : -n );
-        subMesh.normals.push_back( z > 0.0f ? n : -n );
-        subMesh.uvSets[ 0 ].push_back( x > 0.0f ? 1.0f : 0.0f );
-        subMesh.uvSets[ 0 ].push_back( y > 0.0f ? 1.0f : 0.0f );
+        subMesh.m_normals.push_back( x > 0.0f ? n : -n );
+        subMesh.m_normals.push_back( y > 0.0f ? n : -n );
+        subMesh.m_normals.push_back( z > 0.0f ? n : -n );
+        subMesh.m_uvSets[ 0 ].push_back( x > 0.0f ? 1.0f : 0.0f );
+        subMesh.m_uvSets[ 0 ].push_back( y > 0.0f ? 1.0f : 0.0f );
     }
     const UInt32 faces[] = { 0,2,1, 1,2,3,  4,5,6, 5,7,6,  0,1,4, 1,5,4,  2,6,3, 3,6,7,  0,4,2, 2,4,6,  1,3,5, 3,7,5 };
     for ( UInt32 i=0; i<sizeof( faces ) / sizeof( faces[ 0 ] ); ++i )
-        subMesh.indices.push_back( faces[ i ] );
-    subMesh.materialIndex = material;
+        subMesh.m_indices.push_back( faces[ i ] );
+    subMesh.m_materialIndex = material;
     mesh.subMeshes.push_back( subMesh );
-    scene.meshes.push_back( mesh );
-    scene.nodes[ node ].mesh = (Int32) scene.meshes.size() - 1;
+    scene.m_meshes.push_back( mesh );
+    scene.m_nodes[ node ].mesh = (Int32) scene.m_meshes.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -163,11 +163,11 @@ AddTexture( CAssetScene& scene, GUCEF::map< CORE::CString, Int32 >& known, const
     if ( i != known.end() )
         return (*i).second;
     CAssetTexture texture;
-    texture.name = CVfsPaths::NameOf( vfsPath );
-    texture.sources.push_back( vfsPath );
-    texture.usage = usage;
-    scene.textures.push_back( texture );
-    known[ vfsPath ] = (Int32) scene.textures.size() - 1;
+    texture.m_name = CVfsPaths::NameOf( vfsPath );
+    texture.m_sources.push_back( vfsPath );
+    texture.m_usage = usage;
+    scene.m_textures.push_back( texture );
+    known[ vfsPath ] = (Int32) scene.m_textures.size() - 1;
     // the normalized relation, as a real importer records it: the file, or the name when it is not there
     if ( VFS::CVfsGlobal::Instance()->GetVfs().FileExists( vfsPath ) )
         scene.AddReference( CAssetReference::KindUsesTexture, vfsPath, CVfsPaths::NameOf( vfsPath ) );
@@ -301,13 +301,13 @@ CStubImporter::Import( const CORE::CString& vfsPath, CAssetPackContext& context,
         return false;
     }
     const CORE::CString folder = CVfsPaths::FolderOf( vfsPath );
-    out.provenance.sourceFormat = "stub";
-    out.provenance.sourceFormatVersion = "1";
-    out.provenance.sourceEngine = source.GetAttributeValueOrChildValueByName( "engine" ).AsString();
+    out.m_provenance.sourceFormat = "stub";
+    out.m_provenance.sourceFormatVersion = "1";
+    out.m_provenance.sourceEngine = source.GetAttributeValueOrChildValueByName( "engine" ).AsString();
     const CORE::CString system = source.GetAttributeValueOrChildValueByName( "system" ).AsString();
     if ( !system.IsNULLOrEmpty() )
-        out.coordinateSystem.FromString( system );
-    FromString( source.GetAttributeValueOrChildValueByName( "normalMaps" ).AsString(), out.normalMapConvention );
+        out.m_coordinateSystem.FromString( system );
+    FromString( source.GetAttributeValueOrChildValueByName( "normalMaps" ).AsString(), out.m_normalMapConvention );
 
     GUCEF::map< CORE::CString, Int32 > textures;
     const CORE::CDataNode* materials = source.FindChild( "materials" );
@@ -317,16 +317,16 @@ CStubImporter::Import( const CORE::CString& vfsPath, CAssetPackContext& context,
         while ( i != materials->ConstEnd() )
         {
             CAssetMaterial material;
-            material.name = (*i)->GetAttributeValueOrChildValueByName( "name" ).AsString();
+            material.m_name = (*i)->GetAttributeValueOrChildValueByName( "name" ).AsString();
             const CORE::CString baseColor = (*i)->GetAttributeValueOrChildValueByName( "baseColor" ).AsString();
             if ( !baseColor.IsNULLOrEmpty() )
-                material.baseColorTexture = CAssetTextureReference( AddTexture( out, textures, CVfsPaths::Join( folder, baseColor ), TEXTUREUSAGE_COLOUR ) );
+                material.m_baseColorTexture = CAssetTextureReference( AddTexture( out, textures, CVfsPaths::Join( folder, baseColor ), TEXTUREUSAGE_COLOUR ) );
             const CORE::CString normal = (*i)->GetAttributeValueOrChildValueByName( "normal" ).AsString();
             if ( !normal.IsNULLOrEmpty() )
-                material.normalTexture = CAssetTextureReference( AddTexture( out, textures, CVfsPaths::Join( folder, normal ), TEXTUREUSAGE_NORMAL ) );
-            material.source.shaderName = "Stub/Shader";
-            material.source.properties.SetAttribute( "_Color", baseColor );
-            out.materials.push_back( material );
+                material.m_normalTexture = CAssetTextureReference( AddTexture( out, textures, CVfsPaths::Join( folder, normal ), TEXTUREUSAGE_NORMAL ) );
+            material.m_source.shaderName = "Stub/Shader";
+            material.m_source.properties.SetAttribute( "_Color", baseColor );
+            out.m_materials.push_back( material );
             ++i;
         }
     }
@@ -361,7 +361,7 @@ CStubImporter::Import( const CORE::CString& vfsPath, CAssetPackContext& context,
         AUDIO::SAudioFxVariation variation;
         variation.clip = file;
         effect.definition.variations.push_back( variation );
-        out.audioEffects.push_back( effect );
+        out.m_audioEffects.push_back( effect );
     }
 
     const CORE::CDataNode* nodes = source.FindChild( "nodes" );
@@ -374,7 +374,7 @@ CStubImporter::Import( const CORE::CString& vfsPath, CAssetPackContext& context,
             CORE::CDataNode::TVariantVector position;
             (*i)->GetValuesOfChildByName( "position", position );
             if ( 3 == position.size() )
-                out.nodes[ node ].transform.position = MATH::TFloat32Transform3D::TPositionVector( position[ 0 ].AsFloat32(), position[ 1 ].AsFloat32(), position[ 2 ].AsFloat32() );
+                out.m_nodes[ node ].transform.position = MATH::TFloat32Transform3D::TPositionVector( position[ 0 ].AsFloat32(), position[ 1 ].AsFloat32(), position[ 2 ].AsFloat32() );
             if ( (*i)->GetAttributeValueOrChildValueByName( "mesh" ).AsBool( false ) )
             {
                 AddBox( out, node, (*i)->GetAttributeValueOrChildValueByName( "size" ).AsFloat32( 1.0f ), (*i)->GetAttributeValueOrChildValueByName( "material" ).AsInt32( -1 ) );
@@ -383,33 +383,33 @@ CStubImporter::Import( const CORE::CString& vfsPath, CAssetPackContext& context,
                 {
                     // a flat sheet of grid x grid squares instead of the box
                     CAssetSubMesh sheet;
-                    sheet.materialIndex = out.meshes.back().subMeshes[ 0 ].materialIndex;
+                    sheet.m_materialIndex = out.m_meshes.back().subMeshes[ 0 ].m_materialIndex;
                     for ( UInt32 v=0; v<( grid + 1 ) * ( grid + 1 ); ++v )
                     {
                         const Float32 x = (Float32) ( v % ( grid + 1 ) ) / (Float32) grid, y = (Float32) ( v / ( grid + 1 ) ) / (Float32) grid;
                         const Float32 position[ 3 ] = { x, y, 0.0f }, normal[ 3 ] = { 0.0f, 0.0f, 1.0f }, uv[ 2 ] = { x, y };
-                        sheet.positions.insert( sheet.positions.end(), position, position + 3 );
-                        sheet.normals.insert( sheet.normals.end(), normal, normal + 3 );
-                        sheet.uvSets[ 0 ].insert( sheet.uvSets[ 0 ].end(), uv, uv + 2 );
+                        sheet.m_positions.insert( sheet.m_positions.end(), position, position + 3 );
+                        sheet.m_normals.insert( sheet.m_normals.end(), normal, normal + 3 );
+                        sheet.m_uvSets[ 0 ].insert( sheet.m_uvSets[ 0 ].end(), uv, uv + 2 );
                     }
                     for ( UInt32 q=0; q<grid * grid; ++q )
                     {
                         const UInt32 a = q / grid * ( grid + 1 ) + q % grid, b = a + grid + 1;
                         const UInt32 corners[ 6 ] = { a, a + 1, b, b, a + 1, b + 1 };
-                        sheet.indices.insert( sheet.indices.end(), corners, corners + 6 );
+                        sheet.m_indices.insert( sheet.m_indices.end(), corners, corners + 6 );
                     }
-                    out.meshes.back().subMeshes[ 0 ] = sheet;
+                    out.m_meshes.back().subMeshes[ 0 ] = sheet;
                 }
                 if ( (*i)->GetAttributeValueOrChildValueByName( "skinned" ).AsBool( false ) )
                 {
                     // four influences per vertex, on four joints
-                    CAssetSubMesh& subMesh = out.meshes.back().subMeshes[ 0 ];
-                    subMesh.influencesPerVertex = 4;
+                    CAssetSubMesh& subMesh = out.m_meshes.back().subMeshes[ 0 ];
+                    subMesh.m_influencesPerVertex = 4;
                     for ( UInt32 v=0; v<subMesh.GetVertexCount(); ++v )
                         for ( UInt32 j=0; j<4; ++j )
                         {
-                            subMesh.joints.push_back( j );
-                            subMesh.weights.push_back( 0.25f );
+                            subMesh.m_joints.push_back( j );
+                            subMesh.m_weights.push_back( 0.25f );
                         }
                 }
             }
@@ -422,17 +422,17 @@ CStubImporter::Import( const CORE::CString& vfsPath, CAssetPackContext& context,
     {
         CAssetSkin skin;
         skin.name = "rig";
-        for ( size_t n=0; n<out.nodes.size(); ++n )
+        for ( size_t n=0; n<out.m_nodes.size(); ++n )
         {
             skin.joints.push_back( (UInt32) n );
             skin.inverseBindMatrices.push_back( out.GetWorldMatrix( (UInt32) n ).Inverse() );
         }
-        out.skins.push_back( skin );
+        out.m_skins.push_back( skin );
     }
 
     CORE::CString::StringVector animations;
     source.GetValuesOfChildByName( "animations", animations );
-    for ( size_t a=0; a<animations.size() && !out.nodes.empty(); ++a )
+    for ( size_t a=0; a<animations.size() && !out.m_nodes.empty(); ++a )
     {
         CAssetAnimation animation;
         animation.name = animations[ a ];
@@ -443,7 +443,7 @@ CStubImporter::Import( const CORE::CString& vfsPath, CAssetPackContext& context,
         for ( UInt32 v=0; v<6; ++v )
             channel.values.push_back( (Float32) v );
         animation.channels.push_back( channel );
-        out.animations.push_back( animation );
+        out.m_animations.push_back( animation );
     }
 
     CORE::CString::StringVector dependencies;
@@ -470,10 +470,10 @@ CStubImporter::Import( const CORE::CString& vfsPath, CAssetPackContext& context,
 
     const CORE::CString approximation = source.GetAttributeValueOrChildValueByName( "approximation" ).AsString();
     if ( !approximation.IsNULLOrEmpty() )
-        report.AddApproximation( "stub", out.name, approximation );
+        report.AddApproximation( "stub", out.m_name, approximation );
 
     // what reached the importer, for the tests
-    CORE::CDataNode* settings = out.extras.AddChild( out.settings );
+    CORE::CDataNode* settings = out.m_extras.AddChild( out.m_settings );
     settings->SetName( "settings" );
     return true;
 }
@@ -490,30 +490,30 @@ CStubExporter::Export( const CAssetScene& scene, const CORE::CString& vfsDir, CC
 {GUCEF_TRACE;
 
     CORE::CDataNode document( "gltf", GUCEF_DATATYPE_OBJECT );
-    document.SetAttribute( "asset", scene.provenance.assetPath );
+    document.SetAttribute( "asset", scene.m_provenance.assetPath );
     CORE::CDataNode* nodes = document.AddChild( "nodes", GUCEF_DATATYPE_ARRAY );
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
         CORE::CDataNode* node = nodes->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-        node->SetAttribute( "name", scene.nodes[ n ].name );
+        node->SetAttribute( "name", scene.m_nodes[ n ].name );
         CORE::CDataNode::TVariantVector translation;
-        translation.push_back( CORE::CVariant( scene.nodes[ n ].transform.position.x ) );
-        translation.push_back( CORE::CVariant( scene.nodes[ n ].transform.position.y ) );
-        translation.push_back( CORE::CVariant( scene.nodes[ n ].transform.position.z ) );
+        translation.push_back( CORE::CVariant( scene.m_nodes[ n ].transform.position.x ) );
+        translation.push_back( CORE::CVariant( scene.m_nodes[ n ].transform.position.y ) );
+        translation.push_back( CORE::CVariant( scene.m_nodes[ n ].transform.position.z ) );
         node->SetValuesOfChildByName( "translation", translation );
     }
     CORE::CDataNode* meshes = document.AddChild( "meshes", GUCEF_DATATYPE_ARRAY );
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
     {
         CORE::CDataNode* mesh = meshes->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-        mesh->SetAttribute( "name", scene.meshes[ m ].name );
-        mesh->SetAttribute( "vertices", scene.meshes[ m ].GetVertexCount() );
-        mesh->SetAttribute( "triangles", scene.meshes[ m ].GetTriangleCount() );
+        mesh->SetAttribute( "name", scene.m_meshes[ m ].name );
+        mesh->SetAttribute( "vertices", scene.m_meshes[ m ].GetVertexCount() );
+        mesh->SetAttribute( "triangles", scene.m_meshes[ m ].GetTriangleCount() );
     }
     CORE::CString::StringVector images;
-    for ( size_t t=0; t<scene.textures.size(); ++t )
-        if ( !scene.textures[ t ].bakedPath.IsNULLOrEmpty() )
-            images.push_back( scene.textures[ t ].bakedPath );
+    for ( size_t t=0; t<scene.m_textures.size(); ++t )
+        if ( !scene.m_textures[ t ].m_bakedPath.IsNULLOrEmpty() )
+            images.push_back( scene.m_textures[ t ].m_bakedPath );
 
     // relative to the file, as a real exporter writes them: the same content gives the same bytes in every folder
     CORE::CString::StringVector names;
@@ -531,7 +531,7 @@ CStubExporter::Export( const CAssetScene& scene, const CORE::CString& vfsDir, CC
     }
     document.SetValuesOfChildByName( "images", names );
 
-    const CORE::CString path = CVfsPaths::Join( vfsDir, scene.name + ".gltf" );
+    const CORE::CString path = CVfsPaths::Join( vfsDir, scene.m_name + ".gltf" );
     if ( !CCanonicalJson::Store( path, document ) )
         return false;
     report.AddOutputFile( path, images );
@@ -570,13 +570,13 @@ CStubCooker::Cook( const CORE::CString& /* intermediateDir */, const CORE::CStri
 
     ++cookCalls;
     lastOutDir = outDir;
-    lastResourcePath = settings.resourcePath;
-    const CORE::CString base = CVfsPaths::Join( outDir, settings.packId );
+    lastResourcePath = settings.m_resourcePath;
+    const CORE::CString base = CVfsPaths::Join( outDir, settings.m_packId );
     const CORE::CString shared = CVfsPaths::Join( base, "textures/shared.tex" );
     bool ok = StoreBytes( shared, SharedTextureSize, 's' );
-    for ( size_t a=0; a<settings.assets.size(); ++a )
+    for ( size_t a=0; a<settings.m_assets.size(); ++a )
     {
-        const CCookSettings::SAsset& asset = settings.assets[ a ];
+        const CCookSettings::SAsset& asset = settings.m_assets[ a ];
         report.SelectAsset( asset.assetPath );
         const CORE::CString stem = CVfsPaths::StemOf( asset.assetPath );
         const CORE::CString mesh = CVfsPaths::Join( base, stem + nameSuffix + ".mesh" );
@@ -587,13 +587,13 @@ CStubCooker::Cook( const CORE::CString& /* intermediateDir */, const CORE::CStri
         ok = StoreBytes( own, OwnTextureSize, 'o' ) && ok;
         CORE::CString::StringVector references;
         references.push_back( material );
-        report.AddOutputFile( mesh, references, settings.profile.name );
+        report.AddOutputFile( mesh, references, settings.m_profile.m_name );
         references.clear();
         references.push_back( own );
         references.push_back( shared );
-        report.AddOutputFile( material, references, settings.profile.name );
-        report.AddOutputFile( own, CORE::CString::StringVector(), settings.profile.name );
-        report.AddOutputFile( shared, CORE::CString::StringVector(), settings.profile.name );
+        report.AddOutputFile( material, references, settings.m_profile.m_name );
+        report.AddOutputFile( own, CORE::CString::StringVector(), settings.m_profile.m_name );
+        report.AddOutputFile( shared, CORE::CString::StringVector(), settings.m_profile.m_name );
         cookedAssets.push_back( asset.assetPath );
     }
     return ok;
@@ -619,12 +619,12 @@ bool
 COrderPostProcessor::Process( CAssetScene& scene, const CORE::CDataNode& settings, CConversionReport& /* report */ )
 {GUCEF_TRACE;
 
-    const CORE::CString order = scene.extras.GetAttributeValueOrChildValueByName( "order" ).AsString();
+    const CORE::CString order = scene.m_extras.GetAttributeValueOrChildValueByName( "order" ).AsString();
     CORE::CString entry = m_name;
     const CORE::CString tag = settings.GetAttributeValueOrChildValueByName( "tag" ).AsString();
     if ( !tag.IsNULLOrEmpty() )
         entry += "(" + tag + ")";
-    scene.extras.SetAttribute( "order", order.IsNULLOrEmpty() ? entry : order + "," + entry );
+    scene.m_extras.SetAttribute( "order", order.IsNULLOrEmpty() ? entry : order + "," + entry );
     return true;
 }
 
@@ -785,15 +785,15 @@ WriteLicence( const CORE::CString& relativeFolder, const CORE::CString& id, bool
 {GUCEF_TRACE;
 
     CLicenceRecord record;
-    record.id = id;
-    record.store = "Test store";
-    record.product = "Test pack";
-    record.licenceName = "Test licence";
-    record.seats = 1;
-    record.ueOnly = ueOnly;
-    record.referenceOnly = referenceOnly;
-    record.restrictedOrNonStandard = restricted;
-    record.reviewed = reviewed;
+    record.m_id = id;
+    record.m_store = "Test store";
+    record.m_product = "Test pack";
+    record.m_licenceName = "Test licence";
+    record.m_seats = 1;
+    record.m_ueOnly = ueOnly;
+    record.m_referenceOnly = referenceOnly;
+    record.m_restrictedOrNonStandard = restricted;
+    record.m_reviewed = reviewed;
     CORE::CDataNode node( "licence", GUCEF_DATATYPE_OBJECT );
     record.Serialize( node );
     return WriteWorkFile( relativeFolder + "/" + id + ".licence.json", CCanonicalJson::ToJson( node ) );

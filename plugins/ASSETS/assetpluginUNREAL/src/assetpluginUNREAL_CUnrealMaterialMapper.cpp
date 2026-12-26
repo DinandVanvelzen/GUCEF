@@ -417,13 +417,13 @@ RecordTexture( ASSETCONVERTER::CAssetMaterial& out, const CORE::CString& object,
 {GUCEF_TRACE;
 
     CORE::CDataNode* entry = GUCEF_NULL;
-    for ( UInt32 i=0; i<out.source.textures.GetNrOfDirectChildNodes() && GUCEF_NULL == entry; ++i )
-        if ( out.source.textures.GetChildAtIndex( i )->GetAttributeValue( "object" ).AsString() == object )
-            entry = out.source.textures.GetChildAtIndex( i );
+    for ( UInt32 i=0; i<out.m_source.textures.GetNrOfDirectChildNodes() && GUCEF_NULL == entry; ++i )
+        if ( out.m_source.textures.GetChildAtIndex( i )->GetAttributeValue( "object" ).AsString() == object )
+            entry = out.m_source.textures.GetChildAtIndex( i );
     if ( GUCEF_NULL == entry )
     {
         const Int32 dot = object.HasChar( '.', false );
-        entry = out.source.textures.AddChild( "sampled:" + ( dot >= 0 ? object.SubstrFromRange( (UInt32) dot + 1, object.Length() ) : object ), GUCEF_DATATYPE_OBJECT );
+        entry = out.m_source.textures.AddChild( "sampled:" + ( dot >= 0 ? object.SubstrFromRange( (UInt32) dot + 1, object.Length() ) : object ), GUCEF_DATATYPE_OBJECT );
         entry->SetAttribute( "object", object );
     }
     const CORE::CString before = entry->GetAttributeValue( "slot" ).AsString();
@@ -455,7 +455,7 @@ static CORE::CDataNode&
 AddPackedEntry( ASSETCONVERTER::CAssetMaterial& out, const char* slotName )
 {GUCEF_TRACE;
 
-    CORE::CDataNode* entry = out.source.textures.AddChild( CORE::CString( "packed:" ) + slotName, GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* entry = out.m_source.textures.AddChild( CORE::CString( "packed:" ) + slotName, GUCEF_DATATYPE_OBJECT );
     entry->SetAttribute( "slot", CORE::CString( slotName ) );
     return *entry;
 }
@@ -494,54 +494,54 @@ MapDecalBlend( const CORE::CString& mode, const CORE::CString& name, ASSETCONVER
     typedef ASSETCONVERTER::CAssetDecal Decal;
     typedef ASSETCONVERTER::CAssetMaterial Material;
     const UInt32 all = Decal::AFFECTS_BASECOLOUR | Decal::AFFECTS_NORMAL | Decal::AFFECTS_ROUGHNESS | Decal::AFFECTS_METALLIC | Decal::AFFECTS_OCCLUSION | Decal::AFFECTS_EMISSIVE;
-    out.decalBlend = Material::DECALBLEND_TRANSLUCENT;
-    out.decalAffects = all;
+    out.m_decalBlend = Material::DECALBLEND_TRANSLUCENT;
+    out.m_decalAffects = all;
     if ( mode.IsNULLOrEmpty() || "DBM_Translucent" == mode )
         return;
     if ( "DBM_Stain" == mode )
     {
-        out.decalBlend = Material::DECALBLEND_STAIN;
-        out.decalAffects = Decal::AFFECTS_BASECOLOUR;
+        out.m_decalBlend = Material::DECALBLEND_STAIN;
+        out.m_decalAffects = Decal::AFFECTS_BASECOLOUR;
     }
     else
     if ( "DBM_Normal" == mode )
-        out.decalAffects = Decal::AFFECTS_NORMAL;
+        out.m_decalAffects = Decal::AFFECTS_NORMAL;
     else
     if ( "DBM_Emissive" == mode || "DBM_DBuffer_Emissive" == mode )
     {
-        out.decalBlend = Material::DECALBLEND_EMISSIVE;
-        out.decalAffects = Decal::AFFECTS_EMISSIVE;
+        out.m_decalBlend = Material::DECALBLEND_EMISSIVE;
+        out.m_decalAffects = Decal::AFFECTS_EMISSIVE;
     }
     else
     if ( "DBM_AlphaComposite" == mode || "DBM_DBuffer_AlphaComposite" == mode )
     {
-        out.decalBlend = Material::DECALBLEND_ALPHACOMPOSITE;
-        out.decalAffects = Decal::AFFECTS_BASECOLOUR | Decal::AFFECTS_NORMAL | Decal::AFFECTS_ROUGHNESS;
+        out.m_decalBlend = Material::DECALBLEND_ALPHACOMPOSITE;
+        out.m_decalAffects = Decal::AFFECTS_BASECOLOUR | Decal::AFFECTS_NORMAL | Decal::AFFECTS_ROUGHNESS;
     }
     else
     if ( "DBM_DBuffer_EmissiveAlphaComposite" == mode )
     {
-        out.decalBlend = Material::DECALBLEND_ALPHACOMPOSITE;
-        out.decalAffects = Decal::AFFECTS_BASECOLOUR | Decal::AFFECTS_EMISSIVE;
+        out.m_decalBlend = Material::DECALBLEND_ALPHACOMPOSITE;
+        out.m_decalAffects = Decal::AFFECTS_BASECOLOUR | Decal::AFFECTS_EMISSIVE;
     }
     else
     if ( mode.HasSubstr( "DBM_DBuffer_" ) == 0 )
     {
         // Color, Normal and Roughness in the name, in any combination
         const CORE::CString parts = mode.SubstrFromRange( 12, mode.Length() );
-        out.decalAffects = 0;
-        if ( parts.HasSubstr( "Color" ) >= 0 ) out.decalAffects |= Decal::AFFECTS_BASECOLOUR;
-        if ( parts.HasSubstr( "Normal" ) >= 0 ) out.decalAffects |= Decal::AFFECTS_NORMAL;
-        if ( parts.HasSubstr( "Roughness" ) >= 0 ) out.decalAffects |= Decal::AFFECTS_ROUGHNESS;
-        if ( 0 == out.decalAffects )
+        out.m_decalAffects = 0;
+        if ( parts.HasSubstr( "Color" ) >= 0 ) out.m_decalAffects |= Decal::AFFECTS_BASECOLOUR;
+        if ( parts.HasSubstr( "Normal" ) >= 0 ) out.m_decalAffects |= Decal::AFFECTS_NORMAL;
+        if ( parts.HasSubstr( "Roughness" ) >= 0 ) out.m_decalAffects |= Decal::AFFECTS_ROUGHNESS;
+        if ( 0 == out.m_decalAffects )
         {
-            out.decalAffects = all;
+            out.m_decalAffects = all;
             report.AddApproximation( SourceName, name, "the decal blend mode " + mode + " is not known: the decal is translucent and changes everything" );
         }
     }
     else
     if ( "DBM_AmbientOcclusion" == mode )
-        out.decalAffects = Decal::AFFECTS_OCCLUSION;
+        out.m_decalAffects = Decal::AFFECTS_OCCLUSION;
     else
     {
         report.AddApproximation( SourceName, name, "the decal blend mode " + mode + " has no counterpart: the decal is translucent and changes everything" );
@@ -555,12 +555,12 @@ CUnrealMaterialMapper::Map( const CUnrealResolvedMaterial& resolved, const CORE:
 {GUCEF_TRACE;
 
     out = ASSETCONVERTER::CAssetMaterial();
-    out.name = name;
-    out.metallicFactor = 0.0f;
-    out.roughnessFactor = 0.5f;
+    out.m_name = name;
+    out.m_metallicFactor = 0.0f;
+    out.m_roughnessFactor = 0.5f;
     CConsumed consumed;
-    CORE::CDataNode& properties = out.source.properties;
-    out.source.shaderName = resolved.masterPath.IsNULLOrEmpty() ? CORE::CString( "Unreal/unknown" ) : "Unreal" + ( resolved.masterPath[ 0 ] == '/' ? resolved.masterPath : "/" + resolved.masterPath );
+    CORE::CDataNode& properties = out.m_source.properties;
+    out.m_source.shaderName = resolved.masterPath.IsNULLOrEmpty() ? CORE::CString( "Unreal/unknown" ) : "Unreal" + ( resolved.masterPath[ 0 ] == '/' ? resolved.masterPath : "/" + resolved.masterPath );
     properties.SetAttribute( "objectPath", resolved.chain.empty() ? name : resolved.chain[ 0 ] );
     if ( !resolved.blendMode.IsNULLOrEmpty() )
         properties.SetAttribute( "blendMode", resolved.blendMode );
@@ -578,8 +578,8 @@ CUnrealMaterialMapper::Map( const CUnrealResolvedMaterial& resolved, const CORE:
     if ( slots.isBaseColourRead )
     {
         for ( UInt32 i=0; i<3; ++i )
-            out.baseColorFactor[ i ] = slots.baseColour.GetWhite( i ) < 0.0f ? 0.0f : slots.baseColour.GetWhite( i );
-        out.baseColorFactor[ 3 ] = 1.0f;
+            out.m_baseColorFactor[ i ] = slots.baseColour.GetWhite( i ) < 0.0f ? 0.0f : slots.baseColour.GetWhite( i );
+        out.m_baseColorFactor[ 3 ] = 1.0f;
         const CUnrealResolvedMaterial::TColourMap::const_iterator c = FindParameter( resolved.colours, BaseColourVectors );
         if ( c != resolved.colours.end() )
             consumed.Add( (*c).first );
@@ -627,20 +627,20 @@ CUnrealMaterialMapper::Map( const CUnrealResolvedMaterial& resolved, const CORE:
         if ( brightness != resolved.scalars.end() || saturation != resolved.scalars.end() )
             report.AddApproximation( SourceName, name, "the brightness and saturation of the base colour apply to the base colour texture: kept in the source material, not baked" );
         for ( UInt32 i=0; i<3; ++i )
-            out.baseColorFactor[ i ] = (Float32) ( colour[ i ] < 0.0 ? 0.0 : colour[ i ] );
-        out.baseColorFactor[ 3 ] = 1.0f;
+            out.m_baseColorFactor[ i ] = (Float32) ( colour[ i ] < 0.0 ? 0.0 : colour[ i ] );
+        out.m_baseColorFactor[ 3 ] = 1.0f;
     }
 
     // roughness and metallic: a texture has the factors 1 unless a parameter says otherwise
     if ( slots.roughness.HasTexture() )
-        out.roughnessFactor = 1.0f;
+        out.m_roughnessFactor = 1.0f;
     if ( slots.metallic.HasTexture() )
-        out.metallicFactor = 1.0f;
+        out.m_metallicFactor = 1.0f;
     {
         CUnrealResolvedMaterial::TScalarMap::const_iterator roughness = FindParameter( resolved.scalars, RoughnessScalars );
         if ( roughness != resolved.scalars.end() )
         {
-            out.roughnessFactor = (Float32) (*roughness).second;
+            out.m_roughnessFactor = (Float32) (*roughness).second;
             consumed.Add( (*roughness).first );
         }
         else
@@ -650,7 +650,7 @@ CUnrealMaterialMapper::Map( const CUnrealResolvedMaterial& resolved, const CORE:
             if ( low != resolved.scalars.end() && high != resolved.scalars.end() )
             {
                 // the roughness of the texture is remapped between the two: the middle is the best single value
-                out.roughnessFactor = (Float32) ( ( (*low).second + (*high).second ) * 0.5 );
+                out.m_roughnessFactor = (Float32) ( ( (*low).second + (*high).second ) * 0.5 );
                 consumed.Add( (*low).first );
                 consumed.Add( (*high).first );
                 if ( !slots.isRoughnessRead )
@@ -660,7 +660,7 @@ CUnrealMaterialMapper::Map( const CUnrealResolvedMaterial& resolved, const CORE:
         CUnrealResolvedMaterial::TScalarMap::const_iterator metallic = FindParameter( resolved.scalars, MetallicScalars );
         if ( metallic != resolved.scalars.end() )
         {
-            out.metallicFactor = (Float32) (*metallic).second;
+            out.m_metallicFactor = (Float32) (*metallic).second;
             consumed.Add( (*metallic).first );
         }
         // a static switch that turns the metallic channel of the packed texture off
@@ -668,15 +668,15 @@ CUnrealMaterialMapper::Map( const CUnrealResolvedMaterial& resolved, const CORE:
         if ( metalSwitch != resolved.switches.end() )
         {
             if ( !(*metalSwitch).second )
-                out.metallicFactor = 0.0f;
+                out.m_metallicFactor = 0.0f;
             consumed.Add( (*metalSwitch).first );
         }
         if ( slots.isRoughnessRead )
-            out.roughnessFactor = slots.roughness.GetWhite( 0 );
+            out.m_roughnessFactor = slots.roughness.GetWhite( 0 );
         if ( slots.isMetallicRead )
-            out.metallicFactor = slots.metallic.GetWhite( 0 );
-        out.roughnessFactor = out.roughnessFactor < 0.0f ? 0.0f : ( out.roughnessFactor > 1.0f ? 1.0f : out.roughnessFactor );
-        out.metallicFactor = out.metallicFactor < 0.0f ? 0.0f : ( out.metallicFactor > 1.0f ? 1.0f : out.metallicFactor );
+            out.m_metallicFactor = slots.metallic.GetWhite( 0 );
+        out.m_roughnessFactor = out.m_roughnessFactor < 0.0f ? 0.0f : ( out.m_roughnessFactor > 1.0f ? 1.0f : out.m_roughnessFactor );
+        out.m_metallicFactor = out.m_metallicFactor < 0.0f ? 0.0f : ( out.m_metallicFactor > 1.0f ? 1.0f : out.m_metallicFactor );
     }
 
     // strengths of the normal map and the occlusion, and the specular
@@ -684,25 +684,25 @@ CUnrealMaterialMapper::Map( const CUnrealResolvedMaterial& resolved, const CORE:
         CUnrealResolvedMaterial::TScalarMap::const_iterator normal = FindParameter( resolved.scalars, NormalStrengths );
         if ( normal != resolved.scalars.end() )
         {
-            out.normalTexture.scale = (Float32) (*normal).second;
+            out.m_normalTexture.scale = (Float32) (*normal).second;
             consumed.Add( (*normal).first );
         }
         CUnrealResolvedMaterial::TScalarMap::const_iterator occlusion = FindParameter( resolved.scalars, OcclusionStrengths );
         if ( occlusion != resolved.scalars.end() )
         {
-            out.occlusionTexture.scale = (Float32) (*occlusion).second;
+            out.m_occlusionTexture.scale = (Float32) (*occlusion).second;
             consumed.Add( (*occlusion).first );
         }
         if ( slots.isOcclusionRead && slots.occlusion.HasTexture() )
         {
             // how far the texture darkens: glTF takes 1 + strength * ( texel - 1 )
             const Float32 strength = slots.occlusion.GetWhite( 0 ) > 0.0f ? 1.0f - slots.occlusion.GetBlack( 0 ) / slots.occlusion.GetWhite( 0 ) : 1.0f;
-            out.occlusionTexture.scale = strength < 0.0f ? 0.0f : ( strength > 1.0f ? 1.0f : strength );
+            out.m_occlusionTexture.scale = strength < 0.0f ? 0.0f : ( strength > 1.0f ? 1.0f : strength );
         }
         CUnrealResolvedMaterial::TScalarMap::const_iterator specular = FindParameter( resolved.scalars, SpecularScalars );
         if ( specular != resolved.scalars.end() )
         {
-            CORE::CDataNode* extension = out.extensions.AddChild( "KHR_materials_specular", GUCEF_DATATYPE_OBJECT );
+            CORE::CDataNode* extension = out.m_extensions.AddChild( "KHR_materials_specular", GUCEF_DATATYPE_OBJECT );
             extension->SetAttribute( "specularFactor", (Float32) (*specular).second );
             consumed.Add( (*specular).first );
         }
@@ -713,15 +713,15 @@ CUnrealMaterialMapper::Map( const CUnrealResolvedMaterial& resolved, const CORE:
         CUnrealResolvedMaterial::TColourMap::const_iterator emissive = FindParameter( resolved.colours, EmissiveVectors );
         if ( emissive != resolved.colours.end() )
         {
-            out.emissiveFactor[ 0 ] = (Float32) (*emissive).second.r;
-            out.emissiveFactor[ 1 ] = (Float32) (*emissive).second.g;
-            out.emissiveFactor[ 2 ] = (Float32) (*emissive).second.b;
+            out.m_emissiveFactor[ 0 ] = (Float32) (*emissive).second.r;
+            out.m_emissiveFactor[ 1 ] = (Float32) (*emissive).second.g;
+            out.m_emissiveFactor[ 2 ] = (Float32) (*emissive).second.b;
             consumed.Add( (*emissive).first );
         }
         CUnrealResolvedMaterial::TScalarMap::const_iterator intensity = FindParameter( resolved.scalars, EmissiveScalars );
         if ( intensity != resolved.scalars.end() )
         {
-            out.emissiveStrength = (Float32) (*intensity).second;
+            out.m_emissiveStrength = (Float32) (*intensity).second;
             consumed.Add( (*intensity).first );
         }
         if ( slots.isEmissiveRead )
@@ -731,8 +731,8 @@ CUnrealMaterialMapper::Map( const CUnrealResolvedMaterial& resolved, const CORE:
                 if ( slots.emissive.GetWhite( i ) > strongest )
                     strongest = slots.emissive.GetWhite( i );
             for ( UInt32 i=0; i<3; ++i )
-                out.emissiveFactor[ i ] = slots.emissive.GetWhite( i ) < 0.0f ? 0.0f : slots.emissive.GetWhite( i ) / strongest;
-            out.emissiveStrength = strongest;
+                out.m_emissiveFactor[ i ] = slots.emissive.GetWhite( i ) < 0.0f ? 0.0f : slots.emissive.GetWhite( i ) / strongest;
+            out.m_emissiveStrength = strongest;
             ReportSlot( slots.emissive, "emission", true, name, report );
         }
         else
@@ -740,51 +740,51 @@ CUnrealMaterialMapper::Map( const CUnrealResolvedMaterial& resolved, const CORE:
         {
             // the texture is the emission when no colour scales it
             for ( UInt32 i=0; i<3; ++i )
-                out.emissiveFactor[ i ] = 1.0f;
+                out.m_emissiveFactor[ i ] = 1.0f;
         }
     }
 
     // the base properties: blend mode, mask clip value and two sidedness
-    out.doubleSided = resolved.twoSided;
+    out.m_doubleSided = resolved.twoSided;
     if ( "BLEND_Masked" == resolved.blendMode )
     {
-        out.alphaMode = ASSETCONVERTER::ALPHAMODE_MASK;
-        out.alphaCutoff = (Float32) resolved.opacityMaskClipValue;
+        out.m_alphaMode = ASSETCONVERTER::ALPHAMODE_MASK;
+        out.m_alphaCutoff = (Float32) resolved.opacityMaskClipValue;
     }
     else
     if ( "BLEND_Translucent" == resolved.blendMode || "BLEND_AlphaComposite" == resolved.blendMode || "BLEND_AlphaHoldout" == resolved.blendMode )
-        out.alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
+        out.m_alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
     else
     if ( "BLEND_Additive" == resolved.blendMode || "BLEND_Modulate" == resolved.blendMode )
     {
-        out.alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
+        out.m_alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
         report.AddApproximation( SourceName, name, "the blend mode " + resolved.blendMode + " has no counterpart: the material is blended" );
     }
     else
-        out.alphaMode = ASSETCONVERTER::ALPHAMODE_OPAQUE;
+        out.m_alphaMode = ASSETCONVERTER::ALPHAMODE_OPAQUE;
     // a decal material: the paint that is projected, its alpha is the Opacity output
     if ( "MD_DeferredDecal" == resolved.materialDomain )
     {
-        out.domain = ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL;
-        out.alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
+        out.m_domain = ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL;
+        out.m_alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
         MapDecalBlend( resolved.decalBlendMode, name, report, out );
     }
-    if ( ASSETCONVERTER::ALPHAMODE_BLEND == out.alphaMode )
+    if ( ASSETCONVERTER::ALPHAMODE_BLEND == out.m_alphaMode )
     {
         CUnrealResolvedMaterial::TScalarMap::const_iterator opacity = FindParameter( resolved.scalars, OpacityScalars );
         if ( opacity != resolved.scalars.end() )
         {
-            out.baseColorFactor[ 3 ] = (Float32) (*opacity).second;
+            out.m_baseColorFactor[ 3 ] = (Float32) (*opacity).second;
             consumed.Add( (*opacity).first );
         }
     }
 
-    if ( slots.opacity.IsKnown() && ASSETCONVERTER::ALPHAMODE_OPAQUE != out.alphaMode )
-        out.baseColorFactor[ 3 ] = slots.opacity.HasTexture() ? 1.0f : ( slots.opacity.GetWhite( 0 ) < 0.0f ? 0.0f : ( slots.opacity.GetWhite( 0 ) > 1.0f ? 1.0f : slots.opacity.GetWhite( 0 ) ) );
+    if ( slots.opacity.IsKnown() && ASSETCONVERTER::ALPHAMODE_OPAQUE != out.m_alphaMode )
+        out.m_baseColorFactor[ 3 ] = slots.opacity.HasTexture() ? 1.0f : ( slots.opacity.GetWhite( 0 ) < 0.0f ? 0.0f : ( slots.opacity.GetWhite( 0 ) > 1.0f ? 1.0f : slots.opacity.GetWhite( 0 ) ) );
 
     // the shading model: unlit, else metal-roughness stands in for the others
     if ( "MSM_Unlit" == resolved.shadingModel )
-        out.unlit = true;
+        out.m_unlit = true;
     else
     if ( !resolved.shadingModel.IsNULLOrEmpty() && "MSM_DefaultLit" != resolved.shadingModel )
     {
@@ -807,13 +807,13 @@ CUnrealMaterialMapper::Map( const CUnrealResolvedMaterial& resolved, const CORE:
     {
         if ( (*t).second.IsNULLOrEmpty() )
             continue;
-        CORE::CDataNode* slot = out.source.textures.AddChild( (*t).first, GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* slot = out.m_source.textures.AddChild( (*t).first, GUCEF_DATATYPE_OBJECT );
         slot->SetAttribute( "object", (*t).second );
         consumed.Add( (*t).first );
         ++textureCount;
     }
     // the base colour with the opacity in its alpha channel
-    if ( slots.opacity.IsKnown() && slots.opacity.HasTexture() && ASSETCONVERTER::ALPHAMODE_OPAQUE != out.alphaMode &&
+    if ( slots.opacity.IsKnown() && slots.opacity.HasTexture() && ASSETCONVERTER::ALPHAMODE_OPAQUE != out.m_alphaMode &&
          !( slots.opacity.GetTexture() == slots.baseColour.GetTexture() && slots.baseColour.GetChannel() < 0 && IsPlainChannel( slots.opacity, 3 ) && slots.opacity.GetWhite( 0 ) > 0.98f ) )
     {
         CORE::CDataNode& entry = AddPackedEntry( out, "baseColorTexture" );
@@ -846,7 +846,7 @@ CUnrealMaterialMapper::Map( const CUnrealResolvedMaterial& resolved, const CORE:
 
     // roughness and metallic in the green and blue channel of one texture, as glTF has them, else a texture is built from their channels
     const bool plainRoughness = IsPlainChannel( slots.roughness, 1 );
-    const bool plainMetallic = !slots.metallic.HasTexture() ? out.metallicFactor < 0.004f : IsPlainChannel( slots.metallic, 2 ) && slots.metallic.GetTexture() == slots.roughness.GetTexture();
+    const bool plainMetallic = !slots.metallic.HasTexture() ? out.m_metallicFactor < 0.004f : IsPlainChannel( slots.metallic, 2 ) && slots.metallic.GetTexture() == slots.roughness.GetTexture();
     if ( plainRoughness && plainMetallic )
         RecordTexture( out, slots.roughness.GetTexture(), slots.occlusion.HasTexture() && 0 == slots.occlusion.GetChannel() && slots.occlusion.GetTexture() == slots.roughness.GetTexture() ?
                                                      "occlusionTexture and metallicRoughnessTexture" : "metallicRoughnessTexture" );
@@ -858,14 +858,14 @@ CUnrealMaterialMapper::Map( const CUnrealResolvedMaterial& resolved, const CORE:
         if ( slots.roughness.HasTexture() && ( slots.isRoughnessRead || 0 != slots.roughness.GetBlack( 0 ) ) )
         {
             RecordChannel( entry, 1, slots.roughness.GetTexture(), slots.roughness.GetChannel(), slots.roughness.GetBlack( 0 ), slots.roughness.GetWhite( 0 ) );
-            out.roughnessFactor = 1.0f;
+            out.m_roughnessFactor = 1.0f;
         }
         else
             RecordChannel( entry, 1, slots.roughness.GetTexture(), slots.roughness.GetChannel(), 0.0f, 1.0f );
         if ( slots.metallic.HasTexture() && slots.isMetallicRead )
         {
             RecordChannel( entry, 2, slots.metallic.GetTexture(), slots.metallic.GetChannel(), slots.metallic.GetBlack( 0 ), slots.metallic.GetWhite( 0 ) );
-            out.metallicFactor = 1.0f;
+            out.m_metallicFactor = 1.0f;
         }
         else
             RecordChannel( entry, 2, slots.metallic.GetTexture(), slots.metallic.GetChannel(), 0.0f, 1.0f );
@@ -884,7 +884,7 @@ CUnrealMaterialMapper::Map( const CUnrealResolvedMaterial& resolved, const CORE:
     // likely carries the shape (not a noise, distortion, flow or normal map), of the parameters, else of the fixed samples.
     // A material that samples helper maps only makes its shape in the graph: it gets no base colour texture, so the
     // cooker draws its particles with a soft dot instead of a square of the helper map
-    if ( !baseColourTexture && ( out.unlit || "BLEND_Additive" == resolved.blendMode || "BLEND_Translucent" == resolved.blendMode ) )
+    if ( !baseColourTexture && ( out.m_unlit || "BLEND_Additive" == resolved.blendMode || "BLEND_Translucent" == resolved.blendMode ) )
     {
         CORE::CString chosenName, chosenPath;
         bool chosenIsShape = false;
@@ -911,10 +911,10 @@ CUnrealMaterialMapper::Map( const CUnrealResolvedMaterial& resolved, const CORE:
         else
         if ( !chosenPath.IsNULLOrEmpty() )
         {
-            CORE::CDataNode* slot = out.source.textures.FindChild( chosenName );
+            CORE::CDataNode* slot = out.m_source.textures.FindChild( chosenName );
             if ( GUCEF_NULL == slot )
             {
-                slot = out.source.textures.AddChild( chosenName, GUCEF_DATATYPE_OBJECT );
+                slot = out.m_source.textures.AddChild( chosenName, GUCEF_DATATYPE_OBJECT );
                 slot->SetAttribute( "object", chosenPath );
                 ++textureCount;
             }
@@ -934,9 +934,9 @@ CUnrealMaterialMapper::Map( const CUnrealResolvedMaterial& resolved, const CORE:
             if ( all[ i ]->HasTexture() )
                 used.insert( all[ i ]->GetTexture() );
         CORE::CString unused;
-        for ( UInt32 i=0; i<out.source.textures.GetNrOfDirectChildNodes(); ++i )
+        for ( UInt32 i=0; i<out.m_source.textures.GetNrOfDirectChildNodes(); ++i )
         {
-            const CORE::CDataNode* entry = out.source.textures.GetChildAtIndex( i );
+            const CORE::CDataNode* entry = out.m_source.textures.GetChildAtIndex( i );
             const CORE::CString object = entry->GetAttributeValue( "object" ).AsString();
             if ( !object.IsNULLOrEmpty() && entry->GetAttributeValue( "slot" ).AsString().IsNULLOrEmpty() && used.find( object ) == used.end() )
                 unused += ( unused.IsNULLOrEmpty() ? "" : ", " ) + entry->GetName();

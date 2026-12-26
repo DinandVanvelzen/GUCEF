@@ -132,8 +132,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothWorkspace : public GUI::CWorkspace
     };
 
     /** A picture taken in this session */
-    struct SShot
+    class SShot
     {
+        public:
+
         CORE::CString assetPath;    /**< the VFS path of the asset it is of */
         CORE::CString filePath;     /**< the main file on the disk */
         CORE::CString fileName;

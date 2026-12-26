@@ -182,7 +182,7 @@ CAssetFileServingGate::CheckPack( const SCaller& caller, const CORE::CString& pa
         reason = "The licence of this pack cannot be read now";
         return UNDECIDED;
     }
-    return Decide( caller, licence.restrictions, reason );
+    return Decide( caller, licence.m_restrictions, reason );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -212,7 +212,7 @@ CAssetFileServingGate::CheckThumbnailId( const SCaller& caller, const CORE::CStr
             reason = "The licence of this asset cannot be read now";
             return UNDECIDED;
         }
-        packId = asset.packId;
+        packId = asset.m_packId;
     }
     return CheckPack( caller, packId, reason );
 }

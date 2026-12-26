@@ -74,9 +74,9 @@ AddStrength( CORE::CString& text, const char* name, Float32 strength )
 //-------------------------------------------------------------------------*/
 
 CSurfaceTuner::CSurfaceTuner( const CSurfaceTransferSettings& settings )
-    : m_colourOcclusion( Between( 0.0f, settings.colourOcclusion, 1.0f ) )
-    , m_heightGradient( Between( 0.0f, settings.heightGradient, 1.0f ) )
-    , m_curvature( Between( 0.0f, settings.curvature, 1.0f ) )
+    : m_colourOcclusion( Between( 0.0f, settings.m_colourOcclusion, 1.0f ) )
+    , m_heightGradient( Between( 0.0f, settings.m_heightGradient, 1.0f ) )
+    , m_curvature( Between( 0.0f, settings.m_curvature, 1.0f ) )
 {GUCEF_TRACE;
 
 }

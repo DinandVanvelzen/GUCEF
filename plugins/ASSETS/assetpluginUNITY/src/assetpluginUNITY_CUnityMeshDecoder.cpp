@@ -270,23 +270,23 @@ CUnityMeshDecoder::Decode( const CORE::CDataNode& meshObject, ASSETCONVERTER::CA
                 values[ d ] = ReadComponent( at + d * size, channel.format, newLayout );
             if ( 0 == slot )
             {
-                all.positions.push_back( values[ 0 ] ); all.positions.push_back( values[ 1 ] ); all.positions.push_back( values[ 2 ] );
+                all.m_positions.push_back( values[ 0 ] ); all.m_positions.push_back( values[ 1 ] ); all.m_positions.push_back( values[ 2 ] );
             }
             else
             if ( normalSlot == slot && channel.dimension >= 3 )
             {
-                all.normals.push_back( values[ 0 ] ); all.normals.push_back( values[ 1 ] ); all.normals.push_back( values[ 2 ] );
+                all.m_normals.push_back( values[ 0 ] ); all.m_normals.push_back( values[ 1 ] ); all.m_normals.push_back( values[ 2 ] );
             }
             else
             if ( uvSlot == slot && channel.dimension >= 2 )
             {
-                all.uvSets[ 0 ].push_back( values[ 0 ] ); all.uvSets[ 0 ].push_back( 1.0f - values[ 1 ] );
+                all.m_uvSets[ 0 ].push_back( values[ 0 ] ); all.m_uvSets[ 0 ].push_back( 1.0f - values[ 1 ] );
             }
             else
             if ( colourSlot == slot && channel.dimension >= 3 )
             {
                 for ( UInt32 d=0; d<4; ++d )
-                    all.colours.push_back( values[ d ] );
+                    all.m_colours.push_back( values[ d ] );
             }
         }
     }
@@ -335,11 +335,11 @@ CUnityMeshDecoder::Decode( const CORE::CDataNode& meshObject, ASSETCONVERTER::CA
             if ( !valid )
                 continue;
             // Unity's front faces turn clockwise in its left-handed frame, which is counter-clockwise by the right-handed rule
-            subMesh.indices.push_back( triangle[ 0 ] );
-            subMesh.indices.push_back( triangle[ 1 ] );
-            subMesh.indices.push_back( triangle[ 2 ] );
+            subMesh.m_indices.push_back( triangle[ 0 ] );
+            subMesh.m_indices.push_back( triangle[ 1 ] );
+            subMesh.m_indices.push_back( triangle[ 2 ] );
         }
-        if ( !subMesh.indices.empty() )
+        if ( !subMesh.m_indices.empty() )
             mesh.subMeshes.push_back( subMesh );
     }
     if ( mesh.subMeshes.empty() )

@@ -56,22 +56,22 @@ const char* const KindNames[] = { "none", "volumetric", "layer2d" };
 //-------------------------------------------------------------------------*/
 
 CAssetCloudLayer::CAssetCloudLayer( void )
-    : kind( CLOUDS_NONE )
-    , bottomAltitude( 5000.0f )
-    , thickness( 10000.0f )
-    , coverage( 0.5f )
-    , density( 1.0f )
-    , shapeScale( 1.0f )
-    , erosion( 0.3f )
-    , windSpeed( 0.0f )
-    , opacity( 1.0f )
-    , castsShadows( true )
-    , sourceMaterial()
+    : m_kind( CLOUDS_NONE )
+    , m_bottomAltitude( 5000.0f )
+    , m_thickness( 10000.0f )
+    , m_coverage( 0.5f )
+    , m_density( 1.0f )
+    , m_shapeScale( 1.0f )
+    , m_erosion( 0.3f )
+    , m_windSpeed( 0.0f )
+    , m_opacity( 1.0f )
+    , m_castsShadows( true )
+    , m_sourceMaterial()
 {GUCEF_TRACE;
 
-    windDirection[ 0 ] = 1.0f;
-    windDirection[ 1 ] = 0.0f;
-    albedo[ 0 ] = albedo[ 1 ] = albedo[ 2 ] = 1.0f;
+    m_windDirection[ 0 ] = 1.0f;
+    m_windDirection[ 1 ] = 0.0f;
+    m_albedo[ 0 ] = m_albedo[ 1 ] = m_albedo[ 2 ] = 1.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -94,20 +94,20 @@ CAssetCloudLayer::Serialize( CORE::CDataNode& node ) const
     const CAssetCloudLayer d;
     typedef CAssetValueCodec C;
 
-    if ( kind != d.kind )
-        node.SetAttribute( "kind", KindNames[ kind ] );
-    C::WriteFloat( node, "bottomAltitude", bottomAltitude, d.bottomAltitude );
-    C::WriteFloat( node, "thickness", thickness, d.thickness );
-    C::WriteFloat( node, "coverage", coverage, d.coverage );
-    C::WriteFloat( node, "density", density, d.density );
-    C::WriteFloat( node, "shapeScale", shapeScale, d.shapeScale );
-    C::WriteFloat( node, "erosion", erosion, d.erosion );
-    C::WriteFloats( node, "windDirection", windDirection, d.windDirection, 2 );
-    C::WriteFloat( node, "windSpeed", windSpeed, d.windSpeed );
-    C::WriteFloats( node, "albedo", albedo, d.albedo, 3 );
-    C::WriteFloat( node, "opacity", opacity, d.opacity );
-    C::WriteBool( node, "castsShadows", castsShadows, d.castsShadows );
-    C::WriteString( node, "sourceMaterial", sourceMaterial, d.sourceMaterial );
+    if ( m_kind != d.m_kind )
+        node.SetAttribute( "kind", KindNames[ m_kind ] );
+    C::WriteFloat( node, "bottomAltitude", m_bottomAltitude, d.m_bottomAltitude );
+    C::WriteFloat( node, "thickness", m_thickness, d.m_thickness );
+    C::WriteFloat( node, "coverage", m_coverage, d.m_coverage );
+    C::WriteFloat( node, "density", m_density, d.m_density );
+    C::WriteFloat( node, "shapeScale", m_shapeScale, d.m_shapeScale );
+    C::WriteFloat( node, "erosion", m_erosion, d.m_erosion );
+    C::WriteFloats( node, "windDirection", m_windDirection, d.m_windDirection, 2 );
+    C::WriteFloat( node, "windSpeed", m_windSpeed, d.m_windSpeed );
+    C::WriteFloats( node, "albedo", m_albedo, d.m_albedo, 3 );
+    C::WriteFloat( node, "opacity", m_opacity, d.m_opacity );
+    C::WriteBool( node, "castsShadows", m_castsShadows, d.m_castsShadows );
+    C::WriteString( node, "sourceMaterial", m_sourceMaterial, d.m_sourceMaterial );
     return true;
 }
 
@@ -124,19 +124,19 @@ CAssetCloudLayer::Deserialize( const CORE::CDataNode& node )
     const CORE::CString kindName = C::ReadString( node, "kind", "" );
     for ( UInt32 i=0; i<3; ++i )
         if ( kindName == KindNames[ i ] )
-            kind = (EKind) i;
-    bottomAltitude = C::ReadFloat( node, "bottomAltitude", d.bottomAltitude );
-    thickness = C::ReadFloat( node, "thickness", d.thickness );
-    coverage = C::ReadFloat( node, "coverage", d.coverage );
-    density = C::ReadFloat( node, "density", d.density );
-    shapeScale = C::ReadFloat( node, "shapeScale", d.shapeScale );
-    erosion = C::ReadFloat( node, "erosion", d.erosion );
-    C::ReadFloats( node, "windDirection", windDirection, d.windDirection, 2 );
-    windSpeed = C::ReadFloat( node, "windSpeed", d.windSpeed );
-    C::ReadFloats( node, "albedo", albedo, d.albedo, 3 );
-    opacity = C::ReadFloat( node, "opacity", d.opacity );
-    castsShadows = C::ReadBool( node, "castsShadows", d.castsShadows );
-    sourceMaterial = C::ReadString( node, "sourceMaterial", d.sourceMaterial );
+            m_kind = (EKind) i;
+    m_bottomAltitude = C::ReadFloat( node, "bottomAltitude", d.m_bottomAltitude );
+    m_thickness = C::ReadFloat( node, "thickness", d.m_thickness );
+    m_coverage = C::ReadFloat( node, "coverage", d.m_coverage );
+    m_density = C::ReadFloat( node, "density", d.m_density );
+    m_shapeScale = C::ReadFloat( node, "shapeScale", d.m_shapeScale );
+    m_erosion = C::ReadFloat( node, "erosion", d.m_erosion );
+    C::ReadFloats( node, "windDirection", m_windDirection, d.m_windDirection, 2 );
+    m_windSpeed = C::ReadFloat( node, "windSpeed", d.m_windSpeed );
+    C::ReadFloats( node, "albedo", m_albedo, d.m_albedo, 3 );
+    m_opacity = C::ReadFloat( node, "opacity", d.m_opacity );
+    m_castsShadows = C::ReadBool( node, "castsShadows", d.m_castsShadows );
+    m_sourceMaterial = C::ReadString( node, "sourceMaterial", d.m_sourceMaterial );
     return true;
 }
 

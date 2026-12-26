@@ -68,8 +68,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAgentActivityLog
     static const UInt32 MaxEntries = 300;
     static const UInt32 MaxNameCharacters = 64;
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SEntry
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SEntry
     {
+        public:
+
         UInt32 serial;                      /**< names the entry while it is kept */
         CORE::CDateTime timeUtc;
         CORE::CString key;                  /**< MakeKey() of the request, empty for a line of the host */

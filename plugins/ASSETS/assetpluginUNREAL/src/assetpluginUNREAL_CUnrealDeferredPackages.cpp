@@ -89,9 +89,9 @@ CUnrealDeferredPackages::Report( const ASSETCONVERTER::CAssetScene& scene, const
 {GUCEF_TRACE;
 
     CORE::CString::StringSet referenced;
-    for ( size_t r=0; r<scene.references.size(); ++r )
-        if ( !scene.references[ r ].target.IsNULLOrEmpty() )
-            referenced.insert( scene.references[ r ].target );
+    for ( size_t r=0; r<scene.m_references.size(); ++r )
+        if ( !scene.m_references[ r ].target.IsNULLOrEmpty() )
+            referenced.insert( scene.m_references[ r ].target );
     GUCEF::map< CORE::CString, UInt32 > used;
     UInt32 usedCount = 0;
     for ( size_t p=0; p<m_packages.size(); ++p )

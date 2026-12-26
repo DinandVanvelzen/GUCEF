@@ -184,10 +184,10 @@ GetMipSettings( const CTextureEncodeSettings& settings )
 {GUCEF_TRACE;
 
     IMAGE::CMipChainSettings mips;
-    mips.colourSpace = settings.colourSpace;
-    mips.content = settings.content;
-    mips.wrapMode = settings.wrapMode;
-    if ( IMAGE::IMAGECONTENT_DATA == settings.content )
+    mips.colourSpace = settings.m_colourSpace;
+    mips.content = settings.m_content;
+    mips.wrapMode = settings.m_wrapMode;
+    if ( IMAGE::IMAGECONTENT_DATA == settings.m_content )
         mips.filter = IMAGE::CPixelMapResampler::GetFilterWithoutRinging( mips.filter );
     return mips;
 }
@@ -215,7 +215,7 @@ bool
 WriteDds( const CTextureEncodeSettings& settings, bool isOpaque, UInt32 width, UInt32 height, const TBufferVector& blocks, CORE::CIOAccess& output )
 {GUCEF_TRACE;
 
-    const IMAGE::CDdsFile::TFormat format = GetDdsFormat( settings.format, IMAGE::COLOURSPACE_SRGB == settings.colourSpace );
+    const IMAGE::CDdsFile::TFormat format = GetDdsFormat( settings.m_format, IMAGE::COLOURSPACE_SRGB == settings.m_colourSpace );
     IMAGE::CDdsFile dds;
     if ( !dds.Create( format, width, height, 1, (UInt32) blocks.size(), 1, false ) )
         return false;
@@ -251,7 +251,7 @@ WriteKtx( const CTextureEncodeSettings& settings, UInt32 width, UInt32 height, c
         levels.push_back( &blocks[ l ] );
     CORE::CValueList params;
     params.Set( "colourSpace", "linear" );
-    return IMAGE::CKtx1ImageCodec::WriteBlockLevels( settings.format, width, height, levels, output, params );
+    return IMAGE::CKtx1ImageCodec::WriteBlockLevels( settings.m_format, width, height, levels, output, params );
 }
 
 }
@@ -370,16 +370,16 @@ CTextureEncoder::GetCopyFormat( const IMAGE::CDdsFile& source, const CTextureEnc
         case IMAGE::CDdsFile::FORMAT_BC7_SRGB: format = "BC7"; break;
         default: return CORE::CString::Empty;
     }
-    const bool isFormat = format == settings.format || ( "BC7" == settings.format && ( "BC1" == format || "BC3" == format ) );
+    const bool isFormat = format == settings.m_format || ( "BC7" == settings.m_format && ( "BC1" == format || "BC3" == format ) );
     // render systems differ in whether BC1 has an alpha
-    if ( !isFormat || "dds" != settings.container || ( "BC1" == format && !isOpaque ) )
+    if ( !isFormat || "dds" != settings.m_container || ( "BC1" == format && !isOpaque ) )
         return CORE::CString::Empty;
-    if ( settings.isNormalInAlpha || !source.IsValid() || source.IsVolume() || source.GetSliceCount() != 1 || ( settings.generateMips && settings.isAlphaOpacity && settings.alphaCutoff >= 0.0f ) )
+    if ( settings.m_isNormalInAlpha || !source.IsValid() || source.IsVolume() || source.GetSliceCount() != 1 || ( settings.m_generateMips && settings.m_isAlphaOpacity && settings.m_alphaCutoff >= 0.0f ) )
         return CORE::CString::Empty;
     const UInt32 first = FindFirstLevel( source, maxSize );
     if ( first >= source.GetMipCount() || 0 != source.GetLevelWidth( first ) % 4 || 0 != source.GetLevelHeight( first ) % 4 )
         return CORE::CString::Empty;
-    if ( settings.generateMips && source.GetMipCount() != IMAGE::CDdsFile::GetFullMipCount( source.GetWidth(), source.GetHeight(), 1 ) )
+    if ( settings.m_generateMips && source.GetMipCount() != IMAGE::CDdsFile::GetFullMipCount( source.GetWidth(), source.GetHeight(), 1 ) )
         return CORE::CString::Empty;
     return format;
 }
@@ -391,10 +391,10 @@ CTextureEncoder::CopyBlocks( const IMAGE::CDdsFile& source, const CTextureEncode
 {GUCEF_TRACE;
 
     file.Clear();
-    if ( settings.format != GetCopyFormat( source, settings, maxSize, isOpaque ) )
+    if ( settings.m_format != GetCopyFormat( source, settings, maxSize, isOpaque ) )
         return false;
     const UInt32 first = FindFirstLevel( source, maxSize );
-    const UInt32 count = settings.generateMips ? source.GetMipCount() - first : 1;
+    const UInt32 count = settings.m_generateMips ? source.GetMipCount() - first : 1;
     TBufferVector blocks( count );
     for ( UInt32 l=0; l<count; ++l )
         blocks[ l ].Append( source.GetLevelData( 0, first + l ), (UInt32) source.GetLevelSize( first + l ) );
@@ -410,7 +410,7 @@ CTextureEncoder::MakeLevels( const IMAGE::CPixelMap& picture, const CTextureEnco
 
     levels.clear();
     IMAGE::CMipChainSettings mips = GetMipSettings( settings );
-    if ( !settings.generateMips )
+    if ( !settings.m_generateMips )
     {
         levels.push_back( IMAGE::TPixelMapPtr( GUCEF_NEW IMAGE::CPixelMap( picture ) ) );
         return true;
@@ -420,14 +420,14 @@ CTextureEncoder::MakeLevels( const IMAGE::CPixelMap& picture, const CTextureEnco
         problem = "the mipmaps cannot be made";
         return false;
     }
-    if ( !settings.isAlphaOpacity || IMAGE::IMAGECONTENT_COLOUR != settings.content )
+    if ( !settings.m_isAlphaOpacity || IMAGE::IMAGECONTENT_COLOUR != settings.m_content )
         return true;
 
     // the colour of what is visible; texels that cover nothing keep the plain average, so that the filter of the sampler
     // finds no black beside an edge
     IMAGE::CMipChainGenerator::TPixelMapPtrVector weighted;
     mips.alphaWeighted = true;
-    mips.alphaCoverageCutoff = settings.alphaCutoff;
+    mips.alphaCoverageCutoff = settings.m_alphaCutoff;
     if ( !IMAGE::CMipChainGenerator::Generate( picture, mips, weighted ) || weighted.size() != levels.size() )
     {
         problem = "the mipmaps weighted by the opacity cannot be made";
@@ -453,7 +453,7 @@ CTextureEncoder::Resize( const IMAGE::CPixelMap& picture, UInt32 width, UInt32 h
 {GUCEF_TRACE;
 
     IMAGE::CMipChainSettings mips = GetMipSettings( settings );
-    mips.alphaWeighted = settings.isAlphaOpacity;
+    mips.alphaWeighted = settings.m_isAlphaOpacity;
     return IMAGE::CMipChainGenerator::Resize( picture, width, height, mips, resized ) && !resized.IsNULL();
 }
 
@@ -468,15 +468,15 @@ CTextureEncoder::Encode( const IMAGE::CPixelMap& picture         ,
 
     file.Clear();
     problem.Clear();
-    const SFormatFamily* family = FindFamily( settings.format );
-    if ( !IsAvailable( settings.format ) )
+    const SFormatFamily* family = FindFamily( settings.m_format );
+    if ( !IsAvailable( settings.m_format ) )
     {
-        problem = "there is no image compressor for the format " + settings.format;
+        problem = "there is no image compressor for the format " + settings.m_format;
         return false;
     }
-    if ( settings.container != GetContainer( settings.format, settings.container ) )
+    if ( settings.m_container != GetContainer( settings.m_format, settings.m_container ) )
     {
-        problem = "the format " + settings.format + " does not go into a file of the format " + settings.container;
+        problem = "the format " + settings.m_format + " does not go into a file of the format " + settings.m_container;
         return false;
     }
 
@@ -486,7 +486,7 @@ CTextureEncoder::Encode( const IMAGE::CPixelMap& picture         ,
         problem = "the picture cannot be brought to RGBA";
         return false;
     }
-    if ( 0 == settings.format.HasSubstr( "BC" ) )
+    if ( 0 == settings.m_format.HasSubstr( "BC" ) )
     {
         const UInt32 width = ToBlockMultiple( rgba->GetWidthInPixels() );
         const UInt32 height = ToBlockMultiple( rgba->GetHeightInPixels() );
@@ -505,7 +505,7 @@ CTextureEncoder::Encode( const IMAGE::CPixelMap& picture         ,
     IMAGE::CMipChainGenerator::TPixelMapPtrVector levels;
     if ( !MakeLevels( *rgba, settings, levels, problem ) )
         return false;
-    for ( size_t l=0; l<levels.size() && settings.isNormalInAlpha; ++l )
+    for ( size_t l=0; l<levels.size() && settings.m_isNormalInAlpha; ++l )
     {
         UInt8* pixels = static_cast< UInt8* >( levels[ l ]->GetDataPtr() );
         const UInt32 count = levels[ l ]->GetPixelCount();
@@ -535,7 +535,7 @@ CTextureEncoder::MakeRoughnessLevels( const IMAGE::CPixelMap& surface           
 
     levels.clear();
     problem.Clear();
-    if ( 0 == settings.format.HasSubstr( "BC" ) )
+    if ( 0 == settings.m_format.HasSubstr( "BC" ) )
     {
         width = ToBlockMultiple( width );
         height = ToBlockMultiple( height );
@@ -556,14 +556,14 @@ CTextureEncoder::MakeRoughnessLevels( const IMAGE::CPixelMap& surface           
     }
     const bool isNormalSigned = IMAGE::CPixelMapChannelAccess::IsSignedInteger( normals.GetPixelComponentDataType() );
     IMAGE::CNormalVariance::TPixelMapPtrVector widened;
-    if ( !IMAGE::CNormalVariance::MakeRoughnessLevels( normals, isNormalSigned, normalScale, roughness, roughnessChannel, 1.0f, settings.wrapMode, width, height,
-                                                       settings.generateMips ? IMAGE::CMipChainGenerator::GetLevelCount( width, height, 1 ) : 1, widened, largestGain ) )
+    if ( !IMAGE::CNormalVariance::MakeRoughnessLevels( normals, isNormalSigned, normalScale, roughness, roughnessChannel, 1.0f, settings.m_wrapMode, width, height,
+                                                       settings.m_generateMips ? IMAGE::CMipChainGenerator::GetLevelCount( width, height, 1 ) : 1, widened, largestGain ) )
     {
         problem = "the roughness cannot be made of its picture and the normal map";
         return false;
     }
 
-    const SFormatFamily* family = FindFamily( settings.format );
+    const SFormatFamily* family = FindFamily( settings.m_format );
     const bool keepsAlpha = GUCEF_NULL == family || family->channels >= 4;
     IMAGE::CMipChainGenerator::TPixelMapPtrVector made;
     if ( isSingle )
@@ -583,9 +583,9 @@ CTextureEncoder::MakeRoughnessLevels( const IMAGE::CPixelMap& surface           
     }
 
     CTextureEncodeSettings data( settings );
-    data.content = IMAGE::IMAGECONTENT_DATA;
-    data.colourSpace = IMAGE::COLOURSPACE_LINEAR;
-    data.isAlphaOpacity = false;
+    data.m_content = IMAGE::IMAGECONTENT_DATA;
+    data.m_colourSpace = IMAGE::COLOURSPACE_LINEAR;
+    data.m_isAlphaOpacity = false;
     IMAGE::TPixelMapPtr rgba;
     bool ok = ToRgba( surface, keepsAlpha, rgba );
     if ( ok && ( width != rgba->GetWidthInPixels() || height != rgba->GetHeightInPixels() ) )
@@ -622,16 +622,16 @@ CTextureEncoder::EncodeLevels( const IMAGE::CMipChainGenerator::TPixelMapPtrVect
 
     file.Clear();
     problem.Clear();
-    const SFormatFamily* family = FindFamily( settings.format );
-    IMAGE::CImageCompressor* compressor = GUCEF_NULL != family ? IMAGE::CImageGlobal::Instance()->GetImageCompressorRegistry().FindByFormat( settings.format ) : GUCEF_NULL;
+    const SFormatFamily* family = FindFamily( settings.m_format );
+    IMAGE::CImageCompressor* compressor = GUCEF_NULL != family ? IMAGE::CImageGlobal::Instance()->GetImageCompressorRegistry().FindByFormat( settings.m_format ) : GUCEF_NULL;
     if ( GUCEF_NULL == compressor )
     {
-        problem = "there is no image compressor for the format " + settings.format;
+        problem = "there is no image compressor for the format " + settings.m_format;
         return false;
     }
-    if ( settings.container != GetContainer( settings.format, settings.container ) )
+    if ( settings.m_container != GetContainer( settings.m_format, settings.m_container ) )
     {
-        problem = "the format " + settings.format + " does not go into a file of the format " + settings.container;
+        problem = "the format " + settings.m_format + " does not go into a file of the format " + settings.m_container;
         return false;
     }
     if ( levels.empty() || levels[ 0 ].IsNULL() )
@@ -645,19 +645,19 @@ CTextureEncoder::EncodeLevels( const IMAGE::CMipChainGenerator::TPixelMapPtrVect
     CTextureEncodeWork work( levels, settings );
     if ( !work.Encode( blocks, failedLevel ) )
     {
-        problem = "the compressor " + compressor->GetName() + " cannot make the level " + CORE::UInt32ToString( failedLevel ) + " of the format " + settings.format;
+        problem = "the compressor " + compressor->GetName() + " cannot make the level " + CORE::UInt32ToString( failedLevel ) + " of the format " + settings.m_format;
         return false;
     }
 
     CORE::CDynamicBufferAccess output( &file, false );
     const UInt32 width = levels[ 0 ]->GetWidthInPixels();
     const UInt32 height = levels[ 0 ]->GetHeightInPixels();
-    const bool ok = "ktx" == settings.container ? WriteKtx( settings, width, height, blocks, output )
+    const bool ok = "ktx" == settings.m_container ? WriteKtx( settings, width, height, blocks, output )
                                                 : WriteDds( settings, isOpaque, width, height, blocks, output );
     if ( !ok )
     {
         file.Clear();
-        problem = "the " + settings.container + " file of the format " + settings.format + " cannot be made";
+        problem = "the " + settings.m_container + " file of the format " + settings.m_format + " cannot be made";
     }
     return ok;
 }

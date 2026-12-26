@@ -77,25 +77,25 @@ CRigSurfaceProbe::Build( const ASSETCONVERTER::CAssetScene& scene, CORE::CString
 
     Clear();
     // the meshes that nodes show, each once
-    GUCEF::vector< UInt8 > used( scene.meshes.size(), 0 );
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
-        if ( scene.nodes[ n ].mesh >= 0 && (size_t) scene.nodes[ n ].mesh < used.size() )
-            used[ scene.nodes[ n ].mesh ] = 1;
+    GUCEF::vector< UInt8 > used( scene.m_meshes.size(), 0 );
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
+        if ( scene.m_nodes[ n ].mesh >= 0 && (size_t) scene.m_nodes[ n ].mesh < used.size() )
+            used[ scene.m_nodes[ n ].mesh ] = 1;
     UInt32 vertexCount = 0, triangleCount = 0;
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
     {
         if ( 0 == used[ m ] )
             continue;
-        vertexCount += scene.meshes[ m ].GetVertexCount();
-        triangleCount += scene.meshes[ m ].GetTriangleCount();
+        vertexCount += scene.m_meshes[ m ].GetVertexCount();
+        triangleCount += scene.m_meshes[ m ].GetTriangleCount();
     }
     TFitter::TMesh mesh;
     mesh.Reserve( vertexCount, triangleCount );
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
     {
         if ( 0 == used[ m ] )
             continue;
-        const ASSETCONVERTER::CAssetMesh& assetMesh = scene.meshes[ m ];
+        const ASSETCONVERTER::CAssetMesh& assetMesh = scene.m_meshes[ m ];
         for ( size_t s=0; s<assetMesh.subMeshes.size(); ++s )
         {
             const ASSETCONVERTER::CAssetSubMesh& subMesh = assetMesh.subMeshes[ s ];
@@ -103,12 +103,12 @@ CRigSurfaceProbe::Build( const ASSETCONVERTER::CAssetScene& scene, CORE::CString
             const UInt32 count = subMesh.GetVertexCount();
             for ( UInt32 v=0; v<count; ++v )
             {
-                const Float32* p = &subMesh.positions[ (size_t) v * 3 ];
+                const Float32* p = &subMesh.m_positions[ (size_t) v * 3 ];
                 mesh.AddVertex( TPoint( (Float64) p[ 0 ], (Float64) p[ 1 ], (Float64) p[ 2 ] ) );
             }
-            for ( size_t i=0; i+2<subMesh.indices.size(); i += 3 )
+            for ( size_t i=0; i+2<subMesh.m_indices.size(); i += 3 )
             {
-                const UInt32 a = subMesh.indices[ i ], b = subMesh.indices[ i + 1 ], c = subMesh.indices[ i + 2 ];
+                const UInt32 a = subMesh.m_indices[ i ], b = subMesh.m_indices[ i + 1 ], c = subMesh.m_indices[ i + 2 ];
                 if ( a < count && b < count && c < count && a != b && b != c && a != c )
                     mesh.AddTriangle( first + a, first + b, first + c );
             }

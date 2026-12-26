@@ -84,7 +84,7 @@ CPipelineSlowValidator::Validate( const CAssetScene& scene, const CORE::CDataNod
 {
     const UInt32 delay = settings.GetAttributeValueOrChildValueByName( "delayMs" ).AsUInt32( 40, true );
     MT::ThreadDelay( delay );
-    report.AddWarning( "testslow", scene.provenance.assetPath, "the asset 'Models/x.gltf' has 3 triangles" );
+    report.AddWarning( "testslow", scene.m_provenance.assetPath, "the asset 'Models/x.gltf' has 3 triangles" );
     return true;
 }
 

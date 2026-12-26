@@ -59,9 +59,9 @@ CIPackBuildReferenceCodec::ToText( const char* bytes, size_t length )
 
     if ( GUCEF_NULL == bytes || 0 == length )
         return CORE::CString::Empty;
-    GUCEF::vector< char > text( bytes, bytes + length );
-    text.push_back( '\0' );
-    return CORE::CString( &text[ 0 ] );
+    CORE::CString result;
+    result.Set( bytes, length );
+    return result;
 }
 
 /*-------------------------------------------------------------------------*/

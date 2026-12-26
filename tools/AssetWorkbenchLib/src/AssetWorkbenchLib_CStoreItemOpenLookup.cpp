@@ -86,12 +86,12 @@ CStoreItemOpenLookup::StartForItem( ASSETSTORE::CIAssetStoreService* service, co
     // the packs of the store that came from the item; a service that does not know the filter of the item gives the packs of
     // the store, which the check of the candidates sorts out
     ASSETSTORE::CAssetSearchQuery query;
-    query.resultKind = "packs";
-    query.sort = "newest";
-    query.sources.insert( storeId.Lowercase() );
-    query.sourceItemIds.insert( itemId );
-    query.pageSize = MaxCandidates;
-    query.withFacets = false;
+    query.m_resultKind = "packs";
+    query.m_sort = "newest";
+    query.m_sources.insert( storeId.Lowercase() );
+    query.m_sourceItemIds.insert( itemId );
+    query.m_pageSize = MaxCandidates;
+    query.m_withFacets = false;
     m_future = m_service->SearchAsync( query );
     m_state = STATE_FINDING_PACK;
     return true;
@@ -198,9 +198,9 @@ CStoreItemOpenLookup::Update( void )
                 return true;
             }
             m_candidates.clear();
-            for ( size_t i=0; i<page.hits.size() && m_candidates.size()<MaxCandidates; ++i )
-                if ( !page.hits[ i ].packId.IsNULLOrEmpty() )
-                    m_candidates.push_back( page.hits[ i ].packId );
+            for ( size_t i=0; i<page.m_hits.size() && m_candidates.size()<MaxCandidates; ++i )
+                if ( !page.m_hits[ i ].m_packId.IsNULLOrEmpty() )
+                    m_candidates.push_back( page.m_hits[ i ].m_packId );
             m_nextCandidate = 0;
             CheckNextCandidate();
             return STATE_NOT_IN_LIBRARY == m_state;
@@ -219,20 +219,20 @@ CStoreItemOpenLookup::Update( void )
                 CheckNextCandidate();
                 return STATE_NOT_IN_LIBRARY == m_state;
             }
-            if ( !m_forItem && pack.packId.IsNULLOrEmpty() )
+            if ( !m_forItem && pack.m_packId.IsNULLOrEmpty() )
             {
                 Fail( "The pack " + m_itemTitle + " is not in the library of the store" );
                 return true;
             }
-            if ( m_forItem && ( pack.packId.IsNULLOrEmpty() || pack.sourceItemId != m_itemId || pack.sourceId.Lowercase() != m_storeId.Lowercase() ) )
+            if ( m_forItem && ( pack.m_packId.IsNULLOrEmpty() || pack.m_sourceItemId != m_itemId || pack.m_sourceId.Lowercase() != m_storeId.Lowercase() ) )
             {
                 CheckNextCandidate();
                 return STATE_NOT_IN_LIBRARY == m_state;
             }
             m_pack = pack;
-            m_packId = pack.packId;
+            m_packId = pack.m_packId;
             if ( m_itemTitle.IsNULLOrEmpty() )
-                m_itemTitle = pack.title;
+                m_itemTitle = pack.m_title;
             AskAssets();
             return false;
         }
@@ -241,14 +241,14 @@ CStoreItemOpenLookup::Update( void )
             ASSETSTORE::CAssetRecordPage assets;
             if ( ASSETSTORE::ASSETSTORE_STATUS_OK != status || !ASSETSTORE::CIAssetStoreService::TryGetFutureResult( m_future, assets ) )
             {
-                Fail( "The assets of the pack " + m_pack.title + " cannot be read from the store: " + ASSETSTORE::CIAssetStoreService::GetMessageOfFuture( m_future ) );
+                Fail( "The assets of the pack " + m_pack.m_title + " cannot be read from the store: " + ASSETSTORE::CIAssetStoreService::GetMessageOfFuture( m_future ) );
                 return true;
             }
             const Int32 chosen = ChooseAssetToShow( assets.entries );
             if ( chosen >= 0 )
             {
                 m_asset = assets.entries[ (size_t) chosen ];
-                m_assetId = m_asset.assetId;
+                m_assetId = m_asset.m_assetId;
             }
             m_state = STATE_FOUND;
             m_future = CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED );
@@ -269,11 +269,11 @@ CStoreItemOpenLookup::ChooseAssetToShow( const ASSETSTORE::TAssetRecordVector& a
     Int32 model = -1;
     for ( size_t i=0; i<assets.size(); ++i )
     {
-        if ( !ASSETSTORE::CAssetNameHints::IsModelKind( assets[ i ].kind ) )
+        if ( !ASSETSTORE::CAssetNameHints::IsModelKind( assets[ i ].m_kind ) )
             continue;
-        if ( !assets[ i ].convertedPath.IsNULLOrEmpty() && ( convertedModel < 0 || assets[ i ].name < assets[ (size_t) convertedModel ].name ) )
+        if ( !assets[ i ].m_convertedPath.IsNULLOrEmpty() && ( convertedModel < 0 || assets[ i ].m_name < assets[ (size_t) convertedModel ].m_name ) )
             convertedModel = (Int32) i;
-        if ( model < 0 || assets[ i ].name < assets[ (size_t) model ].name )
+        if ( model < 0 || assets[ i ].m_name < assets[ (size_t) model ].m_name )
             model = (Int32) i;
     }
     if ( convertedModel >= 0 )

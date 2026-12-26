@@ -77,8 +77,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetFileServingGate
 {
     public:
 
-    struct GUCEF_ASSETSTORE_PUBLIC_CPP SCaller
+    class GUCEF_ASSETSTORE_PUBLIC_CPP SCaller
     {
+        public:
+
         CORE::CString deviceId;
         bool owner;                     /**< has the role "owner" */
         bool mcp;                       /**< has the role "mcp" */

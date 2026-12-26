@@ -125,18 +125,18 @@ CommitStroke( CRigEditHistory& history, ASSETCONVERTER::CAssetScene& scene, cons
 Float32
 SceneWeight( const ASSETCONVERTER::CAssetScene& scene, UInt32 vertex, UInt32 joint )
 {
-    const ASSETCONVERTER::CAssetSubMesh& subMesh = scene.meshes[ 0 ].subMeshes[ 0 ];
+    const ASSETCONVERTER::CAssetSubMesh& subMesh = scene.m_meshes[ 0 ].subMeshes[ 0 ];
     Float32 weight = 0.0f;
-    for ( UInt32 k=0; k<subMesh.influencesPerVertex; ++k )
-        if ( subMesh.joints[ (size_t) vertex * subMesh.influencesPerVertex + k ] == joint )
-            weight += subMesh.weights[ (size_t) vertex * subMesh.influencesPerVertex + k ];
+    for ( UInt32 k=0; k<subMesh.m_influencesPerVertex; ++k )
+        if ( subMesh.m_joints[ (size_t) vertex * subMesh.m_influencesPerVertex + k ] == joint )
+            weight += subMesh.m_weights[ (size_t) vertex * subMesh.m_influencesPerVertex + k ];
     return weight;
 }
 
 bool
 SameWeights( const ASSETCONVERTER::CAssetScene& a, const ASSETCONVERTER::CAssetScene& b )
 {
-    for ( UInt32 v=0; v<a.meshes[ 0 ].subMeshes[ 0 ].GetVertexCount(); ++v )
+    for ( UInt32 v=0; v<a.m_meshes[ 0 ].subMeshes[ 0 ].GetVertexCount(); ++v )
         for ( UInt32 j=0; j<3; ++j )
             if ( fabsf( SceneWeight( a, v, j ) - SceneWeight( b, v, j ) ) > 1e-4f )
                 return false;
@@ -310,24 +310,24 @@ TestStrokes( void )
         // five influences: the weakest that is not painted goes
         ASSETCONVERTER::CAssetScene many;
         BuildTestTubeScene( many, true );
-        ASSETCONVERTER::CAssetSubMesh& subMesh = many.meshes[ 0 ].subMeshes[ 0 ];
+        ASSETCONVERTER::CAssetSubMesh& subMesh = many.m_meshes[ 0 ].subMeshes[ 0 ];
         for ( UInt32 j=3; j<6; ++j )
         {
-            many.skins[ 0 ].joints.push_back( many.AddNode( "Extra" + CORE::UInt32ToString( j ), 1 ) );
-            many.skins[ 0 ].inverseBindMatrices.push_back( many.skins[ 0 ].inverseBindMatrices[ 0 ] );
+            many.m_skins[ 0 ].joints.push_back( many.AddNode( "Extra" + CORE::UInt32ToString( j ), 1 ) );
+            many.m_skins[ 0 ].inverseBindMatrices.push_back( many.m_skins[ 0 ].inverseBindMatrices[ 0 ] );
         }
         const UInt32 vertices = subMesh.GetVertexCount();
-        subMesh.influencesPerVertex = 4;
-        subMesh.joints.assign( vertices * 4, 0 );
-        subMesh.weights.assign( vertices * 4, 0.0f );
+        subMesh.m_influencesPerVertex = 4;
+        subMesh.m_joints.assign( vertices * 4, 0 );
+        subMesh.m_weights.assign( vertices * 4, 0.0f );
         for ( UInt32 v=0; v<vertices; ++v )
         {
             const UInt32 joints[ 4 ] = { 0, 3, 4, 5 };
             const Float32 weights[ 4 ] = { 0.4f, 0.3f, 0.2f, 0.1f };
             for ( UInt32 k=0; k<4; ++k )
             {
-                subMesh.joints[ v * 4 + k ] = joints[ k ];
-                subMesh.weights[ v * 4 + k ] = weights[ k ];
+                subMesh.m_joints[ v * 4 + k ] = joints[ k ];
+                subMesh.m_weights[ v * 4 + k ] = weights[ k ];
             }
         }
         CWeightPaintBuffer four;
@@ -428,24 +428,24 @@ TestLargeMesh( void )
             for ( UInt32 s=0; s<sides; ++s )
             {
                 const Float32 a = 6.2831853f * (Float32) s / (Float32) sides;
-                subMesh.positions.push_back( 0.25f * cosf( a ) );
-                subMesh.positions.push_back( y );
-                subMesh.positions.push_back( 0.25f * sinf( a ) );
-                subMesh.joints.push_back( y < 1.0f ? 0 : ( y < 2.0f ? 1 : 2 ) );
-                subMesh.weights.push_back( 1.0f );
+                subMesh.m_positions.push_back( 0.25f * cosf( a ) );
+                subMesh.m_positions.push_back( y );
+                subMesh.m_positions.push_back( 0.25f * sinf( a ) );
+                subMesh.m_joints.push_back( y < 1.0f ? 0 : ( y < 2.0f ? 1 : 2 ) );
+                subMesh.m_weights.push_back( 1.0f );
             }
         }
-        subMesh.influencesPerVertex = 1;
+        subMesh.m_influencesPerVertex = 1;
         for ( UInt32 r=0; r<rings; ++r )
         {
             for ( UInt32 s=0; s<sides; ++s )
             {
                 const UInt32 a = r * sides + s, b = r * sides + ( s + 1 ) % sides, c = a + sides, d = b + sides;
-                subMesh.indices.push_back( a ); subMesh.indices.push_back( c ); subMesh.indices.push_back( b );
-                subMesh.indices.push_back( b ); subMesh.indices.push_back( c ); subMesh.indices.push_back( d );
+                subMesh.m_indices.push_back( a ); subMesh.m_indices.push_back( c ); subMesh.m_indices.push_back( b );
+                subMesh.m_indices.push_back( b ); subMesh.m_indices.push_back( c ); subMesh.m_indices.push_back( d );
             }
         }
-        base.meshes[ 0 ].subMeshes[ 0 ] = subMesh;
+        base.m_meshes[ 0 ].subMeshes[ 0 ] = subMesh;
         ASSETCONVERTER::CRigEditDocument document;
         document.SetBase( base, "sha", 0 );
         ASSETCONVERTER::CAssetScene scene;
@@ -497,7 +497,7 @@ TestLargeMesh( void )
         ASSERT_TRUE( buffer.Reload( scene, surface, message ) );
         const Float64 reloadMs = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start );
         start = MT::PrecisionTickCount();
-        CORE::CString hash = ASSETCONVERTER::CRigEditDocument::ComputePositionHash( scene.meshes[ 0 ].subMeshes[ 0 ] );
+        CORE::CString hash = ASSETCONVERTER::CRigEditDocument::ComputePositionHash( scene.m_meshes[ 0 ].subMeshes[ 0 ] );
         const Float64 hashMs = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start );
         start = MT::PrecisionTickCount();
         ASSERT_TRUE( history.Undo( scene ) );

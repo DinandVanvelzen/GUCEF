@@ -170,10 +170,10 @@ CFbxMaterialReader::ReadMaterials( void )
     {
         const ufbx_material& source = *m_fbx.materials.data[ m ];
         ASSETCONVERTER::CAssetMaterial material;
-        material.name = ToString( source.name );
-        m_materialName = material.name;
+        material.m_name = ToString( source.name );
+        m_materialName = material.m_name;
         ReadMaterial( source, material );
-        m_scene.materials.push_back( material );
+        m_scene.m_materials.push_back( material );
     }
 }
 
@@ -314,19 +314,19 @@ CFbxMaterialReader::AddFileTexture( const ufbx_texture& texture, ASSETCONVERTER:
         return (*known).second;
 
     ASSETCONVERTER::CAssetTexture result;
-    result.name = ASSETCONVERTER::CVfsPaths::NameOf( path );
-    result.sources.push_back( path );
-    result.usage = usage;
-    result.wrapS = wrapU;
-    result.wrapT = wrapV;
-    m_scene.textures.push_back( result );
-    m_textures[ key ] = (Int32) m_scene.textures.size() - 1;
+    result.m_name = ASSETCONVERTER::CVfsPaths::NameOf( path );
+    result.m_sources.push_back( path );
+    result.m_usage = usage;
+    result.m_wrapS = wrapU;
+    result.m_wrapT = wrapV;
+    m_scene.m_textures.push_back( result );
+    m_textures[ key ] = (Int32) m_scene.m_textures.size() - 1;
     if ( m_embedded.find( path ) == m_embedded.end() )
     {
         m_scene.AddDependency( path );
         m_scene.AddReference( ASSETCONVERTER::CAssetReference::KindUsesTexture, path, ReferenceText( texture ) );
     }
-    return (Int32) m_scene.textures.size() - 1;
+    return (Int32) m_scene.m_textures.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -345,19 +345,19 @@ CFbxMaterialReader::AddDerivedTexture( const CORE::CString::StringVector& source
         return (*known).second;
 
     ASSETCONVERTER::CAssetTexture result;
-    result.name = name;
-    result.sources = sources;
-    result.operations = operations;
-    result.usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
-    m_scene.textures.push_back( result );
-    m_textures[ key ] = (Int32) m_scene.textures.size() - 1;
+    result.m_name = name;
+    result.m_sources = sources;
+    result.m_operations = operations;
+    result.m_usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
+    m_scene.m_textures.push_back( result );
+    m_textures[ key ] = (Int32) m_scene.m_textures.size() - 1;
     for ( size_t s=0; s<sources.size(); ++s )
         if ( m_embedded.find( sources[ s ] ) == m_embedded.end() )
         {
             m_scene.AddDependency( sources[ s ] );
             m_scene.AddReference( ASSETCONVERTER::CAssetReference::KindUsesTexture, sources[ s ], CORE::CString::Empty );
         }
-    return (Int32) m_scene.textures.size() - 1;
+    return (Int32) m_scene.m_textures.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -451,7 +451,7 @@ CFbxMaterialReader::AddPackedMetalRoughness( const ufbx_material_map& roughness,
 
     const Int32 index = AddDerivedTexture( sources, operations, ASSETCONVERTER::CVfsPaths::StemOf( sources[ 0 ] ) + "_metallicRoughness" );
     if ( index >= 0 )
-        material.metallicRoughnessTexture = ASSETCONVERTER::CAssetTextureReference( index );
+        material.m_metallicRoughnessTexture = ASSETCONVERTER::CAssetTextureReference( index );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -464,46 +464,46 @@ CFbxMaterialReader::ReadPbr( const ufbx_material& source, ASSETCONVERTER::CAsset
 
     if ( pbr.base_color.has_value )
     {
-        material.baseColorFactor[ 0 ] = (Float32) pbr.base_color.value_vec3.x;
-        material.baseColorFactor[ 1 ] = (Float32) pbr.base_color.value_vec3.y;
-        material.baseColorFactor[ 2 ] = (Float32) pbr.base_color.value_vec3.z;
+        material.m_baseColorFactor[ 0 ] = (Float32) pbr.base_color.value_vec3.x;
+        material.m_baseColorFactor[ 1 ] = (Float32) pbr.base_color.value_vec3.y;
+        material.m_baseColorFactor[ 2 ] = (Float32) pbr.base_color.value_vec3.z;
         if ( pbr.base_color.value_components >= 4 )
-            material.baseColorFactor[ 3 ] = (Float32) pbr.base_color.value_vec4.w;
+            material.m_baseColorFactor[ 3 ] = (Float32) pbr.base_color.value_vec4.w;
     }
     if ( pbr.base_factor.has_value )
         for ( UInt32 c=0; c<3; ++c )
-            material.baseColorFactor[ c ] *= (Float32) pbr.base_factor.value_real;
-    SetReference( pbr.base_color, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.baseColorTexture, material.name );
+            material.m_baseColorFactor[ c ] *= (Float32) pbr.base_factor.value_real;
+    SetReference( pbr.base_color, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.m_baseColorTexture, material.m_name );
 
-    material.metallicFactor = pbr.metalness.has_value ? (Float32) pbr.metalness.value_real : 0.0f;
+    material.m_metallicFactor = pbr.metalness.has_value ? (Float32) pbr.metalness.value_real : 0.0f;
     const bool glossiness = source.features.roughness_as_glossiness.enabled;
     if ( pbr.roughness.has_value )
-        material.roughnessFactor = glossiness ? 1.0f - (Float32) pbr.roughness.value_real : (Float32) pbr.roughness.value_real;
+        material.m_roughnessFactor = glossiness ? 1.0f - (Float32) pbr.roughness.value_real : (Float32) pbr.roughness.value_real;
     else
-        material.roughnessFactor = 1.0f;
-    material.metallicFactor = Clamp01( material.metallicFactor );
-    material.roughnessFactor = Clamp01( material.roughnessFactor );
+        material.m_roughnessFactor = 1.0f;
+    material.m_metallicFactor = Clamp01( material.m_metallicFactor );
+    material.m_roughnessFactor = Clamp01( material.m_roughnessFactor );
     AddPackedMetalRoughness( pbr.roughness, pbr.metalness, glossiness, material );
 
-    SetReference( pbr.normal_map, ASSETCONVERTER::TEXTUREUSAGE_NORMAL, material.normalTexture, material.name );
-    SetReference( pbr.ambient_occlusion, ASSETCONVERTER::TEXTUREUSAGE_MASK, material.occlusionTexture, material.name );
+    SetReference( pbr.normal_map, ASSETCONVERTER::TEXTUREUSAGE_NORMAL, material.m_normalTexture, material.m_name );
+    SetReference( pbr.ambient_occlusion, ASSETCONVERTER::TEXTUREUSAGE_MASK, material.m_occlusionTexture, material.m_name );
 
     if ( pbr.emission_color.has_value )
     {
         const Float32 factor = pbr.emission_factor.has_value ? (Float32) pbr.emission_factor.value_real : 1.0f;
-        material.emissiveFactor[ 0 ] = Clamp01( (Float32) pbr.emission_color.value_vec3.x * factor );
-        material.emissiveFactor[ 1 ] = Clamp01( (Float32) pbr.emission_color.value_vec3.y * factor );
-        material.emissiveFactor[ 2 ] = Clamp01( (Float32) pbr.emission_color.value_vec3.z * factor );
+        material.m_emissiveFactor[ 0 ] = Clamp01( (Float32) pbr.emission_color.value_vec3.x * factor );
+        material.m_emissiveFactor[ 1 ] = Clamp01( (Float32) pbr.emission_color.value_vec3.y * factor );
+        material.m_emissiveFactor[ 2 ] = Clamp01( (Float32) pbr.emission_color.value_vec3.z * factor );
     }
-    SetReference( pbr.emission_color, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.emissiveTexture, material.name );
+    SetReference( pbr.emission_color, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.m_emissiveTexture, material.m_name );
 
     if ( pbr.opacity.has_value && pbr.opacity.value_real < 1.0 )
     {
-        material.baseColorFactor[ 3 ] = Clamp01( (Float32) pbr.opacity.value_real );
-        material.alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
+        material.m_baseColorFactor[ 3 ] = Clamp01( (Float32) pbr.opacity.value_real );
+        material.m_alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
     }
     if ( pbr.opacity.texture != GUCEF_NULL && pbr.opacity.texture_enabled )
-        m_report.AddApproximation( SourceName, material.name, "the opacity texture is not converted: the alpha of the base colour texture decides" );
+        m_report.AddApproximation( SourceName, material.m_name, "the opacity texture is not converted: the alpha of the base colour texture decides" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -517,11 +517,11 @@ CFbxMaterialReader::ReadStandard( const ufbx_material& source, ASSETCONVERTER::C
     if ( fbx.diffuse_color.has_value )
     {
         const Float32 factor = fbx.diffuse_factor.has_value ? (Float32) fbx.diffuse_factor.value_real : 1.0f;
-        material.baseColorFactor[ 0 ] = Clamp01( (Float32) fbx.diffuse_color.value_vec3.x * factor );
-        material.baseColorFactor[ 1 ] = Clamp01( (Float32) fbx.diffuse_color.value_vec3.y * factor );
-        material.baseColorFactor[ 2 ] = Clamp01( (Float32) fbx.diffuse_color.value_vec3.z * factor );
+        material.m_baseColorFactor[ 0 ] = Clamp01( (Float32) fbx.diffuse_color.value_vec3.x * factor );
+        material.m_baseColorFactor[ 1 ] = Clamp01( (Float32) fbx.diffuse_color.value_vec3.y * factor );
+        material.m_baseColorFactor[ 2 ] = Clamp01( (Float32) fbx.diffuse_color.value_vec3.z * factor );
     }
-    SetReference( fbx.diffuse_color, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.baseColorTexture, material.name );
+    SetReference( fbx.diffuse_color, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.m_baseColorTexture, material.m_name );
 
     // opacity: the opacity property when the file has one, else one minus the transparency colour (black is opaque) times its factor
     Float32 opacity = 1.0f;
@@ -537,36 +537,36 @@ CFbxMaterialReader::ReadStandard( const ufbx_material& source, ASSETCONVERTER::C
     }
     if ( opacity < 1.0f )
     {
-        material.baseColorFactor[ 3 ] = Clamp01( opacity );
-        material.alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
+        material.m_baseColorFactor[ 3 ] = Clamp01( opacity );
+        material.m_alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
     }
 
     // no metal in the FBX standard materials; the shininess gives an approximate roughness of the Blinn-Phong lobe
-    material.metallicFactor = 0.0f;
+    material.m_metallicFactor = 0.0f;
     if ( fbx.specular_exponent.has_value && fbx.specular_exponent.value_real > 0.0 )
     {
-        material.roughnessFactor = Clamp01( (Float32) sqrt( 2.0 / ( fbx.specular_exponent.value_real + 2.0 ) ) );
-        m_report.AddApproximation( SourceName, material.name, "roughness from the specular exponent of the FBX material (sqrt( 2 / ( exponent + 2 ) ))" );
+        material.m_roughnessFactor = Clamp01( (Float32) sqrt( 2.0 / ( fbx.specular_exponent.value_real + 2.0 ) ) );
+        m_report.AddApproximation( SourceName, material.m_name, "roughness from the specular exponent of the FBX material (sqrt( 2 / ( exponent + 2 ) ))" );
     }
     else
     {
-        material.roughnessFactor = 1.0f;
+        material.m_roughnessFactor = 1.0f;
     }
 
     if ( fbx.emission_color.has_value )
     {
         const Float32 factor = fbx.emission_factor.has_value ? (Float32) fbx.emission_factor.value_real : 1.0f;
-        material.emissiveFactor[ 0 ] = Clamp01( (Float32) fbx.emission_color.value_vec3.x * factor );
-        material.emissiveFactor[ 1 ] = Clamp01( (Float32) fbx.emission_color.value_vec3.y * factor );
-        material.emissiveFactor[ 2 ] = Clamp01( (Float32) fbx.emission_color.value_vec3.z * factor );
+        material.m_emissiveFactor[ 0 ] = Clamp01( (Float32) fbx.emission_color.value_vec3.x * factor );
+        material.m_emissiveFactor[ 1 ] = Clamp01( (Float32) fbx.emission_color.value_vec3.y * factor );
+        material.m_emissiveFactor[ 2 ] = Clamp01( (Float32) fbx.emission_color.value_vec3.z * factor );
     }
-    SetReference( fbx.emission_color, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.emissiveTexture, material.name );
+    SetReference( fbx.emission_color, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.m_emissiveTexture, material.m_name );
 
-    if ( !SetReference( fbx.normal_map, ASSETCONVERTER::TEXTUREUSAGE_NORMAL, material.normalTexture, material.name ) &&
+    if ( !SetReference( fbx.normal_map, ASSETCONVERTER::TEXTUREUSAGE_NORMAL, material.m_normalTexture, material.m_name ) &&
          GUCEF_NULL != fbx.bump.texture && fbx.bump.texture_enabled )
-        m_report.AddSkipped( SourceName, material.name, "the bump map is a height map, which is not converted to a normal map" );
+        m_report.AddSkipped( SourceName, material.m_name, "the bump map is a height map, which is not converted to a normal map" );
     if ( GUCEF_NULL != fbx.displacement.texture || GUCEF_NULL != fbx.vector_displacement.texture )
-        m_report.AddSkipped( SourceName, material.name, "displacement maps are not converted" );
+        m_report.AddSkipped( SourceName, material.m_name, "displacement maps are not converted" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -578,8 +578,8 @@ CFbxMaterialReader::ReadSourceMaterial( const ufbx_material& source, ASSETCONVER
     static const char* const shaderNames[] = { "unknown", "FBX Lambert", "FBX Phong", "OSL standard surface", "Arnold standard surface", "3ds Max physical material",
                                                "3ds Max PBR (metal/rough)", "3ds Max PBR (spec/gloss)", "glTF", "OpenPBR", "ShaderFX graph", "Blender Phong", "Wavefront MTL" };
     const UInt32 shaderType = (UInt32) source.shader_type;
-    material.source.shaderName = "FBX/" + ( shaderType < sizeof( shaderNames ) / sizeof( shaderNames[ 0 ] ) ? CORE::CString( shaderNames[ shaderType ] ) : CORE::CString( "unknown" ) );
-    CORE::CDataNode& properties = material.source.properties;
+    material.m_source.shaderName = "FBX/" + ( shaderType < sizeof( shaderNames ) / sizeof( shaderNames[ 0 ] ) ? CORE::CString( shaderNames[ shaderType ] ) : CORE::CString( "unknown" ) );
+    CORE::CDataNode& properties = material.m_source.properties;
     const CORE::CString model = ToString( source.shading_model_name );
     if ( !model.IsNULLOrEmpty() )
         properties.SetAttribute( "shadingModel", model );
@@ -625,7 +625,7 @@ CFbxMaterialReader::ReadSourceMaterial( const ufbx_material& source, ASSETCONVER
             property = ToString( link.shader_prop );
         if ( GUCEF_NULL == file || property.IsNULLOrEmpty() )
             continue;
-        CORE::CDataNode* slot = material.source.textures.AddChild( property, GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* slot = material.m_source.textures.AddChild( property, GUCEF_DATATYPE_OBJECT );
         slot->SetAttribute( "file", ToString( file->filename ) );
         slot->SetAttribute( "relativeFile", ToString( file->relative_filename ) );
         slot->SetAttribute( "embedded", file->content.size > 0 );
@@ -642,8 +642,8 @@ CFbxMaterialReader::ReadMaterial( const ufbx_material& source, ASSETCONVERTER::C
         ReadPbr( source, material );
     else
         ReadStandard( source, material );
-    material.doubleSided = source.features.double_sided.enabled;
-    material.unlit = source.features.unlit.enabled;
+    material.m_doubleSided = source.features.double_sided.enabled;
+    material.m_unlit = source.features.unlit.enabled;
     ReadSourceMaterial( source, material );
 }
 

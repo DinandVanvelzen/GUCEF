@@ -91,8 +91,10 @@ enum EEffectEndReason
 typedef enum EEffectEndReason TEffectEndReason;
 
 /** The data of CEffectPlayer::EffectEndedEvent */
-struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SEffectEndedInfo
+class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SEffectEndedInfo
 {
+    public:
+
     TEffectHandle handle;
     TEffectTargetId target;
     TEffectEndReason reason;
@@ -150,8 +152,10 @@ class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CEffectPlayer : public CORE::CNotifie
     enum { TintSteps = 8 };                     /**< quantization of tint strength, flash and dissolve */
 
     /** What one play of an effect gets besides its definition and target */
-    struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SPlayParams
+    class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SPlayParams
     {
+        public:
+
         Float32 radius;                         /**< for GROUNDDECAL layers with decalUsePlayRadius: the gameplay radius */
         UInt32 stacks;                          /**< shown by ICON layers with iconShowStacks */
         Float32 timeScale;                      /**< multiplies the time the effect is advanced with */
@@ -171,8 +175,10 @@ class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CEffectPlayer : public CORE::CNotifie
     };
 
     /** A particle of a followed PARTICLE layer */
-    struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SParticle
+    class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SParticle
     {
+        public:
+
         UInt64 id;                              /**< the same over the life of the particle; unique within the layer of the play */
         Ogre::Vector3 position;                 /**< world space: where it is (GetLiveParticles()), where it was born (TakeParticleBirths()) */
         Float32 age;                            /**< seconds since it was born */
@@ -184,8 +190,10 @@ class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CEffectPlayer : public CORE::CNotifie
     typedef GUCEF::vector< SParticle > TParticleVector;
 
     /** The state of a GAS layer of a playing effect (GetGasInfo()) */
-    struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SGasInfo
+    class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SGasInfo
     {
+        public:
+
         UInt32 cells[ 3 ];                      /**< the grid of the simulation, in cells per axis */
         Float64 totalDensity;                   /**< the sum of the density over the cells */
         Float32 maxTemperature;                 /**< the highest temperature of a cell */
@@ -195,8 +203,10 @@ class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CEffectPlayer : public CORE::CNotifie
         SGasInfo( void );
     };
 
-    struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SBudget
+    class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SBudget
     {
+        public:
+
         UInt32 maxInstances;                    /**< 0: no limit */
         UInt32 maxParticles;                    /**< over the particle quotas of the category's particle layers; 0: no limit */
         UInt32 maxLights;                       /**< 0: no limit */
@@ -205,8 +215,10 @@ class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CEffectPlayer : public CORE::CNotifie
         SBudget( UInt32 instances, UInt32 particles, UInt32 lights = 0 );
     };
 
-    struct GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SStats
+    class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP SStats
     {
+        public:
+
         UInt32 playing;                         /**< effects playing, fading ones included */
         UInt32 fading;
         UInt32 culled;                          /**< playing but beyond their cull distance this step */

@@ -397,15 +397,15 @@ CUnrealTextureCubeConverter::AddToScene( CUnrealPackage& package, UInt32 exportI
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     vfs.CreateDir( folder );
     ASSETCONVERTER::CAssetTexture texture;
-    texture.name = name;
-    texture.shape = ASSETCONVERTER::TEXTURESHAPE_CUBE;
-    texture.faceSize = faceSize;
-    texture.width = faceSize;
-    texture.height = faceSize;
-    texture.wrapS = IMAGE::WRAPMODE_CLAMP;
-    texture.wrapT = IMAGE::WRAPMODE_CLAMP;
+    texture.m_name = name;
+    texture.m_shape = ASSETCONVERTER::TEXTURESHAPE_CUBE;
+    texture.m_faceSize = faceSize;
+    texture.m_width = faceSize;
+    texture.m_height = faceSize;
+    texture.m_wrapS = IMAGE::WRAPMODE_CLAMP;
+    texture.m_wrapT = IMAGE::WRAPMODE_CLAMP;
     const bool hdrFormat = "TSF_RGBA16F" == source.format || "TSF_BGRE8" == source.format || "TSF_RGBE8" == source.format;
-    texture.usage = hdrFormat ? ASSETCONVERTER::TEXTUREUSAGE_HDR : ( source.srgb ? ASSETCONVERTER::TEXTUREUSAGE_COLOUR : ASSETCONVERTER::TEXTUREUSAGE_MASK );
+    texture.m_usage = hdrFormat ? ASSETCONVERTER::TEXTUREUSAGE_HDR : ( source.srgb ? ASSETCONVERTER::TEXTUREUSAGE_COLOUR : ASSETCONVERTER::TEXTUREUSAGE_MASK );
 
     GUCEF::vector< UInt8 > face( (size_t) faceSize * faceSize * channels );
     CORE::CString::StringVector files;
@@ -457,11 +457,11 @@ CUnrealTextureCubeConverter::AddToScene( CUnrealPackage& package, UInt32 exportI
         }
         files.push_back( file );
     }
-    texture.faceFiles = files;
+    texture.m_faceFiles = files;
     for ( size_t f=0; f<files.size(); ++f )
         report.AddOutputFile( files[ f ], CORE::CString::StringVector() );
-    scene.textures.push_back( texture );
-    textureIndex = (Int32) scene.textures.size() - 1;
+    scene.m_textures.push_back( texture );
+    textureIndex = (Int32) scene.m_textures.size() - 1;
 
     if ( reduced )
         report.AddApproximation( SourceName, name, "the source has 16 bits per channel or floating point channels; the face images have 8 bits per channel with values above 1 clipped" );

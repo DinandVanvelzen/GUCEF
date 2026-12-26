@@ -263,7 +263,7 @@ const CORE::CDataNode*
 CAssetMuscleClipBuilder::FindClips( const CAssetScene& scene )
 {GUCEF_TRACE;
 
-    const CORE::CDataNode* humanoid = scene.rig.FindChild( FactsName );
+    const CORE::CDataNode* humanoid = scene.m_rig.FindChild( FactsName );
     return GUCEF_NULL != humanoid ? humanoid->FindChild( "clips" ) : GUCEF_NULL;
 }
 
@@ -371,7 +371,7 @@ CAssetMuscleClipBuilder::Bind( const CAssetScene& scene                         
     }
     m_profile = profile;
 
-    const CORE::CDataNode* humanoid = scene.rig.FindChild( FactsName );
+    const CORE::CDataNode* humanoid = scene.m_rig.FindChild( FactsName );
     const CORE::CDataNode* avatar = GUCEF_NULL != humanoid ? humanoid->FindChild( "avatar" ) : GUCEF_NULL;
     if ( GUCEF_NULL == avatar )
         return true;
@@ -379,7 +379,7 @@ CAssetMuscleClipBuilder::Bind( const CAssetScene& scene                         
     const CORE::CDataNode* bones = avatar->FindChild( "bones" );
     if ( GUCEF_NULL == bones )
         return true;
-    const CORE::CDataNode* roleHints = scene.rig.FindChild( "roles" );
+    const CORE::CDataNode* roleHints = scene.m_rig.FindChild( "roles" );
     m_hasAvatarPose = BindAvatarPose( *avatar, roleHints, profiles );
     for ( CORE::CDataNode::const_iterator b = bones->ConstBegin(); b != bones->ConstEnd(); ++b )
     {

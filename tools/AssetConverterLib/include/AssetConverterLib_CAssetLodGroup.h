@@ -87,8 +87,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetLodGroup
     typedef GUCEF::vector< SLevel > TLevelVector;
 
     /** A level the source generates by reduction of another level */
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SGeneratedLevel
+    class ASSETCONVERTERLIB_PUBLIC_CPP SGeneratedLevel
     {
+        public:
+
         UInt32 lodIndex;                    /**< the position of the level in the source */
         Float32 screenRelativeHeight;       /**< below 0: not stated */
         Float32 percentTriangles;           /**< the part of the triangles of the base level that stays, 0..1 */
@@ -103,13 +105,13 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetLodGroup
     };
     typedef GUCEF::vector< SGeneratedLevel > TGeneratedVector;
 
-    CORE::CString name;
-    TLevelVector levels;
-    TGeneratedVector generated;
-    bool autoScreenSize;                    /**< the source computes the screen sizes of the levels from their deviation */
-    CORE::CString sourceGroup;              /**< the LOD group (a named setting) of the source asset, empty for none */
-    bool nanite;                            /**< the source renders the mesh with continuous detail (Nanite) */
-    CORE::CDataNode extras;                 /**< the settings of the continuous detail as the source states them */
+    CORE::CString m_name;
+    TLevelVector m_levels;
+    TGeneratedVector m_generated;
+    bool m_autoScreenSize;                    /**< the source computes the screen sizes of the levels from their deviation */
+    CORE::CString m_sourceGroup;              /**< the LOD group (a named setting) of the source asset, empty for none */
+    bool m_nanite;                            /**< the source renders the mesh with continuous detail (Nanite) */
+    CORE::CDataNode m_extras;                 /**< the settings of the continuous detail as the source states them */
 
     CAssetLodGroup( void );
 

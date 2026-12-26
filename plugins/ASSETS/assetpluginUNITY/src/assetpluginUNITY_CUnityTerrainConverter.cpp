@@ -137,8 +137,8 @@ UniqueTerrainName( const ASSETCONVERTER::CAssetScene& scene, const CORE::CString
     for ( ;; )
     {
         bool taken = false;
-        for ( size_t t=0; t<scene.terrains.size() && !taken; ++t )
-            taken = scene.terrains[ t ].name == candidate;
+        for ( size_t t=0; t<scene.m_terrains.size() && !taken; ++t )
+            taken = scene.m_terrains[ t ].name == candidate;
         if ( !taken )
             return candidate;
         candidate = name + "_" + CORE::UInt32ToString( ++suffix );
@@ -152,14 +152,14 @@ GetWorldTransform( const ASSETCONVERTER::CAssetScene& scene, UInt32 node )
 
     GUCEF::vector< UInt32 > chain;
     Int32 current = (Int32) node;
-    while ( current >= 0 && chain.size() <= scene.nodes.size() )
+    while ( current >= 0 && chain.size() <= scene.m_nodes.size() )
     {
         chain.push_back( (UInt32) current );
-        current = scene.nodes[ current ].parent;
+        current = scene.m_nodes[ current ].parent;
     }
     MATH::TFloat32Transform3D world;
     for ( size_t c=chain.size(); c>0; --c )
-        world = MATH::TFloat32Transform3D::Combine( world, scene.nodes[ chain[ c - 1 ] ].transform );
+        world = MATH::TFloat32Transform3D::Combine( world, scene.m_nodes[ chain[ c - 1 ] ].transform );
     return world;
 }
 
@@ -317,7 +317,7 @@ CUnityTerrainConverter::AddTerrain( CUnityProject& project, CUnityMaterialReader
 {GUCEF_TRACE;
 
     ASSETCONVERTER::CAssetScene& scene = project.GetScene();
-    const CORE::CString subject = project.Describe( ownerPath ) + ", terrain " + scene.nodes[ node ].name;
+    const CORE::CString subject = project.Describe( ownerPath ) + ", terrain " + scene.m_nodes[ node ].name;
     if ( folder.IsNULLOrEmpty() )
     {
         project.GetReport().AddError( CUnityProject::SourceName, subject, "the terrain needs an intermediate folder for its height and weight files" );
@@ -413,7 +413,7 @@ CUnityTerrainConverter::Build( CUnityProject& project, CUnityMaterialReader& mat
     settings.Read( terrainMapping );
 
     CAssetTerrain terrain;
-    terrain.name = UniqueTerrainName( scene, scene.nodes[ node ].name );
+    terrain.name = UniqueTerrainName( scene, scene.m_nodes[ node ].name );
     const CORE::CString prefix = ASSETCONVERTER::CVfsPaths::Join( folder, SafeName( terrain.name, "terrain" ) );
     const UInt32 resolution = data.resolution;
     if ( resolution < 2 || data.heights.size() != (size_t) resolution * resolution )
@@ -466,9 +466,9 @@ CUnityTerrainConverter::Build( CUnityProject& project, CUnityMaterialReader& mat
                 return -1;
             }
             report.AddOutputFile( path, CORE::CString::StringVector() );
-            terrain.holes.name = terrain.name + "_holes";
-            terrain.holes.sources.push_back( path );
-            terrain.holes.usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
+            terrain.holes.m_name = terrain.name + "_holes";
+            terrain.holes.m_sources.push_back( path );
+            terrain.holes.m_usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
             terrain.holesPerQuad = true;
         }
     }
@@ -486,8 +486,8 @@ CUnityTerrainConverter::Build( CUnityProject& project, CUnityMaterialReader& mat
         {
             const MATH::TFloat32Transform3D inverse = world.Inverse();
             terrainNode = scene.AddNode( "Terrain", (Int32) node );
-            scene.nodes[ terrainNode ].transform.rotation = inverse.rotation;
-            scene.nodes[ terrainNode ].transform.scale = inverse.scale;
+            scene.m_nodes[ terrainNode ].transform.rotation = inverse.rotation;
+            scene.m_nodes[ terrainNode ].transform.scale = inverse.scale;
             if ( rotated && scaled && !world.HasUniformScale( 1e-4f ) )
                 project.Approximate( subject, "the node of the terrain has a rotation and a scale that differ per axis: Unity ignores both, the node that cancels them is exact for a uniform scale only" );
             else
@@ -506,7 +506,7 @@ CUnityTerrainConverter::Build( CUnityProject& project, CUnityMaterialReader& mat
     terrain.extras.SetAttribute( "terrainDataFile", dataPath );
     terrain.extras.SetAttribute( "terrainName", data.name );
     settings.Write( terrain.extras );
-    const CORE::CDataNode* collider = scene.nodes[ node ].extras.FindChild( "terrainCollider" );
+    const CORE::CDataNode* collider = scene.m_nodes[ node ].extras.FindChild( "terrainCollider" );
     if ( GUCEF_NULL != collider )
         terrain.extras.AddChild( *collider );
     if ( data.wavingGrassStrength > 0.0f || data.wavingGrassAmount > 0.0f )
@@ -521,12 +521,12 @@ CUnityTerrainConverter::Build( CUnityProject& project, CUnityMaterialReader& mat
 
     const UInt32 layerCount = (UInt32) terrain.layers.size();
     const UInt32 detailCount = (UInt32) terrain.details.size();
-    scene.nodes[ terrainNode ].terrain = (Int32) scene.terrains.size();
-    scene.terrains.push_back( terrain );
+    scene.m_nodes[ terrainNode ].terrain = (Int32) scene.m_terrains.size();
+    scene.m_terrains.push_back( terrain );
     report.AddInfo( CUnityProject::SourceName, subject, "Terrain " + terrain.name + ": " + CORE::UInt32ToString( resolution ) + "x" + CORE::UInt32ToString( resolution ) + " heights, " +
                     CORE::UInt32ToString( layerCount ) + " layers, " + CORE::UInt32ToString( detailCount ) + " detail layers (" + CORE::UInt32ToString( painted ) +
                     " painted instances), " + CORE::UInt32ToString( treeCount ) + " trees on " + CORE::UInt32ToString( prototypeCount ) + " prototypes" );
-    return (Int32) scene.terrains.size() - 1;
+    return (Int32) scene.m_terrains.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -597,7 +597,7 @@ CUnityTerrainConverter::AddLayers( CUnityProject& project, CUnityMaterialReader&
         CORE::CString layerName;
         ASSETCONVERTER::CAssetMaterial material;
         materials.MapTerrainLayer( *mapping, source.isLegacySplat, layerPath, surface, material, layer );
-        layerName = source.isLegacySplat ? "Layer" + CORE::UInt32ToString( (UInt32) l ) : material.name;
+        layerName = source.isLegacySplat ? "Layer" + CORE::UInt32ToString( (UInt32) l ) : material.m_name;
         if ( !any )
         {
             project.Info( subject, "the layer " + layerName + " has no weight anywhere: it is left out" );
@@ -619,12 +619,12 @@ CUnityTerrainConverter::AddLayers( CUnityProject& project, CUnityMaterialReader&
         report.AddOutputFile( weightPath, CORE::CString::StringVector() );
 
         layer.name = layerName;
-        material.name = out.name + "_" + layerName;
-        layer.material = (Int32) scene.materials.size();
-        scene.materials.push_back( material );
-        layer.weights.name = out.name + "_" + layerName + "_weight";
-        layer.weights.sources.push_back( weightPath );
-        layer.weights.usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
+        material.m_name = out.name + "_" + layerName;
+        layer.material = (Int32) scene.m_materials.size();
+        scene.m_materials.push_back( material );
+        layer.weights.m_name = out.name + "_" + layerName + "_weight";
+        layer.weights.m_sources.push_back( weightPath );
+        layer.weights.m_usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
         layer.extras.SetAttribute( "terrainLayer", layerGuid );
         if ( !layerPath.IsNULLOrEmpty() )
             layer.extras.SetAttribute( "terrainLayerFile", layerPath );
@@ -700,8 +700,8 @@ CUnityTerrainConverter::AddDetails( CUnityProject& project, const CUnityTerrainD
         ASSETCONVERTER::CAssetGrassType grass;
         grass.name = name;
         grass.varieties.push_back( variety );
-        const Int32 grassIndex = (Int32) scene.grassTypes.size();
-        scene.grassTypes.push_back( grass );
+        const Int32 grassIndex = (Int32) scene.m_grassTypes.size();
+        scene.m_grassTypes.push_back( grass );
 
         // a prototype nobody painted is still a grass type, without a detail layer
         if ( p >= data.detailDensity.size() || data.detailDensity[ p ].empty() || 0 == data.detailResolution )
@@ -722,9 +722,9 @@ CUnityTerrainConverter::AddDetails( CUnityProject& project, const CUnityTerrainD
         CAssetTerrainDetailLayer layer;
         layer.name = name;
         layer.grassType = grassIndex;
-        layer.density.name = out.name + "_detail_" + CORE::UInt32ToString( (UInt32) p );
-        layer.density.sources.push_back( densityPath );
-        layer.density.usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
+        layer.density.m_name = out.name + "_detail_" + CORE::UInt32ToString( (UInt32) p );
+        layer.density.m_sources.push_back( densityPath );
+        layer.density.m_usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
         layer.resolution = data.detailResolution;
         layer.mode = 1 == data.detailScatterMode ? CAssetTerrainDetailLayer::DENSITYMODE_COVERAGE : CAssetTerrainDetailLayer::DENSITYMODE_INSTANCECOUNT;
         layer.densityScale = settings.detailObjectDensity;
@@ -815,8 +815,8 @@ CUnityTerrainConverter::AddTrees( CUnityProject& project, const CUnityTerrainDat
         type.extras.SetAttribute( "navMeshLod", prototype.navMeshLod );
         if ( prototype.extras.GetAttCount() > 0 || prototype.extras.GetNrOfDirectChildNodes() > 0 )
             CopyAttributes( prototype.extras, *type.extras.AddChild( "unityFields", GUCEF_DATATYPE_OBJECT ) );
-        const Int32 typeIndex = (Int32) scene.foliageTypes.size();
-        scene.foliageTypes.push_back( type );
+        const Int32 typeIndex = (Int32) scene.m_foliageTypes.size();
+        scene.m_foliageTypes.push_back( type );
 
         ASSETCONVERTER::CAssetInstanceBatch batch;
         batch.name = name;
@@ -843,7 +843,7 @@ CUnityTerrainConverter::AddTrees( CUnityProject& project, const CUnityTerrainDat
         }
         batch.extras.SetAttribute( "prototype", (Int32) p );
         batch.extras.SetAttribute( "count", counts[ p ] );
-        scene.instanceBatches.push_back( batch );
+        scene.m_instanceBatches.push_back( batch );
         treeCount += counts[ p ];
         ++prototypeCount;
     }

@@ -103,13 +103,13 @@ CBoneLimitValidator::Validate( const CAssetScene& scene, const CORE::CDataNode& 
     const UInt32 maxBones = settings.GetAttributeValueOrChildValueByName( "maxBones" ).AsUInt32( 0 );
     if ( 0 == maxBones )
         return true;
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
     {
-        for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
+        for ( size_t s=0; s<scene.m_meshes[ m ].subMeshes.size(); ++s )
         {
-            const UInt32 used = scene.meshes[ m ].subMeshes[ s ].GetUsedJointCount();
+            const UInt32 used = scene.m_meshes[ m ].subMeshes[ s ].GetUsedJointCount();
             if ( used > maxBones )
-                report.AddItem( severity, TypeName, scene.meshes[ m ].name + "/" + CORE::UInt32ToString( (UInt32) s ), "uses " + CORE::UInt32ToString( used ) + " bones, more than " + CORE::UInt32ToString( maxBones ) );
+                report.AddItem( severity, TypeName, scene.m_meshes[ m ].name + "/" + CORE::UInt32ToString( (UInt32) s ), "uses " + CORE::UInt32ToString( used ) + " bones, more than " + CORE::UInt32ToString( maxBones ) );
         }
     }
     return true;

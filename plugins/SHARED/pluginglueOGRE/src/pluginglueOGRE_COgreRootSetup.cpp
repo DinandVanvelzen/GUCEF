@@ -229,7 +229,7 @@ COgreRootSetup::CreateRoot( void )
     try
     {
         // no plugin, configuration and log file: nothing is read from or written to the file system by Ogre
-        m_root = new Ogre::Root( "", "", "" );
+        m_root = OGRE_NEW Ogre::Root( "", "", "" );
         m_ownsRoot = true;
 
         // before anything can give the Root background work
@@ -264,7 +264,7 @@ COgreRootSetup::DestroyRoot( void )
     {
         try
         {
-            delete m_root;
+            OGRE_DELETE m_root;
         }
         catch ( ... )
         {
@@ -662,7 +662,7 @@ COgreRootSetup::StartShaderGenerator( void )
             }
         }
 
-        m_techniqueResolver = new COgreShaderTechniqueResolver( shaderGenerator );
+        m_techniqueResolver = GUCEF_NEW COgreShaderTechniqueResolver( shaderGenerator );
         Ogre::MaterialManager::getSingleton().addListener( m_techniqueResolver );
 
         // the script of the RTSS samplers and the shader library are read when the group is initialised; the
@@ -688,13 +688,13 @@ COgreRootSetup::StartShaderGenerator( void )
         }
 
         // before the first material is generated; without the shadow casters the materials still draw
-        m_hardwareSkinningSetup = new CHardwareSkinningSetup();
+        m_hardwareSkinningSetup = GUCEF_NEW CHardwareSkinningSetup();
         if ( m_hardwareSkinningEnabled )
             m_hardwareSkinningSetup->Install( shaderGenerator, m_hardwareSkinningBones );
         else
             m_hardwareSkinningSetup->InstallDisabled();
 
-        m_sceneTracker = new COgreShaderGeneratorSceneTracker( *m_root, shaderGenerator );
+        m_sceneTracker = GUCEF_NEW COgreShaderGeneratorSceneTracker( *m_root, shaderGenerator );
         m_sceneTracker->Start();
 
         GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "COgreRootSetup: Started the run time shader system with the shader language "
@@ -734,7 +734,7 @@ COgreRootSetup::StopShaderGenerator( void )
         if ( GUCEF_NULL != m_sceneTracker )
         {
             m_sceneTracker->Stop();
-            delete m_sceneTracker;
+            GUCEF_DELETE m_sceneTracker;
             m_sceneTracker = GUCEF_NULL;
         }
         if ( GUCEF_NULL != m_techniqueResolver )
@@ -745,13 +745,13 @@ COgreRootSetup::StopShaderGenerator( void )
                 materialManager->removeListener( m_techniqueResolver );
                 materialManager->setActiveScheme( Ogre::MaterialManager::DEFAULT_SCHEME_NAME );
             }
-            delete m_techniqueResolver;
+            GUCEF_DELETE m_techniqueResolver;
             m_techniqueResolver = GUCEF_NULL;
         }
         if ( GUCEF_NULL != m_hardwareSkinningSetup )
         {
             m_hardwareSkinningSetup->Uninstall();
-            delete m_hardwareSkinningSetup;
+            GUCEF_DELETE m_hardwareSkinningSetup;
             m_hardwareSkinningSetup = GUCEF_NULL;
         }
         // the passes of removed materials wait in the pass graveyard of Ogre until the next frame, with the target render

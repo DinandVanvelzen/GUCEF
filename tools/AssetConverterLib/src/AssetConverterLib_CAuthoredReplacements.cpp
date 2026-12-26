@@ -123,11 +123,11 @@ bool
 IsOfTexture( const CORE::CString& replacementStem, const CAssetTexture& texture )
 {
     const CORE::CString wanted = WithoutContentHash( replacementStem );
-    if ( !texture.name.IsNULLOrEmpty() && ( texture.name.Equals( replacementStem, false ) || texture.name.Equals( wanted, false ) ) )
+    if ( !texture.m_name.IsNULLOrEmpty() && ( texture.m_name.Equals( replacementStem, false ) || texture.m_name.Equals( wanted, false ) ) )
         return true;
-    if ( texture.sources.empty() )
+    if ( texture.m_sources.empty() )
         return false;
-    const CORE::CString source = CVfsPaths::StemOf( texture.sources[ 0 ] );
+    const CORE::CString source = CVfsPaths::StemOf( texture.m_sources[ 0 ] );
     return source.Equals( replacementStem, false ) || source.Equals( wanted, false ) || WithoutContentHash( source ).Equals( wanted, false );
 }
 
@@ -144,24 +144,24 @@ ApplyMembers( const CORE::CDataNode& params, CAssetMaterial& material )
     values.Deserialize( params );
     if ( HasMember( params, "baseColorFactor" ) )
         for ( UInt32 i=0; i<4; ++i )
-            material.baseColorFactor[ i ] = values.baseColorFactor[ i ];
+            material.m_baseColorFactor[ i ] = values.m_baseColorFactor[ i ];
     if ( HasMember( params, "metallicFactor" ) )
-        material.metallicFactor = values.metallicFactor;
+        material.m_metallicFactor = values.m_metallicFactor;
     if ( HasMember( params, "roughnessFactor" ) )
-        material.roughnessFactor = values.roughnessFactor;
+        material.m_roughnessFactor = values.m_roughnessFactor;
     if ( HasMember( params, "emissiveFactor" ) )
         for ( UInt32 i=0; i<3; ++i )
-            material.emissiveFactor[ i ] = values.emissiveFactor[ i ];
+            material.m_emissiveFactor[ i ] = values.m_emissiveFactor[ i ];
     if ( HasMember( params, "emissiveStrength" ) )
-        material.emissiveStrength = values.emissiveStrength;
+        material.m_emissiveStrength = values.m_emissiveStrength;
     if ( HasMember( params, "alphaMode" ) )
-        material.alphaMode = values.alphaMode;
+        material.m_alphaMode = values.m_alphaMode;
     if ( HasMember( params, "alphaCutoff" ) )
-        material.alphaCutoff = values.alphaCutoff;
+        material.m_alphaCutoff = values.m_alphaCutoff;
     if ( HasMember( params, "doubleSided" ) )
-        material.doubleSided = values.doubleSided;
+        material.m_doubleSided = values.m_doubleSided;
     if ( HasMember( params, "unlit" ) )
-        material.unlit = values.unlit;
+        material.m_unlit = values.m_unlit;
 }
 
 void
@@ -187,11 +187,11 @@ ApplyMaterialParams( CAssetScene& scene, const CORE::CString& path, CConversionR
         const CORE::CString name = params.GetAttributeValueOrChildValueByName( "name" ).AsString();
         const bool all = name.IsNULLOrEmpty() || "*" == name;
         UInt32 changed = 0;
-        for ( size_t i=0; i<scene.materials.size(); ++i )
+        for ( size_t i=0; i<scene.m_materials.size(); ++i )
         {
-            if ( !all && scene.materials[ i ].name != name )
+            if ( !all && scene.m_materials[ i ].m_name != name )
                 continue;
-            ApplyMembers( params, scene.materials[ i ] );
+            ApplyMembers( params, scene.m_materials[ i ] );
             ++changed;
         }
         if ( 0 == changed )
@@ -272,15 +272,15 @@ CAuthoredReplacements::Apply( CAssetScene& scene, const CORE::CString& intermedi
         scene.AddDependency( path );
         const CORE::CString stem = CVfsPaths::StemOf( (*n) );
         UInt32 replaced = 0;
-        for ( size_t t=0; t<scene.textures.size(); ++t )
+        for ( size_t t=0; t<scene.m_textures.size(); ++t )
         {
-            CAssetTexture& texture = scene.textures[ t ];
+            CAssetTexture& texture = scene.m_textures[ t ];
             if ( !IsOfTexture( stem, texture ) )
                 continue;
-            texture.sources.clear();
-            texture.sources.push_back( path );
-            texture.operations.clear();
-            texture.missing = false;
+            texture.m_sources.clear();
+            texture.m_sources.push_back( path );
+            texture.m_operations.clear();
+            texture.m_missing = false;
             ++replaced;
         }
         if ( 0 == replaced )

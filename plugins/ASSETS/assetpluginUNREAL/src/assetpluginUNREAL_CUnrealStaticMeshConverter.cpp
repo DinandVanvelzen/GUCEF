@@ -83,14 +83,14 @@ CUnrealStaticMeshConverter::MakeMesh( const CUnrealStaticMesh& mesh, UInt32 lodI
         if ( section.indices.empty() )
             continue;
         ASSETCONVERTER::CAssetSubMesh subMesh;
-        subMesh.materialIndex = section.slot >= 0 && (size_t) section.slot < slotMaterials.size() ? slotMaterials[ (size_t) section.slot ] : -1;
-        subMesh.positions = section.positions;
-        subMesh.normals = section.normals;
-        subMesh.tangents = section.tangents;
-        subMesh.colours = section.colours;
+        subMesh.m_materialIndex = section.slot >= 0 && (size_t) section.slot < slotMaterials.size() ? slotMaterials[ (size_t) section.slot ] : -1;
+        subMesh.m_positions = section.positions;
+        subMesh.m_normals = section.normals;
+        subMesh.m_tangents = section.tangents;
+        subMesh.m_colours = section.colours;
         for ( UInt32 u=0; u<lod.uvSetCount && u<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++u )
-            subMesh.uvSets[ u ] = section.uvSets[ u ];
-        subMesh.indices = section.indices;
+            subMesh.m_uvSets[ u ] = section.uvSets[ u ];
+        subMesh.m_indices = section.indices;
         if ( TurnsTriangles() )
             subMesh.ReverseWinding();
         assetMesh.subMeshes.push_back( subMesh );
@@ -116,7 +116,7 @@ CUnrealStaticMeshConverter::AddToScene( const CUnrealStaticMesh& mesh           
     const UInt32 holder = scene.AddNode( mesh.name );
     rootNode = holder;
     ASSETCONVERTER::CAssetLodGroup group;
-    group.name = mesh.name;
+    group.m_name = mesh.name;
     bool anyScreenSize = false;
     UInt32 authored = 0;
     for ( size_t l=0; l<mesh.lods.size(); ++l )
@@ -129,9 +129,9 @@ CUnrealStaticMeshConverter::AddToScene( const CUnrealStaticMesh& mesh           
             continue;
         ASSETCONVERTER::CAssetMesh assetMesh;
         MakeMesh( mesh, (UInt32) l, authored > 1, slotMaterials, assetMesh );
-        scene.meshes.push_back( assetMesh );
+        scene.m_meshes.push_back( assetMesh );
         const UInt32 meshNode = scene.AddNode( assetMesh.name, (Int32) holder );
-        scene.nodes[ meshNode ].mesh = (Int32) scene.meshes.size() - 1;
+        scene.m_nodes[ meshNode ].mesh = (Int32) scene.m_meshes.size() - 1;
         group.AddLevel( meshNode, lod.screenSize > 0.0f ? lod.screenSize : -1.0f );
         anyScreenSize = anyScreenSize || lod.screenSize > 0.0f;
     }
@@ -165,19 +165,19 @@ CUnrealStaticMeshConverter::AddToScene( const CUnrealStaticMesh& mesh           
         level.pixelError = lod.pixelError;
         level.baseLevel = base;
         level.criterion = lod.criterion;
-        group.generated.push_back( level );
+        group.m_generated.push_back( level );
         anyScreenSize = anyScreenSize || lod.screenSize > 0.0f;
         ++generatedCount;
     }
-    group.autoScreenSize = mesh.autoScreenSize;
-    group.sourceGroup = mesh.lodGroup;
-    group.nanite = mesh.nanite;
+    group.m_autoScreenSize = mesh.autoScreenSize;
+    group.m_sourceGroup = mesh.lodGroup;
+    group.m_nanite = mesh.nanite;
     if ( mesh.nanite )
-        group.extras = mesh.naniteSettings;
-    if ( group.levels.size() > 1 || generatedCount > 0 || mesh.nanite || !mesh.lodGroup.IsNULLOrEmpty() )
+        group.m_extras = mesh.naniteSettings;
+    if ( group.m_levels.size() > 1 || generatedCount > 0 || mesh.nanite || !mesh.lodGroup.IsNULLOrEmpty() )
     {
-        scene.lodGroups.push_back( group );
-        scene.nodes[ holder ].lodGroup = (Int32) scene.lodGroups.size() - 1;
+        scene.m_lodGroups.push_back( group );
+        scene.m_nodes[ holder ].lodGroup = (Int32) scene.m_lodGroups.size() - 1;
         if ( group.GetSourceLevelCount() > 1 && !anyScreenSize && !mesh.autoScreenSize )
             report.AddApproximation( SourceName, mesh.name, "the mesh states no screen sizes for its LODs: the levels are in the order of the LODs" );
     }

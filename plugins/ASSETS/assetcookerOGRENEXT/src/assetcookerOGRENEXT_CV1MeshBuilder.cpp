@@ -130,14 +130,14 @@ CV1MeshBuilder::AddSubMesh( const ASSETCONVERTER::CAssetSubMesh& source, const C
 {GUCEF_TRACE;
 
     const UInt32 vertexCount = source.GetVertexCount();
-    if ( 0 == vertexCount || source.indices.empty() || 0 != source.indices.size() % 3 )
+    if ( 0 == vertexCount || source.m_indices.empty() || 0 != source.m_indices.size() % 3 )
     {
         problem = "it has no triangles";
         return false;
     }
-    for ( size_t i=0; i<source.indices.size(); ++i )
+    for ( size_t i=0; i<source.m_indices.size(); ++i )
     {
-        if ( source.indices[ i ] >= vertexCount )
+        if ( source.m_indices[ i ] >= vertexCount )
         {
             problem = "it has an index beyond its vertices";
             return false;
@@ -149,7 +149,7 @@ CV1MeshBuilder::AddSubMesh( const ASSETCONVERTER::CAssetSubMesh& source, const C
     subMesh->operationType = Ogre::OT_TRIANGLE_LIST;
     subMesh->setMaterialName( materialName.STL_String() );
     AddVertices( *subMesh, source );
-    WriteIndices( *subMesh->indexData[ Ogre::VpNormal ], source.indices, vertexCount );
+    WriteIndices( *subMesh->indexData[ Ogre::VpNormal ], source.m_indices, vertexCount );
     if ( skinned && source.IsSkinned() )
         AddBoneAssignments( *subMesh, source );
     return true;
@@ -170,9 +170,9 @@ CV1MeshBuilder::AddVertices( Ogre::v1::SubMesh& subMesh, const ASSETCONVERTER::C
 
     size_t vertexSize = 0;
     const bool normals = source.HasNormals();
-    const bool tangents = source.tangents.size() >= (size_t) vertexCount * 4;
-    const UInt32 colourComponents = (UInt32) ( source.colours.size() / vertexCount );
-    const bool masks = source.masks.size() == (size_t) vertexCount * 4;
+    const bool tangents = source.m_tangents.size() >= (size_t) vertexCount * 4;
+    const UInt32 colourComponents = (UInt32) ( source.m_colours.size() / vertexCount );
+    const bool masks = source.m_masks.size() == (size_t) vertexCount * 4;
     const UInt32 uvSets = source.GetUvSetCount();
     AddElement( *declaration, vertexSize, Ogre::VET_FLOAT3, Ogre::VES_POSITION );
     if ( normals )
@@ -190,21 +190,21 @@ CV1MeshBuilder::AddVertices( Ogre::v1::SubMesh& subMesh, const ASSETCONVERTER::C
     UInt8* at = &bytes[ 0 ];
     for ( UInt32 v=0; v<vertexCount; ++v )
     {
-        const Float32* position = &source.positions[ (size_t) v * 3 ];
+        const Float32* position = &source.m_positions[ (size_t) v * 3 ];
         m_bounds.merge( Ogre::Vector3( position[ 0 ], position[ 1 ], position[ 2 ] ) );
         at = WriteFloats( at, position, 3 );
         if ( normals )
-            at = WriteFloats( at, &source.normals[ (size_t) v * 3 ], 3 );
+            at = WriteFloats( at, &source.m_normals[ (size_t) v * 3 ], 3 );
         if ( tangents )
-            at = WriteFloats( at, &source.tangents[ (size_t) v * 4 ], 4 );
+            at = WriteFloats( at, &source.m_tangents[ (size_t) v * 4 ], 4 );
         if ( colourComponents >= 3 )
-            at = WriteNormalisedBytes( at, &source.colours[ (size_t) v * colourComponents ], std::min( colourComponents, (UInt32) 4 ) );
+            at = WriteNormalisedBytes( at, &source.m_colours[ (size_t) v * colourComponents ], std::min( colourComponents, (UInt32) 4 ) );
         if ( masks )
-            at = WriteNormalisedBytes( at, &source.masks[ (size_t) v * 4 ], 4 );
+            at = WriteNormalisedBytes( at, &source.m_masks[ (size_t) v * 4 ], 4 );
         for ( UInt32 u=0; u<uvSets; ++u )
-            at = WriteFloats( at, &source.uvSets[ u ][ (size_t) v * 2 ], 2 );
+            at = WriteFloats( at, &source.m_uvSets[ u ][ (size_t) v * 2 ], 2 );
     }
-    m_positions.insert( m_positions.end(), source.positions.begin(), source.positions.begin() + (size_t) vertexCount * 3 );
+    m_positions.insert( m_positions.end(), source.m_positions.begin(), source.m_positions.begin() + (size_t) vertexCount * 3 );
 
     Ogre::v1::HardwareVertexBufferSharedPtr buffer = buffers->createVertexBuffer( vertexSize, vertexCount, Ogre::v1::HardwareBuffer::HBU_STATIC_WRITE_ONLY );
     buffer->writeData( 0, bytes.size(), &bytes[ 0 ], true );
@@ -266,9 +266,9 @@ bool
 CV1MeshBuilder::IsPose( const ASSETCONVERTER::CAssetSubMesh& source, UInt32 morphTarget )
 {GUCEF_TRACE;
 
-    if ( morphTarget >= source.morphTargets.size() )
+    if ( morphTarget >= source.m_morphTargets.size() )
         return false;
-    const ASSETCONVERTER::CAssetMorphTarget& target = source.morphTargets[ morphTarget ];
+    const ASSETCONVERTER::CAssetMorphTarget& target = source.m_morphTargets[ morphTarget ];
     const size_t vertexCount = source.GetVertexCount();
     for ( size_t v=0; v<vertexCount; ++v )
         if ( IsPoseOffset( ReadDelta( target.positionDeltas, v ) ) || ( source.HasNormals() && IsPoseOffset( ReadDelta( target.normalDeltas, v ) ) ) )
@@ -285,12 +285,12 @@ CV1MeshBuilder::AddPoses( const ASSETCONVERTER::CAssetSubMesh& source, const TUI
     // the poses of one submesh all have normals or all have none: the import reads that from the first
     bool normals = false;
     for ( size_t i=0; i<morphTargets.size() && !normals; ++i )
-        normals = source.HasNormals() && !source.morphTargets[ morphTargets[ i ] ].normalDeltas.empty();
+        normals = source.HasNormals() && !source.m_morphTargets[ morphTargets[ i ] ].normalDeltas.empty();
 
     const size_t vertexCount = source.GetVertexCount();
     for ( size_t i=0; i<morphTargets.size(); ++i )
     {
-        const ASSETCONVERTER::CAssetMorphTarget& target = source.morphTargets[ morphTargets[ i ] ];
+        const ASSETCONVERTER::CAssetMorphTarget& target = source.m_morphTargets[ morphTargets[ i ] ];
         // target 0 of a pose is the shared geometry of the mesh, those of the submeshes follow
         Ogre::v1::Pose* pose = m_mesh->createPose( (Ogre::ushort) m_mesh->getNumSubMeshes(), names[ morphTargets[ i ] ].STL_String() );
         for ( size_t v=0; v<vertexCount; ++v )
@@ -302,7 +302,7 @@ CV1MeshBuilder::AddPoses( const ASSETCONVERTER::CAssetSubMesh& source, const TUI
                 pose->addVertex( v, offset );
             if ( !IsPoseOffset( offset ) )
                 continue;
-            const Ogre::Vector3 position = ReadDelta( source.positions, v ) + offset;
+            const Ogre::Vector3 position = ReadDelta( source.m_positions, v ) + offset;
             m_bounds.merge( position );
             m_positions.push_back( position.x );
             m_positions.push_back( position.y );

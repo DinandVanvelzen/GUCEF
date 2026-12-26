@@ -62,6 +62,11 @@
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
+#include "gucefASSETSTORE_CAssetStoreSafeNames.h"
+#define GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETCATALOGUE_H
 #include "gucefASSETSTORE_CAssetCatalogue.h"
 #define GUCEF_ASSETSTORE_CASSETCATALOGUE_H
@@ -100,26 +105,13 @@ namespace ASSETSTORE {
 
 namespace {
 
-inline UInt32
-ByteLengthOf( const CORE::CString& text )
-{
-    const UInt32 size = text.ByteSize();
-    return size > 0 ? size - 1 : 0;
-}
-
-Int64
-NowUtcMs( void )
-{
-    return (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
-}
-
 CORE::CString
 NormalizeVfsPath( const CORE::CString& path )
 {
     CORE::CString normalized = path.ReplaceChar( '\\', '/' );
-    while ( ByteLengthOf( normalized ) > 0 && '/' == normalized.C_String()[ 0 ] )
+    while ( CAssetStoreSafeNames::ByteLengthOf( normalized ) > 0 && '/' == normalized.C_String()[ 0 ] )
         normalized = normalized.CutChars( 1, true );
-    while ( ByteLengthOf( normalized ) > 0 && '/' == normalized.C_String()[ ByteLengthOf( normalized )-1 ] )
+    while ( CAssetStoreSafeNames::ByteLengthOf( normalized ) > 0 && '/' == normalized.C_String()[ CAssetStoreSafeNames::ByteLengthOf( normalized )-1 ] )
         normalized = normalized.CutChars( 1, false );
     return normalized;
 }
@@ -358,7 +350,7 @@ CORE::CString
 CAssetPackConversion::MakeJobId( void )
 {GUCEF_TRACE;
 
-    return "cv" + CORE::UInt64ToLowerHexString( (UInt64) NowUtcMs(), 11 ) + CORE::UInt64ToLowerHexString( CORE::CRandom::GetRandomUInt32(), 8 );
+    return "cv" + CORE::UInt64ToLowerHexString( (UInt64) (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), 11 ) + CORE::UInt64ToLowerHexString( CORE::CRandom::GetRandomUInt32(), 8 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -369,8 +361,8 @@ CAssetPackConversion::CollectConvertedFormats( const TAssetRecordVector& assets,
 
     formats.clear();
     for ( size_t a=0; a<assets.size(); ++a )
-        if ( !assets[ a ].convertedFormat.IsNULLOrEmpty() && !assets[ a ].convertedPath.IsNULLOrEmpty() )
-            formats.insert( assets[ a ].convertedFormat );
+        if ( !assets[ a ].m_convertedFormat.IsNULLOrEmpty() && !assets[ a ].m_convertedPath.IsNULLOrEmpty() )
+            formats.insert( assets[ a ].m_convertedFormat );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -384,28 +376,28 @@ CAssetPackConversion::ApplyOutcome( TAssetStoreStatus hookStatus, const CAssetCo
 
     problems.insert( problems.end(), hookOutcome.problems.begin(), hookOutcome.problems.end() );
     CAssetConversionRecord record = hookOutcome.record;
-    record.convertedAtMs = NowUtcMs();
+    record.convertedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
 
     switch ( hookStatus )
     {
         case ASSETSTORE_STATUS_OK:
         {
             assets = converted;
-            CollectConvertedFormats( assets, pack.formatsConverted );
+            CollectConvertedFormats( assets, pack.m_formatsConverted );
             record.outcome = CAssetConversionRecord::OutcomeConverted;
             // a converted pack has no reason, but what the setting let pass is part of its record
             record.reason = hookOutcome.licenceBypass;
-            if ( 0 == record.convertedCount + record.approximatedCount + record.cachedCount && pack.formatsConverted.empty() )
+            if ( 0 == record.convertedCount + record.approximatedCount + record.cachedCount && pack.m_formatsConverted.empty() )
             {
                 record.outcome = CAssetConversionRecord::OutcomeNothingConverted;
                 record.reason = "no asset of the pack was converted" + ( record.skippedCount > 0 ? ": " + CORE::ToString( record.skippedCount ) + " skipped" : CORE::CString::Empty ) +
                                 ( hookOutcome.licenceBypass.IsNULLOrEmpty() ? CORE::CString::Empty : "; " + hookOutcome.licenceBypass );
                 problems.push_back( "conversion: " + record.reason );
             }
-            pack.conversion = record;
-            pack.stateReason.Clear();
-            if ( ASSETPACK_STATE_CONVERSION_PENDING == pack.state || ASSETPACK_STATE_CONVERSION_REFUSED == pack.state )
-                pack.state = ASSETPACK_STATE_INGESTED;
+            pack.m_conversion = record;
+            pack.m_stateReason.Clear();
+            if ( ASSETPACK_STATE_CONVERSION_PENDING == pack.m_state || ASSETPACK_STATE_CONVERSION_REFUSED == pack.m_state )
+                pack.m_state = ASSETPACK_STATE_INGESTED;
             return ASSETSTORE_STATUS_OK;
         }
         case ASSETSTORE_STATUS_REFUSED:
@@ -414,9 +406,9 @@ CAssetPackConversion::ApplyOutcome( TAssetStoreStatus hookStatus, const CAssetCo
             problems.push_back( reason );
             record.outcome = CAssetConversionRecord::OutcomeRefused;
             record.reason = hookOutcome.message;
-            pack.conversion = record;
-            pack.state = ASSETPACK_STATE_CONVERSION_REFUSED;
-            pack.stateReason = reason;
+            pack.m_conversion = record;
+            pack.m_state = ASSETPACK_STATE_CONVERSION_REFUSED;
+            pack.m_stateReason = reason;
             return ASSETSTORE_STATUS_OK;
         }
         case ASSETSTORE_STATUS_FAILED:
@@ -425,9 +417,9 @@ CAssetPackConversion::ApplyOutcome( TAssetStoreStatus hookStatus, const CAssetCo
             problems.push_back( reason + "; the pack is kept as original" );
             record.outcome = CAssetConversionRecord::OutcomeFailed;
             record.reason = hookOutcome.message + ( hookOutcome.licenceBypass.IsNULLOrEmpty() ? CORE::CString::Empty : "; " + hookOutcome.licenceBypass );
-            pack.conversion = record;
-            pack.state = ASSETPACK_STATE_CONVERSION_PENDING;
-            pack.stateReason = reason;
+            pack.m_conversion = record;
+            pack.m_state = ASSETPACK_STATE_CONVERSION_PENDING;
+            pack.m_stateReason = reason;
             return ASSETSTORE_STATUS_OK;
         }
         case ASSETSTORE_STATUS_CANCELLED:
@@ -458,7 +450,7 @@ CAssetPackConversion::Persist( const CAssetPackRecord& pack, const TAssetRecordV
     if ( assetsChanged )
     {
         CORE::CDataTableQuery query;
-        query.WhereEquals( "pack_id", CORE::CVariant( pack.packId ) );
+        query.WhereEquals( "pack_id", CORE::CVariant( pack.m_packId ) );
         TAssetStoreStatus status = catalogue.Select( "assets", query, assetRows );
         if ( ASSETSTORE_STATUS_OK != status )
         {
@@ -467,21 +459,21 @@ CAssetPackConversion::Persist( const CAssetPackRecord& pack, const TAssetRecordV
         }
         GUCEF::map< CORE::CString, size_t > byId;
         for ( size_t a=0; a<assets.size(); ++a )
-            byId[ assets[ a ].assetId ] = a;
+            byId[ assets[ a ].m_assetId ] = a;
         for ( size_t r=0; r<assetRows.size(); ++r )
         {
             GUCEF::map< CORE::CString, size_t >::const_iterator i = byId.find( CAssetCatalogue::GetText( assetRows[ r ], "asset_id" ) );
             if ( i == byId.end() )
                 continue;
-            assetRows[ r ][ "converted_path" ] = CORE::CVariant( assets[ (*i).second ].convertedPath );
-            assetRows[ r ][ "converted_format" ] = CORE::CVariant( assets[ (*i).second ].convertedFormat );
+            assetRows[ r ][ "converted_path" ] = CORE::CVariant( assets[ (*i).second ].m_convertedPath );
+            assetRows[ r ][ "converted_format" ] = CORE::CVariant( assets[ (*i).second ].m_convertedFormat );
         }
     }
 
     CAssetCatalogue::TRowVector packRows;
     {
         CORE::CDataTableQuery query;
-        query.WhereEquals( "pack_id", CORE::CVariant( pack.packId ) );
+        query.WhereEquals( "pack_id", CORE::CVariant( pack.m_packId ) );
         const TAssetStoreStatus status = catalogue.Select( "packs", query, packRows );
         if ( ASSETSTORE_STATUS_OK != status || packRows.empty() )
         {
@@ -490,45 +482,45 @@ CAssetPackConversion::Persist( const CAssetPackRecord& pack, const TAssetRecordV
         }
     }
     CAssetCatalogue::TRow& packRow = packRows[ 0 ];
-    packRow[ "formats_converted" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.formatsConverted ) );
-    packRow[ "state" ] = CORE::CVariant( CORE::CString( AssetPackStateToString( pack.state ) ) );
-    packRow[ "state_reason" ] = CORE::CVariant( pack.stateReason );
+    packRow[ "formats_converted" ] = CORE::CVariant( CAssetCatalogue::JoinSet( pack.m_formatsConverted ) );
+    packRow[ "state" ] = CORE::CVariant( CORE::CString( AssetPackStateToString( pack.m_state ) ) );
+    packRow[ "state_reason" ] = CORE::CVariant( pack.m_stateReason );
 
     // the format facets: the original formats and the converted ones
     CORE::CString::StringSet formats = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( packRow, "formats_original" ) );
-    formats.insert( pack.formatsConverted.begin(), pack.formatsConverted.end() );
+    formats.insert( pack.m_formatsConverted.begin(), pack.m_formatsConverted.end() );
     CAssetCatalogue::TRowVector facetRows;
     for ( CORE::CString::StringSet::const_iterator f=formats.begin(); f!=formats.end(); ++f )
     {
         CAssetCatalogue::TRow facet;
-        facet[ "object_id" ] = CORE::CVariant( pack.packId );
+        facet[ "object_id" ] = CORE::CVariant( pack.m_packId );
         facet[ "facet" ] = CORE::CVariant( CORE::CString( "format" ) );
         facet[ "value" ] = CORE::CVariant( (*f) );
         facet[ "object_type" ] = CORE::CVariant( CORE::CString( "pack" ) );
-        facet[ "pack_id" ] = CORE::CVariant( pack.packId );
+        facet[ "pack_id" ] = CORE::CVariant( pack.m_packId );
         facetRows.push_back( facet );
     }
     CORE::CDataTableQuery facetQuery;
-    facetQuery.WhereEquals( "object_id", CORE::CVariant( pack.packId ) );
+    facetQuery.WhereEquals( "object_id", CORE::CVariant( pack.m_packId ) );
     facetQuery.WhereEquals( "facet", CORE::CVariant( CORE::CString( "format" ) ) );
 
     CAssetCatalogue::TRowVector conversionRows( 1 );
-    CAssetCatalogue::MakeConversionRow( pack.packId, pack.conversion, conversionRows[ 0 ] );
+    CAssetCatalogue::MakeConversionRow( pack.m_packId, pack.m_conversion, conversionRows[ 0 ] );
 
     CAssetCatalogue::TRowVector historyRows( 1 );
     {
         CAssetCatalogue::TRow& row = historyRows[ 0 ];
         const CORE::CString outcomeName = ASSETSTORE_STATUS_OK == outcome.status ? CORE::CString( "converted" ) :
                                             ( ASSETSTORE_STATUS_REFUSED == outcome.status ? CORE::CString( "conversionRefused" ) : CORE::CString( "conversionFailed" ) );
-        row[ "entry_id" ] = CORE::CVariant( "ih" + CORE::UInt64ToLowerHexString( (UInt64) NowUtcMs(), 11 ) + CORE::UInt64ToLowerHexString( CORE::CRandom::GetRandomUInt32(), 8 ) );
+        row[ "entry_id" ] = CORE::CVariant( "ih" + CORE::UInt64ToLowerHexString( (UInt64) (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), 11 ) + CORE::UInt64ToLowerHexString( CORE::CRandom::GetRandomUInt32(), 8 ) );
         row[ "ingest_id" ] = CORE::CVariant( outcome.jobId );
-        row[ "pack_id" ] = CORE::CVariant( pack.packId );
-        row[ "source_id" ] = CORE::CVariant( pack.sourceId );
+        row[ "pack_id" ] = CORE::CVariant( pack.m_packId );
+        row[ "source_id" ] = CORE::CVariant( pack.m_sourceId );
         row[ "origin" ] = CORE::CVariant( m_historyOrigin.IsNULLOrEmpty() ? CORE::CString( "conversion" ) : m_historyOrigin );
-        row[ "policy" ] = CORE::CVariant( "keep=" + CORE::CString( AssetKeepPolicyToString( pack.keep ) ) + ";profile=" + outcome.record.profile +
+        row[ "policy" ] = CORE::CVariant( "keep=" + CORE::CString( AssetKeepPolicyToString( pack.m_keep ) ) + ";profile=" + outcome.record.profile +
                                           ( m_historyPolicy.IsNULLOrEmpty() ? CORE::CString::Empty : ";" + m_historyPolicy ) );
         row[ "started_ms" ] = CORE::CVariant( startedAtMs );
-        row[ "duration_ms" ] = CORE::CVariant( NowUtcMs() - startedAtMs );
+        row[ "duration_ms" ] = CORE::CVariant( (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() - startedAtMs );
         row[ "outcome" ] = CORE::CVariant( outcomeName );
         row[ "step" ] = CORE::CVariant( CORE::CString( AssetIngestStepToString( ASSETINGEST_STEP_CONVERT ) ) );
         row[ "problems" ] = CORE::CVariant( CAssetCatalogue::JoinLines( outcome.problems ) );
@@ -549,7 +541,7 @@ CAssetPackConversion::Persist( const CAssetPackRecord& pack, const TAssetRecordV
     // same rows (the id of the history entry included), nothing is converted again. The attempt that ran out of its wait wrote
     // nothing. When it is given up, the caller takes back what it put in place, as for any commit that fails
     const CAssetStorageScanSettings settings = m_store.GetStorageScanSettings();
-    CAssetLockRetry retry( settings, "AssetPackConversion: Pack " + pack.packId, "commit of the conversion", observer );
+    CAssetLockRetry retry( settings, "AssetPackConversion: Pack " + pack.m_packId, "commit of the conversion", observer );
     for ( ;; )
     {
         try
@@ -615,7 +607,7 @@ CAssetPackConversion::Convert( const CORE::CString& packId, CAssetConversionOutc
     outcome = CAssetConversionOutcome();
     outcome.packId = packId;
     outcome.jobId = m_jobId.IsNULLOrEmpty() ? MakeJobId() : m_jobId;
-    const Int64 startedAtMs = NowUtcMs();
+    const Int64 startedAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
 
     CIAssetConverterHook* hook = m_store.GetConverterHook();
     if ( !m_store.IsOpen() )
@@ -627,15 +619,15 @@ CAssetPackConversion::Convert( const CORE::CString& packId, CAssetConversionOutc
     TAssetStoreStatus status = m_store.GetPack( packId, pack );
     if ( ASSETSTORE_STATUS_OK != status )
         return FailOutcome( outcome, status, "there is no pack " + packId + " in the catalogue" );
-    outcome.state = pack.state;
-    if ( !AssetPackStateIsIngested( pack.state ) )
-        return FailOutcome( outcome, ASSETSTORE_STATUS_INVALID_ARGUMENT, "the pack is not ingested (its state is " + CORE::CString( AssetPackStateToString( pack.state ) ) + ")" );
-    if ( !m_store.IsLocationOnline( pack.locationId ) )
-        return FailOutcome( outcome, ASSETSTORE_STATUS_UNAVAILABLE, "the storage location " + pack.locationId + " that holds the pack is not reachable" );
+    outcome.state = pack.m_state;
+    if ( !AssetPackStateIsIngested( pack.m_state ) )
+        return FailOutcome( outcome, ASSETSTORE_STATUS_INVALID_ARGUMENT, "the pack is not ingested (its state is " + CORE::CString( AssetPackStateToString( pack.m_state ) ) + ")" );
+    if ( !m_store.IsLocationOnline( pack.m_locationId ) )
+        return FailOutcome( outcome, ASSETSTORE_STATUS_UNAVAILABLE, "the storage location " + pack.m_locationId + " that holds the pack is not reachable" );
 
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-    const CPackStorageLayout layout( pack.rootPath );
-    const CORE::CString locationRoot = m_store.GetLocationRoot( pack.locationId );
+    const CPackStorageLayout layout( pack.m_rootPath );
+    const CORE::CString locationRoot = m_store.GetLocationRoot( pack.m_locationId );
     const CORE::CString originalFolder = layout.GetOriginalFolder( locationRoot );
     if ( !vfs.DirExists( originalFolder ) )
         return FailOutcome( outcome, ASSETSTORE_STATUS_UNSUPPORTED, "the pack is referenced in place: its converted files would have to go into the folder of the pack, which the store does not write to" );
@@ -651,7 +643,7 @@ CAssetPackConversion::Convert( const CORE::CString& packId, CAssetConversionOutc
         if ( !hook->CanConvert( assets[ a ] ) )
             continue;
         convertible = true;
-        if ( assets[ a ].files.empty() && !assets[ a ].convertedPath.IsNULLOrEmpty() )
+        if ( assets[ a ].m_files.empty() && !assets[ a ].m_convertedPath.IsNULLOrEmpty() )
             originalsGone = true;
     }
     if ( !convertible )
@@ -682,7 +674,7 @@ CAssetPackConversion::Convert( const CORE::CString& packId, CAssetConversionOutc
     request.reconvert = false;
     request.maxThreads = m_threads;
     request.threadPoolName = m_threadPoolName;
-    request.bypassLicence = !m_machineCaller && m_store.IsLicenceBypassed( pack.sourceId );
+    request.bypassLicence = !m_machineCaller && m_store.IsLicenceBypassed( pack.m_sourceId );
     {
         CORE::CString prepareMessage;
         const TAssetStoreStatus prepared = OnPrepare( pack, assets, locationRoot, request, prepareMessage );
@@ -690,7 +682,7 @@ CAssetPackConversion::Convert( const CORE::CString& packId, CAssetConversionOutc
             return FailOutcome( outcome, prepared, prepareMessage );
     }
 
-    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackConversion: Converting pack " << packId << " \"" << pack.title << "\" with " << hook->GetName() << " for the profile " << profile
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackConversion: Converting pack " << packId << " \"" << pack.m_title << "\" with " << hook->GetName() << " for the profile " << profile
                       << ( request.assetGlobs.empty() ? CORE::CString::Empty : ", " + CORE::ToString( (UInt32) request.assetGlobs.size() ) + " asset filter(s)" )
                       << ( request.cookOnly ? ", cook only" : ( request.noCook ? ", no cook" : "" ) ) );
     if ( m_notifyEvents )
@@ -719,8 +711,8 @@ CAssetPackConversion::Convert( const CORE::CString& packId, CAssetConversionOutc
             const CORE::CString relative = request.GetSourceRelativePath( assets[ a ] );
             if ( relative.IsNULLOrEmpty() || !request.IsInScope( relative ) )
             {
-                converted[ a ].convertedPath = assets[ a ].convertedPath;
-                converted[ a ].convertedFormat = assets[ a ].convertedFormat;
+                converted[ a ].m_convertedPath = assets[ a ].m_convertedPath;
+                converted[ a ].m_convertedFormat = assets[ a ].m_convertedFormat;
             }
         }
     }
@@ -736,12 +728,12 @@ CAssetPackConversion::Convert( const CORE::CString& packId, CAssetConversionOutc
     }
 
     // what the outcome does to the pack; an earlier conversion stays when this one is refused or fails
-    const bool hadConverted = CAssetConversionRecord::OutcomeConverted == pack.conversion.outcome && !pack.formatsConverted.empty();
+    const bool hadConverted = CAssetConversionRecord::OutcomeConverted == pack.m_conversion.outcome && !pack.m_formatsConverted.empty();
     CAssetPackRecord updated( pack );
     TAssetRecordVector updatedAssets = assets;
     CORE::CString message;
     const TAssetStoreStatus applied = ApplyOutcome( hookStatus, hookOutcome, converted, updated, updatedAssets, outcome.problems, message );
-    outcome.record = updated.conversion;
+    outcome.record = updated.m_conversion;
     if ( ASSETSTORE_STATUS_OK != applied )
     {
         outcome.status = applied;
@@ -757,24 +749,24 @@ CAssetPackConversion::Convert( const CORE::CString& packId, CAssetConversionOutc
         updatedAssets = assets;
     }
     outcome.status = hookStatus;
-    outcome.state = updated.state;
+    outcome.state = updated.m_state;
     outcome.message = hookOutcome.message;
     outcome.licenceBypass = hookOutcome.licenceBypass;
-    outcome.record = updated.conversion;
+    outcome.record = updated.m_conversion;
 
     // the originals of what converted go when the keep policy is "converted", after the catalogue says so
     CORE::CString::StringSet removedAssetIds;
     CORE::CString::StringVector removedPaths;
-    if ( ASSETSTORE_STATUS_OK == hookStatus && ASSETKEEP_CONVERTED == pack.keep && m_removeOriginals )
+    if ( ASSETSTORE_STATUS_OK == hookStatus && ASSETKEEP_CONVERTED == pack.m_keep && m_removeOriginals )
     {
         for ( size_t a=0; a<updatedAssets.size(); ++a )
         {
-            if ( updatedAssets[ a ].convertedPath.IsNULLOrEmpty() || updatedAssets[ a ].files.empty() )
+            if ( updatedAssets[ a ].m_convertedPath.IsNULLOrEmpty() || updatedAssets[ a ].m_files.empty() )
                 continue;
-            removedAssetIds.insert( updatedAssets[ a ].assetId );
-            for ( size_t f=0; f<updatedAssets[ a ].files.size(); ++f )
-                removedPaths.push_back( layout.Resolve( locationRoot, updatedAssets[ a ].files[ f ].path ) );
-            updatedAssets[ a ].files.clear();
+            removedAssetIds.insert( updatedAssets[ a ].m_assetId );
+            for ( size_t f=0; f<updatedAssets[ a ].m_files.size(); ++f )
+                removedPaths.push_back( layout.Resolve( locationRoot, updatedAssets[ a ].m_files[ f ].path ) );
+            updatedAssets[ a ].m_files.clear();
         }
     }
 

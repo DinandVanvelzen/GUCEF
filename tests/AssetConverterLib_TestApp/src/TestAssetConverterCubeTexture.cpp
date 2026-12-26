@@ -72,12 +72,12 @@ CAssetTexture
 MakeCube( const char* name )
 {
     CAssetTexture cube;
-    cube.name = name;
-    cube.shape = TEXTURESHAPE_CUBE;
-    cube.faceSize = 64;
-    cube.usage = TEXTUREUSAGE_HDR;
+    cube.m_name = name;
+    cube.m_shape = TEXTURESHAPE_CUBE;
+    cube.m_faceSize = 64;
+    cube.m_usage = TEXTUREUSAGE_HDR;
     for ( UInt32 f=0; f<CAssetTexture::CubeFaceCount; ++f )
-        cube.faceFiles.push_back( CORE::CString( "textures/" ) + name + "_" + CAssetTexture::GetFaceName( f ) + ".png" );
+        cube.m_faceFiles.push_back( CORE::CString( "textures/" ) + name + "_" + CAssetTexture::GetFaceName( f ) + ".png" );
     return cube;
 }
 
@@ -109,7 +109,7 @@ PerformAssetConverterCubeTextureTests( void )
     try
     {
         CAssetTexture plain;
-        ASSERT_TRUE( TEXTURESHAPE_2D == plain.shape && plain.faceFiles.empty() && 0 == plain.faceSize && !plain.IsCube() );
+        ASSERT_TRUE( TEXTURESHAPE_2D == plain.m_shape && plain.m_faceFiles.empty() && 0 == plain.m_faceSize && !plain.IsCube() );
         ASSERT_TRUE( ToString( TEXTURESHAPE_2D ) == "2d" && ToString( TEXTURESHAPE_CUBE ) == "cube" );
         TTextureShape shape = TEXTURESHAPE_2D;
         ASSERT_TRUE( FromString( "cube", shape ) && TEXTURESHAPE_CUBE == shape );
@@ -117,7 +117,7 @@ PerformAssetConverterCubeTextureTests( void )
         ASSERT_TRUE( 0 == strcmp( "right", CAssetTexture::GetFaceName( 0 ) ) && 0 == strcmp( "backward", CAssetTexture::GetFaceName( 5 ) ) && 0 == strcmp( "", CAssetTexture::GetFaceName( 6 ) ) );
         ASSERT_TRUE( MakeCube( "sky" ).IsCube() );
         CAssetTexture incomplete = MakeCube( "sky" );
-        incomplete.faceFiles.pop_back();
+        incomplete.m_faceFiles.pop_back();
         ASSERT_FALSE( incomplete.IsCube() );
     }
     catch ( ... )
@@ -134,17 +134,17 @@ PerformAssetConverterCubeTextureTests( void )
         ASSERT_TRUE( cube.Serialize( node ) );
         CAssetTexture back;
         ASSERT_TRUE( back.Deserialize( node ) );
-        ASSERT_TRUE( TEXTURESHAPE_CUBE == back.shape && 64 == back.faceSize && back.faceFiles == cube.faceFiles && back.IsCube() && TEXTUREUSAGE_HDR == back.usage );
+        ASSERT_TRUE( TEXTURESHAPE_CUBE == back.m_shape && 64 == back.m_faceSize && back.m_faceFiles == cube.m_faceFiles && back.IsCube() && TEXTUREUSAGE_HDR == back.m_usage );
 
         // a picture writes neither shape nor faces
         CAssetTexture plain;
-        plain.name = "plain";
-        plain.sources.push_back( "a.png" );
+        plain.m_name = "plain";
+        plain.m_sources.push_back( "a.png" );
         CORE::CDataNode plainNode( "texture", GUCEF_DATATYPE_OBJECT );
         ASSERT_TRUE( plain.Serialize( plainNode ) );
         ASSERT_TRUE( GUCEF_NULL == plainNode.GetAttribute( "shape" ) && GUCEF_NULL == plainNode.FindChild( "faces" ) );
         CAssetTexture plainBack;
-        ASSERT_TRUE( plainBack.Deserialize( plainNode ) && TEXTURESHAPE_2D == plainBack.shape && plainBack.faceFiles.empty() );
+        ASSERT_TRUE( plainBack.Deserialize( plainNode ) && TEXTURESHAPE_2D == plainBack.m_shape && plainBack.m_faceFiles.empty() );
     }
     catch ( ... )
     {
@@ -172,13 +172,13 @@ PerformAssetConverterCubeTextureTests( void )
         ASSERT_TRUE( unreal.ConversionFlipsWinding( target ) );     // the handedness changes: faces still keep their names
 
         CAssetScene scene;
-        scene.coordinateSystem = unreal;
-        scene.textures.push_back( MakeCube( "sky" ) );
-        const CORE::CString::StringVector before = scene.textures[ 0 ].faceFiles;
+        scene.m_coordinateSystem = unreal;
+        scene.m_textures.push_back( MakeCube( "sky" ) );
+        const CORE::CString::StringVector before = scene.m_textures[ 0 ].m_faceFiles;
         CConversionReport report;
         report.SelectAsset( "cube.stub" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
-        ASSERT_TRUE( scene.textures[ 0 ].IsCube() && scene.textures[ 0 ].faceFiles == before && 64 == scene.textures[ 0 ].faceSize );
+        ASSERT_TRUE( scene.m_textures[ 0 ].IsCube() && scene.m_textures[ 0 ].m_faceFiles == before && 64 == scene.m_textures[ 0 ].m_faceSize );
     }
     catch ( ... )
     {
@@ -191,12 +191,12 @@ PerformAssetConverterCubeTextureTests( void )
     {
         CAssetScene scene;
         CAssetTexture picture;
-        picture.name = "unused";
-        picture.sources.push_back( "unused.png" );
-        scene.textures.push_back( picture );
-        scene.textures.push_back( MakeCube( "sky" ) );
+        picture.m_name = "unused";
+        picture.m_sources.push_back( "unused.png" );
+        scene.m_textures.push_back( picture );
+        scene.m_textures.push_back( MakeCube( "sky" ) );
         ASSERT_TRUE( 1 == scene.RemoveUnusedTextures() );
-        ASSERT_TRUE( 1 == scene.textures.size() && scene.textures[ 0 ].IsCube() );
+        ASSERT_TRUE( 1 == scene.m_textures.size() && scene.m_textures[ 0 ].IsCube() );
     }
     catch ( ... )
     {

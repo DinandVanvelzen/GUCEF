@@ -377,8 +377,8 @@ Int32
 CDecalArrayCook::AddGraph( UInt32 node, const ASSETCONVERTER::CAssetDecal& source, const CORE::CString& subject, bool isFirstNode )
 {GUCEF_TRACE;
 
-    const ASSETCONVERTER::CAssetMaterial& material = m_scene.materials[ source.material ];
-    const CORE::CDataNode* extension = material.extensions.FindChild( "GUCEF_material_graph" );
+    const ASSETCONVERTER::CAssetMaterial& material = m_scene.m_materials[ source.material ];
+    const CORE::CDataNode* extension = material.m_extensions.FindChild( "GUCEF_material_graph" );
     if ( GUCEF_NULL == extension )
         return -1;
     const CORE::CString& sourceName = COgreNextCooker::TargetName;
@@ -453,9 +453,9 @@ CDecalArrayCook::AddGraph( UInt32 node, const ASSETCONVERTER::CAssetDecal& sourc
     }
     UInt32 index = 0;
     for ( const CORE::CDataNode* c = graph.collections.GetFirstChild(); GUCEF_NULL != c; c = c->GetNext(), ++index )
-        for ( size_t k=0; k<m_scene.parameterCollections.size(); ++k )
+        for ( size_t k=0; k<m_scene.m_parameterCollections.size(); ++k )
         {
-            const ASSETCONVERTER::CAssetParameterCollection& collection = m_scene.parameterCollections[ k ];
+            const ASSETCONVERTER::CAssetParameterCollection& collection = m_scene.m_parameterCollections[ k ];
             const CORE::CString parameter = c->GetAttributeValueOrChildValueByName( "parameter" ).AsString();
             Float32 numbers[ 4 ];
             if ( collection.name != c->GetAttributeValueOrChildValueByName( "collection" ).AsString() )
@@ -512,7 +512,7 @@ UInt32
 CDecalArrayCook::GetAffects( const ASSETCONVERTER::CAssetDecal& decal, const ASSETCONVERTER::CAssetMaterial& material )
 {GUCEF_TRACE;
 
-    return ASSETCONVERTER::CAssetMaterial::DECALBLEND_EMISSIVE == material.decalBlend ? (UInt32) ASSETCONVERTER::CAssetDecal::AFFECTS_EMISSIVE : decal.affects;
+    return ASSETCONVERTER::CAssetMaterial::DECALBLEND_EMISSIVE == material.m_decalBlend ? (UInt32) ASSETCONVERTER::CAssetDecal::AFFECTS_EMISSIVE : decal.affects;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -529,17 +529,17 @@ CDecalArrayCook::GetPicture( const ASSETCONVERTER::CAssetTextureReference& refer
         return (*known).second.width > 0 ? &(*known).second : GUCEF_NULL;
 
     SPicture& picture = m_pictures[ key ];
-    const ASSETCONVERTER::CAssetTexture& texture = m_scene.textures[ reference.textureIndex ];
+    const ASSETCONVERTER::CAssetTexture& texture = m_scene.m_textures[ reference.textureIndex ];
     IMAGE::TPixelMapPtr pixels;
     CORE::CString name, problem;
     if ( !ASSETCONVERTER::CTextureBaker::BakePicture( texture, pixels, name, problem ) || pixels.IsNULL() )
     {
-        m_report.AddError( COgreNextCooker::TargetName, texture.name, "the texture of a decal cannot be read: " + problem );
+        m_report.AddError( COgreNextCooker::TargetName, texture.m_name, "the texture of a decal cannot be read: " + problem );
         return GUCEF_NULL;
     }
     if ( sizeof( UInt8 ) != pixels->GetPixelChannelSize() || 0 == pixels->GetWidthInPixels() || 0 == pixels->GetHeightInPixels() )
     {
-        m_report.AddError( COgreNextCooker::TargetName, texture.name, "the texture of a decal does not have channels of 8 bits" );
+        m_report.AddError( COgreNextCooker::TargetName, texture.m_name, "the texture of a decal does not have channels of 8 bits" );
         return GUCEF_NULL;
     }
     Float32 linear[ 256 ];
@@ -558,8 +558,8 @@ CDecalArrayCook::GetPicture( const ASSETCONVERTER::CAssetTextureReference& refer
     }
     picture.width = pixels->GetWidthInPixels();
     picture.height = pixels->GetHeightInPixels();
-    picture.wrap[ 0 ] = texture.wrapS;
-    picture.wrap[ 1 ] = texture.wrapT;
+    picture.wrap[ 0 ] = texture.m_wrapS;
+    picture.wrap[ 1 ] = texture.m_wrapT;
     return &picture;
 }
 
@@ -584,7 +584,7 @@ const ASSETCONVERTER::CAssetTextureReference&
 CDecalArrayCook::GetReference( const ASSETCONVERTER::CAssetMaterial& material, EArray kind )
 {GUCEF_TRACE;
 
-    return ARRAY_COLOUR == kind ? material.baseColorTexture : ( ARRAY_NORMAL == kind ? material.normalTexture : material.emissiveTexture );
+    return ARRAY_COLOUR == kind ? material.m_baseColorTexture : ( ARRAY_NORMAL == kind ? material.m_normalTexture : material.m_emissiveTexture );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -607,9 +607,9 @@ void
 CDecalArrayCook::GetSurface( const ASSETCONVERTER::CAssetMaterial& material, const CORE::CString& subject, CPlacement& placement )
 {GUCEF_TRACE;
 
-    placement.m_roughness = material.roughnessFactor;
-    placement.m_metalness = material.metallicFactor;
-    const SPicture* picture = GetPicture( material.metallicRoughnessTexture, false );
+    placement.m_roughness = material.m_roughnessFactor;
+    placement.m_metalness = material.m_metallicFactor;
+    const SPicture* picture = GetPicture( material.m_metallicRoughnessTexture, false );
     if ( GUCEF_NULL == picture )
         return;
     Float64 sums[ 2 ] = { 0.0, 0.0 };
@@ -650,13 +650,13 @@ CDecalArrayCook::Place( UInt32 node, const ASSETCONVERTER::CAssetDecal& decal, c
 {GUCEF_TRACE;
 
     const CORE::CString& sourceName = COgreNextCooker::TargetName;
-    if ( decal.material < 0 || (size_t) decal.material >= m_scene.materials.size() )
+    if ( decal.material < 0 || (size_t) decal.material >= m_scene.m_materials.size() )
     {
         m_report.AddWarning( sourceName, subject, "the decal has no material: it is not placed" );
         return false;
     }
-    const ASSETCONVERTER::CAssetMaterial& material = m_scene.materials[ decal.material ];
-    const bool multiplies = ASSETCONVERTER::CAssetMaterial::DECALBLEND_STAIN == material.decalBlend;
+    const ASSETCONVERTER::CAssetMaterial& material = m_scene.m_materials[ decal.material ];
+    const bool multiplies = ASSETCONVERTER::CAssetMaterial::DECALBLEND_STAIN == material.m_decalBlend;
     const Int32 graph = AddGraph( node, decal, subject, isFirstNode );
     UInt32 affects = multiplies ? (UInt32) ASSETCONVERTER::CAssetDecal::AFFECTS_BASECOLOUR : GetAffects( decal, material );
     if ( graph >= 0 )
@@ -665,8 +665,8 @@ CDecalArrayCook::Place( UInt32 node, const ASSETCONVERTER::CAssetDecal& decal, c
     const bool hasKinds[ ARRAY_COUNT ] =
     {
         0 != ( affects & ASSETCONVERTER::CAssetDecal::AFFECTS_BASECOLOUR ) || 0 != surface ,
-        0 != ( affects & ASSETCONVERTER::CAssetDecal::AFFECTS_NORMAL ) && ( graph >= 0 || CMaterialPlan::IsPicture( m_scene, material.normalTexture ) ) ,
-        0 != ( affects & ASSETCONVERTER::CAssetDecal::AFFECTS_EMISSIVE ) && ( graph >= 0 || material.emissiveFactor[ 0 ] > 0.0f || material.emissiveFactor[ 1 ] > 0.0f || material.emissiveFactor[ 2 ] > 0.0f )
+        0 != ( affects & ASSETCONVERTER::CAssetDecal::AFFECTS_NORMAL ) && ( graph >= 0 || CMaterialPlan::IsPicture( m_scene, material.m_normalTexture ) ) ,
+        0 != ( affects & ASSETCONVERTER::CAssetDecal::AFFECTS_EMISSIVE ) && ( graph >= 0 || material.m_emissiveFactor[ 0 ] > 0.0f || material.m_emissiveFactor[ 1 ] > 0.0f || material.m_emissiveFactor[ 2 ] > 0.0f )
     };
     if ( !hasKinds[ ARRAY_COLOUR ] && !hasKinds[ ARRAY_NORMAL ] && !hasKinds[ ARRAY_EMISSION ] )
     {
@@ -731,11 +731,11 @@ CDecalArrayCook::GetSliceSize( EArray kind )
                 largest = std::max( largest, (Float32) std::max( (*p).second.picture->width, (*p).second.picture->height ) );
             continue;
         }
-        const ASSETCONVERTER::CAssetMaterial& material = m_scene.materials[ slice.material ];
+        const ASSETCONVERTER::CAssetMaterial& material = m_scene.m_materials[ slice.material ];
         SSource sources[ 2 ];
         GetSource( GetReference( material, kind ), ARRAY_NORMAL != kind, slice, sources[ 0 ] );
         if ( slice.isWeighted )
-            GetSource( material.baseColorTexture, true, slice, sources[ 1 ] );
+            GetSource( material.m_baseColorTexture, true, slice, sources[ 1 ] );
         for ( UInt32 i=0; i<2; ++i )
         {
             if ( GUCEF_NULL == sources[ i ].picture )
@@ -747,7 +747,7 @@ CDecalArrayCook::GetSliceSize( EArray kind )
             largest = std::max( largest, std::max( fabsf( along.y ), fabsf( down.y ) ) * sources[ i ].picture->height );
         }
     }
-    const UInt32 limit = 0 == m_profile.maxTextureSize ? (UInt32) MaxSliceSize : std::min( (UInt32) MaxSliceSize, m_profile.maxTextureSize );
+    const UInt32 limit = 0 == m_profile.m_maxTextureSize ? (UInt32) MaxSliceSize : std::min( (UInt32) MaxSliceSize, m_profile.m_maxTextureSize );
     UInt32 size = 4;
     while ( size < limit && size + 0.5f < largest )
         size *= 2;
@@ -760,7 +760,7 @@ void
 CDecalArrayCook::Evaluate( EArray kind, const SSlice& slice, const SSource& main, const SSource& opacity, Float32 u, Float32 v, Float32 rgba[ 4 ] ) const
 {GUCEF_TRACE;
 
-    const ASSETCONVERTER::CAssetMaterial& material = m_scene.materials[ slice.material ];
+    const ASSETCONVERTER::CAssetMaterial& material = m_scene.m_materials[ slice.material ];
     CDecalGraph* graph = slice.graph >= 0 ? &m_graphs[ slice.graph ]->graph : GUCEF_NULL;
     Float32 alpha = 1.0f;
     if ( ARRAY_COLOUR == kind || slice.isWeighted )
@@ -775,14 +775,14 @@ CDecalArrayCook::Evaluate( EArray kind, const SSlice& slice, const SSource& main
         {
             opacity.Sample( u, v, base );
             for ( UInt32 c=0; c<3; ++c )
-                base[ c ] *= material.baseColorFactor[ c ];
-            alpha = base[ 3 ] * material.baseColorFactor[ 3 ];
-            if ( ASSETCONVERTER::ALPHAMODE_MASK == material.alphaMode )
-                alpha = alpha >= material.alphaCutoff ? 1.0f : 0.0f;
+                base[ c ] *= material.m_baseColorFactor[ c ];
+            alpha = base[ 3 ] * material.m_baseColorFactor[ 3 ];
+            if ( ASSETCONVERTER::ALPHAMODE_MASK == material.m_alphaMode )
+                alpha = alpha >= material.m_alphaCutoff ? 1.0f : 0.0f;
         }
         if ( ARRAY_COLOUR == kind )
         {
-            const bool isPremultiplied = ASSETCONVERTER::CAssetMaterial::DECALBLEND_ALPHACOMPOSITE == material.decalBlend;
+            const bool isPremultiplied = ASSETCONVERTER::CAssetMaterial::DECALBLEND_ALPHACOMPOSITE == material.m_decalBlend;
             for ( UInt32 c=0; c<3; ++c )
                 rgba[ c ] = Limit( isPremultiplied && alpha > 0.0f ? base[ c ] / alpha : base[ c ], 0.0f, 1.0f );
             rgba[ 3 ] = Limit( alpha * slice.opacity, 0.0f, 1.0f );
@@ -804,7 +804,7 @@ CDecalArrayCook::Evaluate( EArray kind, const SSlice& slice, const SSource& main
     }
     main.Sample( u, v, rgba );
     for ( UInt32 c=0; c<3; ++c )
-        rgba[ c ] = ARRAY_NORMAL == kind ? ( rgba[ c ] * 2.0f - 1.0f ) * material.normalTexture.scale * alpha : rgba[ c ] * material.emissiveFactor[ c ] * material.emissiveStrength * alpha;
+        rgba[ c ] = ARRAY_NORMAL == kind ? ( rgba[ c ] * 2.0f - 1.0f ) * material.m_normalTexture.scale * alpha : rgba[ c ] * material.m_emissiveFactor[ c ] * material.m_emissiveStrength * alpha;
     rgba[ 3 ] = 1.0f;
 }
 
@@ -848,12 +848,12 @@ CDecalArrayCook::MakeSlice( EArray kind, const SSlice& slice, UInt32 size, TFloa
             texels[ t ] = 1.0f;
         return;
     }
-    const ASSETCONVERTER::CAssetMaterial& material = m_scene.materials[ slice.material ];
+    const ASSETCONVERTER::CAssetMaterial& material = m_scene.m_materials[ slice.material ];
     SSource main, opacity;
     if ( ARRAY_COLOUR != kind && slice.graph < 0 )
         GetSource( GetReference( material, kind ), ARRAY_NORMAL != kind, slice, main );
     if ( ( ARRAY_COLOUR == kind || slice.isWeighted ) && slice.graph < 0 )
-        GetSource( material.baseColorTexture, true, slice, opacity );
+        GetSource( material.m_baseColorTexture, true, slice, opacity );
 
     // as many samples as the texel covers texels of the picture
     UInt32 samples = 1;
@@ -956,7 +956,7 @@ CDecalArrayCook::WriteArray( EArray kind, const CORE::CString& stem, TFileCallba
                 Ogre::TextureBox box = image.getData( (UInt8) l );
                 if ( ARRAY_EMISSION == kind )
                 {
-                    if ( !ASSETCONVERTER::CTextureCooker::StoreLight( texels, side, side, lightFormat, m_profile.textureQuality, box.at( 0, 0, s ), box.bytesPerImage, limited ) )
+                    if ( !ASSETCONVERTER::CTextureCooker::StoreLight( texels, side, side, lightFormat, m_profile.m_textureQuality, box.at( 0, 0, s ), box.bytesPerImage, limited ) )
                     {
                         m_report.AddError( COgreNextCooker::TargetName, name, "the light of the decals cannot be written as " + lightFormat );
                         return false;
@@ -1030,9 +1030,9 @@ CDecalArrayCook::Cook( const ASSETCONVERTER::CAssetDecal::TDecalVector& decals, 
 
     typedef GUCEF::map< UInt32, TUInt32Vector > TNodesOfDecalMap;
     TNodesOfDecalMap shown;
-    for ( size_t n=0; n<m_scene.nodes.size(); ++n )
-        if ( m_scene.nodes[ n ].decal >= 0 && (size_t) m_scene.nodes[ n ].decal < decals.size() )
-            shown[ (UInt32) m_scene.nodes[ n ].decal ].push_back( (UInt32) n );
+    for ( size_t n=0; n<m_scene.m_nodes.size(); ++n )
+        if ( m_scene.m_nodes[ n ].decal >= 0 && (size_t) m_scene.m_nodes[ n ].decal < decals.size() )
+            shown[ (UInt32) m_scene.m_nodes[ n ].decal ].push_back( (UInt32) n );
 
     GUCEF::set< Int32 > orders;
     for ( TNodesOfDecalMap::const_iterator d = shown.begin(); d != shown.end(); ++d )
@@ -1071,7 +1071,7 @@ CDecalArrayCook::Cook( const ASSETCONVERTER::CAssetDecal::TDecalVector& decals, 
             m_placements[ d ].m_order = (UInt32) ( orders.size() > OrderCount ? rank * OrderCount / orders.size() : rank );
         }
     for ( GUCEF::map< UInt32, CPlacement >::iterator n = m_nodePlacements.begin(); n != m_nodePlacements.end(); ++n )
-        (*n).second.m_order = m_placements[ m_scene.nodes[ (*n).first ].decal ].m_order;
+        (*n).second.m_order = m_placements[ m_scene.m_nodes[ (*n).first ].decal ].m_order;
 
     bool ok = true;
     for ( UInt32 k=0; k<ARRAY_COUNT && ok; ++k )
@@ -1080,7 +1080,7 @@ CDecalArrayCook::Cook( const ASSETCONVERTER::CAssetDecal::TDecalVector& decals, 
     {
         const CORE::CString::StringSet& problems = m_graphs[ g ]->graph.GetProblems();
         for ( CORE::CString::StringSet::const_iterator p = problems.begin(); p != problems.end(); ++p )
-            m_report.AddApproximation( sourceName, m_scene.materials[ m_graphs[ g ]->material ].name, "the graph of a decal: " + *p );
+            m_report.AddApproximation( sourceName, m_scene.m_materials[ m_graphs[ g ]->material ].m_name, "the graph of a decal: " + *p );
     }
     DeleteGraphs();
     m_pictures.clear();

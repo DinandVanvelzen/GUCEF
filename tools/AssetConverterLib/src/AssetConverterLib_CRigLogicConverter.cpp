@@ -50,12 +50,12 @@ bool
 CRigLogicConverter::ToDefinition( const CAssetScene& scene, UInt32 index, ANIMATION::CRigLogicDefinition& definition, CConversionReport& report, const CORE::CString& source )
 {GUCEF_TRACE;
 
-    if ( (size_t) index >= scene.rigLogics.size() )
+    if ( (size_t) index >= scene.m_rigLogics.size() )
     {
-        report.AddError( source, "rigLogics", "rig logic " + CORE::UInt32ToString( index ) + " is not in the scene: it has " + CORE::UInt64ToString( scene.rigLogics.size() ) );
+        report.AddError( source, "rigLogics", "rig logic " + CORE::UInt32ToString( index ) + " is not in the scene: it has " + CORE::UInt64ToString( scene.m_rigLogics.size() ) );
         return false;
     }
-    return ToDefinition( scene.rigLogics[ index ], &scene, definition, report, source );
+    return ToDefinition( scene.m_rigLogics[ index ], &scene, definition, report, source );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -86,7 +86,7 @@ CRigLogicConverter::ToDefinition( const CAssetRigLogic& rig, const CAssetScene* 
     c.animatedMaps = rig.animatedMaps;
 
     // the joints are named after the nodes of the skin
-    const CAssetSkin* skin = ( GUCEF_NULL != scene && rig.skin >= 0 && (size_t) rig.skin < scene->skins.size() ) ? &scene->skins[ rig.skin ] : GUCEF_NULL;
+    const CAssetSkin* skin = ( GUCEF_NULL != scene && rig.skin >= 0 && (size_t) rig.skin < scene->m_skins.size() ) ? &scene->m_skins[ rig.skin ] : GUCEF_NULL;
     c.jointNames.resize( rig.jointOfOutput.size() );
     UInt32 notInSkin = 0;
     for ( size_t j=0; j<rig.jointOfOutput.size(); ++j )
@@ -97,12 +97,12 @@ CRigLogicConverter::ToDefinition( const CAssetRigLogic& rig, const CAssetScene* 
             ++notInSkin;
             continue;
         }
-        if ( GUCEF_NULL == skin || (size_t) skinJoint >= skin->joints.size() || skin->joints[ skinJoint ] >= scene->nodes.size() )
+        if ( GUCEF_NULL == skin || (size_t) skinJoint >= skin->joints.size() || skin->joints[ skinJoint ] >= scene->m_nodes.size() )
         {
             report.AddError( source, subject, "joint " + CORE::UInt64ToString( j ) + " of the rig is joint " + CORE::UInt32ToString( skinJoint ) + " of the skin " + CORE::Int32ToString( rig.skin ) + ", which the scene does not have: the rig logic is not converted" );
             return false;
         }
-        c.jointNames[ j ] = scene->nodes[ skin->joints[ skinJoint ] ].name;
+        c.jointNames[ j ] = scene->m_nodes[ skin->joints[ skinJoint ] ].name;
     }
     if ( notInSkin > 0 )
         report.AddInfo( source, subject, CORE::UInt32ToString( notInSkin ) + " joints of the rig are not in the skin: they get no name and are left alone by the runtime" );

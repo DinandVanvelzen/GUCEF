@@ -410,7 +410,7 @@ CLinearLightmapCook::Write( EKind kind, const CORE::CString& lightFormat, const 
     if ( KIND_LIGHT == kind )
     {
         UInt32 limited = 0;
-        if ( !ASSETCONVERTER::CTextureCooker::StoreLight( picture.texels, picture.width, picture.height, lightFormat, m_profile.textureQuality, target, dds.GetLevelSize( 0 ), limited ) )
+        if ( !ASSETCONVERTER::CTextureCooker::StoreLight( picture.texels, picture.width, picture.height, lightFormat, m_profile.m_textureQuality, target, dds.GetLevelSize( 0 ), limited ) )
         {
             m_report.AddError( COgreNextCooker::TargetName, label, "the light cannot be written as " + lightFormat );
             return false;

@@ -62,8 +62,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackShowcaseLayout
 {
     public:
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SItem
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SItem
     {
+        public:
+
         CORE::CString path;         /**< the path of the model in the pack */
         CORE::CString group;        /**< the folder it is grouped under */
         Float32 sizeX, sizeY, sizeZ;/**< the extents of its bounds */
@@ -71,8 +73,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackShowcaseLayout
     };
     typedef GUCEF::vector< SItem > TItemVector;
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SCell
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SCell
     {
+        public:
+
         UInt32 item;                /**< the index in the sorted items */
         Float32 x, z;               /**< where the middle of the model stands */
         Float32 scale;              /**< 1, less for an outlier, more for a small model when minShare asks for it */
@@ -82,8 +86,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackShowcaseLayout
     };
     typedef GUCEF::vector< SCell > TCellVector;
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SOptions
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SOptions
     {
+        public:
+
         UInt32 maxColumns;          /**< 8 */
         Float32 gap;                /**< the gap between two footprints as part of the biggest footprint, 0.35 */
         Float32 maxScaleRatio;      /**< 2.5 */

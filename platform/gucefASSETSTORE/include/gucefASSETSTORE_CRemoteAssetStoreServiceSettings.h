@@ -75,25 +75,25 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CRemoteAssetStoreServiceSettings : public CORE
 
     static const char* const DefaultServiceType;    /**< "_gucef-assetstore._tcp" */
 
-    CORE::CString endpoint;                 /**< "tcp://host:port" or "host:port" of the session listener, tried first; default "" */
-    CORE::CString credentialsDirectory;     /**< folder of a file credential store with the device credentials; empty: the store of the configuration; default "" */
-    CORE::CString credentialsKeyFile;       /**< an external key file of that store (a mounted secret); empty: its own key file; default "" */
-    CORE::CString credentialsSlot;          /**< the account of the credentials in the store; default "assetstore" */
-    CORE::CString clientKind;               /**< told in Hello; default "viewer" */
-    CORE::CString clientVersion;            /**< default "0.1.0" */
-    UInt32 bulkChannels;                    /**< bulk links (files) beside the control link, 0 to 2; default 1 */
-    DRN::CDRNPlanSettings plan;             /**< section "plan": the machinery of the control link. Without a machinery or preset "balanced" when there are bulk links, else "throughput" (CRemoteServiceConnectionSettings) */
-    DRN::CDRNPlanSettings bulkPlan;         /**< section "bulkPlan": the machinery of the bulk links, which carry the files. Without a machinery or preset "throughput" */
-    UInt32 connectTimeoutMs;                /**< Open() waits at most this for the connection; default 20000 */
-    UInt32 eventWaitMs;                     /**< an answer waits at most this for the events that came before it; default 2000 */
-    UInt32 linkTimeoutMs;                   /**< default 15000 */
-    UInt32 echoIntervalMs;                  /**< default 1000 */
-    UInt32 reconnectBaseMs;                 /**< default 500 */
-    UInt32 reconnectMaxMs;                  /**< default 30000 */
-    bool autoReconnect;                     /**< default true */
-    bool lanDiscovery;                      /**< look on the local network when no endpoint is known; default true */
-    CORE::CString lanServiceType;           /**< default DefaultServiceType */
-    UInt32 lanFindTimeoutMs;                /**< default 3000 */
+    CORE::CString m_endpoint;                 /**< "tcp://host:port" or "host:port" of the session listener, tried first; default "" */
+    CORE::CString m_credentialsDirectory;     /**< folder of a file credential store with the device credentials; empty: the store of the configuration; default "" */
+    CORE::CString m_credentialsKeyFile;       /**< an external key file of that store (a mounted secret); empty: its own key file; default "" */
+    CORE::CString m_credentialsSlot;          /**< the account of the credentials in the store; default "assetstore" */
+    CORE::CString m_clientKind;               /**< told in Hello; default "viewer" */
+    CORE::CString m_clientVersion;            /**< default "0.1.0" */
+    UInt32 m_bulkChannels;                    /**< bulk links (files) beside the control link, 0 to 2; default 1 */
+    DRN::CDRNPlanSettings m_plan;             /**< section "plan": the machinery of the control link. Without a machinery or preset "balanced" when there are bulk links, else "throughput" (CRemoteServiceConnectionSettings) */
+    DRN::CDRNPlanSettings m_bulkPlan;         /**< section "bulkPlan": the machinery of the bulk links, which carry the files. Without a machinery or preset "throughput" */
+    UInt32 m_connectTimeoutMs;                /**< Open() waits at most this for the connection; default 20000 */
+    UInt32 m_eventWaitMs;                     /**< an answer waits at most this for the events that came before it; default 2000 */
+    UInt32 m_linkTimeoutMs;                   /**< default 15000 */
+    UInt32 m_echoIntervalMs;                  /**< default 1000 */
+    UInt32 m_reconnectBaseMs;                 /**< default 500 */
+    UInt32 m_reconnectMaxMs;                  /**< default 30000 */
+    bool m_autoReconnect;                     /**< default true */
+    bool m_lanDiscovery;                      /**< look on the local network when no endpoint is known; default true */
+    CORE::CString m_lanServiceType;           /**< default DefaultServiceType */
+    UInt32 m_lanFindTimeoutMs;                /**< default 3000 */
 
     CRemoteAssetStoreServiceSettings( void );
 

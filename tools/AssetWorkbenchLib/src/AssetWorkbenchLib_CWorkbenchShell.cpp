@@ -7536,7 +7536,7 @@ CWorkbenchShell::UpdateHistorySubject( void )
         {
             ASSETSTORE::CAssetSearchHit hit;
             const bool known = GUCEF_NULL != m_sources->GetSearchModel() && m_sources->GetSearchModel()->FindHit( key, hit );
-            m_historyForm->SetAsset( key, known ? hit.name : key );
+            m_historyForm->SetAsset( key, known ? hit.m_name : key );
         }
         return;
     }

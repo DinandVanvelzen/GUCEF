@@ -99,7 +99,7 @@ CUnrealLightConverter::AddLight( const CUnrealObjectProperties& component, const
 {GUCEF_TRACE;
 
     TLightType type = LIGHTTYPE_POINT;
-    if ( !IsLightClass( className, type ) || (size_t) componentNode >= scene.nodes.size() )
+    if ( !IsLightClass( className, type ) || (size_t) componentNode >= scene.m_nodes.size() )
         return -1;
 
     if ( component.Has( "bAffectsWorld" ) && !component.GetBool( "bAffectsWorld", true ) )
@@ -116,7 +116,7 @@ CUnrealLightConverter::AddLight( const CUnrealObjectProperties& component, const
     const Float64 heightCm = component.GetDouble( "SourceHeight", 64.0 );
 
     CAssetLight light;
-    light.name = scene.nodes[ componentNode ].name + ".light";
+    light.name = scene.m_nodes[ componentNode ].name + ".light";
     light.type = type;
 
     bool intensityApproximated = false;
@@ -151,8 +151,8 @@ CUnrealLightConverter::AddLight( const CUnrealObjectProperties& component, const
     if ( LIGHTTYPE_POINT == type || LIGHTTYPE_SPOT == type )
         light.sourceRadius = (Float32) component.GetDouble( "SourceRadius", 0.0 );
 
-    scene.lights.push_back( light );
-    const Int32 lightIndex = (Int32) scene.lights.size() - 1;
+    scene.m_lights.push_back( light );
+    const Int32 lightIndex = (Int32) scene.m_lights.size() - 1;
 
     // the light of the engine shines along +X of the component, the one of the scene along its forward axis (-Y): a quarter turn about Z maps -Y onto +X
     const UInt32 lightNode = scene.AddNode( light.name, (Int32) componentNode );
@@ -160,11 +160,11 @@ CUnrealLightConverter::AddLight( const CUnrealObjectProperties& component, const
     const Float64 noTranslation[ 3 ] = { 0.0, 0.0, 0.0 };
     const Float64 noScale[ 3 ] = { 1.0, 1.0, 1.0 };
     const Float64 quarterTurn[ 4 ] = { 0.0, 0.0, half, half };
-    CUnrealTransformMath::SetNodeTransform( scene.nodes[ lightNode ], noTranslation, quarterTurn, noScale );
-    scene.nodes[ lightNode ].light = lightIndex;
+    CUnrealTransformMath::SetNodeTransform( scene.m_nodes[ lightNode ], noTranslation, quarterTurn, noScale );
+    scene.m_nodes[ lightNode ].light = lightIndex;
 
     // what the light carries that the scene cannot express goes to the extras of the light node
-    CORE::CDataNode& extras = scene.nodes[ lightNode ].extras;
+    CORE::CDataNode& extras = scene.m_nodes[ lightNode ].extras;
     extras.SetAttribute( "unrealClass", CORE::CVariant( className ) );
     if ( component.Has( "IntensityUnits" ) )
         extras.SetAttribute( "intensityUnits", CORE::CVariant( component.GetString( "IntensityUnits" ) ) );
@@ -209,8 +209,8 @@ CUnrealLightConverter::AddLight( const CUnrealObjectProperties& component, const
             extras.SetAttribute( "atmosphereSunLight", true );
             extras.SetAttribute( "atmosphereSunLightIndex", component.GetInt32( "AtmosphereSunLightIndex", 0 ) );
             // an atmosphere that was added before its sun takes this light
-            if ( "atmosphere" == scene.environment.skyKind && scene.environment.sunNode < 0 )
-                scene.environment.sunNode = (Int32) lightNode;
+            if ( "atmosphere" == scene.m_environment.skyKind && scene.m_environment.sunNode < 0 )
+                scene.m_environment.sunNode = (Int32) lightNode;
         }
     }
 

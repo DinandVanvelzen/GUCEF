@@ -106,7 +106,7 @@ CBlendLightCameraReader::AddAimedNode( const CORE::CString& name, UInt32 node )
     // -Z forward and +Y up of Blender to +Y forward and +Z up: a rotation of -90 degrees about X
     const UInt32 child = m_scene.AddNode( name, (Int32) node );
     const Float32 half = 0.70710678118654752f;
-    m_scene.nodes[ child ].transform.rotation = MATH::TFloat32Quaternion::FromXYZW( -half, 0.0f, 0.0f, half );
+    m_scene.m_nodes[ child ].transform.rotation = MATH::TFloat32Quaternion::FromXYZW( -half, 0.0f, 0.0f, half );
     return child;
 }
 
@@ -159,9 +159,9 @@ CBlendLightCameraReader::AddLight( const CBlendStructView& data, UInt32 node, co
         }
     }
 
-    m_scene.lights.push_back( light );
+    m_scene.m_lights.push_back( light );
     const UInt32 child = AddAimedNode( objectName + "_light", node );
-    m_scene.nodes[ child ].light = (Int32) m_scene.lights.size() - 1;
+    m_scene.m_nodes[ child ].light = (Int32) m_scene.m_lights.size() - 1;
     return true;
 }
 
@@ -215,9 +215,9 @@ CBlendLightCameraReader::AddCamera( const CBlendStructView& data, UInt32 node, c
         shift->SetAttribute( "y", (Float32) data.GetFloat( "shifty" ) );
     }
 
-    m_scene.cameras.push_back( camera );
+    m_scene.m_cameras.push_back( camera );
     const UInt32 child = AddAimedNode( objectName + "_camera", node );
-    m_scene.nodes[ child ].camera = (Int32) m_scene.cameras.size() - 1;
+    m_scene.m_nodes[ child ].camera = (Int32) m_scene.m_cameras.size() - 1;
     return true;
 }
 

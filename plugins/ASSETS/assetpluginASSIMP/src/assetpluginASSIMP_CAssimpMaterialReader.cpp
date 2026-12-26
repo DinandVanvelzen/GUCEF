@@ -134,12 +134,12 @@ CAssimpMaterialReader::ReadMaterials( void )
         ASSETCONVERTER::CAssetMaterial material;
         aiString name;
         if ( AI_SUCCESS == source.Get( AI_MATKEY_NAME, name ) && name.length > 0 )
-            material.name = CAssimpConversions::ToString( name );
+            material.m_name = CAssimpConversions::ToString( name );
         else
-            material.name = "material" + CORE::UInt32ToString( m );
-        m_materialName = material.name;
+            material.m_name = "material" + CORE::UInt32ToString( m );
+        m_materialName = material.m_name;
         ReadMaterial( source, material );
-        m_scene.materials.push_back( material );
+        m_scene.m_materials.push_back( material );
     }
 }
 
@@ -175,25 +175,25 @@ CAssimpMaterialReader::ReadPbr( const aiMaterial& source, ASSETCONVERTER::CAsset
     aiColor4D colour;
     if ( AI_SUCCESS == source.Get( AI_MATKEY_BASE_COLOR, colour ) || AI_SUCCESS == source.Get( AI_MATKEY_COLOR_DIFFUSE, colour ) )
     {
-        material.baseColorFactor[ 0 ] = Clamp01( colour.r );
-        material.baseColorFactor[ 1 ] = Clamp01( colour.g );
-        material.baseColorFactor[ 2 ] = Clamp01( colour.b );
-        material.baseColorFactor[ 3 ] = Clamp01( colour.a );
+        material.m_baseColorFactor[ 0 ] = Clamp01( colour.r );
+        material.m_baseColorFactor[ 1 ] = Clamp01( colour.g );
+        material.m_baseColorFactor[ 2 ] = Clamp01( colour.b );
+        material.m_baseColorFactor[ 3 ] = Clamp01( colour.a );
     }
-    if ( !SetReference( source, aiTextureType_BASE_COLOR, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.baseColorTexture, material.name ) )
-        SetReference( source, aiTextureType_DIFFUSE, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.baseColorTexture, material.name );
+    if ( !SetReference( source, aiTextureType_BASE_COLOR, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.m_baseColorTexture, material.m_name ) )
+        SetReference( source, aiTextureType_DIFFUSE, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.m_baseColorTexture, material.m_name );
 
     // a factor that the file does not state is 1 when a texture carries the value and 0 (metal) or 1 (roughness) else
     float metallic = 0.0f;
     float roughness = 1.0f;
-    material.metallicFactor = AI_SUCCESS == source.Get( AI_MATKEY_METALLIC_FACTOR, metallic ) ? Clamp01( metallic ) : ( source.GetTextureCount( aiTextureType_METALNESS ) > 0 ? 1.0f : 0.0f );
-    material.roughnessFactor = AI_SUCCESS == source.Get( AI_MATKEY_ROUGHNESS_FACTOR, roughness ) ? Clamp01( roughness ) : 1.0f;
+    material.m_metallicFactor = AI_SUCCESS == source.Get( AI_MATKEY_METALLIC_FACTOR, metallic ) ? Clamp01( metallic ) : ( source.GetTextureCount( aiTextureType_METALNESS ) > 0 ? 1.0f : 0.0f );
+    material.m_roughnessFactor = AI_SUCCESS == source.Get( AI_MATKEY_ROUGHNESS_FACTOR, roughness ) ? Clamp01( roughness ) : 1.0f;
     AddPackedMetalRoughness( source, material );
 
-    if ( !SetReference( source, aiTextureType_NORMAL_CAMERA, ASSETCONVERTER::TEXTUREUSAGE_NORMAL, material.normalTexture, material.name ) )
-        SetReference( source, aiTextureType_NORMALS, ASSETCONVERTER::TEXTUREUSAGE_NORMAL, material.normalTexture, material.name );
-    if ( !SetReference( source, aiTextureType_AMBIENT_OCCLUSION, ASSETCONVERTER::TEXTUREUSAGE_MASK, material.occlusionTexture, material.name ) )
-        SetReference( source, aiTextureType_LIGHTMAP, ASSETCONVERTER::TEXTUREUSAGE_MASK, material.occlusionTexture, material.name );
+    if ( !SetReference( source, aiTextureType_NORMAL_CAMERA, ASSETCONVERTER::TEXTUREUSAGE_NORMAL, material.m_normalTexture, material.m_name ) )
+        SetReference( source, aiTextureType_NORMALS, ASSETCONVERTER::TEXTUREUSAGE_NORMAL, material.m_normalTexture, material.m_name );
+    if ( !SetReference( source, aiTextureType_AMBIENT_OCCLUSION, ASSETCONVERTER::TEXTUREUSAGE_MASK, material.m_occlusionTexture, material.m_name ) )
+        SetReference( source, aiTextureType_LIGHTMAP, ASSETCONVERTER::TEXTUREUSAGE_MASK, material.m_occlusionTexture, material.m_name );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -205,14 +205,14 @@ CAssimpMaterialReader::ReadLegacy( const aiMaterial& source, ASSETCONVERTER::CAs
     aiColor3D diffuse;
     if ( AI_SUCCESS == source.Get( AI_MATKEY_COLOR_DIFFUSE, diffuse ) )
     {
-        material.baseColorFactor[ 0 ] = Clamp01( diffuse.r );
-        material.baseColorFactor[ 1 ] = Clamp01( diffuse.g );
-        material.baseColorFactor[ 2 ] = Clamp01( diffuse.b );
+        material.m_baseColorFactor[ 0 ] = Clamp01( diffuse.r );
+        material.m_baseColorFactor[ 1 ] = Clamp01( diffuse.g );
+        material.m_baseColorFactor[ 2 ] = Clamp01( diffuse.b );
     }
-    SetReference( source, aiTextureType_DIFFUSE, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.baseColorTexture, material.name );
+    SetReference( source, aiTextureType_DIFFUSE, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.m_baseColorTexture, material.m_name );
 
     // no metal in the legacy models; the shininess gives an approximate roughness of the Blinn-Phong lobe
-    material.metallicFactor = 0.0f;
+    material.m_metallicFactor = 0.0f;
     float shininess = 0.0f;
     float strength = 1.0f;
     aiColor3D specular( 1.0f, 1.0f, 1.0f );
@@ -221,18 +221,18 @@ CAssimpMaterialReader::ReadLegacy( const aiMaterial& source, ASSETCONVERTER::CAs
     const bool highlight = strength > 0.0f && ( specular.r > 0.01f || specular.g > 0.01f || specular.b > 0.01f );
     if ( highlight && AI_SUCCESS == source.Get( AI_MATKEY_SHININESS, shininess ) && shininess > 0.0f )
     {
-        material.roughnessFactor = Clamp01( (Float32) sqrt( 2.0 / ( shininess + 2.0 ) ) );
-        m_report.AddApproximation( SourceName, material.name, "roughness from the shininess of the material (sqrt( 2 / ( shininess + 2 ) ))" );
+        material.m_roughnessFactor = Clamp01( (Float32) sqrt( 2.0 / ( shininess + 2.0 ) ) );
+        m_report.AddApproximation( SourceName, material.m_name, "roughness from the shininess of the material (sqrt( 2 / ( shininess + 2 ) ))" );
     }
     else
     {
-        material.roughnessFactor = 1.0f;
+        material.m_roughnessFactor = 1.0f;
     }
 
-    if ( !SetReference( source, aiTextureType_NORMAL_CAMERA, ASSETCONVERTER::TEXTUREUSAGE_NORMAL, material.normalTexture, material.name ) )
-        SetReference( source, aiTextureType_NORMALS, ASSETCONVERTER::TEXTUREUSAGE_NORMAL, material.normalTexture, material.name );
-    if ( !SetReference( source, aiTextureType_AMBIENT_OCCLUSION, ASSETCONVERTER::TEXTUREUSAGE_MASK, material.occlusionTexture, material.name ) )
-        SetReference( source, aiTextureType_LIGHTMAP, ASSETCONVERTER::TEXTUREUSAGE_MASK, material.occlusionTexture, material.name );
+    if ( !SetReference( source, aiTextureType_NORMAL_CAMERA, ASSETCONVERTER::TEXTUREUSAGE_NORMAL, material.m_normalTexture, material.m_name ) )
+        SetReference( source, aiTextureType_NORMALS, ASSETCONVERTER::TEXTUREUSAGE_NORMAL, material.m_normalTexture, material.m_name );
+    if ( !SetReference( source, aiTextureType_AMBIENT_OCCLUSION, ASSETCONVERTER::TEXTUREUSAGE_MASK, material.m_occlusionTexture, material.m_name ) )
+        SetReference( source, aiTextureType_LIGHTMAP, ASSETCONVERTER::TEXTUREUSAGE_MASK, material.m_occlusionTexture, material.m_name );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -253,37 +253,37 @@ CAssimpMaterialReader::ReadCommon( const aiMaterial& source, ASSETCONVERTER::CAs
         const Float32 most = r > g ? ( r > b ? r : b ) : ( g > b ? g : b );
         if ( most > 1.0f )
         {
-            material.emissiveFactor[ 0 ] = Clamp01( r / most );
-            material.emissiveFactor[ 1 ] = Clamp01( g / most );
-            material.emissiveFactor[ 2 ] = Clamp01( b / most );
-            material.emissiveStrength = most;
+            material.m_emissiveFactor[ 0 ] = Clamp01( r / most );
+            material.m_emissiveFactor[ 1 ] = Clamp01( g / most );
+            material.m_emissiveFactor[ 2 ] = Clamp01( b / most );
+            material.m_emissiveStrength = most;
         }
         else
         {
-            material.emissiveFactor[ 0 ] = Clamp01( r );
-            material.emissiveFactor[ 1 ] = Clamp01( g );
-            material.emissiveFactor[ 2 ] = Clamp01( b );
+            material.m_emissiveFactor[ 0 ] = Clamp01( r );
+            material.m_emissiveFactor[ 1 ] = Clamp01( g );
+            material.m_emissiveFactor[ 2 ] = Clamp01( b );
         }
     }
-    if ( !SetReference( source, aiTextureType_EMISSION_COLOR, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.emissiveTexture, material.name ) )
-        SetReference( source, aiTextureType_EMISSIVE, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.emissiveTexture, material.name );
+    if ( !SetReference( source, aiTextureType_EMISSION_COLOR, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.m_emissiveTexture, material.m_name ) )
+        SetReference( source, aiTextureType_EMISSIVE, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.m_emissiveTexture, material.m_name );
 
     float opacity = 1.0f;
     if ( AI_SUCCESS == source.Get( AI_MATKEY_OPACITY, opacity ) && opacity < 1.0f )
     {
-        material.baseColorFactor[ 3 ] = Clamp01( opacity );
-        material.alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
+        material.m_baseColorFactor[ 3 ] = Clamp01( opacity );
+        material.m_alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
     }
     if ( source.GetTextureCount( aiTextureType_OPACITY ) > 0 )
-        m_report.AddApproximation( SourceName, material.name, "the opacity texture is not converted: the alpha of the base colour texture decides" );
+        m_report.AddApproximation( SourceName, material.m_name, "the opacity texture is not converted: the alpha of the base colour texture decides" );
 
     int twoSided = 0;
     if ( AI_SUCCESS == source.Get( AI_MATKEY_TWOSIDED, twoSided ) )
-        material.doubleSided = 0 != twoSided;
+        material.m_doubleSided = 0 != twoSided;
 
     int shadingModel = 0;
     if ( AI_SUCCESS == source.Get( AI_MATKEY_SHADING_MODEL, shadingModel ) )
-        material.unlit = aiShadingMode_Unlit == shadingModel;
+        material.m_unlit = aiShadingMode_Unlit == shadingModel;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -298,13 +298,13 @@ CAssimpMaterialReader::ReportUnusedTextures( const aiMaterial& source, const ASS
     {
         if ( source.GetTextureCount( unused[ t ] ) == 0 )
             continue;
-        if ( aiTextureType_HEIGHT == unused[ t ] && material.normalTexture.IsUsed() )
+        if ( aiTextureType_HEIGHT == unused[ t ] && material.m_normalTexture.IsUsed() )
             continue;
         const CORE::CString kind( aiTextureTypeToString( unused[ t ] ) );
         if ( aiTextureType_HEIGHT == unused[ t ] )
-            m_report.AddSkipped( SourceName, material.name, "the bump map is a height map, which is not converted to a normal map" );
+            m_report.AddSkipped( SourceName, material.m_name, "the bump map is a height map, which is not converted to a normal map" );
         else
-            m_report.AddSkipped( SourceName, material.name, "the " + kind.Lowercase() + " texture has no slot in the model" );
+            m_report.AddSkipped( SourceName, material.m_name, "the " + kind.Lowercase() + " texture has no slot in the model" );
     }
 }
 
@@ -334,9 +334,9 @@ CAssimpMaterialReader::ReadSourceMaterial( const aiMaterial& source, ASSETCONVER
             default : break;
         }
     }
-    material.source.shaderName = "assimp/" + model;
+    material.m_source.shaderName = "assimp/" + model;
 
-    CORE::CDataNode& properties = material.source.properties;
+    CORE::CDataNode& properties = material.m_source.properties;
     for ( UInt32 p=0; p<source.mNumProperties; ++p )
     {
         const aiMaterialProperty& property = *source.mProperties[ p ];
@@ -352,7 +352,7 @@ CAssimpMaterialReader::ReadSourceMaterial( const aiMaterial& source, ASSETCONVER
                 aiString path;
                 if ( AI_SUCCESS == source.Get( AI_MATKEY_TEXTURE( property.mSemantic, property.mIndex ), path ) )
                 {
-                    CORE::CDataNode* slot = material.source.textures.AddChild( CORE::CString( aiTextureTypeToString( (aiTextureType) property.mSemantic ) ) + ( property.mIndex > 0 ? CORE::UInt32ToString( property.mIndex ) : CORE::CString::Empty ), GUCEF_DATATYPE_OBJECT );
+                    CORE::CDataNode* slot = material.m_source.textures.AddChild( CORE::CString( aiTextureTypeToString( (aiTextureType) property.mSemantic ) ) + ( property.mIndex > 0 ? CORE::UInt32ToString( property.mIndex ) : CORE::CString::Empty ), GUCEF_DATATYPE_OBJECT );
                     slot->SetAttribute( "file", CAssimpConversions::ToString( path ) );
                     slot->SetAttribute( "embedded", '*' == path.C_Str()[ 0 ] );
                 }
@@ -550,13 +550,13 @@ CAssimpMaterialReader::AddFileTexture( const CORE::CString& path, ASSETCONVERTER
         return (*known).second;
 
     ASSETCONVERTER::CAssetTexture result;
-    result.name = ASSETCONVERTER::CVfsPaths::NameOf( path );
-    result.sources.push_back( path );
-    result.usage = usage;
-    result.wrapS = wrapU;
-    result.wrapT = wrapV;
-    m_scene.textures.push_back( result );
-    m_textures[ key ] = (Int32) m_scene.textures.size() - 1;
+    result.m_name = ASSETCONVERTER::CVfsPaths::NameOf( path );
+    result.m_sources.push_back( path );
+    result.m_usage = usage;
+    result.m_wrapS = wrapU;
+    result.m_wrapT = wrapV;
+    m_scene.m_textures.push_back( result );
+    m_textures[ key ] = (Int32) m_scene.m_textures.size() - 1;
 
     // a file that was extracted from the model is not a file of the pack
     bool extracted = false;
@@ -571,7 +571,7 @@ CAssimpMaterialReader::AddFileTexture( const CORE::CString& path, ASSETCONVERTER
         m_scene.AddDependency( path );
         m_scene.AddReference( ASSETCONVERTER::CAssetReference::KindUsesTexture, path, CORE::CString::Empty );
     }
-    return (Int32) m_scene.textures.size() - 1;
+    return (Int32) m_scene.m_textures.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -590,18 +590,18 @@ CAssimpMaterialReader::AddDerivedTexture( const CORE::CString::StringVector& sou
         return (*known).second;
 
     ASSETCONVERTER::CAssetTexture result;
-    result.name = name;
-    result.sources = sources;
-    result.operations = operations;
-    result.usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
-    m_scene.textures.push_back( result );
-    m_textures[ key ] = (Int32) m_scene.textures.size() - 1;
+    result.m_name = name;
+    result.m_sources = sources;
+    result.m_operations = operations;
+    result.m_usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
+    m_scene.m_textures.push_back( result );
+    m_textures[ key ] = (Int32) m_scene.m_textures.size() - 1;
     for ( size_t s=0; s<sources.size(); ++s )
     {
         m_scene.AddDependency( sources[ s ] );
         m_scene.AddReference( ASSETCONVERTER::CAssetReference::KindUsesTexture, sources[ s ], CORE::CString::Empty );
     }
-    return (Int32) m_scene.textures.size() - 1;
+    return (Int32) m_scene.m_textures.size() - 1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -655,8 +655,8 @@ void
 CAssimpMaterialReader::AddPackedMetalRoughness( const aiMaterial& source, ASSETCONVERTER::CAssetMaterial& material )
 {GUCEF_TRACE;
 
-    const CORE::CString roughnessFile = ResolveTextureFile( source, aiTextureType_DIFFUSE_ROUGHNESS, material.name );
-    const CORE::CString metalnessFile = ResolveTextureFile( source, aiTextureType_METALNESS, material.name );
+    const CORE::CString roughnessFile = ResolveTextureFile( source, aiTextureType_DIFFUSE_ROUGHNESS, material.m_name );
+    const CORE::CString metalnessFile = ResolveTextureFile( source, aiTextureType_METALNESS, material.m_name );
     if ( roughnessFile.IsNULLOrEmpty() && metalnessFile.IsNULLOrEmpty() )
         return;
 
@@ -685,7 +685,7 @@ CAssimpMaterialReader::AddPackedMetalRoughness( const aiMaterial& source, ASSETC
 
     const Int32 index = AddDerivedTexture( sources, operations, ASSETCONVERTER::CVfsPaths::StemOf( sources[ 0 ] ) + "_metallicRoughness" );
     if ( index >= 0 )
-        material.metallicRoughnessTexture = ASSETCONVERTER::CAssetTextureReference( index );
+        material.m_metallicRoughnessTexture = ASSETCONVERTER::CAssetTextureReference( index );
 }
 
 /*-------------------------------------------------------------------------//

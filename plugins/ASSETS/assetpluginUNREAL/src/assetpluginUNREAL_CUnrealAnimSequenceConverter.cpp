@@ -214,7 +214,7 @@ CUnrealAnimSequenceConverter::AddToScene( CUnrealPackage& package, UInt32 export
                 report.AddInfo( "unreal", subject, "The animation names the retarget source " + retargetSource + ", which the skeleton " + skeletonName + " does not have and the sequence holds no pose for: the animation plays on the reference pose of the skeleton" );
         }
         if ( CUnrealSkeletonRigFacts::HasRetargetSource( scene, retargetSource ) )
-            scene.rig.FindOrAddChild( "clipRetargetSources", GUCEF_DATATYPE_OBJECT )->SetAttribute( sequence.name, retargetSource );
+            scene.m_rig.FindOrAddChild( "clipRetargetSources", GUCEF_DATATYPE_OBJECT )->SetAttribute( sequence.name, retargetSource );
     }
 
     ASSETCONVERTER::CAssetAnimation animation;
@@ -259,7 +259,7 @@ CUnrealAnimSequenceConverter::AddToScene( CUnrealPackage& package, UInt32 export
         animation.extras.SetAttribute( "rateScale", (Float32) sequence.rateScale );
     if ( sequence.forceRootLock )
         animation.extras.SetAttribute( "forceRootLock", true );
-    scene.animations.push_back( animation );
+    scene.m_animations.push_back( animation );
 
     report.AddInfo( "unreal", subject, "Animation of " + CORE::UInt32ToString( mapped ) + " bone track(s), " + CORE::UInt32ToString( sequence.keyCount ) + " keys over " + CORE::DoubleToString( sequence.duration ) + " seconds on the skeleton " + skeletonName );
     for ( size_t n=0; n<reader.GetNotes().size(); ++n )

@@ -84,19 +84,19 @@ bool
 CPhysicalMaterialCook::Cook( const ASSETCONVERTER::CAssetDataObject& object, const CORE::CString& fileName, const CORE::CString::StringVector& references, CDataObjectCookContext& context )
 {GUCEF_TRACE;
 
-    if ( "gupphysmat" != object.payload.GetAttributeValueOrChildValueByName( "format" ).AsString() )
+    if ( "gupphysmat" != object.m_payload.GetAttributeValueOrChildValueByName( "format" ).AsString() )
     {
-        context.GetReport().AddError( context.GetSourceName(), object.name, "the payload is not a physical material document" );
+        context.GetReport().AddError( context.GetSourceName(), object.m_name, "the payload is not a physical material document" );
         return false;
     }
     ASSETCONVERTER::CAssetPhysicalMaterial material;
-    material.Deserialize( object.payload );
+    material.Deserialize( object.m_payload );
     if ( material.name.IsNULLOrEmpty() )
-        material.name = object.name;
+        material.name = object.m_name;
     CORE::CString problem;
     if ( !material.IsValid( problem ) )
     {
-        context.GetReport().AddError( context.GetSourceName(), object.name, "the physical material is not valid: " + problem );
+        context.GetReport().AddError( context.GetSourceName(), object.m_name, "the physical material is not valid: " + problem );
         return false;
     }
     CORE::CDataNode document( "document", GUCEF_DATATYPE_OBJECT );

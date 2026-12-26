@@ -210,7 +210,7 @@ PerformAssetConverterRigDocumentTests( void )
         ASSERT_TRUE( CAssetRigDocument::IsKnownKind( "ikrig" ) && CAssetRigDocument::IsKnownKind( "retargeter" ) && CAssetRigDocument::IsKnownKind( "rigprogram" ) );
         ASSERT_FALSE( CAssetRigDocument::IsKnownKind( "animgraph" ) );
         CAssetScene scene;
-        ASSERT_TRUE( scene.rigDocuments.empty() );
+        ASSERT_TRUE( scene.m_rigDocuments.empty() );
         ASSERT_FALSE( CAssetRigDocumentExporter::AppliesTo( scene ) );
     }
     catch( ... )
@@ -223,18 +223,18 @@ PerformAssetConverterRigDocumentTests( void )
     try
     {
         CAssetScene scene;
-        scene.coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_NEGATIVE_X, MATH::SIGNEDAXIS_POSITIVE_Z, MATH::SIGNEDAXIS_POSITIVE_Y, 100.0 );
+        scene.m_coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_NEGATIVE_X, MATH::SIGNEDAXIS_POSITIVE_Z, MATH::SIGNEDAXIS_POSITIVE_Y, 100.0 );
         CAssetRigDocument document;
         document.kind = CAssetRigDocument::KindIkRig;
         document.name = "IK_Test";
         ASSERT_TRUE( SerializeTestRig( document.document ) );
-        scene.rigDocuments.push_back( document );
+        scene.m_rigDocuments.push_back( document );
         CConversionReport report;
         report.SelectAsset( "Content/IK_Test.uasset" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
 
         ANIMATION::CIkRigDefinition rig;
-        ASSERT_TRUE( rig.Deserialize( scene.rigDocuments[ 0 ].document, CORE::CDataNodeSerializableSettings() ) );
+        ASSERT_TRUE( rig.Deserialize( scene.m_rigDocuments[ 0 ].document, CORE::CDataNodeSerializableSettings() ) );
         ASSERT_TRUE( 3 == rig.bones.size() );
         // 100 cm up (Z) is 1 m up (Y)
         ASSERT_TRUE( fabsf( rig.bones[ 1 ].refGlobal.position.y - 1.0f ) < 1.0e-5f && fabsf( rig.bones[ 1 ].refGlobal.position.x ) < 1.0e-5f && fabsf( rig.bones[ 1 ].refGlobal.position.z ) < 1.0e-5f );
@@ -269,8 +269,8 @@ PerformAssetConverterRigDocumentTests( void )
     try
     {
         CAssetScene scene;
-        scene.coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_NEGATIVE_X, MATH::SIGNEDAXIS_POSITIVE_Z, MATH::SIGNEDAXIS_POSITIVE_Y, 100.0 );
-        CORE::CDataNode* container = scene.rig.AddChild( "retargetSources", GUCEF_DATATYPE_OBJECT );
+        scene.m_coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_NEGATIVE_X, MATH::SIGNEDAXIS_POSITIVE_Z, MATH::SIGNEDAXIS_POSITIVE_Y, 100.0 );
+        CORE::CDataNode* container = scene.m_rig.AddChild( "retargetSources", GUCEF_DATATYPE_OBJECT );
         CORE::CDataNode* list = container->AddChild( "SrcA", GUCEF_DATATYPE_ARRAY );
         CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
         entry->SetAttribute( "bone", "pelvis" );
@@ -293,7 +293,7 @@ PerformAssetConverterRigDocumentTests( void )
         report.SelectAsset( "Content/SK_Test.uasset" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
 
-        const CORE::CDataNode* pelvis = scene.rig.FindChild( "retargetSources" )->FindChild( "SrcA" )->GetFirstChild();
+        const CORE::CDataNode* pelvis = scene.m_rig.FindChild( "retargetSources" )->FindChild( "SrcA" )->GetFirstChild();
         const CORE::CDataNode* moved = pelvis->FindChild( "translation" );
         ASSERT_TRUE( 3 == moved->GetNrOfDirectChildNodes() );
         const CORE::CDataNode* x = moved->GetFirstChild();
@@ -319,21 +319,21 @@ PerformAssetConverterRigDocumentTests( void )
     try
     {
         CAssetScene scene;
-        scene.coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_NEGATIVE_X, MATH::SIGNEDAXIS_POSITIVE_Z, MATH::SIGNEDAXIS_POSITIVE_Y, 100.0 );
+        scene.m_coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_NEGATIVE_X, MATH::SIGNEDAXIS_POSITIVE_Z, MATH::SIGNEDAXIS_POSITIVE_Y, 100.0 );
         CAssetRigDocument document;
         document.kind = CAssetRigDocument::KindRetargeter;
         document.name = "RTG_Test";
         ASSERT_TRUE( SerializeTestRetargeter( document.document ) );
-        scene.rigDocuments.push_back( document );
+        scene.m_rigDocuments.push_back( document );
         CConversionReport report;
         report.SelectAsset( "Content/RTG_Test.uasset" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
 
         ANIMATION::CRetargeterDefinition retargeter;
-        ASSERT_TRUE( retargeter.Deserialize( scene.rigDocuments[ 0 ].document, CORE::CDataNodeSerializableSettings() ) );
+        ASSERT_TRUE( retargeter.Deserialize( scene.m_rigDocuments[ 0 ].document, CORE::CDataNodeSerializableSettings() ) );
         // the members the importer sets that the typed form does not hold stay
-        ASSERT_TRUE( "Content/Rigs/IK_A.uasset" == scene.rigDocuments[ 0 ].document.GetAttributeValue( "sourceIkRig" ).AsString() );
-        ASSERT_TRUE( "IK_A" == scene.rigDocuments[ 0 ].document.GetAttributeValue( "sourceIkRigObject" ).AsString() );
+        ASSERT_TRUE( "Content/Rigs/IK_A.uasset" == scene.m_rigDocuments[ 0 ].document.GetAttributeValue( "sourceIkRig" ).AsString() );
+        ASSERT_TRUE( "IK_A" == scene.m_rigDocuments[ 0 ].document.GetAttributeValue( "sourceIkRigObject" ).AsString() );
         // 20 cm up the root is 0.2 m up in Y
         ASSERT_TRUE( fabsf( retargeter.targetPose.rootTranslationOffset.y - 0.2f ) < 1.0e-5f && fabsf( retargeter.targetPose.rootTranslationOffset.x ) < 1.0e-5f );
         ASSERT_TRUE( 3 == retargeter.ops.size() );
@@ -350,7 +350,7 @@ PerformAssetConverterRigDocumentTests( void )
 
         // a document that is no retargeter is left as it is and reported
         CAssetScene broken;
-        broken.coordinateSystem = scene.rigDocuments.empty() ? MATH::CCoordinateSystem() : MATH::CCoordinateSystem( MATH::SIGNEDAXIS_NEGATIVE_X, MATH::SIGNEDAXIS_POSITIVE_Z, MATH::SIGNEDAXIS_POSITIVE_Y, 100.0 );
+        broken.m_coordinateSystem = scene.m_rigDocuments.empty() ? MATH::CCoordinateSystem() : MATH::CCoordinateSystem( MATH::SIGNEDAXIS_NEGATIVE_X, MATH::SIGNEDAXIS_POSITIVE_Z, MATH::SIGNEDAXIS_POSITIVE_Y, 100.0 );
         CAssetRigDocument bad;
         bad.kind = CAssetRigDocument::KindIkRig;
         bad.name = "Bad";
@@ -359,12 +359,12 @@ PerformAssetConverterRigDocumentTests( void )
         CORE::CDataNode* skeleton = bad.document.AddChild( "skeleton", GUCEF_DATATYPE_OBJECT );
         CORE::CDataNode* bones = skeleton->AddChild( "bones", GUCEF_DATATYPE_ARRAY );
         bones->AddChild( "bone", GUCEF_DATATYPE_OBJECT )->SetAttribute( "name", "" );
-        broken.rigDocuments.push_back( bad );
+        broken.m_rigDocuments.push_back( bad );
         CConversionReport brokenReport;
         brokenReport.SelectAsset( "Content/Bad.uasset" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( broken, brokenReport ) );
         ASSERT_TRUE( 1 == CountReportItems( brokenReport, REPORTITEM_WARNING, "rig document ikrig \"Bad\" was not converted" ) );
-        ASSERT_TRUE( GUCEF_NULL == broken.rigDocuments[ 0 ].document.GetAttribute( "spaceConversionIncomplete" ) );
+        ASSERT_TRUE( GUCEF_NULL == broken.m_rigDocuments[ 0 ].document.GetAttribute( "spaceConversionIncomplete" ) );
     }
     catch ( ... )
     {
@@ -381,14 +381,14 @@ PerformAssetConverterRigDocumentTests( void )
         rig.kind = CAssetRigDocument::KindIkRig;
         rig.name = "IK_Test";
         ASSERT_TRUE( SerializeTestRig( rig.document ) );
-        scene.rigDocuments.push_back( rig );
+        scene.m_rigDocuments.push_back( rig );
         CAssetRigDocument retargeter;
         retargeter.kind = CAssetRigDocument::KindRetargeter;
         retargeter.name = "RTG_Test";
         ASSERT_TRUE( SerializeTestRetargeter( retargeter.document ) );
         retargeter.document.SetAttribute( "targetIkRig", "Content/Rigs/IK_B.uasset" );
         retargeter.document.SetAttribute( "targetIkRigObject", "IK_B" );
-        scene.rigDocuments.push_back( retargeter );
+        scene.m_rigDocuments.push_back( retargeter );
 
         CConversionReport report;
         report.SelectAsset( "Content/Rigs/RTG_Test.uasset" );
@@ -398,7 +398,7 @@ PerformAssetConverterRigDocumentTests( void )
         const CORE::CString rigPath = "work/rigdocexport/Content/Rigs/RTG_Test.rigdocs/IK_Test.ikrig.json";
         const CORE::CString retargeterPath = "work/rigdocexport/Content/Rigs/RTG_Test.rigdocs/RTG_Test.retargeter.json";
         ASSERT_TRUE( rigPath == CAssetRigDocumentExporter::PredictDocumentPath( "work/rigdocexport", "Content/Rigs/RTG_Test.uasset", "ikrig", "IK_Test", "json" ) );
-        ASSERT_TRUE( rigPath == scene.rigDocuments[ 0 ].exportedPath && retargeterPath == scene.rigDocuments[ 1 ].exportedPath );
+        ASSERT_TRUE( rigPath == scene.m_rigDocuments[ 0 ].exportedPath && retargeterPath == scene.m_rigDocuments[ 1 ].exportedPath );
         ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().FileExists( rigPath ) && VFS::CVfsGlobal::Instance()->GetVfs().FileExists( retargeterPath ) );
 
         CORE::CDataNode loaded;
@@ -416,7 +416,7 @@ PerformAssetConverterRigDocumentTests( void )
         ASSERT_TRUE( "work/rigdocexport/Content/Rigs/IK_A.rigdocs/IK_A.ikrig.json" == retargeterDefinition.sourceIkRig );
         ASSERT_TRUE( "work/rigdocexport/Content/Rigs/IK_B.rigdocs/IK_B.ikrig.json" == retargeterDefinition.targetIkRig );
         ASSERT_TRUE( GUCEF_NULL == loadedRetargeter.GetAttribute( "sourceIkRigObject" ) );
-        ASSERT_TRUE( 2 == scene.rigDocuments[ 1 ].references.size() && "work/rigdocexport/Content/Rigs/IK_A.rigdocs/IK_A.ikrig.json" == scene.rigDocuments[ 1 ].references[ 0 ] );
+        ASSERT_TRUE( 2 == scene.m_rigDocuments[ 1 ].references.size() && "work/rigdocexport/Content/Rigs/IK_A.rigdocs/IK_A.ikrig.json" == scene.m_rigDocuments[ 1 ].references[ 0 ] );
         ASSERT_TRUE( 3 == retargeterDefinition.ops.size() && 1 == retargeterDefinition.chainMap.size() );
 
         // an unknown kind and a document the class does not accept are errors, and nothing is written for them
@@ -424,7 +424,7 @@ PerformAssetConverterRigDocumentTests( void )
         CAssetRigDocument unknown;
         unknown.kind = "animgraph";
         unknown.name = "X";
-        bad.rigDocuments.push_back( unknown );
+        bad.m_rigDocuments.push_back( unknown );
         CAssetRigDocument invalid;
         invalid.kind = CAssetRigDocument::KindIkRig;
         invalid.name = "Invalid";
@@ -433,13 +433,13 @@ PerformAssetConverterRigDocumentTests( void )
         CORE::CDataNode* skeleton = invalid.document.AddChild( "skeleton", GUCEF_DATATYPE_OBJECT );
         CORE::CDataNode* bones = skeleton->AddChild( "bones", GUCEF_DATATYPE_ARRAY );
         bones->AddChild( "bone", GUCEF_DATATYPE_OBJECT )->SetAttribute( "name", "" );
-        bad.rigDocuments.push_back( invalid );
+        bad.m_rigDocuments.push_back( invalid );
         CConversionReport badReport;
         badReport.SelectAsset( "Content/Rigs/Bad.uasset" );
         ASSERT_FALSE( CAssetRigDocumentExporter::Export( bad, "work/rigdocexport", "Content/Rigs/Bad.uasset", badReport ) );
         ASSERT_TRUE( 2 == CountReportItems( badReport, REPORTITEM_ERROR, "" ) );
         ASSERT_FALSE( VFS::CVfsGlobal::Instance()->GetVfs().FileExists( "work/rigdocexport/Content/Rigs/Bad.rigdocs/Invalid.ikrig.json" ) );
-        ASSERT_TRUE( bad.rigDocuments[ 0 ].exportedPath.IsNULLOrEmpty() && bad.rigDocuments[ 1 ].exportedPath.IsNULLOrEmpty() );
+        ASSERT_TRUE( bad.m_rigDocuments[ 0 ].exportedPath.IsNULLOrEmpty() && bad.m_rigDocuments[ 1 ].exportedPath.IsNULLOrEmpty() );
         ASSERT_TRUE( CAssetRigDocumentExporter::PredictDocumentPath( "w", "a.uasset", "animgraph", "X", "json" ).IsNULLOrEmpty() );
 
         CAssetScene empty;
@@ -455,19 +455,19 @@ PerformAssetConverterRigDocumentTests( void )
     try
     {
         CAssetScene scene;
-        scene.name = "rigs";
+        scene.m_name = "rigs";
         CAssetRigDocument rig;
         rig.kind = CAssetRigDocument::KindIkRig;
         rig.name = "IK_Test";
         rig.exportedPath = "intermediate/IK_Test.ikrig.json";
         ASSERT_TRUE( SerializeTestRig( rig.document ) );
-        scene.rigDocuments.push_back( rig );
+        scene.m_rigDocuments.push_back( rig );
         CAssetRigDocument retargeter;
         retargeter.kind = CAssetRigDocument::KindRetargeter;
         retargeter.name = "RTG_Test";
         retargeter.references.push_back( "intermediate/IK_A.ikrig.json" );
         ASSERT_TRUE( SerializeTestRetargeter( retargeter.document ) );
-        scene.rigDocuments.push_back( retargeter );
+        scene.m_rigDocuments.push_back( retargeter );
 
         CConversionReportEntry entry;
         CAssetPackContext context;

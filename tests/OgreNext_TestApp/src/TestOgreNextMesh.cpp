@@ -450,7 +450,7 @@ static GUCEF::vector< GUCEF::UInt8 >
 ExportMesh( Ogre::MeshSerializer& serializer, const Ogre::MeshPtr& mesh )
 {GUCEF_TRACE;
 
-    Ogre::MemoryDataStream* stream = OGRE_NEW Ogre::MemoryDataStream( "OgreNextTestLevels.mesh", 64 * 1024 );
+    Ogre::MemoryDataStream* stream = OGRE_NEW Ogre::MemoryDataStream( Ogre::String( "OgreNextTestLevels.mesh" ), 64 * 1024 );
     Ogre::DataStreamPtr streamPtr( stream );
     serializer.exportMesh( mesh.get(), streamPtr );
     return GUCEF::vector< GUCEF::UInt8 >( stream->getPtr(), stream->getPtr() + stream->tell() );
@@ -712,7 +712,7 @@ PerformMeshTests( CEnvironment& env )
             const char* const corruptedChunkText = "Corrupted chunk detected";
             Ogre::MeshSerializer serializer( env.GetRenderSystem()->getVaoManager() );
             GUCEF_LOG( GUCEF::CORE::LOGLEVEL_NORMAL, "T6: the next export goes to a stream with room left, a debug build logs " << corruptedChunkText << " for it" );
-            Ogre::MemoryDataStream* measureStream = OGRE_NEW Ogre::MemoryDataStream( "OgreNextTestGridV2.mesh", 1024 * 1024 );
+            Ogre::MemoryDataStream* measureStream = OGRE_NEW Ogre::MemoryDataStream( Ogre::String( "OgreNextTestGridV2.mesh" ), 1024 * 1024 );
             Ogre::DataStreamPtr measureStreamPtr( measureStream );
             serializer.exportMesh( imported.get(), measureStreamPtr );
             const size_t exportedSize = measureStream->tell();
@@ -720,7 +720,7 @@ PerformMeshTests( CEnvironment& env )
             GUCEF_TESTFW_ASSERT_TRUE( exportedSize < 1024 * 1024 );
 
             env.GetLogListener().WatchFor( corruptedChunkText );
-            Ogre::MemoryDataStream* writeStream = OGRE_NEW Ogre::MemoryDataStream( "OgreNextTestGridV2.mesh", exportedSize );
+            Ogre::MemoryDataStream* writeStream = OGRE_NEW Ogre::MemoryDataStream( Ogre::String( "OgreNextTestGridV2.mesh" ), exportedSize );
             Ogre::DataStreamPtr writeStreamPtr( writeStream );
             serializer.exportMesh( imported.get(), writeStreamPtr );
             GUCEF_TESTFW_ASSERT_TRUE( exportedSize == writeStream->tell() );

@@ -35,6 +35,11 @@
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSCENEBINDER_H
 #endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSCENEBINDER_H ? */
 
+#ifndef GUCEF_SCENEBRIDGEOGRENEXT_COGRENEXTSCENEBRIDGE_H
+#include "scenebridgeOGRENEXT_COgreNextSceneBridge.h"
+#define GUCEF_SCENEBRIDGEOGRENEXT_COGRENEXTSCENEBRIDGE_H
+#endif /* GUCEF_SCENEBRIDGEOGRENEXT_COGRENEXTSCENEBRIDGE_H ? */
+
 #ifndef ASSETWORKBENCHSTAGEOGRENEXT_MACROS_H
 #include "AssetWorkbenchStageOGRENEXT_macros.h"
 #define ASSETWORKBENCHSTAGEOGRENEXT_MACROS_H
@@ -179,6 +184,9 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageScene : public ASSETW
     /** What the files that the scene names gave it */
     PLUGINGLUE::OGRENEXT::COgreNextSceneBinder& GetBinder( void );
 
+    /** The gucefSCENE world backing the loaded .gupscene / .gupscene.json, or NULL when a legacy .scene.json is loaded */
+    const SCENE::CSceneWorld* GetSceneWorld( void ) const { return m_hasGupScene ? &m_sceneWorld : GUCEF_NULL; }
+
     private:
 
     COgreNextStageScene( const COgreNextStageScene& src );
@@ -221,6 +229,9 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageScene : public ASSETW
     CORE::CString::StringVector m_meshNames;        /**< the meshes of the items, taken out of the mesh manager with the scene */
     CORE::CString m_importerGroup;                  /**< the resource group of the importer for this scene, empty while nothing is loaded */
     PLUGINGLUE::OGRENEXT::COgreNextSceneBinder m_binder;    /**< what the document beside the scene and the files that it names add to it */
+    SCENE::OGRENEXT::COgreNextSceneRenderBridge m_renderBridge; /**< declared before m_sceneWorld so it outlives world destruction */
+    SCENE::CSceneWorld m_sceneWorld;
+    bool m_hasGupScene;
     bool m_visible;
     bool m_highlighted;                     /**< the line set "Selection" draws a box */
 };

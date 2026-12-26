@@ -99,8 +99,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CSkinWeightTransfer
     typedef void (*TProgressReport)( void* context, Float32 fraction );
     typedef MATH::TFloat32Matrix4D TMatrix;
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SSettings
+    class ASSETCONVERTERLIB_PUBLIC_CPP SSettings
     {
+        public:
+
         Float64 maxDistance;        /**< surfaces: target vertices further from the source (in source space) are not listed; 0: no limit */
         Float64 pointRadius;        /**< points: the match radius in source space; 0: pointRadiusFactor x the mean spacing */
         Float64 pointRadiusFactor;  /**< 0.6 by default */
@@ -111,8 +113,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CSkinWeightTransfer
         SSettings( void );
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SStatistics
+    class ASSETCONVERTERLIB_PUBLIC_CPP SStatistics
     {
+        public:
+
         UInt32 targetVertexCount;
         UInt32 listedCount;         /**< target vertices that got weights */
         UInt32 unmatchedCount;      /**< target vertices left as they were */

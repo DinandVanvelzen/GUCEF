@@ -124,23 +124,23 @@ void
 CRigEditHistory::Capture( const ASSETCONVERTER::CAssetScene& scene, UInt32 cursor, SRigState& state )
 {GUCEF_TRACE;
 
-    state.nodes = scene.nodes;
-    state.rootNodes = scene.rootNodes;
-    state.skins = scene.skins;
+    state.nodes = scene.m_nodes;
+    state.rootNodes = scene.m_rootNodes;
+    state.skins = scene.m_skins;
     state.joints.clear();
     state.weights.clear();
     state.influences.clear();
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
     {
-        for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
+        for ( size_t s=0; s<scene.m_meshes[ m ].subMeshes.size(); ++s )
         {
-            const ASSETCONVERTER::CAssetSubMesh& subMesh = scene.meshes[ m ].subMeshes[ s ];
-            state.joints.push_back( subMesh.joints );
-            state.weights.push_back( subMesh.weights );
-            state.influences.push_back( subMesh.influencesPerVertex );
+            const ASSETCONVERTER::CAssetSubMesh& subMesh = scene.m_meshes[ m ].subMeshes[ s ];
+            state.joints.push_back( subMesh.m_joints );
+            state.weights.push_back( subMesh.m_weights );
+            state.influences.push_back( subMesh.m_influencesPerVertex );
         }
     }
-    state.rig = scene.rig;
+    state.rig = scene.m_rig;
     state.cursor = cursor;
 }
 
@@ -150,21 +150,21 @@ void
 CRigEditHistory::Restore( const SRigState& state, ASSETCONVERTER::CAssetScene& scene )
 {GUCEF_TRACE;
 
-    scene.nodes = state.nodes;
-    scene.rootNodes = state.rootNodes;
-    scene.skins = state.skins;
+    scene.m_nodes = state.nodes;
+    scene.m_rootNodes = state.rootNodes;
+    scene.m_skins = state.skins;
     size_t k = 0;
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
     {
-        for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size() && k<state.joints.size(); ++s, ++k )
+        for ( size_t s=0; s<scene.m_meshes[ m ].subMeshes.size() && k<state.joints.size(); ++s, ++k )
         {
-            ASSETCONVERTER::CAssetSubMesh& subMesh = scene.meshes[ m ].subMeshes[ s ];
-            subMesh.joints = state.joints[ k ];
-            subMesh.weights = state.weights[ k ];
-            subMesh.influencesPerVertex = state.influences[ k ];
+            ASSETCONVERTER::CAssetSubMesh& subMesh = scene.m_meshes[ m ].subMeshes[ s ];
+            subMesh.m_joints = state.joints[ k ];
+            subMesh.m_weights = state.weights[ k ];
+            subMesh.m_influencesPerVertex = state.influences[ k ];
         }
     }
-    scene.rig = state.rig;
+    scene.m_rig = state.rig;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -707,9 +707,9 @@ CRigEditHistory::MatchesFingerprints( const ASSETCONVERTER::CRigEditDocument& he
     {
         const UInt32 mesh = entry->GetAttributeValueOrChildValueByName( "mesh" ).AsUInt32( 0 );
         const UInt32 subMesh = entry->GetAttributeValueOrChildValueByName( "subMesh" ).AsUInt32( 0 );
-        if ( mesh >= (UInt32) scene.meshes.size() || subMesh >= (UInt32) scene.meshes[ mesh ].subMeshes.size() )
+        if ( mesh >= (UInt32) scene.m_meshes.size() || subMesh >= (UInt32) scene.m_meshes[ mesh ].subMeshes.size() )
             return false;
-        const ASSETCONVERTER::CAssetSubMesh& current = scene.meshes[ mesh ].subMeshes[ subMesh ];
+        const ASSETCONVERTER::CAssetSubMesh& current = scene.m_meshes[ mesh ].subMeshes[ subMesh ];
         const CORE::CString hash = entry->GetAttributeValueOrChildValueByName( "positionHash" ).AsString();
         if ( current.GetVertexCount() != entry->GetAttributeValueOrChildValueByName( "vertexCount" ).AsUInt32( 0 ) ||
              ( !hash.IsNULLOrEmpty() && hash != ASSETCONVERTER::CRigEditDocument::ComputePositionHash( current ) ) )

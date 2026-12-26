@@ -60,11 +60,15 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CSizeReport
 {
     public:
 
-    struct SAsset
+    class SAsset
     {
+        public:
+
         UInt64 exclusiveSize;
         UInt64 sharedSize;
         UInt32 fileCount;
+    
+        SAsset( void ) : exclusiveSize( 0 ), sharedSize( 0 ), fileCount( 0 ) {}
     };
     typedef GUCEF::map< CORE::CString, UInt64 > TFileSizeMap;
     typedef GUCEF::map< CORE::CString, SAsset > TAssetMap;

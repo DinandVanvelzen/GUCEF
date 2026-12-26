@@ -114,19 +114,19 @@ IsMember( const CORE::CString& name, CORE::CString& problem )
 //-------------------------------------------------------------------------*/
 
 CArrangeModelSettings::CArrangeModelSettings( void )
-    : nodes()
-    , withoutNodes()
-    , withoutMaterials()
-    , hasClip( false )
-    , origin( ORIGIN_GROUND )
-    , scale( 1.0f )
-    , isGiven( false )
+    : m_nodes()
+    , m_withoutNodes()
+    , m_withoutMaterials()
+    , m_hasClip( false )
+    , m_origin( ORIGIN_GROUND )
+    , m_scale( 1.0f )
+    , m_isGiven( false )
 {GUCEF_TRACE;
 
     for ( UInt32 a=0; a<3; ++a )
     {
-        clipLow[ a ] = clipHigh[ a ] = turn[ a ] = originPoint[ a ] = fit[ a ] = 0.0f;
-        stretch[ a ] = 1.0f;
+        m_clipLow[ a ] = m_clipHigh[ a ] = m_turn[ a ] = m_originPoint[ a ] = m_fit[ a ] = 0.0f;
+        m_stretch[ a ] = 1.0f;
     }
 }
 
@@ -148,35 +148,35 @@ CArrangeModelSettings::Deserialize( const CORE::CDataNode& node, CORE::CString& 
     {
         if ( IsOfPipeline( (*i).first ) )
             continue;
-        isGiven = true;
+        m_isGiven = true;
         if ( !IsMember( (*i).first, problem ) )
             return false;
     }
     for ( CORE::CDataNode::const_iterator i = node.ConstBegin(); i != node.ConstEnd(); ++i )
     {
-        isGiven = true;
+        m_isGiven = true;
         if ( !IsMember( (*i)->GetName(), problem ) )
             return false;
     }
 
-    node.GetValuesOfChildByName( "nodes", nodes );
-    node.GetValuesOfChildByName( "withoutNodes", withoutNodes );
-    node.GetValuesOfChildByName( "withoutMaterials", withoutMaterials );
+    node.GetValuesOfChildByName( "nodes", m_nodes );
+    node.GetValuesOfChildByName( "withoutNodes", m_withoutNodes );
+    node.GetValuesOfChildByName( "withoutMaterials", m_withoutMaterials );
 
     const CORE::CDataNode* clip = node.FindChild( "clip" );
     if ( GUCEF_NULL != clip )
     {
-        hasClip = true;
+        m_hasClip = true;
         if ( GUCEF_NULL == clip->FindChild( "low" ) || GUCEF_NULL == clip->FindChild( "high" ) )
         {
             problem = "clip needs low and high";
             return false;
         }
-        if ( !ReadThree( *clip, "low", -LargestNumber, clipLow, problem ) || !ReadThree( *clip, "high", -LargestNumber, clipHigh, problem ) )
+        if ( !ReadThree( *clip, "low", -LargestNumber, m_clipLow, problem ) || !ReadThree( *clip, "high", -LargestNumber, m_clipHigh, problem ) )
             return false;
         for ( UInt32 a=0; a<3; ++a )
         {
-            if ( clipLow[ a ] < clipHigh[ a ] )
+            if ( m_clipLow[ a ] < m_clipHigh[ a ] )
                 continue;
             problem = "clip needs a low corner below the high one";
             return false;
@@ -185,34 +185,34 @@ CArrangeModelSettings::Deserialize( const CORE::CDataNode& node, CORE::CString& 
 
     if ( node.IsAttribute( "turn" ) )
     {
-        turn[ 1 ] = CORE::StringToFloat( node.GetAttributeValue( "turn" ).AsString(), 2.0f * LargestNumber );
-        if ( turn[ 1 ] > LargestNumber )
+        m_turn[ 1 ] = CORE::StringToFloat( node.GetAttributeValue( "turn" ).AsString(), 2.0f * LargestNumber );
+        if ( m_turn[ 1 ] > LargestNumber )
         {
             problem = "turn has to be a number of degrees or a list of three";
             return false;
         }
     }
     else
-    if ( !ReadThree( node, "turn", -LargestNumber, turn, problem ) )
+    if ( !ReadThree( node, "turn", -LargestNumber, m_turn, problem ) )
         return false;
 
     if ( GUCEF_NULL != node.FindChild( "origin" ) && !node.IsAttribute( "origin" ) )
     {
-        origin = ORIGIN_POINT;
-        if ( !ReadThree( node, "origin", -LargestNumber, originPoint, problem ) )
+        m_origin = ORIGIN_POINT;
+        if ( !ReadThree( node, "origin", -LargestNumber, m_originPoint, problem ) )
             return false;
     }
     else
     {
         const CORE::CString text = node.GetAttributeValue( "origin" ).AsString( "ground", true );
         if ( text == "ground" )
-            origin = ORIGIN_GROUND;
+            m_origin = ORIGIN_GROUND;
         else
         if ( text == "centre" )
-            origin = ORIGIN_CENTRE;
+            m_origin = ORIGIN_CENTRE;
         else
         if ( text == "source" )
-            origin = ORIGIN_SOURCE;
+            m_origin = ORIGIN_SOURCE;
         else
         {
             problem = "origin is " + text + ", it has to be ground, centre, source or a list of three numbers";
@@ -220,12 +220,12 @@ CArrangeModelSettings::Deserialize( const CORE::CDataNode& node, CORE::CString& 
         }
     }
 
-    if ( !ReadThree( node, "fit", 0.0f, fit, problem ) || !ReadThree( node, "stretch", 0.0001f, stretch, problem ) )
+    if ( !ReadThree( node, "fit", 0.0f, m_fit, problem ) || !ReadThree( node, "stretch", 0.0001f, m_stretch, problem ) )
         return false;
     if ( node.IsAttribute( "scale" ) )
     {
-        scale = CORE::StringToFloat( node.GetAttributeValue( "scale" ).AsString(), 0.0f );
-        if ( !( scale > 0.0f && scale <= LargestNumber ) )
+        m_scale = CORE::StringToFloat( node.GetAttributeValue( "scale" ).AsString(), 0.0f );
+        if ( !( m_scale > 0.0f && m_scale <= LargestNumber ) )
         {
             problem = "scale has to be a number above 0";
             return false;

@@ -174,7 +174,7 @@ COgreNextRootSetup::CreateRoot( void )
         // the threads of OgreNext start with the Root: the listener is in place before they do
         if ( m_registerThreads )
             m_threadRegistrar.Install();
-        m_root = new Ogre::Root( &abiCookie, "", "", "", "GUCEF" );
+        m_root = OGRE_NEW Ogre::Root( &abiCookie, "", "", "", "GUCEF" );
         m_ownsRoot = true;
 
         // the lod strategy of the meshes that name none: the ratio of the screen that the object covers, which is
@@ -217,7 +217,7 @@ COgreNextRootSetup::DestroyRoot( void )
                 COgreNextShaderCache shaderCache( m_shaderCachePath );
                 shaderCache.SaveAll( *m_root );
             }
-            delete m_root;
+            OGRE_DELETE m_root;
         }
         catch ( ... )
         {
@@ -227,7 +227,7 @@ COgreNextRootSetup::DestroyRoot( void )
     // every thread of OgreNext has ended with the Root
     if ( m_ownsRoot )
         m_threadRegistrar.Uninstall();
-    delete m_metricsReset;
+    GUCEF_DELETE m_metricsReset;
     m_metricsReset = GUCEF_NULL;
     m_root = GUCEF_NULL;
     m_ownsRoot = false;
@@ -489,7 +489,7 @@ COgreNextRootSetup::InitialiseRoot( const CORE::CString& preferredRenderer )
         m_root->initialise( false );
         if ( GUCEF_NULL == m_metricsReset && renderSystem->getName().find( "Metal" ) != Ogre::String::npos )
         {
-            m_metricsReset = new CRenderMetricsReset();
+            m_metricsReset = GUCEF_NEW CRenderMetricsReset();
             m_root->addFrameListener( m_metricsReset );
         }
         return true;

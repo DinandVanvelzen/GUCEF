@@ -62,7 +62,7 @@ Int32
 CUnrealDecalConverter::AddToScene( const CUnrealObjectProperties& component, UInt32 componentNode, const Float64 worldScale[ 3 ], Int32 material, ASSETCONVERTER::CAssetScene& scene )
 {GUCEF_TRACE;
 
-    if ( componentNode >= scene.nodes.size() )
+    if ( componentNode >= scene.m_nodes.size() )
         return -1;
 
     const Float64 defaultSize[ 3 ] = { 128.0, 256.0, 256.0 };
@@ -73,7 +73,7 @@ CUnrealDecalConverter::AddToScene( const CUnrealObjectProperties& component, UIn
         scale[ a ] = fabs( worldScale[ a ] ) > 1.0e-9 ? fabs( worldScale[ a ] ) : 1.0;
 
     CAssetDecal decal;
-    decal.name = scene.nodes[ componentNode ].name + ".decal";
+    decal.name = scene.m_nodes[ componentNode ].name + ".decal";
     decal.material = material;
     // the box: U along Y, V along Z, the depth along X of the component
     decal.size[ 0 ] = (Float32) ( 2.0 * half[ 1 ] * scale[ 1 ] );
@@ -83,8 +83,8 @@ CUnrealDecalConverter::AddToScene( const CUnrealObjectProperties& component, UIn
     decal.fadeScreenSize = (Float32) component.GetDouble( "FadeScreenSize", 0.01 );
     decal.fadeStartDelay = (Float32) component.GetDouble( "FadeStartDelay", 0.0 );
     decal.fadeDuration = (Float32) component.GetDouble( "FadeDuration", 0.0 );
-    scene.decals.push_back( decal );
-    const Int32 decalIndex = (Int32) scene.decals.size() - 1;
+    scene.m_decals.push_back( decal );
+    const Int32 decalIndex = (Int32) scene.m_decals.size() - 1;
 
     // the node: the forward axis of the scene (-Y of the node) onto -X of the component, a quarter turn about Z the other way than a light
     const UInt32 child = scene.AddNode( decal.name, (Int32) componentNode );
@@ -92,10 +92,10 @@ CUnrealDecalConverter::AddToScene( const CUnrealObjectProperties& component, UIn
     const Float64 noTranslation[ 3 ] = { 0.0, 0.0, 0.0 };
     const Float64 quarterTurn[ 4 ] = { 0.0, 0.0, -half2, half2 };
     const Float64 inverseScale[ 3 ] = { 1.0 / scale[ 0 ], 1.0 / scale[ 1 ], 1.0 / scale[ 2 ] };
-    CUnrealTransformMath::SetNodeTransform( scene.nodes[ child ], noTranslation, quarterTurn, inverseScale );
-    scene.nodes[ child ].decal = decalIndex;
+    CUnrealTransformMath::SetNodeTransform( scene.m_nodes[ child ], noTranslation, quarterTurn, inverseScale );
+    scene.m_nodes[ child ].decal = decalIndex;
 
-    CORE::CDataNode& extras = scene.nodes[ child ].extras;
+    CORE::CDataNode& extras = scene.m_nodes[ child ].extras;
     extras.SetAttribute( "unrealClass", CORE::CVariant( CORE::CString( "DecalComponent" ) ) );
     if ( component.Has( "FadeInDuration" ) )
         extras.SetAttribute( "decalFadeInDuration", (Float32) component.GetDouble( "FadeInDuration", 0.0 ) );

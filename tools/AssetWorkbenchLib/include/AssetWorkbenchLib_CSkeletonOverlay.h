@@ -177,8 +177,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSkeletonOverlay : public CORE::CObserver
     static const Float32 MaximumSizeScale;      /**< 4 */
     static const UInt32 LabelPixelHeight;       /**< the letters of a name, in pixels of the view */
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SJoint
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SJoint
     {
+        public:
+
         CORE::CString name;
         CORE::CString treePath;             /**< the folder of the joint in the bone tree */
         Int32 parent;                       /**< -1 for a root */
@@ -301,12 +303,16 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSkeletonOverlay : public CORE::CObserver
     private:
 
     /** A label placed in the view: its box in pixels, to keep the next ones from overlapping it */
-    struct SLabelBox
+    class SLabelBox
     {
+        public:
+
         Float32 left;
         Float32 top;
         Float32 right;
         Float32 bottom;
+    
+        SLabelBox( void ) : left( 0.0f ), top( 0.0f ), right( 0.0f ), bottom( 0.0f ) {}
     };
     typedef GUCEF::vector< SLabelBox > TLabelBoxVector;
 

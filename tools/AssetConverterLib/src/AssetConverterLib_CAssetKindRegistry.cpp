@@ -95,6 +95,8 @@ CAssetKindRegistry::RegisterBuiltIns( void )
     static const char* const texture[] = { "dds", "ktx", "ktx2", "astc", "pvr", "pkm", "basis", GUCEF_NULL };
     static const char* const material[] = { "material", "mtl", GUCEF_NULL };
     static const char* const scene[] = { "scene", "scene.json", "umap", GUCEF_NULL };
+    static const char* const gupScene[] = { "gupscene", GUCEF_NULL };
+    static const char* const gupPrefab[] = { "gupprefab", GUCEF_NULL };
     static const char* const skeleton[] = { "skeleton", GUCEF_NULL };
     static const char* const particle[] = { "particle", GUCEF_NULL };
     static const char* const effect[] = { "gupvfx", GUCEF_NULL };
@@ -133,6 +135,8 @@ CAssetKindRegistry::RegisterBuiltIns( void )
     AddList( kinds, ASSETKIND_AUDIO_EFFECT, audioEffect );
     AddList( kinds, ASSETKIND_SPECIAL_EFFECT, specialEffect );
     // the files of the form "<name>.<kind>.<codec>": the kind is the first extension, the codec the last one
+    AddList( kinds, ASSETKIND_SCENE, gupScene, true );
+    AddList( kinds, ASSETKIND_PREFAB, gupPrefab, true );
     AddList( kinds, ASSETKIND_DATA_OBJECT, dataObject, true );
     AddList( kinds, ASSETKIND_INPUT_BINDINGS, inputBindings, true );
     AddList( kinds, ASSETKIND_BEHAVIOR_TREE, behaviorTree, true );

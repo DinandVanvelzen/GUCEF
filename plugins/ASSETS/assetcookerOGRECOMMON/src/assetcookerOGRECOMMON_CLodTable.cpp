@@ -149,13 +149,13 @@ CLodTable::AuthoredLevelHeight( const ASSETCONVERTER::CAssetMesh& first, const A
     GUCEF::vector< Float32 > referencePositions, surfacePositions;
     GUCEF::vector< UInt32 > surfaceIndices;
     for ( size_t s=0; s<first.subMeshes.size(); ++s )
-        referencePositions.insert( referencePositions.end(), first.subMeshes[ s ].positions.begin(), first.subMeshes[ s ].positions.end() );
+        referencePositions.insert( referencePositions.end(), first.subMeshes[ s ].m_positions.begin(), first.subMeshes[ s ].m_positions.end() );
     for ( size_t s=0; s<level.subMeshes.size(); ++s )
     {
         const UInt32 offset = (UInt32) ( surfacePositions.size() / 3 );
-        surfacePositions.insert( surfacePositions.end(), level.subMeshes[ s ].positions.begin(), level.subMeshes[ s ].positions.end() );
-        for ( size_t i=0; i<level.subMeshes[ s ].indices.size(); ++i )
-            surfaceIndices.push_back( offset + level.subMeshes[ s ].indices[ i ] );
+        surfacePositions.insert( surfacePositions.end(), level.subMeshes[ s ].m_positions.begin(), level.subMeshes[ s ].m_positions.end() );
+        for ( size_t i=0; i<level.subMeshes[ s ].m_indices.size(); ++i )
+            surfaceIndices.push_back( offset + level.subMeshes[ s ].m_indices[ i ] );
     }
     if ( referencePositions.size() < 3 || surfacePositions.size() < 3 || surfaceIndices.size() < 3 )
         return 1.0f;

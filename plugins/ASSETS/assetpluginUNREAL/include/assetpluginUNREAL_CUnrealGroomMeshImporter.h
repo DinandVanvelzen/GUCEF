@@ -91,8 +91,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealGroomMeshImporter
     public:
 
     /** The skinned submesh the meshes are bound to; 'mesh' -1: the meshes are not bound */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SBinding
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SBinding
     {
+        public:
+
         Int32 mesh;
         Int32 subMesh;
         Int32 skin;

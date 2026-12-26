@@ -702,7 +702,7 @@ CBlendMeshReader::Read( const CBlendStructView& mesh, ASSETCONVERTER::CAssetMesh
         if ( triangles[ slot ].empty() )
             continue;
         ASSETCONVERTER::CAssetSubMesh sub;
-        sub.materialIndex = (Int32) slot;
+        sub.m_materialIndex = (Int32) slot;
         // one vertex per vertex and set of corner attributes that the corners using it share
         GUCEF::vector< Int32 > firstVariant( vertCount, -1 );
         GUCEF::vector< Int32 > nextVariant;
@@ -731,19 +731,19 @@ CBlendMeshReader::Read( const CBlendStructView& mesh, ASSETCONVERTER::CAssetMesh
                 sourceCorner.push_back( corner );
                 for ( UInt32 c=0; c<3; ++c )
                 {
-                    sub.positions.push_back( data.positions[ (size_t) vertex * 3 + c ] );
-                    sub.normals.push_back( cornerNormals[ (size_t) corner * 3 + c ] );
+                    sub.m_positions.push_back( data.positions[ (size_t) vertex * 3 + c ] );
+                    sub.m_normals.push_back( cornerNormals[ (size_t) corner * 3 + c ] );
                 }
                 for ( UInt32 s=0; s<uvCount; ++s )
                 {
-                    sub.uvSets[ s ].push_back( data.uvSets[ s ][ (size_t) corner * 2 ] );
-                    sub.uvSets[ s ].push_back( data.uvSets[ s ][ (size_t) corner * 2 + 1 ] );
+                    sub.m_uvSets[ s ].push_back( data.uvSets[ s ][ (size_t) corner * 2 ] );
+                    sub.m_uvSets[ s ].push_back( data.uvSets[ s ][ (size_t) corner * 2 + 1 ] );
                 }
                 if ( !data.colours.empty() )
                     for ( UInt32 c=0; c<4; ++c )
-                        sub.colours.push_back( data.colours[ (size_t) corner * 4 + c ] );
+                        sub.m_colours.push_back( data.colours[ (size_t) corner * 4 + c ] );
             }
-            sub.indices.push_back( (UInt32) found );
+            sub.m_indices.push_back( (UInt32) found );
         }
         out.subMeshes.push_back( sub );
         if ( GUCEF_NULL != faceOfTriangle )

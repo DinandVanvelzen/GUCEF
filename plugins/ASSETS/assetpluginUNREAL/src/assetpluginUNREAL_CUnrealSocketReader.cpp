@@ -143,12 +143,12 @@ FindBoneNode( const ASSETCONVERTER::CAssetScene& scene, UInt32 rootNode, const C
     {
         const UInt32 node = pending.back();
         pending.pop_back();
-        if ( node >= scene.nodes.size() )
+        if ( node >= scene.m_nodes.size() )
             continue;
-        if ( scene.nodes[ node ].name == boneName )
+        if ( scene.m_nodes[ node ].name == boneName )
             return (Int32) node;
-        for ( size_t c=0; c<scene.nodes[ node ].children.size(); ++c )
-            pending.push_back( scene.nodes[ node ].children[ c ] );
+        for ( size_t c=0; c<scene.m_nodes[ node ].children.size(); ++c )
+            pending.push_back( scene.m_nodes[ node ].children[ c ] );
     }
     return -1;
 }
@@ -227,7 +227,7 @@ CUnrealSocketReader::AddToScene( CUnrealPackage& meshPackage, UInt32 meshExport,
             continue;
         }
         sockets[ s ].node = (UInt32) node;
-        scene.sockets.push_back( sockets[ s ] );
+        scene.m_sockets.push_back( sockets[ s ] );
         ++added;
     }
     for ( size_t n=0; n<notes.size(); ++n )
@@ -243,7 +243,7 @@ UInt32
 CUnrealSocketReader::AddStaticMeshSockets( CUnrealPackage& package, UInt32 meshExport, UInt32 meshNode, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
 
-    if ( meshExport >= package.GetExports().size() || meshNode >= scene.nodes.size() )
+    if ( meshExport >= package.GetExports().size() || meshNode >= scene.m_nodes.size() )
         return 0;
     const CORE::CString subject = package.GetExports()[ meshExport ].objectName;
     ASSETCONVERTER::CAssetSocket::TSocketVector sockets;
@@ -256,15 +256,15 @@ CUnrealSocketReader::AddStaticMeshSockets( CUnrealPackage& package, UInt32 meshE
     for ( size_t s=0; s<sockets.size(); ++s )
     {
         bool taken = false;
-        for ( size_t e=0; e<scene.sockets.size() && !taken; ++e )
-            taken = scene.sockets[ e ].node == meshNode && scene.sockets[ e ].name == sockets[ s ].name;
+        for ( size_t e=0; e<scene.m_sockets.size() && !taken; ++e )
+            taken = scene.m_sockets[ e ].node == meshNode && scene.m_sockets[ e ].name == sockets[ s ].name;
         if ( taken )
         {
             report.AddWarning( "unreal", subject, "The socket " + sockets[ s ].name + " is there already: the second one is left out" );
             continue;
         }
         sockets[ s ].node = meshNode;
-        scene.sockets.push_back( sockets[ s ] );
+        scene.m_sockets.push_back( sockets[ s ] );
         ++added;
     }
     if ( !sockets.empty() )
@@ -316,17 +316,17 @@ const ASSETCONVERTER::CAssetSocket*
 CUnrealSocketReader::FindSceneSocket( const ASSETCONVERTER::CAssetScene& scene, UInt32 belowNode, const CORE::CString& socketName )
 {GUCEF_TRACE;
 
-    for ( size_t s=0; s<scene.sockets.size(); ++s )
+    for ( size_t s=0; s<scene.m_sockets.size(); ++s )
     {
-        if ( scene.sockets[ s ].name != socketName )
+        if ( scene.m_sockets[ s ].name != socketName )
             continue;
         // the node of the socket is below the node, or the node itself
-        Int32 node = (Int32) scene.sockets[ s ].node;
-        for ( UInt32 depth=0; node >= 0 && (size_t) node < scene.nodes.size() && depth < 4096; ++depth )
+        Int32 node = (Int32) scene.m_sockets[ s ].node;
+        for ( UInt32 depth=0; node >= 0 && (size_t) node < scene.m_nodes.size() && depth < 4096; ++depth )
         {
             if ( (UInt32) node == belowNode )
-                return &scene.sockets[ s ];
-            node = scene.nodes[ (size_t) node ].parent;
+                return &scene.m_sockets[ s ];
+            node = scene.m_nodes[ (size_t) node ].parent;
         }
     }
     return GUCEF_NULL;

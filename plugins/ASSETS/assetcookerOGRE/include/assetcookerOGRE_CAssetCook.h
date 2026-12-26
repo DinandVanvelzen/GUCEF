@@ -124,11 +124,19 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CAssetCook
 
     private:
 
-    struct SCookedMesh
+    class SCookedMesh
     {
+        public:
+
         UInt32 mesh;
         Int32 skin;
         CORE::CString name;
+
+        SCookedMesh( void )
+            : mesh( 0 )
+            , skin( 0 )
+            , name()
+        {}
     };
     typedef GUCEF::vector< SCookedMesh > TCookedMeshVector;
     typedef GUCEF::vector< UInt32 > TUInt32Vector;

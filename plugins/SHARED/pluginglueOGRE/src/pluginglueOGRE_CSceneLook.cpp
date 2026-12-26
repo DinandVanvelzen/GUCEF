@@ -559,7 +559,7 @@ CSceneLook::Create( Ogre::SceneManager* sceneManager, Ogre::Viewport* viewport, 
             m_bloomCompositor = compositors.addCompositor( viewport, BloomCompositorName );
             if ( GUCEF_NULL != m_bloomCompositor )
             {
-                m_bloomCompositor->setEnabled( m_features[ FEATURE_BLOOM ] && 0.0f < m_currentSettings.bloomIntensity );
+                m_bloomCompositor->setEnabled( m_features[ FEATURE_BLOOM ] && 0.0f < m_currentSettings.m_bloomIntensity );
                 m_bloom.Attach( m_bloomCompositor, &m_currentSettings );
             }
         }
@@ -666,20 +666,20 @@ CSceneLook::UpdateGradingTable( CORE::CString& problem )
     {
         // the identity: the scene colour clamped to [ 0, 1 ]
         settings = MATERIAL::CLookSettings();
-        settings.tonemapper = MATERIAL::CLookSettings::TONEMAPPER_NONE;
+        settings.m_tonemapper = MATERIAL::CLookSettings::TONEMAPPER_NONE;
     }
     if ( m_isGradingBaked && settings.HasSameGrading( m_bakedSettings ) )
         return true;
 
-    if ( settings.gradingLutTexture != m_sourceLutTexture || !m_isGradingBaked )
+    if ( settings.m_gradingLutTexture != m_sourceLutTexture || !m_isGradingBaked )
     {
-        if ( !LoadSourceLut( settings.gradingLutTexture, problem ) )
+        if ( !LoadSourceLut( settings.m_gradingLutTexture, problem ) )
         {
             // the look without the table of the source
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, problem );
             m_gradingLut.ClearSourceLut();
         }
-        m_sourceLutTexture = settings.gradingLutTexture;
+        m_sourceLutTexture = settings.m_gradingLutTexture;
     }
     if ( !m_gradingLut.Bake( settings, problem ) )
         return false;
@@ -724,7 +724,7 @@ CSceneLook::ReadMeteredLog2Luminance( Float32& log2Luminance )
 
     if ( GUCEF_NULL == m_compositor || !m_hasDrawnFrame )
         return false;
-    const bool histogram = MATERIAL::CLookSettings::EXPOSUREMODE_AUTO_HISTOGRAM == m_currentSettings.exposureMode;
+    const bool histogram = MATERIAL::CLookSettings::EXPOSUREMODE_AUTO_HISTOGRAM == m_currentSettings.m_exposureMode;
     Ogre::TexturePtr texture = m_compositor->getTextureInstance( histogram ? LuminanceTexture : AverageLuminanceTexture, 0 );
     if ( !texture )
         return false;
@@ -768,8 +768,8 @@ CSceneLook::ReadMeteredLog2Luminance( Float32& log2Luminance )
     }
     if ( !( totalWeight > 0.0 ) )
         return false;
-    const Float64 lowPercent = MATH::Clamp< Float64 >( m_currentSettings.histogramLowPercent, 0.0, 100.0 );
-    const Float64 highPercent = MATH::Clamp< Float64 >( m_currentSettings.histogramHighPercent, lowPercent, 100.0 );
+    const Float64 lowPercent = MATH::Clamp< Float64 >( m_currentSettings.m_histogramLowPercent, 0.0, 100.0 );
+    const Float64 highPercent = MATH::Clamp< Float64 >( m_currentSettings.m_histogramHighPercent, lowPercent, 100.0 );
     const Float64 low = totalWeight * lowPercent / 100.0;
     const Float64 high = totalWeight * highPercent / 100.0;
     Float64 cumulative = 0.0;
@@ -808,8 +808,8 @@ CSceneLook::UpdateExposure( Float32 deltaSeconds )
 {GUCEF_TRACE;
 
     const MATERIAL::CLookSettings& settings = m_currentSettings;
-    Float32 ev100 = settings.exposureEv100;
-    Float32 compensation = settings.exposureCompensation;
+    Float32 ev100 = settings.m_exposureEv100;
+    Float32 compensation = settings.m_exposureCompensation;
 
     if ( !m_features[ FEATURE_EXPOSURE ] )
     {
@@ -823,7 +823,7 @@ CSceneLook::UpdateExposure( Float32 deltaSeconds )
         compensation = 0.0f;
     }
     else
-    if ( MATERIAL::CLookSettings::EXPOSUREMODE_FIXED == settings.exposureMode )
+    if ( MATERIAL::CLookSettings::EXPOSUREMODE_FIXED == settings.m_exposureMode )
     {
         if ( !m_definition.IsPhysical() )
         {
@@ -835,11 +835,11 @@ CSceneLook::UpdateExposure( Float32 deltaSeconds )
     }
     else
     {
-        const Float32 minEv100 = settings.exposureMinEv100;
-        const Float32 maxEv100 = settings.exposureMaxEv100 < minEv100 ? minEv100 : settings.exposureMaxEv100;
+        const Float32 minEv100 = settings.m_exposureMinEv100;
+        const Float32 maxEv100 = settings.m_exposureMaxEv100 < minEv100 ? minEv100 : settings.m_exposureMaxEv100;
         if ( !m_hasAutoEv100 )
         {
-            m_autoEv100 = MATH::Clamp< Float32 >( settings.exposureEv100, minEv100, maxEv100 );
+            m_autoEv100 = MATH::Clamp< Float32 >( settings.m_exposureEv100, minEv100, maxEv100 );
             m_hasAutoEv100 = true;
         }
         Float32 log2Luminance = 0.0f;
@@ -848,7 +848,7 @@ CSceneLook::UpdateExposure( Float32 deltaSeconds )
             m_meteredSceneLuminance = Power2( log2Luminance ) / m_drawnExposureScale;
             m_hasMeteredLuminance = true;
             const Float32 target = MATERIAL::CExposureMath::TargetEv100( m_meteredSceneLuminance, minEv100, maxEv100 );
-            m_autoEv100 = MATERIAL::CExposureMath::AdaptEv100( m_autoEv100, target, settings.adaptationSpeedUp, settings.adaptationSpeedDown, deltaSeconds );
+            m_autoEv100 = MATERIAL::CExposureMath::AdaptEv100( m_autoEv100, target, settings.m_adaptationSpeedUp, settings.m_adaptationSpeedDown, deltaSeconds );
         }
         ev100 = m_autoEv100;
     }
@@ -907,10 +907,10 @@ CSceneLook::Update( Float32 deltaSeconds, Ogre::Camera* camera )
     // the indirect light scale (1 1 1 1 unless the look overrides it): baked diffuse light, sky light and reflections
     Float32 indirect[ 3 ];
     for ( UInt32 c=0; c<3; ++c )
-        indirect[ c ] = m_currentSettings.indirectDiffuseColour[ c ] * m_currentSettings.indirectDiffuseIntensity;
-    CSkyAmbientSubRenderState::SetSharedIndirectScale( indirect, m_currentSettings.reflectionIntensity );
+        indirect[ c ] = m_currentSettings.m_indirectDiffuseColour[ c ] * m_currentSettings.m_indirectDiffuseIntensity;
+    CSkyAmbientSubRenderState::SetSharedIndirectScale( indirect, m_currentSettings.m_reflectionIntensity );
     if ( GUCEF_NULL != m_bloomCompositor )
-        m_bloomCompositor->setEnabled( m_features[ FEATURE_BLOOM ] && 0.0f < m_currentSettings.bloomIntensity );
+        m_bloomCompositor->setEnabled( m_features[ FEATURE_BLOOM ] && 0.0f < m_currentSettings.m_bloomIntensity );
     m_subsurface.Update();
     m_screenSpace.NoteCamera( camera );
     m_volumetricFog.SetExposureScale( m_exposureScale );
@@ -1375,8 +1375,8 @@ CSceneLook::UpdateScreenSpace( void )
 
     // the surfaces that read the occlusion of the scene behind them
     const MATERIAL::CScreenSpaceSettings& settings = m_definition.screenSpace;
-    CSceneTextureCompositor::SetSharedOcclusion( settings.aoRadius, settings.aoFalloffRange, settings.aoFinalPower,
-                                                 m_features[ FEATURE_AMBIENT_OCCLUSION ] && m_screenSpace.IsCreated() ? settings.aoIntensity : 0.0f );
+    CSceneTextureCompositor::SetSharedOcclusion( settings.m_aoRadius, settings.m_aoFalloffRange, settings.m_aoFinalPower,
+                                                 m_features[ FEATURE_AMBIENT_OCCLUSION ] && m_screenSpace.IsCreated() ? settings.m_aoIntensity : 0.0f );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1751,16 +1751,16 @@ CSceneLook::notifyMaterialRender( Ogre::uint32 passId, Ogre::MaterialPtr& materi
         {
             parameters->setNamedConstant( "lutParams", Ogre::Vector4( (Ogre::Real) MATERIAL::CColourGradingLut::LutSize, MATERIAL::CColourGradingLut::ShaperMinEv,
                                                                       MATERIAL::CColourGradingLut::ShaperMaxEv, m_isSrgbTarget ? 0.0f : 1.0f ) );
-            const bool vignette = m_features[ FEATURE_VIGNETTE ] && 0.0f < m_currentSettings.vignetteIntensity;
-            parameters->setNamedConstant( "vignetteParams", Ogre::Vector4( vignette ? m_currentSettings.vignetteIntensity * 3.0f : 0.0f,
-                                                                           m_currentSettings.vignetteSmoothness * 5.0f, 0.0f, 0.0f ) );
-            parameters->setNamedConstant( "vignetteColour", Ogre::Vector4( m_currentSettings.vignetteColour[ 0 ], m_currentSettings.vignetteColour[ 1 ],
-                                                                           m_currentSettings.vignetteColour[ 2 ], 1.0f ) );
+            const bool vignette = m_features[ FEATURE_VIGNETTE ] && 0.0f < m_currentSettings.m_vignetteIntensity;
+            parameters->setNamedConstant( "vignetteParams", Ogre::Vector4( vignette ? m_currentSettings.m_vignetteIntensity * 3.0f : 0.0f,
+                                                                           m_currentSettings.m_vignetteSmoothness * 5.0f, 0.0f, 0.0f ) );
+            parameters->setNamedConstant( "vignetteColour", Ogre::Vector4( m_currentSettings.m_vignetteColour[ 0 ], m_currentSettings.m_vignetteColour[ 1 ],
+                                                                           m_currentSettings.m_vignetteColour[ 2 ], 1.0f ) );
         }
         else
         if ( LuminancePassId == passId )
         {
-            parameters->setNamedConstant( "meterParams", Ogre::Vector4( m_currentSettings.centreWeighted ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f ) );
+            parameters->setNamedConstant( "meterParams", Ogre::Vector4( m_currentSettings.m_centreWeighted ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f ) );
         }
     }
     catch ( const Ogre::Exception& e )

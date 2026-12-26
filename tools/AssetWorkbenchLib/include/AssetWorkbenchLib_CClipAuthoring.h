@@ -95,8 +95,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CClipAuthoring : public CORE::CNotifier
     static const Float32 RoleSpaceSampleRate;
 
     /** A key of the clip: its track and its time */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SKeyId
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SKeyId
     {
+        public:
+
         CORE::CString target;
         ANIMATION::TAnimationTrackChannel channel;
         Float32 time;
@@ -296,8 +298,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CClipAuthoring : public CORE::CNotifier
     private:
 
     /** A step of the history: the commands it ran, in order */
-    struct SStep
+    class SStep
     {
+        public:
+
         TCommandVector commands;
         CORE::CString description;
         CORE::CString author;

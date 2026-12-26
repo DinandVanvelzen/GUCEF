@@ -67,12 +67,12 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetLicence : public CORE::CIDataNodeSeriali
     static const CORE::CString NoRedistribution;        /**< "noRedistribution": the files themselves may not be passed on */
     static const CORE::CString EditorialOnly;           /**< "editorialOnly" */
 
-    CORE::CString licenceId;
-    CORE::CString licenceClass;                  /**< "public-domain", "attribution", "royalty-free", ... "unknown" */
-    CORE::CString name;
-    CORE::CString url;
-    CORE::CString text;
-    CORE::CString::StringSet restrictions;       /**< restriction flags */
+    CORE::CString m_licenceId;
+    CORE::CString m_licenceClass;                  /**< "public-domain", "attribution", "royalty-free", ... "unknown" */
+    CORE::CString m_name;
+    CORE::CString m_url;
+    CORE::CString m_text;
+    CORE::CString::StringSet m_restrictions;       /**< restriction flags */
 
     CAssetLicence( void );
     virtual ~CAssetLicence() GUCEF_VIRTUAL_OVERRIDE;

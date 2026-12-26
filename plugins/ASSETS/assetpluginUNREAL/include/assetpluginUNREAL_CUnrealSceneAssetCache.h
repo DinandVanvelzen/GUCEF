@@ -160,8 +160,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSceneAssetCache
     typedef GUCEF::vector< SBlueprintComponent > TBlueprintComponentVector;
 
     /** A Blueprint converted once */
-    struct SBlueprintTemplate
+    class SBlueprintTemplate
     {
+        public:
+
         Int32 root;                         /**< the template root node, -1 when the Blueprint could not be converted */
         CORE::CString assetPath;            /**< the VFS path of the package of the Blueprint, the object path when the package is not in the pack */
         CORE::CString problem;              /**< why there is no template */
@@ -223,8 +225,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSceneAssetCache
 
     friend class CBlueprintPlacer;
 
-    struct SMeshSlots
+    class SMeshSlots
     {
+        public:
+
         bool valid;
         CORE::CString::StringVector slotNames;
         CORE::CString::StringVector defaultMaterials;
@@ -240,8 +244,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSceneAssetCache
     typedef GUCEF::map< CORE::CString, Int32 > TTemplateMap;
 
     /** A skeletal mesh read once: the data, the export in its package and the scene material per slot */
-    struct SSkeletalEntry
+    class SSkeletalEntry
     {
+        public:
+
         bool valid;
         UInt32 exportIndex;
         CUnrealSkeletalMesh mesh;

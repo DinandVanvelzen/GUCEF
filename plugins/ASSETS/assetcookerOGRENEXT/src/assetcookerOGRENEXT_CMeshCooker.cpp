@@ -252,8 +252,8 @@ void
 CMeshCooker::SetProfile( const ASSETCONVERTER::CCookProfile& profile )
 {GUCEF_TRACE;
 
-    m_optimisesIndices = profile.optimiseIndices;
-    m_packsVertices = profile.packVertices;
+    m_optimisesIndices = profile.m_optimiseIndices;
+    m_packsVertices = profile.m_packVertices;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -396,7 +396,7 @@ CMeshCooker::PrepareStreams( const CORE::CString& meshName, ASSETCONVERTER::CAss
 {GUCEF_TRACE;
 
     const CORE::CString name = "submesh " + CORE::UInt32ToString( index );
-    const CMaterialPlan& plan = m_materialPlans.GetPlan( subMesh.materialIndex );
+    const CMaterialPlan& plan = m_materialPlans.GetPlan( subMesh.m_materialIndex );
     if ( !plan.ApplyUvSets( subMesh ) )
         m_report.AddWarning( COgreNextCooker::TargetName, meshName, name + " has no texture coordinates for a texture of its material: they are 0" );
 
@@ -415,11 +415,11 @@ CMeshCooker::PrepareStreams( const CORE::CString& meshName, ASSETCONVERTER::CAss
 
     // the runtime multiplies the base colour by the colours of a mesh that has them, unless a graph reads them in its nodes: colours that are
     // data, or that change nothing, stay in the mesh only for a graph
-    if ( !plan.ReadsVertexColours() && !subMesh.colours.empty() && !subMesh.HasBaseColourTint() )
+    if ( !plan.ReadsVertexColours() && !subMesh.m_colours.empty() && !subMesh.HasBaseColourTint() )
     {
-        if ( !subMesh.coloursAreBaseColour )
+        if ( !subMesh.m_coloursAreBaseColour )
             m_report.AddInfo( COgreNextCooker::TargetName, meshName, "the vertex colours of " + name + " do not belong to the base colour and no material graph reads them: they are left out" );
-        subMesh.colours.clear();
+        subMesh.m_colours.clear();
     }
 }
 
@@ -429,7 +429,7 @@ bool
 CMeshCooker::PrepareMesh( UInt32 meshIndex, bool skinned, const TUInt32Vector& nodes, ASSETCONVERTER::CAssetMesh& mesh )
 {GUCEF_TRACE;
 
-    const ASSETCONVERTER::CAssetMesh& source = m_scene.meshes[ meshIndex ];
+    const ASSETCONVERTER::CAssetMesh& source = m_scene.m_meshes[ meshIndex ];
 
     // a lit mesh without normals would be drawn without light: those of its faces, as glTF has it
     ASSETCONVERTER::CAssetMesh withNormals( source );
@@ -437,7 +437,7 @@ CMeshCooker::PrepareMesh( UInt32 meshIndex, bool skinned, const TUInt32Vector& n
     for ( size_t s=0; s<withNormals.subMeshes.size(); ++s )
     {
         ASSETCONVERTER::CAssetSubMesh& subMesh = withNormals.subMeshes[ s ];
-        if ( subMesh.HasNormals() || !m_materialPlans.GetPlan( subMesh.materialIndex ).IsLit() )
+        if ( subMesh.HasNormals() || !m_materialPlans.GetPlan( subMesh.m_materialIndex ).IsLit() )
             continue;
         subMesh.GenerateFlatNormals();
         generated = true;
@@ -469,7 +469,7 @@ CMeshCooker::AddAuthoredLevels( bool skinned, const TUInt32Vector& nodes, CAutho
 
     for ( size_t l=0; l<m_levelMeshes.size(); ++l )
     {
-        if ( m_levelMeshes[ l ] >= m_scene.meshes.size() )
+        if ( m_levelMeshes[ l ] >= m_scene.m_meshes.size() )
         {
             m_levelProblem = "level " + CORE::UInt32ToString( (UInt32) l + 1 ) + " has no mesh";
             return false;
@@ -493,9 +493,9 @@ CMeshCooker::SelectMorphTargets( const ASSETCONVERTER::CAssetMesh& mesh, const T
     const UInt32 targetCount = (UInt32) m_morphTargetNames.size();
     GUCEF::vector< bool > animated( targetCount, false );
     GUCEF::vector< Float32 > weights( targetCount, 0.0f );
-    for ( size_t a=0; a<m_scene.animations.size() && targetCount > CV1MeshBuilder::MaxPosesPerSubMesh; ++a )
+    for ( size_t a=0; a<m_scene.m_animations.size() && targetCount > CV1MeshBuilder::MaxPosesPerSubMesh; ++a )
     {
-        const ASSETCONVERTER::CAssetAnimationChannel* channel = ASSETCONVERTER::CMeshPreparation::FindWeightsChannel( m_scene.animations[ a ], nodes );
+        const ASSETCONVERTER::CAssetAnimationChannel* channel = ASSETCONVERTER::CMeshPreparation::FindWeightsChannel( m_scene.m_animations[ a ], nodes );
         if ( GUCEF_NULL == channel )
             continue;
         const ASSETCONVERTER::CWeightChannelSampler sampler( *channel, targetCount );
@@ -516,11 +516,11 @@ CMeshCooker::SelectMorphTargets( const ASSETCONVERTER::CAssetMesh& mesh, const T
         CORE::CString::StringVector dropped;
         for ( UInt32 pass=0; pass<2; ++pass )
         {
-            for ( UInt32 t=0; t<subMesh.morphTargets.size(); ++t )
+            for ( UInt32 t=0; t<subMesh.m_morphTargets.size(); ++t )
             {
                 if ( animated[ t ] != ( 0 == pass ) || !CV1MeshBuilder::IsPose( subMesh, t ) )
                     continue;
-                tangentDeltas = tangentDeltas || !subMesh.morphTargets[ t ].tangentDeltas.empty();
+                tangentDeltas = tangentDeltas || !subMesh.m_morphTargets[ t ].tangentDeltas.empty();
                 if ( selected[ s ].size() < CV1MeshBuilder::MaxPosesPerSubMesh )
                     selected[ s ].push_back( t );
                 else
@@ -557,7 +557,7 @@ CMeshCooker::KeepLevelsFrom( const ASSETCONVERTER::CAssetMesh& source, const Ogr
     {
         // the triangles of all the levels that stay, one behind the other, get the vertices that they use
         ASSETCONVERTER::CAssetSubMesh all( source.subMeshes[ s ] );
-        all.indices.clear();
+        all.m_indices.clear();
         TUInt32Vector counts;
         for ( UInt32 l=level; l<levelCount; ++l )
         {
@@ -566,16 +566,16 @@ CMeshCooker::KeepLevelsFrom( const ASSETCONVERTER::CAssetMesh& source, const Ogr
             if ( l == level && indices.empty() )
                 return false;
             counts.push_back( (UInt32) indices.size() );
-            all.indices.insert( all.indices.end(), indices.begin(), indices.end() );
+            all.m_indices.insert( all.m_indices.end(), indices.begin(), indices.end() );
         }
-        TUInt32Vector triangles( all.indices.size() / 3 );
+        TUInt32Vector triangles( all.m_indices.size() / 3 );
         for ( size_t t=0; t<triangles.size(); ++t )
             triangles[ t ] = (UInt32) t;
         ASSETCONVERTER::CAssetSubMesh& target = reduced.subMeshes[ s ];
         all.ExtractTriangles( triangles, target );
         TUInt32Vector indices;
-        indices.swap( target.indices );
-        target.indices.assign( indices.begin(), indices.begin() + counts[ 0 ] );
+        indices.swap( target.m_indices );
+        target.m_indices.assign( indices.begin(), indices.begin() + counts[ 0 ] );
         size_t at = counts[ 0 ];
         for ( size_t l=1; l<counts.size(); ++l )
         {
@@ -692,8 +692,8 @@ CMeshCooker::OrderLevels( const ASSETCONVERTER::CAssetMesh& source, const TUInt3
 
     for ( size_t s=0; s<cookedSubMeshes.size() && m_optimisesIndices; ++s )
     {
-        const Int32 material = source.subMeshes[ cookedSubMeshes[ s ] ].materialIndex;
-        if ( material < 0 || (size_t) material >= m_scene.materials.size() || ASSETCONVERTER::ALPHAMODE_BLEND != m_scene.materials[ (size_t) material ].alphaMode )
+        const Int32 material = source.subMeshes[ cookedSubMeshes[ s ] ].m_materialIndex;
+        if ( material < 0 || (size_t) material >= m_scene.m_materials.size() || ASSETCONVERTER::ALPHAMODE_BLEND != m_scene.m_materials[ (size_t) material ].m_alphaMode )
             CLodCooker::OrderLevels( mesh, (UInt32) s );
     }
 }
@@ -716,9 +716,9 @@ CMeshCooker::BuildV1Mesh( const ASSETCONVERTER::CAssetMesh& source              
     for ( size_t s=0; s<source.subMeshes.size(); ++s )
     {
         const ASSETCONVERTER::CAssetSubMesh& subMesh = source.subMeshes[ s ];
-        CORE::CString materialName = subMesh.materialIndex >= 0 && (size_t) subMesh.materialIndex < materialNames.size() ? materialNames[ (size_t) subMesh.materialIndex ] : defaultMaterialName;
-        if ( 0 != subMesh.hiddenBy )
-            materialName = OGRECOMMON::CHiddenFaceNames::MaterialNameOf( materialName, m_scene, subMesh.hiddenBy );
+        CORE::CString materialName = subMesh.m_materialIndex >= 0 && (size_t) subMesh.m_materialIndex < materialNames.size() ? materialNames[ (size_t) subMesh.m_materialIndex ] : defaultMaterialName;
+        if ( 0 != subMesh.m_hiddenBy )
+            materialName = OGRECOMMON::CHiddenFaceNames::MaterialNameOf( materialName, m_scene, subMesh.m_hiddenBy );
         CORE::CString problem;
         if ( !builder.AddSubMesh( subMesh, materialName, skinned, problem ) )
         {
@@ -729,8 +729,8 @@ CMeshCooker::BuildV1Mesh( const ASSETCONVERTER::CAssetMesh& source              
         cookedSubMeshes.push_back( (UInt32) s );
         if ( !morphTargets[ s ].empty() )
             builder.AddPoses( subMesh, morphTargets[ s ], m_morphTargetNames );
-        if ( 0 != subMesh.hiddenBy )
-            mesh->nameSubMesh( OGRECOMMON::CHiddenFaceNames::SubMeshNameOf( m_scene, subMesh.hiddenBy, cookedIndex ).STL_String(), (Ogre::uint16) cookedIndex );
+        if ( 0 != subMesh.m_hiddenBy )
+            mesh->nameSubMesh( OGRECOMMON::CHiddenFaceNames::SubMeshNameOf( m_scene, subMesh.m_hiddenBy, cookedIndex ).STL_String(), (Ogre::uint16) cookedIndex );
     }
     if ( 0 == mesh->getNumSubMeshes() )
     {
@@ -776,9 +776,9 @@ CMeshCooker::Build( UInt32 meshIndex                                            
 {GUCEF_TRACE;
 
     Destroy();
-    if ( meshIndex >= m_scene.meshes.size() || !m_environment.IsPrepared() )
+    if ( meshIndex >= m_scene.m_meshes.size() || !m_environment.IsPrepared() )
         return false;
-    m_name = m_scene.meshes[ meshIndex ].name;
+    m_name = m_scene.m_meshes[ meshIndex ].name;
     m_levelCount = 0;
     m_droppedLevels = 0;
     m_levelProblem.Clear();

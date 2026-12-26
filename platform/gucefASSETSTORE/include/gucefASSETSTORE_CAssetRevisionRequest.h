@@ -76,18 +76,18 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetRevisionRequest : public CORE::CIDataNod
     static const CORE::CString ModePreview;      /**< "preview" */
     static const CORE::CString ModeApply;        /**< "apply" */
 
-    CORE::CString mode;
-    CORE::CString packId;
-    CORE::CString notes;
-    CORE::CString groupId;
-    TRevisionVector assets;
-    CORE::CString previewDigest;
-    CORE::CString uploadId;
-    CORE::CString sourceVfsFolder;
-    CORE::CString caller;                        /**< "device:<id>", "mcp:<session>", "workbench", ... */
-    bool machine;                                /**< a machine caller: the author is an agent and the machine limits apply */
-    CORE::CString authorDevice;
-    CORE::CString authorClient;
+    CORE::CString m_mode;
+    CORE::CString m_packId;
+    CORE::CString m_notes;
+    CORE::CString m_groupId;
+    TRevisionVector m_assets;
+    CORE::CString m_previewDigest;
+    CORE::CString m_uploadId;
+    CORE::CString m_sourceVfsFolder;
+    CORE::CString m_caller;                        /**< "device:<id>", "mcp:<session>", "workbench", ... */
+    bool m_machine;                                /**< a machine caller: the author is an agent and the machine limits apply */
+    CORE::CString m_authorDevice;
+    CORE::CString m_authorClient;
 
     CAssetRevisionRequest( void );
 

@@ -143,13 +143,6 @@ const char* const PassedVariables[] =
     "VK_ICD_FILENAMES", "VK_DRIVER_FILES", "NVIDIA_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES"
 };
 
-UInt64
-NowMs( void )
-{GUCEF_TRACE;
-
-    return CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
-}
-
 CORE::CString
 RandomHex( UInt32 bytes )
 {GUCEF_TRACE;
@@ -765,7 +758,7 @@ CWorkbenchProcessRenderHook::RemoveStaleWorkFolders( bool force )
 
     CORE::CString workFolder;
     UInt64 staleMs = MinStaleWorkMs;
-    const UInt64 now = NowMs();
+    const UInt64 now = CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     {
         MT::CScopeMutex lock( m_lock );
         if ( !force && now - m_lastSweepMs < SweepIntervalMs )
@@ -939,7 +932,7 @@ CWorkbenchProcessRenderHook::Capture( TJobVector& jobs, const CORE::CString& cap
     }
 
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-    const CORE::CString workName = "w" + CORE::ToString( NowMs() ) + "-" + RandomHex( 8 );
+    const CORE::CString workName = "w" + CORE::ToString( CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() ) + "-" + RandomHex( 8 );
     const CORE::CString workFolder = vfsFolder + "/work/" + workName;
     const CORE::CString workDisk = CORE::CombinePath( CORE::CombinePath( directory, "work" ), workName );
     CWorkFolderScope removeWork( workFolder );

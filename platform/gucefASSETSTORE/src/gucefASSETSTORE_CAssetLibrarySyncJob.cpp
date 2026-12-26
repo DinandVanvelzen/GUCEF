@@ -174,12 +174,6 @@ const UInt32 MaxPageRetries = 3;
 const UInt32 MaxKeptFailures = 256;
 const UInt32 SignInCheckIntervalMs = 30000;
 
-Int64
-NowMs( void )
-{
-    return (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
-}
-
 }
 
 /*-------------------------------------------------------------------------*/
@@ -519,7 +513,7 @@ CAssetLibrarySyncJob::Begin( void )
         {
             m_storedPlan.Clear();
             GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetLibrarySyncJob: " << m_jobId << " starts the sync of the library of store " << m_spec.storeId << " with the stored plan of "
-                              << CAssetLibrarySyncPlanner::DescribeAge( NowMs() - m_planner.GetImportedListingTime() ) << " ago (" << m_planner.GetListedCount() << " items): no listing, no details" );
+                              << CAssetLibrarySyncPlanner::DescribeAge( (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() - m_planner.GetImportedListingTime() ) << " ago (" << m_planner.GetListedCount() << " items): no listing, no details" );
             {
                 MT::CScopeMutex lock( m_dataLock );
                 m_listedSoFar = m_planner.GetListedCount();
@@ -690,7 +684,7 @@ CAssetLibrarySyncJob::OnTimer( CORE::CNotifier* notifier, const CORE::CEvent& ev
         }
         case WAIT_PAGE_RETRY:
         {
-            if ( NowMs() >= m_retryAtMs )
+            if ( (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() >= m_retryAtMs )
                 RequestPage();
             break;
         }
@@ -702,7 +696,7 @@ CAssetLibrarySyncJob::OnTimer( CORE::CNotifier* notifier, const CORE::CEvent& ev
                 if ( CIAssetStoreService::TryGetFutureResult( m_future, item ) )
                 {
                     m_planner.ApplyEnrichment( item );
-                    CacheDetails( m_enrichment[ m_nextEnrichment - 1 ], item, NowMs() );
+                    CacheDetails( m_enrichment[ m_nextEnrichment - 1 ], item, (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() );
                 }
                 else
                 if ( IsSessionStatus( CIAssetStoreProvider::GetStatusOfFuture( m_future ) ) )
@@ -778,7 +772,7 @@ CAssetLibrarySyncJob::OnPageReady( void )
     if ( m_pageRetries < MaxPageRetries )
     {
         ++m_pageRetries;
-        m_retryAtMs = NowMs() + ( 1000 << m_pageRetries );
+        m_retryAtMs = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() + ( 1000 << m_pageRetries );
         SetStateText( "listing: page " + CORE::ToString( m_planner.GetPageCount() + 1 ) + " failed (" + CORE::CString( AssetStoreStatusToString( status ) ) + "), asked again" );
         SetWait( WAIT_PAGE_RETRY, 100 );
         Changed();
@@ -824,7 +818,7 @@ CAssetLibrarySyncJob::BeginPlanning( void )
     m_planner.GetEnrichmentCandidates( candidates );
     m_detailsCache.clear();
     CAssetSyncMarkStore& syncStore = m_store->GetSyncStore();
-    if ( !candidates.empty() && !m_spec.refreshDetails && m_spec.profile.detailsMaxAgeDays > 0 && syncStore.IsDetailsCacheAvailable() )
+    if ( !candidates.empty() && !m_spec.refreshDetails && m_spec.profile.m_detailsMaxAgeDays > 0 && syncStore.IsDetailsCacheAvailable() )
     {
         const TAssetStoreStatus read = syncStore.GetItemDetailsOfStore( m_spec.storeId, m_detailsCache );
         if ( ASSETSTORE_STATUS_OK != read )
@@ -832,7 +826,7 @@ CAssetLibrarySyncJob::BeginPlanning( void )
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetLibrarySyncJob: " << m_jobId << " cannot read the cached details of the items of store " << m_spec.storeId << ": " << AssetStoreStatusToString( read ) << "; they are asked of the store" );
         }
     }
-    const Int64 now = NowMs();
+    const Int64 now = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     UInt32 fromCache = 0;
     for ( size_t c=0; c<candidates.size(); ++c )
     {
@@ -892,7 +886,7 @@ void
 CAssetLibrarySyncJob::BuildPlan( void )
 {GUCEF_TRACE;
 
-    const Int64 now = NowMs();
+    const Int64 now = (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     CAssetLibrarySyncPlan plan;
     m_planner.BuildPlan( now, plan, m_worklist );
     m_next = 0;
@@ -912,7 +906,7 @@ CAssetLibrarySyncJob::BuildPlan( void )
         plan.storageTotalBytes = totalBytes;
         plan.storageReserveBytes = m_admission.GetReserveBytes( totalBytes );
         // the formats of unknown size count with what the admission assumes for them
-        plan.storageVerdict = CAssetLibrarySyncAdmission::FitsOnDisk( freeBytes, 0, plan.estimatedBytes + plan.unknownSizeAssumedBytes, m_spec.profile.diskFactor, plan.storageReserveBytes ) ? "fits" : "does-not-fit";
+        plan.storageVerdict = CAssetLibrarySyncAdmission::FitsOnDisk( freeBytes, 0, plan.estimatedBytes + plan.unknownSizeAssumedBytes, m_spec.profile.m_diskFactor, plan.storageReserveBytes ) ? "fits" : "does-not-fit";
     }
     const TAssetStoreStatus observed = m_planner.WriteObservations( m_store->GetSyncStore(), now, !m_spec.IsPlanOnly() );
     if ( ASSETSTORE_STATUS_OK != observed && ASSETSTORE_STATUS_UNSUPPORTED != observed )
@@ -951,7 +945,7 @@ CAssetLibrarySyncJob::BuildPlan( void )
             CORE::CDataNode storedPlan;
             m_planner.ExportListing( plan.listedAtMs, storedPlan );
             if ( m_service.StoreSyncPlan( m_spec.storeId, storedPlan ) )
-                SetPlanNote( "the plan is kept: a sync start within " + CORE::ToString( m_spec.profile.planMaxAgeMinutes ) + " minutes uses it" );
+                SetPlanNote( "the plan is kept: a sync start within " + CORE::ToString( m_spec.profile.m_planMaxAgeMinutes ) + " minutes uses it" );
             else
                 SetPlanNote( "the plan could not be kept (the service keeps no state): a sync start plans again" );
         }
@@ -985,7 +979,7 @@ CAssetLibrarySyncJob::TakeCachedDetails( const CORE::CString& itemId, Int64 nowM
     TAssetSyncItemDetailsMap::const_iterator cached = m_detailsCache.find( itemId );
     if ( cached == m_detailsCache.end() )
         return false;
-    const Int64 maxAgeMs = (Int64) m_spec.profile.detailsMaxAgeDays * 24 * 60 * 60 * 1000;
+    const Int64 maxAgeMs = (Int64) m_spec.profile.m_detailsMaxAgeDays * 24 * 60 * 60 * 1000;
     if ( !(*cached).second.IsUsable( m_planner.GetEntryFingerprint( itemId ), nowMs, maxAgeMs ) )
         return false;
     CAssetStoreItem item;
@@ -1002,7 +996,7 @@ CAssetLibrarySyncJob::CacheDetails( const CORE::CString& itemId, const CAssetSto
 {GUCEF_TRACE;
 
     CAssetSyncMarkStore& syncStore = m_store->GetSyncStore();
-    if ( 0 == m_spec.profile.detailsMaxAgeDays || !syncStore.IsDetailsCacheAvailable() )
+    if ( 0 == m_spec.profile.m_detailsMaxAgeDays || !syncStore.IsDetailsCacheAvailable() )
         return;
     CAssetSyncItemDetails details;
     if ( !details.SetItem( item ) )
@@ -1099,7 +1093,7 @@ CAssetLibrarySyncJob::Fill( void )
         CORE::CString reason;
         bool waiting = false;
         bool refused = false;
-        if ( !m_admission.Admit( work.estimatedBytes, GetLoad(), NowMs(), reason, waiting, refused ) )
+        if ( !m_admission.Admit( work.estimatedBytes, GetLoad(), (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), reason, waiting, refused ) )
         {
             if ( refused )
             {
@@ -1142,7 +1136,7 @@ CAssetLibrarySyncJob::Fill( void )
         entry.work = work;
         m_inFlight[ queued.id ] = entry;
         m_lastQueuedTitle = work.title.IsNULLOrEmpty() ? work.itemId : work.title;
-        m_admission.NoteQueued( NowMs(), work.estimatedBytes );
+        m_admission.NoteQueued( (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), work.estimatedBytes );
         MT::CScopeMutex lock( m_dataLock );
         ++m_counts.queued;
         if ( m_inFlight.size() > m_counts.peakInFlight )
@@ -1208,9 +1202,9 @@ CAssetLibrarySyncJob::RecordAttempt( const CAssetLibrarySyncPlanner::SWorkItem& 
         record.listedRevision = work.expectedRevision;
     }
     if ( succeeded )
-        CAssetLibrarySyncPlanner::NoteSucceededAttempt( record, status, NowMs() );
+        CAssetLibrarySyncPlanner::NoteSucceededAttempt( record, status, (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() );
     else
-        CAssetLibrarySyncPlanner::NoteFailedAttempt( record, status, message, NowMs(), m_spec.profile );
+        CAssetLibrarySyncPlanner::NoteFailedAttempt( record, status, message, (Int64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), m_spec.profile );
     TAssetSyncItemRecordVector records( 1, record );
     syncStore.WriteSyncItems( records );
 }
@@ -1429,7 +1423,7 @@ CAssetLibrarySyncJob::Finish( void )
 {GUCEF_TRACE;
 
     SRunCounts counts = GetRunCounts();
-    if ( m_spec.profile.indexAfter && counts.ingested > 0 )
+    if ( m_spec.profile.m_indexAfter && counts.ingested > 0 )
     {
         // the packs that the ingest did not index get their index
         CAssetPipelineRequest index;

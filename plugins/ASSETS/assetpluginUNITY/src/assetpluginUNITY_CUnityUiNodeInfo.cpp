@@ -58,7 +58,7 @@ void
 CUnityUiNodeInfo::Read( const ASSETCONVERTER::CAssetScene& scene, UInt32 nodeIndex )
 {GUCEF_TRACE;
 
-    const ASSETCONVERTER::CAssetNode& source = scene.nodes[ nodeIndex ];
+    const ASSETCONVERTER::CAssetNode& source = scene.m_nodes[ nodeIndex ];
     node = (Int32) nodeIndex;
     parent = source.parent;
     children = source.children;

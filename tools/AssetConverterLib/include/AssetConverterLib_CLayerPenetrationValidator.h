@@ -78,8 +78,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CLayerPenetrationValidator : public CIAssetVa
     static const CORE::CString GarmentPart;     /**< "garment" */
 
     /** The measurement, for the report and for tests */
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SResult
+    class ASSETCONVERTERLIB_PUBLIC_CPP SResult
     {
+        public:
+
         UInt32 bodyVertices;            /**< vertices of the first level of the body */
         UInt32 coveredVertices;         /**< with a garment surface in front */
         UInt32 pokingVertices;          /**< outside every garment surface that lies behind them */

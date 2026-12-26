@@ -441,11 +441,11 @@ class CAgentFixture
         files.convertedStatus = ASSETSTORE::ASSETSTORE_STATUS_NOT_FOUND;
         fake->SetAnswer( ASSETSTORE::CAssetServiceOperations::GetAssetFileSet, ASSETSTORE::ASSETSTORE_STATUS_OK, &files );
         ASSETSTORE::CAssetRecord asset;
-        asset.assetId = "a1";
-        asset.packId = "pk1";
+        asset.m_assetId = "a1";
+        asset.m_packId = "pk1";
         fake->SetAnswer( ASSETSTORE::CAssetServiceOperations::GetAsset, ASSETSTORE::ASSETSTORE_STATUS_OK, &asset );
         ASSETSTORE::CAssetLicence licence;
-        licence.licenceClass = "owned";
+        licence.m_licenceClass = "owned";
         fake->SetAnswer( ASSETSTORE::CAssetServiceOperations::GetLicence, ASSETSTORE::ASSETSTORE_STATUS_OK, &licence );
         ASSETSTORE::CAssetServiceInfo info;
         info.hasOperations = true;

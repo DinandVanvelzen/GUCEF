@@ -675,9 +675,9 @@ CUnityParticleReader::ReadMaterial( TSystem& out )
 
     const ASSETCONVERTER::CAssetScene& scene = m_project.GetScene();
     const Int32 material = out.renderer.material;
-    if ( material < 0 || (size_t) material >= scene.materials.size() )
+    if ( material < 0 || (size_t) material >= scene.m_materials.size() )
         return;
-    const ASSETCONVERTER::CSourceMaterial& source = scene.materials[ material ].source;
+    const ASSETCONVERTER::CSourceMaterial& source = scene.m_materials[ material ].m_source;
     const CORE::CDataNode* floats = source.properties.FindChild( "floats" );
     const CORE::CDataNode* colours = source.properties.FindChild( "colors" );
     const CORE::CString kind = source.properties.GetAttributeValue( "shaderKind" ).AsString();
@@ -1002,8 +1002,8 @@ CUnityParticleReader::Read( const CORE::CDataNode& system              ,
     out.source.SetAttribute( "serializedVersion", CUnityYamlReader::GetInt32( system, "serializedVersion", 0 ) );
 
     ASSETCONVERTER::CAssetScene& scene = m_project.GetScene();
-    scene.particleSystems.push_back( out );
-    return (Int32) scene.particleSystems.size() - 1;
+    scene.m_particleSystems.push_back( out );
+    return (Int32) scene.m_particleSystems.size() - 1;
 }
 
 /*-------------------------------------------------------------------------//

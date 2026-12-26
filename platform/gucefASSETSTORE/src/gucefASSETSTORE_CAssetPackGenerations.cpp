@@ -559,22 +559,22 @@ CAssetPackGenerations::MakeGeneration( const CAssetPackRecord& pack, const TAsse
     generation.SetNodeType( GUCEF_DATATYPE_OBJECT );
     generation.SetAttribute( "format", "gucef.packGeneration" );
     generation.SetAttribute( "version", (UInt32) 1 );
-    generation.SetAttribute( "packId", pack.packId );
-    generation.SetAttribute( "state", CORE::CString( AssetPackStateToString( pack.state ) ) );
-    generation.SetAttribute( "stateReason", pack.stateReason );
-    CORE::CString::StringVector formats( pack.formatsConverted.begin(), pack.formatsConverted.end() );
+    generation.SetAttribute( "packId", pack.m_packId );
+    generation.SetAttribute( "state", CORE::CString( AssetPackStateToString( pack.m_state ) ) );
+    generation.SetAttribute( "stateReason", pack.m_stateReason );
+    CORE::CString::StringVector formats( pack.m_formatsConverted.begin(), pack.m_formatsConverted.end() );
     generation.SetValuesOfChildByName( "formatsConverted", formats );
     CORE::CDataNodeSerializableSettings settings;
-    pack.conversion.Serialize( *generation.AddChild( "conversion", GUCEF_DATATYPE_OBJECT ), settings );
+    pack.m_conversion.Serialize( *generation.AddChild( "conversion", GUCEF_DATATYPE_OBJECT ), settings );
     CORE::CDataNode* list = generation.AddChild( "assets", GUCEF_DATATYPE_ARRAY );
     for ( size_t a=0; a<assets.size(); ++a )
     {
-        if ( assets[ a ].convertedPath.IsNULLOrEmpty() )
+        if ( assets[ a ].m_convertedPath.IsNULLOrEmpty() )
             continue;
         CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
-        entry->SetAttribute( "assetId", assets[ a ].assetId );
-        entry->SetAttribute( "convertedPath", assets[ a ].convertedPath );
-        entry->SetAttribute( "convertedFormat", assets[ a ].convertedFormat );
+        entry->SetAttribute( "assetId", assets[ a ].m_assetId );
+        entry->SetAttribute( "convertedPath", assets[ a ].m_convertedPath );
+        entry->SetAttribute( "convertedFormat", assets[ a ].m_convertedFormat );
     }
     if ( GUCEF_NULL != extra )
         generation.AddChild( *extra )->SetName( "made" );
@@ -588,18 +588,18 @@ CAssetPackGenerations::ApplyGeneration( const CORE::CDataNode& generation, CAsse
 
     if ( "gucef.packGeneration" != generation.GetAttributeValueOrChildValueByName( "format" ).AsString( CORE::CString::Empty, true ) )
         return false;
-    pack.state = AssetPackStateFromString( generation.GetAttributeValueOrChildValueByName( "state" ).AsString( CORE::CString( AssetPackStateToString( pack.state ) ), true ) );
-    pack.stateReason = generation.GetAttributeValueOrChildValueByName( "stateReason" ).AsString( CORE::CString::Empty, true );
+    pack.m_state = AssetPackStateFromString( generation.GetAttributeValueOrChildValueByName( "state" ).AsString( CORE::CString( AssetPackStateToString( pack.m_state ) ), true ) );
+    pack.m_stateReason = generation.GetAttributeValueOrChildValueByName( "stateReason" ).AsString( CORE::CString::Empty, true );
     CORE::CString::StringVector formats;
     generation.GetValuesOfChildByName( "formatsConverted", formats );
-    pack.formatsConverted.clear();
-    pack.formatsConverted.insert( formats.begin(), formats.end() );
+    pack.m_formatsConverted.clear();
+    pack.m_formatsConverted.insert( formats.begin(), formats.end() );
     const CORE::CDataNode* conversion = generation.FindChild( "conversion" );
     if ( GUCEF_NULL != conversion )
     {
         CORE::CDataNodeSerializableSettings settings;
-        pack.conversion = CAssetConversionRecord();
-        pack.conversion.Deserialize( *conversion, settings );
+        pack.m_conversion = CAssetConversionRecord();
+        pack.m_conversion.Deserialize( *conversion, settings );
     }
     GUCEF::map< CORE::CString, const CORE::CDataNode* > converted;
     const CORE::CDataNode* list = generation.FindChild( "assets" );
@@ -611,9 +611,9 @@ CAssetPackGenerations::ApplyGeneration( const CORE::CDataNode& generation, CAsse
     }
     for ( size_t a=0; a<assets.size(); ++a )
     {
-        GUCEF::map< CORE::CString, const CORE::CDataNode* >::const_iterator i = converted.find( assets[ a ].assetId );
-        assets[ a ].convertedPath = i == converted.end() ? CORE::CString::Empty : (*i).second->GetAttributeValueOrChildValueByName( "convertedPath" ).AsString( CORE::CString::Empty, true );
-        assets[ a ].convertedFormat = i == converted.end() ? CORE::CString::Empty : (*i).second->GetAttributeValueOrChildValueByName( "convertedFormat" ).AsString( CORE::CString::Empty, true );
+        GUCEF::map< CORE::CString, const CORE::CDataNode* >::const_iterator i = converted.find( assets[ a ].m_assetId );
+        assets[ a ].m_convertedPath = i == converted.end() ? CORE::CString::Empty : (*i).second->GetAttributeValueOrChildValueByName( "convertedPath" ).AsString( CORE::CString::Empty, true );
+        assets[ a ].m_convertedFormat = i == converted.end() ? CORE::CString::Empty : (*i).second->GetAttributeValueOrChildValueByName( "convertedFormat" ).AsString( CORE::CString::Empty, true );
     }
     return true;
 }

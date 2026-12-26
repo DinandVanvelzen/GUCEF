@@ -127,10 +127,10 @@ AddVertex( CAssetSubMesh& subMesh, const TVector3& p, const TVector3& n, Float32
 {GUCEF_TRACE;
 
     const Float32 values[ 6 ] = { p.x, p.y, p.z, n.x, n.y, n.z };
-    subMesh.positions.insert( subMesh.positions.end(), values, values + 3 );
-    subMesh.normals.insert( subMesh.normals.end(), values + 3, values + 6 );
-    subMesh.uvSets[ 0 ].push_back( u );
-    subMesh.uvSets[ 0 ].push_back( v );
+    subMesh.m_positions.insert( subMesh.m_positions.end(), values, values + 3 );
+    subMesh.m_normals.insert( subMesh.m_normals.end(), values + 3, values + 6 );
+    subMesh.m_uvSets[ 0 ].push_back( u );
+    subMesh.m_uvSets[ 0 ].push_back( v );
 }
 
 /** A ball around the origin with smooth normals */
@@ -154,9 +154,9 @@ AddBall( CAssetMesh& mesh, UInt32 columns, UInt32 rows )
             const UInt32 corners[ 6 ] = { a, a + columns + 1, a + columns + 2, a, a + columns + 2, a + 1 };
             for ( UInt32 t=0; t<2; ++t )
                 if ( !( 0 == r && 1 == t ) && !( rows - 1 == r && 0 == t ) )
-                    subMesh.indices.insert( subMesh.indices.end(), corners + t*3, corners + t*3 + 3 );
+                    subMesh.m_indices.insert( subMesh.m_indices.end(), corners + t*3, corners + t*3 + 3 );
         }
-    subMesh.materialIndex = 0;
+    subMesh.m_materialIndex = 0;
     mesh.subMeshes.push_back( subMesh );
 }
 
@@ -173,7 +173,7 @@ MakeSquare( Float32 height, bool looksUp, Float32 left, Float32 right )
         AddVertex( subMesh, TVector3( x, height, z ), n, left + ( right - left ) * x, z );
     }
     static const UInt32 up[ 6 ] = { 0, 2, 1, 0, 3, 2 }, down[ 6 ] = { 0, 1, 2, 0, 2, 3 };
-    subMesh.indices.assign( looksUp ? up : down, ( looksUp ? up : down ) + 6 );
+    subMesh.m_indices.assign( looksUp ? up : down, ( looksUp ? up : down ) + 6 );
     return subMesh;
 }
 
@@ -195,7 +195,7 @@ WithoutTuning( const CSurfaceTransferSettings& settings = CSurfaceTransferSettin
 {GUCEF_TRACE;
 
     CSurfaceTransferSettings plain( settings );
-    plain.colourOcclusion = plain.heightGradient = plain.curvature = 0.0f;
+    plain.m_colourOcclusion = plain.m_heightGradient = plain.m_curvature = 0.0f;
     return plain;
 }
 
@@ -205,7 +205,7 @@ Bake( const CMaterialSurfaceSampler& source, CAssetMesh& target, UInt32 side, co
 {GUCEF_TRACE;
 
     for ( size_t s=0; s<target.subMeshes.size(); ++s )
-        if ( target.subMeshes[ s ].tangents.empty() )
+        if ( target.subMeshes[ s ].m_tangents.empty() )
             CMeshPreparation::GenerateTangents( target.subMeshes[ s ], 0 );
     CSurfaceTransferBaker::CInput input;
     input.source = &source;
@@ -263,7 +263,7 @@ GetWorstAngle( const CAssetMesh& target, const IMAGE::CPixelMap& normals, bool i
 
     Float32 worst = 0.0f;
     const CAssetSubMesh& subMesh = target.subMeshes[ 0 ];
-    for ( size_t i=0; i+2<subMesh.indices.size(); i+=3 )
+    for ( size_t i=0; i+2<subMesh.m_indices.size(); i+=3 )
         for ( UInt32 place=0; place<4; ++place )
         {
             static const Float32 shares[ 4 ][ 3 ] = { { 0.34f, 0.33f, 0.33f }, { 0.7f, 0.15f, 0.15f }, { 0.15f, 0.7f, 0.15f }, { 0.15f, 0.15f, 0.7f } };
@@ -271,14 +271,14 @@ GetWorstAngle( const CAssetMesh& target, const IMAGE::CPixelMap& normals, bool i
             Float32 u = 0.0f, v = 0.0f, w = 1.0f;
             for ( UInt32 c=0; c<3; ++c )
             {
-                const size_t corner = subMesh.indices[ i+c ];
+                const size_t corner = subMesh.m_indices[ i+c ];
                 const Float32 share = shares[ place ][ c ];
-                p += TVector3( subMesh.positions[ corner*3 ], subMesh.positions[ corner*3+1 ], subMesh.positions[ corner*3+2 ] ) * share;
-                n += TVector3( subMesh.normals[ corner*3 ], subMesh.normals[ corner*3+1 ], subMesh.normals[ corner*3+2 ] ) * share;
-                t += TVector3( subMesh.tangents[ corner*4 ], subMesh.tangents[ corner*4+1 ], subMesh.tangents[ corner*4+2 ] ) * share;
-                w = subMesh.tangents[ corner*4+3 ];
-                u += subMesh.uvSets[ 0 ][ corner*2 ] * share;
-                v += subMesh.uvSets[ 0 ][ corner*2+1 ] * share;
+                p += TVector3( subMesh.m_positions[ corner*3 ], subMesh.m_positions[ corner*3+1 ], subMesh.m_positions[ corner*3+2 ] ) * share;
+                n += TVector3( subMesh.m_normals[ corner*3 ], subMesh.m_normals[ corner*3+1 ], subMesh.m_normals[ corner*3+2 ] ) * share;
+                t += TVector3( subMesh.m_tangents[ corner*4 ], subMesh.m_tangents[ corner*4+1 ], subMesh.m_tangents[ corner*4+2 ] ) * share;
+                w = subMesh.m_tangents[ corner*4+3 ];
+                u += subMesh.m_uvSets[ 0 ][ corner*2 ] * share;
+                v += subMesh.m_uvSets[ 0 ][ corner*2+1 ] * share;
             }
             if ( isNormalised )
             {
@@ -339,17 +339,17 @@ AddMaterials( CAssetScene& scene, const CORE::CString& folder )
     for ( UInt32 m=0; m<2; ++m )
     {
         CAssetTexture texture;
-        texture.name = "ramp" + CORE::UInt32ToString( m );
-        texture.sources.push_back( folder + "/ramp" + CORE::UInt32ToString( m ) + ".png" );
-        if ( !CTextureBaker::SavePng( texture.sources[ 0 ], *MakeRamp( 64, 0 == m ? 40 : 200 ) ) )
+        texture.m_name = "ramp" + CORE::UInt32ToString( m );
+        texture.m_sources.push_back( folder + "/ramp" + CORE::UInt32ToString( m ) + ".png" );
+        if ( !CTextureBaker::SavePng( texture.m_sources[ 0 ], *MakeRamp( 64, 0 == m ? 40 : 200 ) ) )
             return false;
-        scene.textures.push_back( texture );
+        scene.m_textures.push_back( texture );
         CAssetMaterial material;
-        material.name = "material" + CORE::UInt32ToString( m );
-        material.baseColorTexture = CAssetTextureReference( (Int32) m );
-        material.metallicFactor = 0.0f;
-        material.roughnessFactor = 0.6f;
-        scene.materials.push_back( material );
+        material.m_name = "material" + CORE::UInt32ToString( m );
+        material.m_baseColorTexture = CAssetTextureReference( (Int32) m );
+        material.m_metallicFactor = 0.0f;
+        material.m_roughnessFactor = 0.6f;
+        scene.m_materials.push_back( material );
     }
     return true;
 }
@@ -397,9 +397,9 @@ MakeWaves( UInt32 cells, Float32 height, bool hasSmoothNormals, Float32 repeats 
         {
             const UInt32 a = z * ( cells + 1 ) + x;
             const UInt32 corners[ 6 ] = { a, a + cells + 1, a + cells + 2, a, a + cells + 2, a + 1 };
-            subMesh.indices.insert( subMesh.indices.end(), corners, corners + 6 );
+            subMesh.m_indices.insert( subMesh.m_indices.end(), corners, corners + 6 );
         }
-    subMesh.materialIndex = 0;
+    subMesh.m_materialIndex = 0;
     CAssetMesh mesh;
     mesh.name = "Waves";
     mesh.subMeshes.push_back( subMesh );
@@ -424,10 +424,10 @@ TakesMethod( CAssetScene& scene, const CORE::CString& name, const char* method, 
     CConversionReport report;
     report.SelectAsset( name );
     CSurfaceTransferSettings settings;
-    settings.textureSize = 64;
-    settings.compares = false;
+    settings.m_textureSize = 64;
+    settings.m_compares = false;
     CTransferSurfacePostProcessor::TransferScene( scene, settings, "work/transferauto/" + name, name, report );
-    const CORE::CString text = GetReportText( report ) + CCanonicalJson::ToJson( scene.extras );
+    const CORE::CString text = GetReportText( report ) + CCanonicalJson::ToJson( scene.m_extras );
     const bool isTaken = ( text.HasSubstr( CORE::CString( "method " ) + method + "," ) >= 0 || text.HasSubstr( CORE::CString( "\"method\":\"" ) + method + "\"" ) >= 0 ) && text.HasSubstr( reason ) >= 0;
     if ( !isTaken )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SurfaceTransferBakeTests: " << name << " did not take " << method << ": " << text );
@@ -448,14 +448,14 @@ PerformSurfaceTransferBakeTests( void )
     try
     {
         CSurfaceTransferSettings settings;
-        settings.method = CSurfaceTransferSettings::METHOD_PACK;
-        settings.textureSize = 512;
-        settings.maps = CSurfaceTransferSettings::MAP_COLOUR | CSurfaceTransferSettings::MAP_NORMAL;
-        settings.masks.push_back( "team" );
-        settings.tangentFrame = CSurfaceTransferSettings::TANGENTFRAME_NORMALISED;
-        settings.pixelSizeAtNearest = 0.25f;
-        settings.compares = false;
-        settings.comparison.distances.assign( 1, 12.0f );
+        settings.m_method = CSurfaceTransferSettings::METHOD_PACK;
+        settings.m_textureSize = 512;
+        settings.m_maps = CSurfaceTransferSettings::MAP_COLOUR | CSurfaceTransferSettings::MAP_NORMAL;
+        settings.m_masks.push_back( "team" );
+        settings.m_tangentFrame = CSurfaceTransferSettings::TANGENTFRAME_NORMALISED;
+        settings.m_pixelSizeAtNearest = 0.25f;
+        settings.m_compares = false;
+        settings.m_comparison.distances.assign( 1, 12.0f );
         CORE::CDataNode node( "settings", GUCEF_DATATYPE_OBJECT );
         settings.Serialize( node );
         CSurfaceTransferSettings read;
@@ -464,8 +464,8 @@ PerformSurfaceTransferBakeTests( void )
         CORE::CDataNode again( "settings", GUCEF_DATATYPE_OBJECT );
         read.Serialize( again );
         ASSERT_TRUE( CCanonicalJson::ToJson( node ) == CCanonicalJson::ToJson( again ) );
-        ASSERT_TRUE( CSurfaceTransferSettings::METHOD_PACK == read.method && 512 == read.textureSize && 3 == read.maps && 1 == read.masks.size() && !read.compares );
-        ASSERT_TRUE( CSurfaceTransferSettings::TANGENTFRAME_NORMALISED == read.tangentFrame && 1 == read.comparison.distances.size() && Near( 0.25f, read.pixelSizeAtNearest ) );
+        ASSERT_TRUE( CSurfaceTransferSettings::METHOD_PACK == read.m_method && 512 == read.m_textureSize && 3 == read.m_maps && 1 == read.m_masks.size() && !read.m_compares );
+        ASSERT_TRUE( CSurfaceTransferSettings::TANGENTFRAME_NORMALISED == read.m_tangentFrame && 1 == read.m_comparison.distances.size() && Near( 0.25f, read.m_pixelSizeAtNearest ) );
 
         static const char* const wrong[] = { "{\"method\":\"best\"}", "{\"textureSize\":500}", "{\"samplesPerSide\":0}", "{\"tangentFrame\":\"other\"}", "{\"maps\":[\"height\"]}",
                                              "{\"maxDistance\":2}", "{\"comparison\":{\"distances\":[0]}}" };
@@ -495,9 +495,9 @@ PerformSurfaceTransferBakeTests( void )
         for ( UInt32 frame=0; frame<2; ++frame )
         {
             CSurfaceTransferSettings settings;
-            settings.maxDistance = 0.1f;
-            settings.samplesPerSide = 2;
-            settings.tangentFrame = 0 == frame ? CSurfaceTransferSettings::TANGENTFRAME_INTERPOLATED : CSurfaceTransferSettings::TANGENTFRAME_NORMALISED;
+            settings.m_maxDistance = 0.1f;
+            settings.m_samplesPerSide = 2;
+            settings.m_tangentFrame = 0 == frame ? CSurfaceTransferSettings::TANGENTFRAME_INTERPOLATED : CSurfaceTransferSettings::TANGENTFRAME_NORMALISED;
             CSurfaceTransferBaker::CResult result;
             ASSERT_TRUE( Bake( sampler, target, 512, settings, result ) );
             ASSERT_TRUE( !result.normal.IsNULL() );
@@ -522,18 +522,18 @@ PerformSurfaceTransferBakeTests( void )
         CAssetSubMesh& square = target.subMeshes[ 0 ];
         for ( size_t v=0; v<4; ++v )
         {
-            TVector3 normal( square.positions[ v*3 ] - 0.5f, 0.8f, square.positions[ v*3+2 ] - 0.5f );
+            TVector3 normal( square.m_positions[ v*3 ] - 0.5f, 0.8f, square.m_positions[ v*3+2 ] - 0.5f );
             normal.TryNormalize( normal, 1.0e-6f );
-            square.normals[ v*3 ] = normal.x;
-            square.normals[ v*3+1 ] = normal.y;
-            square.normals[ v*3+2 ] = normal.z;
+            square.m_normals[ v*3 ] = normal.x;
+            square.m_normals[ v*3+1 ] = normal.y;
+            square.m_normals[ v*3+2 ] = normal.z;
         }
         CMaterialSurfaceSampler sampler;
         ASSERT_TRUE( sampler.SetGeometry( source ) );
         for ( UInt32 frame=0; frame<2; ++frame )
         {
             CSurfaceTransferSettings settings;
-            settings.tangentFrame = 0 == frame ? CSurfaceTransferSettings::TANGENTFRAME_INTERPOLATED : CSurfaceTransferSettings::TANGENTFRAME_NORMALISED;
+            settings.m_tangentFrame = 0 == frame ? CSurfaceTransferSettings::TANGENTFRAME_INTERPOLATED : CSurfaceTransferSettings::TANGENTFRAME_NORMALISED;
             CSurfaceTransferBaker::CResult result;
             ASSERT_TRUE( Bake( sampler, target, 256, settings, result ) );
             ASSERT_TRUE( !result.normal.IsNULL() );
@@ -677,9 +677,9 @@ PerformSurfaceTransferBakeTests( void )
         CAssetSubMesh* const parts[ 3 ] = { &source.subMeshes[ 0 ], &source.subMeshes[ 1 ], &target.subMeshes[ 0 ] };
         for ( UInt32 p=0; p<3; ++p )
         {
-            parts[ p ]->influencesPerVertex = 1;
-            parts[ p ]->joints.assign( 4, 0 == p ? 0 : 3 );
-            parts[ p ]->weights.assign( 4, 1.0f );
+            parts[ p ]->m_influencesPerVertex = 1;
+            parts[ p ]->m_joints.assign( 4, 0 == p ? 0 : 3 );
+            parts[ p ]->m_weights.assign( 4, 1.0f );
         }
         CMaterialSurfaceSampler sampler;
         sampler.AddSurface( MakeSurface( 1.0f, 0.0f, 0.0f ) );
@@ -719,7 +719,7 @@ PerformSurfaceTransferBakeTests( void )
         for ( UInt32 c=0; c<5; ++c )
             AddVertex( bulge, TVector3( corners[ c ][ 0 ], corners[ c ][ 1 ], corners[ c ][ 2 ] ), TVector3( 0.0f, 1.0f, 0.0f ), 0.0f, 0.0f );
         static const UInt32 sides[ 12 ] = { 0, 4, 1, 1, 4, 2, 2, 4, 3, 3, 4, 0 };
-        bulge.indices.assign( sides, sides + 12 );
+        bulge.m_indices.assign( sides, sides + 12 );
         source.subMeshes.push_back( bulge );
         // of the square around it only the strip behind is there, so nothing else is under the bulge
         static const Float32 low[ 3 ] = { 0.0f, -1.0f, 0.0f }, high[ 3 ] = { 1.0f, 1.0f, 0.3f };
@@ -730,7 +730,7 @@ PerformSurfaceTransferBakeTests( void )
         ASSERT_TRUE( sampler.SetGeometry( source ) );
         CSurfaceTransferBaker::CResult one, many;
         CSurfaceTransferSettings settings;
-        settings.maxDistance = 0.05f;
+        settings.m_maxDistance = 0.05f;
         ASSERT_TRUE( Bake( sampler, target, 64, settings, one, CSurfaceTransferBaker::TInt32Vector(), 1 ) );
         ASSERT_TRUE( Bake( sampler, target, 64, settings, many, CSurfaceTransferBaker::TInt32Vector(), 8 ) );
         ASSERT_TRUE( IsChannel( one, 0.5f, 0.5f, 1 ) && IsChannel( one, 0.5f, 0.4f, 1 ) && IsChannel( one, 0.5f, 0.1f, 0 ) );
@@ -752,11 +752,11 @@ PerformSurfaceTransferBakeTests( void )
         CAssetScene scene;
         ASSERT_TRUE( AddMaterials( scene, "work/transfernew" ) );
         CAssetTexture relief;
-        relief.sources.push_back( "work/transfernew/relief.png" );
-        relief.usage = TEXTUREUSAGE_NORMAL;
-        ASSERT_TRUE( CTextureBaker::SavePng( relief.sources[ 0 ], *MakeRamp( 64, 230 ) ) );
-        scene.materials[ 0 ].normalTexture = CAssetTextureReference( (Int32) scene.textures.size() );
-        scene.textures.push_back( relief );
+        relief.m_sources.push_back( "work/transfernew/relief.png" );
+        relief.m_usage = TEXTUREUSAGE_NORMAL;
+        ASSERT_TRUE( CTextureBaker::SavePng( relief.m_sources[ 0 ], *MakeRamp( 64, 230 ) ) );
+        scene.m_materials[ 0 ].m_normalTexture = CAssetTextureReference( (Int32) scene.m_textures.size() );
+        scene.m_textures.push_back( relief );
         CAssetMesh ball;
         ball.name = "Ball";
         AddBall( ball, 64, 32 );
@@ -767,41 +767,41 @@ PerformSurfaceTransferBakeTests( void )
         CAssetSubMesh halves[ 2 ];
         ball.subMeshes[ 0 ].ExtractTriangles( upper, halves[ 0 ] );
         ball.subMeshes[ 0 ].ExtractTriangles( lower, halves[ 1 ] );
-        halves[ 1 ].materialIndex = 1;
+        halves[ 1 ].m_materialIndex = 1;
         ball.subMeshes.assign( halves, halves + 2 );
-        scene.meshes.push_back( ball );
-        scene.nodes[ scene.AddNode( "Ball" ) ].mesh = 0;
-        scene.settings.AddChild( "TransferSurface", GUCEF_DATATYPE_OBJECT );
+        scene.m_meshes.push_back( ball );
+        scene.m_nodes[ scene.AddNode( "Ball" ) ].mesh = 0;
+        scene.m_settings.AddChild( "TransferSurface", GUCEF_DATATYPE_OBJECT );
 
         CConversionReport report;
         CMeshSimplifySettings simplify;
-        simplify.triangles = 300;
+        simplify.m_triangles = 300;
         ASSERT_TRUE( 1 == CSimplifyMeshesPostProcessor::SimplifyScene( scene, simplify, report ) );
-        ASSERT_FALSE( scene.surfaceTransferSource.IsEmpty() );
+        ASSERT_FALSE( scene.m_surfaceTransferSource.IsEmpty() );
         CSurfaceTransferSettings settings;
-        settings.textureSize = 256;
+        settings.m_textureSize = 256;
         ASSERT_TRUE( 1 == CTransferSurfacePostProcessor::TransferScene( scene, settings, "work/transfernew/out", "ball", report ) );
 
-        ASSERT_TRUE( scene.surfaceTransferSource.IsEmpty() );
-        ASSERT_TRUE( 1 == scene.materials.size() && scene.materials[ 0 ].name == "ball_surface0" );
-        ASSERT_TRUE( scene.materials[ 0 ].baseColorTexture.IsUsed() && scene.materials[ 0 ].normalTexture.IsUsed() );
-        ASSERT_TRUE( Near( 1.0f, scene.materials[ 0 ].baseColorFactor[ 0 ] ) );
-        for ( size_t t=0; t<scene.textures.size(); ++t )
-            ASSERT_TRUE( 256 == scene.textures[ t ].maxSize );
-        for ( size_t s=0; s<scene.meshes[ 0 ].subMeshes.size(); ++s )
+        ASSERT_TRUE( scene.m_surfaceTransferSource.IsEmpty() );
+        ASSERT_TRUE( 1 == scene.m_materials.size() && scene.m_materials[ 0 ].m_name == "ball_surface0" );
+        ASSERT_TRUE( scene.m_materials[ 0 ].m_baseColorTexture.IsUsed() && scene.m_materials[ 0 ].m_normalTexture.IsUsed() );
+        ASSERT_TRUE( Near( 1.0f, scene.m_materials[ 0 ].m_baseColorFactor[ 0 ] ) );
+        for ( size_t t=0; t<scene.m_textures.size(); ++t )
+            ASSERT_TRUE( 256 == scene.m_textures[ t ].m_maxSize );
+        for ( size_t s=0; s<scene.m_meshes[ 0 ].subMeshes.size(); ++s )
         {
-            const CAssetSubMesh& subMesh = scene.meshes[ 0 ].subMeshes[ s ];
-            ASSERT_TRUE( 0 == subMesh.materialIndex && subMesh.HasTangents() && subMesh.uvSets[ 0 ].size() == (size_t) subMesh.GetVertexCount() * 2 );
-            for ( size_t i=0; i<subMesh.uvSets[ 0 ].size(); ++i )
-                ASSERT_TRUE( subMesh.uvSets[ 0 ][ i ] >= 0.0f && subMesh.uvSets[ 0 ][ i ] <= 1.0f );
+            const CAssetSubMesh& subMesh = scene.m_meshes[ 0 ].subMeshes[ s ];
+            ASSERT_TRUE( 0 == subMesh.m_materialIndex && subMesh.HasTangents() && subMesh.m_uvSets[ 0 ].size() == (size_t) subMesh.GetVertexCount() * 2 );
+            for ( size_t i=0; i<subMesh.m_uvSets[ 0 ].size(); ++i )
+                ASSERT_TRUE( subMesh.m_uvSets[ 0 ][ i ] >= 0.0f && subMesh.m_uvSets[ 0 ][ i ] <= 1.0f );
         }
         CORE::CDataNode values;
         ASSERT_TRUE( CCanonicalJson::Load( "work/transfernew/out/surface0_comparison.json", values ) );
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "SurfaceTransferBakeTests: difference " << values.GetAttributeValue( "difference" ).AsString() << ", " << CCanonicalJson::ToJson( scene.extras ) );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "SurfaceTransferBakeTests: difference " << values.GetAttributeValue( "difference" ).AsString() << ", " << CCanonicalJson::ToJson( scene.m_extras ) );
         ASSERT_FALSE( values.GetAttributeValue( "isAboveLimit" ).AsBool( true ) );
         IMAGE::TPixelMapPtr sheet;
         ASSERT_TRUE( CTextureBaker::LoadPicture( "work/transfernew/out/surface0_comparison.png", sheet ) );
-        ASSERT_TRUE( GUCEF_NULL != scene.extras.FindChild( CTransferSurfacePostProcessor::ExtrasName ) );
+        ASSERT_TRUE( GUCEF_NULL != scene.m_extras.FindChild( CTransferSurfacePostProcessor::ExtrasName ) );
     }
     catch ( ... )
     {
@@ -821,29 +821,29 @@ PerformSurfaceTransferBakeTests( void )
         for ( UInt32 p=0; p<2; ++p )
         {
             mesh.subMeshes.push_back( MakeSquare( 0.5f * (Float32) p, true, 0.0f, 0.6f ) );
-            mesh.subMeshes.back().materialIndex = (Int32) p;
+            mesh.subMeshes.back().m_materialIndex = (Int32) p;
         }
-        scene.meshes.push_back( mesh );
-        scene.nodes[ scene.AddNode( "Plates" ) ].mesh = 0;
+        scene.m_meshes.push_back( mesh );
+        scene.m_nodes[ scene.AddNode( "Plates" ) ].mesh = 0;
         const CAssetScene before( scene );
         CConversionReport report;
         CSurfaceTransferSettings settings = WithoutTuning();
-        settings.method = CSurfaceTransferSettings::METHOD_PACK;
-        settings.textureSize = 256;
-        settings.maps = CSurfaceTransferSettings::MAP_COLOUR | CSurfaceTransferSettings::MAP_ROUGHNESS;
+        settings.m_method = CSurfaceTransferSettings::METHOD_PACK;
+        settings.m_textureSize = 256;
+        settings.m_maps = CSurfaceTransferSettings::MAP_COLOUR | CSurfaceTransferSettings::MAP_ROUGHNESS;
         // the same mesh as the shape of a collider only has no surface to take over
-        const UInt32 shape = (UInt32) scene.meshes.size();
-        scene.meshes.push_back( CAssetMesh( scene.meshes[ 0 ] ) );
+        const UInt32 shape = (UInt32) scene.m_meshes.size();
+        scene.m_meshes.push_back( CAssetMesh( scene.m_meshes[ 0 ] ) );
         CAssetCollider collider;
         collider.meshIndex = (Int32) shape;
-        scene.nodes[ 0 ].colliders.push_back( collider );
-        const size_t shapeSubMeshes = scene.meshes[ shape ].subMeshes.size();
+        scene.m_nodes[ 0 ].colliders.push_back( collider );
+        const size_t shapeSubMeshes = scene.m_meshes[ shape ].subMeshes.size();
         ASSERT_TRUE( 1 == CTransferSurfacePostProcessor::TransferScene( scene, settings, "work/transferpack/out", "plates", report ) );
-        ASSERT_TRUE( shapeSubMeshes == scene.meshes[ shape ].subMeshes.size() );
-        ASSERT_TRUE( 1 == scene.materials.size() && 1 == scene.textures.size() && Near( 0.6f, scene.materials[ 0 ].roughnessFactor, 0.003f ) );
+        ASSERT_TRUE( shapeSubMeshes == scene.m_meshes[ shape ].subMeshes.size() );
+        ASSERT_TRUE( 1 == scene.m_materials.size() && 1 == scene.m_textures.size() && Near( 0.6f, scene.m_materials[ 0 ].m_roughnessFactor, 0.003f ) );
         CMaterialSurfaceSampler old, made;
         CORE::CString problem;
-        ASSERT_TRUE( old.SetMesh( before, before.meshes[ 0 ], report, problem ) && made.SetMesh( scene, scene.meshes[ 0 ], report, problem ) );
+        ASSERT_TRUE( old.SetMesh( before, before.m_meshes[ 0 ], report, problem ) && made.SetMesh( scene, scene.m_meshes[ 0 ], report, problem ) );
         const Float32 difference = GetColourDifference( old, made );
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "SurfaceTransferBakeTests: packed: " << difference );
         ASSERT_TRUE( difference < 0.01f );
@@ -861,22 +861,22 @@ PerformSurfaceTransferBakeTests( void )
         {
             CAssetScene scene;
             CAssetMaterial material;
-            material.name = "special";
+            material.m_name = "special";
             if ( 0 == kind )
-                material.alphaMode = ALPHAMODE_BLEND;
+                material.m_alphaMode = ALPHAMODE_BLEND;
             else
-                material.extensions.AddChild( 1 == kind ? "KHR_materials_clearcoat" : "GUCEF_material_graph", GUCEF_DATATYPE_OBJECT );
-            scene.materials.push_back( material );
+                material.m_extensions.AddChild( 1 == kind ? "KHR_materials_clearcoat" : "GUCEF_material_graph", GUCEF_DATATYPE_OBJECT );
+            scene.m_materials.push_back( material );
             CAssetMesh mesh;
             mesh.subMeshes.push_back( MakeSquare( 0.0f, true, 0.0f, 1.0f ) );
-            mesh.subMeshes[ 0 ].materialIndex = 0;
-            scene.meshes.push_back( mesh );
-            scene.nodes[ scene.AddNode( "Plate" ) ].mesh = 0;
+            mesh.subMeshes[ 0 ].m_materialIndex = 0;
+            scene.m_meshes.push_back( mesh );
+            scene.m_nodes[ scene.AddNode( "Plate" ) ].mesh = 0;
             CConversionReport report;
             CSurfaceTransferSettings settings;
-            settings.method = CSurfaceTransferSettings::METHOD_NEWLAYOUT;
+            settings.m_method = CSurfaceTransferSettings::METHOD_NEWLAYOUT;
             ASSERT_TRUE( 0 == CTransferSurfacePostProcessor::TransferScene( scene, settings, "work/transferleft", "plate", report ) );
-            ASSERT_TRUE( 1 == scene.materials.size() && scene.materials[ 0 ].name == "special" && 4 == scene.meshes[ 0 ].subMeshes[ 0 ].GetVertexCount() );
+            ASSERT_TRUE( 1 == scene.m_materials.size() && scene.m_materials[ 0 ].m_name == "special" && 4 == scene.m_meshes[ 0 ].subMeshes[ 0 ].GetVertexCount() );
         }
     }
     catch ( ... )
@@ -945,8 +945,8 @@ PerformSurfaceTransferBakeTests( void )
 
         // the last quarter of the columns takes the texels of the first
         for ( UInt32 v=0; v<reduced.subMeshes[ 0 ].GetVertexCount(); ++v )
-            if ( reduced.subMeshes[ 0 ].uvSets[ 0 ][ (size_t) v*2 ] > 0.76f )
-                reduced.subMeshes[ 0 ].uvSets[ 0 ][ (size_t) v*2 ] -= 0.75f;
+            if ( reduced.subMeshes[ 0 ].m_uvSets[ 0 ][ (size_t) v*2 ] > 0.76f )
+                reduced.subMeshes[ 0 ].m_uvSets[ 0 ][ (size_t) v*2 ] -= 0.75f;
         TSelector::Measure( source, sets, reduced, sets, 0.03f, measures );
         ASSERT_TRUE( measures.hasOverlaps && measures.crossedPart > 0.2f && measures.crossedPart < 0.32f );
 
@@ -978,42 +978,42 @@ PerformSurfaceTransferBakeTests( void )
 
         // a floor of 20 by 20 metres whose texture repeats
         CAssetScene floor( materials );
-        floor.meshes.push_back( MakeWaves( 4, 0.0f, true, 10.0f ) );
-        CAssetNode& node = floor.nodes[ floor.AddNode( "Floor" ) ];
+        floor.m_meshes.push_back( MakeWaves( 4, 0.0f, true, 10.0f ) );
+        CAssetNode& node = floor.m_nodes[ floor.AddNode( "Floor" ) ];
         node.mesh = 0;
         node.transform.scale = TVector3( 20.0f, 20.0f, 20.0f );
         ASSERT_TRUE( TakesMethod( floor, "floor", "leave", "400 square metres" ) );
-        ASSERT_TRUE( 2 == floor.materials.size() && 10.0f == floor.meshes[ 0 ].subMeshes[ 0 ].uvSets[ 0 ][ 8 ] );
+        ASSERT_TRUE( 2 == floor.m_materials.size() && 10.0f == floor.m_meshes[ 0 ].subMeshes[ 0 ].m_uvSets[ 0 ][ 8 ] );
 
         // a ball that keeps most of its triangles
         CAssetScene ball( materials );
         CAssetMesh fine;
         fine.name = "Ball";
         AddBall( fine, 64, 32 );
-        ball.meshes.push_back( fine );
-        ball.nodes[ ball.AddNode( "Ball" ) ].mesh = 0;
-        ball.settings.AddChild( "TransferSurface", GUCEF_DATATYPE_OBJECT );
+        ball.m_meshes.push_back( fine );
+        ball.m_nodes[ ball.AddNode( "Ball" ) ].mesh = 0;
+        ball.m_settings.AddChild( "TransferSurface", GUCEF_DATATYPE_OBJECT );
         CAssetScene less( ball );
         CConversionReport report;
         CMeshSimplifySettings simplify;
-        simplify.ratio = 0.6f;
+        simplify.m_ratio = 0.6f;
         ASSERT_TRUE( 1 == CSimplifyMeshesPostProcessor::SimplifyScene( ball, simplify, report ) );
         ASSERT_TRUE( TakesMethod( ball, "ball", "keep", "still good" ) );
-        ASSERT_TRUE( 0 == ball.meshes[ 0 ].subMeshes[ 0 ].materialIndex && ball.materials[ 0 ].name == "material0" && ball.surfaceTransferSource.IsEmpty() );
+        ASSERT_TRUE( 0 == ball.m_meshes[ 0 ].subMeshes[ 0 ].m_materialIndex && ball.m_materials[ 0 ].m_name == "material0" && ball.m_surfaceTransferSource.IsEmpty() );
 
         // the same with a tenth of them
-        simplify.ratio = 0.1f;
+        simplify.m_ratio = 0.1f;
         ASSERT_TRUE( 1 == CSimplifyMeshesPostProcessor::SimplifyScene( less, simplify, report ) );
         ASSERT_TRUE( TakesMethod( less, "less", "newLayout", "the vertices moved" ) );
 
         // waves of which the normals are gone
         CAssetScene waves( materials );
-        waves.meshes.push_back( MakeWaves( 32, 0.0f, false, 1.0f ) );
-        waves.nodes[ waves.AddNode( "Waves" ) ].mesh = 0;
-        ASSERT_TRUE( waves.surfaceTransferSource.AddMesh( 0, MakeWaves( 48, 0.02f, true, 1.0f ) ) );
-        const CAssetSubMesh::TFloatVector uvs( waves.meshes[ 0 ].subMeshes[ 0 ].uvSets[ 0 ] );
+        waves.m_meshes.push_back( MakeWaves( 32, 0.0f, false, 1.0f ) );
+        waves.m_nodes[ waves.AddNode( "Waves" ) ].mesh = 0;
+        ASSERT_TRUE( waves.m_surfaceTransferSource.AddMesh( 0, MakeWaves( 48, 0.02f, true, 1.0f ) ) );
+        const CAssetSubMesh::TFloatVector uvs( waves.m_meshes[ 0 ].subMeshes[ 0 ].m_uvSets[ 0 ] );
         ASSERT_TRUE( TakesMethod( waves, "waves", "rebake", "the normals fit on" ) );
-        ASSERT_TRUE( uvs == waves.meshes[ 0 ].subMeshes[ 0 ].uvSets[ 0 ] && 1 == waves.materials.size() && waves.materials[ 0 ].normalTexture.IsUsed() );
+        ASSERT_TRUE( uvs == waves.m_meshes[ 0 ].subMeshes[ 0 ].m_uvSets[ 0 ] && 1 == waves.m_materials.size() && waves.m_materials[ 0 ].m_normalTexture.IsUsed() );
 
         // two plates with a material each
         CAssetScene plates( materials );
@@ -1022,12 +1022,12 @@ PerformSurfaceTransferBakeTests( void )
         for ( UInt32 p=0; p<2; ++p )
         {
             pair.subMeshes.push_back( MakeSquare( 0.5f * (Float32) p, true, 0.0f, 1.0f ) );
-            pair.subMeshes.back().materialIndex = (Int32) p;
+            pair.subMeshes.back().m_materialIndex = (Int32) p;
         }
-        plates.meshes.push_back( pair );
-        plates.nodes[ plates.AddNode( "Plates" ) ].mesh = 0;
+        plates.m_meshes.push_back( pair );
+        plates.m_nodes[ plates.AddNode( "Plates" ) ].mesh = 0;
         ASSERT_TRUE( TakesMethod( plates, "plates", "pack", "2 materials" ) );
-        ASSERT_TRUE( 1 == plates.materials.size() );
+        ASSERT_TRUE( 1 == plates.m_materials.size() );
     }
     catch ( ... )
     {

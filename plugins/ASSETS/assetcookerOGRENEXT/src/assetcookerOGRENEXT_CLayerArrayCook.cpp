@@ -184,8 +184,8 @@ CLayerArrayCook::ReadLayers( const CORE::CDataNode& set, const CORE::CString& su
         const CORE::CDataNode& entry = *(*i);
         const CORE::CString material = entry.GetAttributeValueOrChildValueByName( "material" ).AsString();
         CLayer layer;
-        for ( size_t m=0; m<m_scene.materials.size() && layer.material < 0; ++m )
-            if ( m_scene.materials[ m ].name == material )
+        for ( size_t m=0; m<m_scene.m_materials.size() && layer.material < 0; ++m )
+            if ( m_scene.m_materials[ m ].m_name == material )
                 layer.material = (Int32) m;
         if ( layer.material < 0 )
         {
@@ -214,17 +214,17 @@ CLayerArrayCook::GetPicture( const ASSETCONVERTER::CAssetTextureReference& refer
     texels.clear();
     if ( !CMaterialPlan::IsPicture( m_scene, reference ) )
         return true;
-    const ASSETCONVERTER::CAssetTexture& texture = m_scene.textures[ reference.textureIndex ];
+    const ASSETCONVERTER::CAssetTexture& texture = m_scene.m_textures[ reference.textureIndex ];
     IMAGE::TPixelMapPtr pixels;
     IMAGE::CPixelMapChannelAccess::TFloatVector values;
     CORE::CString name, problem;
     if ( !ASSETCONVERTER::CTextureBaker::BakePicture( texture, pixels, name, problem ) || pixels.IsNULL() || !IMAGE::CPixelMapChannelAccess::Read( *pixels, values ) || values.empty() )
     {
-        m_report.AddError( COgreNextCooker::TargetName, texture.name, "the texture of a layer cannot be read: " + problem );
+        m_report.AddError( COgreNextCooker::TargetName, texture.m_name, "the texture of a layer cannot be read: " + problem );
         return false;
     }
     if ( reference.hasTransform )
-        m_report.AddApproximation( COgreNextCooker::TargetName, texture.name, "a slice of a layer array has the whole texture: its transform is left out" );
+        m_report.AddApproximation( COgreNextCooker::TargetName, texture.m_name, "a slice of a layer array has the whole texture: its transform is left out" );
 
     const UInt32 channels = pixels->GetNumberOfChannelsPerPixel();
     const size_t count = (size_t) pixels->GetWidthInPixels() * pixels->GetHeightInPixels();
@@ -251,13 +251,13 @@ CLayerArrayCook::GetSliceSize( const CORE::CDataNode& set, const TLayerVector& l
 {GUCEF_TRACE;
 
     UInt32 limit = MATH::Clamp( set.GetAttributeValueOrChildValueByName( "size" ).AsUInt32( MaxSliceSize ), (UInt32) MinSliceSize, (UInt32) MaxSliceSize );
-    if ( 0 != m_profile.maxTextureSize )
-        limit = std::min( limit, std::max( m_profile.maxTextureSize, (UInt32) MinSliceSize ) );
+    if ( 0 != m_profile.m_maxTextureSize )
+        limit = std::min( limit, std::max( m_profile.m_maxTextureSize, (UInt32) MinSliceSize ) );
     UInt32 largest = 1;
     for ( size_t l=0; l<layers.size(); ++l )
     {
-        const ASSETCONVERTER::CAssetMaterial& material = m_scene.materials[ layers[ l ].material ];
-        const ASSETCONVERTER::CAssetTextureReference* const references[ 2 ] = { &material.baseColorTexture, &material.normalTexture };
+        const ASSETCONVERTER::CAssetMaterial& material = m_scene.m_materials[ layers[ l ].material ];
+        const ASSETCONVERTER::CAssetTextureReference* const references[ 2 ] = { &material.m_baseColorTexture, &material.m_normalTexture };
         for ( UInt32 i=0; i<2 && largest < limit; ++i )
         {
             UInt32 width = 0, height = 0;
@@ -317,7 +317,7 @@ CLayerArrayCook::GetSlicePicture( const ASSETCONVERTER::CAssetTextureReference& 
     IMAGE::CPixelMapChannelAccess::TFloatVector result;
     if ( !IMAGE::CPixelMapResampler::ResampleChannels( &picture[ 0 ], width, height, 4, size, size, filter, IMAGE::WRAPMODE_REPEAT, result ) )
     {
-        m_report.AddError( COgreNextCooker::TargetName, m_scene.textures[ reference.textureIndex ].name, "the texture of a layer cannot be scaled" );
+        m_report.AddError( COgreNextCooker::TargetName, m_scene.m_textures[ reference.textureIndex ].m_name, "the texture of a layer cannot be scaled" );
         return false;
     }
     texels.assign( result.begin(), result.end() );
@@ -341,37 +341,37 @@ bool
 CLayerArrayCook::MakeLayer( const CLayer& layer, UInt32 size, CLevel& level )
 {GUCEF_TRACE;
 
-    const ASSETCONVERTER::CAssetMaterial& material = m_scene.materials[ layer.material ];
-    const CORE::CDataNode* extension = material.extensions.FindChild( HeightExtension );
+    const ASSETCONVERTER::CAssetMaterial& material = m_scene.m_materials[ layer.material ];
+    const CORE::CDataNode* extension = material.m_extensions.FindChild( HeightExtension );
     const ASSETCONVERTER::CAssetTextureReference height( GUCEF_NULL != extension ? extension->GetAttributeValueOrChildValueByName( "heightTexture" ).AsInt32( -1 ) : -1 );
     const Float32 heightConstant = GUCEF_NULL != extension ? extension->GetAttributeValueOrChildValueByName( "heightConstant" ).AsFloat32( MiddleValue ) : MiddleValue;
     const UInt32 heightChannel = GUCEF_NULL != extension ? extension->GetAttributeValueOrChildValueByName( "heightChannel" ).AsUInt32( 0 ) & 3 : 0;
     TFloatVector heights, roughness, occlusion, emission;
-    if ( !GetSlicePicture( material.baseColorTexture, true, false, false, 1.0f, size, level.colours ) ||
+    if ( !GetSlicePicture( material.m_baseColorTexture, true, false, false, 1.0f, size, level.colours ) ||
          !GetSlicePicture( height, false, false, false, 1.0f, size, heights ) ||
-         !GetSlicePicture( material.normalTexture, false, true, false, material.normalTexture.scale, size, level.normals ) ||
-         !GetSlicePicture( material.metallicRoughnessTexture, false, false, true, material.roughnessFactor, size, roughness ) ||
-         !GetSlicePicture( material.occlusionTexture, false, false, false, 1.0f, size, occlusion ) ||
-         !GetSlicePicture( material.emissiveTexture, true, false, false, 1.0f, size, emission ) )
+         !GetSlicePicture( material.m_normalTexture, false, true, false, material.m_normalTexture.scale, size, level.normals ) ||
+         !GetSlicePicture( material.m_metallicRoughnessTexture, false, false, true, material.m_roughnessFactor, size, roughness ) ||
+         !GetSlicePicture( material.m_occlusionTexture, false, false, false, 1.0f, size, occlusion ) ||
+         !GetSlicePicture( material.m_emissiveTexture, true, false, false, 1.0f, size, emission ) )
         return false;
 
     const bool hasHeight = CMaterialPlan::IsPicture( m_scene, height );
-    const Float32 brightest = std::max( material.emissiveFactor[ 0 ], std::max( material.emissiveFactor[ 1 ], material.emissiveFactor[ 2 ] ) );
+    const Float32 brightest = std::max( material.m_emissiveFactor[ 0 ], std::max( material.m_emissiveFactor[ 1 ], material.m_emissiveFactor[ 2 ] ) );
     level.surfaces.assign( level.colours.size(), 0.0f );
     for ( size_t t=0; t<level.colours.size(); t+=4 )
     {
         for ( UInt32 c=0; c<3; ++c )
-            level.colours[ t + c ] *= material.baseColorFactor[ c ];
+            level.colours[ t + c ] *= material.m_baseColorFactor[ c ];
         level.colours[ t + 3 ] = hasHeight ? heights[ t + heightChannel ] : heightConstant;
         // green goes up in the picture and the rows go down
         if ( !layer.isWall )
             level.normals[ t + 1 ] = -level.normals[ t + 1 ];
         level.normals[ t + 3 ] = roughness[ t + 1 ];
-        level.surfaces[ t + 1 ] = 1.0f + ( occlusion[ t ] - 1.0f ) * material.occlusionTexture.scale;
+        level.surfaces[ t + 1 ] = 1.0f + ( occlusion[ t ] - 1.0f ) * material.m_occlusionTexture.scale;
         level.surfaces[ t + 2 ] = layer.porosity;
         Float32 light = 0.0f;
         for ( UInt32 c=0; c<3 && brightest > 0.0f; ++c )
-            light = std::max( light, emission[ t + c ] * material.emissiveFactor[ c ] / brightest );
+            light = std::max( light, emission[ t + c ] * material.m_emissiveFactor[ c ] / brightest );
         level.surfaces[ t + 3 ] = light;
     }
     if ( layer.isWall )
@@ -443,8 +443,8 @@ CLayerArrayCook::GetBlockFormat( EArray kind ) const
 
     typedef ASSETCONVERTER::CTextureEncoder TEncoder;
     CORE::CString format = m_profile.GetTextureFormat( ARRAY_COLOUR == kind ? ASSETCONVERTER::TEXTUREUSAGE_COLOUR : ( ARRAY_NORMAL == kind ? ASSETCONVERTER::TEXTUREUSAGE_NORMAL : ASSETCONVERTER::TEXTUREUSAGE_MASK ) );
-    if ( ARRAY_COLOUR == kind && !m_profile.alphaTextureFormat.IsNULLOrEmpty() )
-        format = m_profile.alphaTextureFormat;
+    if ( ARRAY_COLOUR == kind && !m_profile.m_alphaTextureFormat.IsNULLOrEmpty() )
+        format = m_profile.m_alphaTextureFormat;
     // a profile without blocks of DDS files is for hardware that does not have them
     if ( !TEncoder::IsBlockFormat( format ) || format.HasSubstr( "BC" ) != 0 )
         return CORE::CString::Empty;
@@ -518,11 +518,11 @@ CLayerArrayCook::WriteArrays( const TLayerVector& layers, UInt32 size, const COR
                 if ( !formats[ k ].IsNULLOrEmpty() )
                 {
                     ASSETCONVERTER::CTextureEncodeSettings settings;
-                    settings.format = formats[ k ];
-                    settings.container = "dds";
-                    settings.quality = m_profile.textureQuality;
-                    settings.colourSpace = ARRAY_COLOUR == k ? IMAGE::COLOURSPACE_SRGB : IMAGE::COLOURSPACE_LINEAR;
-                    settings.content = ARRAY_COLOUR == k ? IMAGE::IMAGECONTENT_COLOUR : ( ARRAY_NORMAL == k ? IMAGE::IMAGECONTENT_NORMALMAP : IMAGE::IMAGECONTENT_DATA );
+                    settings.m_format = formats[ k ];
+                    settings.m_container = "dds";
+                    settings.m_quality = m_profile.m_textureQuality;
+                    settings.m_colourSpace = ARRAY_COLOUR == k ? IMAGE::COLOURSPACE_SRGB : IMAGE::COLOURSPACE_LINEAR;
+                    settings.m_content = ARRAY_COLOUR == k ? IMAGE::IMAGECONTENT_COLOUR : ( ARRAY_NORMAL == k ? IMAGE::IMAGECONTENT_NORMALMAP : IMAGE::IMAGECONTENT_DATA );
                     CORE::CDynamicBuffer file;
                     CORE::CString problem;
                     bool isRead = ASSETCONVERTER::CTextureEncoder::EncodeLevels( pictures[ k ], settings, file, problem );

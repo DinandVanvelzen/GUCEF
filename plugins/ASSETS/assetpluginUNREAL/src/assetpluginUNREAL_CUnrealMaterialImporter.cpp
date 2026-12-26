@@ -103,8 +103,8 @@ JoinNames( const CORE::CString::StringSet& names )
 static Int32
 FindMaterial( const ASSETCONVERTER::CAssetScene& scene, const CORE::CString& objectPath )
 {
-    for ( size_t m=0; m<scene.materials.size(); ++m )
-        if ( scene.materials[ m ].source.properties.GetAttributeValue( "objectPath" ).AsString() == objectPath )
+    for ( size_t m=0; m<scene.m_materials.size(); ++m )
+        if ( scene.m_materials[ m ].m_source.properties.GetAttributeValue( "objectPath" ).AsString() == objectPath )
             return (Int32) m;
     return -1;
 }
@@ -166,7 +166,7 @@ CUnrealMaterialImporter::AttachGraph( UInt32 index                              
     scene.SetMaterialGraph( index, graph );
     // the collections the graph reads: the cooker writes them as the .gupmpc of the graph
     CUnrealParameterCollectionConverter::AddCollectionsOfGraph( graph, resolver, scene, report );
-    CORE::CDataNode* extension = scene.materials[ index ].extensions.FindChild( "GUCEF_material_graph" );
+    CORE::CDataNode* extension = scene.m_materials[ index ].m_extensions.FindChild( "GUCEF_material_graph" );
     CORE::CDataNode* parameters = GUCEF_NULL != extension ? extension->AddChild( "parameters", GUCEF_DATATYPE_OBJECT ) : GUCEF_NULL;
     for ( CUnrealMaterialLowering::TValueMap::const_iterator v = values.begin(); GUCEF_NULL != parameters && v != values.end(); ++v )
     {
@@ -178,7 +178,7 @@ CUnrealMaterialImporter::AttachGraph( UInt32 index                              
     // the textures of the graph: CUnrealTextureConverter::AttachToMaterials() converts them and writes the textureBindings
     for ( CORE::CString::StringMap::const_iterator t = textures.begin(); t != textures.end(); ++t )
     {
-        CORE::CDataNode* slot = scene.materials[ index ].source.textures.AddChild( GraphTexturePrefix + (*t).first, GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* slot = scene.m_materials[ index ].m_source.textures.AddChild( GraphTexturePrefix + (*t).first, GUCEF_DATATYPE_OBJECT );
         slot->SetAttribute( "object", (*t).second );
         slot->SetAttribute( "slot", CORE::CString( CUnrealTextureConverter::MaterialGraphSlot ) );
         slot->SetAttribute( "graphTexture", (*t).first );
@@ -222,16 +222,16 @@ CUnrealMaterialImporter::AddMaterialOfPath( const CORE::CString& objectPath     
                 if ( CUnrealSubsurfaceProfileConverter::AddProfileOfPath( graph.subsurfaceProfile, resolver, scene, profileProblem ) < 0 )
                     hasGraph = false;
                 else
-                    report.AddInfo( "unreal", material.name, "subsurface profile " + graph.subsurfaceProfile + ": the transmission of the engine (the extinction scale and normal scale applied to the shadow depth) is carried as the regular transmission of the profile, which the runtime applies when the graph has a thickness output; this material has none" );
+                    report.AddInfo( "unreal", material.m_name, "subsurface profile " + graph.subsurfaceProfile + ": the transmission of the engine (the extinction scale and normal scale applied to the shadow depth) is carried as the regular transmission of the profile, which the runtime applies when the graph has a thickness output; this material has none" );
             }
             if ( !hasGraph )
             {
-                report.AddInfo( "unreal", material.name, "material graph: " + ( profileProblem.IsNULLOrEmpty() ? JoinNames( lowering.GetUnsupported() ) : "the shading model subsurfaceProfile (" + profileProblem + ")" ) + " is not supported: the material uses its PBR factors" );
+                report.AddInfo( "unreal", material.m_name, "material graph: " + ( profileProblem.IsNULLOrEmpty() ? JoinNames( lowering.GetUnsupported() ) : "the shading model subsurfaceProfile (" + profileProblem + ")" ) + " is not supported: the material uses its PBR factors" );
                 if ( hasOffset )
                 {
                     hasGraph = lowering.LowerWorldPositionOffset( graph );
                     if ( !hasGraph )
-                        report.AddWarning( "unreal", material.name, "world position offset: " + JoinNames( lowering.GetUnsupported() ) + " is not supported: the material has no WPO" );
+                        report.AddWarning( "unreal", material.m_name, "world position offset: " + JoinNames( lowering.GetUnsupported() ) + " is not supported: the material has no WPO" );
                 }
             }
             if ( hasGraph )
@@ -241,25 +241,25 @@ CUnrealMaterialImporter::AddMaterialOfPath( const CORE::CString& objectPath     
             }
             const bool hasOffsetGraph = hasGraph && graph.outputs.end() != graph.outputs.find( "worldPositionOffset" );
             CUnrealWindDescriptor::Apply( resolved.graph, resolved, material, report, hasOffsetGraph );
-            material.source.properties.SetAttribute( "objectPath", objectPath );
+            material.m_source.properties.SetAttribute( "objectPath", objectPath );
         }
         else
         {
             report.AddWarning( "unreal", slotName, "The material " + objectPath + " cannot be read: " + ( resolved.problems.empty() ? CORE::CString( "unknown reason" ) : resolved.problems[ 0 ] ) );
-            material.name = slotName;
-            material.source.properties.SetAttribute( "objectPath", objectPath );
+            material.m_name = slotName;
+            material.m_source.properties.SetAttribute( "objectPath", objectPath );
         }
     }
     else
     {
         // engine content or content of a plugin that is not in the pack
         report.AddWarning( "unreal", slotName, objectPath.IsNULLOrEmpty() ? CORE::CString( "The material slot refers to no material: a default material is used" ) : "The material " + objectPath + " is not in the pack: a default material is used" );
-        material.name = slotName;
+        material.m_name = slotName;
         if ( !objectPath.IsNULLOrEmpty() )
-            material.source.properties.SetAttribute( "objectPath", objectPath );
+            material.m_source.properties.SetAttribute( "objectPath", objectPath );
     }
-    scene.materials.push_back( material );
-    const Int32 index = (Int32) scene.materials.size() - 1;
+    scene.m_materials.push_back( material );
+    const Int32 index = (Int32) scene.m_materials.size() - 1;
     if ( hasGraph )
         AttachGraph( (UInt32) index, graph, graphValues, graphTextures, resolver, scene, report );
     return index;

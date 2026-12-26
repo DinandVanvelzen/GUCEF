@@ -79,8 +79,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CRigEditTransfer
 
     typedef CSkinWeightTransfer::TMatrix TMatrix;
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SSettings
+    class ASSETCONVERTERLIB_PUBLIC_CPP SSettings
     {
+        public:
+
         CSkinWeightTransfer::SSettings weights;
         bool fitBounds;                 /**< align by the bounds (true by default), else use targetToSource */
         TMatrix targetToSource;         /**< identity by default */
@@ -91,8 +93,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CRigEditTransfer
         SSettings( void );
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SResult
+    class ASSETCONVERTERLIB_PUBLIC_CPP SResult
     {
+        public:
+
         TMatrix targetToSource;         /**< the alignment used */
         UInt32 bonesAdded;
         UInt32 bonesExisting;           /**< source joints the target already has (by name) */

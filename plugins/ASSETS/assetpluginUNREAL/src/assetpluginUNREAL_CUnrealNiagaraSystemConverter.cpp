@@ -127,7 +127,7 @@ static void
 ApplyMaterialBlend( ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report, Int32 material, ASSETCONVERTER::CAssetParticleSystem& out )
 {GUCEF_TRACE;
 
-    const CORE::CString blend = scene.materials[ (size_t) material ].source.properties.GetAttributeValue( "blendMode" ).AsString( CORE::CString::Empty, true );
+    const CORE::CString blend = scene.m_materials[ (size_t) material ].m_source.properties.GetAttributeValue( "blendMode" ).AsString( CORE::CString::Empty, true );
     if ( "BLEND_Additive" == blend )
         out.renderer.blendMode = ASSETCONVERTER::PARTICLEBLEND_ADDITIVE;
     else
@@ -136,7 +136,7 @@ ApplyMaterialBlend( ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConvers
     else
         out.renderer.blendMode = ASSETCONVERTER::PARTICLEBLEND_ALPHA;
     if ( "BLEND_Additive" == blend || "BLEND_Modulate" == blend )
-        DropBlendModeNote( report, scene.materials[ (size_t) material ].name, blend );
+        DropBlendModeNote( report, scene.m_materials[ (size_t) material ].m_name, blend );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1154,8 +1154,8 @@ AddSoundEmitters( CUnrealNiagaraEmitterReader& emitter, const CUnrealNiagaraEmit
         for ( UInt32 suffix=1; ; ++suffix )
         {
             bool taken = false;
-            for ( size_t s=0; s<scene.soundEmitters.size(); ++s )
-                taken = taken || scene.soundEmitters[ s ].name == sound.name;
+            for ( size_t s=0; s<scene.m_soundEmitters.size(); ++s )
+                taken = taken || scene.m_soundEmitters[ s ].name == sound.name;
             if ( !taken )
                 break;
             sound.name = handleName + "_" + CORE::UInt32ToString( suffix );
@@ -1183,7 +1183,7 @@ AddSoundEmitters( CUnrealNiagaraEmitterReader& emitter, const CUnrealNiagaraEmit
             }
             conditional = !play.known || play.IsRandom() || !play.IsConstantOverTime();
         }
-        const Int32 systemIndex = node >= 0 && (size_t) node < scene.nodes.size() ? scene.nodes[ (size_t) node ].particleSystem : -1;
+        const Int32 systemIndex = node >= 0 && (size_t) node < scene.m_nodes.size() ? scene.m_nodes[ (size_t) node ].particleSystem : -1;
         if ( particleScript )
         {
             if ( systemIndex < 0 )
@@ -1358,9 +1358,9 @@ AddSoundEmitters( CUnrealNiagaraEmitterReader& emitter, const CUnrealNiagaraEmit
         if ( playerValues.GetCount( "ParameterNames" ) > 0 )
             notes.push_back( "the audio player passes particle attributes to the sound as parameters in the source: they are not passed" );
 
-        scene.soundEmitters.push_back( sound );
+        scene.m_soundEmitters.push_back( sound );
         ++added;
-        report.AddInfo( SourceName, subject, "the emitter plays the sound " + scene.audioEffects[ (size_t) effect ].name + " (" +
+        report.AddInfo( SourceName, subject, "the emitter plays the sound " + scene.m_audioEffects[ (size_t) effect ].name + " (" +
                         ASSETCONVERTER::CAssetSoundEmitter::TriggerToString( sound.trigger ) + ")" );
         for ( size_t n=0; n<notes.size(); ++n )
             report.AddApproximation( SourceName, subject, notes[ n ] );
@@ -1866,7 +1866,7 @@ CUnrealNiagaraSystemConverter::AddToScene( CUnrealPackage& package, UInt32 syste
         report.AddSkipped( SourceName, systemName, "The Niagara system has no emitters" );
         return false;
     }
-    scene.coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
+    scene.m_coordinateSystem = CUnrealStaticMeshConverter::GetCoordinateSystem();
     CUnrealParticleMeshCache meshCache( resolver, provider, scene, report );
     rootNode = scene.AddNode( systemName );
     UInt32 converted = 0;
@@ -2051,8 +2051,8 @@ CUnrealNiagaraSystemConverter::AddToScene( CUnrealPackage& package, UInt32 syste
             const UInt32 node = scene.AddNode( renderers.size() > 1 ? handleName + "_" + CORE::UInt32ToString( (UInt32) r ) : handleName, (Int32) rootNode );
             if ( emitterNode < 0 )
                 emitterNode = (Int32) node;
-            scene.particleSystems.push_back( out );
-            scene.nodes[ node ].particleSystem = (Int32) scene.particleSystems.size() - 1;
+            scene.m_particleSystems.push_back( out );
+            scene.m_nodes[ node ].particleSystem = (Int32) scene.m_particleSystems.size() - 1;
             ++drawn;
         }
         if ( 0 == drawn )
@@ -2070,8 +2070,8 @@ CUnrealNiagaraSystemConverter::AddToScene( CUnrealPackage& package, UInt32 syste
                 ASSETCONVERTER::CAssetParticleSystem silent = base;
                 silent.renderer.mode = ASSETCONVERTER::PARTICLERENDER_NONE;
                 const UInt32 node = scene.AddNode( handleName, (Int32) rootNode );
-                scene.particleSystems.push_back( silent );
-                scene.nodes[ node ].particleSystem = (Int32) scene.particleSystems.size() - 1;
+                scene.m_particleSystems.push_back( silent );
+                scene.m_nodes[ node ].particleSystem = (Int32) scene.m_particleSystems.size() - 1;
                 emitterNode = (Int32) node;
             }
         }

@@ -117,8 +117,8 @@ PerformAssetConverterGasTests( void )
         CAssetScene scene;
         const UInt32 root = scene.AddNode( "Root" );
         const UInt32 gasNode = scene.AddNode( "Gas", (Int32) root );
-        scene.gasSimulations.push_back( MakeGas() );
-        scene.nodes[ gasNode ].gasSimulation = 0;
+        scene.m_gasSimulations.push_back( MakeGas() );
+        scene.m_nodes[ gasNode ].gasSimulation = 0;
 
         CConversionReportEntry entry;
         CAssetPackContext context;
@@ -162,14 +162,14 @@ PerformAssetConverterGasTests( void )
     try
     {
         CAssetScene scene;
-        scene.coordinateSystem = MATH::CCoordinateSystem::Unreal();
+        scene.m_coordinateSystem = MATH::CCoordinateSystem::Unreal();
         const UInt32 node = scene.AddNode( "Gas" );
-        scene.gasSimulations.push_back( MakeGas() );
-        scene.nodes[ node ].gasSimulation = 0;
+        scene.m_gasSimulations.push_back( MakeGas() );
+        scene.m_nodes[ node ].gasSimulation = 0;
         CConversionReport report;
         report.SelectAsset( "gas.stub" );
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
-        const CAssetGasSimulation& g = scene.gasSimulations[ 0 ];
+        const CAssetGasSimulation& g = scene.m_gasSimulations[ 0 ];
         ASSERT_TRUE( IsNear( 3.0f, g.extents[ 0 ] ) && IsNear( 3.0f, g.extents[ 1 ] ) && IsNear( 3.0f, g.extents[ 2 ] ) );
         // the pivot of source up 150 cm is 1.5 m along +Y
         ASSERT_TRUE( IsNear( 1.5f, g.pivot[ 1 ] ) && IsNear( 0.0f, g.pivot[ 2 ] ) );

@@ -86,8 +86,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CSkinWeightMirror
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
     typedef GUCEF::vector< CRigEditWeightSet > TWeightSetVector;
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SSettings
+    class ASSETCONVERTERLIB_PUBLIC_CPP SSettings
     {
+        public:
+
         Float64 tolerance;      /**< the match distance; 0: GetDefaultTolerance() */
         Float64 planeBand;      /**< vertices this close to the plane are on it; 0: a fiftieth of the tolerance */
         UInt32 maxInfluences;   /**< of a vertex made symmetric; 0: those of its submesh, at least 4 */
@@ -95,8 +97,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CSkinWeightMirror
         SSettings( void );
     };
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SStatistics
+    class ASSETCONVERTERLIB_PUBLIC_CPP SStatistics
     {
+        public:
+
         UInt32 mirroredCount;           /**< vertices of the other side that took mirrored weights */
         UInt32 symmetrisedCount;        /**< vertices on the plane made symmetric */
         UInt32 unmatchedSourceCount;

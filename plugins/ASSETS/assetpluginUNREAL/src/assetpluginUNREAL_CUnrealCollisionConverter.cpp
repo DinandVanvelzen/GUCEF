@@ -139,17 +139,17 @@ FindNodeByName( const ASSETCONVERTER::CAssetScene& scene, UInt32 root, const COR
     GUCEF::vector< UInt32 > pending;
     pending.push_back( root );
     UInt32 visited = 0;
-    while ( !pending.empty() && visited <= scene.nodes.size() )
+    while ( !pending.empty() && visited <= scene.m_nodes.size() )
     {
         const UInt32 current = pending.back();
         pending.pop_back();
         ++visited;
-        if ( current >= scene.nodes.size() )
+        if ( current >= scene.m_nodes.size() )
             continue;
-        if ( scene.nodes[ current ].name.Equals( name, false ) )
+        if ( scene.m_nodes[ current ].name.Equals( name, false ) )
             return (Int32) current;
-        for ( size_t c=scene.nodes[ current ].children.size(); c>0; --c )
-            pending.push_back( scene.nodes[ current ].children[ c-1 ] );
+        for ( size_t c=scene.m_nodes[ current ].children.size(); c>0; --c )
+            pending.push_back( scene.m_nodes[ current ].children[ c-1 ] );
     }
     return -1;
 }
@@ -161,15 +161,15 @@ Int32
 MeshOfNode( const ASSETCONVERTER::CAssetScene& scene, UInt32 node )
 {GUCEF_TRACE;
 
-    if ( node >= scene.nodes.size() )
+    if ( node >= scene.m_nodes.size() )
         return -1;
-    if ( scene.nodes[ node ].mesh >= 0 )
-        return scene.nodes[ node ].mesh;
-    for ( size_t c=0; c<scene.nodes[ node ].children.size(); ++c )
+    if ( scene.m_nodes[ node ].mesh >= 0 )
+        return scene.m_nodes[ node ].mesh;
+    for ( size_t c=0; c<scene.m_nodes[ node ].children.size(); ++c )
     {
-        const UInt32 child = scene.nodes[ node ].children[ c ];
-        if ( child < scene.nodes.size() && scene.nodes[ child ].mesh >= 0 )
-            return scene.nodes[ child ].mesh;
+        const UInt32 child = scene.m_nodes[ node ].children[ c ];
+        if ( child < scene.m_nodes.size() && scene.m_nodes[ child ].mesh >= 0 )
+            return scene.m_nodes[ child ].mesh;
     }
     return -1;
 }
@@ -230,8 +230,8 @@ AddBodyShapes( const CUnrealBodySetup& body, const CORE::CString& ownerName, UIn
         const Int32 added = CUnrealCollisionConverter::AddShape( body.shapes[ s ], ownerName, node, scene, report );
         if ( added < 0 )
             continue;
-        scene.nodes[ node ].colliders[ (size_t) added ].physicalMaterial = physicalMaterial;
-        switch ( scene.nodes[ node ].colliders[ (size_t) added ].shape )
+        scene.m_nodes[ node ].colliders[ (size_t) added ].physicalMaterial = physicalMaterial;
+        switch ( scene.m_nodes[ node ].colliders[ (size_t) added ].shape )
         {
             case ASSETCONVERTER::COLLIDERSHAPE_BOX: ++counts.boxes; break;
             case ASSETCONVERTER::COLLIDERSHAPE_SPHERE: ++counts.spheres; break;
@@ -272,7 +272,7 @@ AddConstraint( const CUnrealObjectProperties& p, ASSETCONVERTER::CAssetScene& sc
     if ( target < 0 )
         return true;
 
-    CORE::CDataNode* joint = scene.nodes[ (size_t) target ].extras.FindOrAddChild( "physicsConstraint", GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* joint = scene.m_nodes[ (size_t) target ].extras.FindOrAddChild( "physicsConstraint", GUCEF_DATATYPE_OBJECT );
     joint->SetAttribute( CORE::CString( "joint" ), CORE::CVariant( p.GetString( "DefaultInstance/JointName" ) ) );
     joint->SetAttribute( CORE::CString( "parentBone" ), CORE::CVariant( parentBone ) );
     joint->SetAttribute( CORE::CString( "childBone" ), CORE::CVariant( childBone ) );
@@ -383,7 +383,7 @@ CUnrealCollisionConverter::AddStaticMeshColliders( CUnrealPackage& package, UInt
 {GUCEF_TRACE;
 
     const CUnrealPackage::TExportVector& exports = package.GetExports();
-    if ( staticMeshExport >= exports.size() || meshNode >= scene.nodes.size() )
+    if ( staticMeshExport >= exports.size() || meshNode >= scene.m_nodes.size() )
         return 0;
     const CORE::CString meshName = exports[ staticMeshExport ].objectName;
 
@@ -427,13 +427,13 @@ CUnrealCollisionConverter::AddStaticMeshColliders( CUnrealPackage& package, UInt
             collider.shape = ASSETCONVERTER::COLLIDERSHAPE_TRIMESH;
             collider.meshIndex = renderMesh;
             collider.physicalMaterial = CUnrealPhysicalMaterialReader::AddReferenced( body.physMaterial, resolver, scene, report );
-            scene.nodes[ meshNode ].colliders.push_back( collider );
+            scene.m_nodes[ meshNode ].colliders.push_back( collider );
             ++counts.trimesh;
         }
     }
 
     if ( !body.collisionProfile.IsNULLOrEmpty() )
-        scene.nodes[ meshNode ].extras.FindOrAddChild( "collision", GUCEF_DATATYPE_OBJECT )->SetAttribute( CORE::CString( "profile" ), CORE::CVariant( body.collisionProfile ) );
+        scene.m_nodes[ meshNode ].extras.FindOrAddChild( "collision", GUCEF_DATATYPE_OBJECT )->SetAttribute( CORE::CString( "profile" ), CORE::CVariant( body.collisionProfile ) );
     if ( counts.Total() > 0 )
         report.AddInfo( SourceName, meshName, DescribeCounts( counts ) + " from the simple collision" );
     return counts.Total();
@@ -517,9 +517,9 @@ AddPhysicsAssetBodies( CUnrealPackage& physicsPackage, const CORE::CString& asse
                 colliderNodes->push_back( (UInt32) target );
         }
         if ( !body.collisionProfile.IsNULLOrEmpty() )
-            scene.nodes[ (size_t) target ].extras.FindOrAddChild( "collision", GUCEF_DATATYPE_OBJECT )->SetAttribute( CORE::CString( "profile" ), CORE::CVariant( body.collisionProfile ) );
+            scene.m_nodes[ (size_t) target ].extras.FindOrAddChild( "collision", GUCEF_DATATYPE_OBJECT )->SetAttribute( CORE::CString( "profile" ), CORE::CVariant( body.collisionProfile ) );
         if ( body.physicsType > 0 )
-            scene.nodes[ (size_t) target ].extras.FindOrAddChild( "collision", GUCEF_DATATYPE_OBJECT )->SetAttribute( CORE::CString( "physicsType" ), CORE::CVariant( body.physicsType ) );
+            scene.m_nodes[ (size_t) target ].extras.FindOrAddChild( "collision", GUCEF_DATATYPE_OBJECT )->SetAttribute( CORE::CString( "physicsType" ), CORE::CVariant( body.physicsType ) );
     }
     if ( missingCount > 0 )
         report.AddWarning( SourceName, ownerName, CORE::UInt32ToString( missingCount ) + " bodies of the physics asset name bones that the mesh does not have: " + missing );
@@ -549,7 +549,7 @@ AddPhysicsAssetBodies( CUnrealPackage& physicsPackage, const CORE::CString& asse
     GUCEF::vector< Int32 > disabled;
     if ( ReadCollisionDisableTable( physicsPackage, (UInt32) assetExport, disabled ) && !disabled.empty() )
     {
-        CORE::CDataNode* table = scene.nodes[ rootNode ].extras.FindOrAddChild( "physicsCollisionDisabled", GUCEF_DATATYPE_ARRAY );
+        CORE::CDataNode* table = scene.m_nodes[ rootNode ].extras.FindOrAddChild( "physicsCollisionDisabled", GUCEF_DATATYPE_ARRAY );
         for ( size_t i=0; i+1<disabled.size(); i+=2 )
         {
             if ( disabled[ i ] < 0 || disabled[ i + 1 ] < 0 || (size_t) disabled[ i ] >= bodyBones.size() || (size_t) disabled[ i + 1 ] >= bodyBones.size() )
@@ -577,7 +577,7 @@ CUnrealCollisionConverter::AddPhysicsAssetColliders( CUnrealPackage& meshPackage
 {GUCEF_TRACE;
 
     const CUnrealPackage::TExportVector& meshExports = meshPackage.GetExports();
-    if ( skeletalMeshExport >= meshExports.size() || meshRootNode >= scene.nodes.size() )
+    if ( skeletalMeshExport >= meshExports.size() || meshRootNode >= scene.m_nodes.size() )
         return 0;
     const CORE::CString meshName = meshExports[ skeletalMeshExport ].objectName;
 
@@ -630,7 +630,7 @@ CUnrealCollisionConverter::AddPhysicsAssetCollidersOfPath( const CORE::CString& 
 {GUCEF_TRACE;
 
     colliderNodes.clear();
-    if ( objectPath.IsNULLOrEmpty() || rootNode >= scene.nodes.size() )
+    if ( objectPath.IsNULLOrEmpty() || rootNode >= scene.m_nodes.size() )
         return 0;
     CORE::CString vfsPath;
     if ( !resolver.ResolveReference( objectPath, ASSETCONVERTER::CAssetReference::KindDependsOn, vfsPath, true ) )
@@ -655,11 +655,11 @@ Int32
 CUnrealCollisionConverter::AddShape( const CUnrealBodySetup::SShape& shape, const CORE::CString& ownerName, UInt32 node, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
 
-    if ( node >= scene.nodes.size() || 0 == shape.collisionEnabled )
+    if ( node >= scene.m_nodes.size() || 0 == shape.collisionEnabled )
         return -1;
 
     ASSETCONVERTER::CAssetCollider collider;
-    const UInt32 position = (UInt32) scene.nodes[ node ].colliders.size();
+    const UInt32 position = (UInt32) scene.m_nodes[ node ].colliders.size();
     collider.trigger = 1 == shape.collisionEnabled;
     collider.transform.position = MATH::TFloat32Transform3D::TPositionVector( (Float32) shape.center[ 0 ], (Float32) shape.center[ 1 ], (Float32) shape.center[ 2 ] );
     Float64 quat[ 4 ] = { shape.quat[ 0 ], shape.quat[ 1 ], shape.quat[ 2 ], shape.quat[ 3 ] };
@@ -732,11 +732,11 @@ CUnrealCollisionConverter::AddShape( const CUnrealBodySetup::SShape& shape, cons
             {
                 for ( size_t v=0; v<points.size(); ++v )
                 {
-                    subMesh.positions.push_back( points[ v ].x );
-                    subMesh.positions.push_back( points[ v ].y );
-                    subMesh.positions.push_back( points[ v ].z );
+                    subMesh.m_positions.push_back( points[ v ].x );
+                    subMesh.m_positions.push_back( points[ v ].y );
+                    subMesh.m_positions.push_back( points[ v ].z );
                 }
-                subMesh.indices = shape.indices;
+                subMesh.m_indices = shape.indices;
             }
             else
             {
@@ -753,26 +753,26 @@ CUnrealCollisionConverter::AddShape( const CUnrealBodySetup::SShape& shape, cons
                 const GEOMETRY::CTConvexHull3D< Float32 >& hull = quickHull.GetHull();
                 for ( UInt32 v=0; v<hull.GetVertexCount(); ++v )
                 {
-                    subMesh.positions.push_back( hull.GetVertex( v ).x );
-                    subMesh.positions.push_back( hull.GetVertex( v ).y );
-                    subMesh.positions.push_back( hull.GetVertex( v ).z );
+                    subMesh.m_positions.push_back( hull.GetVertex( v ).x );
+                    subMesh.m_positions.push_back( hull.GetVertex( v ).y );
+                    subMesh.m_positions.push_back( hull.GetVertex( v ).z );
                 }
                 for ( UInt32 f=0; f<hull.GetFaceCount(); ++f )
                 {
                     const UInt32 corners = hull.GetFaceVertexCount( f );
                     for ( UInt32 c=1; c+1<corners; ++c )
                     {
-                        subMesh.indices.push_back( hull.GetFaceVertexIndex( f, 0 ) );
-                        subMesh.indices.push_back( hull.GetFaceVertexIndex( f, c ) );
-                        subMesh.indices.push_back( hull.GetFaceVertexIndex( f, c + 1 ) );
+                        subMesh.m_indices.push_back( hull.GetFaceVertexIndex( f, 0 ) );
+                        subMesh.m_indices.push_back( hull.GetFaceVertexIndex( f, c ) );
+                        subMesh.m_indices.push_back( hull.GetFaceVertexIndex( f, c + 1 ) );
                     }
                 }
             }
             mesh.subMeshes.push_back( subMesh );
-            scene.meshes.push_back( mesh );
+            scene.m_meshes.push_back( mesh );
             collider.name = mesh.name;
             collider.shape = ASSETCONVERTER::COLLIDERSHAPE_CONVEX;
-            collider.meshIndex = (Int32) scene.meshes.size() - 1;
+            collider.meshIndex = (Int32) scene.m_meshes.size() - 1;
             collider.transform.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 0.0f, 0.0f );
             break;
         }
@@ -782,7 +782,7 @@ CUnrealCollisionConverter::AddShape( const CUnrealBodySetup::SShape& shape, cons
 
     if ( CUnrealBodySetup::SHAPE_CONVEX != shape.kind )
         collider.transform.rotation = MATH::TFloat32Quaternion::FromXYZW( (Float32) quat[ 0 ], (Float32) quat[ 1 ], (Float32) quat[ 2 ], (Float32) quat[ 3 ] ).Normalized();
-    scene.nodes[ node ].colliders.push_back( collider );
+    scene.m_nodes[ node ].colliders.push_back( collider );
     return (Int32) position;
 }
 

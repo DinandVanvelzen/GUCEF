@@ -235,7 +235,7 @@ CUnityCanvasConverter::Convert( void )
 {GUCEF_TRACE;
 
     ASSETCONVERTER::CAssetScene& scene = m_project.GetScene();
-    if ( scene.nodes.empty() )
+    if ( scene.m_nodes.empty() )
         return 0;
 
     CUnityUiTree tree;
@@ -272,15 +272,15 @@ CUnityCanvasConverter::Convert( void )
     }
 
     ASSETCONVERTER::CAssetDataObject object( ASSETCONVERTER::CVfsPaths::StemOf( m_project.GetAssetPath() ), ASSETCONVERTER::CAssetDataObject::KindUiLayout );
-    object.className = "Canvas";
-    object.sourcePath = m_project.Describe( m_project.GetAssetPath() );
-    GUI::CFormLayout::InitLayout( object.payload );
+    object.m_className = "Canvas";
+    object.m_sourcePath = m_project.Describe( m_project.GetAssetPath() );
+    GUI::CFormLayout::InitLayout( object.m_payload );
 
     // the first widget of a layout is the form: several canvases and canvas-less UI go in an overlay, which stacks them
-    CORE::CDataNode* parent = &object.payload;
+    CORE::CDataNode* parent = &object.m_payload;
     if ( roots.size() + detached.size() > 1 )
     {
-        parent = GUI::CFormLayout::AddWidgetNode( object.payload, "Overlay", "Canvases", FullPosition, FullSize );
+        parent = GUI::CFormLayout::AddWidgetNode( object.m_payload, "Overlay", "Canvases", FullPosition, FullSize );
         context.ApproximateLayout( "the scene has more than one canvas or UI without a canvas: they are the children of one Overlay, as a layout has one form" );
     }
     for ( size_t r=0; r<roots.size(); ++r )
@@ -288,19 +288,19 @@ CUnityCanvasConverter::Convert( void )
     for ( size_t d=0; d<detached.size(); ++d )
         BuildDetachedRoot( *parent, detached[ d ] );
 
-    context.GetResources().WriteTo( object.payload );
+    context.GetResources().WriteTo( object.m_payload );
     if ( context.HasRounded() )
         context.ApproximateLayout( "fractional pixel values of the rectangles were rounded to whole pixels: the layout holds whole pixels" );
 
     CORE::CString::StringVector problems;
-    if ( !GUI::CFormLayout::Validate( object.payload, problems ) )
+    if ( !GUI::CFormLayout::Validate( object.m_payload, problems ) )
     {
         for ( size_t p=0; p<problems.size(); ++p )
             m_project.Warn( m_project.Describe( m_project.GetAssetPath() ), "the layout has a problem: " + problems[ p ] );
     }
 
-    context.GetResources().GetReferences( object.references );
-    scene.dataObjects.push_back( object );
+    context.GetResources().GetReferences( object.m_references );
+    scene.m_dataObjects.push_back( object );
     m_context = GUCEF_NULL;
     return 1;
 }
@@ -395,7 +395,7 @@ CUnityCanvasConverter::ApplyCanvas( UInt32 node, CORE::CDataNode& widget )
     }
 
     // what the scene keeps about the canvas: how it is shown
-    CORE::CDataNode& extras = m_project.GetScene().nodes[ node ].extras;
+    CORE::CDataNode& extras = m_project.GetScene().m_nodes[ node ].extras;
     CORE::CDataNode* record = extras.FindOrAddChild( "uiCanvas", GUCEF_DATATYPE_OBJECT );
     record->SetAttribute( "renderMode", GetRenderModeName( renderMode ) );
     if ( GUCEF_NULL != canvas )

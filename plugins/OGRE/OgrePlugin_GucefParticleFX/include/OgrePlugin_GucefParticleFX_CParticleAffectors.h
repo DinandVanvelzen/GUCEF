@@ -25,7 +25,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <vector>
+#ifndef GUCEF_STL_H
+#include "gucef_stl.h"
+#define GUCEF_STL_H
+#endif /* GUCEF_STL_H ? */
 
 #include "OgreParticleAffector.h"
 #include "OgreParticleAffectorFactory.h"
@@ -87,12 +90,12 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP CParticleAffectorUtils
     static float RandomOf( const void* particle, unsigned int salt );
 
     /** Parses "t v0 v1 ..." groups of 1 + 'width' numbers, sorted by time; false when the count does not fit */
-    static bool ParseKeys( const Ogre::String& text, unsigned int width, std::vector< float >& keys );
+    static bool ParseKeys( const Ogre::String& text, unsigned int width, GUCEF::vector< float >& keys );
 
-    static Ogre::String KeysToString( const std::vector< float >& keys );
+    static Ogre::String KeysToString( const GUCEF::vector< float >& keys );
 
     /** The values at the time of keys of 1 + 'width' numbers: linear between keys, the end values outside them */
-    static void Evaluate( const std::vector< float >& keys, unsigned int width, float time, float* out );
+    static void Evaluate( const GUCEF::vector< float >& keys, unsigned int width, float time, float* out );
 
     /**
      *  The colour codec of high dynamic range particle colours in the 8 bit colour of a particle (Ogre::Particle::mColour).
@@ -118,7 +121,7 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP CColourCurveAffector : pu
     virtual void _affectParticles( Ogre::ParticleSystem* system, Ogre::Real timeElapsed ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void _initParticle( Ogre::Particle* particle ) GUCEF_VIRTUAL_OVERRIDE;
 
-    std::vector< float > keys;              /**< t r g b a */
+    GUCEF::vector< float > keys;              /**< t r g b a */
     Ogre::ColourValue randomMin;
     Ogre::ColourValue randomMax;
     bool hdrFold;                           /**< colours brighter than 1 keep their energy in the alpha; ignored with hdrScale */
@@ -140,7 +143,7 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP CSizeCurveAffector : publ
     virtual void _affectParticles( Ogre::ParticleSystem* system, Ogre::Real timeElapsed ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void _initParticle( Ogre::Particle* particle ) GUCEF_VIRTUAL_OVERRIDE;
 
-    std::vector< float > keys;              /**< t x y */
+    GUCEF::vector< float > keys;              /**< t x y */
     float scaleMin;
     float scaleMax;
 
@@ -160,7 +163,7 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP CDragAffector : public Og
     virtual void _affectParticles( Ogre::ParticleSystem* system, Ogre::Real timeElapsed ) GUCEF_VIRTUAL_OVERRIDE;
 
     float drag;
-    std::vector< float > keys;              /**< t drag: the drag over the normalised age, none: 'drag' */
+    GUCEF::vector< float > keys;              /**< t drag: the drag over the normalised age, none: 'drag' */
     float quadratic;
     float speedLimit;
 };
@@ -207,8 +210,8 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP COrbitAffector : public O
     /** Moves the position 'position' around 'centre' by the angular velocity 'angular' and the radial speed 'radial' over 'seconds' */
     static Ogre::Vector3 Move( const Ogre::Vector3& position, const Ogre::Vector3& centre, const Ogre::Vector3& angular, float radial, float seconds );
 
-    std::vector< float > keys;              /**< t x y z radial: the angular velocity and the radial speed over the normalised age */
-    std::vector< float > keysMax;           /**< t x y z radial: the other end of the random range; none: 'keys' alone */
+    GUCEF::vector< float > keys;              /**< t x y z radial: the angular velocity and the radial speed over the normalised age */
+    GUCEF::vector< float > keysMax;           /**< t x y z radial: the other end of the random range; none: 'keys' alone */
     Ogre::Vector3 offset;                   /**< the centre of the orbit from the origin of the system, in its axes */
     bool worldAxes;                         /**< the angular velocity is about the axes of the world, not of the system */
 };

@@ -150,9 +150,9 @@ NearestBone( const SSkinData& skin, const Float64* p, Float64& distance )
 void
 GetPosition( const CAssetSubMesh& subMesh, UInt32 vertex, Float64* p )
 {
-    p[ 0 ] = subMesh.positions[ vertex * 3 ];
-    p[ 1 ] = subMesh.positions[ vertex * 3 + 1 ];
-    p[ 2 ] = subMesh.positions[ vertex * 3 + 2 ];
+    p[ 0 ] = subMesh.m_positions[ vertex * 3 ];
+    p[ 1 ] = subMesh.m_positions[ vertex * 3 + 1 ];
+    p[ 2 ] = subMesh.m_positions[ vertex * 3 + 2 ];
 }
 
 /** The key of a quantised position: 21 bits per axis */
@@ -265,12 +265,12 @@ BuildRegions( const TUnitVector& units, const GUCEF::vector< TFloat32Vector >& v
             continue;
         flaggedTotal += flagged;
         CUnionFind sets( vertexCount );
-        for ( size_t t=0; t+2<subMesh.indices.size(); t+=3 )
+        for ( size_t t=0; t+2<subMesh.m_indices.size(); t+=3 )
         {
             for ( UInt32 e=0; e<3; ++e )
             {
-                const UInt32 a = subMesh.indices[ t + e ];
-                const UInt32 b = subMesh.indices[ t + ( e + 1 ) % 3 ];
+                const UInt32 a = subMesh.m_indices[ t + e ];
+                const UInt32 b = subMesh.m_indices[ t + ( e + 1 ) % 3 ];
                 if ( a < vertexCount && b < vertexCount && value[ a ] >= 0.0f && value[ b ] >= 0.0f )
                     sets.Join( a, b );
             }
@@ -307,8 +307,8 @@ BuildRegions( const TUnitVector& units, const GUCEF::vector< TFloat32Vector >& v
                 region.subMesh = unit.subMesh;
                 for ( UInt32 i=0; i<3; ++i )
                 {
-                    region.boundsMin[ i ] = subMesh.positions[ v * 3 + i ];
-                    region.boundsMax[ i ] = subMesh.positions[ v * 3 + i ];
+                    region.boundsMin[ i ] = subMesh.m_positions[ v * 3 + i ];
+                    region.boundsMax[ i ] = subMesh.m_positions[ v * 3 + i ];
                 }
                 regions.push_back( region );
             }
@@ -398,15 +398,15 @@ CollectUnits( const CAssetScene& scene, TSkinDataVector& skins, TUnitVector& uni
 {
     GUCEF::map< Int32, UInt32 > slotOfSkin;
     CORE::CString::StringSet seen;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        const CAssetNode& node = scene.nodes[ n ];
-        if ( node.mesh < 0 || node.skin < 0 || (size_t) node.mesh >= scene.meshes.size() || (size_t) node.skin >= scene.skins.size() )
+        const CAssetNode& node = scene.m_nodes[ n ];
+        if ( node.mesh < 0 || node.skin < 0 || (size_t) node.mesh >= scene.m_meshes.size() || (size_t) node.skin >= scene.m_skins.size() )
             continue;
         const CORE::CString key = CORE::Int32ToString( node.mesh ) + "/" + CORE::Int32ToString( node.skin );
         if ( !seen.insert( key ).second )
             continue;
-        const CAssetMesh& mesh = scene.meshes[ node.mesh ];
+        const CAssetMesh& mesh = scene.m_meshes[ node.mesh ];
         for ( UInt32 s=0; s<(UInt32) mesh.subMeshes.size(); ++s )
         {
             if ( 0 == mesh.subMeshes[ s ].GetVertexCount() )
@@ -424,7 +424,7 @@ CollectUnits( const CAssetScene& scene, TSkinDataVector& skins, TUnitVector& uni
                     return false;
                 }
                 data.bones = problemOfSkin.bones;
-                const CAssetSkin& skin = scene.skins[ node.skin ];
+                const CAssetSkin& skin = scene.m_skins[ node.skin ];
                 data.partner.resize( data.bones.size(), -1 );
                 data.parentJoint.resize( data.bones.size(), -1 );
                 for ( size_t j=0; j<data.bones.size(); ++j )
@@ -438,7 +438,7 @@ CollectUnits( const CAssetScene& scene, TSkinDataVector& skins, TUnitVector& uni
                                 data.partner[ j ] = (Int32) k;
                     }
                     const UInt32 jointNode = skin.joints[ j ];
-                    const Int32 parentNode = jointNode < scene.nodes.size() ? scene.nodes[ jointNode ].parent : -1;
+                    const Int32 parentNode = jointNode < scene.m_nodes.size() ? scene.m_nodes[ jointNode ].parent : -1;
                     for ( size_t k=0; parentNode >= 0 && k<skin.joints.size(); ++k )
                         if ( (Int32) skin.joints[ k ] == parentNode )
                             data.parentJoint[ j ] = (Int32) k;
@@ -477,7 +477,7 @@ ComputeBounds( const TUnitVector& units, CRigQualityAnalyzer::SResult& result )
         {
             for ( UInt32 i=0; i<3; ++i )
             {
-                const Float64 c = subMesh.positions[ v * 3 + i ];
+                const Float64 c = subMesh.m_positions[ v * 3 + i ];
                 if ( first || c < result.boundsMin[ i ] ) result.boundsMin[ i ] = c;
                 if ( first || c > result.boundsMax[ i ] ) result.boundsMax[ i ] = c;
             }
@@ -490,13 +490,13 @@ ComputeBounds( const TUnitVector& units, CRigQualityAnalyzer::SResult& result )
 Float64
 WeightOf( const CAssetSubMesh& subMesh, UInt32 vertex, Int32 joint )
 {
-    const UInt32 count = subMesh.influencesPerVertex;
+    const UInt32 count = subMesh.m_influencesPerVertex;
     Float64 sum = 0.0;
     for ( UInt32 i=0; i<count; ++i )
     {
         const size_t at = (size_t) vertex * count + i;
-        if ( at < subMesh.joints.size() && at < subMesh.weights.size() && (Int32) subMesh.joints[ at ] == joint )
-            sum += subMesh.weights[ at ];
+        if ( at < subMesh.m_joints.size() && at < subMesh.m_weights.size() && (Int32) subMesh.m_joints[ at ] == joint )
+            sum += subMesh.m_weights[ at ];
     }
     return sum;
 }
@@ -1053,8 +1053,8 @@ CRigQualityAnalyzer::Analyze( const CAssetScene& scene, const SSettings& setting
         const CAssetSubMesh& subMesh = *unit.data;
         const SSkinData& skin = skins[ unit.skinSlot ];
         const UInt32 vertexCount = subMesh.GetVertexCount();
-        const UInt32 perVertex = subMesh.influencesPerVertex;
-        const bool hasWeights = perVertex > 0 && subMesh.weights.size() >= (size_t) vertexCount * perVertex && subMesh.joints.size() >= (size_t) vertexCount * perVertex;
+        const UInt32 perVertex = subMesh.m_influencesPerVertex;
+        const bool hasWeights = perVertex > 0 && subMesh.m_weights.size() >= (size_t) vertexCount * perVertex && subMesh.m_joints.size() >= (size_t) vertexCount * perVertex;
         for ( UInt32 v=0; v<vertexCount; ++v )
         {
             UInt32 influences = 0;
@@ -1063,12 +1063,12 @@ CRigQualityAnalyzer::Analyze( const CAssetScene& scene, const SSettings& setting
             {
                 for ( UInt32 i=0; i<perVertex; ++i )
                 {
-                    const Float64 w = subMesh.weights[ (size_t) v * perVertex + i ];
+                    const Float64 w = subMesh.m_weights[ (size_t) v * perVertex + i ];
                     sum += w;
                     if ( w > epsilon )
                     {
                         ++influences;
-                        const UInt32 joint = subMesh.joints[ (size_t) v * perVertex + i ];
+                        const UInt32 joint = subMesh.m_joints[ (size_t) v * perVertex + i ];
                         if ( joint < skin.bones.size() )
                         {
                             SJoint& stats = result.joints[ firstJointOfSkin[ unit.skinSlot ] + joint ];
@@ -1333,7 +1333,7 @@ CRigQualityAnalyzer::AnalyzeDeformation( const CAssetScene& scene, const TJointT
         const SSkinData& skin = skins[ unit.skinSlot ];
         const TFloat64Vector& pose = transforms[ unit.skinSlot ];
         const UInt32 vertexCount = subMesh.GetVertexCount();
-        const UInt32 perVertex = subMesh.influencesPerVertex;
+        const UInt32 perVertex = subMesh.m_influencesPerVertex;
         staticValues[ u ].assign( vertexCount, -1.0f );
         stretchValues[ u ].assign( vertexCount, -1.0f );
         TFloat64Vector deformed( (size_t) vertexCount * 3, 0.0 );
@@ -1345,10 +1345,10 @@ CRigQualityAnalyzer::AnalyzeDeformation( const CAssetScene& scene, const TJointT
             for ( UInt32 i=0; i<perVertex; ++i )
             {
                 const size_t at = (size_t) v * perVertex + i;
-                if ( at >= subMesh.weights.size() || at >= subMesh.joints.size() )
+                if ( at >= subMesh.m_weights.size() || at >= subMesh.m_joints.size() )
                     break;
-                const Float64 w = subMesh.weights[ at ];
-                const UInt32 joint = subMesh.joints[ at ];
+                const Float64 w = subMesh.m_weights[ at ];
+                const UInt32 joint = subMesh.m_joints[ at ];
                 if ( w <= 0.0 || joint >= skin.bones.size() )
                     continue;
                 Float64 moved[ 3 ];
@@ -1374,12 +1374,12 @@ CRigQualityAnalyzer::AnalyzeDeformation( const CAssetScene& scene, const TJointT
                     staticValues[ u ][ v ] = (Float32) ( expected - movement );
             }
         }
-        for ( size_t t=0; t+2<subMesh.indices.size(); t+=3 )
+        for ( size_t t=0; t+2<subMesh.m_indices.size(); t+=3 )
         {
             for ( UInt32 e=0; e<3; ++e )
             {
-                const UInt32 a = subMesh.indices[ t + e ];
-                const UInt32 b = subMesh.indices[ t + ( e + 1 ) % 3 ];
+                const UInt32 a = subMesh.m_indices[ t + e ];
+                const UInt32 b = subMesh.m_indices[ t + ( e + 1 ) % 3 ];
                 if ( a >= vertexCount || b >= vertexCount )
                     continue;
                 Float64 pa[ 3 ], pb[ 3 ];

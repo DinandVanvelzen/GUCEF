@@ -241,8 +241,9 @@ namespace Ogre
             NameValuePairList::const_iterator itOption = options->find( "external_instance" );
             if( itOption != options->end() )
             {
+                // DV edit: parseSizeT avoids 32-bit pointer truncation on Win64 (LLP64)
                 VulkanExternalInstance *externalInstance = reinterpret_cast<VulkanExternalInstance *>(
-                    StringConverter::parseUnsignedLong( itOption->second ) );
+                    StringConverter::parseSizeT( itOption->second ) );
 
                 initializeExternalVkInstance( externalInstance );
 
@@ -1259,8 +1260,9 @@ namespace Ogre
                 itOption = miscParams->find( "external_device" );
                 if( itOption != miscParams->end() )
                 {
+                    // DV edit: parseSizeT avoids 32-bit pointer truncation on Win64 (LLP64)
                     externalDevice = reinterpret_cast<VulkanExternalDevice *>(
-                        StringConverter::parseUnsignedLong( itOption->second ) );
+                        StringConverter::parseSizeT( itOption->second ) );
                 }
             }
 
@@ -1275,6 +1277,9 @@ namespace Ogre
             mNativeShadingLanguageVersion = 450;
 
             bool bCanRestrictImageViewUsage = false;
+#if OGRE_DEBUG_MODE >= OGRE_DEBUG_HIGH
+            bool bHasDebugMarker = false;
+#endif
 
             FastArray<const char *> deviceExtensions;
             if( !externalDevice )
@@ -1311,6 +1316,10 @@ namespace Ogre
                         deviceExtensions.push_back( VK_KHR_SHADER_FLOAT16_INT8_EXTENSION_NAME );
                     else if( extensionName == VK_AMD_SHADER_TRINARY_MINMAX_EXTENSION_NAME )
                         deviceExtensions.push_back( VK_AMD_SHADER_TRINARY_MINMAX_EXTENSION_NAME );
+#if OGRE_DEBUG_MODE >= OGRE_DEBUG_HIGH
+                    else if( extensionName == VK_EXT_DEBUG_MARKER_EXTENSION_NAME )
+                        bHasDebugMarker = true;
+#endif
                 }
             }
             else
@@ -1328,7 +1337,9 @@ namespace Ogre
             }
 
 #if OGRE_DEBUG_MODE >= OGRE_DEBUG_HIGH
-            if( mHasValidationLayers )
+            // DV edit: only request VK_EXT_debug_marker when the device exposes it, so Debug builds
+            // with VK_LAYER_KHRONOS_validation installed do not fail vkCreateDevice on GPUs without it
+            if( mHasValidationLayers && bHasDebugMarker )
                 deviceExtensions.push_back( VK_EXT_DEBUG_MARKER_EXTENSION_NAME );
 #endif
 

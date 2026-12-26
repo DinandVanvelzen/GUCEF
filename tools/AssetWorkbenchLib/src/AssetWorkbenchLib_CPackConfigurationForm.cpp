@@ -132,16 +132,37 @@ RuleSubject( const ASSETCONVERTER::CPackBuildCompressionRule& rule )
 
 /*-------------------------------------------------------------------------*/
 
-/** "zstd:19" */
+/** "zstd", "zstd:19", "zstd:stream", or "zstd:19:stream" */
 bool
 ParseCodec( const CORE::CString& text, ASSETCONVERTER::CPackBuildCompressionRule& rule )
 {GUCEF_TRACE;
 
-    const CORE::CString::StringVector parts = text.ParseElements( ':', false );
-    if ( parts.empty() || parts.size() > 2 )
+    const CORE::CString::StringVector parts = text.ParseElements( ':', true );
+    if ( parts.empty() || parts.size() > 3 )
         return false;
     rule.SetCodec( parts[ 0 ].Trim( true ).Trim( false ) );
-    rule.SetLevel( parts.size() > 1 ? CORE::StringToInt32( parts[ 1 ] ) : 0 );
+    rule.SetLevel( 0 );
+    rule.SetScope( CORE::CString::Empty );
+    if ( parts.size() == 2 )
+    {
+        const CORE::CString second = parts[ 1 ].Trim( true ).Trim( false ).Lowercase();
+        if ( "block" == second || "stream" == second )
+            rule.SetScope( second );
+        else
+        if ( !second.IsNULLOrEmpty() )
+            rule.SetLevel( CORE::StringToInt32( second ) );
+    }
+    else
+    if ( parts.size() == 3 )
+    {
+        const CORE::CString second = parts[ 1 ].Trim( true ).Trim( false );
+        const CORE::CString third = parts[ 2 ].Trim( true ).Trim( false ).Lowercase();
+        if ( !second.IsNULLOrEmpty() )
+            rule.SetLevel( CORE::StringToInt32( second ) );
+        if ( "block" != third && "stream" != third )
+            return false;
+        rule.SetScope( third );
+    }
     return !rule.GetCodec().IsNULLOrEmpty();
 }
 
@@ -336,18 +357,23 @@ CPackConfigurationForm::Refresh( void )
 
         m_model->AddGroup( "Compression" );
         const GUCEF::vector< CORE::CString > codecs = MakeChoices( "store zstd lz4 zlib" );
+        const GUCEF::vector< CORE::CString > scopes = MakeChoices( "block stream" );
         AddValue( "compression.codec", "Codec", values.GetDefaultCodec(), &codecs );
         AddValue( "compression.level", "Level", CORE::Int32ToString( values.GetDefaultLevel() ), GUCEF_NULL );
+        AddValue( "compression.scope", "Scope", values.GetDefaultScope().IsNULLOrEmpty() ? CORE::CString( "block" ) : values.GetDefaultScope(), &scopes );
         const bool hasRules = HasOwnValue( pack->GetConfiguration(), "compression.rules" );
         for ( size_t r=0; r<values.GetCompressionRules().size(); ++r )
         {
             const ASSETCONVERTER::CPackBuildCompressionRule& rule = values.GetCompressionRules()[ r ];
-            m_model->AddRow( RulePrefix + CORE::UInt32ToString( (UInt32) r ), RuleSubject( rule ), 0 != rule.GetLevel() ? rule.GetCodec() + ":" + CORE::Int32ToString( rule.GetLevel() ) : rule.GetCodec(), hasRules ? "this pack" : "preset or profile" );
+            CORE::CString spec = 0 != rule.GetLevel() ? rule.GetCodec() + ":" + CORE::Int32ToString( rule.GetLevel() ) : rule.GetCodec();
+            if ( !rule.GetScope().IsNULLOrEmpty() )
+                spec += ":" + rule.GetScope();
+            m_model->AddRow( RulePrefix + CORE::UInt32ToString( (UInt32) r ), RuleSubject( rule ), spec, hasRules ? "this pack" : "preset or profile" );
             m_model->SetEditable( free );
             if ( hasRules )
                 m_model->SetStatus( GUI::SCellContent::STATUS_ATTENTION );
         }
-        m_model->AddRow( CORE::CString( RulePrefix ) + "new", "New rule", CORE::CString::Empty, "image, texts/* = zstd:9" );
+        m_model->AddRow( CORE::CString( RulePrefix ) + "new", "New rule", CORE::CString::Empty, "image, *.gupimg = zstd:19:stream" );
         m_model->SetEditable( free );
 
         m_model->AddGroup( "Layout" );
@@ -477,7 +503,7 @@ CPackConfigurationForm::SetValue( const CORE::CString& key, const CORE::CString&
         else
         if ( !ParseCodec( value, values.GetCompressionRules()[ index ] ) )
         {
-            message = "A codec is store, zstd, lz4 or zlib, with a level as in zstd:19";
+            message = "A codec is store, zstd, lz4 or zlib, with optional level and scope as in zstd:19:stream";
             return false;
         }
     }

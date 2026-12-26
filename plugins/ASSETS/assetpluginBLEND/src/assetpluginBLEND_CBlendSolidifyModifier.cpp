@@ -132,12 +132,12 @@ CBlendSolidifyModifier::Apply( const CBlendStructView& modifier, ASSETCONVERTER:
         if ( isEven )
         {
             GUCEF::vector< Float32 > sums( vertexCount, 0.0f ), angles( vertexCount, 0.0f );
-            for ( size_t t=0; t+2<original.indices.size(); t+=3 )
+            for ( size_t t=0; t+2<original.m_indices.size(); t+=3 )
             {
-                const UInt32 corner[ 3 ] = { original.indices[ t ], original.indices[ t + 1 ], original.indices[ t + 2 ] };
+                const UInt32 corner[ 3 ] = { original.m_indices[ t ], original.m_indices[ t + 1 ], original.m_indices[ t + 2 ] };
                 MATH::TFloat32Vector3D p[ 3 ];
                 for ( UInt32 k=0; k<3; ++k )
-                    p[ k ] = MATH::TFloat32Vector3D( original.positions[ (size_t) corner[ k ] * 3 ], original.positions[ (size_t) corner[ k ] * 3 + 1 ], original.positions[ (size_t) corner[ k ] * 3 + 2 ] );
+                    p[ k ] = MATH::TFloat32Vector3D( original.m_positions[ (size_t) corner[ k ] * 3 ], original.m_positions[ (size_t) corner[ k ] * 3 + 1 ], original.m_positions[ (size_t) corner[ k ] * 3 + 2 ] );
                 MATH::TFloat32Vector3D faceNormal = ( p[ 1 ] - p[ 0 ] ).Cross( p[ 2 ] - p[ 0 ] );
                 const Float32 faceLength = faceNormal.GetLength();
                 if ( !( faceLength > 0.0f ) )
@@ -166,10 +166,10 @@ CBlendSolidifyModifier::Apply( const CBlendStructView& modifier, ASSETCONVERTER:
         // the original surface at its place in the shell, the new surface behind it
         for ( UInt32 v=0; v<vertexCount; ++v )
             for ( UInt32 c=0; c<3; ++c )
-                sub.positions[ (size_t) v * 3 + c ] = original.positions[ (size_t) v * 3 + c ] + normals[ (size_t) v * 3 + c ] * shift * factors[ v ] * scales[ v ];
+                sub.m_positions[ (size_t) v * 3 + c ] = original.m_positions[ (size_t) v * 3 + c ] + normals[ (size_t) v * 3 + c ] * shift * factors[ v ] * scales[ v ];
         for ( UInt32 v=0; v<vertexCount; ++v )
             for ( UInt32 c=0; c<3; ++c )
-                sub.positions.push_back( original.positions[ (size_t) v * 3 + c ] + normals[ (size_t) v * 3 + c ] * ( shift - thickness ) * factors[ v ] * scales[ v ] );
+                sub.m_positions.push_back( original.m_positions[ (size_t) v * 3 + c ] + normals[ (size_t) v * 3 + c ] * ( shift - thickness ) * factors[ v ] * scales[ v ] );
         if ( context.HasOrigins() )
         {
             CBlendModifierContext::TUInt32Vector& origins = context.GetOrigins( (UInt32) s );
@@ -182,19 +182,19 @@ CBlendSolidifyModifier::Apply( const CBlendStructView& modifier, ASSETCONVERTER:
             CBlendMeshEditor::AppendBoundData( sub, original, v, vertexCount + v, true );
         if ( CBlendMeshEditor::HasVertexBoundData( mesh ) && 0 == s )
             report.AddApproximation( SourceName, name, "the solidify modifier on a mesh with joint weights or morph targets: the shell has the weights of the surface and moves with the same morph deltas, it is not offset again along the morphed normals" );
-        if ( !original.normals.empty() )
+        if ( !original.m_normals.empty() )
             for ( UInt32 v=0; v<vertexCount; ++v )
                 for ( UInt32 c=0; c<3; ++c )
-                    sub.normals.push_back( -original.normals[ (size_t) v * 3 + c ] );
+                    sub.m_normals.push_back( -original.m_normals[ (size_t) v * 3 + c ] );
         for ( UInt32 u=0; u<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++u )
-            sub.uvSets[ u ].insert( sub.uvSets[ u ].end(), original.uvSets[ u ].begin(), original.uvSets[ u ].end() );
-        sub.colours.insert( sub.colours.end(), original.colours.begin(), original.colours.end() );
-        sub.masks.insert( sub.masks.end(), original.masks.begin(), original.masks.end() );
-        for ( size_t t=0; t+2<original.indices.size(); t+=3 )
+            sub.m_uvSets[ u ].insert( sub.m_uvSets[ u ].end(), original.m_uvSets[ u ].begin(), original.m_uvSets[ u ].end() );
+        sub.m_colours.insert( sub.m_colours.end(), original.m_colours.begin(), original.m_colours.end() );
+        sub.m_masks.insert( sub.m_masks.end(), original.m_masks.begin(), original.m_masks.end() );
+        for ( size_t t=0; t+2<original.m_indices.size(); t+=3 )
         {
-            sub.indices.push_back( vertexCount + original.indices[ t ] );
-            sub.indices.push_back( vertexCount + original.indices[ t + 2 ] );
-            sub.indices.push_back( vertexCount + original.indices[ t + 1 ] );
+            sub.m_indices.push_back( vertexCount + original.m_indices[ t ] );
+            sub.m_indices.push_back( vertexCount + original.m_indices[ t + 2 ] );
+            sub.m_indices.push_back( vertexCount + original.m_indices[ t + 1 ] );
             faces[ s ].push_back( faceBase + faces[ s ][ t / 3 ] );
         }
         if ( !hasRim )
@@ -203,13 +203,13 @@ CBlendSolidifyModifier::Apply( const CBlendStructView& modifier, ASSETCONVERTER:
         // the rim: along every edge that only one triangle uses
         typedef GUCEF::map< UInt64, UInt32 > TEdgeMap;
         TEdgeMap directed;
-        for ( size_t t=0; t+2<original.indices.size(); t+=3 )
+        for ( size_t t=0; t+2<original.m_indices.size(); t+=3 )
             for ( UInt32 c=0; c<3; ++c )
             {
-                const UInt32 a = original.indices[ t + c ], b = original.indices[ t + ( c + 1 ) % 3 ];
+                const UInt32 a = original.m_indices[ t + c ], b = original.m_indices[ t + ( c + 1 ) % 3 ];
                 directed[ ( (UInt64) welded[ a ] << 32 ) | welded[ b ] ] = (UInt32) ( t + c );
             }
-        UInt32 rimFace = faceBase + (UInt32) ( original.indices.size() / 3 );
+        UInt32 rimFace = faceBase + (UInt32) ( original.m_indices.size() / 3 );
         for ( TEdgeMap::const_iterator e = directed.begin(); e != directed.end(); ++e )
         {
             const UInt32 from = (UInt32) ( (*e).first >> 32 ), to = (UInt32) ( (*e).first & 0xFFFFFFFFu );
@@ -217,43 +217,43 @@ CBlendSolidifyModifier::Apply( const CBlendStructView& modifier, ASSETCONVERTER:
                 continue;
             const size_t corner = (*e).second;
             const size_t triangle = corner - corner % 3;
-            const UInt32 a = original.indices[ corner ], b = original.indices[ triangle + ( corner % 3 + 1 ) % 3 ];
+            const UInt32 a = original.m_indices[ corner ], b = original.m_indices[ triangle + ( corner % 3 + 1 ) % 3 ];
             const UInt32 sources[ 4 ] = { a, a, b, b };                      // outer a, inner a, inner b, outer b
             const UInt32 inner[ 4 ] = { 0, 1, 1, 0 };
             MATH::TFloat32Vector3D points[ 4 ];
             for ( UInt32 k=0; k<4; ++k )
                 for ( UInt32 c=0; c<3; ++c )
-                    ( 0 == c ? points[ k ].x : 1 == c ? points[ k ].y : points[ k ].z ) = original.positions[ (size_t) sources[ k ] * 3 + c ] + normals[ (size_t) sources[ k ] * 3 + c ] * ( shift - ( 0 != inner[ k ] ? thickness : 0.0f ) ) * factors[ sources[ k ] ] * scales[ sources[ k ] ];
+                    ( 0 == c ? points[ k ].x : 1 == c ? points[ k ].y : points[ k ].z ) = original.m_positions[ (size_t) sources[ k ] * 3 + c ] + normals[ (size_t) sources[ k ] * 3 + c ] * ( shift - ( 0 != inner[ k ] ? thickness : 0.0f ) ) * factors[ sources[ k ] ] * scales[ sources[ k ] ];
             MATH::TFloat32Vector3D rimNormal = ( points[ 1 ] - points[ 0 ] ).Cross( points[ 2 ] - points[ 0 ] );
             const Float32 length = rimNormal.GetLength();
             rimNormal = length > 0.0f ? rimNormal * ( 1.0f / length ) : MATH::TFloat32Vector3D( 0.0f, 0.0f, 1.0f );
             const UInt32 first = sub.GetVertexCount();
             for ( UInt32 k=0; k<4; ++k )
             {
-                sub.positions.push_back( points[ k ].x ); sub.positions.push_back( points[ k ].y ); sub.positions.push_back( points[ k ].z );
-                if ( !original.normals.empty() )
+                sub.m_positions.push_back( points[ k ].x ); sub.m_positions.push_back( points[ k ].y ); sub.m_positions.push_back( points[ k ].z );
+                if ( !original.m_normals.empty() )
                 {
-                    sub.normals.push_back( rimNormal.x ); sub.normals.push_back( rimNormal.y ); sub.normals.push_back( rimNormal.z );
+                    sub.m_normals.push_back( rimNormal.x ); sub.m_normals.push_back( rimNormal.y ); sub.m_normals.push_back( rimNormal.z );
                 }
                 if ( context.HasOrigins() )
                     context.GetOrigins( (UInt32) s ).push_back( context.GetOrigins( (UInt32) s )[ sources[ k ] ] );
                 CBlendMeshEditor::AppendBoundData( sub, original, sources[ k ], first + k, 0 != inner[ k ] );
                 for ( UInt32 u=0; u<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++u )
-                    if ( !original.uvSets[ u ].empty() )
+                    if ( !original.m_uvSets[ u ].empty() )
                     {
-                        sub.uvSets[ u ].push_back( original.uvSets[ u ][ (size_t) sources[ k ] * 2 ] );
-                        sub.uvSets[ u ].push_back( original.uvSets[ u ][ (size_t) sources[ k ] * 2 + 1 ] );
+                        sub.m_uvSets[ u ].push_back( original.m_uvSets[ u ][ (size_t) sources[ k ] * 2 ] );
+                        sub.m_uvSets[ u ].push_back( original.m_uvSets[ u ][ (size_t) sources[ k ] * 2 + 1 ] );
                     }
-                if ( !original.colours.empty() )
+                if ( !original.m_colours.empty() )
                     for ( UInt32 c=0; c<4; ++c )
-                        sub.colours.push_back( original.colours[ (size_t) sources[ k ] * 4 + c ] );
-                if ( !original.masks.empty() )
+                        sub.m_colours.push_back( original.m_colours[ (size_t) sources[ k ] * 4 + c ] );
+                if ( !original.m_masks.empty() )
                     for ( UInt32 c=0; c<4; ++c )
-                        sub.masks.push_back( original.masks[ (size_t) sources[ k ] * 4 + c ] );
+                        sub.m_masks.push_back( original.m_masks[ (size_t) sources[ k ] * 4 + c ] );
             }
             const UInt32 quad[ 6 ] = { 0, 1, 2, 0, 2, 3 };
             for ( UInt32 q=0; q<6; ++q )
-                sub.indices.push_back( first + quad[ q ] );
+                sub.m_indices.push_back( first + quad[ q ] );
             faces[ s ].push_back( rimFace );
             faces[ s ].push_back( rimFace );
             ++rimFace;

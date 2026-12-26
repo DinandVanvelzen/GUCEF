@@ -103,8 +103,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRemoteThumbnailSource : public CORE::CObserv
         MaxPictureBytes = 2097152
     };
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SReady
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SReady
     {
+        public:
+
         CORE::CString path;
         UInt32 size;
         bool found;
@@ -173,8 +175,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRemoteThumbnailSource : public CORE::CObserv
 
     typedef CORE::CTEventHandlerFunctor< CRemoteThumbnailSource > TEventCallback;
 
-    struct SWanted
+    class SWanted
     {
+        public:
+
         CORE::CString assetId;
         UInt32 size;
         GUCEF::vector< CORE::CString > paths;
@@ -184,8 +188,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRemoteThumbnailSource : public CORE::CObserv
     };
     typedef GUCEF::vector< SWanted > TWantedVector;
 
-    struct SBatch
+    class SBatch
     {
+        public:
+
         CORE::CFutureResult future;
         UInt32 size;
         CORE::CString::StringVector ids;
@@ -193,8 +199,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRemoteThumbnailSource : public CORE::CObserv
     };
     typedef GUCEF::vector< SBatch > TBatchVector;
 
-    struct SPicture
+    class SPicture
     {
+        public:
+
         CORE::CFutureResult future;
         VFS::CVfsAsyncResultPtr result;                  /**< the bytes of the picture file, filled in before the future ends */
         CORE::CString assetId;

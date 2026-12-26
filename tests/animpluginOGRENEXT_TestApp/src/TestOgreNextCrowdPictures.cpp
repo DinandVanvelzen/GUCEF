@@ -283,28 +283,28 @@ TestLevelChanges( void )
             for ( UInt32 l=1; l<CCrowdArticle::LevelCount; ++l )
             {
                 // the distance of the change, to a millimetre
-                Float32 near = 2.0f, far = 400.0f;
-                while ( far - near > 0.001f )
+                Float32 nearDist = 2.0f, farDist = 400.0f;
+                while ( farDist - nearDist > 0.001f )
                 {
-                    const Float32 middle = 0.5f * ( near + far );
+                    const Float32 middle = 0.5f * ( nearDist + farDist );
                     stage.Look( at, middle, 55.0f );
                     stage.Draw( false );
                     if ( item->getCurrentMeshLod() >= l )
-                        far = middle;
+                        farDist = middle;
                     else
-                        near = middle;
+                        nearDist = middle;
                 }
-                stage.Look( at, near, 55.0f );
+                stage.Look( at, nearDist, 55.0f );
                 stage.Draw();
                 ASSERT_TRUE( item->getCurrentMeshLod() == l - 1 );
                 stage.Save( GetPictureName( ( "level" + CORE::ToString( l ) + "_before" ).C_String() ) );
                 const Ogre::Image2 before = stage.GetPicture();
-                stage.Look( at, far, 55.0f );
+                stage.Look( at, farDist, 55.0f );
                 stage.Draw();
                 ASSERT_TRUE( item->getCurrentMeshLod() == l );
                 stage.Save( GetPictureName( ( "level" + CORE::ToString( l ) + "_after" ).C_String() ) );
                 // the rectangle of the character
-                const UInt32 half = (UInt32) ( 1.0f * (Float32) height / ( 2.0f * far * 0.364f ) );
+                const UInt32 half = (UInt32) ( 1.0f * (Float32) height / ( 2.0f * farDist * 0.364f ) );
                 const UInt32 x0 = width / 2 - half, x1 = width / 2 + half, y0 = half > height / 2 ? 0 : height / 2 - half, y1 = half > height / 2 ? height : height / 2 + half;
                 const Float32 change = stage.GetDifference( before, x0, y0, x1, y1 );
                 // a fifteenth of a second of its walk for comparison
@@ -315,7 +315,7 @@ TestLevelChanges( void )
                 const Float32 walk = stage.GetDifference( after, x0, y0, x1, y1 );
                 crowd.SetClipTime( one, 0.3f );
                 crowd.Update( 0.0f );
-                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Crowd picture tests: " << CurrentRenderer << ": level " << l << " of " << CCrowdArticle::GetTriangleCount( article.GetMesh(), l ) << " triangles starts at " << far
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Crowd picture tests: " << CurrentRenderer << ": level " << l << " of " << CCrowdArticle::GetTriangleCount( article.GetMesh(), l ) << " triangles starts at " << farDist
                     << ", the character is " << ( 0.9f * (Float32) half ) << " pixels high; the change is " << change << " of 255, that of a fifteenth of a second of the walk is " << walk );
                 ASSERT_TRUE( change < walk );
             }

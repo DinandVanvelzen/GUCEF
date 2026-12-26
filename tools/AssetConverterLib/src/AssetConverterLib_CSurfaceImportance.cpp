@@ -99,9 +99,9 @@ const CAssetSkin*
 FindSkin( const CAssetScene& scene, UInt32 mesh )
 {GUCEF_TRACE;
 
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
-        if ( scene.nodes[ n ].mesh == (Int32) mesh && scene.nodes[ n ].skin >= 0 && (size_t) scene.nodes[ n ].skin < scene.skins.size() )
-            return &scene.skins[ (size_t) scene.nodes[ n ].skin ];
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
+        if ( scene.m_nodes[ n ].mesh == (Int32) mesh && scene.m_nodes[ n ].skin >= 0 && (size_t) scene.m_nodes[ n ].skin < scene.m_skins.size() )
+            return &scene.m_skins[ (size_t) scene.m_nodes[ n ].skin ];
     return GUCEF_NULL;
 }
 
@@ -110,16 +110,16 @@ bool
 IsBelowNode( const CAssetScene& scene, UInt32 mesh, const CSurfacePart& part )
 {GUCEF_TRACE;
 
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        if ( scene.nodes[ n ].mesh != (Int32) mesh )
+        if ( scene.m_nodes[ n ].mesh != (Int32) mesh )
             continue;
         Int32 node = (Int32) n;
-        for ( size_t step=0; node >= 0 && (size_t) node < scene.nodes.size() && step<scene.nodes.size(); ++step )
+        for ( size_t step=0; node >= 0 && (size_t) node < scene.m_nodes.size() && step<scene.m_nodes.size(); ++step )
         {
-            if ( part.Matches( scene.nodes[ (size_t) node ].name ) )
+            if ( part.Matches( scene.m_nodes[ (size_t) node ].name ) )
                 return true;
-            node = scene.nodes[ (size_t) node ].parent;
+            node = scene.m_nodes[ (size_t) node ].parent;
         }
     }
     return false;
@@ -130,7 +130,7 @@ IsSubMesh( const CAssetScene& scene, UInt32 mesh, UInt32 number, const CSurfaceP
 {GUCEF_TRACE;
 
     const CORE::CString text = CORE::UInt32ToString( number );
-    return part.Matches( text ) || part.Matches( scene.meshes[ mesh ].name + "/" + text );
+    return part.Matches( text ) || part.Matches( scene.m_meshes[ mesh ].name + "/" + text );
 }
 
 }
@@ -156,18 +156,18 @@ CSurfaceImportance::CSurfaceImportance( const CAssetScene& scene, UInt32 mesh, c
     , m_rules()
 {GUCEF_TRACE;
 
-    if ( mesh >= scene.meshes.size() )
+    if ( mesh >= scene.m_meshes.size() )
         return;
     if ( usesNames )
         AddJoints( CSurfacePart( CSurfacePart::KIND_JOINT, CORE::CString::Empty, DefaultImportance ), true );
     for ( size_t p=0; p<parts.size(); ++p )
     {
-        if ( CSurfacePart::KIND_JOINT == parts[ p ].kind )
+        if ( CSurfacePart::KIND_JOINT == parts[ p ].m_kind )
         {
             AddJoints( parts[ p ], false );
             continue;
         }
-        if ( CSurfacePart::KIND_NODE == parts[ p ].kind && !IsBelowNode( scene, mesh, parts[ p ] ) )
+        if ( CSurfacePart::KIND_NODE == parts[ p ].m_kind && !IsBelowNode( scene, mesh, parts[ p ] ) )
             continue;
         CRule rule;
         rule.part = parts[ p ];
@@ -198,12 +198,12 @@ CSurfaceImportance::AddJoints( const CSurfacePart& part, bool isByName )
     {
         // the joints below it belong to it: a jaw, the fingers
         bool isFound = false;
-        Int32 node = skin->joints[ j ] < m_scene.nodes.size() ? (Int32) skin->joints[ j ] : -1;
-        for ( size_t step=0; !isFound && node >= 0 && (size_t) node < m_scene.nodes.size() && step<m_scene.nodes.size(); ++step )
+        Int32 node = skin->joints[ j ] < m_scene.m_nodes.size() ? (Int32) skin->joints[ j ] : -1;
+        for ( size_t step=0; !isFound && node >= 0 && (size_t) node < m_scene.m_nodes.size() && step<m_scene.m_nodes.size(); ++step )
         {
-            const CORE::CString& name = m_scene.nodes[ (size_t) node ].name;
+            const CORE::CString& name = m_scene.m_nodes[ (size_t) node ].name;
             isFound = ( isByName ? IsImportantByName( name ) : part.Matches( name ) ) && std::find( skin->joints.begin(), skin->joints.end(), (UInt32) node ) != skin->joints.end();
-            node = m_scene.nodes[ (size_t) node ].parent;
+            node = m_scene.m_nodes[ (size_t) node ].parent;
         }
         rule.isJoint.push_back( isFound );
         hasAny = hasAny || isFound;
@@ -231,30 +231,30 @@ CSurfaceImportance::GetVertexValues( UInt32 number, const CAssetSubMesh& subMesh
     for ( size_t r=0; r<m_rules.size(); ++r )
     {
         const CRule& rule = m_rules[ r ];
-        const Float32 importance = rule.part.importance;
-        if ( CSurfacePart::KIND_JOINT == rule.part.kind )
+        const Float32 importance = rule.part.m_importance;
+        if ( CSurfacePart::KIND_JOINT == rule.part.m_kind )
         {
             if ( !subMesh.IsSkinned() )
                 continue;
-            const size_t influences = subMesh.influencesPerVertex;
-            for ( size_t v=0; v<values.size() && ( v + 1 ) * influences <= subMesh.weights.size() && ( v + 1 ) * influences <= subMesh.joints.size(); ++v )
+            const size_t influences = subMesh.m_influencesPerVertex;
+            for ( size_t v=0; v<values.size() && ( v + 1 ) * influences <= subMesh.m_weights.size() && ( v + 1 ) * influences <= subMesh.m_joints.size(); ++v )
             {
                 Float32 weight = 0.0f, all = 0.0f;
                 for ( size_t i=v * influences; i<( v + 1 ) * influences; ++i )
                 {
-                    all += subMesh.weights[ i ];
-                    if ( subMesh.joints[ i ] < rule.isJoint.size() && rule.isJoint[ subMesh.joints[ i ] ] )
-                        weight += subMesh.weights[ i ];
+                    all += subMesh.m_weights[ i ];
+                    if ( subMesh.m_joints[ i ] < rule.isJoint.size() && rule.isJoint[ subMesh.m_joints[ i ] ] )
+                        weight += subMesh.m_weights[ i ];
                 }
                 if ( all > 0.0f )
                     values[ v ] += weight / all * ( importance - values[ v ] );
             }
             continue;
         }
-        if ( CSurfacePart::KIND_SUBMESH == rule.part.kind && !IsSubMesh( m_scene, m_mesh, number, rule.part ) )
+        if ( CSurfacePart::KIND_SUBMESH == rule.part.m_kind && !IsSubMesh( m_scene, m_mesh, number, rule.part ) )
             continue;
-        if ( CSurfacePart::KIND_MATERIAL == rule.part.kind &&
-             ( subMesh.materialIndex < 0 || (size_t) subMesh.materialIndex >= m_scene.materials.size() || !rule.part.Matches( m_scene.materials[ (size_t) subMesh.materialIndex ].name ) ) )
+        if ( CSurfacePart::KIND_MATERIAL == rule.part.m_kind &&
+             ( subMesh.m_materialIndex < 0 || (size_t) subMesh.m_materialIndex >= m_scene.m_materials.size() || !rule.part.Matches( m_scene.m_materials[ (size_t) subMesh.m_materialIndex ].m_name ) ) )
             continue;
         values.assign( values.size(), importance );
     }
@@ -291,7 +291,7 @@ CSurfaceImportance::GetTriangleDensities( UInt32 number, const CAssetSubMesh& su
     {
         Float32 sum = 0.0f;
         for ( size_t c=0; c<3; ++c )
-            sum += subMesh.indices[ t*3+c ] < values.size() ? values[ subMesh.indices[ t*3+c ] ] : 1.0f;
+            sum += subMesh.m_indices[ t*3+c ] < values.size() ? values[ subMesh.m_indices[ t*3+c ] ] : 1.0f;
         densities[ t ] = std::max( LeastDensity, sum / 3.0f );
     }
 }
@@ -303,7 +303,7 @@ CSurfaceImportance::ReadParts( const CAssetScene& scene, CSurfacePart::TPartVect
 {GUCEF_TRACE;
 
     parts.clear();
-    const CORE::CDataNode* const settings = scene.settings.FindChild( SettingsName );
+    const CORE::CDataNode* const settings = scene.m_settings.FindChild( SettingsName );
     const CORE::CDataNode* const list = GUCEF_NULL != settings ? settings->FindChild( SettingParts ) : GUCEF_NULL;
     usesNames = GUCEF_NULL == list;
     return GUCEF_NULL == list || CSurfacePart::Deserialize( *list, parts, problem );
@@ -325,7 +325,7 @@ CSurfaceImportance::CheckParts( const CAssetScene& scene, const CORE::CString& r
     }
     for ( size_t p=0; p<parts.size(); ++p )
         if ( !HasPart( scene, parts[ p ] ) )
-            report.AddWarning( reportSource, SettingsName, "the asset has no " + CSurfacePart::KindToString( parts[ p ].kind ) + " with the name " + parts[ p ].name );
+            report.AddWarning( reportSource, SettingsName, "the asset has no " + CSurfacePart::KindToString( parts[ p ].m_kind ) + " with the name " + parts[ p ].m_name );
     return true;
 }
 
@@ -335,31 +335,31 @@ bool
 CSurfaceImportance::HasPart( const CAssetScene& scene, const CSurfacePart& part )
 {GUCEF_TRACE;
 
-    if ( CSurfacePart::KIND_NODE == part.kind )
+    if ( CSurfacePart::KIND_NODE == part.m_kind )
     {
-        for ( size_t n=0; n<scene.nodes.size(); ++n )
-            if ( part.Matches( scene.nodes[ n ].name ) )
+        for ( size_t n=0; n<scene.m_nodes.size(); ++n )
+            if ( part.Matches( scene.m_nodes[ n ].name ) )
                 return true;
         return false;
     }
-    if ( CSurfacePart::KIND_MATERIAL == part.kind )
+    if ( CSurfacePart::KIND_MATERIAL == part.m_kind )
     {
-        for ( size_t m=0; m<scene.materials.size(); ++m )
-            if ( part.Matches( scene.materials[ m ].name ) )
+        for ( size_t m=0; m<scene.m_materials.size(); ++m )
+            if ( part.Matches( scene.m_materials[ m ].m_name ) )
                 return true;
         return false;
     }
-    if ( CSurfacePart::KIND_SUBMESH == part.kind )
+    if ( CSurfacePart::KIND_SUBMESH == part.m_kind )
     {
-        for ( UInt32 m=0; m<(UInt32) scene.meshes.size(); ++m )
-            for ( UInt32 s=0; s<(UInt32) scene.meshes[ m ].subMeshes.size(); ++s )
+        for ( UInt32 m=0; m<(UInt32) scene.m_meshes.size(); ++m )
+            for ( UInt32 s=0; s<(UInt32) scene.m_meshes[ m ].subMeshes.size(); ++s )
                 if ( IsSubMesh( scene, m, s, part ) )
                     return true;
         return false;
     }
-    for ( size_t k=0; k<scene.skins.size(); ++k )
-        for ( size_t j=0; j<scene.skins[ k ].joints.size(); ++j )
-            if ( scene.skins[ k ].joints[ j ] < scene.nodes.size() && part.Matches( scene.nodes[ scene.skins[ k ].joints[ j ] ].name ) )
+    for ( size_t k=0; k<scene.m_skins.size(); ++k )
+        for ( size_t j=0; j<scene.m_skins[ k ].joints.size(); ++j )
+            if ( scene.m_skins[ k ].joints[ j ] < scene.m_nodes.size() && part.Matches( scene.m_nodes[ scene.m_skins[ k ].joints[ j ] ].name ) )
                 return true;
     return false;
 }

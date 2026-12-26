@@ -434,7 +434,7 @@ CMaterialGraphUniforms::SetMaterialParameter( const CORE::CString& material, con
     TParameterMap* setParameters = GetSetParameters( target.get() );
     if ( GUCEF_NULL == setParameters )
     {
-        TParameterMapPtr created( new TParameterMap() );
+        TParameterMapPtr created = std::allocate_shared< TParameterMap >( gucef_allocator< TParameterMap >() );
         setParameters = created.get();
         target->getTechnique( 0 )->getUserObjectBindings().setUserAny( SetParametersKey, Ogre::Any( created ) );
     }

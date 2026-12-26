@@ -90,50 +90,50 @@ BuildTube( CAssetSubMesh& subMesh, UInt32 axis, Float32 from, Float32 to, UInt32
         {
             const Float32 a = 6.2831853f * (Float32) s / (Float32) sides;
             const Float32 u = radius * cosf( a ), w = radius * sinf( a );
-            subMesh.positions.push_back( 0 == axis ? along : u );
-            subMesh.positions.push_back( 0 == axis ? u : along );
-            subMesh.positions.push_back( w );
+            subMesh.m_positions.push_back( 0 == axis ? along : u );
+            subMesh.m_positions.push_back( 0 == axis ? u : along );
+            subMesh.m_positions.push_back( w );
         }
     }
     const UInt32 first = rings * sides, last = first + 1;
     for ( UInt32 c=0; c<2; ++c )
     {
         const Float32 along = 0 == c ? from : to;
-        subMesh.positions.push_back( 0 == axis ? along : 0.0f );
-        subMesh.positions.push_back( 0 == axis ? 0.0f : along );
-        subMesh.positions.push_back( 0.0f );
+        subMesh.m_positions.push_back( 0 == axis ? along : 0.0f );
+        subMesh.m_positions.push_back( 0 == axis ? 0.0f : along );
+        subMesh.m_positions.push_back( 0.0f );
     }
     for ( UInt32 r=0; r+1<rings; ++r )
     {
         for ( UInt32 s=0; s<sides; ++s )
         {
             const UInt32 a = r * sides + s, b = r * sides + ( s + 1 ) % sides, c = a + sides, d = b + sides;
-            subMesh.indices.push_back( a ); subMesh.indices.push_back( c ); subMesh.indices.push_back( b );
-            subMesh.indices.push_back( b ); subMesh.indices.push_back( c ); subMesh.indices.push_back( d );
+            subMesh.m_indices.push_back( a ); subMesh.m_indices.push_back( c ); subMesh.m_indices.push_back( b );
+            subMesh.m_indices.push_back( b ); subMesh.m_indices.push_back( c ); subMesh.m_indices.push_back( d );
         }
     }
     for ( UInt32 s=0; s<sides; ++s )
     {
-        subMesh.indices.push_back( first ); subMesh.indices.push_back( s ); subMesh.indices.push_back( ( s + 1 ) % sides );
-        subMesh.indices.push_back( last ); subMesh.indices.push_back( ( rings - 1 ) * sides + ( s + 1 ) % sides ); subMesh.indices.push_back( ( rings - 1 ) * sides + s );
+        subMesh.m_indices.push_back( first ); subMesh.m_indices.push_back( s ); subMesh.m_indices.push_back( ( s + 1 ) % sides );
+        subMesh.m_indices.push_back( last ); subMesh.m_indices.push_back( ( rings - 1 ) * sides + ( s + 1 ) % sides ); subMesh.m_indices.push_back( ( rings - 1 ) * sides + s );
     }
-    subMesh.influencesPerVertex = influences;
-    subMesh.joints.assign( (size_t) subMesh.GetVertexCount() * influences, 0 );
-    subMesh.weights.assign( (size_t) subMesh.GetVertexCount() * influences, 0.0f );
+    subMesh.m_influencesPerVertex = influences;
+    subMesh.m_joints.assign( (size_t) subMesh.GetVertexCount() * influences, 0 );
+    subMesh.m_weights.assign( (size_t) subMesh.GetVertexCount() * influences, 0.0f );
 }
 
 /** Sets one influence of a vertex */
 void
 SetInfluence( CAssetSubMesh& subMesh, UInt32 vertex, UInt32 slot, UInt32 joint, Float32 weight )
 {
-    subMesh.joints[ (size_t) vertex * subMesh.influencesPerVertex + slot ] = joint;
-    subMesh.weights[ (size_t) vertex * subMesh.influencesPerVertex + slot ] = weight;
+    subMesh.m_joints[ (size_t) vertex * subMesh.m_influencesPerVertex + slot ] = joint;
+    subMesh.m_weights[ (size_t) vertex * subMesh.m_influencesPerVertex + slot ] = weight;
 }
 
 Float32
 Coordinate( const CAssetSubMesh& subMesh, UInt32 vertex, UInt32 axis )
 {
-    return subMesh.positions[ (size_t) vertex * 3 + axis ];
+    return subMesh.m_positions[ (size_t) vertex * 3 + axis ];
 }
 
 /** Adds joints (name, parent index into the joints or -1, position relative to the parent) and a skin of them for the mesh node */
@@ -144,8 +144,8 @@ AddSkeleton( CAssetScene& scene, const char* const* names, const Int32* parents,
     meshNode.name = "Body";
     meshNode.mesh = 0;
     meshNode.skin = 0;
-    scene.nodes.push_back( meshNode );
-    scene.rootNodes.push_back( 0 );
+    scene.m_nodes.push_back( meshNode );
+    scene.m_rootNodes.push_back( 0 );
     CAssetSkin skin;
     skin.name = "Armature";
     for ( UInt32 j=0; j<count; ++j )
@@ -155,17 +155,17 @@ AddSkeleton( CAssetScene& scene, const char* const* names, const Int32* parents,
         node.parent = parents[ j ] < 0 ? -1 : parents[ j ] + 1;
         node.transform = MATH::TFloat32Transform3D( MATH::TFloat32Transform3D::TPositionVector( positions[ j * 3 ], positions[ j * 3 + 1 ], positions[ j * 3 + 2 ] ),
                                                     MATH::CTQuaternion< Float32 >(), MATH::TFloat32Transform3D::TVector::One() );
-        scene.nodes.push_back( node );
+        scene.m_nodes.push_back( node );
         if ( parents[ j ] < 0 )
-            scene.rootNodes.push_back( j + 1 );
+            scene.m_rootNodes.push_back( j + 1 );
         else
-            scene.nodes[ parents[ j ] + 1 ].children.push_back( j + 1 );
+            scene.m_nodes[ parents[ j ] + 1 ].children.push_back( j + 1 );
         skin.joints.push_back( j + 1 );
     }
     skin.skeletonRoot = 1;
     for ( UInt32 j=0; j<count; ++j )
         skin.inverseBindMatrices.push_back( scene.GetWorldMatrix( skin.joints[ j ] ).Inverse() );
-    scene.skins.push_back( skin );
+    scene.m_skins.push_back( skin );
 }
 
 /**
@@ -188,7 +188,7 @@ BuildWorm( CAssetScene& scene )
             SetInfluence( subMesh, v, 0, 1, 1.0f );
     }
     mesh.subMeshes.push_back( subMesh );
-    scene.meshes.push_back( mesh );
+    scene.m_meshes.push_back( mesh );
     const char* const names[] = { "Root", "Mid" };
     const Int32 parents[] = { -1, 0 };
     const Float32 positions[] = { 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f };
@@ -217,7 +217,7 @@ BuildArms( CAssetScene& scene, bool broken )
         SetInfluence( subMesh, v, 0, joint, 1.0f );
     }
     mesh.subMeshes.push_back( subMesh );
-    scene.meshes.push_back( mesh );
+    scene.m_meshes.push_back( mesh );
     const char* const names[] = { "Center", "Arm_L", "Arm_R" };
     const Int32 parents[] = { -1, 0, 0 };
     const Float32 positions[] = { 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f };
@@ -317,18 +317,18 @@ TestRigQualityWeights( void )
     {
         CAssetScene scene;
         BuildWorm( scene );
-        CAssetSubMesh& subMesh = scene.meshes[ 0 ].subMeshes[ 0 ];
+        CAssetSubMesh& subMesh = scene.m_meshes[ 0 ].subMeshes[ 0 ];
         // more influences: six per vertex, the bottom ring spread over them
         CAssetSubMesh wide = subMesh;
-        wide.influencesPerVertex = 6;
-        wide.joints.assign( (size_t) wide.GetVertexCount() * 6, 0 );
-        wide.weights.assign( (size_t) wide.GetVertexCount() * 6, 0.0f );
+        wide.m_influencesPerVertex = 6;
+        wide.m_joints.assign( (size_t) wide.GetVertexCount() * 6, 0 );
+        wide.m_weights.assign( (size_t) wide.GetVertexCount() * 6, 0.0f );
         for ( UInt32 v=0; v<wide.GetVertexCount(); ++v )
         {
             for ( UInt32 i=0; i<4; ++i )
             {
-                wide.joints[ (size_t) v * 6 + i ] = subMesh.joints[ (size_t) v * 4 + i ];
-                wide.weights[ (size_t) v * 6 + i ] = subMesh.weights[ (size_t) v * 4 + i ];
+                wide.m_joints[ (size_t) v * 6 + i ] = subMesh.m_joints[ (size_t) v * 4 + i ];
+                wide.m_weights[ (size_t) v * 6 + i ] = subMesh.m_weights[ (size_t) v * 4 + i ];
             }
             const Float32 y = Coordinate( wide, v, 1 );
             if ( y < 0.05f )
@@ -347,10 +347,10 @@ TestRigQualityWeights( void )
         CAssetNode twin;
         twin.name = extra;
         twin.parent = 2;
-        scene.nodes.push_back( twin );
-        scene.nodes[ 2 ].children.push_back( (UInt32) scene.nodes.size() - 1 );
-        scene.skins[ 0 ].joints.push_back( (UInt32) scene.nodes.size() - 1 );
-        scene.skins[ 0 ].inverseBindMatrices.push_back( scene.GetWorldMatrix( (UInt32) scene.nodes.size() - 1 ).Inverse() );
+        scene.m_nodes.push_back( twin );
+        scene.m_nodes[ 2 ].children.push_back( (UInt32) scene.m_nodes.size() - 1 );
+        scene.m_skins[ 0 ].joints.push_back( (UInt32) scene.m_nodes.size() - 1 );
+        scene.m_skins[ 0 ].inverseBindMatrices.push_back( scene.GetWorldMatrix( (UInt32) scene.m_nodes.size() - 1 ).Inverse() );
 
         TAnalyzer analyzer;
         TAnalyzer::SResult result;
@@ -413,9 +413,9 @@ TestRigQualityMirror( void )
         ASSERT_TRUE( analyzer.Analyze( scene, aboutY, result ) && 1 == result.findings.size() );
         ASSERT_TRUE( 0 == result.findings[ 0 ].regions[ 0 ].relative.HasSubstr( "top end along +Y", true ) );
         // a sheared worm is not symmetric about x: not checked
-        CAssetSubMesh& sheared = scene.meshes[ 0 ].subMeshes[ 0 ];
+        CAssetSubMesh& sheared = scene.m_meshes[ 0 ].subMeshes[ 0 ];
         for ( UInt32 v=0; v<sheared.GetVertexCount(); ++v )
-            sheared.positions[ (size_t) v * 3 ] += 0.3f * sheared.positions[ (size_t) v * 3 + 1 ];
+            sheared.m_positions[ (size_t) v * 3 ] += 0.3f * sheared.m_positions[ (size_t) v * 3 + 1 ];
         TAnalyzer::SSettings aboutX;
         aboutX.checks = TAnalyzer::CHECK_ASYMMETRY;
         ASSERT_TRUE( analyzer.Analyze( scene, aboutX, result ) && result.findings.empty() && result.mirrorMatchedFraction < 0.5 );
@@ -492,8 +492,8 @@ BuildArmouredBody( CAssetScene& scene, bool appendage )
         {
             const Float32 x = Coordinate( body, v, 0 );
             const Float32 scale = 0.85f / sqrtf( x * x + z * z );
-            body.positions[ (size_t) v * 3 ] = x * scale;
-            body.positions[ (size_t) v * 3 + 2 ] = z * scale;
+            body.m_positions[ (size_t) v * 3 ] = x * scale;
+            body.m_positions[ (size_t) v * 3 + 2 ] = z * scale;
         }
     }
     mesh.subMeshes.push_back( body );
@@ -503,12 +503,12 @@ BuildArmouredBody( CAssetScene& scene, bool appendage )
         BuildTube( feeler, 0, 0.6f, 2.0f, 29, 0.05f, 4 );
         for ( UInt32 v=0; v<feeler.GetVertexCount(); ++v )
         {
-            feeler.positions[ (size_t) v * 3 + 1 ] += 1.0f;
+            feeler.m_positions[ (size_t) v * 3 + 1 ] += 1.0f;
             SetInfluence( feeler, v, 0, 1, 1.0f );
         }
         mesh.subMeshes.push_back( feeler );
     }
-    scene.meshes.push_back( mesh );
+    scene.m_meshes.push_back( mesh );
     const char* const names[] = { "Hips", "Chest", "Neck" };
     const Int32 parents[] = { -1, 0, 1 };
     const Float32 positions[] = { 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f };
@@ -619,9 +619,9 @@ TestRigQualitySurfacePoints( void )
 bool
 RemoveJoints( CAssetScene& scene, const CORE::CString::StringVector& names )
 {
-    if ( scene.skins.empty() )
+    if ( scene.m_skins.empty() )
         return false;
-    CAssetSkin& skin = scene.skins[ 0 ];
+    CAssetSkin& skin = scene.m_skins[ 0 ];
     CORE::CString::StringSet removed;
     for ( size_t i=0; i<names.size(); ++i )
         removed.insert( names[ i ] );
@@ -631,7 +631,7 @@ RemoveJoints( CAssetScene& scene, const CORE::CString::StringVector& names )
     kept.inverseBindMatrices.clear();
     for ( size_t j=0; j<skin.joints.size(); ++j )
     {
-        if ( removed.end() != removed.find( scene.nodes[ skin.joints[ j ] ].name ) )
+        if ( removed.end() != removed.find( scene.m_nodes[ skin.joints[ j ] ].name ) )
             continue;
         newIndex[ j ] = (Int32) kept.joints.size();
         kept.joints.push_back( skin.joints[ j ] );
@@ -644,7 +644,7 @@ RemoveJoints( CAssetScene& scene, const CORE::CString::StringVector& names )
         Int32 node = (Int32) skin.joints[ j ];
         while ( newIndex[ j ] < 0 && node >= 0 )
         {
-            node = scene.nodes[ node ].parent;
+            node = scene.m_nodes[ node ].parent;
             for ( size_t k=0; k<skin.joints.size(); ++k )
                 if ( (Int32) skin.joints[ k ] == node && newIndex[ k ] >= 0 )
                     newIndex[ j ] = newIndex[ k ];
@@ -652,13 +652,13 @@ RemoveJoints( CAssetScene& scene, const CORE::CString::StringVector& names )
         if ( newIndex[ j ] < 0 )
             newIndex[ j ] = 0;
     }
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
-        for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
+        for ( size_t s=0; s<scene.m_meshes[ m ].subMeshes.size(); ++s )
         {
-            CAssetSubMesh& subMesh = scene.meshes[ m ].subMeshes[ s ];
-            for ( size_t i=0; i<subMesh.joints.size(); ++i )
-                if ( subMesh.joints[ i ] < newIndex.size() )
-                    subMesh.joints[ i ] = newIndex[ subMesh.joints[ i ] ];
+            CAssetSubMesh& subMesh = scene.m_meshes[ m ].subMeshes[ s ];
+            for ( size_t i=0; i<subMesh.m_joints.size(); ++i )
+                if ( subMesh.m_joints[ i ] < newIndex.size() )
+                    subMesh.m_joints[ i ] = newIndex[ subMesh.m_joints[ i ] ];
         }
     skin = kept;
     return true;

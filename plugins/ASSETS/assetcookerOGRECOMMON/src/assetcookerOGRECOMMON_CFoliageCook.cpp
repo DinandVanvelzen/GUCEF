@@ -170,8 +170,8 @@ CFoliageCook::CFoliageCook( const ASSETCONVERTER::CAssetScene& scene     ,
     , m_resourcePath( resourcePath )
     , m_report( report )
     , m_sourceName( sourceName )
-    , m_foliageTypes( scene.foliageTypes )
-    , m_grassTypes( scene.grassTypes )
+    , m_foliageTypes( scene.m_foliageTypes )
+    , m_grassTypes( scene.m_grassTypes )
     , m_batchMetadata()
     , m_spawners()
     , m_files()
@@ -182,7 +182,7 @@ CFoliageCook::CFoliageCook( const ASSETCONVERTER::CAssetScene& scene     ,
     , m_codec( CDataObjectCook::DefaultCodec )
 {GUCEF_TRACE;
 
-    CollectSpawners( scene.extras, m_spawners );
+    CollectSpawners( scene.m_extras, m_spawners );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -322,9 +322,9 @@ CFoliageCook::WriteDefinition( const CORE::CString::StringVector& materialNames,
     }
     for ( size_t s=0; s<m_spawners.size(); ++s )
         definition.spawners.AddChild( m_spawners[ s ] );
-    for ( size_t m=0; m<m_scene.materials.size() && m<materialNames.size(); ++m )
+    for ( size_t m=0; m<m_scene.m_materials.size() && m<materialNames.size(); ++m )
     {
-        const CORE::CDataNode* extension = m_scene.materials[ m ].extensions.FindChild( WindExtensionName );
+        const CORE::CDataNode* extension = m_scene.m_materials[ m ].m_extensions.FindChild( WindExtensionName );
         if ( GUCEF_NULL == extension )
             continue;
         CORE::CDataNode* wind = definition.wind.AddChild( *extension );
@@ -368,11 +368,11 @@ CFoliageCook::WriteBatches( CIScenePropertySink& sceneSink, const CORE::CString:
     SFX::CInstanceBatchFile batchFile;
     CORE::CString::StringVector references;
     GUCEF::map< UInt32, UInt32 > perNode;
-    for ( size_t b=0; b<m_scene.instanceBatches.size(); ++b )
+    for ( size_t b=0; b<m_scene.m_instanceBatches.size(); ++b )
     {
-        const ASSETCONVERTER::CAssetInstanceBatch& own = m_scene.instanceBatches[ b ];
+        const ASSETCONVERTER::CAssetInstanceBatch& own = m_scene.m_instanceBatches[ b ];
         const ASSETCONVERTER::CAssetInstanceBatch& batch = b < m_batchMetadata.size() ? m_batchMetadata[ b ] : own;
-        const CORE::CString nodeName = own.node < m_scene.nodes.size() ? m_scene.nodes[ own.node ].name : CORE::CString::Empty;
+        const CORE::CString nodeName = own.node < m_scene.m_nodes.size() ? m_scene.m_nodes[ own.node ].name : CORE::CString::Empty;
 
         SFX::CInstanceBatchFile::SBatch out;
         out.name = batch.name.IsNULLOrEmpty() ? nodeName : batch.name;
@@ -388,8 +388,8 @@ CFoliageCook::WriteBatches( CIScenePropertySink& sceneSink, const CORE::CString:
         for ( size_t o=0; o<batch.overrideMaterials.size(); ++o )
         {
             CORE::CString cooked;
-            for ( size_t m=0; m<m_scene.materials.size() && m<materialNames.size() && cooked.IsNULLOrEmpty(); ++m )
-                if ( !batch.overrideMaterials[ o ].IsNULLOrEmpty() && m_scene.materials[ m ].name == batch.overrideMaterials[ o ] )
+            for ( size_t m=0; m<m_scene.m_materials.size() && m<materialNames.size() && cooked.IsNULLOrEmpty(); ++m )
+                if ( !batch.overrideMaterials[ o ].IsNULLOrEmpty() && m_scene.m_materials[ m ].m_name == batch.overrideMaterials[ o ] )
                     cooked = materialNames[ m ];
             if ( cooked.IsNULLOrEmpty() && !batch.overrideMaterials[ o ].IsNULLOrEmpty() )
                 m_report.AddApproximation( m_sourceName, out.name, "the material " + batch.overrideMaterials[ o ] + " of the instances is not a material of this asset: the instances keep the material of their mesh" );
@@ -441,10 +441,10 @@ CFoliageCook::Cook( const CORE::CString::StringVector& materialNames, CIScenePro
     m_batchFile.Clear();
 
     bool hasWind = false;
-    for ( size_t m=0; m<m_scene.materials.size() && !hasWind; ++m )
-        hasWind = GUCEF_NULL != m_scene.materials[ m ].extensions.FindChild( WindExtensionName );
+    for ( size_t m=0; m<m_scene.m_materials.size() && !hasWind; ++m )
+        hasWind = GUCEF_NULL != m_scene.m_materials[ m ].m_extensions.FindChild( WindExtensionName );
     const bool hasDefinition = !m_foliageTypes.empty() || !m_grassTypes.empty() || !m_spawners.empty() || hasWind;
-    const bool hasBatches = !m_scene.instanceBatches.empty();
+    const bool hasBatches = !m_scene.m_instanceBatches.empty();
     if ( !hasDefinition && !hasBatches )
         return true;
 
@@ -455,9 +455,9 @@ CFoliageCook::Cook( const CORE::CString::StringVector& materialNames, CIScenePro
         ok = false;
 
     UInt32 instances = 0;
-    for ( size_t b=0; b<m_scene.instanceBatches.size(); ++b )
-        instances += m_scene.instanceBatches[ b ].GetInstanceCount();
-    m_report.AddInfo( m_sourceName, m_names.GetAssetStem(), CORE::UInt32ToString( (UInt32) m_scene.instanceBatches.size() ) + " instance batches, " + CORE::UInt32ToString( instances ) +
+    for ( size_t b=0; b<m_scene.m_instanceBatches.size(); ++b )
+        instances += m_scene.m_instanceBatches[ b ].GetInstanceCount();
+    m_report.AddInfo( m_sourceName, m_names.GetAssetStem(), CORE::UInt32ToString( (UInt32) m_scene.m_instanceBatches.size() ) + " instance batches, " + CORE::UInt32ToString( instances ) +
                       " instances, " + CORE::UInt32ToString( (UInt32) m_foliageTypes.size() ) + " foliage types" );
     return ok;
 }

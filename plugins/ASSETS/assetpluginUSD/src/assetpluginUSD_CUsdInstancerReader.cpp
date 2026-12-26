@@ -54,16 +54,16 @@ void
 CUsdInstancerReader::Transform( const MATH::TFloat64Matrix4D& matrix, ASSETCONVERTER::CAssetSubMesh& sub )
 {GUCEF_TRACE;
 
-    for ( size_t v=0; v+2<sub.positions.size(); v+=3 )
+    for ( size_t v=0; v+2<sub.m_positions.size(); v+=3 )
     {
-        Float32* p = &sub.positions[ v ];
+        Float32* p = &sub.m_positions[ v ];
         const Float64 x = p[ 0 ], y = p[ 1 ], z = p[ 2 ];
         for ( UInt32 r=0; r<3; ++r )
             p[ r ] = (Float32) ( matrix( r, 0 ) * x + matrix( r, 1 ) * y + matrix( r, 2 ) * z + matrix( r, 3 ) );
     }
-    for ( size_t v=0; v+2<sub.normals.size(); v+=3 )
+    for ( size_t v=0; v+2<sub.m_normals.size(); v+=3 )
     {
-        Float32* n = &sub.normals[ v ];
+        Float32* n = &sub.m_normals[ v ];
         const Float64 x = n[ 0 ], y = n[ 1 ], z = n[ 2 ];
         Float64 out[ 3 ];
         for ( UInt32 r=0; r<3; ++r )
@@ -133,8 +133,8 @@ CUsdInstancerReader::ReadPrototypeMesh( const CUsdPrim& prototype, const CORE::C
     if ( merged.subMeshes.empty() )
         return -1;
     ASSETCONVERTER::CAssetScene& scene = m_context->GetScene();
-    scene.meshes.push_back( merged );
-    const Int32 index = (Int32) scene.meshes.size() - 1;
+    scene.m_meshes.push_back( merged );
+    const Int32 index = (Int32) scene.m_meshes.size() - 1;
     m_context->Remember( CUsdImportContext::CACHE_MESH, key, index );
     return index;
 }
@@ -220,7 +220,7 @@ CUsdInstancerReader::Read( const CUsdPrim& instancer, UInt32 node )
         batch.name = instancer.GetName() + "_" + prototype.GetName();
         batch.node = node;
         batch.mesh = mesh;
-        scene.instanceBatches.push_back( batch );
+        scene.m_instanceBatches.push_back( batch );
     }
     return true;
 }

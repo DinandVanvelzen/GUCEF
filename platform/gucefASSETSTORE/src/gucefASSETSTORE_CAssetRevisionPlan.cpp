@@ -170,35 +170,35 @@ CAssetRevisionPlan::Build( const CAssetRevisionRequest& request, bool makeCurren
     document.Clear();
     document.SetName( "plan" );
     document.SetNodeType( GUCEF_DATATYPE_OBJECT );
-    document.SetAttribute( "mode", request.mode );
-    document.SetAttribute( "packId", request.packId );
+    document.SetAttribute( "mode", request.m_mode );
+    document.SetAttribute( "packId", request.m_packId );
     document.SetAttribute( "kind", makeCurrent ? CAssetRevisionSet::KindMakeCurrent : CAssetRevisionSet::KindPublish );
 
     // notes are text, stored as they are and never interpreted
     CORE::CString notes;
     CORE::CString notesProblem;
-    if ( !CAssetRevisionSet::CleanNotes( request.notes, notes, notesProblem ) )
+    if ( !CAssetRevisionSet::CleanNotes( request.m_notes, notes, notesProblem ) )
         return Refuse( ASSETSTORE_STATUS_INVALID_ARGUMENT, ProblemInvalidNotes, notesProblem, document );
-    if ( request.assets.empty() )
+    if ( request.m_assets.empty() )
         return Refuse( ASSETSTORE_STATUS_INVALID_ARGUMENT, ProblemNoChange, "the request names no asset", document );
 
     CAssetPackRecord pack;
-    if ( request.packId.IsNULLOrEmpty() || ASSETSTORE_STATUS_OK != m_store.GetPack( request.packId, pack ) )
-        return Refuse( ASSETSTORE_STATUS_NOT_FOUND, ProblemNotInPack, "there is no pack " + request.packId + " in the catalogue", document );
-    if ( !m_store.IsLocationOnline( pack.locationId ) )
-        return Refuse( ASSETSTORE_STATUS_UNAVAILABLE, "UNAVAILABLE", "the storage location " + pack.locationId + " of the pack is not reachable", document );
-    m_rootPath = pack.rootPath;
-    m_locationRoot = m_store.GetLocationRoot( pack.locationId );
-    const CPackStorageLayout layout( pack.rootPath );
+    if ( request.m_packId.IsNULLOrEmpty() || ASSETSTORE_STATUS_OK != m_store.GetPack( request.m_packId, pack ) )
+        return Refuse( ASSETSTORE_STATUS_NOT_FOUND, ProblemNotInPack, "there is no pack " + request.m_packId + " in the catalogue", document );
+    if ( !m_store.IsLocationOnline( pack.m_locationId ) )
+        return Refuse( ASSETSTORE_STATUS_UNAVAILABLE, "UNAVAILABLE", "the storage location " + pack.m_locationId + " of the pack is not reachable", document );
+    m_rootPath = pack.m_rootPath;
+    m_locationRoot = m_store.GetLocationRoot( pack.m_locationId );
+    const CPackStorageLayout layout( pack.m_rootPath );
 
     // the licence of the pack governs every revision; a machine caller cannot change what it may not read
     CORE::CDataNode* licenceNode = document.AddChild( "licence", GUCEF_DATATYPE_OBJECT );
-    licenceNode->SetAttribute( "licenceClass", licence.licenceClass );
+    licenceNode->SetAttribute( "licenceClass", licence.m_licenceClass );
     licenceNode->SetAttribute( "inherited", true );
-    CORE::CString::StringVector restrictions( licence.restrictions.begin(), licence.restrictions.end() );
+    CORE::CString::StringVector restrictions( licence.m_restrictions.begin(), licence.m_restrictions.end() );
     licenceNode->SetValuesOfChildByName( "restrictions", restrictions );
-    if ( request.machine && licence.restrictions.end() != licence.restrictions.find( CAssetLicence::NoMachineLearning ) )
-        return Refuse( ASSETSTORE_STATUS_REFUSED, ProblemLicenceRestricted, "the licence of pack " + request.packId + " carries noMachineLearning: a machine caller cannot change its assets", document );
+    if ( request.m_machine && licence.m_restrictions.end() != licence.m_restrictions.find( CAssetLicence::NoMachineLearning ) )
+        return Refuse( ASSETSTORE_STATUS_REFUSED, ProblemLicenceRestricted, "the licence of pack " + request.m_packId + " carries noMachineLearning: a machine caller cannot change its assets", document );
 
     CAssetRevisionMaterializer revisions( layout, m_locationRoot, m_kinds, m_targets );
     CORE::CString problem;
@@ -206,16 +206,16 @@ CAssetRevisionPlan::Build( const CAssetRevisionRequest& request, bool makeCurren
     if ( ASSETSTORE_STATUS_OK != status )
         return Refuse( status, "IO_ERROR", problem, document );
     TAssetRecordVector assets;
-    if ( ASSETSTORE_STATUS_OK != m_store.GetAssets( pack.packId, assets ) )
-        return Refuse( ASSETSTORE_STATUS_DATABASE_ERROR, "DATABASE_ERROR", "the assets of pack " + pack.packId + " cannot be read", document );
+    if ( ASSETSTORE_STATUS_OK != m_store.GetAssets( pack.m_packId, assets ) )
+        return Refuse( ASSETSTORE_STATUS_DATABASE_ERROR, "DATABASE_ERROR", "the assets of pack " + pack.m_packId + " cannot be read", document );
 
     const CAssetRevisionWriter writer( layout, m_locationRoot, m_kinds, m_targets );
     CAssetRevisionStore store( layout, m_locationRoot );
     const CORE::CString prefix = layout.GetOriginalPrefix() + "/";
-    m_set.packId = pack.packId;
+    m_set.packId = pack.m_packId;
     m_set.kind = makeCurrent ? CAssetRevisionSet::KindMakeCurrent : CAssetRevisionSet::KindPublish;
     m_set.notes = notes;
-    m_set.groupId = request.groupId;
+    m_set.groupId = request.m_groupId;
 
     CORE::CDataNode* assetsNode = document.AddChild( "assets", GUCEF_DATATYPE_ARRAY );
     CORE::CDataNode* conflictsNode = document.AddChild( "conflicts", GUCEF_DATATYPE_ARRAY );
@@ -224,19 +224,19 @@ CAssetRevisionPlan::Build( const CAssetRevisionRequest& request, bool makeCurren
     UInt32 rank = 0;
     bool anyChange = false;
     UInt64 totalBytes = 0;
-    CORE::CString canonical = pack.packId + "\n" + m_set.kind + "\n";
-    for ( size_t a=0; a<request.assets.size(); ++a )
+    CORE::CString canonical = pack.m_packId + "\n" + m_set.kind + "\n";
+    for ( size_t a=0; a<request.m_assets.size(); ++a )
     {
-        const CAssetRevision& item = request.assets[ a ];
+        const CAssetRevision& item = request.m_assets[ a ];
         if ( !seen.insert( item.assetId ).second )
             return Refuse( ASSETSTORE_STATUS_INVALID_ARGUMENT, CAssetRevisionWriter::ProblemInvalidRevision, "the request names the asset " + item.assetId + " twice", document );
         const CAssetRecord* asset = GUCEF_NULL;
         for ( size_t i=0; i<assets.size() && GUCEF_NULL == asset; ++i )
-            if ( assets[ i ].assetId == item.assetId )
+            if ( assets[ i ].m_assetId == item.assetId )
                 asset = &assets[ i ];
         if ( GUCEF_NULL == asset )
-            return Refuse( ASSETSTORE_STATUS_NOT_FOUND, ProblemNotInPack, "the asset " + item.assetId + " is not an asset of pack " + pack.packId, document );
-        CORE::CString assetPath = CAssetStoreSafeNames::NormalizeSeparators( asset->originalPath );
+            return Refuse( ASSETSTORE_STATUS_NOT_FOUND, ProblemNotInPack, "the asset " + item.assetId + " is not an asset of pack " + pack.m_packId, document );
+        CORE::CString assetPath = CAssetStoreSafeNames::NormalizeSeparators( asset->m_originalPath );
         if ( 0 == assetPath.HasSubstr( prefix, true ) )
             assetPath = assetPath.CutChars( prefix.Length(), true );
 
@@ -258,7 +258,7 @@ CAssetRevisionPlan::Build( const CAssetRevisionRequest& request, bool makeCurren
         CAssetRevision revision;
         revision.assetId = item.assetId;
         revision.assetPath = assetPath;
-        revision.packId = pack.packId;
+        revision.packId = pack.m_packId;
         revision.revision = latest + 1;
         revision.parentRevision = currentRevision;
         if ( makeCurrent )
@@ -303,7 +303,7 @@ CAssetRevisionPlan::Build( const CAssetRevisionRequest& request, bool makeCurren
         status = writer.ValidateRevision( revision, code, problem );
         if ( ASSETSTORE_STATUS_OK != status )
         {
-            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetRevisionPlan: Pack " << pack.packId << ": refused " << code << ": " << problem );
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetRevisionPlan: Pack " << pack.m_packId << ": refused " << code << ": " << problem );
             return Refuse( status, code, problem, document );
         }
 
@@ -413,7 +413,7 @@ CAssetRevisionPlan::Build( const CAssetRevisionRequest& request, bool makeCurren
     planNode->SetValuesOfChildByName( "targetAreas", targetList );
     planNode->SetAttribute( "uploadBytes", uploadBytes );
     planNode->SetAttribute( "totalBytes", totalBytes );
-    canonical += "job|" + m_jobMode + "\nlicence|" + licence.licenceClass;
+    canonical += "job|" + m_jobMode + "\nlicence|" + licence.m_licenceClass;
     for ( size_t r=0; r<restrictions.size(); ++r )
         canonical += "|" + restrictions[ r ];
 

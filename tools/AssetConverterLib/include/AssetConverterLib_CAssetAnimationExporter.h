@@ -98,8 +98,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetAnimationExporter
     static const CORE::CString ClipFolderSuffix;    /**< ".clips" */
     static const UInt32 Version = 5;
 
-    struct ASSETCONVERTERLIB_PUBLIC_CPP SSettings
+    class ASSETCONVERTERLIB_PUBLIC_CPP SSettings
     {
+        public:
+
         bool enabled;
         Float32 mappingThreshold;
         Float32 minimumSampleRate;

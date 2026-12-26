@@ -152,8 +152,10 @@ class CUnrealPackTextureSampler : public CUnrealMaterialGraphEvaluator::CITextur
 
     private:
 
-    struct SPicture
+    class SPicture
     {
+        public:
+
         IMAGE::TPixelMapPtr pixels;
         UInt32 width;
         UInt32 height;

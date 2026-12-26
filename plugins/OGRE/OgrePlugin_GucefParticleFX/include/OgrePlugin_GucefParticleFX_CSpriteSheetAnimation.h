@@ -25,7 +25,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <vector>
+#ifndef GUCEF_STL_H
+#include "gucef_stl.h"
+#define GUCEF_STL_H
+#endif /* GUCEF_STL_H ? */
 
 #include "OgrePrerequisites.h"
 #include "OgreString.h"
@@ -119,7 +122,7 @@ class GUCEF_OGREPLUGIN_GUCEFPARTICLEFX_LINE_EXPORT_CPP CSpriteSheetAnimation
     float m_startPhaseLow;
     float m_startPhaseHigh;
     bool m_randomRow;
-    std::vector< float > m_frameCurve;
+    GUCEF::vector< float > m_frameCurve;
 };
 
 /*-------------------------------------------------------------------------//

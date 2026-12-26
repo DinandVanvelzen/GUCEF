@@ -105,15 +105,15 @@ AddVertex( ASSETCONVERTER::CAssetSubMesh& subMesh, const CUnrealModel::SVertex& 
 
     for ( UInt32 a=0; a<3; ++a )
     {
-        subMesh.positions.push_back( vertex.position[ a ] );
-        subMesh.normals.push_back( (Float32) normal[ a ] );
-        subMesh.tangents.push_back( (Float32) tangent[ a ] );
+        subMesh.m_positions.push_back( vertex.position[ a ] );
+        subMesh.m_normals.push_back( (Float32) normal[ a ] );
+        subMesh.m_tangents.push_back( (Float32) tangent[ a ] );
     }
-    subMesh.tangents.push_back( handedness );
-    subMesh.uvSets[ 0 ].push_back( vertex.uv[ 0 ] );
-    subMesh.uvSets[ 0 ].push_back( vertex.uv[ 1 ] );
-    subMesh.uvSets[ 1 ].push_back( vertex.lightMapUv[ 0 ] );
-    subMesh.uvSets[ 1 ].push_back( vertex.lightMapUv[ 1 ] );
+    subMesh.m_tangents.push_back( handedness );
+    subMesh.m_uvSets[ 0 ].push_back( vertex.uv[ 0 ] );
+    subMesh.m_uvSets[ 0 ].push_back( vertex.uv[ 1 ] );
+    subMesh.m_uvSets[ 1 ].push_back( vertex.lightMapUv[ 0 ] );
+    subMesh.m_uvSets[ 1 ].push_back( vertex.lightMapUv[ 1 ] );
 }
 
 }; /* anonymous namespace */
@@ -212,9 +212,9 @@ CUnrealModelConverter::AddToScene( const CUnrealModel& model, UInt32 levelNode, 
                 AddVertex( subMesh, model.vertices[ (size_t) node.iVertexIndex + k ], normal, tangent, handedness );
             for ( UInt32 k=2; k<node.numVertices; ++k )
             {
-                subMesh.indices.push_back( front );
-                subMesh.indices.push_back( front + k );
-                subMesh.indices.push_back( front + k - 1 );
+                subMesh.m_indices.push_back( front );
+                subMesh.m_indices.push_back( front + k );
+                subMesh.m_indices.push_back( front + k - 1 );
                 ++triangles;
             }
             if ( both )
@@ -225,9 +225,9 @@ CUnrealModelConverter::AddToScene( const CUnrealModel& model, UInt32 levelNode, 
                     AddVertex( subMesh, model.vertices[ (size_t) node.iVertexIndex + k ], flipped, tangent, -handedness );
                 for ( UInt32 k=2; k<node.numVertices; ++k )
                 {
-                    subMesh.indices.push_back( back );
-                    subMesh.indices.push_back( back + k - 1 );
-                    subMesh.indices.push_back( back + k );
+                    subMesh.m_indices.push_back( back );
+                    subMesh.m_indices.push_back( back + k - 1 );
+                    subMesh.m_indices.push_back( back + k );
                     ++triangles;
                 }
             }
@@ -238,12 +238,12 @@ CUnrealModelConverter::AddToScene( const CUnrealModel& model, UInt32 levelNode, 
             const UInt32 first = collision.GetVertexCount();
             for ( UInt32 k=0; k<node.numVertices; ++k )
                 for ( UInt32 a=0; a<3; ++a )
-                    collision.positions.push_back( model.vertices[ (size_t) node.iVertexIndex + k ].position[ a ] );
+                    collision.m_positions.push_back( model.vertices[ (size_t) node.iVertexIndex + k ].position[ a ] );
             for ( UInt32 k=2; k<node.numVertices; ++k )
             {
-                collision.indices.push_back( first );
-                collision.indices.push_back( first + k );
-                collision.indices.push_back( first + k - 1 );
+                collision.m_indices.push_back( first );
+                collision.m_indices.push_back( first + k );
+                collision.m_indices.push_back( first + k - 1 );
             }
         }
     }
@@ -281,23 +281,23 @@ CUnrealModelConverter::AddToScene( const CUnrealModel& model, UInt32 levelNode, 
                     if ( defaultMaterial < 0 )
                     {
                         ASSETCONVERTER::CAssetMaterial material;
-                        material.name = "WorldGridMaterial";
-                        material.baseColorFactor[ 0 ] = material.baseColorFactor[ 1 ] = material.baseColorFactor[ 2 ] = 0.5f;
-                        scene.materials.push_back( material );
-                        defaultMaterial = (Int32) scene.materials.size() - 1;
+                        material.m_name = "WorldGridMaterial";
+                        material.m_baseColorFactor[ 0 ] = material.m_baseColorFactor[ 1 ] = material.m_baseColorFactor[ 2 ] = 0.5f;
+                        scene.m_materials.push_back( material );
+                        defaultMaterial = (Int32) scene.m_materials.size() - 1;
                     }
-                    part.render.materialIndex = defaultMaterial;
+                    part.render.m_materialIndex = defaultMaterial;
                 }
                 else
-                    part.render.materialIndex = cache.GetMaterial( part.materialPath );
+                    part.render.m_materialIndex = cache.GetMaterial( part.materialPath );
                 if ( CUnrealStaticMeshConverter::TurnsTriangles() )
                     part.render.ReverseWinding();
                 flags |= part.polyFlags;
                 mesh.subMeshes.push_back( part.render );
             }
-            scene.meshes.push_back( mesh );
-            scene.nodes[ node ].mesh = (Int32) scene.meshes.size() - 1;
-            scene.nodes[ node ].extras.SetAttribute( "polyFlags", (Int32) flags );
+            scene.m_meshes.push_back( mesh );
+            scene.m_nodes[ node ].mesh = (Int32) scene.m_meshes.size() - 1;
+            scene.m_nodes[ node ].extras.SetAttribute( "polyFlags", (Int32) flags );
             ++meshCount;
         }
         GUCEF::map< UInt32, ASSETCONVERTER::CAssetSubMesh >::iterator collision = collisions.find( componentIndex );
@@ -308,12 +308,12 @@ CUnrealModelConverter::AddToScene( const CUnrealModel& model, UInt32 levelNode, 
             ASSETCONVERTER::CAssetMesh shape;
             shape.name = "BSP_" + CORE::UInt32ToString( componentIndex ) + "_collision";
             shape.subMeshes.push_back( (*collision).second );
-            scene.meshes.push_back( shape );
+            scene.m_meshes.push_back( shape );
             ASSETCONVERTER::CAssetCollider collider;
             collider.name = shape.name;
             collider.shape = ASSETCONVERTER::COLLIDERSHAPE_TRIMESH;
-            collider.meshIndex = (Int32) scene.meshes.size() - 1;
-            scene.nodes[ node ].colliders.push_back( collider );
+            collider.meshIndex = (Int32) scene.m_meshes.size() - 1;
+            scene.m_nodes[ node ].colliders.push_back( collider );
         }
     }
 

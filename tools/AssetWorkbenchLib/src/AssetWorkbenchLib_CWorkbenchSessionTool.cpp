@@ -257,10 +257,10 @@ FindAssetOfPath( ASSETSTORE::CIAssetStoreService& service, const CORE::CString& 
         }
         for ( size_t a=0; a<assets.entries.size(); ++a )
         {
-            const CORE::CString path = assets.entries[ a ].originalPath.ReplaceChar( '\\', '/' );
+            const CORE::CString path = assets.entries[ a ].m_originalPath.ReplaceChar( '\\', '/' );
             if ( path != wanted && path != inArea )
                 continue;
-            assetId = assets.entries[ a ].assetId;
+            assetId = assets.entries[ a ].m_assetId;
             return true;
         }
         token = assets.nextPageToken;
@@ -613,7 +613,7 @@ CWorkbenchSessionTool::RunSessionInfo( CWorkbenchAutomation& automation, const C
     AddSnapshot( automation, document );
     const CWorkbenchToolRuntime::SSettings& settings = m_runtime->GetSettings();
     document.SetAttribute( "host", settings.host );
-    document.SetAttribute( "profile", m_context.GetExposure().profile );
+    document.SetAttribute( "profile", m_context.GetExposure().m_profile );
     CORE::CString::StringVector groups;
     groups.push_back( "read" );
     if ( m_runtime->IsGroupInForce( CWorkbenchToolCatalogue::GroupSession ) )
@@ -1207,14 +1207,14 @@ CWorkbenchSessionTool::GetFramedBounds( CWorkbenchAutomation& automation       ,
             return false;
         }
         const ASSETCONVERTER::CAssetScene& scene = session.GetScene();
-        if ( region->mesh < (UInt32) scene.meshes.size() && region->subMesh < (UInt32) scene.meshes[ region->mesh ].subMeshes.size() )
+        if ( region->mesh < (UInt32) scene.m_meshes.size() && region->subMesh < (UInt32) scene.m_meshes[ region->mesh ].subMeshes.size() )
         {
-            const ASSETCONVERTER::CAssetSubMesh& subMesh = scene.meshes[ region->mesh ].subMeshes[ region->subMesh ];
+            const ASSETCONVERTER::CAssetSubMesh& subMesh = scene.m_meshes[ region->mesh ].subMeshes[ region->subMesh ];
             for ( size_t v=0; v<region->vertices.size(); ++v )
             {
                 const size_t at = (size_t) region->vertices[ v ] * 3;
-                if ( at + 2 < subMesh.positions.size() )
-                    collector.Add( subMesh.positions[ at ], subMesh.positions[ at + 1 ], subMesh.positions[ at + 2 ] );
+                if ( at + 2 < subMesh.m_positions.size() )
+                    collector.Add( subMesh.m_positions[ at ], subMesh.m_positions[ at + 1 ], subMesh.m_positions[ at + 2 ] );
             }
         }
     }
@@ -1274,16 +1274,16 @@ CWorkbenchSessionTool::GetFramedBounds( CWorkbenchAutomation& automation       ,
             settings.checks = 0;
             ASSETCONVERTER::CRigQualityAnalyzer::SResult analysis;
             analyzer.Analyze( scene, settings, analysis );
-            for ( size_t n=0; n<scene.nodes.size(); ++n )
+            for ( size_t n=0; n<scene.m_nodes.size(); ++n )
             {
-                const ASSETCONVERTER::CAssetNode& node = scene.nodes[ n ];
-                if ( node.mesh < 0 || node.skin < 0 || (size_t) node.mesh >= scene.meshes.size() || (size_t) node.skin >= scene.skins.size() )
+                const ASSETCONVERTER::CAssetNode& node = scene.m_nodes[ n ];
+                if ( node.mesh < 0 || node.skin < 0 || (size_t) node.mesh >= scene.m_meshes.size() || (size_t) node.skin >= scene.m_skins.size() )
                     continue;
-                const ASSETCONVERTER::CAssetSkin& skin = scene.skins[ node.skin ];
-                for ( size_t s=0; s<scene.meshes[ node.mesh ].subMeshes.size(); ++s )
+                const ASSETCONVERTER::CAssetSkin& skin = scene.m_skins[ node.skin ];
+                for ( size_t s=0; s<scene.m_meshes[ node.mesh ].subMeshes.size(); ++s )
                 {
-                    const ASSETCONVERTER::CAssetSubMesh& subMesh = scene.meshes[ node.mesh ].subMeshes[ s ];
-                    const UInt32 perVertex = subMesh.influencesPerVertex;
+                    const ASSETCONVERTER::CAssetSubMesh& subMesh = scene.m_meshes[ node.mesh ].subMeshes[ s ];
+                    const UInt32 perVertex = subMesh.m_influencesPerVertex;
                     for ( UInt32 v=0; v<subMesh.GetVertexCount(); ++v )
                     {
                         Float32 best = 0.0f;
@@ -1291,17 +1291,17 @@ CWorkbenchSessionTool::GetFramedBounds( CWorkbenchAutomation& automation       ,
                         for ( UInt32 i=0; i<perVertex; ++i )
                         {
                             const size_t at = (size_t) v * perVertex + i;
-                            if ( at < subMesh.weights.size() && at < subMesh.joints.size() && subMesh.weights[ at ] > best )
+                            if ( at < subMesh.m_weights.size() && at < subMesh.m_joints.size() && subMesh.m_weights[ at ] > best )
                             {
-                                best = subMesh.weights[ at ];
-                                strongest = (Int32) subMesh.joints[ at ];
+                                best = subMesh.m_weights[ at ];
+                                strongest = (Int32) subMesh.m_joints[ at ];
                             }
                         }
-                        if ( strongest < 0 || (size_t) strongest >= skin.joints.size() || skin.joints[ strongest ] >= scene.nodes.size() ||
-                             moved.end() == moved.find( scene.nodes[ skin.joints[ strongest ] ].name ) )
+                        if ( strongest < 0 || (size_t) strongest >= skin.joints.size() || skin.joints[ strongest ] >= scene.m_nodes.size() ||
+                             moved.end() == moved.find( scene.m_nodes[ skin.joints[ strongest ] ].name ) )
                             continue;
-                        collector.Add( subMesh.positions[ v * 3 ] + ( posed.x - rest.x ), subMesh.positions[ v * 3 + 1 ] + ( posed.y - rest.y ),
-                                       subMesh.positions[ v * 3 + 2 ] + ( posed.z - rest.z ) );
+                        collector.Add( subMesh.m_positions[ v * 3 ] + ( posed.x - rest.x ), subMesh.m_positions[ v * 3 + 1 ] + ( posed.y - rest.y ),
+                                       subMesh.m_positions[ v * 3 + 2 ] + ( posed.z - rest.z ) );
                     }
                 }
             }
@@ -1512,10 +1512,10 @@ CWorkbenchSessionTool::RunViewCapture( CWorkbenchAutomation& automation, const C
             const ASSETCONVERTER::CAssetScene& scene = session.GetScene();
             GUCEF::vector< UInt32 > starts;
             UInt32 sceneVertices = 0;
-            for ( size_t m=0; mesh < (UInt32) scene.meshes.size() && m<scene.meshes[ mesh ].subMeshes.size(); ++m )
+            for ( size_t m=0; mesh < (UInt32) scene.m_meshes.size() && m<scene.m_meshes[ mesh ].subMeshes.size(); ++m )
             {
                 starts.push_back( sceneVertices );
-                sceneVertices += scene.meshes[ mesh ].subMeshes[ m ].GetVertexCount();
+                sceneVertices += scene.m_meshes[ mesh ].subMeshes[ m ].GetVertexCount();
             }
             GUCEF::vector< UInt8 > marks( sceneVertices, 0 );
             weightDisplay.ClearHighlights();

@@ -57,7 +57,7 @@ TPoint
 CornerOf( const CAssetSubMesh& mesh, UInt32 triangle, UInt32 corner )
 {GUCEF_TRACE;
 
-    const Float32* p = &mesh.positions[ (size_t) mesh.indices[ (size_t) triangle * 3 + corner ] * 3 ];
+    const Float32* p = &mesh.m_positions[ (size_t) mesh.m_indices[ (size_t) triangle * 3 + corner ] * 3 ];
     return TPoint( p[ 0 ], p[ 1 ], p[ 2 ] );
 }
 
@@ -168,7 +168,7 @@ bool
 CHairRootBinder::IsSameTopology( const CAssetSubMesh& a, const CAssetSubMesh& b )
 {GUCEF_TRACE;
 
-    return a.positions.size() == b.positions.size() && a.indices == b.indices;
+    return a.m_positions.size() == b.m_positions.size() && a.m_indices == b.m_indices;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -182,40 +182,40 @@ CHairRootBinder::SetTarget( const CAssetSubMesh& target, const CAssetSubMesh* so
     m_bvh.Clear();
     m_mesh.Clear();
     m_degenerateTriangles = 0;
-    const size_t vertexCount = target.positions.size() / 3;
-    if ( target.indices.size() < 3 || 0 != target.indices.size() % 3 )
+    const size_t vertexCount = target.m_positions.size() / 3;
+    if ( target.m_indices.size() < 3 || 0 != target.m_indices.size() % 3 )
     {
         problem = "The target has no triangles";
         return false;
     }
-    if ( 0 == target.influencesPerVertex || target.joints.size() != vertexCount * target.influencesPerVertex || target.weights.size() != target.joints.size() )
+    if ( 0 == target.m_influencesPerVertex || target.m_joints.size() != vertexCount * target.m_influencesPerVertex || target.m_weights.size() != target.m_joints.size() )
     {
         problem = "The target has no skin influences";
         return false;
     }
-    for ( size_t i=0; i<target.indices.size(); ++i )
+    for ( size_t i=0; i<target.m_indices.size(); ++i )
     {
-        if ( target.indices[ i ] >= vertexCount )
+        if ( target.m_indices[ i ] >= vertexCount )
         {
-            problem = "Triangle corner " + CORE::UInt64ToString( i ) + " of the target names vertex " + CORE::UInt32ToString( target.indices[ i ] ) + " of " + CORE::UInt64ToString( vertexCount );
+            problem = "Triangle corner " + CORE::UInt64ToString( i ) + " of the target names vertex " + CORE::UInt32ToString( target.m_indices[ i ] ) + " of " + CORE::UInt64ToString( vertexCount );
             return false;
         }
     }
     if ( GUCEF_NULL != source && !IsSameTopology( target, *source ) )
     {
-        problem = "The source (" + CORE::UInt64ToString( source->positions.size() / 3 ) + " vertices, " + CORE::UInt64ToString( source->indices.size() / 3 ) +
-                  " triangles) does not have the topology of the target (" + CORE::UInt64ToString( vertexCount ) + " vertices, " + CORE::UInt64ToString( target.indices.size() / 3 ) + " triangles)";
+        problem = "The source (" + CORE::UInt64ToString( source->m_positions.size() / 3 ) + " vertices, " + CORE::UInt64ToString( source->m_indices.size() / 3 ) +
+                  " triangles) does not have the topology of the target (" + CORE::UInt64ToString( vertexCount ) + " vertices, " + CORE::UInt64ToString( target.m_indices.size() / 3 ) + " triangles)";
         return false;
     }
 
     const CAssetSubMesh& searched = GUCEF_NULL != source ? *source : target;
-    m_mesh.Reserve( (UInt32) vertexCount, (UInt32) ( searched.indices.size() / 3 ) );
+    m_mesh.Reserve( (UInt32) vertexCount, (UInt32) ( searched.m_indices.size() / 3 ) );
     for ( size_t v=0; v<vertexCount; ++v )
-        m_mesh.AddVertex( TPoint( searched.positions[ v * 3 ], searched.positions[ v * 3 + 1 ], searched.positions[ v * 3 + 2 ] ) );
+        m_mesh.AddVertex( TPoint( searched.m_positions[ v * 3 ], searched.m_positions[ v * 3 + 1 ], searched.m_positions[ v * 3 + 2 ] ) );
     const Float32 centre[ 3 ] = { 1.0f / 3.0f, 1.0f / 3.0f, 1.0f / 3.0f };
-    for ( size_t t=0; t<searched.indices.size() / 3; ++t )
+    for ( size_t t=0; t<searched.m_indices.size() / 3; ++t )
     {
-        m_mesh.AddTriangle( searched.indices[ t * 3 ], searched.indices[ t * 3 + 1 ], searched.indices[ t * 3 + 2 ] );
+        m_mesh.AddTriangle( searched.m_indices[ t * 3 ], searched.m_indices[ t * 3 + 1 ], searched.m_indices[ t * 3 + 2 ] );
         TPoint origin;
         TVector axes[ 3 ];
         if ( !FrameOf( target, (UInt32) t, centre, origin, axes ) )
@@ -247,18 +247,18 @@ CHairRootBinder::BlendInfluences( UInt32 triangle, const Float64* barycentric, U
 {GUCEF_TRACE;
 
     const CAssetSubMesh& target = *m_target;
-    const UInt32 perVertex = target.influencesPerVertex;
+    const UInt32 perVertex = target.m_influencesPerVertex;
     GUCEF::vector< CInfluence > blend;
     blend.reserve( (size_t) perVertex * 3 );
     for ( UInt32 c=0; c<3; ++c )
     {
-        const size_t vertex = target.indices[ (size_t) triangle * 3 + c ];
+        const size_t vertex = target.m_indices[ (size_t) triangle * 3 + c ];
         for ( UInt32 i=0; i<perVertex; ++i )
         {
-            const Float64 w = barycentric[ c ] * (Float64) target.weights[ vertex * perVertex + i ];
+            const Float64 w = barycentric[ c ] * (Float64) target.m_weights[ vertex * perVertex + i ];
             if ( w <= 0.0 )
                 continue;
-            const UInt32 joint = target.joints[ vertex * perVertex + i ];
+            const UInt32 joint = target.m_joints[ vertex * perVertex + i ];
             size_t k = 0;
             while ( k < blend.size() && blend[ k ].joint != joint )
                 ++k;

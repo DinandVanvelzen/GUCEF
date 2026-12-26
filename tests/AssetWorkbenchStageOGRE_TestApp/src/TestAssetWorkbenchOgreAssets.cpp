@@ -75,24 +75,24 @@ bool
 BuildTestOgreModel( const GUCEF::ASSETCONVERTER::CAssetScene& scene, const GUCEF::CORE::CString& prefix, GUCEF::CORE::CDataNode& built )
 {
     using namespace GUCEF;
-    if ( scene.skins.empty() || scene.meshes.empty() || scene.meshes[ 0 ].subMeshes.empty() )
+    if ( scene.m_skins.empty() || scene.m_meshes.empty() || scene.m_meshes[ 0 ].subMeshes.empty() )
         return false;
     const Ogre::String name = prefix.STL_String();
-    const ASSETCONVERTER::CAssetSkin& skin = scene.skins[ 0 ];
+    const ASSETCONVERTER::CAssetSkin& skin = scene.m_skins[ 0 ];
     Ogre::SkeletonPtr skeleton = Ogre::SkeletonManager::getSingleton().create( name + ".skeleton", Ogre::RGN_DEFAULT, true );
     for ( size_t j=0; j<skin.joints.size(); ++j )
     {
-        const ASSETCONVERTER::CAssetNode& node = scene.nodes[ skin.joints[ j ] ];
+        const ASSETCONVERTER::CAssetNode& node = scene.m_nodes[ skin.joints[ j ] ];
         Ogre::Bone* bone = skeleton->createBone( node.name.STL_String(), (unsigned short) j );
         bone->setPosition( node.transform.position.x, node.transform.position.y, node.transform.position.z );
     }
     for ( size_t j=0; j<skin.joints.size(); ++j )
         for ( size_t p=0; p<skin.joints.size(); ++p )
-            if ( scene.nodes[ skin.joints[ j ] ].parent == (Int32) skin.joints[ p ] )
+            if ( scene.m_nodes[ skin.joints[ j ] ].parent == (Int32) skin.joints[ p ] )
                 skeleton->getBone( (unsigned short) p )->addChild( skeleton->getBone( (unsigned short) j ) );
     skeleton->setBindingPose();
 
-    const ASSETCONVERTER::CAssetSubMesh& source = scene.meshes[ 0 ].subMeshes[ 0 ];
+    const ASSETCONVERTER::CAssetSubMesh& source = scene.m_meshes[ 0 ].subMeshes[ 0 ];
     const UInt32 vertices = source.GetVertexCount();
     Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().createManual( name + ".mesh", Ogre::RGN_DEFAULT );
     Ogre::SubMesh* subMesh = mesh->createSubMesh();
@@ -107,26 +107,26 @@ BuildTestOgreModel( const GUCEF::ASSETCONVERTER::CAssetScene& scene, const GUCEF
     Ogre::AxisAlignedBox bounds;
     for ( UInt32 v=0; v<vertices; ++v )
     {
-        points.insert( points.end(), source.positions.begin() + v * 3, source.positions.begin() + v * 3 + 3 );
-        points.insert( points.end(), source.normals.begin() + v * 3, source.normals.begin() + v * 3 + 3 );
-        bounds.merge( Ogre::Vector3( source.positions[ v * 3 ], source.positions[ v * 3 + 1 ], source.positions[ v * 3 + 2 ] ) );
+        points.insert( points.end(), source.m_positions.begin() + v * 3, source.m_positions.begin() + v * 3 + 3 );
+        points.insert( points.end(), source.m_normals.begin() + v * 3, source.m_normals.begin() + v * 3 + 3 );
+        bounds.merge( Ogre::Vector3( source.m_positions[ v * 3 ], source.m_positions[ v * 3 + 1 ], source.m_positions[ v * 3 + 2 ] ) );
     }
     buffer->writeData( 0, points.size() * sizeof( Float32 ), &points[ 0 ], true );
     subMesh->vertexData->vertexBufferBinding->setBinding( 0, buffer );
-    GUCEF::vector< UInt16 > indices( source.indices.begin(), source.indices.end() );
+    GUCEF::vector< UInt16 > indices( source.m_indices.begin(), source.m_indices.end() );
     subMesh->indexData->indexCount = indices.size();
     subMesh->indexData->indexBuffer = Ogre::HardwareBufferManager::getSingleton().createIndexBuffer( Ogre::HardwareIndexBuffer::IT_16BIT, indices.size(), Ogre::HBU_GPU_ONLY, true );
     subMesh->indexData->indexBuffer->writeData( 0, indices.size() * 2, &indices[ 0 ], true );
     for ( UInt32 v=0; v<vertices; ++v )
     {
-        for ( UInt32 k=0; k<source.influencesPerVertex; ++k )
+        for ( UInt32 k=0; k<source.m_influencesPerVertex; ++k )
         {
-            if ( !( source.weights[ v * source.influencesPerVertex + k ] > 0.0f ) )
+            if ( !( source.m_weights[ v * source.m_influencesPerVertex + k ] > 0.0f ) )
                 continue;
             Ogre::VertexBoneAssignment assignment;
             assignment.vertexIndex = v;
-            assignment.boneIndex = (unsigned short) source.joints[ v * source.influencesPerVertex + k ];
-            assignment.weight = source.weights[ v * source.influencesPerVertex + k ];
+            assignment.boneIndex = (unsigned short) source.m_joints[ v * source.m_influencesPerVertex + k ];
+            assignment.weight = source.m_weights[ v * source.m_influencesPerVertex + k ];
             subMesh->addBoneAssignment( assignment );
         }
     }

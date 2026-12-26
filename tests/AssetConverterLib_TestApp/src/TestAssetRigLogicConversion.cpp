@@ -165,8 +165,8 @@ MakeSolverScene( CAssetScene& scene )
         static const char* const names[ 3 ] = { "root", "head", "jaw" };
         skin.joints.push_back( scene.AddNode( names[ n ], n > 0 ? 0 : -1 ) );
     }
-    scene.skins.push_back( skin );
-    scene.rigLogics.push_back( MakeSolverRig() );
+    scene.m_skins.push_back( skin );
+    scene.m_rigLogics.push_back( MakeSolverRig() );
 }
 
 }
@@ -331,7 +331,7 @@ PerformAssetRigLogicConversionTests( void )
         // the conversion carries the ML behaviour with its joints; rawA = 1, rawB = 0.25: 1 + 0.5 + 0.5 = 2, which the ML joint adds to the x translation of joint 0
         CAssetScene scene;
         MakeSolverScene( scene );
-        scene.rigLogics[ 0 ] = rig;
+        scene.m_rigLogics[ 0 ] = rig;
         CConversionReport report;
         ANIMATION::CRigLogicDefinition definition;
         ASSERT_TRUE( CRigLogicConverter::ToDefinition( scene, 0, definition, report, "test" ) );
@@ -342,8 +342,8 @@ PerformAssetRigLogicConversionTests( void )
         instance.SetRawControl( 1, 0.25f );
         instance.Evaluate( 0 );
         ASSERT_TRUE( fabsf( instance.GetInputs()[ 2 ] - 2.0f ) < 1.0e-6f );
-        scene.rigLogics[ 0 ].ml.jointInputs.clear();
-        scene.rigLogics[ 0 ].ml.jointOutputs.clear();
+        scene.m_rigLogics[ 0 ].ml.jointInputs.clear();
+        scene.m_rigLogics[ 0 ].ml.jointOutputs.clear();
         ANIMATION::CRigLogicDefinition withoutJoints;
         ASSERT_TRUE( CRigLogicConverter::ToDefinition( scene, 0, withoutJoints, report, "test" ) );
         ANIMATION::CRigLogicInstance reference;
@@ -376,7 +376,7 @@ PerformAssetRigLogicConversionTests( void )
         {
             CAssetScene quaternionScene;
             MakeSolverScene( quaternionScene );
-            CAssetRigLogic& quaternionRig = quaternionScene.rigLogics[ 0 ];
+            CAssetRigLogic& quaternionRig = quaternionScene.m_rigLogics[ 0 ];
             quaternionRig.jointRotationRepresentations.assign( 3, 1 );
             quaternionRig.rotationSigns.push_back( 1.0f ); quaternionRig.rotationSigns.push_back( -1.0f ); quaternionRig.rotationSigns.push_back( 1.0f );
             quaternionRig.rotationOrder = "ZYX";
@@ -403,7 +403,7 @@ PerformAssetRigLogicConversionTests( void )
         {
             CAssetScene counted;
             MakeSolverScene( counted );
-            counted.rigLogics[ 0 ].jointColumns = 1;
+            counted.m_rigLogics[ 0 ].jointColumns = 1;
             CConversionReport countedReport;
             ANIMATION::CRigLogicDefinition countedDefinition;
             CORE::CString countedProblem;
@@ -456,7 +456,7 @@ PerformAssetRigLogicConversionTests( void )
         {
             CAssetScene scene;
             MakeSolverScene( scene );
-            scene.rigLogics[ 0 ].rbfPoses[ 1 ].outputControls[ 0 ] = 1;
+            scene.m_rigLogics[ 0 ].rbfPoses[ 1 ].outputControls[ 0 ] = 1;
             CConversionReport report;
             ANIMATION::CRigLogicDefinition definition;
             ASSERT_FALSE( CRigLogicConverter::ToDefinition( scene, 0, definition, report, "test" ) );
@@ -465,13 +465,13 @@ PerformAssetRigLogicConversionTests( void )
         {
             CAssetScene scene;
             MakeSolverScene( scene );
-            scene.rigLogics[ 0 ].skin = -1;
+            scene.m_rigLogics[ 0 ].skin = -1;
             CConversionReport report;
             ANIMATION::CRigLogicDefinition definition;
             ASSERT_FALSE( CRigLogicConverter::ToDefinition( scene, 0, definition, report, "test" ) );
             ASSERT_TRUE( 1 == CountItems( report, REPORTITEM_ERROR, "joint 0 of the rig is joint 1 of the skin" ) );
-            scene.rigLogics[ 0 ].skin = 0;
-            scene.rigLogics[ 0 ].jointOfOutput[ 0 ] = 3;
+            scene.m_rigLogics[ 0 ].skin = 0;
+            scene.m_rigLogics[ 0 ].jointOfOutput[ 0 ] = 3;
             CConversionReport second;
             ASSERT_FALSE( CRigLogicConverter::ToDefinition( scene, 0, definition, second, "test" ) );
             ASSERT_TRUE( 1 == CountItems( second, REPORTITEM_ERROR, "joint 3 of the skin" ) );
@@ -481,7 +481,7 @@ PerformAssetRigLogicConversionTests( void )
         {
             CAssetScene scene;
             MakeSolverScene( scene );
-            scene.rigLogics[ 0 ].extras.SetAttribute( "jointRepresentationNonDefault", true );
+            scene.m_rigLogics[ 0 ].extras.SetAttribute( "jointRepresentationNonDefault", true );
             CConversionReport report;
             ANIMATION::CRigLogicDefinition definition;
             ASSERT_FALSE( CRigLogicConverter::ToDefinition( scene, 0, definition, report, "test" ) );
@@ -490,8 +490,8 @@ PerformAssetRigLogicConversionTests( void )
         {
             CAssetScene scene;
             MakeSolverScene( scene );
-            scene.rigLogics[ 0 ].extras.SetAttribute( "unevaluatedLayers", "twsw (entries)" );
-            scene.rigLogics[ 0 ].solvers.AddChild( "mlbh", GUCEF_DATATYPE_OBJECT );
+            scene.m_rigLogics[ 0 ].extras.SetAttribute( "unevaluatedLayers", "twsw (entries)" );
+            scene.m_rigLogics[ 0 ].solvers.AddChild( "mlbh", GUCEF_DATATYPE_OBJECT );
             CConversionReport report;
             ANIMATION::CRigLogicDefinition definition;
             ASSERT_TRUE( CRigLogicConverter::ToDefinition( scene, 0, definition, report, "test" ) );

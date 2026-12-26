@@ -418,14 +418,14 @@ CAssetHistoryForm::TakeResolve( void )
     const CORE::CFutureResult answered = m_resolveFuture;
     m_resolveFuture = CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED );
     ASSETSTORE::CAssetPackRecord pack;
-    if ( !ASSETSTORE::CIAssetStoreService::TryGetFutureResult( answered, pack ) || pack.packId.IsNULLOrEmpty() )
+    if ( !ASSETSTORE::CIAssetStoreService::TryGetFutureResult( answered, pack ) || pack.m_packId.IsNULLOrEmpty() )
     {
         m_noAssetReason = "The service knows no pack of " + m_assetPath + ": it has no revisions";
         m_servicePath.Clear();
         ShowHistory();
         return;
     }
-    m_assetId = ASSETSTORE::CAssetPackIndexLoader::MakeResourceId( pack.packId, m_assetPath );
+    m_assetId = ASSETSTORE::CAssetPackIndexLoader::MakeResourceId( pack.m_packId, m_assetPath );
     m_requested = false;
     ShowHistory();
 }

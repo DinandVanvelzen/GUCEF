@@ -156,7 +156,7 @@ bool
 CAssetTextureAnalyzer::CanAnalyze( const CAssetRecord& asset ) const
 {GUCEF_TRACE;
 
-    return asset.kind == "texture" || asset.kind == "decal" || asset.kind == "hdri" || asset.kind == "icon" || asset.kind == "sprite";
+    return asset.m_kind == "texture" || asset.m_kind == "decal" || asset.m_kind == "hdri" || asset.m_kind == "icon" || asset.m_kind == "sprite";
 }
 
 /*-------------------------------------------------------------------------*/
@@ -171,8 +171,8 @@ CAssetTextureAnalyzer::Analyze( const CORE::CString& vfsPath, CAssetRecord& asse
         return ASSETSTORE_STATUS_IO_ERROR;
     CORE::IOAccessPtr access = file->GetAccess();
 
-    CAssetTextureProps& props = asset.texture;
-    CORE::CString role = CAssetNameHints::GuessTextureRole( asset.name );
+    CAssetTextureProps& props = asset.m_texture;
+    CORE::CString role = CAssetNameHints::GuessTextureRole( asset.m_name );
 
     // the header where the format allows, without decoding
     CORE::CDynamicBuffer header;
@@ -208,7 +208,7 @@ CAssetTextureAnalyzer::Analyze( const CORE::CString& vfsPath, CAssetRecord& asse
     }
     props.role = role;
     props.colourSpace = ( role.IsNULLOrEmpty() || role == "albedo" || role == "emissive" ) ? "srgb" : "linear";
-    if ( asset.kind == "hdri" )
+    if ( asset.m_kind == "hdri" )
         props.colourSpace = "linear";
     props.isSet = true;
     return ASSETSTORE_STATUS_OK;

@@ -145,7 +145,7 @@ CAssetPipelineQueryTool::BuildRequest( CAssetToolContext& context               
     request.arguments.SetNodeType( GUCEF_DATATYPE_OBJECT );
     request.arguments.SetAttribute( "principal", principal.subject );
     const CAssetToolsExposure exposure = context.GetExposure();
-    request.arguments.SetAttribute( "exposePurchaseDetails", exposure.exposePurchaseDetails );
+    request.arguments.SetAttribute( "exposePurchaseDetails", exposure.m_exposePurchaseDetails );
     request.arguments.SetAttribute( "maxUntrustedTextChars", context.GetUntrustedTextChars() );
     if ( CAssetPipelineOperations::IsReprocess( operation ) || CAssetPipelineOperations::ReprocessPlan == operation )
     {

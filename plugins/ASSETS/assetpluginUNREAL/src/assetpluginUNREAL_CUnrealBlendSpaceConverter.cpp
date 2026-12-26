@@ -226,7 +226,7 @@ CUnrealBlendSpaceConverter::AddToScene( CUnrealPackage& package, UInt32 exportIn
         return false;
     }
     graph.root = "blendSpace";
-    scene.animationGraphs.push_back( graph );
+    scene.m_animationGraphs.push_back( graph );
 
     for ( size_t n=0; n<notes.size(); ++n )
         report.AddApproximation( "unreal", subject, notes[ n ] );

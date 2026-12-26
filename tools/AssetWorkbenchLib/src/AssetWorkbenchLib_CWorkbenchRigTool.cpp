@@ -432,7 +432,7 @@ CWorkbenchRigTool::RunInspect( CWorkbenchAutomation& automation, const CORE::CDa
     const UInt32 first = GetStringArgument( arguments, "cursor" ).IsNULLOrEmpty() ? 0 : CORE::StringToUInt32( GetStringArgument( arguments, "cursor" ), 0 );
     CORE::CString::StringSet only;
     GetStringSetArgument( arguments, "bones", only );
-    const CORE::CDataNode* roles = scene.rig.FindChild( "roles" );
+    const CORE::CDataNode* roles = scene.m_rig.FindChild( "roles" );
 
     document.SetAttribute( "boneCount", (UInt32) analysis.joints.size() );
     document.SetAttribute( "skinnedMeshes", analysis.skinnedMeshCount );

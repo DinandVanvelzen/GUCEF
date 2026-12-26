@@ -87,13 +87,13 @@ CAssetLightmapPage
 MakePage( void )
 {
     CAssetLightmapPage page;
-    page.encoding = CAssetLightmapPage::ENCODING_LINEAR_DIRECTIONAL;
-    page.file = "baked/Lightmap-0_comp_light.dds";
-    page.directionFile = "baked/Lightmap-0_comp_dir.png";
-    page.skyOcclusionFile = "baked/sky0.png";
-    page.aoMaskFile = "baked/ao0.png";
-    page.width = 512;
-    page.height = 256;
+    page.m_encoding = CAssetLightmapPage::ENCODING_LINEAR_DIRECTIONAL;
+    page.m_file = "baked/Lightmap-0_comp_light.dds";
+    page.m_directionFile = "baked/Lightmap-0_comp_dir.png";
+    page.m_skyOcclusionFile = "baked/sky0.png";
+    page.m_aoMaskFile = "baked/ao0.png";
+    page.m_width = 512;
+    page.m_height = 256;
     return page;
 }
 
@@ -289,8 +289,8 @@ PerformAssetBakedLightingTests( void )
         ASSERT_TRUE( page.Serialize( pageNode ) && ThroughJson( pageNode, pageParsed ) );
         CAssetLightmapPage pageBack;
         ASSERT_TRUE( pageBack.Deserialize( pageParsed ) );
-        ASSERT_TRUE( CAssetLightmapPage::ENCODING_LINEAR_DIRECTIONAL == pageBack.encoding && page.file == pageBack.file && page.directionFile == pageBack.directionFile );
-        ASSERT_TRUE( page.skyOcclusionFile == pageBack.skyOcclusionFile && page.aoMaskFile == pageBack.aoMaskFile && 512 == pageBack.width && 256 == pageBack.height );
+        ASSERT_TRUE( CAssetLightmapPage::ENCODING_LINEAR_DIRECTIONAL == pageBack.m_encoding && page.m_file == pageBack.m_file && page.m_directionFile == pageBack.m_directionFile );
+        ASSERT_TRUE( page.m_skyOcclusionFile == pageBack.m_skyOcclusionFile && page.m_aoMaskFile == pageBack.m_aoMaskFile && 512 == pageBack.m_width && 256 == pageBack.m_height );
         // a name that is no encoding is refused
         pageParsed.SetAttribute( "encoding", "nonsense" );
         ASSERT_FALSE( pageBack.Deserialize( pageParsed ) );
@@ -500,12 +500,12 @@ PerformAssetBakedLightingTests( void )
     try
     {
         CAssetScene scene;
-        scene.coordinateSystem = MakeRotatedSystem();
+        scene.m_coordinateSystem = MakeRotatedSystem();
         for ( UInt32 n=0; n<4; ++n )
             scene.AddNode( "N" + CORE::UInt32ToString( n ) );
-        scene.bakedLighting = MakeBakedLighting();
-        scene.bakedLighting.probeFields.push_back( MakeGridField() );
-        const CAssetBakedLighting before = scene.bakedLighting;
+        scene.m_bakedLighting = MakeBakedLighting();
+        scene.m_bakedLighting.probeFields.push_back( MakeGridField() );
+        const CAssetBakedLighting before = scene.m_bakedLighting;
 
         // the barycentric coordinates of a point inside cell 1 with the matrix as written
         const CAssetLightProbeField& source = before.probeFields[ 0 ];
@@ -519,7 +519,7 @@ PerformAssetBakedLightingTests( void )
         ASSERT_TRUE( CAssetNormaliser::Normalise( scene, report ) );
 
         // (x, y, z) cm is (x, z, -y) / 100 m
-        const CAssetLightProbeField& tetra = scene.bakedLighting.probeFields[ 0 ];
+        const CAssetLightProbeField& tetra = scene.m_bakedLighting.probeFields[ 0 ];
         ASSERT_TRUE( Near( 1.0f, tetra.positions[ 3 ] ) && Near( 0.0f, tetra.positions[ 4 ] ) && Near( 0.0f, tetra.positions[ 5 ] ) );
         ASSERT_TRUE( Near( 0.0f, tetra.positions[ 6 ] ) && Near( 0.0f, tetra.positions[ 7 ] ) && Near( -2.0f, tetra.positions[ 8 ] ) );
         ASSERT_TRUE( Near( 0.0f, tetra.positions[ 9 ] ) && Near( 3.0f, tetra.positions[ 10 ] ) && Near( 0.0f, tetra.positions[ 11 ] ) );
@@ -536,19 +536,19 @@ PerformAssetBakedLightingTests( void )
         }
 
         // the probe: the offset moves with the axes, the sizes are sizes along the converted axes
-        const CAssetReflectionProbe& probe = scene.bakedLighting.reflectionProbes[ 0 ];
+        const CAssetReflectionProbe& probe = scene.m_bakedLighting.reflectionProbes[ 0 ];
         ASSERT_TRUE( Near( 0.1f, probe.boxOffset[ 0 ] ) && Near( 0.3f, probe.boxOffset[ 1 ] ) && Near( -0.2f, probe.boxOffset[ 2 ] ) );
         ASSERT_TRUE( Near( 4.0f, probe.boxExtents[ 0 ] ) && Near( 6.0f, probe.boxExtents[ 1 ] ) && Near( 2.0f, probe.boxExtents[ 2 ] ) && Near( 3.0f, probe.influenceRadius ) );
         ASSERT_TRUE( Near( -0.01f, probe.captureOffset[ 0 ] ) && Near( -0.03f, probe.captureOffset[ 1 ] ) && Near( -0.02f, probe.captureOffset[ 2 ] ) );
 
         // the grid: the bounds follow the axes and are ordered again, the dimensions follow the bounds
-        const CAssetLightProbeField& grid = scene.bakedLighting.probeFields[ 1 ];
+        const CAssetLightProbeField& grid = scene.m_bakedLighting.probeFields[ 1 ];
         ASSERT_TRUE( Near( 0.0f, grid.boundsMin[ 0 ] ) && Near( 1.0f, grid.boundsMax[ 0 ] ) && Near( -1.0f, grid.boundsMin[ 1 ] ) && Near( 2.0f, grid.boundsMax[ 1 ] ) );
         ASSERT_TRUE( Near( -0.2f, grid.boundsMin[ 2 ] ) && Near( -0.1f, grid.boundsMax[ 2 ] ) );
         ASSERT_TRUE( 2 == grid.gridDims[ 0 ] && 3 == grid.gridDims[ 1 ] && 1 == grid.gridDims[ 2 ] );
 
         // the bindings are not lengths
-        ASSERT_TRUE( SameBinding( before.bindings[ 0 ], scene.bakedLighting.bindings[ 0 ] ) && SameBinding( before.bindings[ 1 ], scene.bakedLighting.bindings[ 1 ] ) );
+        ASSERT_TRUE( SameBinding( before.bindings[ 0 ], scene.m_bakedLighting.bindings[ 0 ] ) && SameBinding( before.bindings[ 1 ], scene.m_bakedLighting.bindings[ 1 ] ) );
     }
     catch ( ... )
     {
@@ -565,36 +565,36 @@ PerformAssetBakedLightingTests( void )
         const UInt32 b = scene.AddNode( "B", (Int32) root );
         const UInt32 c = scene.AddNode( "C", (Int32) root );
         const UInt32 d = scene.AddNode( "D", (Int32) root );
-        scene.meshes.push_back( CAssetMesh() );
+        scene.m_meshes.push_back( CAssetMesh() );
         for ( UInt32 i=0; i<3; ++i )
         {
             CAssetInstanceBatch batch;
             batch.node = i == 0 ? b : ( i == 1 ? c : d );
             batch.mesh = 0;
-            scene.instanceBatches.push_back( batch );
+            scene.m_instanceBatches.push_back( batch );
         }
-        scene.bakedLighting.source = "unreal";
-        scene.bakedLighting.pages.push_back( MakePage() );
-        scene.bakedLighting.pages.push_back( MakePage() );
-        scene.bakedLighting.bindings.push_back( MakeBinding( (Int32) a, -1 ) );
-        scene.bakedLighting.bindings.push_back( MakeBinding( (Int32) c, -1 ) );
-        scene.bakedLighting.bindings.push_back( MakeBinding( -1, 0 ) );
-        scene.bakedLighting.bindings.push_back( MakeBinding( -1, 2 ) );
-        scene.bakedLighting.reflectionProbes.push_back( MakeProbe( (Int32) a ) );
-        scene.bakedLighting.reflectionProbes.push_back( MakeProbe( (Int32) d ) );
+        scene.m_bakedLighting.source = "unreal";
+        scene.m_bakedLighting.pages.push_back( MakePage() );
+        scene.m_bakedLighting.pages.push_back( MakePage() );
+        scene.m_bakedLighting.bindings.push_back( MakeBinding( (Int32) a, -1 ) );
+        scene.m_bakedLighting.bindings.push_back( MakeBinding( (Int32) c, -1 ) );
+        scene.m_bakedLighting.bindings.push_back( MakeBinding( -1, 0 ) );
+        scene.m_bakedLighting.bindings.push_back( MakeBinding( -1, 2 ) );
+        scene.m_bakedLighting.reflectionProbes.push_back( MakeProbe( (Int32) a ) );
+        scene.m_bakedLighting.reflectionProbes.push_back( MakeProbe( (Int32) d ) );
 
         // A and B go: the binding of A, the batch of B and the binding of that batch go, the others follow
         CAssetScene::TUInt32Set remove;
         remove.insert( a );
         remove.insert( b );
         ASSERT_TRUE( 2 == scene.RemoveNodes( remove ) );
-        ASSERT_TRUE( 2 == scene.instanceBatches.size() );
-        ASSERT_TRUE( 2 == scene.bakedLighting.bindings.size() );
-        ASSERT_TRUE( scene.bakedLighting.bindings[ 0 ].node == scene.FindNode( "C" ) && -1 == scene.bakedLighting.bindings[ 0 ].instanceBatch );
-        ASSERT_TRUE( -1 == scene.bakedLighting.bindings[ 1 ].node && 1 == scene.bakedLighting.bindings[ 1 ].instanceBatch && scene.instanceBatches[ 1 ].node == (UInt32) scene.FindNode( "D" ) );
-        ASSERT_TRUE( 1 == scene.bakedLighting.reflectionProbes.size() && scene.bakedLighting.reflectionProbes[ 0 ].node == scene.FindNode( "D" ) );
+        ASSERT_TRUE( 2 == scene.m_instanceBatches.size() );
+        ASSERT_TRUE( 2 == scene.m_bakedLighting.bindings.size() );
+        ASSERT_TRUE( scene.m_bakedLighting.bindings[ 0 ].node == scene.FindNode( "C" ) && -1 == scene.m_bakedLighting.bindings[ 0 ].instanceBatch );
+        ASSERT_TRUE( -1 == scene.m_bakedLighting.bindings[ 1 ].node && 1 == scene.m_bakedLighting.bindings[ 1 ].instanceBatch && scene.m_instanceBatches[ 1 ].node == (UInt32) scene.FindNode( "D" ) );
+        ASSERT_TRUE( 1 == scene.m_bakedLighting.reflectionProbes.size() && scene.m_bakedLighting.reflectionProbes[ 0 ].node == scene.FindNode( "D" ) );
         CORE::CString problem;
-        ASSERT_TRUE( scene.bakedLighting.IsValid( problem, (UInt32) scene.nodes.size() ) );
+        ASSERT_TRUE( scene.m_bakedLighting.IsValid( problem, (UInt32) scene.m_nodes.size() ) );
         ASSERT_TRUE( scene.IsBakedLightingNode( (UInt32) scene.FindNode( "C" ) ) && scene.IsBakedLightingNode( (UInt32) scene.FindNode( "D" ) ) && !scene.IsBakedLightingNode( (UInt32) scene.FindNode( "Root" ) ) );
     }
     catch ( ... )
@@ -611,21 +611,21 @@ PerformAssetBakedLightingTests( void )
         scene.AddNode( "Unused", (Int32) root );
         const UInt32 bound = scene.AddNode( "Bound", (Int32) root );
         const UInt32 probeNode = scene.AddNode( "Probe", (Int32) root );
-        scene.bakedLighting.source = "unity";
-        scene.bakedLighting.pages.push_back( MakePage() );
-        scene.bakedLighting.bindings.push_back( MakeBinding( (Int32) bound, -1 ) );
-        scene.bakedLighting.reflectionProbes.push_back( MakeProbe( (Int32) probeNode ) );
+        scene.m_bakedLighting.source = "unity";
+        scene.m_bakedLighting.pages.push_back( MakePage() );
+        scene.m_bakedLighting.bindings.push_back( MakeBinding( (Int32) bound, -1 ) );
+        scene.m_bakedLighting.reflectionProbes.push_back( MakeProbe( (Int32) probeNode ) );
 
         UInt32 copy = 0;
         ASSERT_TRUE( scene.CloneSubtree( bound, (Int32) root, copy ) );
-        ASSERT_TRUE( 1 == scene.bakedLighting.bindings.size() && !scene.IsBakedLightingNode( copy ) );
+        ASSERT_TRUE( 1 == scene.m_bakedLighting.bindings.size() && !scene.IsBakedLightingNode( copy ) );
 
         CPruneEmptyNodesPostProcessor prune;
         CConversionReport report;
         report.SelectAsset( "lighting.stub" );
         ASSERT_TRUE( prune.Process( scene, CORE::CDataNode(), report ) );
         ASSERT_TRUE( scene.FindNode( "Unused" ) < 0 && scene.FindNode( "Bound" ) >= 0 && scene.FindNode( "Probe" ) >= 0 );
-        ASSERT_TRUE( scene.bakedLighting.bindings[ 0 ].node == scene.FindNode( "Bound" ) && scene.bakedLighting.reflectionProbes[ 0 ].node == scene.FindNode( "Probe" ) );
+        ASSERT_TRUE( scene.m_bakedLighting.bindings[ 0 ].node == scene.FindNode( "Bound" ) && scene.m_bakedLighting.reflectionProbes[ 0 ].node == scene.FindNode( "Probe" ) );
     }
     catch ( ... )
     {
@@ -645,8 +645,8 @@ PerformAssetBakedLightingTests( void )
         ASSERT_FALSE( noneNode.IsAttribute( "lightmapPages" ) || noneNode.IsAttribute( "lightmapBindings" ) || noneNode.IsAttribute( "lightProbeFields" ) ||
                       noneNode.IsAttribute( "lightProbes" ) || noneNode.IsAttribute( "reflectionProbes" ) );
 
-        scene.bakedLighting = MakeBakedLighting();
-        scene.bakedLighting.probeFields.push_back( MakeGridField() );
+        scene.m_bakedLighting = MakeBakedLighting();
+        scene.m_bakedLighting.probeFields.push_back( MakeGridField() );
         CAssetSceneSummary summary;
         summary.Compute( scene );
         ASSERT_TRUE( 2 == summary.lightmapPageCount && 2 == summary.lightmapBindingCount && 2 == summary.lightProbeFieldCount && 11 == summary.lightProbeCount && 1 == summary.reflectionProbeCount );
@@ -674,12 +674,12 @@ PerformAssetBakedLightingTests( void )
         ASSERT_TRUE( GUCEF_NULL == plain.FindChild( "bakedLighting" ) );
         const CORE::CString plainJson = CCanonicalJson::ToJson( plain );
 
-        scene.bakedLighting = MakeBakedLighting();
+        scene.m_bakedLighting = MakeBakedLighting();
         CORE::CDataNode with;
         CConversionSidecar::Build( scene, entry, CORE::CString::StringVector(), "licence", context, "intermediate", with );
         ASSERT_TRUE( GUCEF_NULL != with.FindChild( "bakedLighting" ) );
 
-        scene.bakedLighting = CAssetBakedLighting();
+        scene.m_bakedLighting = CAssetBakedLighting();
         CORE::CDataNode cleared;
         CConversionSidecar::Build( scene, entry, CORE::CString::StringVector(), "licence", context, "intermediate", cleared );
         ASSERT_TRUE( plainJson == CCanonicalJson::ToJson( cleared ) );

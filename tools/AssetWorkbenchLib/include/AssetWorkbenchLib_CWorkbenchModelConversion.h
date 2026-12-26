@@ -98,8 +98,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchModelConversion : public CORE::CObs
     };
     typedef enum EPhase TPhase;
 
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SOutcome
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SOutcome
     {
+        public:
+
         TPhase phase;
         CORE::CString jobId;
         CORE::CString message;      /**< why it failed, in words; the result of the job when it went well */
@@ -148,8 +150,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchModelConversion : public CORE::CObs
 
     typedef CORE::CTEventHandlerFunctor< CWorkbenchModelConversion > TEventCallback;
 
-    struct SConversion
+    class SConversion
     {
+        public:
+
         SOutcome outcome;
         CORE::CString servicePath;
         CORE::CFutureResult startFuture;

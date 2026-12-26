@@ -281,56 +281,56 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
     typedef GUCEF::vector< CAssetPrefab > TPrefabVector;
     typedef GUCEF::vector< CAssetParticleSystem > TParticleSystemVector;
 
-    CORE::CString name;
-    CAssetProvenance provenance;
-    MATH::CCoordinateSystem coordinateSystem;       /**< of the source until the normalisation, then GUCEF's (glTF's) */
-    TNormalMapConvention normalMapConvention;
-    TNodeVector nodes;
-    TUInt32Vector rootNodes;
-    TMeshVector meshes;
-    TSkinVector skins;
-    TAnimationVector animations;
-    TMaterialVector materials;
-    TTextureVector textures;
-    TLightVector lights;
-    TCameraVector cameras;                          /**< attached to nodes by CAssetNode::camera */
-    CAssetSequence::TSequenceVector sequences;      /**< timelines of property tracks, camera cuts, events, audio and clips; their transform channels are in the animation they name; the sidecar carries them ("sequences") */
-    TLodGroupVector lodGroups;
-    TPrefabVector prefabs;
-    TParticleSystemVector particleSystems;     /**< attached to nodes by CAssetNode::particleSystem */
-    CAssetGasSimulation::TGasSimulationVector gasSimulations;   /**< attached to nodes by CAssetNode::gasSimulation; their sources name particle systems of this scene */
-    CAssetTerrain::TTerrainVector terrains;         /**< attached to nodes by CAssetNode::terrain; the layer materials are materials of this scene */
-    CAssetSocket::TSocketVector sockets;            /**< attachment points below nodes (bones); the animation exporter writes those of a skeleton as a socket set */
-    CAssetAnimationGraph::TAnimationGraphVector animationGraphs;   /**< blend spaces, state machines and controllers as graphs; the graph exporter writes them */
-    CAssetAudioEffect::TAudioEffectVector audioEffects;        /**< the sounds of the asset */
-    CAssetSoundEmitter::TSoundEmitterVector soundEmitters;     /**< where and when the effect plays its audio effects */
-    CAssetFoliageType::TFoliageTypeVector foliageTypes;     /**< placement rules for one mesh each; CAssetInstanceBatch::foliageType indexes them */
-    CAssetGrassType::TGrassTypeVector grassTypes;           /**< named lists of placement rules that terrain layers scatter */
-    CAssetInstanceBatch::TInstanceBatchVector instanceBatches;   /**< many copies of one mesh asset as a transform list below a node */
-    CAssetEnvironment environment;                  /**< ambient, background, fog, sun and sky; the sidecar carries it when it is not empty */
-    CAssetHiddenFaceSet::THiddenFaceSetVector hiddenFaceSets;  /**< the outfits whose faces of a body CAssetSubMesh::hiddenBy names, at most 32 */
-    CAssetDataObject::TDataObjectVector dataObjects;            /**< data a game reads (enumerations, structure types, data assets, controls, behaviour trees, ...); the sidecar carries them ("dataObjects") */
-    CAssetDecal::TDecalVector decals;                           /**< projected decals; CAssetNode::decal indexes them, their materials are materials of this scene */
-    CAssetPhysicalMaterial::TPhysicalMaterialVector physicalMaterials;  /**< contact properties; CAssetCollider::physicalMaterial indexes them; the glTF root extension KHR_physics_rigid_bodies and the sidecar ("physicalMaterials") carry them */
-    GUCEF::vector< CAssetSubsurfaceProfile > subsurfaceProfiles;    /**< referenced by the "subsurfaceProfile" of the material extension GUCEF_materials_shading; the sidecar carries them */
-    GUCEF::vector< CAssetLightProfile > lightProfiles;              /**< IES candela distributions; CAssetLight::lightProfile indexes them */
-    GUCEF::vector< CAssetParameterCollection > parameterCollections;    /**< named scalar and vector values that the graphs of materials read as collections */
-    GUCEF::vector< CAssetCurve > curves;                            /**< curves (value, vector and colour curves) that the data of the asset refers to by index */
-    GUCEF::vector< CAssetMaterialGraph > materialGraphs;            /**< material graphs by hash; the extension GUCEF_material_graph of a material names one; the graph exporter writes them */
-    CAssetLookVolume::TLookVolumeVector lookVolumes;            /**< volumes that override the look (exposure, tonemapping, grading) of the environment inside their bounds */
-    CAssetRuntimeVirtualTextureVolume::TRuntimeVirtualTextureVolumeVector runtimeVirtualTextureVolumes;   /**< boxes that a runtime virtual texture covers (world height of a terrain, surface); the sidecar carries them ("runtimeVirtualTextureVolumes") */
-    CAssetRigDocument::TRigDocumentVector rigDocuments;         /**< IK rigs, retargeters and rig programs that gucefANIMATION executes; the rig document exporter writes them */
-    CAssetCloth::TClothVector cloths;                           /**< cloth simulations of garment meshes; CAssetCloth::mesh and ::skin index meshes and skins of this scene, ::colliderNodes nodes */
-    CAssetGroom::TGroomVector grooms;                           /**< hair: strands, levels of detail (cards and helmet meshes are meshes of this scene) and the binding to a skin */
-    CAssetRigLogic::TRigLogicVector rigLogics;                  /**< facial rig behaviour (controls, pose space deformers, joint and blend shape outputs) of a skin */
-    CAssetBakedLighting bakedLighting;                          /**< lightmap pages, the bindings of nodes and instance batches to them, light probe fields and reflection probes; the sidecar carries it when it is not empty */
-    CORE::CString::StringVector dependencies;
-    CAssetReference::TReferenceVector references;    /**< the relations the import resolved, targets as VFS paths */
-    CORE::CDataNode settings;
-    CORE::CDataNode extras;
-    CORE::CDataNode normalisation;
-    CSurfaceTransferSource surfaceTransferSource;   /**< the meshes before their reduction, for a later step that takes their surface over; neither the sidecar nor the exporters write them */
-    CORE::CDataNode rig;                            /**< the facts of the rig that only the sidecar carries ("rig"): the roles of bones and the outcome of rig edits (CRigEditPostProcessor); not exported */
+    CORE::CString m_name;
+    CAssetProvenance m_provenance;
+    MATH::CCoordinateSystem m_coordinateSystem;       /**< of the source until the normalisation, then GUCEF's (glTF's) */
+    TNormalMapConvention m_normalMapConvention;
+    TNodeVector m_nodes;
+    TUInt32Vector m_rootNodes;
+    TMeshVector m_meshes;
+    TSkinVector m_skins;
+    TAnimationVector m_animations;
+    TMaterialVector m_materials;
+    TTextureVector m_textures;
+    TLightVector m_lights;
+    TCameraVector m_cameras;                          /**< attached to nodes by CAssetNode::camera */
+    CAssetSequence::TSequenceVector m_sequences;      /**< timelines of property tracks, camera cuts, events, audio and clips; their transform channels are in the animation they name; the sidecar carries them ("sequences") */
+    TLodGroupVector m_lodGroups;
+    TPrefabVector m_prefabs;
+    TParticleSystemVector m_particleSystems;     /**< attached to nodes by CAssetNode::particleSystem */
+    CAssetGasSimulation::TGasSimulationVector m_gasSimulations;   /**< attached to nodes by CAssetNode::gasSimulation; their sources name particle systems of this scene */
+    CAssetTerrain::TTerrainVector m_terrains;         /**< attached to nodes by CAssetNode::terrain; the layer materials are materials of this scene */
+    CAssetSocket::TSocketVector m_sockets;            /**< attachment points below nodes (bones); the animation exporter writes those of a skeleton as a socket set */
+    CAssetAnimationGraph::TAnimationGraphVector m_animationGraphs;   /**< blend spaces, state machines and controllers as graphs; the graph exporter writes them */
+    CAssetAudioEffect::TAudioEffectVector m_audioEffects;        /**< the sounds of the asset */
+    CAssetSoundEmitter::TSoundEmitterVector m_soundEmitters;     /**< where and when the effect plays its audio effects */
+    CAssetFoliageType::TFoliageTypeVector m_foliageTypes;     /**< placement rules for one mesh each; CAssetInstanceBatch::foliageType indexes them */
+    CAssetGrassType::TGrassTypeVector m_grassTypes;           /**< named lists of placement rules that terrain layers scatter */
+    CAssetInstanceBatch::TInstanceBatchVector m_instanceBatches;   /**< many copies of one mesh asset as a transform list below a node */
+    CAssetEnvironment m_environment;                  /**< ambient, background, fog, sun and sky; the sidecar carries it when it is not empty */
+    CAssetHiddenFaceSet::THiddenFaceSetVector m_hiddenFaceSets;  /**< the outfits whose faces of a body CAssetSubMesh::hiddenBy names, at most 32 */
+    CAssetDataObject::TDataObjectVector m_dataObjects;            /**< data a game reads (enumerations, structure types, data assets, controls, behaviour trees, ...); the sidecar carries them ("dataObjects") */
+    CAssetDecal::TDecalVector m_decals;                           /**< projected decals; CAssetNode::decal indexes them, their materials are materials of this scene */
+    CAssetPhysicalMaterial::TPhysicalMaterialVector m_physicalMaterials;  /**< contact properties; CAssetCollider::physicalMaterial indexes them; the glTF root extension KHR_physics_rigid_bodies and the sidecar ("physicalMaterials") carry them */
+    GUCEF::vector< CAssetSubsurfaceProfile > m_subsurfaceProfiles;    /**< referenced by the "subsurfaceProfile" of the material extension GUCEF_materials_shading; the sidecar carries them */
+    GUCEF::vector< CAssetLightProfile > m_lightProfiles;              /**< IES candela distributions; CAssetLight::lightProfile indexes them */
+    GUCEF::vector< CAssetParameterCollection > m_parameterCollections;    /**< named scalar and vector values that the graphs of materials read as collections */
+    GUCEF::vector< CAssetCurve > m_curves;                            /**< curves (value, vector and colour curves) that the data of the asset refers to by index */
+    GUCEF::vector< CAssetMaterialGraph > m_materialGraphs;            /**< material graphs by hash; the extension GUCEF_material_graph of a material names one; the graph exporter writes them */
+    CAssetLookVolume::TLookVolumeVector m_lookVolumes;            /**< volumes that override the look (exposure, tonemapping, grading) of the environment inside their bounds */
+    CAssetRuntimeVirtualTextureVolume::TRuntimeVirtualTextureVolumeVector m_runtimeVirtualTextureVolumes;   /**< boxes that a runtime virtual texture covers (world height of a terrain, surface); the sidecar carries them ("runtimeVirtualTextureVolumes") */
+    CAssetRigDocument::TRigDocumentVector m_rigDocuments;         /**< IK rigs, retargeters and rig programs that gucefANIMATION executes; the rig document exporter writes them */
+    CAssetCloth::TClothVector m_cloths;                           /**< cloth simulations of garment meshes; CAssetCloth::mesh and ::skin index meshes and skins of this scene, ::colliderNodes nodes */
+    CAssetGroom::TGroomVector m_grooms;                           /**< hair: strands, levels of detail (cards and helmet meshes are meshes of this scene) and the binding to a skin */
+    CAssetRigLogic::TRigLogicVector m_rigLogics;                  /**< facial rig behaviour (controls, pose space deformers, joint and blend shape outputs) of a skin */
+    CAssetBakedLighting m_bakedLighting;                          /**< lightmap pages, the bindings of nodes and instance batches to them, light probe fields and reflection probes; the sidecar carries it when it is not empty */
+    CORE::CString::StringVector m_dependencies;
+    CAssetReference::TReferenceVector m_references;    /**< the relations the import resolved, targets as VFS paths */
+    CORE::CDataNode m_settings;
+    CORE::CDataNode m_extras;
+    CORE::CDataNode m_normalisation;
+    CSurfaceTransferSource m_surfaceTransferSource;   /**< the meshes before their reduction, for a later step that takes their surface over; neither the sidecar nor the exporters write them */
+    CORE::CDataNode m_rig;                            /**< the facts of the rig that only the sidecar carries ("rig"): the roles of bones and the outcome of rig edits (CRigEditPostProcessor); not exported */
 
     CAssetScene( void );
 
@@ -404,7 +404,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
     UInt32 RemoveNodes( const TUInt32Set& nodesToRemove );
 
     /**
-     *  Removes the meshes; nodes, colliders and particle systems that used them use none. A cloth of a removed mesh goes;
+     *  Removes the m_meshes; nodes, colliders and particle systems that used them use none. A cloth of a removed mesh goes;
      *  a groom that used one as cards or helmet mesh uses none and one that was bound to it is unbound. The number removed
      */
     UInt32 RemoveMeshes( const TUInt32Set& meshesToRemove );

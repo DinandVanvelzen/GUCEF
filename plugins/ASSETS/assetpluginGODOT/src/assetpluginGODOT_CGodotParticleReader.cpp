@@ -106,14 +106,14 @@ CopyProperties( CORE::CDataNode& target, const CORE::CDataNode& section )
 Float32
 MaterialNumber( const ASSETCONVERTER::CAssetMaterial& material, const char* key, Float32 fallback )
 {
-    const CORE::CVariant& value = material.source.properties.GetAttributeValueOrChildValueByName( key );
+    const CORE::CVariant& value = material.m_source.properties.GetAttributeValueOrChildValueByName( key );
     return value.IsNULLOrEmpty() ? fallback : value.AsFloat32( fallback );
 }
 
 bool
 MaterialBool( const ASSETCONVERTER::CAssetMaterial& material, const char* key, bool fallback )
 {
-    const CORE::CVariant& value = material.source.properties.GetAttributeValueOrChildValueByName( key );
+    const CORE::CVariant& value = material.m_source.properties.GetAttributeValueOrChildValueByName( key );
     return value.IsNULLOrEmpty() ? fallback : value.AsBool( fallback );
 }
 
@@ -121,7 +121,7 @@ bool
 MaterialColour( const ASSETCONVERTER::CAssetMaterial& material, const char* key, Float32 rgba[ 4 ] )
 {
     CORE::CDataNode::TVariantVector values;
-    if ( !material.source.properties.GetValuesOfChildByName( key, values ) || values.size() < 3 )
+    if ( !material.m_source.properties.GetValuesOfChildByName( key, values ) || values.size() < 3 )
         return false;
     for ( UInt32 i=0; i<4; ++i )
         rgba[ i ] = i < values.size() ? values[ i ].AsFloat32( 1.0f ) : 1.0f;
@@ -597,9 +597,9 @@ CGodotParticleReader::ReadMaterial( TSystem& system, Int32 material, Float32 ani
 {GUCEF_TRACE;
 
     system.renderer.material = material;
-    if ( material < 0 || (size_t) material >= m_scene.materials.size() )
+    if ( material < 0 || (size_t) material >= m_scene.m_materials.size() )
         return;
-    const ASSETCONVERTER::CAssetMaterial& source = m_scene.materials[ material ];
+    const ASSETCONVERTER::CAssetMaterial& source = m_scene.m_materials[ material ];
 
     // billboard_mode: 0 disabled, 1 enabled, 2 Y-billboard, 3 particle billboard (the only one that turns the quad
     // by the particle's angle)
@@ -825,12 +825,12 @@ CGodotParticleReader::Read( const CGodotDocument& document                      
         }
     }
 
-    m_scene.particleSystems.push_back( system );
+    m_scene.m_particleSystems.push_back( system );
     m_document = GUCEF_NULL;
     m_node = GUCEF_NULL;
     m_process = GUCEF_NULL;
     m_processDocument = GUCEF_NULL;
-    return (Int32) m_scene.particleSystems.size() - 1;
+    return (Int32) m_scene.m_particleSystems.size() - 1;
 }
 
 /*-------------------------------------------------------------------------//

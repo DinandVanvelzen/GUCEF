@@ -104,8 +104,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreImageCache : public CORE::CTSGNotif
     public:
 
     /** The result of a request */
-    struct GUCEF_ASSETSTORE_PUBLIC_CPP SImageReadyData
+    class GUCEF_ASSETSTORE_PUBLIC_CPP SImageReadyData
     {
+        public:
+
         CORE::CString url;
         UInt32 maxSize;                     /**< the size asked for: the most pixels on the longest side, 0 for the picture as it is */
         IMAGE::TPixelMapPtr pixels;         /**< 8 bit RGBA; null when the picture failed */
@@ -199,8 +201,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreImageCache : public CORE::CTSGNotif
     friend class CAssetStoreImageCacheTaskConsumer;
 
     /** What is asked of one address: the sizes, and for each whether the result is announced */
-    struct SPending
+    class SPending
     {
+        public:
+
         GUCEF::map< UInt32, bool > sizes;
         bool running;
         UInt64 sequence;
@@ -209,8 +213,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreImageCache : public CORE::CTSGNotif
     };
     typedef GUCEF::map< CORE::CString, SPending > TPendingMap;
 
-    struct SMemoryEntry
+    class SMemoryEntry
     {
+        public:
+
         IMAGE::TPixelMapPtr pixels;
         UInt64 bytes;
         UInt64 lastUse;

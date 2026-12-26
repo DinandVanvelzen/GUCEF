@@ -166,7 +166,7 @@ CAssetStoreWriteTool::Preview( const COM::CMcpPrincipal& principal, const CORE::
                     row->SetAttribute( "storeAssetId", assetId );
                     CAssetRecord asset;
                     if ( ASSETSTORE_STATUS_OK == m_context.GetService().GetAsset( assetId, asset ) )
-                        SetTextOrNull( *current, "categoryId", asset.categoryId );
+                        SetTextOrNull( *current, "categoryId", asset.m_categoryId );
                     else
                         row->SetAttribute( "problem", "there is no such asset" );
                 }
@@ -176,9 +176,9 @@ CAssetStoreWriteTool::Preview( const COM::CMcpPrincipal& principal, const CORE::
                     CAssetPackRecord pack;
                     if ( ASSETSTORE_STATUS_OK == m_context.GetService().GetPack( packId, pack ) )
                     {
-                        SetList( *current, "categories", pack.categories );
-                        SetList( *current, "themes", pack.themes );
-                        SetList( *current, "artStyles", pack.artStyles );
+                        SetList( *current, "categories", pack.m_categories );
+                        SetList( *current, "themes", pack.m_themes );
+                        SetList( *current, "artStyles", pack.m_artStyles );
                     }
                     else
                         row->SetAttribute( "problem", "there is no such pack" );
@@ -440,13 +440,13 @@ CAssetStoreWriteTool::Compute( COM::CMcpRequestContext& context      ,
         CAssetSavedSearch search;
         if ( "store_save_search" == m_name )
         {
-            search.name = GetStringArgument( arguments, "name" );
+            search.m_name = GetStringArgument( arguments, "name" );
             // the id of a saved search is the caller's to give: one made of the request key (or the time), so a repeat gives the same id
-            search.searchId = "mcp-" + CAssetToolContext::Sha256Hex( principal.subject + "\n" + search.name + "\n" +
+            search.m_searchId = "mcp-" + CAssetToolContext::Sha256Hex( principal.subject + "\n" + search.m_name + "\n" +
                 ( requestKey.IsNULLOrEmpty() ? CORE::ToString( (UInt64) CAssetToolContext::NowUtcMs() ) : requestKey ) ).SubstrToIndex( 16, true );
             const CORE::CDataNode* query = arguments.FindChild( "query" );
             if ( GUCEF_NULL != query )
-                CAssetStoreReadTool::BuildQuery( *query, search.query );
+                CAssetStoreReadTool::BuildQuery( *query, search.m_query );
             status = m_context.GetService().SaveSearch( commandId, search, outcome );
         }
         else
@@ -469,7 +469,7 @@ CAssetStoreWriteTool::Compute( COM::CMcpRequestContext& context      ,
         document.SetAttribute( "written", true );
         document.SetAttribute( "replayedByService", outcome.replayed );
         if ( "store_save_search" == m_name )
-            document.SetAttribute( "searchId", outcome.id.IsNULLOrEmpty() ? search.searchId : outcome.id );
+            document.SetAttribute( "searchId", outcome.id.IsNULLOrEmpty() ? search.m_searchId : outcome.id );
         if ( "store_reclassify" == m_name )
         {
             // the service applies the rules as a job of its own: transfer_queue and job results of the service show it

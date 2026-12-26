@@ -72,11 +72,11 @@ bool
 IsAtOrBelow( const CAssetScene& scene, Int32 node, const CModelPartImportance::CPart& part )
 {GUCEF_TRACE;
 
-    for ( size_t depth=0; depth<=scene.nodes.size() && node >= 0 && (size_t) node < scene.nodes.size(); ++depth )
+    for ( size_t depth=0; depth<=scene.m_nodes.size() && node >= 0 && (size_t) node < scene.m_nodes.size(); ++depth )
     {
-        if ( part.Matches( scene.nodes[ node ].name ) )
+        if ( part.Matches( scene.m_nodes[ node ].name ) )
             return true;
-        node = scene.nodes[ node ].parent;
+        node = scene.m_nodes[ node ].parent;
     }
     return false;
 }
@@ -87,9 +87,9 @@ const CAssetSubMesh*
 GetSubMeshOfNode( const CAssetScene& scene, UInt32 node, UInt32 subMesh )
 {GUCEF_TRACE;
 
-    if ( node >= scene.nodes.size() || scene.nodes[ node ].mesh < 0 || (size_t) scene.nodes[ node ].mesh >= scene.meshes.size() )
+    if ( node >= scene.m_nodes.size() || scene.m_nodes[ node ].mesh < 0 || (size_t) scene.m_nodes[ node ].mesh >= scene.m_meshes.size() )
         return GUCEF_NULL;
-    const ASSETCONVERTER::CAssetMesh& mesh = scene.meshes[ scene.nodes[ node ].mesh ];
+    const ASSETCONVERTER::CAssetMesh& mesh = scene.m_meshes[ scene.m_nodes[ node ].mesh ];
     return subMesh < mesh.subMeshes.size() ? &mesh.subMeshes[ subMesh ] : GUCEF_NULL;
 }
 
@@ -100,10 +100,10 @@ const TUInt32Vector*
 GetJoints( const CAssetScene& scene, UInt32 node, const CAssetSubMesh& subMesh )
 {GUCEF_TRACE;
 
-    const Int32 skin = scene.nodes[ node ].skin;
-    if ( !subMesh.IsSkinned() || skin < 0 || (size_t) skin >= scene.skins.size() || scene.skins[ skin ].joints.empty() )
+    const Int32 skin = scene.m_nodes[ node ].skin;
+    if ( !subMesh.IsSkinned() || skin < 0 || (size_t) skin >= scene.m_skins.size() || scene.m_skins[ skin ].joints.empty() )
         return GUCEF_NULL;
-    return &scene.skins[ skin ].joints;
+    return &scene.m_skins[ skin ].joints;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -113,12 +113,12 @@ UInt32
 GetStrongestJoint( const CAssetSubMesh& subMesh, UInt32 vertex )
 {GUCEF_TRACE;
 
-    const UInt32 count = subMesh.influencesPerVertex;
+    const UInt32 count = subMesh.m_influencesPerVertex;
     UInt32 strongest = 0;
     for ( UInt32 i=1; i<count; ++i )
-        if ( subMesh.weights[ (size_t) vertex * count + i ] > subMesh.weights[ (size_t) vertex * count + strongest ] )
+        if ( subMesh.m_weights[ (size_t) vertex * count + i ] > subMesh.m_weights[ (size_t) vertex * count + strongest ] )
             strongest = i;
-    return subMesh.joints[ (size_t) vertex * count + strongest ];
+    return subMesh.m_joints[ (size_t) vertex * count + strongest ];
 }
 
 /*-------------------------------------------------------------------------*/
@@ -136,7 +136,7 @@ const CORE::CString&
 GetMaterialName( const CAssetScene& scene, const CAssetSubMesh& subMesh )
 {GUCEF_TRACE;
 
-    return subMesh.materialIndex >= 0 && (size_t) subMesh.materialIndex < scene.materials.size() ? scene.materials[ subMesh.materialIndex ].name : CORE::CString::Empty;
+    return subMesh.m_materialIndex >= 0 && (size_t) subMesh.m_materialIndex < scene.m_materials.size() ? scene.m_materials[ subMesh.m_materialIndex ].m_name : CORE::CString::Empty;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -147,13 +147,13 @@ IsJointInPart( const CAssetScene& scene, const TUInt32Vector& joints, UInt32 joi
 {GUCEF_TRACE;
 
     Int32 node = (Int32) joint;
-    for ( size_t depth=0; depth<=scene.nodes.size() && node >= 0 && (size_t) node < scene.nodes.size(); ++depth )
+    for ( size_t depth=0; depth<=scene.m_nodes.size() && node >= 0 && (size_t) node < scene.m_nodes.size(); ++depth )
     {
-        const CORE::CString& name = scene.nodes[ node ].name;
+        const CORE::CString& name = scene.m_nodes[ node ].name;
         if ( ( GUCEF_NULL == part ? ASSETCONVERTER::CSurfaceImportance::IsImportantByName( name ) : part->Matches( name ) ) &&
              std::find( joints.begin(), joints.end(), (UInt32) node ) != joints.end() )
             return true;
-        node = scene.nodes[ node ].parent;
+        node = scene.m_nodes[ node ].parent;
     }
     return false;
 }
@@ -165,19 +165,19 @@ bool
 IsSubMeshInPart( const CAssetScene& scene, UInt32 node, UInt32 subMesh, const CModelPartImportance::CPart& part )
 {GUCEF_TRACE;
 
-    const Int32 shown = scene.nodes[ node ].mesh;
-    const ASSETCONVERTER::CAssetMesh& mesh = scene.meshes[ shown ];
-    if ( CModelPartImportance::CPart::KIND_NODE == part.kind )
+    const Int32 shown = scene.m_nodes[ node ].mesh;
+    const ASSETCONVERTER::CAssetMesh& mesh = scene.m_meshes[ shown ];
+    if ( CModelPartImportance::CPart::KIND_NODE == part.m_kind )
     {
         // all places of a mesh have the same texture
-        for ( size_t n=0; n<scene.nodes.size(); ++n )
-            if ( scene.nodes[ n ].mesh == shown && IsAtOrBelow( scene, (Int32) n, part ) )
+        for ( size_t n=0; n<scene.m_nodes.size(); ++n )
+            if ( scene.m_nodes[ n ].mesh == shown && IsAtOrBelow( scene, (Int32) n, part ) )
                 return true;
         return false;
     }
-    if ( CModelPartImportance::CPart::KIND_SUBMESH == part.kind )
+    if ( CModelPartImportance::CPart::KIND_SUBMESH == part.m_kind )
         return part.Matches( CORE::UInt32ToString( subMesh ) ) || part.Matches( GetSubMeshName( mesh, subMesh ) );
-    return CModelPartImportance::CPart::KIND_MATERIAL == part.kind && part.Matches( GetMaterialName( scene, mesh.subMeshes[ subMesh ] ) );
+    return CModelPartImportance::CPart::KIND_MATERIAL == part.m_kind && part.Matches( GetMaterialName( scene, mesh.subMeshes[ subMesh ] ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -218,7 +218,7 @@ CModelPartImportance::Find( const TPartVector& parts, TPartKind kind, const CORE
 {GUCEF_TRACE;
 
     for ( size_t p=0; p<parts.size(); ++p )
-        if ( parts[ p ].kind == kind && parts[ p ].name == name )
+        if ( parts[ p ].m_kind == kind && parts[ p ].m_name == name )
             return (Int32) p;
     return -1;
 }
@@ -241,7 +241,7 @@ CModelPartImportance::Set( TPartVector& parts, TPartKind kind, const CORE::CStri
     }
     const Int32 part = Find( parts, kind, name );
     if ( part >= 0 )
-        parts[ part ].importance = importance;
+        parts[ part ].m_importance = importance;
     else
         parts.push_back( CPart( kind, name, importance ) );
     return true;
@@ -298,22 +298,22 @@ CModelPartImportance::GetPartsOfModel( const CAssetScene& scene, const TPartVect
 
     found.clear();
     // the nodes with geometry in or below them, and the joints that move some
-    GUCEF::vector< bool > hasGeometry( scene.nodes.size(), false );
-    GUCEF::vector< bool > isJoint( scene.nodes.size(), false );
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    GUCEF::vector< bool > hasGeometry( scene.m_nodes.size(), false );
+    GUCEF::vector< bool > isJoint( scene.m_nodes.size(), false );
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        const Int32 mesh = scene.nodes[ n ].mesh;
-        if ( mesh < 0 || (size_t) mesh >= scene.meshes.size() || 0 == scene.meshes[ mesh ].GetTriangleCount() )
+        const Int32 mesh = scene.m_nodes[ n ].mesh;
+        if ( mesh < 0 || (size_t) mesh >= scene.m_meshes.size() || 0 == scene.m_meshes[ mesh ].GetTriangleCount() )
             continue;
         Int32 above = (Int32) n;
-        for ( size_t depth=0; depth<=scene.nodes.size() && above >= 0 && (size_t) above < scene.nodes.size(); ++depth )
+        for ( size_t depth=0; depth<=scene.m_nodes.size() && above >= 0 && (size_t) above < scene.m_nodes.size(); ++depth )
         {
             hasGeometry[ above ] = true;
-            above = scene.nodes[ above ].parent;
+            above = scene.m_nodes[ above ].parent;
         }
-        for ( UInt32 s=0; s<(UInt32) scene.meshes[ mesh ].subMeshes.size(); ++s )
+        for ( UInt32 s=0; s<(UInt32) scene.m_meshes[ mesh ].subMeshes.size(); ++s )
         {
-            const CAssetSubMesh& subMesh = scene.meshes[ mesh ].subMeshes[ s ];
+            const CAssetSubMesh& subMesh = scene.m_meshes[ mesh ].subMeshes[ s ];
             const TUInt32Vector* joints = GetJoints( scene, (UInt32) n, subMesh );
             for ( UInt32 v=0; GUCEF_NULL != joints && v<subMesh.GetVertexCount(); ++v )
             {
@@ -323,48 +323,48 @@ CModelPartImportance::GetPartsOfModel( const CAssetScene& scene, const TPartVect
             }
         }
     }
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
         Float32 importance = DefaultImportance;
         for ( size_t p=0; p<parts.size(); ++p )
-            if ( CPart::KIND_NODE == parts[ p ].kind && IsAtOrBelow( scene, (Int32) n, parts[ p ] ) )
-                importance = parts[ p ].importance;
+            if ( CPart::KIND_NODE == parts[ p ].m_kind && IsAtOrBelow( scene, (Int32) n, parts[ p ] ) )
+                importance = parts[ p ].m_importance;
         if ( hasGeometry[ n ] )
-            AddFound( found, CPart::KIND_NODE, scene.nodes[ n ].name, importance );
+            AddFound( found, CPart::KIND_NODE, scene.m_nodes[ n ].name, importance );
     }
     const TPartKind kinds[ 2 ] = { CPart::KIND_SUBMESH, CPart::KIND_MATERIAL };
     for ( UInt32 k=0; k<2; ++k )
-        for ( size_t n=0; n<scene.nodes.size(); ++n )
+        for ( size_t n=0; n<scene.m_nodes.size(); ++n )
         {
-            const Int32 shown = scene.nodes[ n ].mesh;
-            if ( !hasGeometry[ n ] || shown < 0 || (size_t) shown >= scene.meshes.size() )
+            const Int32 shown = scene.m_nodes[ n ].mesh;
+            if ( !hasGeometry[ n ] || shown < 0 || (size_t) shown >= scene.m_meshes.size() )
                 continue;
-            const ASSETCONVERTER::CAssetMesh& mesh = scene.meshes[ shown ];
+            const ASSETCONVERTER::CAssetMesh& mesh = scene.m_meshes[ shown ];
             for ( UInt32 s=0; s<(UInt32) mesh.subMeshes.size(); ++s )
             {
                 Float32 importance = DefaultImportance;
                 for ( size_t p=0; p<parts.size(); ++p )
-                    if ( kinds[ k ] == parts[ p ].kind && IsSubMeshInPart( scene, (UInt32) n, s, parts[ p ] ) )
-                        importance = parts[ p ].importance;
+                    if ( kinds[ k ] == parts[ p ].m_kind && IsSubMeshInPart( scene, (UInt32) n, s, parts[ p ] ) )
+                        importance = parts[ p ].m_importance;
                 AddFound( found, kinds[ k ], CPart::KIND_SUBMESH == kinds[ k ] ? GetSubMeshName( mesh, s ) : GetMaterialName( scene, mesh.subMeshes[ s ] ), importance );
             }
         }
-    for ( size_t k=0; k<scene.skins.size(); ++k )
+    for ( size_t k=0; k<scene.m_skins.size(); ++k )
     {
-        const TUInt32Vector& joints = scene.skins[ k ].joints;
+        const TUInt32Vector& joints = scene.m_skins[ k ].joints;
         for ( size_t j=0; j<joints.size(); ++j )
         {
             if ( joints[ j ] >= isJoint.size() || !isJoint[ joints[ j ] ] )
                 continue;
             Float32 importance = parts.empty() && IsJointInPart( scene, joints, joints[ j ], GUCEF_NULL ) ? ASSETCONVERTER::CSurfaceImportance::DefaultImportance : DefaultImportance;
             for ( size_t p=0; p<parts.size(); ++p )
-                if ( CPart::KIND_JOINT == parts[ p ].kind && IsJointInPart( scene, joints, joints[ j ], &parts[ p ] ) )
-                    importance = parts[ p ].importance;
-            AddFound( found, CPart::KIND_JOINT, scene.nodes[ joints[ j ] ].name, importance );
+                if ( CPart::KIND_JOINT == parts[ p ].m_kind && IsJointInPart( scene, joints, joints[ j ], &parts[ p ] ) )
+                    importance = parts[ p ].m_importance;
+            AddFound( found, CPart::KIND_JOINT, scene.m_nodes[ joints[ j ] ].name, importance );
         }
     }
     for ( size_t p=0; p<parts.size(); ++p )
-        AddFound( found, parts[ p ].kind, parts[ p ].name, parts[ p ].importance );
+        AddFound( found, parts[ p ].m_kind, parts[ p ].m_name, parts[ p ].m_importance );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -376,7 +376,7 @@ CModelPartImportance::GetVertexImportance( const CAssetScene& scene, UInt32 node
     importance.clear();
     const CAssetSubMesh* geometry = GetSubMeshOfNode( scene, node, subMesh );
     if ( GUCEF_NULL != geometry )
-        ASSETCONVERTER::CSurfaceImportance( scene, (UInt32) scene.nodes[ node ].mesh, parts, parts.empty() ).GetVertexValues( subMesh, *geometry, importance );
+        ASSETCONVERTER::CSurfaceImportance( scene, (UInt32) scene.m_nodes[ node ].mesh, parts, parts.empty() ).GetVertexValues( subMesh, *geometry, importance );
 }
 
 /*-------------------------------------------------------------------------*/

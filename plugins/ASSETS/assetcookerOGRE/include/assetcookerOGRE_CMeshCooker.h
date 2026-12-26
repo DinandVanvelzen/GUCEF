@@ -129,8 +129,10 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMeshCooker
      *  How a submesh is skinned: 'influences' 0 for the skinning of Ogre (4 at most), else the GUCEF skinning with that many influences per vertex.
      *  With the skinning of Ogre, 'bones' other than 0 asks for the skinning by the GPU with that many bones and 'weights' per vertex
      */
-    struct SSkinningPlan
+    class SSkinningPlan
     {
+        public:
+
         UInt32 influences;              /**< the most influences of a vertex of the submesh, 0 when Ogre skins it */
         TUInt32Vector sets;             /**< the texture coordinate sets of the groups after the first (indices, weights per group) */
         bool normals;                   /**< the vertices have normals, which are skinned */

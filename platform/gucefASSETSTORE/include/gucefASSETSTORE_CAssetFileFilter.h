@@ -75,18 +75,18 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetFileFilter
     static const UInt32 MaxValueBytes;               /**< bytes of an extension, a role or a digest */
     static const UInt32 MaxDirectoryBytes;
 
-    CORE::CString::StringSet packIds;                /**< only the files of these packs, when limitToPacks */
-    bool limitToPacks;
-    CORE::CString::StringSet assetIds;               /**< only the files of these assets, when limitToAssets */
-    bool limitToAssets;
-    CORE::CString directory;
-    CORE::CString::StringSet namePatterns;
-    bool patternsOnPath;
-    CORE::CString::StringSet extensions;             /**< with or without the '.' */
-    Int64 minSizeBytes;                              /**< -1 is not set */
-    Int64 maxSizeBytes;                              /**< -1 is not set */
-    CORE::CString::StringSet roles;
-    CORE::CString::StringSet digests;                /**< SHA-256 in hexadecimal */
+    CORE::CString::StringSet m_packIds;              /**< only the files of these packs, when m_limitToPacks */
+    bool m_limitToPacks;
+    CORE::CString::StringSet m_assetIds;             /**< only the files of these assets, when m_limitToAssets */
+    bool m_limitToAssets;
+    CORE::CString m_directory;
+    CORE::CString::StringSet m_namePatterns;
+    bool m_patternsOnPath;
+    CORE::CString::StringSet m_extensions;           /**< with or without the '.' */
+    Int64 m_minSizeBytes;                            /**< -1 is not set */
+    Int64 m_maxSizeBytes;                            /**< -1 is not set */
+    CORE::CString::StringSet m_roles;
+    CORE::CString::StringSet m_digests;              /**< SHA-256 in hexadecimal */
 
     CAssetFileFilter( void );
     ~CAssetFileFilter();

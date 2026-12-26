@@ -191,13 +191,6 @@ const UInt32 PulseDelayInMs = 2;
 
 namespace {
 
-VFS::CVFS&
-GetVfs( void )
-{GUCEF_TRACE;
-
-    return VFS::CVfsGlobal::Instance()->GetVfs();
-}
-
 /*-------------------------------------------------------------------------*/
 
 /** "<name>=<value>"; false without a name or a value */
@@ -232,7 +225,7 @@ class CNativeMounts
 
         while ( !m_mounts.empty() )
         {
-            GetVfs().UnmountArchiveByName( m_mounts.back() );
+            VFS::CVfsGlobal::Instance()->GetVfs().UnmountArchiveByName( m_mounts.back() );
             m_mounts.pop_back();
         }
     }
@@ -244,7 +237,7 @@ class CNativeMounts
         if ( isMade && !CORE::DirExists( path ) )
             CORE::CreateDirs( path );
         const CORE::CString name = ArchivePrefix + mountPoint;
-        if ( !CORE::DirExists( path ) || !GetVfs().MountArchive( name, path, VFS::CVFS::FileSystemArchiveTypeName, mountPoint, isWriteable, false, path ) )
+        if ( !CORE::DirExists( path ) || !VFS::CVfsGlobal::Instance()->GetVfs().MountArchive( name, path, VFS::CVFS::FileSystemArchiveTypeName, mountPoint, isWriteable, false, path ) )
         {
             reason = "The folder \"" + folder + "\" cannot be " + ( isMade ? "made" : "opened" );
             return false;
@@ -355,14 +348,14 @@ class CCommandLineHost : public CPackProjectFolderHost
             {
                 // a folder of the project is there already
                 const CORE::CString present = CVfsPaths::Join( projectFolder, inside );
-                if ( GetVfs().DirExists( present ) )
+                if ( VFS::CVfsGlobal::Instance()->GetVfs().DirExists( present ) )
                     mountPoint = present;
             }
             if ( mountPoint.IsNULLOrEmpty() )
             {
                 const CORE::CString base = CPackProjectStorage::GetSourceMountPoint( projectFolder, mount.GetName() );
                 mountPoint = base;
-                for ( UInt32 n=2; GetVfs().DirExists( mountPoint ); ++n )
+                for ( UInt32 n=2; VFS::CVfsGlobal::Instance()->GetVfs().DirExists( mountPoint ); ++n )
                     mountPoint = base + "-" + CORE::UInt32ToString( n );
                 if ( !m_mounts.Mount( folder, mountPoint, false, false, reason ) )
                 {

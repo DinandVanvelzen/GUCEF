@@ -312,8 +312,10 @@ class GUCEF_ASSETCOOKER_OGRELINE_EXPORT_CPP CTerrainCooker
     static bool AddUniqueLink( GUCEF::vector< SGrassLink >& links, const SGrassLink& link );
 
     /** A picture of the cooked textures as the composite blend reads it, kept after the first read */
-    struct SCachedPicture
+    class SCachedPicture
     {
+        public:
+
         bool ok;
         UInt32 width;
         UInt32 height;

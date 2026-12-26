@@ -2111,8 +2111,8 @@ CAssetSourcesPane::OpenResult( const CORE::CString& key )
     if ( GUCEF_NULL == m_searchModel || !m_searchModel->FindHit( key, hit ) )
         return false;
     // a pack: its folder in the content browser and the asset it shows in the views
-    if ( hit.assetId.IsNULLOrEmpty() )
-        return OpenPack( hit.packId, hit.name );
+    if ( hit.m_assetId.IsNULLOrEmpty() )
+        return OpenPack( hit.m_packId, hit.m_name );
     if ( IsUsingRemoteService() )
         return OpenRemoteResult( key, false );
     return OpenAssetFile( key, false );
@@ -2136,9 +2136,9 @@ CAssetSourcesPane::OpenAssetFile( const CORE::CString& key, bool converted )
 {GUCEF_TRACE;
 
     ASSETSTORE::CAssetSearchHit hit;
-    if ( GUCEF_NULL == m_service || GUCEF_NULL == m_searchModel || !m_searchModel->FindHit( key, hit ) || hit.assetId.IsNULLOrEmpty() )
+    if ( GUCEF_NULL == m_service || GUCEF_NULL == m_searchModel || !m_searchModel->FindHit( key, hit ) || hit.m_assetId.IsNULLOrEmpty() )
         return false;
-    return OpenAssetById( hit.assetId, hit.name, converted );
+    return OpenAssetById( hit.m_assetId, hit.m_name, converted );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2152,13 +2152,13 @@ CAssetSourcesPane::OpenAssetById( const CORE::CString& assetId, const CORE::CStr
     if ( IsUsingRemoteService() )
         return OpenRemoteAsset( assetId, name, converted );
     ASSETSTORE::CAssetSearchHit hit;
-    hit.assetId = assetId;
-    hit.name = name;
+    hit.m_assetId = assetId;
+    hit.m_name = name;
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     ASSETSTORE::CAssetFileSet files;
-    if ( ASSETSTORE::ASSETSTORE_STATUS_OK != m_service->GetAssetFileSet( hit.assetId, files ) )
+    if ( ASSETSTORE::ASSETSTORE_STATUS_OK != m_service->GetAssetFileSet( hit.m_assetId, files ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CAssetSourcesPane: " << hit.name << " cannot be opened: the asset is not in the catalogue" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CAssetSourcesPane: " << hit.m_name << " cannot be opened: the asset is not in the catalogue" );
         return false;
     }
     CORE::CString vfsPath, message;
@@ -2183,7 +2183,7 @@ CAssetSourcesPane::OpenAssetById( const CORE::CString& assetId, const CORE::CStr
     }
     if ( ASSETSTORE::ASSETSTORE_STATUS_OK != status )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CAssetSourcesPane: " << hit.name << " cannot be opened: " << message );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CAssetSourcesPane: " << hit.m_name << " cannot be opened: " << message );
         return false;
     }
     CORE::TCloneableString data( CAssetMounter::NormalizePath( vfsPath ) );
@@ -2198,19 +2198,19 @@ CAssetSourcesPane::ShowPackFolder( const ASSETSTORE::CAssetPackRecord& pack )
 {GUCEF_TRACE;
 
     // the converted output of the pack (the area of the target) when it has some, else its original files
-    const ASSETSTORE::CPackStorageLayout layout( pack.rootPath );
+    const ASSETSTORE::CPackStorageLayout layout( pack.m_rootPath );
     if ( IsUsingRemoteService() )
     {
         if ( GUCEF_NULL == m_remoteFiles )
             return false;
-        const GUCEF::map< CORE::CString, CORE::CString >::const_iterator r = m_remoteRootOfLocation.find( pack.locationId );
+        const GUCEF::map< CORE::CString, CORE::CString >::const_iterator r = m_remoteRootOfLocation.find( pack.m_locationId );
         if ( r == m_remoteRootOfLocation.end() || (*r).second.IsNULLOrEmpty() )
         {
-            ReportOpenProblem( "The storage location of the pack " + pack.title + " is not offered by the store service" );
+            ReportOpenProblem( "The storage location of the pack " + pack.m_title + " is not offered by the store service" );
             return false;
         }
         const CORE::CString root = (*r).second;
-        const CORE::CString folder = layout.IsAreaLayout() && !pack.formatsConverted.empty() ? layout.GetCookedFolder( root, CORE::CString::Empty ) : layout.GetBrowseFolder( root );
+        const CORE::CString folder = layout.IsAreaLayout() && !pack.m_formatsConverted.empty() ? layout.GetCookedFolder( root, CORE::CString::Empty ) : layout.GetBrowseFolder( root );
         const CORE::CString clientFolder = CAssetMounter::NormalizePath( m_remoteFiles->ToClientPath( folder ) );
         if ( m_remoteFiles->IsFolderKnown( folder ) )
         {
@@ -2223,14 +2223,14 @@ CAssetSourcesPane::ShowPackFolder( const ASSETSTORE::CAssetPackRecord& pack )
         m_remoteFiles->RequestFolder( folder );
         return true;
     }
-    const CORE::CString root = GetLocationRoot( pack.locationId );
+    const CORE::CString root = GetLocationRoot( pack.m_locationId );
     if ( root.IsNULLOrEmpty() )
     {
-        ReportOpenProblem( "The storage location of the pack " + pack.title + " is not available" );
+        ReportOpenProblem( "The storage location of the pack " + pack.m_title + " is not available" );
         return false;
     }
     CORE::CString folder = layout.GetBrowseFolder( root );
-    if ( layout.IsAreaLayout() && !pack.formatsConverted.empty() && VFS::CVfsGlobal::Instance()->GetVfs().DirExists( layout.GetCookedFolder( root, CORE::CString::Empty ) ) )
+    if ( layout.IsAreaLayout() && !pack.m_formatsConverted.empty() && VFS::CVfsGlobal::Instance()->GetVfs().DirExists( layout.GetCookedFolder( root, CORE::CString::Empty ) ) )
         folder = layout.GetCookedFolder( root, CORE::CString::Empty );
     CORE::TCloneableString data( CAssetMounter::NormalizePath( folder ) );
     NotifyObservers( FolderOpenRequestedEvent, &data );
@@ -2307,14 +2307,14 @@ CAssetSourcesPane::UpdateItemOpen( void )
             ShowPackFolder( pack );
             if ( m_itemOpen.GetAssetId().IsNULLOrEmpty() )
             {
-                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CAssetSourcesPane: The pack " << pack.title << " has no asset to show: its folder is shown" );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CAssetSourcesPane: The pack " << pack.m_title << " has no asset to show: its folder is shown" );
                 ShowStatus();
                 return;
             }
             const ASSETSTORE::CAssetRecord& asset = m_itemOpen.GetAsset();
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CAssetSourcesPane: " << title << " is the pack " << pack.title << " of the library: opening " << asset.name );
-            if ( !OpenAssetById( asset.assetId, asset.name, false ) && m_openProblem.IsNULLOrEmpty() )
-                ReportOpenProblem( asset.name + " of the pack " + pack.title + " cannot be opened" );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CAssetSourcesPane: " << title << " is the pack " << pack.m_title << " of the library: opening " << asset.m_name );
+            if ( !OpenAssetById( asset.m_assetId, asset.m_name, false ) && m_openProblem.IsNULLOrEmpty() )
+                ReportOpenProblem( asset.m_name + " of the pack " + pack.m_title + " cannot be opened" );
             ShowStatus();
             return;
         }
@@ -2507,24 +2507,24 @@ CAssetSourcesPane::ShowResult( const CORE::CString& key )
         ShowButtons();
         return;
     }
-    m_selectedPackId = hit.packId;
+    m_selectedPackId = hit.m_packId;
     ShowButtons();
     if ( GUCEF_NULL == m_inspector || GUCEF_NULL == m_service )
         return;
     if ( !m_service->IsInProcess() )
     {
         // a service on the network: the answers come later, the interface does not wait for them (CheckDetails())
-        m_detailPack = m_service->GetPackAsync( hit.packId );
-        m_detailHasAsset = !hit.assetId.IsNULLOrEmpty();
-        m_detailAsset = m_detailHasAsset ? m_service->GetAssetAsync( hit.assetId ) : CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED );
+        m_detailPack = m_service->GetPackAsync( hit.m_packId );
+        m_detailHasAsset = !hit.m_assetId.IsNULLOrEmpty();
+        m_detailAsset = m_detailHasAsset ? m_service->GetAssetAsync( hit.m_assetId ) : CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED );
         m_detailWaiting = true;
         return;
     }
     ASSETSTORE::CAssetPackRecord pack;
-    const bool havePack = ASSETSTORE::ASSETSTORE_STATUS_OK == m_service->GetPack( hit.packId, pack );
+    const bool havePack = ASSETSTORE::ASSETSTORE_STATUS_OK == m_service->GetPack( hit.m_packId, pack );
     ASSETSTORE::CAssetRecord asset;
-    const bool haveAsset = !hit.assetId.IsNULLOrEmpty() && ASSETSTORE::ASSETSTORE_STATUS_OK == m_service->GetAsset( hit.assetId, asset );
-    ShowRecords( havePack, pack, !hit.assetId.IsNULLOrEmpty(), haveAsset, asset );
+    const bool haveAsset = !hit.m_assetId.IsNULLOrEmpty() && ASSETSTORE::ASSETSTORE_STATUS_OK == m_service->GetAsset( hit.m_assetId, asset );
+    ShowRecords( havePack, pack, !hit.m_assetId.IsNULLOrEmpty(), haveAsset, asset );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3140,8 +3140,8 @@ CAssetSourcesPane::GetResultTarget( const CORE::CString& key, CORE::CString& pac
     ASSETSTORE::CAssetSearchHit hit;
     if ( GUCEF_NULL == m_searchModel || !m_searchModel->FindHit( key, hit ) )
         return false;
-    packId = hit.packId;
-    assetId = hit.assetId;
+    packId = hit.m_packId;
+    assetId = hit.m_assetId;
     return true;
 }
 
@@ -3159,22 +3159,22 @@ CAssetSourcesPane::OpenRemoteResult( const CORE::CString& key, bool converted )
     m_open = SRemoteOpen();
     m_open.active = true;
     m_open.key = key;
-    m_open.name = hit.name;
+    m_open.name = hit.m_name;
     m_open.converted = converted;
-    if ( hit.assetId.IsNULLOrEmpty() )
+    if ( hit.m_assetId.IsNULLOrEmpty() )
     {
         // a pack: its folder is shown when the service has given its list
         m_open.pack = true;
-        m_open.future = m_service->GetPackAsync( hit.packId );
+        m_open.future = m_service->GetPackAsync( hit.m_packId );
         m_open.awaitingFuture = true;
-        m_remoteOpenText = "Fetching the folder of " + hit.name + "...";
+        m_remoteOpenText = "Fetching the folder of " + hit.m_name + "...";
     }
     else
     {
-        m_open.assetId = hit.assetId;
-        m_open.future = m_service->GetAssetFileSetAsync( hit.assetId );
+        m_open.assetId = hit.m_assetId;
+        m_open.future = m_service->GetAssetFileSetAsync( hit.m_assetId );
         m_open.awaitingFuture = true;
-        m_remoteOpenText = "Fetching " + hit.name + "...";
+        m_remoteOpenText = "Fetching " + hit.m_name + "...";
     }
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CAssetSourcesPane: " << m_remoteOpenText );
     ShowStatus();
@@ -3307,13 +3307,13 @@ CAssetSourcesPane::UpdateRemote( void )
             FinishRemoteOpen( "The pack " + m_open.name + " cannot be read from the store service: " + ASSETSTORE::CIAssetStoreService::GetMessageOfFuture( m_open.future ) );
             return;
         }
-        const CORE::CString root = m_remoteRootOfLocation.find( pack.locationId ) != m_remoteRootOfLocation.end() ? m_remoteRootOfLocation[ pack.locationId ] : CORE::CString::Empty;
+        const CORE::CString root = m_remoteRootOfLocation.find( pack.m_locationId ) != m_remoteRootOfLocation.end() ? m_remoteRootOfLocation[ pack.m_locationId ] : CORE::CString::Empty;
         if ( root.IsNULLOrEmpty() )
         {
             FinishRemoteOpen( "The storage location of the pack " + m_open.name + " is not offered by the store service" );
             return;
         }
-        const CORE::CString folder = ASSETSTORE::CPackStorageLayout( pack.rootPath ).GetBrowseFolder( root );
+        const CORE::CString folder = ASSETSTORE::CPackStorageLayout( pack.m_rootPath ).GetBrowseFolder( root );
         m_open.folderPath = m_remoteFiles->ToClientPath( folder );
         m_open.future = CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED );
         if ( m_remoteFiles->IsFolderKnown( folder ) )

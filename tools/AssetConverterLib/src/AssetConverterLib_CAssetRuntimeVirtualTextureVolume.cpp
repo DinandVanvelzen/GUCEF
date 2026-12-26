@@ -46,19 +46,19 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 CAssetRuntimeVirtualTextureVolume::CAssetRuntimeVirtualTextureVolume( void )
-    : name()
-    , node( -1 )
-    , kind( KIND_WORLD_HEIGHT )
-    , terrainNode( -1 )
-    , levels( 0 )
-    , resolution( 0 )
-    , firstLevelSide( 0.0f )
-    , mipCount( 0 )
-    , isCompressed( true )
-    , extras( "extras" )
+    : m_name()
+    , m_node( -1 )
+    , m_kind( KIND_WORLD_HEIGHT )
+    , m_terrainNode( -1 )
+    , m_levels( 0 )
+    , m_resolution( 0 )
+    , m_firstLevelSide( 0.0f )
+    , m_mipCount( 0 )
+    , m_isCompressed( true )
+    , m_extras( "extras" )
 {GUCEF_TRACE;
 
-    size[ 0 ] = size[ 1 ] = size[ 2 ] = 1.0f;
+    m_size[ 0 ] = m_size[ 1 ] = m_size[ 2 ] = 1.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -67,7 +67,7 @@ bool
 CAssetRuntimeVirtualTextureVolume::HasWorldHeight( void ) const
 {GUCEF_TRACE;
 
-    return KIND_SURFACE != kind;
+    return KIND_SURFACE != m_kind;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -76,7 +76,7 @@ bool
 CAssetRuntimeVirtualTextureVolume::HasSurface( void ) const
 {GUCEF_TRACE;
 
-    return KIND_WORLD_HEIGHT != kind;
+    return KIND_WORLD_HEIGHT != m_kind;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -102,19 +102,19 @@ CAssetRuntimeVirtualTextureVolume::Serialize( CORE::CDataNode& data ) const
     const CAssetRuntimeVirtualTextureVolume d;
     typedef CAssetValueCodec C;
 
-    data.SetAttribute( "name", name );
-    data.SetAttribute( "node", node );
-    C::WriteFloats( data, "size", size, d.size, 3 );
-    data.SetAttribute( "kind", GetKindName( kind ) );
-    C::WriteInt32( data, "terrainNode", terrainNode, d.terrainNode );
-    C::WriteUInt32( data, "levels", levels, d.levels );
-    C::WriteUInt32( data, "resolution", resolution, d.resolution );
-    C::WriteFloat( data, "firstLevelSide", firstLevelSide, d.firstLevelSide );
-    C::WriteUInt32( data, "mips", mipCount, d.mipCount );
-    C::WriteBool( data, "compressed", isCompressed, d.isCompressed );
-    if ( extras.HasChildren() || 0 != extras.GetAttCount() )
+    data.SetAttribute( "name", m_name );
+    data.SetAttribute( "node", m_node );
+    C::WriteFloats( data, "size", m_size, d.m_size, 3 );
+    data.SetAttribute( "kind", GetKindName( m_kind ) );
+    C::WriteInt32( data, "terrainNode", m_terrainNode, d.m_terrainNode );
+    C::WriteUInt32( data, "levels", m_levels, d.m_levels );
+    C::WriteUInt32( data, "resolution", m_resolution, d.m_resolution );
+    C::WriteFloat( data, "firstLevelSide", m_firstLevelSide, d.m_firstLevelSide );
+    C::WriteUInt32( data, "mips", m_mipCount, d.m_mipCount );
+    C::WriteBool( data, "compressed", m_isCompressed, d.m_isCompressed );
+    if ( m_extras.HasChildren() || 0 != m_extras.GetAttCount() )
     {
-        CORE::CDataNode copy( extras );
+        CORE::CDataNode copy( m_extras );
         copy.SetName( "extras" );
         data.AddChild( copy );
     }
@@ -131,32 +131,32 @@ CAssetRuntimeVirtualTextureVolume::Deserialize( const CORE::CDataNode& data )
     typedef CAssetValueCodec C;
     *this = d;
 
-    name = C::ReadString( data, "name", CORE::CString::Empty );
-    node = C::ReadInt32( data, "node", d.node );
-    C::ReadFloats( data, "size", size, d.size, 3 );
+    m_name = C::ReadString( data, "name", CORE::CString::Empty );
+    m_node = C::ReadInt32( data, "node", d.m_node );
+    C::ReadFloats( data, "size", m_size, d.m_size, 3 );
     const CORE::CString kindName = C::ReadString( data, "kind", "worldHeight" );
     bool known = true;
     if ( "surface" == kindName )
-        kind = KIND_SURFACE;
+        m_kind = KIND_SURFACE;
     else
     if ( "worldHeight+surface" == kindName )
-        kind = KIND_WORLD_HEIGHT_AND_SURFACE;
+        m_kind = KIND_WORLD_HEIGHT_AND_SURFACE;
     else
     if ( "worldHeight" == kindName )
-        kind = KIND_WORLD_HEIGHT;
+        m_kind = KIND_WORLD_HEIGHT;
     else
         known = false;
-    terrainNode = C::ReadInt32( data, "terrainNode", d.terrainNode );
-    levels = C::ReadUInt32( data, "levels", d.levels );
-    resolution = C::ReadUInt32( data, "resolution", d.resolution );
-    firstLevelSide = C::ReadFloat( data, "firstLevelSide", d.firstLevelSide );
-    mipCount = C::ReadUInt32( data, "mips", d.mipCount );
-    isCompressed = C::ReadBool( data, "compressed", d.isCompressed );
+    m_terrainNode = C::ReadInt32( data, "terrainNode", d.m_terrainNode );
+    m_levels = C::ReadUInt32( data, "levels", d.m_levels );
+    m_resolution = C::ReadUInt32( data, "resolution", d.m_resolution );
+    m_firstLevelSide = C::ReadFloat( data, "firstLevelSide", d.m_firstLevelSide );
+    m_mipCount = C::ReadUInt32( data, "mips", d.m_mipCount );
+    m_isCompressed = C::ReadBool( data, "compressed", d.m_isCompressed );
     const CORE::CDataNode* child = data.FindChild( "extras" );
     if ( GUCEF_NULL != child )
     {
-        extras = *child;
-        extras.SetName( "extras" );
+        m_extras = *child;
+        m_extras.SetName( "extras" );
     }
     return known;
 }
@@ -168,8 +168,8 @@ CAssetRuntimeVirtualTextureVolume::ScaleDistances( Float32 scale )
 {GUCEF_TRACE;
 
     for ( UInt32 i=0; i<3; ++i )
-        size[ i ] *= scale;
-    firstLevelSide *= scale;
+        m_size[ i ] *= scale;
+    m_firstLevelSide *= scale;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -182,9 +182,9 @@ CAssetRuntimeVirtualTextureVolume::ConvertSpace( const Float32 p[ 9 ], Float32 s
     Float32 converted[ 3 ] = { 0.0f, 0.0f, 0.0f };
     for ( UInt32 j=0; j<3; ++j )
         for ( UInt32 r=0; r<3; ++r )
-            converted[ r ] += (Float32) fabs( p[ j * 3 + r ] ) * size[ j ];
+            converted[ r ] += (Float32) fabs( p[ j * 3 + r ] ) * m_size[ j ];
     for ( UInt32 i=0; i<3; ++i )
-        size[ i ] = converted[ i ];
+        m_size[ i ] = converted[ i ];
     ScaleDistances( scale );
 }
 

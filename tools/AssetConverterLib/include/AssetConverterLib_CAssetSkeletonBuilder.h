@@ -72,8 +72,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSkeletonBuilder
     typedef GUCEF::vector< TUInt32Vector > TSkinGroupVector;
 
     /** The scene side of one bone */
-    struct SJoint
+    class SJoint
     {
+        public:
+
         UInt32 node;                                /**< the node of the joint */
         MATH::TFloat32Matrix4D parentOffset;        /**< from the frame of the parent node of the joint to that of the parent bone (the scene for a root bone), at rest */
         TUInt32Vector offsetNodes;                  /**< the nodes between the joint and its parent bone, nearest first */

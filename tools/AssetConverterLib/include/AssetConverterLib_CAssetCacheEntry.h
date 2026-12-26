@@ -93,18 +93,18 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetCacheEntry
     typedef GUCEF::map< CORE::CString, CORE::CString > THashMap;
     typedef GUCEF::vector< CConversionReportFile > TFileVector;
 
-    CORE::CString assetPath;
-    CORE::CString key;
-    CORE::CString sourceHash;
-    CORE::CString settingsHash;
-    TPluginVersionMap plugins;
-    TPluginVersionMap cookedBy;         /**< cook target and the version of its cooker that made the cooked files of the entry; no part of the key */
-    THashMap dependencies;
-    TFileVector files;
-    TFileVector superseded;             /**< cooked files of an earlier cook that the last one did not write again, until the pipeline has removed them; no part of the key */
-    bool cookPending;
-    CORE::CString intermediateDir;      /**< the intermediate folder Load() read the entry from (the recorded paths can name another one, a staging folder); empty else. Not saved, no part of the key */
-    bool relocated;                     /**< CAssetPipeline::EvaluateCache() moved recorded paths to the folders the files are in now. Not saved, no part of the key */
+    CORE::CString m_assetPath;
+    CORE::CString m_key;
+    CORE::CString m_sourceHash;
+    CORE::CString m_settingsHash;
+    TPluginVersionMap m_plugins;
+    TPluginVersionMap m_cookedBy;         /**< cook target and the version of its cooker that made the cooked files of the entry; no part of the key */
+    THashMap m_dependencies;
+    TFileVector m_files;
+    TFileVector m_superseded;             /**< cooked files of an earlier cook that the last one did not write again, until the pipeline has removed them; no part of the key */
+    bool m_cookPending;
+    CORE::CString m_intermediateDir;      /**< the intermediate folder Load() read the entry from (the recorded paths can name another one, a staging folder); empty else. Not saved, no part of the key */
+    bool m_relocated;                     /**< CAssetPipeline::EvaluateCache() moved recorded paths to the folders the files are in now. Not saved, no part of the key */
 
     CAssetCacheEntry( void );
 

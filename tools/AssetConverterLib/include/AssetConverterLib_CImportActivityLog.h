@@ -62,11 +62,15 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CImportActivityLog
 
     typedef GUCEF::vector< CImportActivityEntry > TEntryVector;
 
-    struct SRun
+    class SRun
     {
+        public:
+
         CORE::CString time;         /**< ISO 8601, UTC */
         CORE::CString packId;
         TEntryVector entries;
+    
+        SRun( void ) : time(), packId(), entries() {}
     };
     typedef GUCEF::vector< SRun > TRunVector;
 

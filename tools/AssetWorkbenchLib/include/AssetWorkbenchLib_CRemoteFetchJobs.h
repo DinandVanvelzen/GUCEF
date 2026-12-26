@@ -93,8 +93,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRemoteFetchJobs : public CORE::CObservingNot
     public:
 
     /** What a job ended with */
-    struct ASSETWORKBENCHLIB_PUBLIC_CPP SEnded
+    class ASSETWORKBENCHLIB_PUBLIC_CPP SEnded
     {
+        public:
+
         UInt32 id;
         CORE::CString kind;                 /**< "open", "download" or "offline" */
         CORE::CString name;
@@ -148,8 +150,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CRemoteFetchJobs : public CORE::CObservingNot
 
     typedef CORE::CTEventHandlerFunctor< CRemoteFetchJobs > TEventCallback;
 
-    struct SJob
+    class SJob
     {
+        public:
+
         UInt32 id;
         ASSETSTORE::TRemoteFileTransferPtr transfer;
         CORE::CFutureResult future;

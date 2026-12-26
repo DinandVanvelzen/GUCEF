@@ -86,21 +86,21 @@ CInputCook::Cook( const ASSETCONVERTER::CAssetDataObject& object, const CORE::CS
 {GUCEF_TRACE;
 
     INPUT::CInputBindingSet set;
-    if ( !set.LoadConfig( object.payload ) )
+    if ( !set.LoadConfig( object.m_payload ) )
     {
-        context.GetReport().AddError( context.GetSourceName(), object.name, "the payload is not a document of input bindings" );
+        context.GetReport().AddError( context.GetSourceName(), object.m_name, "the payload is not a document of input bindings" );
         return false;
     }
     CORE::CString problem;
     if ( !set.Validate( problem ) )
     {
-        context.GetReport().AddError( context.GetSourceName(), object.name, "the input bindings are not consistent: " + problem );
+        context.GetReport().AddError( context.GetSourceName(), object.m_name, "the input bindings are not consistent: " + problem );
         return false;
     }
     CORE::CDataNode document( "document", GUCEF_DATATYPE_OBJECT );
     if ( !set.SaveConfig( document ) )
     {
-        context.GetReport().AddError( context.GetSourceName(), object.name, "the input bindings cannot be written" );
+        context.GetReport().AddError( context.GetSourceName(), object.m_name, "the input bindings cannot be written" );
         return false;
     }
     return context.WriteDocument( fileName, document, references );

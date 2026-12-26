@@ -1891,7 +1891,7 @@ CWorkbenchAgentAccess::SyncOpenAsset( void )
     const CORE::CFutureResult answered = m_packOfShown;
     m_packOfShown = CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED );
     ASSETSTORE::CAssetPackRecord pack;
-    if ( !ASSETSTORE::CIAssetStoreService::TryGetFutureResult( answered, pack ) || pack.packId.IsNULLOrEmpty() )
+    if ( !ASSETSTORE::CIAssetStoreService::TryGetFutureResult( answered, pack ) || pack.m_packId.IsNULLOrEmpty() )
         return;
     // asset_open knows the very asset it opened: what it recorded meanwhile stays
     const CWorkbenchToolRuntime::SOpenAsset recorded = m_host->GetToolSet()->GetRuntime()->GetOpenAsset();
@@ -1899,8 +1899,8 @@ CWorkbenchAgentAccess::SyncOpenAsset( void )
         return;
     CWorkbenchToolRuntime::SOpenAsset open;
     open.vfsPath = shown;
-    open.storePackId = pack.packId;
-    open.storeAssetId = ASSETSTORE::CAssetPackIndexLoader::MakeResourceId( pack.packId, m_shownAssetPath );
+    open.storePackId = pack.m_packId;
+    open.storeAssetId = ASSETSTORE::CAssetPackIndexLoader::MakeResourceId( pack.m_packId, m_shownAssetPath );
     open.stage = CAssetMounter::NormalizePath( m_shell->GetStoreOriginal( shown ) ) == CAssetMounter::NormalizePath( shown ) ? "source" : "intermediate";
     CWorkbenchToolRuntimePtr runtime = m_host->GetToolSet()->GetRuntime();
     runtime->SetOpenAsset( open );

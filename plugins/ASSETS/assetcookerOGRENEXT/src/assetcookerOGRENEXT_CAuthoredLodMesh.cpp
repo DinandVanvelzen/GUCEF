@@ -86,36 +86,36 @@ FillStreams( ASSETCONVERTER::CAssetSubMesh& subMesh, const ASSETCONVERTER::CAsse
     static const Float32 Zeros[ 3 ] = { 0.0f, 0.0f, 0.0f };
 
     const UInt32 vertexCount = subMesh.GetVertexCount();
-    FillStream( subMesh.normals, other.normals, vertexCount, Up, 3 );
-    FillStream( subMesh.tangents, other.tangents, vertexCount, Tangent, 4 );
+    FillStream( subMesh.m_normals, other.m_normals, vertexCount, Up, 3 );
+    FillStream( subMesh.m_tangents, other.m_tangents, vertexCount, Tangent, 4 );
     for ( UInt32 u=0; u<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++u )
-        FillStream( subMesh.uvSets[ u ], other.uvSets[ u ], vertexCount, Zeros, 2 );
-    if ( subMesh.colours.empty() )
-        subMesh.coloursAreBaseColour = other.coloursAreBaseColour;
-    FillStream( subMesh.colours, other.colours, vertexCount, Ones, 4 );
-    FillStream( subMesh.masks, other.masks, vertexCount, Ones, 4 );
-    for ( size_t t=0; t<subMesh.morphTargets.size() && t<other.morphTargets.size(); ++t )
+        FillStream( subMesh.m_uvSets[ u ], other.m_uvSets[ u ], vertexCount, Zeros, 2 );
+    if ( subMesh.m_colours.empty() )
+        subMesh.m_coloursAreBaseColour = other.m_coloursAreBaseColour;
+    FillStream( subMesh.m_colours, other.m_colours, vertexCount, Ones, 4 );
+    FillStream( subMesh.m_masks, other.m_masks, vertexCount, Ones, 4 );
+    for ( size_t t=0; t<subMesh.m_morphTargets.size() && t<other.m_morphTargets.size(); ++t )
     {
-        FillStream( subMesh.morphTargets[ t ].positionDeltas, other.morphTargets[ t ].positionDeltas, vertexCount, Zeros, 3 );
-        FillStream( subMesh.morphTargets[ t ].normalDeltas, other.morphTargets[ t ].normalDeltas, vertexCount, Zeros, 3 );
-        FillStream( subMesh.morphTargets[ t ].tangentDeltas, other.morphTargets[ t ].tangentDeltas, vertexCount, Zeros, 3 );
+        FillStream( subMesh.m_morphTargets[ t ].positionDeltas, other.m_morphTargets[ t ].positionDeltas, vertexCount, Zeros, 3 );
+        FillStream( subMesh.m_morphTargets[ t ].normalDeltas, other.m_morphTargets[ t ].normalDeltas, vertexCount, Zeros, 3 );
+        FillStream( subMesh.m_morphTargets[ t ].tangentDeltas, other.m_morphTargets[ t ].tangentDeltas, vertexCount, Zeros, 3 );
     }
 
-    if ( subMesh.influencesPerVertex < other.influencesPerVertex && subMesh.IsSkinned() )
+    if ( subMesh.m_influencesPerVertex < other.m_influencesPerVertex && subMesh.IsSkinned() )
     {
-        const UInt32 from = subMesh.influencesPerVertex;
-        const UInt32 to = other.influencesPerVertex;
+        const UInt32 from = subMesh.m_influencesPerVertex;
+        const UInt32 to = other.m_influencesPerVertex;
         ASSETCONVERTER::CAssetSubMesh::TUInt32Vector joints( (size_t) vertexCount * to, 0 );
         TFloatVector weights( (size_t) vertexCount * to, 0.0f );
         for ( size_t v=0; v<vertexCount; ++v )
             for ( size_t i=0; i<from; ++i )
             {
-                joints[ v * to + i ] = subMesh.joints[ v * from + i ];
-                weights[ v * to + i ] = subMesh.weights[ v * from + i ];
+                joints[ v * to + i ] = subMesh.m_joints[ v * from + i ];
+                weights[ v * to + i ] = subMesh.m_weights[ v * from + i ];
             }
-        subMesh.joints.swap( joints );
-        subMesh.weights.swap( weights );
-        subMesh.influencesPerVertex = to;
+        subMesh.m_joints.swap( joints );
+        subMesh.m_weights.swap( weights );
+        subMesh.m_influencesPerVertex = to;
     }
 }
 
@@ -126,8 +126,8 @@ bool
 IsSamePart( const ASSETCONVERTER::CAssetSubMesh& a, const ASSETCONVERTER::CAssetSubMesh& b )
 {GUCEF_TRACE;
 
-    return a.materialIndex == b.materialIndex && a.hiddenBy == b.hiddenBy &&
-           ( a.colours.empty() || b.colours.empty() || a.coloursAreBaseColour == b.coloursAreBaseColour );
+    return a.m_materialIndex == b.m_materialIndex && a.m_hiddenBy == b.m_hiddenBy &&
+           ( a.m_colours.empty() || b.m_colours.empty() || a.m_coloursAreBaseColour == b.m_coloursAreBaseColour );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -138,24 +138,24 @@ IsComplete( const ASSETCONVERTER::CAssetSubMesh& subMesh )
 {GUCEF_TRACE;
 
     const size_t n = subMesh.GetVertexCount();
-    if ( ( !subMesh.normals.empty() && subMesh.normals.size() != n * 3 ) || ( !subMesh.tangents.empty() && subMesh.tangents.size() != n * 4 ) ||
-         ( !subMesh.colours.empty() && subMesh.colours.size() != n * 4 ) || ( !subMesh.masks.empty() && subMesh.masks.size() != n * 4 ) ||
-         ( subMesh.IsSkinned() && ( subMesh.joints.size() != n * subMesh.influencesPerVertex || subMesh.weights.size() != n * subMesh.influencesPerVertex ) ) )
+    if ( ( !subMesh.m_normals.empty() && subMesh.m_normals.size() != n * 3 ) || ( !subMesh.m_tangents.empty() && subMesh.m_tangents.size() != n * 4 ) ||
+         ( !subMesh.m_colours.empty() && subMesh.m_colours.size() != n * 4 ) || ( !subMesh.m_masks.empty() && subMesh.m_masks.size() != n * 4 ) ||
+         ( subMesh.IsSkinned() && ( subMesh.m_joints.size() != n * subMesh.m_influencesPerVertex || subMesh.m_weights.size() != n * subMesh.m_influencesPerVertex ) ) )
         return false;
     for ( UInt32 u=0; u<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++u )
-        if ( !subMesh.uvSets[ u ].empty() && subMesh.uvSets[ u ].size() != n * 2 )
+        if ( !subMesh.m_uvSets[ u ].empty() && subMesh.m_uvSets[ u ].size() != n * 2 )
             return false;
-    for ( size_t t=0; t<subMesh.morphTargets.size(); ++t )
+    for ( size_t t=0; t<subMesh.m_morphTargets.size(); ++t )
     {
-        const ASSETCONVERTER::CAssetMorphTarget& target = subMesh.morphTargets[ t ];
+        const ASSETCONVERTER::CAssetMorphTarget& target = subMesh.m_morphTargets[ t ];
         if ( ( !target.positionDeltas.empty() && target.positionDeltas.size() != n * 3 ) || ( !target.normalDeltas.empty() && target.normalDeltas.size() != n * 3 ) ||
              ( !target.tangentDeltas.empty() && target.tangentDeltas.size() != n * 3 ) )
             return false;
     }
-    for ( size_t i=0; i<subMesh.indices.size(); ++i )
-        if ( subMesh.indices[ i ] >= n )
+    for ( size_t i=0; i<subMesh.m_indices.size(); ++i )
+        if ( subMesh.m_indices[ i ] >= n )
             return false;
-    return 0 == subMesh.indices.size() % 3;
+    return 0 == subMesh.m_indices.size() % 3;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -168,12 +168,12 @@ PlaceMorphTargets( ASSETCONVERTER::CAssetSubMesh& subMesh, const GUCEF::vector< 
     ASSETCONVERTER::CAssetSubMesh::TMorphTargetVector targets( names.size() );
     for ( size_t t=0; t<names.size(); ++t )
         targets[ t ].name = names[ t ];
-    for ( size_t t=0; t<subMesh.morphTargets.size() && t<positions.size(); ++t )
+    for ( size_t t=0; t<subMesh.m_morphTargets.size() && t<positions.size(); ++t )
     {
-        targets[ positions[ t ] ] = subMesh.morphTargets[ t ];
+        targets[ positions[ t ] ] = subMesh.m_morphTargets[ t ];
         targets[ positions[ t ] ].name = names[ positions[ t ] ];
     }
-    subMesh.morphTargets.swap( targets );
+    subMesh.m_morphTargets.swap( targets );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -316,14 +316,14 @@ CAuthoredLodMesh::AddLevel( const ASSETCONVERTER::CAssetMesh& level, CORE::CStri
             if ( IsSamePart( source.subMeshes[ before ], part ) )
                 ++occurrence;
         const size_t found = FindSubMesh( part, occurrence );
-        if ( part.indices.empty() )
+        if ( part.m_indices.empty() )
             continue;
         TUInt32Vector indices;
-        indices.swap( part.indices );
+        indices.swap( part.m_indices );
         if ( found == m_mesh.subMeshes.size() )
         {
             // the levels before this one do not have the submesh
-            part.indices = GetEmptyTriangle();
+            part.m_indices = GetEmptyTriangle();
             m_mesh.subMeshes.push_back( part );
             m_indices.push_back( TIndicesVector( m_levelCount, GetEmptyTriangle() ) );
             m_indices.back()[ levelIndex ].swap( indices );
@@ -341,8 +341,8 @@ CAuthoredLodMesh::AddLevel( const ASSETCONVERTER::CAssetMesh& level, CORE::CStri
             problem = "submesh " + CORE::UInt32ToString( (UInt32) found ) + " has an index or a vertex stream that does not match its vertices";
             return false;
         }
-        if ( target.indices.empty() )
-            target.indices = GetEmptyTriangle();
+        if ( target.m_indices.empty() )
+            target.m_indices = GetEmptyTriangle();
         FillStreams( target, part );
         FillStreams( part, target );
         const UInt32 offset = ASSETCONVERTER::CMeshPreparation::AppendSubMesh( target, part );

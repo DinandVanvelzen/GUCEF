@@ -91,7 +91,7 @@ void
 MakeLooseGrid( CAssetSubMesh& subMesh, UInt32 n )
 {GUCEF_TRACE;
 
-    subMesh.materialIndex = -1;
+    subMesh.m_materialIndex = -1;
     for ( UInt32 y=0; y<n; ++y )
         for ( UInt32 x=0; x<n; ++x )
         {
@@ -100,25 +100,25 @@ MakeLooseGrid( CAssetSubMesh& subMesh, UInt32 n )
             {
                 const Float32 u = (Float32) ( x + ( c & 1 ) ) / (Float32) n;
                 const Float32 v = (Float32) ( y + ( c >> 1 ) ) / (Float32) n;
-                subMesh.positions.push_back( u );
-                subMesh.positions.push_back( v );
-                subMesh.positions.push_back( 0.0f );
-                subMesh.normals.push_back( 0.0f );
-                subMesh.normals.push_back( 0.0f );
-                subMesh.normals.push_back( 1.0f );
-                subMesh.uvSets[ 0 ].push_back( u );
-                subMesh.uvSets[ 0 ].push_back( v );
+                subMesh.m_positions.push_back( u );
+                subMesh.m_positions.push_back( v );
+                subMesh.m_positions.push_back( 0.0f );
+                subMesh.m_normals.push_back( 0.0f );
+                subMesh.m_normals.push_back( 0.0f );
+                subMesh.m_normals.push_back( 1.0f );
+                subMesh.m_uvSets[ 0 ].push_back( u );
+                subMesh.m_uvSets[ 0 ].push_back( v );
             }
             const UInt32 corners[ 6 ] = { 0, 1, 2, 2, 1, 3 };
             for ( UInt32 i=0; i<6; ++i )
-                subMesh.indices.push_back( first + corners[ i ] );
+                subMesh.m_indices.push_back( first + corners[ i ] );
         }
     UInt32 seed = 7;
     for ( UInt32 t=subMesh.GetTriangleCount()-1; t>0; --t )
     {
         const UInt32 other = NextRandom( seed, t + 1 );
         for ( UInt32 c=0; c<3; ++c )
-            std::swap( subMesh.indices[ (size_t) t * 3 + c ], subMesh.indices[ (size_t) other * 3 + c ] );
+            std::swap( subMesh.m_indices[ (size_t) t * 3 + c ], subMesh.m_indices[ (size_t) other * 3 + c ] );
     }
 }
 
@@ -130,12 +130,12 @@ GetTriangleKeys( const CAssetSubMesh& subMesh, GUCEF::vector< GUCEF::vector< Flo
 {GUCEF_TRACE;
 
     keys.clear();
-    for ( size_t t=0; t<subMesh.indices.size(); t+=3 )
+    for ( size_t t=0; t<subMesh.m_indices.size(); t+=3 )
     {
         GUCEF::vector< Float32 > key;
         for ( size_t c=0; c<3; ++c )
             for ( size_t i=0; i<3; ++i )
-                key.push_back( subMesh.positions[ (size_t) subMesh.indices[ t + c ] * 3 + i ] );
+                key.push_back( subMesh.m_positions[ (size_t) subMesh.m_indices[ t + c ] * 3 + i ] );
         keys.push_back( key );
     }
     std::sort( keys.begin(), keys.end() );
@@ -163,7 +163,7 @@ MakeScene( CAssetScene& scene, const CAssetSubMesh& subMesh )
     CAssetMesh mesh;
     mesh.name = "Grid";
     mesh.subMeshes.push_back( subMesh );
-    scene.meshes.push_back( mesh );
+    scene.m_meshes.push_back( mesh );
 }
 
 }
@@ -203,22 +203,22 @@ PerformAssetIndexOrderTests( void )
         MakeLooseGrid( grid, 40 );
         CAssetScene scene;
         MakeScene( scene, grid );
-        CAssetMesh mesh = scene.meshes[ 0 ];
+        CAssetMesh mesh = scene.m_meshes[ 0 ];
         CConversionReport report;
         report.SelectAsset( "asset" );
         CIndexOrderOptimiser::OptimiseMesh( scene, 0, mesh, "somecooker", report );
         const CAssetSubMesh& ordered = mesh.subMeshes[ 0 ];
-        ASSERT_TRUE( 41 * 41 == ordered.GetVertexCount() && grid.indices.size() == ordered.indices.size() );
+        ASSERT_TRUE( 41 * 41 == ordered.GetVertexCount() && grid.m_indices.size() == ordered.m_indices.size() );
         ASSERT_TRUE( IsSameSurface( grid, ordered ) );
-        const Float32 ratio = (Float32) CIndexOrderOptimiser::GetCacheMisses( ordered.indices, ordered.GetVertexCount() ) / (Float32) ordered.GetTriangleCount();
+        const Float32 ratio = (Float32) CIndexOrderOptimiser::GetCacheMisses( ordered.m_indices, ordered.GetVertexCount() ) / (Float32) ordered.GetTriangleCount();
         ASSERT_TRUE( ratio < 0.8f );
         // vertices are numbered by their first use
         UInt32 next = 0;
         bool inOrder = true;
-        for ( size_t i=0; i<ordered.indices.size(); ++i )
+        for ( size_t i=0; i<ordered.m_indices.size(); ++i )
         {
-            inOrder = inOrder && ordered.indices[ i ] <= next;
-            if ( ordered.indices[ i ] == next )
+            inOrder = inOrder && ordered.m_indices[ i ] <= next;
+            if ( ordered.m_indices[ i ] == next )
                 ++next;
         }
         ASSERT_TRUE( inOrder && next == ordered.GetVertexCount() );
@@ -227,9 +227,9 @@ PerformAssetIndexOrderTests( void )
         ASSERT_TRUE( 0 <= CCanonicalJson::ToJson( document ).HasSubstr( "ordered for the vertex cache" ) );
 
         // the same input gives the same output, and an ordered mesh has nothing left to gain
-        CAssetMesh again = scene.meshes[ 0 ];
+        CAssetMesh again = scene.m_meshes[ 0 ];
         CIndexOrderOptimiser::OptimiseMesh( scene, 0, again, "somecooker", report );
-        ASSERT_TRUE( again.subMeshes[ 0 ].indices == ordered.indices && again.subMeshes[ 0 ].positions == ordered.positions );
+        ASSERT_TRUE( again.subMeshes[ 0 ].m_indices == ordered.m_indices && again.subMeshes[ 0 ].m_positions == ordered.m_positions );
     }
     catch ( ... )
     {
@@ -249,9 +249,9 @@ PerformAssetIndexOrderTests( void )
         ASSERT_FALSE( CIndexOrderOptimiser::OrderTriangles( incomplete, 10 ) );
         CAssetSubMesh subMesh;
         MakeLooseGrid( subMesh, 2 );
-        subMesh.normals.pop_back();
-        const TUInt32Vector kept = subMesh.indices;
-        ASSERT_TRUE( 0 == CIndexOrderOptimiser::WeldVertices( subMesh ) && !CIndexOrderOptimiser::OrderVertices( subMesh ) && kept == subMesh.indices );
+        subMesh.m_normals.pop_back();
+        const TUInt32Vector kept = subMesh.m_indices;
+        ASSERT_TRUE( 0 == CIndexOrderOptimiser::WeldVertices( subMesh ) && !CIndexOrderOptimiser::OrderVertices( subMesh ) && kept == subMesh.m_indices );
     }
     catch ( ... )
     {
@@ -269,10 +269,10 @@ PerformAssetIndexOrderTests( void )
         ASSERT_TRUE( 7 == CIndexOrderOptimiser::WeldVertices( plain ) );
 
         CAssetSubMesh skinned = subMesh;
-        skinned.influencesPerVertex = 1;
-        skinned.weights.assign( 16, 1.0f );
+        skinned.m_influencesPerVertex = 1;
+        skinned.m_weights.assign( 16, 1.0f );
         for ( UInt32 v=0; v<16; ++v )
-            skinned.joints.push_back( v / 4 );
+            skinned.m_joints.push_back( v / 4 );
         ASSERT_TRUE( 0 == CIndexOrderOptimiser::WeldVertices( skinned ) );
 
         CAssetSubMesh morphed = subMesh;
@@ -281,7 +281,7 @@ PerformAssetIndexOrderTests( void )
         target.positionDeltas.assign( 48, 0.0f );
         for ( UInt32 v=0; v<16; ++v )
             target.positionDeltas[ v * 3 ] = (Float32) ( v / 4 );
-        morphed.morphTargets.push_back( target );
+        morphed.m_morphTargets.push_back( target );
         ASSERT_TRUE( 0 == CIndexOrderOptimiser::WeldVertices( morphed ) );
 
         // a texture mirrored at the line between two triangles: the vertices of the line are equal
@@ -290,14 +290,14 @@ PerformAssetIndexOrderTests( void )
         const Float32 y[ 6 ] = { 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f };
         for ( UInt32 v=0; v<6; ++v )
         {
-            mirrored.positions.push_back( x[ v ] );
-            mirrored.positions.push_back( y[ v ] );
-            mirrored.positions.push_back( 0.0f );
-            mirrored.uvSets[ 0 ].push_back( 1.0f - (Float32) fabs( x[ v ] ) );
-            mirrored.uvSets[ 0 ].push_back( y[ v ] );
+            mirrored.m_positions.push_back( x[ v ] );
+            mirrored.m_positions.push_back( y[ v ] );
+            mirrored.m_positions.push_back( 0.0f );
+            mirrored.m_uvSets[ 0 ].push_back( 1.0f - (Float32) fabs( x[ v ] ) );
+            mirrored.m_uvSets[ 0 ].push_back( y[ v ] );
         }
         const UInt32 corners[ 6 ] = { 0, 1, 2, 4, 3, 5 };
-        mirrored.indices.assign( corners, corners + 6 );
+        mirrored.m_indices.assign( corners, corners + 6 );
         CAssetSubMesh copy = mirrored;
         ASSERT_TRUE( 0 == CIndexOrderOptimiser::WeldVertices( mirrored, 0 ) );
         ASSERT_TRUE( 2 == CIndexOrderOptimiser::WeldVertices( copy ) );
@@ -313,32 +313,32 @@ PerformAssetIndexOrderTests( void )
     {
         CAssetSubMesh grid;
         MakeLooseGrid( grid, 12 );
-        grid.materialIndex = 0;
+        grid.m_materialIndex = 0;
         CAssetScene scene;
         MakeScene( scene, grid );
         CAssetMaterial material;
-        material.name = "Glass";
-        material.alphaMode = ALPHAMODE_BLEND;
-        scene.materials.push_back( material );
-        CAssetMesh mesh = scene.meshes[ 0 ];
+        material.m_name = "Glass";
+        material.m_alphaMode = ALPHAMODE_BLEND;
+        scene.m_materials.push_back( material );
+        CAssetMesh mesh = scene.m_meshes[ 0 ];
         CConversionReport report;
         report.SelectAsset( "asset" );
         CIndexOrderOptimiser::OptimiseMesh( scene, 0, mesh, "somecooker", report );
         const CAssetSubMesh& blended = mesh.subMeshes[ 0 ];
         ASSERT_TRUE( 13 * 13 == blended.GetVertexCount() );
         bool sameOrder = true;
-        for ( size_t i=0; i<grid.indices.size(); ++i )
+        for ( size_t i=0; i<grid.m_indices.size(); ++i )
             for ( size_t c=0; c<3; ++c )
-                sameOrder = sameOrder && grid.positions[ (size_t) grid.indices[ i ] * 3 + c ] == blended.positions[ (size_t) blended.indices[ i ] * 3 + c ];
+                sameOrder = sameOrder && grid.m_positions[ (size_t) grid.m_indices[ i ] * 3 + c ] == blended.m_positions[ (size_t) blended.m_indices[ i ] * 3 + c ];
         ASSERT_TRUE( sameOrder );
 
         CAssetCloth cloth;
         cloth.mesh = 0;
-        scene.cloths.push_back( cloth );
+        scene.m_cloths.push_back( cloth );
         ASSERT_TRUE( !CIndexOrderOptimiser::CanRenumber( scene, 0 ) && CIndexOrderOptimiser::CanRenumber( scene, 1 ) );
-        CAssetMesh deformed = scene.meshes[ 0 ];
+        CAssetMesh deformed = scene.m_meshes[ 0 ];
         CIndexOrderOptimiser::OptimiseMesh( scene, 0, deformed, "somecooker", report );
-        ASSERT_TRUE( grid.indices == deformed.subMeshes[ 0 ].indices && grid.positions == deformed.subMeshes[ 0 ].positions );
+        ASSERT_TRUE( grid.m_indices == deformed.subMeshes[ 0 ].m_indices && grid.m_positions == deformed.subMeshes[ 0 ].m_positions );
     }
     catch ( ... )
     {

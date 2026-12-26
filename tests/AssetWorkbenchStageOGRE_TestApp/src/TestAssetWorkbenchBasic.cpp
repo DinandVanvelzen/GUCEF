@@ -180,6 +180,15 @@ TestResolver( void )
         ASSERT_TRUE( ASSETKIND_MATERIAL == CAssetTypeResolver::GetKind( "m.material" ) );
         ASSERT_TRUE( ASSETKIND_SCENE == CAssetTypeResolver::GetKind( "level.scene" ) );
         ASSERT_TRUE( ASSETKIND_SCENE == CAssetTypeResolver::GetKind( "maps/Level.Scene.json" ) && CAssetTypeResolver::HasView( "maps/Level.Scene.json" ) && CAssetTypeResolver::HasView( "level.scene" ) );
+        ASSERT_TRUE( ASSETKIND_SCENE == CAssetTypeResolver::GetKind( "maps/Level.gupscene.json" ) && CAssetTypeResolver::HasView( "maps/Level.gupscene.json" ) && CAssetTypeResolver::HasView( "level.gupscene" ) );
+        ASSERT_TRUE( CAssetTypeResolver::IsGupScene( "level.gupscene" ) && CAssetTypeResolver::IsGupScene( "level.gupscene.json" ) && !CAssetTypeResolver::IsGupScene( "level.scene" ) && !CAssetTypeResolver::IsGupScene( "level.scene.json" ) );
+        ASSERT_TRUE( CAssetTypeResolver::IsCookedScene( "level.gupscene.json" ) && CAssetTypeResolver::IsCookedScene( "level.gupscene" ) && CAssetTypeResolver::IsCookedScene( "level.scene.json" ) && CAssetTypeResolver::IsCookedScene( "level.scene" ) );
+        ASSERT_TRUE( CAssetTypeResolver::IsPreferredCookedScene( "a.gupscene.json", "a.scene" ) );
+        ASSERT_TRUE( CAssetTypeResolver::IsPreferredCookedScene( "a.gupscene.json", "a.scene.json" ) );
+        ASSERT_TRUE( CAssetTypeResolver::IsPreferredCookedScene( "a.gupscene.json", "a.gupscene" ) );
+        ASSERT_TRUE( CAssetTypeResolver::IsPreferredCookedScene( "a.gupscene", "a.scene.json" ) );
+        ASSERT_FALSE( CAssetTypeResolver::IsPreferredCookedScene( "a.scene", "a.gupscene.json" ) );
+        ASSERT_FALSE( CAssetTypeResolver::IsPreferredCookedScene( "a.scene.json", "a.gupscene.json" ) );
         ASSERT_FALSE( CAssetTypeResolver::HasView( "level.umap" ) || CAssetTypeResolver::HasView( "level.scene.gucef.json" ) || CAssetTypeResolver::HasView( "level.json" ) );
         ASSERT_TRUE( ASSETKIND_SKELETON == CAssetTypeResolver::GetKind( "rig.skeleton" ) );
         ASSERT_TRUE( ASSETKIND_OTHER == CAssetTypeResolver::GetKind( "readme.unknownext" ) && ASSETKIND_OTHER == CAssetTypeResolver::GetKind( "noextension" ) && ASSETKIND_OTHER == CAssetTypeResolver::GetKind( "folder.fbx/inside" ) );
@@ -1359,7 +1368,7 @@ MATH::TFloat32Transform3D::TPositionVector
 BindPositionOf( const ASSETCONVERTER::CAssetScene& scene, const CORE::CString& name )
 {
     const Int32 node = scene.FindNode( name );
-    const ASSETCONVERTER::CAssetSkin& skin = scene.skins[ 0 ];
+    const ASSETCONVERTER::CAssetSkin& skin = scene.m_skins[ 0 ];
     for ( size_t j=0; j<skin.joints.size(); ++j )
     {
         if ( (Int32) skin.joints[ j ] != node )

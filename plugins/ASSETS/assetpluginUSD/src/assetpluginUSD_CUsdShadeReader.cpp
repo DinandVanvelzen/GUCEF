@@ -174,13 +174,13 @@ CUsdShadeReader::AddTexture( const CORE::CString& file, ASSETCONVERTER::TTexture
         return known;
     ASSETCONVERTER::CAssetScene& scene = m_context->GetScene();
     ASSETCONVERTER::CAssetTexture texture;
-    texture.name = ASSETCONVERTER::CVfsPaths::NameOf( file );
-    texture.sources.push_back( file );
-    texture.usage = usage;
-    texture.wrapS = wrapS;
-    texture.wrapT = wrapT;
-    scene.textures.push_back( texture );
-    const Int32 index = (Int32) scene.textures.size() - 1;
+    texture.m_name = ASSETCONVERTER::CVfsPaths::NameOf( file );
+    texture.m_sources.push_back( file );
+    texture.m_usage = usage;
+    texture.m_wrapS = wrapS;
+    texture.m_wrapT = wrapT;
+    scene.m_textures.push_back( texture );
+    const Int32 index = (Int32) scene.m_textures.size() - 1;
     m_context->Remember( CUsdImportContext::CACHE_TEXTURE, key, index );
     if ( !m_context->GetStage().GetResolver().IsPackageFile( file ) )
     {
@@ -206,12 +206,12 @@ CUsdShadeReader::AddDerivedTexture( const CORE::CString::StringVector& sources, 
         return known;
     ASSETCONVERTER::CAssetScene& scene = m_context->GetScene();
     ASSETCONVERTER::CAssetTexture texture;
-    texture.name = name;
-    texture.sources = sources;
-    texture.operations = operations;
-    texture.usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
-    scene.textures.push_back( texture );
-    const Int32 index = (Int32) scene.textures.size() - 1;
+    texture.m_name = name;
+    texture.m_sources = sources;
+    texture.m_operations = operations;
+    texture.m_usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
+    scene.m_textures.push_back( texture );
+    const Int32 index = (Int32) scene.m_textures.size() - 1;
     m_context->Remember( CUsdImportContext::CACHE_TEXTURE, key, index );
     for ( size_t s=0; s<sources.size(); ++s )
         if ( !m_context->GetStage().GetResolver().IsPackageFile( sources[ s ] ) )
@@ -399,7 +399,7 @@ CUsdShadeReader::ConvertMetallicRoughness( const CUsdPrim& shader, ASSETCONVERTE
     CORE::CString files[ 2 ];
     Int32 channels[ 2 ] = { -1, -1 };
     static const char* const inputs[ 2 ] = { "roughness", "metallic" };
-    Float32* factors[ 2 ] = { &material.roughnessFactor, &material.metallicFactor };
+    Float32* factors[ 2 ] = { &material.m_roughnessFactor, &material.m_metallicFactor };
     for ( UInt32 i=0; i<2; ++i )
     {
         CUsdValue value;
@@ -459,7 +459,7 @@ CUsdShadeReader::ConvertMetallicRoughness( const CUsdPrim& shader, ASSETCONVERTE
     operations.push_back( ASSETCONVERTER::CTextureOperation::Pack( packSources, packChannels ) );
     const Int32 index = AddDerivedTexture( sources, operations, ASSETCONVERTER::CVfsPaths::StemOf( sources[ 0 ] ) + "_metallicRoughness" );
     if ( index >= 0 )
-        material.metallicRoughnessTexture = ASSETCONVERTER::CAssetTextureReference( index );
+        material.m_metallicRoughnessTexture = ASSETCONVERTER::CAssetTextureReference( index );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -487,7 +487,7 @@ CUsdShadeReader::ConvertOcclusion( const CUsdPrim& shader, ASSETCONVERTER::CAsse
         return;
     if ( channel <= 0 )
     {
-        material.occlusionTexture = reference;
+        material.m_occlusionTexture = reference;
         return;
     }
     // the occlusion is in another channel than R: a texture that has it in R
@@ -498,7 +498,7 @@ CUsdShadeReader::ConvertOcclusion( const CUsdPrim& shader, ASSETCONVERTER::CAsse
     const UInt32 packChannels[ 4 ] = { (UInt32) channel, 0, 0, 0 };
     operations.push_back( ASSETCONVERTER::CTextureOperation::Pack( packSources, packChannels ) );
     const Int32 index = AddDerivedTexture( sources, operations, ASSETCONVERTER::CVfsPaths::StemOf( file ) + "_occlusion" );
-    material.occlusionTexture = ASSETCONVERTER::CAssetTextureReference( index, reference.texCoord );
+    material.m_occlusionTexture = ASSETCONVERTER::CAssetTextureReference( index, reference.texCoord );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -523,7 +523,7 @@ CUsdShadeReader::ConvertOpacity( const CUsdPrim& shader, ASSETCONVERTER::CAssetM
         {
             if ( value.GetNumberCount() > 0 )
             {
-                material.baseColorFactor[ 3 ] = (Float32) value.GetReal( 0 );
+                material.m_baseColorFactor[ 3 ] = (Float32) value.GetReal( 0 );
                 translucent = value.GetReal( 0 ) < 1.0;
             }
         }
@@ -538,7 +538,7 @@ CUsdShadeReader::ConvertOpacity( const CUsdPrim& shader, ASSETCONVERTER::CAssetM
             if ( ReadTexture( source, output, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, reference, file, channel, scale, bias ) )
             {
                 if ( file == diffuseFile && 3 == channel )
-                    material.baseColorFactor[ 3 ] = scale[ 3 ];
+                    material.m_baseColorFactor[ 3 ] = scale[ 3 ];
                 else
                     m_context->Approximated( shader.GetPath().GetText(), "The opacity comes from a texture that is not the alpha channel of the base color texture: the model has the alpha of the base color only, the opacity texture is left out" );
             }
@@ -546,12 +546,12 @@ CUsdShadeReader::ConvertOpacity( const CUsdPrim& shader, ASSETCONVERTER::CAssetM
     }
     if ( threshold > 0 )
     {
-        material.alphaMode = ASSETCONVERTER::ALPHAMODE_MASK;
-        material.alphaCutoff = (Float32) threshold;
+        material.m_alphaMode = ASSETCONVERTER::ALPHAMODE_MASK;
+        material.m_alphaCutoff = (Float32) threshold;
     }
     else
     if ( translucent )
-        material.alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
+        material.m_alphaMode = ASSETCONVERTER::ALPHAMODE_BLEND;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -571,17 +571,17 @@ CUsdShadeReader::AddSourceProperties( const CUsdPrim& shader, ASSETCONVERTER::CA
             continue;
         const CORE::CString name = properties[ i ].SubstrFromRange( 7, properties[ i ].Length() );
         if ( CUsdValue::KIND_NUMERIC == value.GetKind() && !value.IsArray() && 1 == value.GetTupleSize() && value.GetNumberCount() > 0 )
-            material.source.properties.SetAttribute( name, (Float32) value.GetReal( 0 ) );
+            material.m_source.properties.SetAttribute( name, (Float32) value.GetReal( 0 ) );
         else
         if ( CUsdValue::KIND_NUMERIC == value.GetKind() && !value.IsArray() && 3 == value.GetTupleSize() )
         {
-            material.source.properties.SetAttribute( name + "R", (Float32) value.GetReal( 0 ) );
-            material.source.properties.SetAttribute( name + "G", (Float32) value.GetReal( 1 ) );
-            material.source.properties.SetAttribute( name + "B", (Float32) value.GetReal( 2 ) );
+            material.m_source.properties.SetAttribute( name + "R", (Float32) value.GetReal( 0 ) );
+            material.m_source.properties.SetAttribute( name + "G", (Float32) value.GetReal( 1 ) );
+            material.m_source.properties.SetAttribute( name + "B", (Float32) value.GetReal( 2 ) );
         }
         else
         if ( CUsdValue::KIND_TOKEN == value.GetKind() || CUsdValue::KIND_STRING == value.GetKind() || CUsdValue::KIND_ASSET_PATH == value.GetKind() )
-            material.source.properties.SetAttribute( name, value.GetString() );
+            material.m_source.properties.SetAttribute( name, value.GetString() );
     }
 }
 
@@ -594,10 +594,10 @@ CUsdShadeReader::ConvertPreviewSurface( const CUsdPrim& shader, ASSETCONVERTER::
     // the base color: factor and texture
     Float32 diffuse[ 3 ] = { 1, 1, 1 };
     CORE::CString diffuseFile;
-    ReadColourInput( shader, "diffuseColor", diffuse, 3, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.baseColorTexture, &diffuseFile );
-    material.baseColorFactor[ 0 ] = diffuse[ 0 ];
-    material.baseColorFactor[ 1 ] = diffuse[ 1 ];
-    material.baseColorFactor[ 2 ] = diffuse[ 2 ];
+    ReadColourInput( shader, "diffuseColor", diffuse, 3, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.m_baseColorTexture, &diffuseFile );
+    material.m_baseColorFactor[ 0 ] = diffuse[ 0 ];
+    material.m_baseColorFactor[ 1 ] = diffuse[ 1 ];
+    material.m_baseColorFactor[ 2 ] = diffuse[ 2 ];
     // UsdPreviewSurface has a default diffuse color of 0.18 when nothing is authored
     CUsdValue probe;
     CORE::CString probeLayer;
@@ -605,22 +605,22 @@ CUsdShadeReader::ConvertPreviewSurface( const CUsdPrim& shader, ASSETCONVERTER::
     CORE::CString probeOutput;
     const bool diffuseAuthored = ResolveInput( shader, "diffuseColor", probe, probeLayer, probeSource, probeOutput );
     if ( !diffuseAuthored )
-        material.baseColorFactor[ 0 ] = material.baseColorFactor[ 1 ] = material.baseColorFactor[ 2 ] = 0.18f;
+        material.m_baseColorFactor[ 0 ] = material.m_baseColorFactor[ 1 ] = material.m_baseColorFactor[ 2 ] = 0.18f;
 
-    material.metallicFactor = 0.0f;
-    material.roughnessFactor = 0.5f;
+    material.m_metallicFactor = 0.0f;
+    material.m_roughnessFactor = 0.5f;
     ConvertMetallicRoughness( shader, material );
     ConvertOcclusion( shader, material );
 
     Float32 emissive[ 3 ] = { 0, 0, 0 };
-    ReadColourInput( shader, "emissiveColor", emissive, 3, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.emissiveTexture );
-    material.emissiveFactor[ 0 ] = emissive[ 0 ];
-    material.emissiveFactor[ 1 ] = emissive[ 1 ];
-    material.emissiveFactor[ 2 ] = emissive[ 2 ];
+    ReadColourInput( shader, "emissiveColor", emissive, 3, ASSETCONVERTER::TEXTUREUSAGE_COLOUR, material.m_emissiveTexture );
+    material.m_emissiveFactor[ 0 ] = emissive[ 0 ];
+    material.m_emissiveFactor[ 1 ] = emissive[ 1 ];
+    material.m_emissiveFactor[ 2 ] = emissive[ 2 ];
 
     Float32 normalScale[ 3 ] = { 1, 1, 1 };
-    ReadColourInput( shader, "normal", normalScale, 3, ASSETCONVERTER::TEXTUREUSAGE_NORMAL, material.normalTexture );
-    material.normalTexture.scale = 1.0f;
+    ReadColourInput( shader, "normal", normalScale, 3, ASSETCONVERTER::TEXTUREUSAGE_NORMAL, material.m_normalTexture );
+    material.m_normalTexture.scale = 1.0f;
 
     ConvertOpacity( shader, material, diffuseFile );
 
@@ -630,7 +630,7 @@ CUsdShadeReader::ConvertPreviewSurface( const CUsdPrim& shader, ASSETCONVERTER::
     CORE::CString output;
     if ( ResolveInput( shader, "ior", value, layerIdentifier, source, output ) && !source.IsValid() && value.GetNumberCount() > 0 && 1.5 != value.GetReal( 0 ) )
     {
-        CORE::CDataNode* ior = material.extensions.AddChild( "KHR_materials_ior", GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* ior = material.m_extensions.AddChild( "KHR_materials_ior", GUCEF_DATATYPE_OBJECT );
         ior->SetAttribute( "ior", (Float32) value.GetReal( 0 ) );
     }
     Float32 clearcoat = 0;
@@ -641,7 +641,7 @@ CUsdShadeReader::ConvertPreviewSurface( const CUsdPrim& shader, ASSETCONVERTER::
         clearcoatRoughness = (Float32) value.GetReal( 0 );
     if ( clearcoat > 0 )
     {
-        CORE::CDataNode* coat = material.extensions.AddChild( "KHR_materials_clearcoat", GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* coat = material.m_extensions.AddChild( "KHR_materials_clearcoat", GUCEF_DATATYPE_OBJECT );
         coat->SetAttribute( "clearcoatFactor", clearcoat );
         coat->SetAttribute( "clearcoatRoughnessFactor", clearcoatRoughness );
     }
@@ -674,26 +674,26 @@ CUsdShadeReader::ReadMaterial( const CORE::CString& materialPath )
         return known;
 
     ASSETCONVERTER::CAssetMaterial result;
-    result.name = material.GetName();
+    result.m_name = material.GetName();
     CUsdPrim shader;
     if ( !FindSurfaceShader( material, shader ) )
     {
         m_context->Skipped( materialPath, "The material has no surface shader that is converted: it has the defaults of the model" );
-        result.source.shaderName = "USD/none";
+        result.m_source.shaderName = "USD/none";
     }
     else
     {
         CORE::CString id;
         CUsdAttributeReader::GetText( shader, "info:id", id );
-        result.source.shaderName = "USD/" + id;
+        result.m_source.shaderName = "USD/" + id;
         AddSourceProperties( shader, result );
         if ( id == "UsdPreviewSurface" )
             ConvertPreviewSurface( shader, result );
         else
             m_context->Skipped( materialPath, "The shader " + id + " is not converted (UsdPreviewSurface is): the material has the defaults of the model, the inputs of the shader are kept in its source" );
     }
-    m_context->GetScene().materials.push_back( result );
-    const Int32 index = (Int32) m_context->GetScene().materials.size() - 1;
+    m_context->GetScene().m_materials.push_back( result );
+    const Int32 index = (Int32) m_context->GetScene().m_materials.size() - 1;
     m_context->Remember( CUsdImportContext::CACHE_MATERIAL, key, index );
     return index;
 }

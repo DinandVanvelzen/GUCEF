@@ -84,8 +84,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMovieSceneChannel
     public:
 
     /** One key value: the value, the tangent data and the modes */
-    struct SKey
+    class SKey
     {
+        public:
+
         Float64 value;
         Float32 arriveTangent;
         Float32 leaveTangent;

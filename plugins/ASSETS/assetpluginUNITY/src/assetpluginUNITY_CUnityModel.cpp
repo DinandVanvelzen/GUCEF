@@ -210,8 +210,8 @@ CUnityModel::Load( CUnityProject& project, const CORE::CString& modelVfsPath )
         meta = *modelMeta;
 
     scene = ASSETCONVERTER::CAssetScene();
-    scene.name = ASSETCONVERTER::CVfsPaths::StemOf( modelVfsPath );
-    scene.settings = CORE::CDataNode( "settings", GUCEF_DATATYPE_OBJECT );
+    scene.m_name = ASSETCONVERTER::CVfsPaths::StemOf( modelVfsPath );
+    scene.m_settings = CORE::CDataNode( "settings", GUCEF_DATATYPE_OBJECT );
     // the findings of the importer go to the asset, except those about the texture files the model names: Unity links
     // textures through .mat files only, so they are summed up in one item
     ASSETCONVERTER::CConversionReport modelReport;
@@ -242,12 +242,12 @@ CUnityModel::Load( CUnityProject& project, const CORE::CString& modelVfsPath )
         return false;
     }
     project.AddDependency( modelVfsPath );
-    for ( size_t d=0; d<scene.dependencies.size(); ++d )
-        project.AddDependency( scene.dependencies[ d ] );
+    for ( size_t d=0; d<scene.m_dependencies.size(); ++d )
+        project.AddDependency( scene.m_dependencies[ d ] );
     project.AddNestedReferences( scene );
 
     // the scale: that of the .meta file over the unit of the file
-    fileSystem = scene.coordinateSystem;
+    fileSystem = scene.m_coordinateSystem;
     fileUnitMetres = fileSystem.GetUnitsPerMetre() > 0.0 ? 1.0 / fileSystem.GetUnitsPerMetre() : 1.0;
     scale = hasMeta ? meta.GetEffectiveScale( fileUnitMetres ) : fileUnitMetres;
     if ( !( scale > 0.0 ) )
@@ -285,20 +285,20 @@ CUnityModel::Load( CUnityProject& project, const CORE::CString& modelVfsPath )
         {
             const MATH::TFloat32Matrix3D matrix = MATH::TFloat32Matrix3D::FromColumnMajor( rotation );
             const MATH::TFloat32Quaternion q = matrix.ToQuaternion().Normalized();
-            GUCEF::set< UInt32 > roots( scene.rootNodes.begin(), scene.rootNodes.end() );
-            for ( size_t r=0; r<scene.rootNodes.size(); ++r )
+            GUCEF::set< UInt32 > roots( scene.m_rootNodes.begin(), scene.m_rootNodes.end() );
+            for ( size_t r=0; r<scene.m_rootNodes.size(); ++r )
             {
-                ASSETCONVERTER::CAssetNode& node = scene.nodes[ scene.rootNodes[ r ] ];
+                ASSETCONVERTER::CAssetNode& node = scene.m_nodes[ scene.m_rootNodes[ r ] ];
                 const MATH::TFloat32Vector3D position( node.transform.position.x, node.transform.position.y, node.transform.position.z );
                 const MATH::TFloat32Vector3D moved = matrix * position;
                 node.transform.position = MATH::TFloat32Transform3D::TPositionVector( moved.x, moved.y, moved.z );
                 node.transform.rotation = ( q * node.transform.rotation ).Normalized();
             }
-            for ( size_t a=0; a<scene.animations.size(); ++a )
+            for ( size_t a=0; a<scene.m_animations.size(); ++a )
             {
-                for ( size_t c=0; c<scene.animations[ a ].channels.size(); ++c )
+                for ( size_t c=0; c<scene.m_animations[ a ].channels.size(); ++c )
                 {
-                    ASSETCONVERTER::CAssetAnimationChannel& channel = scene.animations[ a ].channels[ c ];
+                    ASSETCONVERTER::CAssetAnimationChannel& channel = scene.m_animations[ a ].channels[ c ];
                     if ( roots.find( channel.targetNode ) == roots.end() )
                         continue;
                     if ( ASSETCONVERTER::ANIMATIONPATH_TRANSLATION == channel.path )
@@ -328,7 +328,7 @@ CUnityModel::Load( CUnityProject& project, const CORE::CString& modelVfsPath )
             }
         }
     }
-    scene.coordinateSystem = unity;
+    scene.m_coordinateSystem = unity;
     AddAutomaticLodGroups( project, subject );
     MakeNamesUnique();
     return true;
@@ -371,13 +371,13 @@ CUnityModel::AddAutomaticLodGroups( CUnityProject& project, const CORE::CString&
     typedef GUCEF::map< TGroupKey, TLevelNodeMap > TGroupMap;
     TGroupMap groups;
     UInt32 duplicates = 0;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
         CORE::CString baseName;
         UInt32 level = 0;
-        if ( !ParseLodName( scene.nodes[ n ].name, baseName, level ) || scene.IsLodLevel( (UInt32) n ) )
+        if ( !ParseLodName( scene.m_nodes[ n ].name, baseName, level ) || scene.IsLodLevel( (UInt32) n ) )
             continue;
-        TLevelNodeMap& levels = groups[ TGroupKey( scene.nodes[ n ].parent, baseName ) ];
+        TLevelNodeMap& levels = groups[ TGroupKey( scene.m_nodes[ n ].parent, baseName ) ];
         if ( levels.find( level ) != levels.end() )
         {
             ++duplicates;
@@ -394,7 +394,7 @@ CUnityModel::AddAutomaticLodGroups( CUnityProject& project, const CORE::CString&
         if ( levels.size() < 2 )
             continue;
         ASSETCONVERTER::CAssetLodGroup group;
-        group.name = (*g).first.second;
+        group.m_name = (*g).first.second;
         // the heights of the .meta file by level, else those of the automatic groups in Unity's prefabs: 25 %, halved per
         // level, and 1 % for the last level
         UInt32 position = 0;
@@ -409,10 +409,10 @@ CUnityModel::AddAutomaticLodGroups( CUnityProject& project, const CORE::CString&
                 defaultHeights = true;
             group.AddLevel( (*l).second, height );
         }
-        scene.lodGroups.push_back( group );
+        scene.m_lodGroups.push_back( group );
         const Int32 parent = (*g).first.first;
-        if ( parent >= 0 && (size_t) parent < scene.nodes.size() && scene.nodes[ parent ].lodGroup < 0 )
-            scene.nodes[ parent ].lodGroup = (Int32) scene.lodGroups.size() - 1;
+        if ( parent >= 0 && (size_t) parent < scene.m_nodes.size() && scene.m_nodes[ parent ].lodGroup < 0 )
+            scene.m_nodes[ parent ].lodGroup = (Int32) scene.m_lodGroups.size() - 1;
         ++made;
     }
     if ( duplicates > 0 )
@@ -429,14 +429,14 @@ CUnityModel::MakeNamesUnique( void )
 
     m_fileNames.clear();
     GUCEF::set< CORE::CString > taken;
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        m_fileNames.push_back( scene.nodes[ n ].name );
-        CORE::CString name = scene.nodes[ n ].name;
+        m_fileNames.push_back( scene.m_nodes[ n ].name );
+        CORE::CString name = scene.m_nodes[ n ].name;
         for ( UInt32 suffix=1; taken.find( name ) != taken.end(); ++suffix )
-            name = scene.nodes[ n ].name + " " + CORE::UInt32ToString( suffix );
+            name = scene.m_nodes[ n ].name + " " + CORE::UInt32ToString( suffix );
         taken.insert( name );
-        scene.nodes[ n ].name = name;
+        scene.m_nodes[ n ].name = name;
     }
     m_computedIds.clear();
     m_idsComputed = false;
@@ -472,13 +472,13 @@ CUnityModel::AddComputedIds( UInt32 node, const CORE::CString& name, const CORE:
         AddComputedId( types[ t ], 0 == t ? path : path + "/" + types[ t ], (Int32) node, pathCounts );
     }
 
-    const ASSETCONVERTER::CAssetNode& item = scene.nodes[ node ];
+    const ASSETCONVERTER::CAssetNode& item = scene.m_nodes[ node ];
     for ( size_t c=0; c<item.children.size(); ++c )
     {
         const UInt32 child = item.children[ c ];
-        if ( child >= scene.nodes.size() )
+        if ( child >= scene.m_nodes.size() )
             continue;
-        const CORE::CString& childName = child < m_fileNames.size() ? m_fileNames[ child ] : scene.nodes[ child ].name;
+        const CORE::CString& childName = child < m_fileNames.size() ? m_fileNames[ child ] : scene.m_nodes[ child ].name;
         AddComputedIds( child, childName, path + "/" + childName, nameCounts, pathCounts );
     }
 }
@@ -500,34 +500,34 @@ CUnityModel::ComputeIds( void ) const
     TIdCounts pathCounts;
     static const CORE::CString rootName = "//RootNode";
     static const CORE::CString rootPath = "//RootNode/root";
-    if ( 1 == scene.rootNodes.size() )
+    if ( 1 == scene.m_rootNodes.size() )
     {
-        AddComputedIds( scene.rootNodes[ 0 ], rootName, rootPath, nameCounts, pathCounts );
+        AddComputedIds( scene.m_rootNodes[ 0 ], rootName, rootPath, nameCounts, pathCounts );
     }
     else
     {
-        for ( size_t r=0; r<scene.rootNodes.size(); ++r )
+        for ( size_t r=0; r<scene.m_rootNodes.size(); ++r )
         {
-            const UInt32 top = scene.rootNodes[ r ];
-            if ( top >= scene.nodes.size() )
+            const UInt32 top = scene.m_rootNodes[ r ];
+            if ( top >= scene.m_nodes.size() )
                 continue;
-            const CORE::CString& topName = top < m_fileNames.size() ? m_fileNames[ top ] : scene.nodes[ top ].name;
+            const CORE::CString& topName = top < m_fileNames.size() ? m_fileNames[ top ] : scene.m_nodes[ top ].name;
             AddComputedIds( top, topName, rootPath + "/" + topName, nameCounts, pathCounts );
         }
     }
 
     // the meshes by their names: Unity names the mesh of a node after the node
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        if ( scene.nodes[ n ].mesh < 0 )
+        if ( scene.m_nodes[ n ].mesh < 0 )
             continue;
-        const CORE::CString& fileName = n < m_fileNames.size() ? m_fileNames[ n ] : scene.nodes[ n ].name;
+        const CORE::CString& fileName = n < m_fileNames.size() ? m_fileNames[ n ] : scene.m_nodes[ n ].name;
         AddComputedId( "Mesh", fileName, (Int32) n, nameCounts );
-        const UInt32 mesh = (UInt32) scene.nodes[ n ].mesh;
-        if ( mesh < scene.meshes.size() && !scene.meshes[ mesh ].name.IsNULLOrEmpty() && scene.meshes[ mesh ].name != fileName )
+        const UInt32 mesh = (UInt32) scene.m_nodes[ n ].mesh;
+        if ( mesh < scene.m_meshes.size() && !scene.m_meshes[ mesh ].name.IsNULLOrEmpty() && scene.m_meshes[ mesh ].name != fileName )
         {
             TIdCounts own;
-            AddComputedId( "Mesh", scene.meshes[ mesh ].name, (Int32) n, own );
+            AddComputedId( "Mesh", scene.m_meshes[ mesh ].name, (Int32) n, own );
         }
     }
 }
@@ -560,13 +560,13 @@ CUnityModel::FindNamedNode( const CORE::CString& name, UInt32 rank, bool withMes
 {GUCEF_TRACE;
 
     // the unique name Unity gives the node, else the name of the file with the rank among equal names
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
-        if ( ( !withMesh || scene.nodes[ n ].mesh >= 0 ) && scene.nodes[ n ].name == name && ( 0 == rank || n >= m_fileNames.size() || m_fileNames[ n ] != name ) )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
+        if ( ( !withMesh || scene.m_nodes[ n ].mesh >= 0 ) && scene.m_nodes[ n ].name == name && ( 0 == rank || n >= m_fileNames.size() || m_fileNames[ n ] != name ) )
             return (Int32) n;
     UInt32 seen = 0;
-    for ( size_t n=0; n<scene.nodes.size() && n<m_fileNames.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size() && n<m_fileNames.size(); ++n )
     {
-        if ( withMesh && scene.nodes[ n ].mesh < 0 )
+        if ( withMesh && scene.m_nodes[ n ].mesh < 0 )
             continue;
         if ( m_fileNames[ n ] != name )
             continue;
@@ -590,17 +590,17 @@ CUnityModel::FindMeshNode( Int64 fileId, const CORE::CString& nameHint, bool* gu
     {
         // without an entry: the ID Unity computes from the name of the mesh
         const Int32 computed = FindComputedId( fileId );
-        if ( computed >= 0 && scene.nodes[ computed ].mesh >= 0 )
+        if ( computed >= 0 && scene.m_nodes[ computed ].mesh >= 0 )
             return computed;
 
         // else the only mesh of the model, else the mesh node with the name of the user
         Int32 found = -1;
         bool single = true;
-        for ( size_t n=0; n<scene.nodes.size(); ++n )
+        for ( size_t n=0; n<scene.m_nodes.size(); ++n )
         {
-            if ( scene.nodes[ n ].mesh < 0 )
+            if ( scene.m_nodes[ n ].mesh < 0 )
                 continue;
-            if ( found >= 0 && scene.nodes[ found ].mesh != scene.nodes[ n ].mesh )
+            if ( found >= 0 && scene.m_nodes[ found ].mesh != scene.m_nodes[ n ].mesh )
                 single = false;
             if ( found < 0 )
                 found = (Int32) n;
@@ -621,12 +621,12 @@ CUnityModel::FindMeshNode( Int64 fileId, const CORE::CString& nameHint, bool* gu
         return node;
 
     // the name of the mesh rather than that of its node
-    for ( size_t m=0; m<scene.meshes.size(); ++m )
+    for ( size_t m=0; m<scene.m_meshes.size(); ++m )
     {
-        if ( scene.meshes[ m ].name != entry.name )
+        if ( scene.m_meshes[ m ].name != entry.name )
             continue;
-        for ( size_t n=0; n<scene.nodes.size(); ++n )
-            if ( scene.nodes[ n ].mesh == (Int32) m )
+        for ( size_t n=0; n<scene.m_nodes.size(); ++n )
+            if ( scene.m_nodes[ n ].mesh == (Int32) m )
                 return (Int32) n;
     }
     return -1;
@@ -638,7 +638,7 @@ Int32
 CUnityModel::GetRootNode( void ) const
 {GUCEF_TRACE;
 
-    return 1 == scene.rootNodes.size() ? (Int32) scene.rootNodes[ 0 ] : -1;
+    return 1 == scene.m_rootNodes.size() ? (Int32) scene.m_rootNodes[ 0 ] : -1;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -740,24 +740,24 @@ CUnityModel::ApplyClips( CUnityProject& project, CORE::CDataNode& clipIds )
     if ( hasMeta && !meta.importBlendShapes )
     {
         UInt32 dropped = 0;
-        for ( size_t m=0; m<scene.meshes.size(); ++m )
-            for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
+        for ( size_t m=0; m<scene.m_meshes.size(); ++m )
+            for ( size_t s=0; s<scene.m_meshes[ m ].subMeshes.size(); ++s )
             {
-                dropped += (UInt32) scene.meshes[ m ].subMeshes[ s ].morphTargets.size();
-                scene.meshes[ m ].subMeshes[ s ].morphTargets.clear();
+                dropped += (UInt32) scene.m_meshes[ m ].subMeshes[ s ].m_morphTargets.size();
+                scene.m_meshes[ m ].subMeshes[ s ].m_morphTargets.clear();
             }
         UInt32 droppedChannels = 0;
-        for ( size_t a=0; a<scene.animations.size(); ++a )
+        for ( size_t a=0; a<scene.m_animations.size(); ++a )
         {
             ASSETCONVERTER::CAssetAnimation::TChannelVector kept;
-            for ( size_t c=0; c<scene.animations[ a ].channels.size(); ++c )
+            for ( size_t c=0; c<scene.m_animations[ a ].channels.size(); ++c )
             {
-                if ( ASSETCONVERTER::ANIMATIONPATH_WEIGHTS == scene.animations[ a ].channels[ c ].path )
+                if ( ASSETCONVERTER::ANIMATIONPATH_WEIGHTS == scene.m_animations[ a ].channels[ c ].path )
                     ++droppedChannels;
                 else
-                    kept.push_back( scene.animations[ a ].channels[ c ] );
+                    kept.push_back( scene.m_animations[ a ].channels[ c ] );
             }
-            scene.animations[ a ].channels.swap( kept );
+            scene.m_animations[ a ].channels.swap( kept );
         }
         if ( dropped > 0 || droppedChannels > 0 )
             project.Info( subject, "the .meta file does not import blend shapes: " + CORE::UInt32ToString( dropped ) + " morph target(s) and " +
@@ -765,12 +765,12 @@ CUnityModel::ApplyClips( CUnityProject& project, CORE::CDataNode& clipIds )
     }
     if ( hasMeta && !meta.importAnimation )
     {
-        if ( !scene.animations.empty() )
-            project.Skip( subject, "the .meta file does not import the animation of the model: " + CORE::UInt32ToString( (UInt32) scene.animations.size() ) + " take(s) left out" );
-        scene.animations.clear();
+        if ( !scene.m_animations.empty() )
+            project.Skip( subject, "the .meta file does not import the animation of the model: " + CORE::UInt32ToString( (UInt32) scene.m_animations.size() ) + " take(s) left out" );
+        scene.m_animations.clear();
         return;
     }
-    if ( scene.animations.empty() )
+    if ( scene.m_animations.empty() )
         return;
     if ( hasMeta && 3 == meta.animationType )
         project.Info( subject, "the model is a humanoid rig in Unity: its takes are converted as generic transform curves, the retargeting is not converted" );
@@ -782,17 +782,17 @@ CUnityModel::ApplyClips( CUnityProject& project, CORE::CDataNode& clipIds )
     if ( !hasMeta || meta.clips.empty() )
     {
         // the takes as they are, with the ID of the entry that names them
-        for ( size_t a=0; a<scene.animations.size(); ++a )
+        for ( size_t a=0; a<scene.m_animations.size(); ++a )
         {
             for ( size_t i=0; i<clipEntryIds.size(); ++i )
             {
                 CUnityMeta::SIdEntry entry;
-                if ( meta.TryGetIdEntry( clipEntryIds[ i ], entry ) && entry.name == scene.animations[ a ].name )
+                if ( meta.TryGetIdEntry( clipEntryIds[ i ], entry ) && entry.name == scene.m_animations[ a ].name )
                 {
                     CORE::CDataNode* item = clipIds.AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
                     item->SetAttribute( "name", entry.name );
                     item->SetAttribute( "fileID", clipEntryIds[ i ] );
-                    item->SetAttribute( "take", scene.animations[ a ].name );
+                    item->SetAttribute( "take", scene.m_animations[ a ].name );
                 }
             }
         }
@@ -800,7 +800,7 @@ CUnityModel::ApplyClips( CUnityProject& project, CORE::CDataNode& clipIds )
     }
 
     ASSETCONVERTER::CAssetScene::TAnimationVector takes;
-    takes.swap( scene.animations );
+    takes.swap( scene.m_animations );
     for ( size_t c=0; c<meta.clips.size(); ++c )
     {
         const CUnityClipAnimation& split = meta.clips[ c ];
@@ -844,7 +844,7 @@ CUnityModel::ApplyClips( CUnityProject& project, CORE::CDataNode& clipIds )
             event.time = event.time * ( clipDuration < 0.0f ? -clipDuration : clipDuration );
             clip.events.push_back( event );
         }
-        scene.animations.push_back( clip );
+        scene.m_animations.push_back( clip );
 
         CORE::CDataNode* item = clipIds.AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
         item->SetAttribute( "name", split.name );

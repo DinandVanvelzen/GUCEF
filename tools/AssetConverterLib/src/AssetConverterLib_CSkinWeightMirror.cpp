@@ -55,8 +55,8 @@ typedef GUCEF::map< CORE::CString, UInt32 > TNameIndexMap;
 bool
 HasInfluences( const CAssetSubMesh& subMesh )
 {
-    const size_t count = (size_t) subMesh.GetVertexCount() * subMesh.influencesPerVertex;
-    return subMesh.IsSkinned() && count > 0 && subMesh.joints.size() >= count && subMesh.weights.size() >= count;
+    const size_t count = (size_t) subMesh.GetVertexCount() * subMesh.m_influencesPerVertex;
+    return subMesh.IsSkinned() && count > 0 && subMesh.m_joints.size() >= count && subMesh.m_weights.size() >= count;
 }
 
 /** The weights of one vertex, gathered per joint; kept between vertices so it allocates only once */
@@ -171,10 +171,10 @@ CSkinWeightMirror::GetSkinnedMeshes( const CAssetScene& scene, Int32 skin, TUInt
 {GUCEF_TRACE;
 
     meshes.clear();
-    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    for ( size_t n=0; n<scene.m_nodes.size(); ++n )
     {
-        const CAssetNode& node = scene.nodes[ n ];
-        if ( node.skin != skin || node.mesh < 0 || (size_t) node.mesh >= scene.meshes.size() )
+        const CAssetNode& node = scene.m_nodes[ n ];
+        if ( node.skin != skin || node.mesh < 0 || (size_t) node.mesh >= scene.m_meshes.size() )
             continue;
         bool seen = false;
         for ( size_t i=0; i<meshes.size() && !seen; ++i )
@@ -197,7 +197,7 @@ CSkinWeightMirror::GetDefaultTolerance( const CAssetScene& scene, Int32 skin )
     const CSkinWeightTransfer::TMatrix identity = CSkinWeightTransfer::TMatrix::Identity();
     for ( size_t m=0; m<meshes.size(); ++m )
     {
-        const CAssetMesh& mesh = scene.meshes[ meshes[ m ] ];
+        const CAssetMesh& mesh = scene.m_meshes[ meshes[ m ] ];
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
         {
             Float64 subLo[ 3 ], subHi[ 3 ];
@@ -237,12 +237,12 @@ CSkinWeightMirror::Mirror( const CAssetScene& scene, Int32 skin, const CRigMirro
     result.clear();
     statistics = SStatistics();
     m_transfer.Clear();
-    if ( skin < 0 || (size_t) skin >= scene.skins.size() )
+    if ( skin < 0 || (size_t) skin >= scene.m_skins.size() )
     {
         problem = "the scene has no skin " + CORE::Int32ToString( skin );
         return false;
     }
-    const UInt32 jointCount = (UInt32) scene.skins[ skin ].joints.size();
+    const UInt32 jointCount = (UInt32) scene.m_skins[ skin ].joints.size();
     if ( 0 == jointCount || jointNames.size() != jointCount || partners.size() != jointCount || 0 == sourceSide || plane.axis > 2 )
     {
         problem = "the mirror needs a name and a partner for every joint of the skin, and a side";
@@ -291,16 +291,16 @@ CSkinWeightMirror::Mirror( const CAssetScene& scene, Int32 skin, const CRigMirro
     UInt32 width = 4;
     for ( size_t m=0; m<meshes.size(); ++m )
     {
-        const CAssetMesh& mesh = scene.meshes[ meshes[ m ] ];
+        const CAssetMesh& mesh = scene.m_meshes[ meshes[ m ] ];
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
         {
             const CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-            if ( !HasInfluences( subMesh ) || subMesh.indices.size() < 3 )
+            if ( !HasInfluences( subMesh ) || subMesh.m_indices.size() < 3 )
                 continue;
             if ( !m_transfer.AddSourceSubMesh( subMesh, mirroredNames, CSkinWeightTransfer::TMatrix::Identity(), problem ) )
                 return false;
-            if ( subMesh.influencesPerVertex > width )
-                width = subMesh.influencesPerVertex;
+            if ( subMesh.m_influencesPerVertex > width )
+                width = subMesh.m_influencesPerVertex;
             ++surfaces;
         }
     }
@@ -324,7 +324,7 @@ CSkinWeightMirror::Mirror( const CAssetScene& scene, Int32 skin, const CRigMirro
     gathered.touched.reserve( jointCount );
     for ( size_t m=0; m<meshes.size(); ++m )
     {
-        const CAssetMesh& mesh = scene.meshes[ meshes[ m ] ];
+        const CAssetMesh& mesh = scene.m_meshes[ meshes[ m ] ];
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
         {
             const CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
@@ -338,7 +338,7 @@ CSkinWeightMirror::Mirror( const CAssetScene& scene, Int32 skin, const CRigMirro
             for ( size_t b=0; b<matched.boneTable.size(); ++b )
                 tableJoint[ b ] = jointOfName[ matched.boneTable[ b ] ];
 
-            const UInt32 influences = subMesh.influencesPerVertex;
+            const UInt32 influences = subMesh.m_influencesPerVertex;
             const UInt32 maxInfluences = settings.maxInfluences > 0 ? settings.maxInfluences : ( influences > 4 ? influences : 4 );
             TUInt32Vector vertices;
             TUInt32List pickedJoints;
@@ -357,12 +357,12 @@ CSkinWeightMirror::Mirror( const CAssetScene& scene, Int32 skin, const CRigMirro
                 for ( UInt32 k=0; k<influences; ++k )
                 {
                     const size_t i = (size_t) v * influences + k;
-                    if ( subMesh.weights[ i ] <= 0.0f || subMesh.joints[ i ] >= jointCount )
+                    if ( subMesh.m_weights[ i ] <= 0.0f || subMesh.m_joints[ i ] >= jointCount )
                         continue;
-                    onSource = onSource || 0 != isSource[ subMesh.joints[ i ] ];
-                    onDestination = onDestination || 0 != isDestination[ subMesh.joints[ i ] ];
+                    onSource = onSource || 0 != isSource[ subMesh.m_joints[ i ] ];
+                    onDestination = onDestination || 0 != isDestination[ subMesh.m_joints[ i ] ];
                 }
-                const Float64 distance = plane.GetSignedDistance( &subMesh.positions[ (size_t) v * 3 ] );
+                const Float64 distance = plane.GetSignedDistance( &subMesh.m_positions[ (size_t) v * 3 ] );
                 if ( distance <= band && distance >= -band )
                 {
                     if ( !onSource && !onDestination )
@@ -370,10 +370,10 @@ CSkinWeightMirror::Mirror( const CAssetScene& scene, Int32 skin, const CRigMirro
                     for ( UInt32 k=0; k<influences; ++k )
                     {
                         const size_t i = (size_t) v * influences + k;
-                        if ( subMesh.weights[ i ] <= 0.0f || subMesh.joints[ i ] >= jointCount )
+                        if ( subMesh.m_weights[ i ] <= 0.0f || subMesh.m_joints[ i ] >= jointCount )
                             continue;
-                        gathered.Add( subMesh.joints[ i ], 0.5 * subMesh.weights[ i ] );
-                        gathered.Add( partners[ subMesh.joints[ i ] ], 0.5 * subMesh.weights[ i ] );
+                        gathered.Add( subMesh.m_joints[ i ], 0.5 * subMesh.m_weights[ i ] );
+                        gathered.Add( partners[ subMesh.m_joints[ i ] ], 0.5 * subMesh.m_weights[ i ] );
                     }
                     ++statistics.symmetrisedCount;
                 }

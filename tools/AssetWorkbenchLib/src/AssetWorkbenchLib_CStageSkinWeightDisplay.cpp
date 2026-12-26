@@ -517,20 +517,20 @@ CStageSkinWeightDisplay::BindScene( const ASSETCONVERTER::CAssetScene& scene, UI
 {GUCEF_TRACE;
 
     m_bound = false;
-    if ( !IsAttached() || mesh >= (UInt32) scene.meshes.size() || skin >= (UInt32) scene.skins.size() )
+    if ( !IsAttached() || mesh >= (UInt32) scene.m_meshes.size() || skin >= (UInt32) scene.m_skins.size() )
     {
         problem = "the scene does not have the mesh that is shown";
         return false;
     }
     // the joints of the skin to the bones by name
-    const ASSETCONVERTER::CAssetSkin& source = scene.skins[ skin ];
+    const ASSETCONVERTER::CAssetSkin& source = scene.m_skins[ skin ];
     m_jointBones.assign( source.joints.size(), 0 );
     for ( size_t j=0; j<source.joints.size(); ++j )
     {
         bool found = false;
-        if ( source.joints[ j ] < scene.nodes.size() )
+        if ( source.joints[ j ] < scene.m_nodes.size() )
         {
-            const CORE::CString& name = scene.nodes[ source.joints[ j ] ].name;
+            const CORE::CString& name = scene.m_nodes[ source.joints[ j ] ].name;
             for ( size_t b=0; b<m_boneNames.size() && !found; ++b )
             {
                 if ( m_boneNames[ b ] == name )
@@ -546,7 +546,7 @@ CStageSkinWeightDisplay::BindScene( const ASSETCONVERTER::CAssetScene& scene, UI
 
     // the vertices: the cooker keeps their order and puts whole submeshes one after another, so a run of the display is a submesh
     // of the scene; what does not match that way is found by its position
-    const ASSETCONVERTER::CAssetMesh& meshSource = scene.meshes[ mesh ];
+    const ASSETCONVERTER::CAssetMesh& meshSource = scene.m_meshes[ mesh ];
     GUCEF::vector< UInt32 > starts;
     UInt32 sceneCount = 0;
     for ( size_t s=0; s<meshSource.subMeshes.size(); ++s )
@@ -571,7 +571,7 @@ CStageSkinWeightDisplay::BindScene( const ASSETCONVERTER::CAssetScene& scene, UI
                 const UInt32 count = subMesh.GetVertexCount();
                 if ( 0 != used[ s ] || 0 == count || count > m_setCount[ set ] - offset )
                     continue;
-                if ( 0 != ::memcmp( &subMesh.positions[ 0 ], &m_positions[ (size_t) at * 3 ], (size_t) count * 3 * sizeof( Float32 ) ) )
+                if ( 0 != ::memcmp( &subMesh.m_positions[ 0 ], &m_positions[ (size_t) at * 3 ], (size_t) count * 3 * sizeof( Float32 ) ) )
                     continue;
                 for ( UInt32 v=0; v<count; ++v )
                     sceneOf[ at + v ] = starts[ s ] + v;
@@ -588,7 +588,7 @@ CStageSkinWeightDisplay::BindScene( const ASSETCONVERTER::CAssetScene& scene, UI
             {
                 for ( size_t s=0; s<meshSource.subMeshes.size(); ++s )
                     for ( UInt32 v=0; v<meshSource.subMeshes[ s ].GetVertexCount(); ++v )
-                        byPosition[ CPositionKey( &meshSource.subMeshes[ s ].positions[ (size_t) v * 3 ] ) ] = starts[ s ] + v;
+                        byPosition[ CPositionKey( &meshSource.subMeshes[ s ].m_positions[ (size_t) v * 3 ] ) ] = starts[ s ] + v;
             }
             const UInt32 at = m_setFirst[ set ] + offset;
             GUCEF::map< CPositionKey, UInt32 >::const_iterator i = byPosition.find( CPositionKey( &m_positions[ (size_t) at * 3 ] ) );
@@ -649,13 +649,13 @@ CStageSkinWeightDisplay::ReadSceneVertex( const ASSETCONVERTER::CAssetSubMesh& s
         bones[ k ] = 0;
         weights[ k ] = 0.0f;
     }
-    const UInt32 n = subMesh.influencesPerVertex;
+    const UInt32 n = subMesh.m_influencesPerVertex;
     for ( UInt32 i=0; i<n; ++i )
     {
         const size_t at = (size_t) vertex * n + i;
-        if ( at >= subMesh.weights.size() || at >= subMesh.joints.size() || !( subMesh.weights[ at ] > 0.0f ) )
+        if ( at >= subMesh.m_weights.size() || at >= subMesh.m_joints.size() || !( subMesh.m_weights[ at ] > 0.0f ) )
             continue;
-        KeepStrongest( subMesh.weights[ at ], (UInt16) subMesh.joints[ at ], bones, weights );
+        KeepStrongest( subMesh.m_weights[ at ], (UInt16) subMesh.m_joints[ at ], bones, weights );
     }
     Float32 sum = 0.0f;
     for ( UInt32 k=0; k<(UInt32) Influences; ++k )
@@ -671,11 +671,11 @@ UInt32
 CStageSkinWeightDisplay::SyncFromScene( const ASSETCONVERTER::CAssetScene& scene )
 {GUCEF_TRACE;
 
-    if ( !m_bound || m_boundMesh >= (UInt32) scene.meshes.size() )
+    if ( !m_bound || m_boundMesh >= (UInt32) scene.m_meshes.size() )
         return 0;
     const UInt32 before = m_dirtyCount;
     UInt32 sceneVertex = 0;
-    const ASSETCONVERTER::CAssetMesh& mesh = scene.meshes[ m_boundMesh ];
+    const ASSETCONVERTER::CAssetMesh& mesh = scene.m_meshes[ m_boundMesh ];
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
         const ASSETCONVERTER::CAssetSubMesh& subMesh = mesh.subMeshes[ s ];

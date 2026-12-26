@@ -126,17 +126,17 @@ MakeBox( UInt32 cells, Float32 slope )
                 TVector3 p = corner + along * ( (Float32) u / (Float32) cells ) + up * ( (Float32) v / (Float32) cells );
                 p.y += ( 1.0f - 0.5f * p.y ) * slope * ( p.x + 1.0f );
                 const Float32 values[ 6 ] = { p.x, p.y, p.z, normal.x, normal.y, normal.z };
-                subMesh.positions.insert( subMesh.positions.end(), values, values + 3 );
-                subMesh.normals.insert( subMesh.normals.end(), values + 3, values + 6 );
-                subMesh.uvSets[ 0 ].push_back( ( (Float32) ( side % 3 ) + 0.1f + 0.8f * (Float32) u / (Float32) cells ) / 3.0f );
-                subMesh.uvSets[ 0 ].push_back( ( (Float32) ( side / 3 ) + 0.1f + 0.8f * (Float32) v / (Float32) cells ) / 2.0f );
+                subMesh.m_positions.insert( subMesh.m_positions.end(), values, values + 3 );
+                subMesh.m_normals.insert( subMesh.m_normals.end(), values + 3, values + 6 );
+                subMesh.m_uvSets[ 0 ].push_back( ( (Float32) ( side % 3 ) + 0.1f + 0.8f * (Float32) u / (Float32) cells ) / 3.0f );
+                subMesh.m_uvSets[ 0 ].push_back( ( (Float32) ( side / 3 ) + 0.1f + 0.8f * (Float32) v / (Float32) cells ) / 2.0f );
             }
         for ( UInt32 v=0; v<cells; ++v )
             for ( UInt32 u=0; u<cells; ++u )
             {
                 const UInt32 a = first + v * ( cells + 1 ) + u;
                 const UInt32 corners[ 6 ] = { a, a + 1, a + cells + 2, a, a + cells + 2, a + cells + 1 };
-                subMesh.indices.insert( subMesh.indices.end(), corners, corners + 6 );
+                subMesh.m_indices.insert( subMesh.m_indices.end(), corners, corners + 6 );
             }
     }
     return subMesh;
@@ -148,23 +148,23 @@ MakeSkinnedBall( UInt32 columns, UInt32 rows )
 {GUCEF_TRACE;
 
     CAssetSubMesh subMesh;
-    subMesh.influencesPerVertex = 2;
+    subMesh.m_influencesPerVertex = 2;
     for ( UInt32 r=0; r<=rows; ++r )
         for ( UInt32 c=0; c<=columns; ++c )
         {
             const Float32 down = 3.14159265f * (Float32) r / (Float32) rows, turn = 6.28318531f * (Float32) c / (Float32) columns;
             const Float32 n[ 3 ] = { sinf( down ) * sinf( turn ), cosf( down ), sinf( down ) * cosf( turn ) };
             const Float32 height = 0.5f + 0.5f * n[ 1 ];
-            subMesh.positions.insert( subMesh.positions.end(), n, n + 3 );
-            subMesh.normals.insert( subMesh.normals.end(), n, n + 3 );
-            subMesh.uvSets[ 0 ].push_back( (Float32) c / (Float32) columns );
-            subMesh.uvSets[ 0 ].push_back( (Float32) r / (Float32) rows );
+            subMesh.m_positions.insert( subMesh.m_positions.end(), n, n + 3 );
+            subMesh.m_normals.insert( subMesh.m_normals.end(), n, n + 3 );
+            subMesh.m_uvSets[ 0 ].push_back( (Float32) c / (Float32) columns );
+            subMesh.m_uvSets[ 0 ].push_back( (Float32) r / (Float32) rows );
             const Float32 colour[ 4 ] = { height, height, height, 1.0f };
-            subMesh.colours.insert( subMesh.colours.end(), colour, colour + 4 );
-            subMesh.joints.push_back( 0 );
-            subMesh.joints.push_back( 1 );
-            subMesh.weights.push_back( 1.0f - height );
-            subMesh.weights.push_back( height );
+            subMesh.m_colours.insert( subMesh.m_colours.end(), colour, colour + 4 );
+            subMesh.m_joints.push_back( 0 );
+            subMesh.m_joints.push_back( 1 );
+            subMesh.m_weights.push_back( 1.0f - height );
+            subMesh.m_weights.push_back( height );
         }
     for ( UInt32 r=0; r<rows; ++r )
         for ( UInt32 c=0; c<columns; ++c )
@@ -173,7 +173,7 @@ MakeSkinnedBall( UInt32 columns, UInt32 rows )
             const UInt32 corners[ 6 ] = { a, a + columns + 1, a + columns + 2, a, a + columns + 2, a + 1 };
             for ( UInt32 t=0; t<2; ++t )
                 if ( !( 0 == r && 1 == t ) && !( rows - 1 == r && 0 == t ) )
-                    subMesh.indices.insert( subMesh.indices.end(), corners + t*3, corners + t*3 + 3 );
+                    subMesh.m_indices.insert( subMesh.m_indices.end(), corners + t*3, corners + t*3 + 3 );
         }
     return subMesh;
 }
@@ -187,11 +187,11 @@ MakeScene( CAssetScene& scene, const CAssetSubMesh& subMesh )
     mesh.name = "Article";
     mesh.subMeshes.push_back( subMesh );
     CAssetMaterial material;
-    material.name = "own";
-    mesh.subMeshes[ 0 ].materialIndex = 0;
-    scene.materials.push_back( material );
-    scene.meshes.push_back( mesh );
-    scene.nodes[ scene.AddNode( "Article" ) ].mesh = 0;
+    material.m_name = "own";
+    mesh.subMeshes[ 0 ].m_materialIndex = 0;
+    scene.m_materials.push_back( material );
+    scene.m_meshes.push_back( mesh );
+    scene.m_nodes[ scene.AddNode( "Article" ) ].mesh = 0;
 }
 
 /** The number of triangles whose plane looks down */
@@ -201,12 +201,12 @@ CountDown( const CAssetMesh& mesh )
 
     UInt32 count = 0;
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-        for ( size_t i=0; i+2<mesh.subMeshes[ s ].indices.size(); i+=3 )
+        for ( size_t i=0; i+2<mesh.subMeshes[ s ].m_indices.size(); i+=3 )
         {
             TVector3 corners[ 3 ];
             for ( UInt32 c=0; c<3; ++c )
             {
-                const Float32* const p = &mesh.subMeshes[ s ].positions[ (size_t) mesh.subMeshes[ s ].indices[ i+c ] * 3 ];
+                const Float32* const p = &mesh.subMeshes[ s ].m_positions[ (size_t) mesh.subMeshes[ s ].m_indices[ i+c ] * 3 ];
                 corners[ c ] = TVector3( p[ 0 ], p[ 1 ], p[ 2 ] );
             }
             TVector3 normal = ( corners[ 1 ] - corners[ 0 ] ).Cross( corners[ 2 ] - corners[ 0 ] );
@@ -237,7 +237,7 @@ PerformViewAwareReductionTests( void )
         for ( size_t t=0; t<192; ++t )
             ASSERT_TRUE( hidden[ 0 ][ t ] == ( t >= 160 ) );
         ASSERT_TRUE( CHiddenTriangleFinder::CanRemove( box, 0 ) );
-        CAssetMesh rest( box.meshes[ 0 ] );
+        CAssetMesh rest( box.m_meshes[ 0 ] );
         CHiddenTriangleFinder::Remove( rest, hidden );
         ASSERT_TRUE( 160 == rest.GetTriangleCount() && 0 == CountDown( rest ) && 125 == rest.subMeshes[ 0 ].GetVertexCount() );
         // from below it shows
@@ -262,14 +262,14 @@ PerformViewAwareReductionTests( void )
         CAssetScene scene;
         MakeScene( scene, MakeBox( 2, 0.0f ) );
         CAssetSubMesh inside = MakeBox( 1, 0.0f );
-        for ( size_t p=0; p<inside.positions.size(); ++p )
-            inside.positions[ p ] = 0.5f * inside.positions[ p ] + ( 1 == p % 3 ? 0.5f : 0.0f );
-        inside.materialIndex = 1;
-        scene.materials.push_back( CAssetMaterial() );
-        scene.meshes[ 0 ].subMeshes.push_back( inside );
+        for ( size_t p=0; p<inside.m_positions.size(); ++p )
+            inside.m_positions[ p ] = 0.5f * inside.m_positions[ p ] + ( 1 == p % 3 ? 0.5f : 0.0f );
+        inside.m_materialIndex = 1;
+        scene.m_materials.push_back( CAssetMaterial() );
+        scene.m_meshes[ 0 ].subMeshes.push_back( inside );
         CHiddenTriangleFinder::TTrianglesVector hidden;
         ASSERT_TRUE( 8 + 11 == CHiddenTriangleFinder::Find( scene, 0, 15.0f, hidden ) );
-        scene.materials[ 0 ].alphaMode = ALPHAMODE_MASK;
+        scene.m_materials[ 0 ].m_alphaMode = ALPHAMODE_MASK;
         CHiddenTriangleFinder::Find( scene, 0, 15.0f, hidden );
         ASSERT_TRUE( 2 == hidden.size() && 0 == std::count( hidden[ 1 ].begin(), hidden[ 1 ].begin() + 10, true ) );
     }
@@ -286,19 +286,19 @@ PerformViewAwareReductionTests( void )
         MakeScene( scene, MakeBox( 8, 0.0f ) );
         CMeshSimplifyGuide::TVertexFlagsVector flags;
         const CHiddenTriangleFinder::TTrianglesVector none;
-        ASSERT_TRUE( CSilhouetteFinder::Find( scene, 0, scene.meshes[ 0 ], none, 15.0f, 0, flags ) > 8 );
-        const CAssetSubMesh& subMesh = scene.meshes[ 0 ].subMeshes[ 0 ];
+        ASSERT_TRUE( CSilhouetteFinder::Find( scene, 0, scene.m_meshes[ 0 ], none, 15.0f, 0, flags ) > 8 );
+        const CAssetSubMesh& subMesh = scene.m_meshes[ 0 ].subMeshes[ 0 ];
         ASSERT_TRUE( 1 == flags.size() && flags[ 0 ].size() == subMesh.GetVertexCount() );
         for ( UInt32 v=0; v<subMesh.GetVertexCount(); ++v )
         {
             UInt32 limits = 0;
             for ( UInt32 c=0; c<3; ++c )
-                if ( Near( 1.0f, fabsf( subMesh.positions[ (size_t) v*3+c ] - ( 1 == c ? 1.0f : 0.0f ) ) ) )
+                if ( Near( 1.0f, fabsf( subMesh.m_positions[ (size_t) v*3+c ] - ( 1 == c ? 1.0f : 0.0f ) ) ) )
                     ++limits;
             ASSERT_TRUE( 0 == flags[ 0 ][ v ] || limits >= 2 );
         }
         CMeshSimplifyGuide::TVertexFlagsVector few;
-        ASSERT_TRUE( 5 == CSilhouetteFinder::Find( scene, 0, scene.meshes[ 0 ], none, 15.0f, 5, few ) );
+        ASSERT_TRUE( 5 == CSilhouetteFinder::Find( scene, 0, scene.m_meshes[ 0 ], none, 15.0f, 5, few ) );
     }
     catch ( ... )
     {
@@ -311,24 +311,24 @@ PerformViewAwareReductionTests( void )
     {
         CAssetScene scene;
         MakeScene( scene, MakeSkinnedBall( 48, 24 ) );
-        const CAssetSubMesh& full = scene.meshes[ 0 ].subMeshes[ 0 ];
+        const CAssetSubMesh& full = scene.m_meshes[ 0 ].subMeshes[ 0 ];
         CMeshSimplifySettings settings;
         CMeshSimplifyGuide nothing, right;
-        right.isImportant.resize( 1 );
+        right.m_isImportant.resize( 1 );
         for ( UInt32 v=0; v<full.GetVertexCount(); ++v )
-            right.isImportant[ 0 ].push_back( full.positions[ (size_t) v*3 ] > 0.2f ? 1 : 0 );
+            right.m_isImportant[ 0 ].push_back( full.m_positions[ (size_t) v*3 ] > 0.2f ? 1 : 0 );
         CAssetMesh plain, same, favoured;
         CMeshSimplifyLevel level;
-        ASSERT_TRUE( CMeshSimplifier::Simplify( scene, scene.meshes[ 0 ], settings, 400, plain, level ) && 0 == level.movedVertices );
-        ASSERT_TRUE( CMeshSimplifier::Simplify( scene, scene.meshes[ 0 ], settings, 400, same, level, &nothing ) );
-        ASSERT_TRUE( plain.subMeshes[ 0 ].indices == same.subMeshes[ 0 ].indices && plain.subMeshes[ 0 ].positions == same.subMeshes[ 0 ].positions && plain.subMeshes[ 0 ].uvSets[ 0 ] == same.subMeshes[ 0 ].uvSets[ 0 ] );
-        ASSERT_TRUE( CMeshSimplifier::Simplify( scene, scene.meshes[ 0 ], settings, 400, favoured, level, &right ) );
+        ASSERT_TRUE( CMeshSimplifier::Simplify( scene, scene.m_meshes[ 0 ], settings, 400, plain, level ) && 0 == level.m_movedVertices );
+        ASSERT_TRUE( CMeshSimplifier::Simplify( scene, scene.m_meshes[ 0 ], settings, 400, same, level, &nothing ) );
+        ASSERT_TRUE( plain.subMeshes[ 0 ].m_indices == same.subMeshes[ 0 ].m_indices && plain.subMeshes[ 0 ].m_positions == same.subMeshes[ 0 ].m_positions && plain.subMeshes[ 0 ].m_uvSets[ 0 ] == same.subMeshes[ 0 ].m_uvSets[ 0 ] );
+        ASSERT_TRUE( CMeshSimplifier::Simplify( scene, scene.m_meshes[ 0 ], settings, 400, favoured, level, &right ) );
         UInt32 counts[ 2 ] = { 0, 0 };
         for ( UInt32 m=0; m<2; ++m )
         {
             const CAssetSubMesh& subMesh = ( 0 == m ? plain : favoured ).subMeshes[ 0 ];
-            for ( size_t p=0; p<subMesh.positions.size(); p+=3 )
-                if ( subMesh.positions[ p ] > 0.2f )
+            for ( size_t p=0; p<subMesh.m_positions.size(); p+=3 )
+                if ( subMesh.m_positions[ p ] > 0.2f )
                     ++counts[ m ];
         }
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ViewAwareReductionTests: " << counts[ 0 ] << " vertices on the right without a guide, " << counts[ 1 ] << " with one" );
@@ -348,40 +348,40 @@ PerformViewAwareReductionTests( void )
         MakeScene( scene, MakeSkinnedBall( 64, 32 ) );
         CMeshSimplifySettings settings;
         CMeshSimplifyGuide guide;
-        guide.isLaidOutAgain = true;
+        guide.m_isLaidOutAgain = true;
         CAssetMesh plain, moved;
         CMeshSimplifyLevel plainLevel, movedLevel;
-        ASSERT_TRUE( CMeshSimplifier::Simplify( scene, scene.meshes[ 0 ], settings, 200, plain, plainLevel ) );
-        ASSERT_TRUE( CMeshSimplifier::Simplify( scene, scene.meshes[ 0 ], settings, 200, moved, movedLevel, &guide ) );
+        ASSERT_TRUE( CMeshSimplifier::Simplify( scene, scene.m_meshes[ 0 ], settings, 200, plain, plainLevel ) );
+        ASSERT_TRUE( CMeshSimplifier::Simplify( scene, scene.m_meshes[ 0 ], settings, 200, moved, movedLevel, &guide ) );
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ViewAwareReductionTests: " << plainLevel.ToString() << "; moved: " << movedLevel.ToString() );
         const CAssetSubMesh& subMesh = moved.subMeshes[ 0 ];
-        ASSERT_TRUE( movedLevel.movedVertices > subMesh.GetVertexCount() / 4 && moved.GetTriangleCount() <= 220 );
-        ASSERT_TRUE( movedLevel.deviation < 0.8f * plainLevel.deviation && movedLevel.deviation < 0.08f );
-        ASSERT_TRUE( 0 == subMesh.GetUvSetCount() && subMesh.HasNormals() && subMesh.weights.size() == (size_t) subMesh.GetVertexCount() * subMesh.influencesPerVertex );
+        ASSERT_TRUE( movedLevel.m_movedVertices > subMesh.GetVertexCount() / 4 && moved.GetTriangleCount() <= 220 );
+        ASSERT_TRUE( movedLevel.m_deviation < 0.8f * plainLevel.m_deviation && movedLevel.m_deviation < 0.08f );
+        ASSERT_TRUE( 0 == subMesh.GetUvSetCount() && subMesh.HasNormals() && subMesh.m_weights.size() == (size_t) subMesh.GetVertexCount() * subMesh.m_influencesPerVertex );
         for ( UInt32 v=0; v<subMesh.GetVertexCount(); ++v )
         {
-            const Float32* const p = &subMesh.positions[ (size_t) v*3 ];
-            const Float32* const n = &subMesh.normals[ (size_t) v*3 ];
+            const Float32* const p = &subMesh.m_positions[ (size_t) v*3 ];
+            const Float32* const n = &subMesh.m_normals[ (size_t) v*3 ];
             TVector3 out( p[ 0 ], p[ 1 ], p[ 2 ] );
             const TVector3 normal( n[ 0 ], n[ 1 ], n[ 2 ] );
             ASSERT_TRUE( Near( 1.0f, normal.GetLength(), 1.0e-3f ) && out.TryNormalize( out, 1.0e-6f ) && normal.Dot( out ) > 0.9f );
             Float32 sum = 0.0f, high = 0.0f;
-            for ( UInt32 i=0; i<subMesh.influencesPerVertex; ++i )
+            for ( UInt32 i=0; i<subMesh.m_influencesPerVertex; ++i )
             {
-                const Float32 weight = subMesh.weights[ (size_t) v * subMesh.influencesPerVertex + i ];
+                const Float32 weight = subMesh.m_weights[ (size_t) v * subMesh.m_influencesPerVertex + i ];
                 ASSERT_TRUE( weight >= 0.0f );
                 sum += weight;
-                if ( 1 == subMesh.joints[ (size_t) v * subMesh.influencesPerVertex + i ] )
+                if ( 1 == subMesh.m_joints[ (size_t) v * subMesh.m_influencesPerVertex + i ] )
                     high += weight;
             }
             ASSERT_TRUE( Near( 1.0f, sum, 1.0e-4f ) && Near( 0.5f + 0.5f * out.y, high, 0.05f ) );
-            ASSERT_TRUE( Near( high, subMesh.colours[ (size_t) v*4 ], 0.02f ) );
+            ASSERT_TRUE( Near( high, subMesh.m_colours[ (size_t) v*4 ], 0.02f ) );
         }
 
         // a largest deviation is measured at vertices of the source: none moves
-        settings.maxDeviation = 0.05f;
-        ASSERT_TRUE( CMeshSimplifier::Simplify( scene, scene.meshes[ 0 ], settings, 0, moved, movedLevel, &guide ) );
-        ASSERT_TRUE( 0 == movedLevel.movedVertices && 1 == moved.subMeshes[ 0 ].GetUvSetCount() );
+        settings.m_maxDeviation = 0.05f;
+        ASSERT_TRUE( CMeshSimplifier::Simplify( scene, scene.m_meshes[ 0 ], settings, 0, moved, movedLevel, &guide ) );
+        ASSERT_TRUE( 0 == movedLevel.m_movedVertices && 1 == moved.subMeshes[ 0 ].GetUvSetCount() );
     }
     catch ( ... )
     {
@@ -396,49 +396,49 @@ PerformViewAwareReductionTests( void )
         CORE::CDataNode wrong;
         CSurfaceTransferSettings settings;
         ASSERT_TRUE( CCanonicalJson::Parse( "{\"seenFrom\":{\"lowestElevation\":30,\"lowestLight\":20,\"removeHidden\":false,\"keepOutlines\":false}}", wrong ) && settings.Deserialize( wrong, problem ) );
-        ASSERT_TRUE( Near( 20.0f, settings.GetLowestView() ) && !settings.removesHidden && !settings.keepsOutlines );
+        ASSERT_TRUE( Near( 20.0f, settings.GetLowestView() ) && !settings.m_removesHidden && !settings.m_keepsOutlines );
         CORE::CDataNode written( "settings", GUCEF_DATATYPE_OBJECT );
         settings.Serialize( written );
         CSurfaceTransferSettings read;
-        ASSERT_TRUE( read.removesHidden && read.keepsOutlines && read.Deserialize( written, problem ) && !read.removesHidden && !read.keepsOutlines && Near( 20.0f, read.lowestLight ) );
+        ASSERT_TRUE( read.m_removesHidden && read.m_keepsOutlines && read.Deserialize( written, problem ) && !read.m_removesHidden && !read.m_keepsOutlines && Near( 20.0f, read.m_lowestLight ) );
         CORE::CDataNode refused;
         ASSERT_TRUE( CCanonicalJson::Parse( "{\"seenFrom\":{\"lowestLight\":100}}", refused ) && !read.Deserialize( refused, problem ) );
 
         CAssetScene full;
         MakeScene( full, MakeBox( 12, 0.0f ) );
-        const UInt32 all = full.meshes[ 0 ].GetTriangleCount();
-        ASSERT_TRUE( CCanonicalJson::Parse( "{\"SimplifyMeshes\":{\"ratio\":0.1},\"TransferSurface\":{}}", full.settings ) );
+        const UInt32 all = full.m_meshes[ 0 ].GetTriangleCount();
+        ASSERT_TRUE( CCanonicalJson::Parse( "{\"SimplifyMeshes\":{\"ratio\":0.1},\"TransferSurface\":{}}", full.m_settings ) );
         CMeshSimplifySettings simplify;
-        simplify.ratio = 0.1f;
+        simplify.m_ratio = 0.1f;
 
         CAssetScene scene( full );
         CConversionReport report;
         UInt32 target = 0;
         ASSERT_TRUE( 1 == CSimplifyMeshesPostProcessor::SimplifyScene( scene, simplify, report ) );
-        ASSERT_TRUE( scene.surfaceTransferSource.NeedsLayout( 0, target ) && target == simplify.GetTargetTriangles( all, all ) );
-        ASSERT_TRUE( 0 == CountDown( scene.meshes[ 0 ] ) && scene.meshes[ 0 ].GetTriangleCount() <= all / 10 + 2 && 0 == scene.meshes[ 0 ].subMeshes[ 0 ].GetUvSetCount() );
-        ASSERT_TRUE( scene.surfaceTransferSource.FindMesh( 0 )->GetTriangleCount() == all );
-        ASSERT_TRUE( 288 == std::count( ( *scene.surfaceTransferSource.FindHiddenTriangles( 0 ) )[ 0 ].begin(), ( *scene.surfaceTransferSource.FindHiddenTriangles( 0 ) )[ 0 ].end(), true ) );
+        ASSERT_TRUE( scene.m_surfaceTransferSource.NeedsLayout( 0, target ) && target == simplify.GetTargetTriangles( all, all ) );
+        ASSERT_TRUE( 0 == CountDown( scene.m_meshes[ 0 ] ) && scene.m_meshes[ 0 ].GetTriangleCount() <= all / 10 + 2 && 0 == scene.m_meshes[ 0 ].subMeshes[ 0 ].GetUvSetCount() );
+        ASSERT_TRUE( scene.m_surfaceTransferSource.FindMesh( 0 )->GetTriangleCount() == all );
+        ASSERT_TRUE( 288 == std::count( ( *scene.m_surfaceTransferSource.FindHiddenTriangles( 0 ) )[ 0 ].begin(), ( *scene.m_surfaceTransferSource.FindHiddenTriangles( 0 ) )[ 0 ].end(), true ) );
 
         // without a new layout the texture coordinates come back
         CSurfaceTransferSettings leave;
-        leave.method = CSurfaceTransferSettings::METHOD_LEAVE;
+        leave.m_method = CSurfaceTransferSettings::METHOD_LEAVE;
         ASSERT_TRUE( 0 == CTransferSurfacePostProcessor::TransferScene( scene, leave, "work/viewaware/none", "box", report ) );
-        ASSERT_TRUE( report.GetItemCount( REPORTITEM_WARNING ) == 1 && scene.surfaceTransferSource.IsEmpty() );
-        ASSERT_TRUE( 1 == scene.meshes[ 0 ].subMeshes[ 0 ].GetUvSetCount() && 0 == CountDown( scene.meshes[ 0 ] ) && scene.meshes[ 0 ].GetTriangleCount() < all / 4 );
-        ASSERT_TRUE( 1 == scene.materials.size() && scene.materials[ 0 ].name == "own" );
+        ASSERT_TRUE( report.GetItemCount( REPORTITEM_WARNING ) == 1 && scene.m_surfaceTransferSource.IsEmpty() );
+        ASSERT_TRUE( 1 == scene.m_meshes[ 0 ].subMeshes[ 0 ].GetUvSetCount() && 0 == CountDown( scene.m_meshes[ 0 ] ) && scene.m_meshes[ 0 ].GetTriangleCount() < all / 4 );
+        ASSERT_TRUE( 1 == scene.m_materials.size() && scene.m_materials[ 0 ].m_name == "own" );
 
         // with the bottom kept, and where something moves the mesh
         CAssetScene kept( full );
-        kept.settings.FindChild( "TransferSurface" )->AddChild( "seenFrom", GUCEF_DATATYPE_OBJECT )->SetAttribute( "removeHidden", false );
-        ASSERT_TRUE( 1 == CSimplifyMeshesPostProcessor::SimplifyScene( kept, simplify, report ) && CountDown( kept.meshes[ 0 ] ) > 0 );
+        kept.m_settings.FindChild( "TransferSurface" )->AddChild( "seenFrom", GUCEF_DATATYPE_OBJECT )->SetAttribute( "removeHidden", false );
+        ASSERT_TRUE( 1 == CSimplifyMeshesPostProcessor::SimplifyScene( kept, simplify, report ) && CountDown( kept.m_meshes[ 0 ] ) > 0 );
         CAssetScene animated( full );
         CAssetAnimation clip;
         clip.channels.resize( 1 );
         clip.channels[ 0 ].targetNode = 0;
-        animated.animations.push_back( clip );
+        animated.m_animations.push_back( clip );
         ASSERT_FALSE( CHiddenTriangleFinder::CanRemove( animated, 0 ) );
-        ASSERT_TRUE( 1 == CSimplifyMeshesPostProcessor::SimplifyScene( animated, simplify, report ) && CountDown( animated.meshes[ 0 ] ) > 0 );
+        ASSERT_TRUE( 1 == CSimplifyMeshesPostProcessor::SimplifyScene( animated, simplify, report ) && CountDown( animated.m_meshes[ 0 ] ) > 0 );
     }
     catch ( ... )
     {
@@ -453,11 +453,11 @@ PerformViewAwareReductionTests( void )
         MakeWorkFolder( "viewaware" );
         CAssetScene full;
         MakeScene( full, MakeBox( 12, 0.0f ) );
-        ASSERT_TRUE( CCanonicalJson::Parse( "{\"SimplifyMeshes\":{\"ratio\":0.1},\"TransferSurface\":{}}", full.settings ) );
+        ASSERT_TRUE( CCanonicalJson::Parse( "{\"SimplifyMeshes\":{\"ratio\":0.1},\"TransferSurface\":{}}", full.m_settings ) );
         CMeshSimplifySettings simplify;
-        simplify.ratio = 0.1f;
+        simplify.m_ratio = 0.1f;
         CSurfaceTransferSettings settings;
-        settings.textureSize = 64;
+        settings.m_textureSize = 64;
         for ( UInt32 r=0; r<2; ++r )
         {
             CAssetScene scene( full );
@@ -465,15 +465,15 @@ PerformViewAwareReductionTests( void )
             if ( 0 == r )
                 ASSERT_TRUE( 1 == CSimplifyMeshesPostProcessor::SimplifyScene( scene, simplify, report ) );
             else
-                settings.method = CSurfaceTransferSettings::METHOD_NEWLAYOUT;
+                settings.m_method = CSurfaceTransferSettings::METHOD_NEWLAYOUT;
             ASSERT_TRUE( 1 == CTransferSurfacePostProcessor::TransferScene( scene, settings, "work/viewaware/out", "box", report ) );
-            ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_WARNING ) && 0 == CountDown( scene.meshes[ 0 ] ) );
-            const CAssetSubMesh& subMesh = scene.meshes[ 0 ].subMeshes[ 0 ];
-            ASSERT_TRUE( 1 == subMesh.GetUvSetCount() && subMesh.HasTangents() && scene.materials[ 0 ].name == "box_surface0" );
+            ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_WARNING ) && 0 == CountDown( scene.m_meshes[ 0 ] ) );
+            const CAssetSubMesh& subMesh = scene.m_meshes[ 0 ].subMeshes[ 0 ];
+            ASSERT_TRUE( 1 == subMesh.GetUvSetCount() && subMesh.HasTangents() && scene.m_materials[ 0 ].m_name == "box_surface0" );
             ASSERT_TRUE( 0 == r ? subMesh.GetTriangleCount() < 200 : 1440 == subMesh.GetTriangleCount() );
             CORE::CDataNode values;
             ASSERT_TRUE( CCanonicalJson::Load( "work/viewaware/out/surface0_comparison.json", values ) );
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ViewAwareReductionTests: difference " << values.GetAttributeValue( "difference" ).AsString() << ", " << CCanonicalJson::ToJson( scene.extras ) );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ViewAwareReductionTests: difference " << values.GetAttributeValue( "difference" ).AsString() << ", " << CCanonicalJson::ToJson( scene.m_extras ) );
             ASSERT_FALSE( values.GetAttributeValue( "isAboveLimit" ).AsBool( true ) );
         }
     }

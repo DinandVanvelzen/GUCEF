@@ -89,6 +89,11 @@
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
+#include "gucefASSETSTORE_CAssetStoreSafeNames.h"
+#define GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTORESAFENAMES_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
 #include "gucefASSETSTORE_CAssetStoreGlobal.h"
 #define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
@@ -240,21 +245,13 @@ IsAnyCookedAreaPresent( const CPackStorageLayout& layout, const CORE::CString& l
 }
 
 
-/** The bytes of the text without the terminating zero, for every string format of CString */
-inline UInt32
-ByteLengthOf( const CORE::CString& text )
-{
-    const UInt32 size = text.ByteSize();
-    return size > 0 ? size - 1 : 0;
-}
-
 CORE::CString
 NormalizeVfsPath( const CORE::CString& path )
 {
     CORE::CString normalized = path.ReplaceChar( '\\', '/' );
-    while ( ByteLengthOf( normalized ) > 0 && '/' == normalized.C_String()[ 0 ] )
+    while ( CAssetStoreSafeNames::ByteLengthOf( normalized ) > 0 && '/' == normalized.C_String()[ 0 ] )
         normalized = normalized.CutChars( 1, true );
-    while ( ByteLengthOf( normalized ) > 0 && '/' == normalized.C_String()[ ByteLengthOf( normalized )-1 ] )
+    while ( CAssetStoreSafeNames::ByteLengthOf( normalized ) > 0 && '/' == normalized.C_String()[ CAssetStoreSafeNames::ByteLengthOf( normalized )-1 ] )
         normalized = normalized.CutChars( 1, false );
     return normalized;
 }
@@ -536,7 +533,7 @@ CPrimaryAssetStore::GetClaimedPackFolders( const CORE::CString& locationId, CORE
         CORE::CDataNodeSerializableSettings settings;
         if ( !vfs.LoadFile( node, manifestPath, "json" ) || !job.Deserialize( node, settings ) || job.locationId != locationId )
             continue;
-        const CPackStorageLayout layout( job.pack.rootPath );
+        const CPackStorageLayout layout( job.pack.m_rootPath );
         if ( layout.IsAreaLayout() )
             folders.insert( layout.GetPackFolder().Lowercase() );
     }
@@ -1491,9 +1488,9 @@ CPrimaryAssetStore::IsConversionStale( const CORE::CString& packId, bool& stale,
     CIAssetConverterHook* hook = GetConverterHook();
     if ( GUCEF_NULL == hook )
         return ASSETSTORE_STATUS_UNSUPPORTED;
-    if ( CAssetConversionRecord::OutcomeConverted != pack.conversion.outcome && CAssetConversionRecord::OutcomeNothingConverted != pack.conversion.outcome )
+    if ( CAssetConversionRecord::OutcomeConverted != pack.m_conversion.outcome && CAssetConversionRecord::OutcomeNothingConverted != pack.m_conversion.outcome )
         return ASSETSTORE_STATUS_OK;
-    stale = hook->IsConversionStale( pack.conversion, reason );
+    stale = hook->IsConversionStale( pack.m_conversion, reason );
     return ASSETSTORE_STATUS_OK;
 }
 
@@ -1845,9 +1842,9 @@ CPrimaryAssetStore::RemovePack( const CORE::CString& packId, bool deleteFiles )
     if ( deleteFiles )
     {
         // only folders that the store made: the folders of a pack that is referenced in place are not its own
-        const CORE::CString root = GetLocationRoot( pack.locationId );
+        const CORE::CString root = GetLocationRoot( pack.m_locationId );
         CORE::CString::StringVector folders;
-        CPackStorageLayout( pack.rootPath ).GetOwnedFolders( root, folders );
+        CPackStorageLayout( pack.m_rootPath ).GetOwnedFolders( root, folders );
         for ( size_t f=0; f<folders.size() && !root.IsNULLOrEmpty(); ++f )
             VFS::CVfsGlobal::Instance()->GetVfs().DeleteDir( folders[ f ], true );
     }
@@ -1942,9 +1939,9 @@ CORE::CString
 CPrimaryAssetStore::FindEarlierCookedLayout( const CAssetPackRecord& pack ) const
 {GUCEF_TRACE;
 
-    const CPackStorageLayout layout( pack.rootPath );
-    const CORE::CString root = GetLocationRoot( pack.locationId );
-    if ( !layout.IsAreaLayout() || root.IsNULLOrEmpty() || pack.packId.IsNULLOrEmpty() )
+    const CPackStorageLayout layout( pack.m_rootPath );
+    const CORE::CString root = GetLocationRoot( pack.m_locationId );
+    if ( !layout.IsAreaLayout() || root.IsNULLOrEmpty() || pack.m_packId.IsNULLOrEmpty() )
         return CORE::CString::Empty;
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     const CORE::CString cooked = layout.GetCookedFolder( root, CORE::CString::Empty );
@@ -1956,7 +1953,7 @@ CPrimaryAssetStore::FindEarlierCookedLayout( const CAssetPackRecord& pack ) cons
     for ( size_t f=0; f<folders.size(); ++f )
     {
         const CORE::CString profileFolder = CPackStorageLayout::Join( cooked, LastFolderName( folders[ f ] ) );
-        if ( vfs.FileExists( CPackStorageLayout::Join( profileFolder, "references.json" ) ) && vfs.DirExists( CPackStorageLayout::Join( profileFolder, pack.packId ) ) )
+        if ( vfs.FileExists( CPackStorageLayout::Join( profileFolder, "references.json" ) ) && vfs.DirExists( CPackStorageLayout::Join( profileFolder, pack.m_packId ) ) )
             return profileFolder;
     }
     return CORE::CString::Empty;
@@ -1976,8 +1973,8 @@ CPrimaryAssetStore::GetPacksWithEarlierCookedLayout( CORE::CString::StringVector
     for ( size_t r=0; r<rows.size(); ++r )
     {
         const CAssetPackRecord pack = PackFromRow( rows[ r ] );
-        if ( IsLocationOnline( pack.locationId ) && !FindEarlierCookedLayout( pack ).IsNULLOrEmpty() )
-            packIds.push_back( pack.packId );
+        if ( IsLocationOnline( pack.m_locationId ) && !FindEarlierCookedLayout( pack ).IsNULLOrEmpty() )
+            packIds.push_back( pack.m_packId );
     }
     return ASSETSTORE_STATUS_OK;
 }
@@ -1988,8 +1985,8 @@ CORE::CString
 CPrimaryAssetStore::GetCookedScriptNamesPath( const CAssetPackRecord& pack, const CORE::CString& targetId ) const
 {GUCEF_TRACE;
 
-    const CPackStorageLayout layout( pack.rootPath );
-    const CORE::CString root = GetLocationRoot( pack.locationId );
+    const CPackStorageLayout layout( pack.m_rootPath );
+    const CORE::CString root = GetLocationRoot( pack.m_locationId );
     if ( !layout.IsAreaLayout() || root.IsNULLOrEmpty() )
         return CORE::CString::Empty;
     // the cooked folder of the pack holds the document for one cook profile, the folder of the profile for several
@@ -2046,12 +2043,12 @@ CPrimaryAssetStore::CheckCookedScriptNamesOfTarget( const CORE::CString& packId,
             for ( size_t r=0; r<rows.size(); ++r )
             {
                 const CAssetPackRecord other = PackFromRow( rows[ r ] );
-                if ( other.packId == packId )
+                if ( other.m_packId == packId )
                     continue;
                 CORE::CString::StringVector names;
                 CCookedScriptNameIndex::TConflictVector ignored;
                 if ( CCookedScriptNameIndex::ReadNames( GetCookedScriptNamesPath( other, targetId ), names ) && !names.empty() )
-                    scriptNames.Register( other.packId, names, ignored );
+                    scriptNames.Register( other.m_packId, names, ignored );
             }
         }
         scriptNames.SetComplete( true );
@@ -2091,10 +2088,10 @@ CPrimaryAssetStore::FindPackIndexPath( const CAssetPackRecord& pack, CORE::CStri
 {GUCEF_TRACE;
 
     indexPath.Clear();
-    const CORE::CString root = GetLocationRoot( pack.locationId );
+    const CORE::CString root = GetLocationRoot( pack.m_locationId );
     if ( root.IsNULLOrEmpty() )
         return ASSETSTORE_STATUS_UNAVAILABLE;
-    const CPackStorageLayout layout( pack.rootPath );
+    const CPackStorageLayout layout( pack.m_rootPath );
     CIAssetConverterHook* hook = GetConverterHook();
     const CORE::CString profile = GUCEF_NULL != hook ? hook->GetProfileName() : CORE::CString::Empty;
     indexPath = layout.GetPackIndexPath( root, profile );
@@ -2124,7 +2121,7 @@ TAssetStoreStatus
 CPrimaryAssetStore::IndexPackRecord( const CAssetPackRecord& pack, const CAssetPackIndexOptions& options, CAssetPackIndexOutcome& outcome, const CORE::CFutureResultSource* cancel, UInt32 indexLockWaitMs, bool passOnConverterTimeout )
 {GUCEF_TRACE;
 
-    const CORE::CString packId = pack.packId;
+    const CORE::CString packId = pack.m_packId;
     outcome = CAssetPackIndexOutcome();
     outcome.packId = packId;
     const UInt64 startedMs = (UInt64) CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
@@ -2133,14 +2130,14 @@ CPrimaryAssetStore::IndexPackRecord( const CAssetPackRecord& pack, const CAssetP
         outcome.message = "the catalogue has no pack index tables (schema version 4)";
         return outcome.status = ASSETSTORE_STATUS_UNSUPPORTED;
     }
-    if ( !AssetPackStateIsIngested( pack.state ) )
+    if ( !AssetPackStateIsIngested( pack.m_state ) )
     {
-        outcome.message = "the pack is not ingested (its state is " + CORE::CString( AssetPackStateToString( pack.state ) ) + ")";
+        outcome.message = "the pack is not ingested (its state is " + CORE::CString( AssetPackStateToString( pack.m_state ) ) + ")";
         return outcome.status = ASSETSTORE_STATUS_INVALID_ARGUMENT;
     }
-    if ( !IsLocationOnline( pack.locationId ) )
+    if ( !IsLocationOnline( pack.m_locationId ) )
     {
-        outcome.message = "the storage location " + pack.locationId + " that holds the pack is not reachable";
+        outcome.message = "the storage location " + pack.m_locationId + " that holds the pack is not reachable";
         return outcome.status = ASSETSTORE_STATUS_UNAVAILABLE;
     }
     CORE::CString indexPath;
@@ -2191,8 +2188,8 @@ CPrimaryAssetStore::IndexPackRecord( const CAssetPackRecord& pack, const CAssetP
         outcome.message = "there is no pack index of the pack and no converter is attached to the store to build one" + ( loadProblem.IsNULLOrEmpty() ? CORE::CString::Empty : " (" + loadProblem + ")" );
         return outcome.status = ASSETSTORE_STATUS_UNSUPPORTED;
     }
-    const CPackStorageLayout layout( pack.rootPath );
-    const CORE::CString root = GetLocationRoot( pack.locationId );
+    const CPackStorageLayout layout( pack.m_rootPath );
+    const CORE::CString root = GetLocationRoot( pack.m_locationId );
     const CORE::CString profile = hook->GetProfileName();
     CAssetPackIndexRequest request;
     request.pack = pack;
@@ -2444,7 +2441,7 @@ CPrimaryAssetStore::RunAddMissingArchiveMembers( const CORE::CString& packId, UI
         message = "there is no pack " + packId + " in the catalogue";
         return status;
     }
-    if ( !AssetPackStateIsIngested( pack.state ) || !IsLocationOnline( pack.locationId ) )
+    if ( !AssetPackStateIsIngested( pack.m_state ) || !IsLocationOnline( pack.m_locationId ) )
         return ASSETSTORE_STATUS_OK;
     try
     {
@@ -2498,9 +2495,9 @@ CPrimaryAssetStore::RunReindexFromStorage( bool buildMissing, const CAssetPackIn
         CAssetPackRecord pack;
         if ( ASSETSTORE_STATUS_OK != GetPack( packId, pack ) )
             continue;
-        const CPackStorageLayout layout( pack.rootPath );
+        const CPackStorageLayout layout( pack.m_rootPath );
         if ( layout.IsAreaLayout() )
-            ownedFolders.insert( pack.locationId + "\n" + layout.GetPackFolder().Lowercase() );
+            ownedFolders.insert( pack.m_locationId + "\n" + layout.GetPackFolder().Lowercase() );
         if ( GUCEF_NULL != options.observer )
             options.observer->OnConversionProgress( (UInt32) r, (UInt32) rows.size(), packId );
         CAssetPackIndexOutcome outcome;
@@ -2525,7 +2522,7 @@ CPrimaryAssetStore::RunReindexFromStorage( bool buildMissing, const CAssetPackIn
             }
         }
         else
-        if ( AssetPackStateIsIngested( pack.state ) && IsLocationOnline( pack.locationId ) && ASSETSTORE_STATUS_OK == FindPackIndexPath( pack, indexPath ) && vfs.FileExists( indexPath ) )
+        if ( AssetPackStateIsIngested( pack.m_state ) && IsLocationOnline( pack.m_locationId ) && ASSETSTORE_STATUS_OK == FindPackIndexPath( pack, indexPath ) && vfs.FileExists( indexPath ) )
         {
             // the document is the primary store: its rows are written from it again
             outcome.packId = packId;
@@ -2535,7 +2532,7 @@ CPrimaryAssetStore::RunReindexFromStorage( bool buildMissing, const CAssetPackIn
                 NotifyPackIndexUpdated( packId );
         }
         else
-        if ( buildMissing && AssetPackStateIsIngested( pack.state ) )
+        if ( buildMissing && AssetPackStateIsIngested( pack.m_state ) )
         {
             RunIndexPack( packId, options, outcome, cancel, indexLockWaitMs, passOnConverterTimeout );
             if ( ASSETSTORE_STATUS_CANCELLED == outcome.status )
@@ -2553,7 +2550,7 @@ CPrimaryAssetStore::RunReindexFromStorage( bool buildMissing, const CAssetPackIn
         CountOutcome( outcome, packId, report );
 
         // the rows of the asset revisions, a derived copy of the revision store of the pack
-        if ( layout.IsAreaLayout() && m_catalogue.GetSchemaVersion() >= CAssetRevisionRecords::SchemaVersion && IsLocationOnline( pack.locationId ) )
+        if ( layout.IsAreaLayout() && m_catalogue.GetSchemaVersion() >= CAssetRevisionRecords::SchemaVersion && IsLocationOnline( pack.m_locationId ) )
         {
             CORE::CString revisionNote;
             if ( ASSETSTORE_STATUS_OK != ReindexPackRevisions( packId, revisionNote, indexLockWaitMs ) && report.problems.size() < 50 )
@@ -2612,13 +2609,13 @@ CPrimaryAssetStore::ReindexPackRevisions( const CORE::CString& packId, CORE::CSt
         note = "there is no pack " + packId + " in the catalogue";
         return status;
     }
-    const CPackStorageLayout layout( pack.rootPath );
+    const CPackStorageLayout layout( pack.m_rootPath );
     if ( !layout.IsAreaLayout() )
         return ASSETSTORE_STATUS_OK;
-    const CORE::CString root = GetLocationRoot( pack.locationId );
-    if ( root.IsNULLOrEmpty() || !IsLocationOnline( pack.locationId ) )
+    const CORE::CString root = GetLocationRoot( pack.m_locationId );
+    if ( root.IsNULLOrEmpty() || !IsLocationOnline( pack.m_locationId ) )
     {
-        note = "the storage location " + pack.locationId + " is not reachable";
+        note = "the storage location " + pack.m_locationId + " is not reachable";
         return ASSETSTORE_STATUS_UNAVAILABLE;
     }
 
@@ -2891,13 +2888,13 @@ CPrimaryAssetStore::GetSavedSearches( TAssetSavedSearchVector& searches ) const
     {
         const CAssetCatalogue::TRow& row = rows[ order[ o ].second ];
         CAssetSavedSearch search;
-        search.searchId = CAssetCatalogue::GetText( row, "search_id" );
-        search.name = CAssetCatalogue::GetText( row, "name" );
-        search.precanned = CAssetCatalogue::GetBool( row, "precanned" );
-        search.sortOrder = CAssetCatalogue::GetInt( row, "sort_order" );
+        search.m_searchId = CAssetCatalogue::GetText( row, "search_id" );
+        search.m_name = CAssetCatalogue::GetText( row, "name" );
+        search.m_precanned = CAssetCatalogue::GetBool( row, "precanned" );
+        search.m_sortOrder = CAssetCatalogue::GetInt( row, "sort_order" );
         CORE::CDataNode queryNode;
         if ( CAssetStoreJson::FromText( CAssetCatalogue::GetText( row, "query_json" ), queryNode ) )
-            search.query.Deserialize( queryNode, serializerSettings );
+            search.m_query.Deserialize( queryNode, serializerSettings );
         searches.push_back( search );
     }
     return ASSETSTORE_STATUS_OK;
@@ -2909,19 +2906,19 @@ TAssetStoreStatus
 CPrimaryAssetStore::SaveSearch( const CAssetSavedSearch& search )
 {GUCEF_TRACE;
 
-    if ( search.searchId.IsNULLOrEmpty() )
+    if ( search.m_searchId.IsNULLOrEmpty() )
         return ASSETSTORE_STATUS_INVALID_ARGUMENT;
     CORE::CDataNode queryNode( "query", GUCEF_DATATYPE_OBJECT );
     CORE::CDataNodeSerializableSettings serializerSettings;
     CORE::CString queryJson;
-    if ( !search.query.Serialize( queryNode, serializerSettings ) || !CAssetStoreJson::ToText( queryNode, queryJson ) )
+    if ( !search.m_query.Serialize( queryNode, serializerSettings ) || !CAssetStoreJson::ToText( queryNode, queryJson ) )
         return Fail( ASSETSTORE_STATUS_FAILED, "The query of the saved search cannot be written as JSON" );
     CAssetCatalogue::TRowVector rows( 1 );
-    rows[ 0 ][ "search_id" ] = CORE::CVariant( search.searchId );
-    rows[ 0 ][ "name" ] = CORE::CVariant( search.name );
+    rows[ 0 ][ "search_id" ] = CORE::CVariant( search.m_searchId );
+    rows[ 0 ][ "name" ] = CORE::CVariant( search.m_name );
     rows[ 0 ][ "query_json" ] = CORE::CVariant( queryJson );
-    rows[ 0 ][ "precanned" ] = CORE::CVariant( search.precanned );
-    rows[ 0 ][ "sort_order" ] = CORE::CVariant( search.sortOrder );
+    rows[ 0 ][ "precanned" ] = CORE::CVariant( search.m_precanned );
+    rows[ 0 ][ "sort_order" ] = CORE::CVariant( search.m_sortOrder );
     return m_catalogue.Write( "saved_searches", rows );
 }
 
@@ -2946,10 +2943,10 @@ CPrimaryAssetStore::RunSavedSearch( const CORE::CString& searchId, UInt32 pageIn
         return status;
     for ( size_t s=0; s<searches.size(); ++s )
     {
-        if ( searches[ s ].searchId != searchId )
+        if ( searches[ s ].m_searchId != searchId )
             continue;
-        CAssetSearchQuery query( searches[ s ].query );
-        query.pageIndex = pageIndex;
+        CAssetSearchQuery query( searches[ s ].m_query );
+        query.m_pageIndex = pageIndex;
         return Search( query, page );
     }
     return ASSETSTORE_STATUS_NOT_FOUND;
@@ -2962,39 +2959,39 @@ CPrimaryAssetStore::PackFromRow( const CAssetCatalogue::TRow& row )
 {GUCEF_TRACE;
 
     CAssetPackRecord pack;
-    pack.packId = CAssetCatalogue::GetText( row, "pack_id" );
-    pack.sourceId = CAssetCatalogue::GetText( row, "source_id" );
-    pack.sourceItemId = CAssetCatalogue::GetText( row, "source_item_id" );
-    pack.sourceVersion = CAssetCatalogue::GetText( row, "source_version" );
-    pack.sourceUrl = CAssetCatalogue::GetText( row, "source_url" );
-    pack.title = CAssetCatalogue::GetText( row, "title" );
-    pack.seller = CAssetCatalogue::GetText( row, "seller" );
+    pack.m_packId = CAssetCatalogue::GetText( row, "pack_id" );
+    pack.m_sourceId = CAssetCatalogue::GetText( row, "source_id" );
+    pack.m_sourceItemId = CAssetCatalogue::GetText( row, "source_item_id" );
+    pack.m_sourceVersion = CAssetCatalogue::GetText( row, "source_version" );
+    pack.m_sourceUrl = CAssetCatalogue::GetText( row, "source_url" );
+    pack.m_title = CAssetCatalogue::GetText( row, "title" );
+    pack.m_seller = CAssetCatalogue::GetText( row, "seller" );
     // a row of a catalogue that kept the HTML of the store: read as its text
-    pack.description = WEB::CHtmlTextExtractor::ToPlainTextIfHtml( CAssetCatalogue::GetText( row, "description" ) );
-    pack.sourceCategories = CAssetCatalogue::SplitLines( CAssetCatalogue::GetText( row, "source_categories" ) );
-    pack.sourceTags = CAssetCatalogue::SplitLines( CAssetCatalogue::GetText( row, "source_tags" ) );
-    pack.categories = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "categories" ) );
-    pack.unmappedCategories = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "unmapped_categories" ) );
-    pack.kinds = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "kinds" ) );
-    pack.themes = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "themes" ) );
-    pack.artStyles = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "art_styles" ) );
-    pack.pbrRoles = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "pbr_roles" ) );
-    pack.licence.licenceId = CAssetCatalogue::GetText( row, "licence_id" );
-    pack.licence.licenceClass = CAssetCatalogue::GetText( row, "licence_class" );
-    pack.licence.restrictions = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "licence_restrictions" ) );
-    pack.formatsOriginal = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "formats_original" ) );
-    pack.formatsConverted = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "formats_converted" ) );
-    pack.keep = AssetKeepPolicyFromString( CAssetCatalogue::GetText( row, "keep" ) );
-    pack.locationId = CAssetCatalogue::GetText( row, "location_id" );
-    pack.rootPath = CAssetCatalogue::GetText( row, "root_path" );
-    pack.sizeBytes = CAssetCatalogue::GetInt( row, "size_bytes" );
-    pack.fileCount = CAssetCatalogue::GetInt( row, "file_count" );
-    pack.assetCount = CAssetCatalogue::GetInt( row, "asset_count" );
-    pack.ingestedAtMs = CAssetCatalogue::GetInt( row, "ingested_ms" );
-    pack.normalizer = CAssetCatalogue::GetText( row, "normalizer" );
-    pack.analyzers = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "analyzers" ) );
-    pack.state = AssetPackStateFromString( CAssetCatalogue::GetText( row, "state" ) );
-    pack.stateReason = CAssetCatalogue::GetText( row, "state_reason" );
+    pack.m_description = WEB::CHtmlTextExtractor::ToPlainTextIfHtml( CAssetCatalogue::GetText( row, "description" ) );
+    pack.m_sourceCategories = CAssetCatalogue::SplitLines( CAssetCatalogue::GetText( row, "source_categories" ) );
+    pack.m_sourceTags = CAssetCatalogue::SplitLines( CAssetCatalogue::GetText( row, "source_tags" ) );
+    pack.m_categories = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "categories" ) );
+    pack.m_unmappedCategories = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "unmapped_categories" ) );
+    pack.m_kinds = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "kinds" ) );
+    pack.m_themes = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "themes" ) );
+    pack.m_artStyles = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "art_styles" ) );
+    pack.m_pbrRoles = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "pbr_roles" ) );
+    pack.m_licence.m_licenceId = CAssetCatalogue::GetText( row, "licence_id" );
+    pack.m_licence.m_licenceClass = CAssetCatalogue::GetText( row, "licence_class" );
+    pack.m_licence.m_restrictions = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "licence_restrictions" ) );
+    pack.m_formatsOriginal = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "formats_original" ) );
+    pack.m_formatsConverted = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "formats_converted" ) );
+    pack.m_keep = AssetKeepPolicyFromString( CAssetCatalogue::GetText( row, "keep" ) );
+    pack.m_locationId = CAssetCatalogue::GetText( row, "location_id" );
+    pack.m_rootPath = CAssetCatalogue::GetText( row, "root_path" );
+    pack.m_sizeBytes = CAssetCatalogue::GetInt( row, "size_bytes" );
+    pack.m_fileCount = CAssetCatalogue::GetInt( row, "file_count" );
+    pack.m_assetCount = CAssetCatalogue::GetInt( row, "asset_count" );
+    pack.m_ingestedAtMs = CAssetCatalogue::GetInt( row, "ingested_ms" );
+    pack.m_normalizer = CAssetCatalogue::GetText( row, "normalizer" );
+    pack.m_analyzers = CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( row, "analyzers" ) );
+    pack.m_state = AssetPackStateFromString( CAssetCatalogue::GetText( row, "state" ) );
+    pack.m_stateReason = CAssetCatalogue::GetText( row, "state_reason" );
     return pack;
 }
 
@@ -3005,17 +3002,17 @@ CPrimaryAssetStore::AssetFromRow( const CAssetCatalogue::TRow& row )
 {GUCEF_TRACE;
 
     CAssetRecord asset;
-    asset.assetId = CAssetCatalogue::GetText( row, "asset_id" );
-    asset.packId = CAssetCatalogue::GetText( row, "pack_id" );
-    asset.kind = CAssetCatalogue::GetText( row, "kind" );
-    asset.name = CAssetCatalogue::GetText( row, "name" );
-    asset.originalPath = CAssetCatalogue::GetText( row, "original_path" );
-    asset.convertedPath = CAssetCatalogue::GetText( row, "converted_path" );
-    asset.sourceFormat = CAssetCatalogue::GetText( row, "source_format" );
-    asset.convertedFormat = CAssetCatalogue::GetText( row, "converted_format" );
-    asset.sizeBytes = CAssetCatalogue::GetInt( row, "size_bytes" );
-    asset.digest = CAssetCatalogue::GetText( row, "digest" );
-    asset.categoryId = CAssetCatalogue::GetText( row, "category_id" );
+    asset.m_assetId = CAssetCatalogue::GetText( row, "asset_id" );
+    asset.m_packId = CAssetCatalogue::GetText( row, "pack_id" );
+    asset.m_kind = CAssetCatalogue::GetText( row, "kind" );
+    asset.m_name = CAssetCatalogue::GetText( row, "name" );
+    asset.m_originalPath = CAssetCatalogue::GetText( row, "original_path" );
+    asset.m_convertedPath = CAssetCatalogue::GetText( row, "converted_path" );
+    asset.m_sourceFormat = CAssetCatalogue::GetText( row, "source_format" );
+    asset.m_convertedFormat = CAssetCatalogue::GetText( row, "converted_format" );
+    asset.m_sizeBytes = CAssetCatalogue::GetInt( row, "size_bytes" );
+    asset.m_digest = CAssetCatalogue::GetText( row, "digest" );
+    asset.m_categoryId = CAssetCatalogue::GetText( row, "category_id" );
     return asset;
 }
 
@@ -3037,12 +3034,12 @@ CPrimaryAssetStore::GetPack( const CORE::CString& packId, CAssetPackRecord& pack
 
     // the licence record and the keywords of the pack
     CORE::CDataTableQuery licenceQuery;
-    licenceQuery.WhereEquals( "licence_id", CORE::CVariant( pack.licence.licenceId ) );
+    licenceQuery.WhereEquals( "licence_id", CORE::CVariant( pack.m_licence.m_licenceId ) );
     if ( ASSETSTORE_STATUS_OK == m_catalogue.Select( "licences", licenceQuery, rows ) && !rows.empty() )
     {
-        pack.licence.name = CAssetCatalogue::GetText( rows[ 0 ], "name" );
-        pack.licence.url = CAssetCatalogue::GetText( rows[ 0 ], "url" );
-        pack.licence.text = CAssetCatalogue::GetText( rows[ 0 ], "text" );
+        pack.m_licence.m_name = CAssetCatalogue::GetText( rows[ 0 ], "name" );
+        pack.m_licence.m_url = CAssetCatalogue::GetText( rows[ 0 ], "url" );
+        pack.m_licence.m_text = CAssetCatalogue::GetText( rows[ 0 ], "text" );
     }
     CORE::CDataTableQuery keywordQuery;
     keywordQuery.WhereEquals( "pack_id", CORE::CVariant( packId ) );
@@ -3056,7 +3053,7 @@ CPrimaryAssetStore::GetPack( const CORE::CString& packId, CAssetPackRecord& pack
             keyword.original = CAssetCatalogue::GetText( rows[ r ], "original" );
             keyword.field = CAssetCatalogue::GetText( rows[ r ], "field" );
             keyword.weight = CAssetCatalogue::GetInt( rows[ r ], "weight" );
-            pack.keywords.push_back( keyword );
+            pack.m_keywords.push_back( keyword );
         }
     }
 
@@ -3066,7 +3063,7 @@ CPrimaryAssetStore::GetPack( const CORE::CString& packId, CAssetPackRecord& pack
         CORE::CDataTableQuery conversionQuery;
         conversionQuery.WhereEquals( "pack_id", CORE::CVariant( packId ) );
         if ( ASSETSTORE_STATUS_OK == m_catalogue.Select( "pack_conversions", conversionQuery, rows ) && !rows.empty() )
-            CAssetCatalogue::ConversionFromRow( rows[ 0 ], pack.conversion );
+            CAssetCatalogue::ConversionFromRow( rows[ 0 ], pack.m_conversion );
     }
     return ASSETSTORE_STATUS_OK;
 }
@@ -3099,7 +3096,7 @@ CPrimaryAssetStore::GetAssets( const CORE::CString& packId, TAssetRecordVector& 
             GUCEF::map< CORE::CString, size_t >::const_iterator i = byId.find( CAssetCatalogue::GetText( rows[ r ], "asset_id" ) );
             if ( i == byId.end() )
                 continue;
-            CAssetModelProps& model = assets[ (*i).second ].model;
+            CAssetModelProps& model = assets[ (*i).second ].m_model;
             model.isSet = true;
             model.triangles = CAssetCatalogue::GetInt( rows[ r ], "triangles" );
             model.vertices = CAssetCatalogue::GetInt( rows[ r ], "vertices" );
@@ -3124,7 +3121,7 @@ CPrimaryAssetStore::GetAssets( const CORE::CString& packId, TAssetRecordVector& 
             GUCEF::map< CORE::CString, size_t >::const_iterator i = byId.find( CAssetCatalogue::GetText( rows[ r ], "asset_id" ) );
             if ( i == byId.end() )
                 continue;
-            CAssetTextureProps& texture = assets[ (*i).second ].texture;
+            CAssetTextureProps& texture = assets[ (*i).second ].m_texture;
             texture.isSet = true;
             texture.width = CAssetCatalogue::GetInt( rows[ r ], "width" );
             texture.height = CAssetCatalogue::GetInt( rows[ r ], "height" );
@@ -3147,7 +3144,7 @@ CPrimaryAssetStore::GetAssets( const CORE::CString& packId, TAssetRecordVector& 
             file.sizeBytes = CAssetCatalogue::GetInt( rows[ r ], "size_bytes" );
             file.digest = CAssetCatalogue::GetText( rows[ r ], "digest" );
             file.role = CAssetCatalogue::GetText( rows[ r ], "role" );
-            assets[ (*i).second ].files.push_back( file );
+            assets[ (*i).second ].m_files.push_back( file );
         }
     }
     return ASSETSTORE_STATUS_OK;
@@ -3212,8 +3209,8 @@ CPrimaryAssetStore::GetAssetVfsPath( const CORE::CString& assetId, CORE::CString
         status = CAssetClipRecords::GetRecord( m_catalogue, assetId, clip );
         if ( ASSETSTORE_STATUS_OK != status )
             return status;
-        packId = clip.packId;
-        logicalPath = clip.originalPath;
+        packId = clip.m_packId;
+        logicalPath = clip.m_originalPath;
     }
     else
     {
@@ -3224,10 +3221,10 @@ CPrimaryAssetStore::GetAssetVfsPath( const CORE::CString& assetId, CORE::CString
     status = GetPack( packId, pack );
     if ( ASSETSTORE_STATUS_OK != status )
         return status;
-    vfsPath = CPackStorageLayout( pack.rootPath ).Resolve( GetLocationRoot( pack.locationId ), logicalPath );
-    if ( !IsLocationOnline( pack.locationId ) )
+    vfsPath = CPackStorageLayout( pack.m_rootPath ).Resolve( GetLocationRoot( pack.m_locationId ), logicalPath );
+    if ( !IsLocationOnline( pack.m_locationId ) )
     {
-        message = "the storage location " + pack.locationId + " that holds the pack is not reachable";
+        message = "the storage location " + pack.m_locationId + " that holds the pack is not reachable";
         return ASSETSTORE_STATUS_UNAVAILABLE;
     }
     return ASSETSTORE_STATUS_OK;
@@ -3318,20 +3315,20 @@ CPrimaryAssetStore::GetCompanionFiles( const CORE::CString& assetId, TAssetFileR
                     continue;
                 packs[ packId ] = pack;
                 for ( size_t a=0; a<assets.size(); ++a )
-                    assetIndex[ assets[ a ].assetId ] = &assets[ a ];
+                    assetIndex[ assets[ a ].m_assetId ] = &assets[ a ];
                 known = assetIndex.find( toAsset );
                 if ( known == assetIndex.end() )
                     continue;
             }
             const CAssetRecord& used = *(*known).second;
-            const CAssetPackRecord& usedPack = packs[ used.packId ];
-            const CPackStorageLayout usedLayout( usedPack.rootPath );
-            const CORE::CString usedLocationRoot = GetLocationRoot( usedPack.locationId );
-            for ( size_t f=0; f<used.files.size() && files.size() < MaxCompanionFiles; ++f )
+            const CAssetPackRecord& usedPack = packs[ used.m_packId ];
+            const CPackStorageLayout usedLayout( usedPack.m_rootPath );
+            const CORE::CString usedLocationRoot = GetLocationRoot( usedPack.m_locationId );
+            for ( size_t f=0; f<used.m_files.size() && files.size() < MaxCompanionFiles; ++f )
             {
-                if ( "main" != used.files[ f ].role )
+                if ( "main" != used.m_files[ f ].role )
                     continue;
-                CAssetFileRecord file = used.files[ f ];
+                CAssetFileRecord file = used.m_files[ f ];
                 file.path = usedLayout.Resolve( usedLocationRoot, file.path );
                 if ( !listed.insert( file.path ).second )
                     continue;
@@ -3373,10 +3370,10 @@ CPrimaryAssetStore::GetAssetConvertedVfsPath( const CORE::CString& assetId, CORE
     status = GetPack( CAssetCatalogue::GetText( rows[ 0 ], "pack_id" ), pack );
     if ( ASSETSTORE_STATUS_OK != status )
         return status;
-    vfsPath = CPackStorageLayout( pack.rootPath ).Resolve( GetLocationRoot( pack.locationId ), convertedPath );
-    if ( !IsLocationOnline( pack.locationId ) )
+    vfsPath = CPackStorageLayout( pack.m_rootPath ).Resolve( GetLocationRoot( pack.m_locationId ), convertedPath );
+    if ( !IsLocationOnline( pack.m_locationId ) )
     {
-        message = "the storage location " + pack.locationId + " that holds the pack is not reachable";
+        message = "the storage location " + pack.m_locationId + " that holds the pack is not reachable";
         return ASSETSTORE_STATUS_UNAVAILABLE;
     }
     return ASSETSTORE_STATUS_OK;
@@ -3741,7 +3738,7 @@ CPrimaryAssetStore::IsUseAllowed( const CORE::CString& packId, const CORE::CStri
     const TAssetStoreStatus status = GetPack( packId, pack );
     if ( ASSETSTORE_STATUS_OK != status )
         return status;
-    allowed = !pack.licence.HasRestriction( restrictionFlag );
+    allowed = !pack.m_licence.HasRestriction( restrictionFlag );
     return ASSETSTORE_STATUS_OK;
 }
 
@@ -3751,7 +3748,7 @@ void
 CPrimaryAssetStore::ExcludeRestricted( CAssetSearchQuery& query, const CORE::CString& restrictionFlag )
 {GUCEF_TRACE;
 
-    query.excludeLicenceRestrictions.insert( restrictionFlag );
+    query.m_excludeLicenceRestrictions.insert( restrictionFlag );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3798,38 +3795,38 @@ CPrimaryAssetStore::QueryLibrary( const CAssetStoreQuery& query, CAssetStoreLibr
 
     page.Clear();
     CAssetSearchQuery search;
-    search.text = query.text;
-    search.prefixLastWord = true;
-    search.resultKind = "packs";
-    search.pageSize = query.pageSize > 0 ? query.pageSize : CAssetStoreQuery::DefaultPageSize;
-    search.pageIndex = query.cursor.IsNULLOrEmpty() ? 0 : CORE::StringToInt64( query.cursor );
-    search.withFacets = false;
+    search.m_text = query.text;
+    search.m_prefixLastWord = true;
+    search.m_resultKind = "packs";
+    search.m_pageSize = query.pageSize > 0 ? query.pageSize : CAssetStoreQuery::DefaultPageSize;
+    search.m_pageIndex = query.cursor.IsNULLOrEmpty() ? 0 : CORE::StringToInt64( query.cursor );
+    search.m_withFacets = false;
     if ( !query.listingType.IsNULLOrEmpty() )
-        search.kinds.insert( query.listingType );
+        search.m_kinds.insert( query.listingType );
     if ( !query.formatGroup.IsNULLOrEmpty() )
-        search.formats.insert( query.formatGroup );
+        search.m_formats.insert( query.formatGroup );
     if ( !query.sort.IsNULLOrEmpty() )
-        search.sort = query.sort;
+        search.m_sort = query.sort;
     CAssetSearchResultPage result;
     const TAssetStoreStatus status = Search( search, result );
     if ( ASSETSTORE_STATUS_OK != status )
         return status;
-    for ( size_t h=0; h<result.hits.size(); ++h )
+    for ( size_t h=0; h<result.m_hits.size(); ++h )
     {
         CAssetStoreItem item;
         item.providerId = ProviderId;
-        item.itemId = result.hits[ h ].packId;
-        item.title = result.hits[ h ].name;
-        item.seller = result.hits[ h ].seller;
+        item.itemId = result.m_hits[ h ].m_packId;
+        item.title = result.m_hits[ h ].m_name;
+        item.seller = result.m_hits[ h ].m_seller;
         item.listingType = "pack";
-        if ( !result.hits[ h ].categoryId.IsNULLOrEmpty() )
-            item.categories.push_back( result.hits[ h ].categoryId );
+        if ( !result.m_hits[ h ].m_categoryId.IsNULLOrEmpty() )
+            item.categories.push_back( result.m_hits[ h ].m_categoryId );
         page.items.push_back( item );
     }
     page.hasTotal = true;
-    page.total = result.total;
-    if ( ( (UInt64) search.pageIndex + 1 ) * (UInt64) search.pageSize < result.total )
-        page.nextCursor = CORE::ToString( (UInt64) search.pageIndex + 1 );
+    page.total = result.m_total;
+    if ( ( (UInt64) search.m_pageIndex + 1 ) * (UInt64) search.m_pageSize < result.m_total )
+        page.nextCursor = CORE::ToString( (UInt64) search.m_pageIndex + 1 );
     return ASSETSTORE_STATUS_OK;
 }
 
@@ -3848,21 +3845,21 @@ CPrimaryAssetStore::GetItem( const CORE::CString& itemId, CAssetStoreItem& item 
         return status;
     item = CAssetStoreItem();
     item.providerId = ProviderId;
-    item.itemId = pack.packId;
-    item.version = pack.sourceVersion;
-    item.title = pack.title;
-    item.seller = pack.seller;
+    item.itemId = pack.m_packId;
+    item.version = pack.m_sourceVersion;
+    item.title = pack.m_title;
+    item.seller = pack.m_seller;
     item.listingType = "pack";
-    item.url = pack.sourceUrl;
-    item.description = pack.description;
-    item.licenceName = pack.licence.name;
-    item.licenceUrl = pack.licence.url;
-    item.licenceText = pack.licence.text;
-    item.licenceRestrictions = pack.licence.restrictions;
-    item.categories.assign( pack.categories.begin(), pack.categories.end() );
-    for ( size_t k=0; k<pack.keywords.size(); ++k )
-        if ( pack.keywords[ k ].field == "tag" )
-            item.tags.push_back( pack.keywords[ k ].original );
+    item.url = pack.m_sourceUrl;
+    item.description = pack.m_description;
+    item.licenceName = pack.m_licence.m_name;
+    item.licenceUrl = pack.m_licence.m_url;
+    item.licenceText = pack.m_licence.m_text;
+    item.licenceRestrictions = pack.m_licence.m_restrictions;
+    item.categories.assign( pack.m_categories.begin(), pack.m_categories.end() );
+    for ( size_t k=0; k<pack.m_keywords.size(); ++k )
+        if ( pack.m_keywords[ k ].field == "tag" )
+            item.tags.push_back( pack.m_keywords[ k ].original );
     CAssetStoreFormat original;
     original.formatId = "original";
     original.name = "Original";
@@ -3874,32 +3871,32 @@ CPrimaryAssetStore::GetItem( const CORE::CString& itemId, CAssetStoreItem& item 
     for ( size_t a=0; a<assets.size(); ++a )
     {
         // an original that went (keep: converted) is not a file of the pack any more
-        const bool originalGone = assets[ a ].files.empty() && !assets[ a ].convertedPath.IsNULLOrEmpty();
+        const bool originalGone = assets[ a ].m_files.empty() && !assets[ a ].m_convertedPath.IsNULLOrEmpty();
         if ( !originalGone )
         {
             CAssetStoreFile file;
-            file.fileId = assets[ a ].assetId;
-            file.name = assets[ a ].originalPath;
-            file.size = (UInt64) assets[ a ].sizeBytes;
-            file.digest = assets[ a ].digest;
+            file.fileId = assets[ a ].m_assetId;
+            file.name = assets[ a ].m_originalPath;
+            file.size = (UInt64) assets[ a ].m_sizeBytes;
+            file.digest = assets[ a ].m_digest;
             file.digestAlgorithm = CAssetDigest::Sha256;
             file.isArchive = CAssetNameHints::IsArchiveExtension( CAssetNameHints::GetExtension( file.name ) );
             original.files.push_back( file );
         }
-        if ( !assets[ a ].convertedPath.IsNULLOrEmpty() )
+        if ( !assets[ a ].m_convertedPath.IsNULLOrEmpty() )
         {
             CAssetStoreFile convertedFile;
-            convertedFile.fileId = assets[ a ].assetId + ":converted";
-            convertedFile.name = assets[ a ].convertedPath;
+            convertedFile.fileId = assets[ a ].m_assetId + ":converted";
+            convertedFile.name = assets[ a ].m_convertedPath;
             converted.files.push_back( convertedFile );
         }
     }
     item.formats.push_back( original );
     if ( !converted.files.empty() )
         item.formats.push_back( converted );
-    item.storeAttributes.SetAttribute( "state", CORE::CString( AssetPackStateToString( pack.state ) ) );
-    item.storeAttributes.SetAttribute( "locationId", pack.locationId );
-    item.storeAttributes.SetAttribute( "rootPath", pack.rootPath );
+    item.storeAttributes.SetAttribute( "state", CORE::CString( AssetPackStateToString( pack.m_state ) ) );
+    item.storeAttributes.SetAttribute( "locationId", pack.m_locationId );
+    item.storeAttributes.SetAttribute( "rootPath", pack.m_rootPath );
     return ASSETSTORE_STATUS_OK;
 }
 

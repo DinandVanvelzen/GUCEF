@@ -95,6 +95,11 @@
 #define ASSETCONVERTERLIB_CPIECEWORK_H
 #endif /* ASSETCONVERTERLIB_CPIECEWORK_H ? */
 
+#ifndef GUCEF_MATH_SCALARFUNCTIONS_H
+#include "gucefMATH_ScalarFunctions.h"
+#define GUCEF_MATH_SCALARFUNCTIONS_H
+#endif /* GUCEF_MATH_SCALARFUNCTIONS_H ? */
+
 #include "AssetConverterLib_CFoliageClusterBuilder.h"
 
 /*-------------------------------------------------------------------------//
@@ -282,7 +287,7 @@ CRayTarget::Add( UInt32 subMesh, UInt32 firstTriangle, UInt32 triangles )
         const UInt32 first = m_triangles.GetVertexCount();
         for ( UInt32 c=0; c<3; ++c )
         {
-            const Float32* const p = &source.positions[ (size_t) source.indices[ (size_t) t*3+c ] * 3 ];
+            const Float32* const p = &source.m_positions[ (size_t) source.m_indices[ (size_t) t*3+c ] * 3 ];
             m_triangles.AddVertex( GEOMETRY::TFloat32TriangleMesh::TPoint( p[ 0 ], p[ 1 ], p[ 2 ] ) );
         }
         m_triangles.AddTriangle( first, first + 1, first + 2 );
@@ -921,13 +926,6 @@ class CPlaneBake : public CIPieceProcessor
 
 /*-------------------------------------------------------------------------*/
 
-UInt8
-ToByte( Float32 value )
-{GUCEF_TRACE;
-
-    return (UInt8) ( std::max( 0.0f, std::min( 1.0f, value ) ) * 255.0f + 0.5f );
-}
-
 /*-------------------------------------------------------------------------*/
 
 CPlaneBake::CPlaneBake( const TSampler& sampler, const TPlaneVector& planes, UInt32 side, Float32 texelsPerUnit )
@@ -1103,10 +1101,10 @@ CPlaneBake::ProcessPiece( UInt32 index )
             covers[ at ] = (Float32) met / (Float32) ( SamplesPerSide * SamplesPerSide );
             normals[ at ] = ToUnit( normal, plane.normal );
             for ( UInt32 c=0; c<3; ++c )
-                m_colour[ out*4+c ] = ToByte( MATH::LinearToSrgb( std::max( 0.0f, std::min( 1.0f, colour[ c ] * share ) ) ) );
+                m_colour[ out*4+c ] = MATH::NormalizedToByte( MATH::LinearToSrgb( std::max( 0.0f, std::min( 1.0f, colour[ c ] * share ) ) ) );
             m_surface[ out*4 ] = 255;
-            m_surface[ out*4+1 ] = ToByte( roughness * share );
-            m_surface[ out*4+2 ] = ToByte( metalness * share );
+            m_surface[ out*4+1 ] = MATH::NormalizedToByte( roughness * share );
+            m_surface[ out*4+2 ] = MATH::NormalizedToByte( metalness * share );
             m_surface[ out*4+3 ] = m_normal[ out*4+3 ] = 255;
         }
 
@@ -1122,9 +1120,9 @@ CPlaneBake::ProcessPiece( UInt32 index )
             GetFrame( index, TPoint2D( plane.low[ 0 ] + (Float32) column * texel, plane.high[ 1 ] - (Float32) row * texel ), normal, tangent );
             // a texture of two channels gives only normals on the front side
             const TVec local = ToUnit( TVec( normals[ at ].Dot( tangent ), normals[ at ].Dot( normal.Cross( tangent ) ), std::max( 0.05f, normals[ at ].Dot( normal ) ) ), TVec( 0.0f, 0.0f, 1.0f ) );
-            m_normal[ out*4 ] = ToByte( 0.5f + 0.5f * local.x );
-            m_normal[ out*4+1 ] = ToByte( 0.5f + 0.5f * local.y );
-            m_normal[ out*4+2 ] = ToByte( 0.5f + 0.5f * local.z );
+            m_normal[ out*4 ] = MATH::NormalizedToByte( 0.5f + 0.5f * local.x );
+            m_normal[ out*4+1 ] = MATH::NormalizedToByte( 0.5f + 0.5f * local.y );
+            m_normal[ out*4+2 ] = MATH::NormalizedToByte( 0.5f + 0.5f * local.z );
         }
     return true;
 }
@@ -1162,19 +1160,19 @@ CFoliageCardReducer*
 FindCards( const CAssetScene& scene, const CAssetSubMesh& subMesh )
 {GUCEF_TRACE;
 
-    if ( subMesh.materialIndex < 0 || (size_t) subMesh.materialIndex >= scene.materials.size() || subMesh.positions.empty() || !subMesh.HasNormals() || subMesh.uvSets[ 0 ].empty() )
+    if ( subMesh.m_materialIndex < 0 || (size_t) subMesh.m_materialIndex >= scene.m_materials.size() || subMesh.m_positions.empty() || !subMesh.HasNormals() || subMesh.m_uvSets[ 0 ].empty() )
         return GUCEF_NULL;
-    const CAssetMaterial& material = scene.materials[ (size_t) subMesh.materialIndex ];
-    if ( ALPHAMODE_OPAQUE == material.alphaMode || CAssetMaterial::DOMAIN_SURFACE != material.domain )
+    const CAssetMaterial& material = scene.m_materials[ (size_t) subMesh.m_materialIndex ];
+    if ( ALPHAMODE_OPAQUE == material.m_alphaMode || CAssetMaterial::DOMAIN_SURFACE != material.m_domain )
         return GUCEF_NULL;
     const UInt32 vertices = subMesh.GetVertexCount();
-    for ( size_t i=0; i<subMesh.indices.size(); ++i )
-        if ( subMesh.indices[ i ] >= vertices )
+    for ( size_t i=0; i<subMesh.m_indices.size(); ++i )
+        if ( subMesh.m_indices[ i ] >= vertices )
             return GUCEF_NULL;
     CMeshSimplifySettings settings;
     TUInt32Vector places;
-    CMeshSimplifier::FindPlaces( subMesh.positions, places );
-    CFoliageCardReducer* cards = GUCEF_NEW CFoliageCardReducer( subMesh, subMesh.indices, places, settings, ALPHAMODE_BLEND == material.alphaMode ? CFoliageCardReducer::MATERIAL_BLENDED : CFoliageCardReducer::MATERIAL_CUT_OUT );
+    CMeshSimplifier::FindPlaces( subMesh.m_positions, places );
+    CFoliageCardReducer* cards = GUCEF_NEW CFoliageCardReducer( subMesh, subMesh.m_indices, places, settings, ALPHAMODE_BLEND == material.m_alphaMode ? CFoliageCardReducer::MATERIAL_BLENDED : CFoliageCardReducer::MATERIAL_CUT_OUT );
     if ( !cards->IsFoliage() )
     {
         GUCEF_DELETE cards;
@@ -1193,11 +1191,11 @@ GetRadius( const CAssetMesh& mesh, TVec& middle )
     Float32 low[ 3 ] = { 0.0f, 0.0f, 0.0f }, high[ 3 ] = { 0.0f, 0.0f, 0.0f };
     bool isFirst = true;
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-        for ( size_t p=0; p+2<mesh.subMeshes[ s ].positions.size(); p+=3 )
+        for ( size_t p=0; p+2<mesh.subMeshes[ s ].m_positions.size(); p+=3 )
         {
             for ( UInt32 a=0; a<3; ++a )
             {
-                const Float32 value = mesh.subMeshes[ s ].positions[ p+a ];
+                const Float32 value = mesh.subMeshes[ s ].m_positions[ p+a ];
                 low[ a ] = isFirst ? value : std::min( low[ a ], value );
                 high[ a ] = isFirst ? value : std::max( high[ a ], value );
             }
@@ -1226,9 +1224,9 @@ AddElement( const CAssetSubMesh& subMesh, UInt32 index, UInt32 firstTriangle, UI
         TVec corners[ 3 ], normals( 0.0f, 0.0f, 0.0f );
         for ( UInt32 c=0; c<3; ++c )
         {
-            const Float32* const p = &subMesh.positions[ (size_t) subMesh.indices[ (size_t) t*3+c ] * 3 ];
+            const Float32* const p = &subMesh.m_positions[ (size_t) subMesh.m_indices[ (size_t) t*3+c ] * 3 ];
             corners[ c ] = TVec( p[ 0 ], p[ 1 ], p[ 2 ] );
-            const Float32* const n = &subMesh.normals[ (size_t) subMesh.indices[ (size_t) t*3+c ] * 3 ];
+            const Float32* const n = &subMesh.m_normals[ (size_t) subMesh.m_indices[ (size_t) t*3+c ] * 3 ];
             normals += TVec( n[ 0 ], n[ 1 ], n[ 2 ] ) / 3.0f;
         }
         const TVec cross = ( corners[ 1 ] - corners[ 0 ] ).Cross( corners[ 2 ] - corners[ 0 ] );
@@ -1264,19 +1262,19 @@ FindElements( const CAssetScene& scene, const CAssetMesh& mesh, const TBoolVecto
         const UInt32 index = (UInt32) leaves.subMeshes.size();
         leaves.subMeshes.push_back( mesh.subMeshes[ s ] );
         CAssetSubMesh& subMesh = leaves.subMeshes.back();
-        subMesh.indices.clear();
+        subMesh.m_indices.clear();
         for ( UInt32 c=0; c<cards->GetCardCount(); ++c )
         {
             const TUInt32Vector& indices = cards->GetCardIndices( c );
             const UInt32 first = subMesh.GetTriangleCount();
-            subMesh.indices.insert( subMesh.indices.end(), indices.begin(), indices.end() );
+            subMesh.m_indices.insert( subMesh.m_indices.end(), indices.begin(), indices.end() );
             AddElement( subMesh, index, first, (UInt32) ( indices.size() / 3 ), elements );
         }
         const TUInt32Vector& others = cards->GetOtherIndices();
         for ( size_t i=0; i+2<others.size(); i+=3 )
         {
             const UInt32 first = subMesh.GetTriangleCount();
-            subMesh.indices.insert( subMesh.indices.end(), others.begin() + i, others.begin() + i + 3 );
+            subMesh.m_indices.insert( subMesh.m_indices.end(), others.begin() + i, others.begin() + i + 3 );
             AddElement( subMesh, index, first, 1, elements );
         }
         GUCEF_DELETE cards;
@@ -1292,12 +1290,12 @@ AddTrunk( const CAssetScene& scene, const CAssetMesh& mesh, const TBoolVector& i
 
     CAssetMesh trunk;
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-        if ( !isFoliage[ s ] && !mesh.subMeshes[ s ].indices.empty() )
+        if ( !isFoliage[ s ] && !mesh.subMeshes[ s ].m_indices.empty() )
             trunk.subMeshes.push_back( mesh.subMeshes[ s ] );
     if ( trunk.subMeshes.empty() )
         return 0;
     CMeshSimplifySettings settings;
-    settings.foliage = CMeshSimplifySettings::FOLIAGE_OFF;
+    settings.m_foliage = CMeshSimplifySettings::FOLIAGE_OFF;
     CAssetMesh reduced;
     CMeshSimplifyLevel made;
     const bool isReduced = trunk.GetTriangleCount() > triangles && CMeshSimplifier::Simplify( scene, trunk, settings, triangles, reduced, made );
@@ -1322,19 +1320,19 @@ AddPlane( const CPlane& plane, UInt32 index, const CPlaneBake& bake, UInt32 side
             const TVec& normal = bake.GetVertexNormals( index )[ v ];
             const TVec& tangent = bake.GetVertexTangents( index )[ v ];
             const Float32 frame[ 10 ] = { place.x, place.y, place.z, normal.x, normal.y, normal.z, tangent.x, tangent.y, tangent.z, 1.0f };
-            cards.positions.insert( cards.positions.end(), frame, frame + 3 );
-            cards.normals.insert( cards.normals.end(), frame + 3, frame + 6 );
-            cards.tangents.insert( cards.tangents.end(), frame + 6, frame + 10 );
+            cards.m_positions.insert( cards.m_positions.end(), frame, frame + 3 );
+            cards.m_normals.insert( cards.m_normals.end(), frame + 3, frame + 6 );
+            cards.m_tangents.insert( cards.m_tangents.end(), frame + 6, frame + 10 );
             Float32 x = 0.0f, y = 0.0f;
             bake.GetTexel( plane, plane.outline[ v ], x, y );
-            cards.uvSets[ 0 ].push_back( x / (Float32) side );
-            cards.uvSets[ 0 ].push_back( y / (Float32) side );
+            cards.m_uvSets[ 0 ].push_back( x / (Float32) side );
+            cards.m_uvSets[ 0 ].push_back( y / (Float32) side );
         }
         for ( UInt32 t=1; t+1<(UInt32) plane.outline.size(); ++t )
         {
-            cards.indices.push_back( first );
-            cards.indices.push_back( first + ( 0 == s ? t : t + 1 ) );
-            cards.indices.push_back( first + ( 0 == s ? t + 1 : t ) );
+            cards.m_indices.push_back( first );
+            cards.m_indices.push_back( first + ( 0 == s ? t : t + 1 ) );
+            cards.m_indices.push_back( first + ( 0 == s ? t + 1 : t ) );
         }
     }
 }
@@ -1393,9 +1391,9 @@ CFoliageClusterBuilder::FindFoliage( const CAssetScene& scene, const CAssetMesh&
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
         const CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-        if ( subMesh.IsSkinned() || !subMesh.morphTargets.empty() )
+        if ( subMesh.IsSkinned() || !subMesh.m_morphTargets.empty() )
             return false;
-        hasCutOut = hasCutOut || ( subMesh.materialIndex >= 0 && (size_t) subMesh.materialIndex < scene.materials.size() && ALPHAMODE_OPAQUE != scene.materials[ (size_t) subMesh.materialIndex ].alphaMode );
+        hasCutOut = hasCutOut || ( subMesh.m_materialIndex >= 0 && (size_t) subMesh.m_materialIndex < scene.m_materials.size() && ALPHAMODE_OPAQUE != scene.m_materials[ (size_t) subMesh.m_materialIndex ].m_alphaMode );
     }
     TVec middle;
     if ( !hasCutOut || GetRadius( mesh, middle ) < minRadius )
@@ -1435,15 +1433,15 @@ CFoliageClusterBuilder::Build( const CAssetScene& scene, const CAssetMesh& mesh,
 
     result.mesh.name = mesh.name;
     result.mesh.subMeshes.resize( 1 );
-    const UInt32 trunkTriangles = AddTrunk( scene, mesh, isFoliage, std::max( 12u, (UInt32) ( TrunkPart * (Float32) settings.triangles ) ), result.mesh );
-    const UInt32 cardBudget = settings.triangles > trunkTriangles + 16 ? settings.triangles - trunkTriangles : 16;
+    const UInt32 trunkTriangles = AddTrunk( scene, mesh, isFoliage, std::max( 12u, (UInt32) ( TrunkPart * (Float32) settings.m_triangles ) ), result.mesh );
+    const UInt32 cardBudget = settings.m_triangles > trunkTriangles + 16 ? settings.m_triangles - trunkTriangles : 16;
 
     // the groups, and a second plane where one shows too little of its group
-    const UInt32 maxPlanes = std::max( 4u, std::min( cardBudget / 5, settings.maxClusters + settings.maxClusters / 2 ) );
+    const UInt32 maxPlanes = std::max( 4u, std::min( cardBudget / 5, settings.m_maxClusters + settings.m_maxClusters / 2 ) );
     GUCEF::vector< TVec > directions;
     MakeDirections( DirectionCount, 0.0f, directions );
     GUCEF::vector< TUInt32Vector > groups;
-    GroupElements( elements, std::max( 1u, std::min( settings.maxClusters, maxPlanes * 3 / 4 ) ), groups );
+    GroupElements( elements, std::max( 1u, std::min( settings.m_maxClusters, maxPlanes * 3 / 4 ) ), groups );
     CPlaneList list;
     TPlaneVector& planes = list.planes;
     for ( size_t g=0; g<groups.size(); ++g )
@@ -1488,12 +1486,12 @@ CFoliageClusterBuilder::Build( const CAssetScene& scene, const CAssetMesh& mesh,
     }
 
     // the outlines, with the triangles that there are
-    const Float32 lowestSine = sinf( settings.lowestElevation * MATH::CTMathConstants< Float32 >::Pi() / 180.0f );
+    const Float32 lowestSine = sinf( settings.m_lowestElevation * MATH::CTMathConstants< Float32 >::Pi() / 180.0f );
     UInt32 triangles = 0;
     for ( size_t p=0; p<planes.size(); )
     {
         CPlane& plane = *planes[ p ];
-        if ( !plane.FindOutline( settings.maxCorners ) )
+        if ( !plane.FindOutline( settings.m_maxCorners ) )
         {
             GUCEF_DELETE planes[ p ];
             planes.erase( planes.begin() + p );
@@ -1548,9 +1546,9 @@ CFoliageClusterBuilder::Build( const CAssetScene& scene, const CAssetMesh& mesh,
         sorted.push_back( planes[ order[ p ] ] );
     planes = sorted;
 
-    UInt32 side = std::min( SmallestAtlas, settings.atlasSize );
-    result.texelsPerUnit = settings.texelsPerUnit;
-    while ( side < settings.atlasSize && !Pack( planes, side, result.texelsPerUnit ) )
+    UInt32 side = std::min( SmallestAtlas, settings.m_atlasSize );
+    result.texelsPerUnit = settings.m_texelsPerUnit;
+    while ( side < settings.m_atlasSize && !Pack( planes, side, result.texelsPerUnit ) )
         side *= 2;
     while ( !Pack( planes, side, result.texelsPerUnit ) )
     {
@@ -1614,7 +1612,7 @@ CFoliageClusterBuilder::FindUnseen( const CAssetScene& scene, const CAssetMesh& 
             continue;
         GUCEF::vector< CNumberedTriangle > numbers;
         for ( UInt32 t=0; t<subMesh.GetTriangleCount(); ++t )
-            numbers.push_back( CNumberedTriangle( &subMesh.indices[ (size_t) t*3 ], t ) );
+            numbers.push_back( CNumberedTriangle( &subMesh.m_indices[ (size_t) t*3 ], t ) );
         std::sort( numbers.begin(), numbers.end() );
         unseen[ s ].assign( subMesh.GetTriangleCount(), false );
         UInt32 inSubMesh = 0;
@@ -1626,7 +1624,7 @@ CFoliageClusterBuilder::FindUnseen( const CAssetScene& scene, const CAssetMesh& 
             {
                 const Float32* corners[ 3 ];
                 for ( UInt32 k=0; k<3; ++k )
-                    corners[ k ] = &subMesh.positions[ (size_t) indices[ i+k ] * 3 ];
+                    corners[ k ] = &subMesh.m_positions[ (size_t) indices[ i+k ] * 3 ];
                 const GUCEF::vector< CNumberedTriangle >::const_iterator known = std::lower_bound( numbers.begin(), numbers.end(), CNumberedTriangle( &indices[ i ], 0 ) );
                 for ( UInt32 p=0; p<6 && !isSeen; ++p )
                 {

@@ -132,7 +132,7 @@ MakeView( const CAssetScene& scene, const CAssetMesh& mesh, const TVec& toEye, C
             const UInt32 first = triangles.GetVertexCount();
             for ( UInt32 c=0; c<3; ++c )
             {
-                const Float32* const p = &mesh.subMeshes[ s ].positions[ (size_t) mesh.subMeshes[ s ].indices[ t*3+c ] * 3 ];
+                const Float32* const p = &mesh.subMeshes[ s ].m_positions[ (size_t) mesh.subMeshes[ s ].m_indices[ t*3+c ] * 3 ];
                 triangles.AddVertex( GEOMETRY::TFloat32TriangleMesh::TPoint( p[ 0 ], p[ 1 ], p[ 2 ] ) );
             }
             triangles.AddTriangle( first, first+1, first+2 );
@@ -230,23 +230,23 @@ bool
 HasSourceTriangle( const CAssetSubMesh& made, const CAssetSubMesh& source )
 {GUCEF_TRACE;
 
-    for ( size_t t=0; t+2<made.indices.size(); t+=3 )
-        for ( size_t s=0; s+2<source.indices.size(); s+=3 )
+    for ( size_t t=0; t+2<made.m_indices.size(); t+=3 )
+        for ( size_t s=0; s+2<source.m_indices.size(); s+=3 )
         {
             // all corners of the one near one of the other
-            UInt32 near = 0;
+            UInt32 nearCount = 0;
             for ( UInt32 a=0; a<3; ++a )
             {
                 bool isNear = false;
                 for ( UInt32 b=0; b<3 && !isNear; ++b )
                 {
-                    const Float32* const p = &made.positions[ (size_t) made.indices[ t+a ] * 3 ];
-                    const Float32* const q = &source.positions[ (size_t) source.indices[ s+b ] * 3 ];
+                    const Float32* const p = &made.m_positions[ (size_t) made.m_indices[ t+a ] * 3 ];
+                    const Float32* const q = &source.m_positions[ (size_t) source.m_indices[ s+b ] * 3 ];
                     isNear = ( TVec( p[ 0 ], p[ 1 ], p[ 2 ] ) - TVec( q[ 0 ], q[ 1 ], q[ 2 ] ) ).GetLength() < 0.02f;
                 }
-                near += isNear ? 1 : 0;
+                nearCount += isNear ? 1 : 0;
             }
-            if ( 3 == near )
+            if ( 3 == nearCount )
                 return true;
         }
     return false;
@@ -272,19 +272,19 @@ PerformFoliageLevelTests( void )
         CAssetScene scene;
         MakeTestTree( scene, "work/none.png", 300, false );
         CFoliageClusterBuilder::TBoolVector isFoliage;
-        ASSERT_TRUE( CFoliageClusterBuilder::FindFoliage( scene, scene.meshes[ 0 ], 2.0f, isFoliage ) );
+        ASSERT_TRUE( CFoliageClusterBuilder::FindFoliage( scene, scene.m_meshes[ 0 ], 2.0f, isFoliage ) );
         ASSERT_TRUE( 2 == isFoliage.size() && !isFoliage[ 0 ] && isFoliage[ 1 ] );
-        ASSERT_FALSE( CFoliageClusterBuilder::FindFoliage( scene, scene.meshes[ 0 ], 10.0f, isFoliage ) );
+        ASSERT_FALSE( CFoliageClusterBuilder::FindFoliage( scene, scene.m_meshes[ 0 ], 10.0f, isFoliage ) );
         CAssetScene opaque( scene );
-        opaque.materials[ 1 ].alphaMode = ALPHAMODE_OPAQUE;
-        ASSERT_FALSE( CFoliageClusterBuilder::FindFoliage( opaque, opaque.meshes[ 0 ], 2.0f, isFoliage ) );
-        CAssetMesh trunk( scene.meshes[ 0 ] );
+        opaque.m_materials[ 1 ].m_alphaMode = ALPHAMODE_OPAQUE;
+        ASSERT_FALSE( CFoliageClusterBuilder::FindFoliage( opaque, opaque.m_meshes[ 0 ], 2.0f, isFoliage ) );
+        CAssetMesh trunk( scene.m_meshes[ 0 ] );
         trunk.subMeshes.pop_back();
         ASSERT_FALSE( CFoliageClusterBuilder::FindFoliage( scene, trunk, 2.0f, isFoliage ) );
-        CAssetMesh skinned( scene.meshes[ 0 ] );
-        skinned.subMeshes[ 1 ].influencesPerVertex = 4;
-        skinned.subMeshes[ 1 ].joints.assign( (size_t) skinned.subMeshes[ 1 ].GetVertexCount() * 4, 0 );
-        skinned.subMeshes[ 1 ].weights.assign( (size_t) skinned.subMeshes[ 1 ].GetVertexCount() * 4, 0.25f );
+        CAssetMesh skinned( scene.m_meshes[ 0 ] );
+        skinned.subMeshes[ 1 ].m_influencesPerVertex = 4;
+        skinned.subMeshes[ 1 ].m_joints.assign( (size_t) skinned.subMeshes[ 1 ].GetVertexCount() * 4, 0 );
+        skinned.subMeshes[ 1 ].m_weights.assign( (size_t) skinned.subMeshes[ 1 ].GetVertexCount() * 4, 0.25f );
         ASSERT_FALSE( CFoliageClusterBuilder::FindFoliage( scene, skinned, 2.0f, isFoliage ) );
     }
     catch ( ... )
@@ -297,13 +297,13 @@ PerformFoliageLevelTests( void )
     try
     {
         CFoliageLevelSettings settings;
-        settings.triangles = 260;
-        settings.lowestElevation = 20.0f;
+        settings.m_triangles = 260;
+        settings.m_lowestElevation = 20.0f;
         CORE::CDataNode node( "FoliageLevels", GUCEF_DATATYPE_OBJECT );
         settings.Serialize( node );
         CFoliageLevelSettings read;
         CORE::CString problem;
-        ASSERT_TRUE( read.Deserialize( node, problem ) && read.enabled && 260 == read.triangles && 20.0f == read.lowestElevation && 1024 == read.atlasSize );
+        ASSERT_TRUE( read.Deserialize( node, problem ) && read.m_enabled && 260 == read.m_triangles && 20.0f == read.m_lowestElevation && 1024 == read.m_atlasSize );
         static const char* const wrong[ 4 ][ 2 ] = { { "atlasSize", "1000" }, { "maxCorners", "3" }, { "screenRelativeHeight", "-1" }, { "triangles", "0" } };
         for ( UInt32 w=0; w<4; ++w )
         {
@@ -338,23 +338,23 @@ PerformFoliageLevelTests( void )
         {
             CAssetScene scene;
             MakeTestTree( scene, "work/foliage/leaves.png", 2 == kind ? 1800 : 500, 1 == kind );
-            const CAssetMesh source( scene.meshes[ 0 ] );
+            const CAssetMesh source( scene.m_meshes[ 0 ] );
             CFoliageLevelSettings settings;
-            settings.removesUnseen = false;
+            settings.m_removesUnseen = false;
             CConversionReport report;
             ASSERT_TRUE( 1 == CFoliageLevelsPostProcessor::AddLevels( scene, settings, "work/foliage/made" + CORE::UInt32ToString( kind ), "tree", report ) );
             ASSERT_FALSE( HasErrors( report ) );
-            ASSERT_TRUE( 2 == scene.meshes.size() && 1 == scene.lodGroups.size() && 2 == scene.lodGroups[ 0 ].levels.size() );
-            if ( 2 != scene.meshes.size() || 2 != scene.lodGroups[ 0 ].levels.size() )
+            ASSERT_TRUE( 2 == scene.m_meshes.size() && 1 == scene.m_lodGroups.size() && 2 == scene.m_lodGroups[ 0 ].m_levels.size() );
+            if ( 2 != scene.m_meshes.size() || 2 != scene.m_lodGroups[ 0 ].m_levels.size() )
                 continue;
-            ASSERT_TRUE( 0.22f == scene.lodGroups[ 0 ].levels[ 1 ].screenRelativeHeight && 1 == scene.nodes[ scene.lodGroups[ 0 ].levels[ 1 ].node ].mesh );
-            const CAssetMesh& level = scene.meshes[ 1 ];
-            ASSERT_TRUE( level.GetTriangleCount() <= settings.triangles && level.GetTriangleCount() >= settings.triangles / 4 );
+            ASSERT_TRUE( 0.22f == scene.m_lodGroups[ 0 ].m_levels[ 1 ].screenRelativeHeight && 1 == scene.m_nodes[ scene.m_lodGroups[ 0 ].m_levels[ 1 ].node ].mesh );
+            const CAssetMesh& level = scene.m_meshes[ 1 ];
+            ASSERT_TRUE( level.GetTriangleCount() <= settings.m_triangles && level.GetTriangleCount() >= settings.m_triangles / 4 );
             ASSERT_FALSE( HasSourceTriangle( level.subMeshes[ 0 ], source.subMeshes[ 1 ] ) );
-            const CAssetMaterial& material = scene.materials[ (size_t) level.subMeshes[ 0 ].materialIndex ];
-            ASSERT_TRUE( ALPHAMODE_MASK == material.alphaMode && 0.5f == material.alphaCutoff && !material.doubleSided );
-            ASSERT_TRUE( scene.textures[ (size_t) material.baseColorTexture.textureIndex ].maxSize <= settings.atlasSize );
-            ASSERT_TRUE( scene.textures[ (size_t) material.baseColorTexture.textureIndex ].sources[ 0 ] != "work/foliage/leaves.png" );
+            const CAssetMaterial& material = scene.m_materials[ (size_t) level.subMeshes[ 0 ].m_materialIndex ];
+            ASSERT_TRUE( ALPHAMODE_MASK == material.m_alphaMode && 0.5f == material.m_alphaCutoff && !material.m_doubleSided );
+            ASSERT_TRUE( scene.m_textures[ (size_t) material.m_baseColorTexture.textureIndex ].m_maxSize <= settings.m_atlasSize );
+            ASSERT_TRUE( scene.m_textures[ (size_t) material.m_baseColorTexture.textureIndex ].m_sources[ 0 ] != "work/foliage/leaves.png" );
 
             static const Float32 elevations[ 4 ] = { 15.0f, 40.0f, 55.0f, 70.0f };
             Float32 worst[ 3 ] = { 0.0f, 0.0f, 0.0f };
@@ -374,7 +374,7 @@ PerformFoliageLevelTests( void )
                         worst[ 2 ] = std::max( worst[ 2 ], fabsf( difference.brightness ) );
                     }
                 }
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "foliage level " << kind << ": triangles " << level.GetTriangleCount() << " texture " << scene.textures[ (size_t) material.baseColorTexture.textureIndex ].maxSize << " worst cover " << worst[ 0 ] << " shape " << worst[ 1 ] << " brightness " << worst[ 2 ] );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "foliage level " << kind << ": triangles " << level.GetTriangleCount() << " texture " << scene.m_textures[ (size_t) material.m_baseColorTexture.textureIndex ].m_maxSize << " worst cover " << worst[ 0 ] << " shape " << worst[ 1 ] << " brightness " << worst[ 2 ] );
             ASSERT_TRUE( worst[ 0 ] < 0.17f );
             ASSERT_TRUE( worst[ 1 ] < 0.20f );
             ASSERT_TRUE( worst[ 2 ] < 0.14f );
@@ -394,13 +394,13 @@ PerformFoliageLevelTests( void )
         CAssetScene scene;
         MakeTestTree( scene, "work/foliage/leaves.png", 300, false );
         CFoliageClusterBuilder::TBoolVector isFoliage;
-        ASSERT_TRUE( CFoliageClusterBuilder::FindFoliage( scene, scene.meshes[ 0 ], 2.0f, isFoliage ) );
+        ASSERT_TRUE( CFoliageClusterBuilder::FindFoliage( scene, scene.m_meshes[ 0 ], 2.0f, isFoliage ) );
         CFoliageClusterBuilder::CResult results[ 2 ];
         CConversionReport report;
         CORE::CString problem;
         for ( UInt32 r=0; r<2; ++r )
-            ASSERT_TRUE( CFoliageClusterBuilder::Build( scene, scene.meshes[ 0 ], isFoliage, CFoliageLevelSettings(), results[ r ], report, problem, 0 == r ? 1 : 4 ) );
-        ASSERT_TRUE( results[ 0 ].mesh.subMeshes[ 0 ].positions == results[ 1 ].mesh.subMeshes[ 0 ].positions && results[ 0 ].mesh.subMeshes[ 0 ].normals == results[ 1 ].mesh.subMeshes[ 0 ].normals );
+            ASSERT_TRUE( CFoliageClusterBuilder::Build( scene, scene.m_meshes[ 0 ], isFoliage, CFoliageLevelSettings(), results[ r ], report, problem, 0 == r ? 1 : 4 ) );
+        ASSERT_TRUE( results[ 0 ].mesh.subMeshes[ 0 ].m_positions == results[ 1 ].mesh.subMeshes[ 0 ].m_positions && results[ 0 ].mesh.subMeshes[ 0 ].m_normals == results[ 1 ].mesh.subMeshes[ 0 ].m_normals );
         ASSERT_TRUE( results[ 0 ].colour->GetTotalSizeInBytes() == results[ 1 ].colour->GetTotalSizeInBytes() && 0 == memcmp( results[ 0 ].colour->GetDataPtr(), results[ 1 ].colour->GetDataPtr(), results[ 0 ].colour->GetTotalSizeInBytes() ) );
         ASSERT_TRUE( 0 == memcmp( results[ 0 ].normal->GetDataPtr(), results[ 1 ].normal->GetDataPtr(), results[ 0 ].normal->GetTotalSizeInBytes() ) );
     }
@@ -418,7 +418,7 @@ PerformFoliageLevelTests( void )
         CAssetScene scene;
         MakeTestTree( scene, "work/foliage/leaves.png", 200, false );
         // a box with cards in it above the tree
-        CAssetSubMesh& trunk = scene.meshes[ 0 ].subMeshes[ 0 ];
+        CAssetSubMesh& trunk = scene.m_meshes[ 0 ].subMeshes[ 0 ];
         const TVec middle( 0.0f, 9.0f, 0.0f );
         for ( UInt32 a=0; a<3; ++a )
             for ( UInt32 side=0; side<2; ++side )
@@ -428,22 +428,22 @@ PerformFoliageLevelTests( void )
                 const TVec x = axes[ ( a+1 ) % 3 ] * ( 0 == side ? 1.0f : -1.0f );
                 AddTestQuad( trunk, middle + normal, x, axes[ ( a+2 ) % 3 ], normal );
             }
-        CAssetSubMesh& crown = scene.meshes[ 0 ].subMeshes[ 1 ];
+        CAssetSubMesh& crown = scene.m_meshes[ 0 ].subMeshes[ 1 ];
         const UInt32 open = crown.GetTriangleCount();
         const CAssetSubMesh before( crown );
         for ( UInt32 c=0; c<20; ++c )
             AddTestQuad( crown, middle + TVec( 0.0f, 0.03f * (Float32) c - 0.3f, 0.0f ), TVec( 0.45f, 0.0f, 0.0f ), TVec( 0.0f, 0.0f, 0.45f ), TVec( 0.0f, 1.0f, 0.0f ) );
         CFoliageClusterBuilder::TBoolVector isFoliage;
-        ASSERT_TRUE( CFoliageClusterBuilder::FindFoliage( scene, scene.meshes[ 0 ], 2.0f, isFoliage ) );
+        ASSERT_TRUE( CFoliageClusterBuilder::FindFoliage( scene, scene.m_meshes[ 0 ], 2.0f, isFoliage ) );
         GUCEF::vector< CFoliageClusterBuilder::TBoolVector > unseen;
         CConversionReport report;
-        const UInt32 count = CFoliageClusterBuilder::FindUnseen( scene, scene.meshes[ 0 ], isFoliage, 15.0f, unseen, report );
+        const UInt32 count = CFoliageClusterBuilder::FindUnseen( scene, scene.m_meshes[ 0 ], isFoliage, 15.0f, unseen, report );
         ASSERT_TRUE( count >= 20 && count < 40 );
         ASSERT_TRUE( 2 == unseen.size() && unseen[ 0 ].empty() && unseen[ 1 ].size() == open + 40 );
         for ( UInt32 t=open; t<(UInt32) unseen[ 1 ].size(); ++t )
             ASSERT_TRUE( unseen[ 1 ][ t ] );
         ASSERT_TRUE( 1 == CFoliageLevelsPostProcessor::AddLevels( scene, CFoliageLevelSettings(), "work/foliage/box", "tree", report ) );
-        const CAssetSubMesh& kept = scene.meshes[ 0 ].subMeshes[ 1 ];
+        const CAssetSubMesh& kept = scene.m_meshes[ 0 ].subMeshes[ 1 ];
         ASSERT_TRUE( kept.GetTriangleCount() == open + 40 - 2 * count );
         // every corner that is left is one of the source
         UInt32 moved = 0;
@@ -451,7 +451,7 @@ PerformFoliageLevelTests( void )
         {
             bool isFound = false;
             for ( UInt32 w=0; w<before.GetVertexCount() && !isFound; ++w )
-                isFound = kept.positions[ v*3 ] == before.positions[ w*3 ] && kept.positions[ v*3+1 ] == before.positions[ w*3+1 ] && kept.positions[ v*3+2 ] == before.positions[ w*3+2 ];
+                isFound = kept.m_positions[ v*3 ] == before.m_positions[ w*3 ] && kept.m_positions[ v*3+1 ] == before.m_positions[ w*3+1 ] && kept.m_positions[ v*3+2 ] == before.m_positions[ w*3+2 ];
             moved += isFound ? 0 : 1;
         }
         ASSERT_TRUE( 0 == moved );
@@ -469,42 +469,42 @@ PerformFoliageLevelTests( void )
         ASSERT_TRUE( SaveTestLeaves( "work/foliage/leaves.png" ) );
         CAssetScene scene;
         MakeTestTree( scene, "work/foliage/leaves.png", 200, false );
-        CAssetMesh fewer( scene.meshes[ 0 ] ), rock( scene.meshes[ 0 ] );
-        fewer.subMeshes[ 1 ].indices.resize( 300 );
+        CAssetMesh fewer( scene.m_meshes[ 0 ] ), rock( scene.m_meshes[ 0 ] );
+        fewer.subMeshes[ 1 ].m_indices.resize( 300 );
         rock.subMeshes.pop_back();
-        scene.meshes.push_back( fewer );
-        scene.meshes.push_back( rock );
+        scene.m_meshes.push_back( fewer );
+        scene.m_meshes.push_back( rock );
         for ( Int32 n=0; n<3; ++n )
         {
             CAssetNode node;
             node.name = 0 == n ? "TreeLod" : ( 1 == n ? "Second" : "Rock" );
             node.mesh = 0 == n ? 1 : ( 1 == n ? 0 : 2 );
             node.transform.position.x = 10.0f * (Float32) n;
-            scene.nodes.push_back( node );
-            scene.rootNodes.push_back( (UInt32) scene.nodes.size() - 1 );
+            scene.m_nodes.push_back( node );
+            scene.m_rootNodes.push_back( (UInt32) scene.m_nodes.size() - 1 );
         }
         CAssetLodGroup group;
-        group.name = "Tree";
+        group.m_name = "Tree";
         group.AddLevel( 0, -1.0f );
         group.AddLevel( 1, 0.3f );
-        scene.lodGroups.push_back( group );
-        scene.nodes[ 0 ].lodGroup = 0;
+        scene.m_lodGroups.push_back( group );
+        scene.m_nodes[ 0 ].lodGroup = 0;
         CORE::CDataNode settings( "FoliageLevels", GUCEF_DATATYPE_OBJECT );
         settings.SetAttribute( CIAssetPostProcessor::SettingIntermediateDir, CORE::CString( "work/foliage/levels" ) );
         settings.SetAttribute( CIAssetPostProcessor::SettingAssetPath, CORE::CString( "trees/one.fbx" ) );
         CFoliageLevelsPostProcessor step;
         CConversionReport report;
         ASSERT_TRUE( step.Process( scene, settings, report ) && !HasErrors( report ) );
-        ASSERT_TRUE( 2 == scene.lodGroups.size() );
-        if ( 2 == scene.lodGroups.size() )
+        ASSERT_TRUE( 2 == scene.m_lodGroups.size() );
+        if ( 2 == scene.m_lodGroups.size() )
         {
-            ASSERT_TRUE( 2 == scene.lodGroups[ 0 ].levels.size() && 0 == scene.lodGroups[ 0 ].levels[ 0 ].node && 2 == scene.lodGroups[ 1 ].levels[ 0 ].node );
-            const CAssetNode& first = scene.nodes[ scene.lodGroups[ 0 ].levels[ 1 ].node ];
-            const CAssetNode& second = scene.nodes[ scene.lodGroups[ 1 ].levels[ 1 ].node ];
+            ASSERT_TRUE( 2 == scene.m_lodGroups[ 0 ].m_levels.size() && 0 == scene.m_lodGroups[ 0 ].m_levels[ 0 ].node && 2 == scene.m_lodGroups[ 1 ].m_levels[ 0 ].node );
+            const CAssetNode& first = scene.m_nodes[ scene.m_lodGroups[ 0 ].m_levels[ 1 ].node ];
+            const CAssetNode& second = scene.m_nodes[ scene.m_lodGroups[ 1 ].m_levels[ 1 ].node ];
             ASSERT_TRUE( first.mesh == second.mesh && first.mesh >= 3 && 10.0f == second.transform.position.x );
         }
-        ASSERT_TRUE( -1 == scene.nodes[ 1 ].mesh && -1 == scene.nodes[ 3 ].lodGroup );
-        ASSERT_TRUE( GUCEF_NULL != scene.extras.FindChild( CFoliageLevelsPostProcessor::ExtrasName ) );
+        ASSERT_TRUE( -1 == scene.m_nodes[ 1 ].mesh && -1 == scene.m_nodes[ 3 ].lodGroup );
+        ASSERT_TRUE( GUCEF_NULL != scene.m_extras.FindChild( CFoliageLevelsPostProcessor::ExtrasName ) );
         ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().FileExists( "work/foliage/levels/embedded/trees/one/foliage0_colour.png" ) );
     }
     catch ( ... )

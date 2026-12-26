@@ -69,38 +69,38 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPackRecord : public CORE::CIDataNodeSeri
 {
     public:
 
-    CORE::CString packId;
-    CORE::CString sourceId;                         /**< the store id, or "disk" */
-    CORE::CString sourceItemId;
-    CORE::CString sourceVersion;
-    CORE::CString sourceUrl;
-    CORE::CString title;
-    CORE::CString seller;
-    CORE::CString description;                      /**< plain text */
-    CORE::CString::StringVector sourceCategories;
-    CORE::CString::StringVector sourceTags;
-    CORE::CString::StringSet categories;            /**< category ids of the vocabulary */
-    CORE::CString::StringSet unmappedCategories;    /**< source categories without a mapping */
-    CORE::CString::StringSet kinds;                 /**< the kinds of its assets */
-    CORE::CString::StringSet themes;
-    CORE::CString::StringSet artStyles;
-    CORE::CString::StringSet pbrRoles;              /**< the texture roles its textures have */
-    TAssetKeywordVector keywords;                   /**< from the title, the tags, the categories and the description */
-    CAssetLicence licence;
-    CORE::CString::StringSet formatsOriginal;       /**< format ids */
-    CORE::CString::StringSet formatsConverted;
-    TAssetKeepPolicy keep;
-    CORE::CString locationId;
-    CORE::CString rootPath;                         /**< layout 2: "layout2:<pack folder>"; layout 1: a folder relative to the root of the location; see CPackStorageLayout */
-    Int64 sizeBytes;
-    Int64 fileCount;
-    Int64 assetCount;
-    Int64 ingestedAtMs;                             /**< UTC milliseconds since the Unix epoch */
-    CORE::CString normalizer;                       /**< "name/version" */
-    CORE::CString::StringSet analyzers;             /**< "name/version" */
-    CAssetConversionRecord conversion;              /**< what the last conversion did (empty when the pack was never converted) */
-    TAssetPackState state;
-    CORE::CString stateReason;
+    CORE::CString m_packId;
+    CORE::CString m_sourceId;                         /**< the store id, or "disk" */
+    CORE::CString m_sourceItemId;
+    CORE::CString m_sourceVersion;
+    CORE::CString m_sourceUrl;
+    CORE::CString m_title;
+    CORE::CString m_seller;
+    CORE::CString m_description;                      /**< plain text */
+    CORE::CString::StringVector m_sourceCategories;
+    CORE::CString::StringVector m_sourceTags;
+    CORE::CString::StringSet m_categories;            /**< category ids of the vocabulary */
+    CORE::CString::StringSet m_unmappedCategories;    /**< source categories without a mapping */
+    CORE::CString::StringSet m_kinds;                 /**< the kinds of its assets */
+    CORE::CString::StringSet m_themes;
+    CORE::CString::StringSet m_artStyles;
+    CORE::CString::StringSet m_pbrRoles;              /**< the texture roles its textures have */
+    TAssetKeywordVector m_keywords;                   /**< from the title, the tags, the categories and the description */
+    CAssetLicence m_licence;
+    CORE::CString::StringSet m_formatsOriginal;       /**< format ids */
+    CORE::CString::StringSet m_formatsConverted;
+    TAssetKeepPolicy m_keep;
+    CORE::CString m_locationId;
+    CORE::CString m_rootPath;                         /**< layout 2: "layout2:<pack folder>"; layout 1: a folder relative to the root of the location; see CPackStorageLayout */
+    Int64 m_sizeBytes;
+    Int64 m_fileCount;
+    Int64 m_assetCount;
+    Int64 m_ingestedAtMs;                             /**< UTC milliseconds since the Unix epoch */
+    CORE::CString m_normalizer;                       /**< "name/version" */
+    CORE::CString::StringSet m_analyzers;             /**< "name/version" */
+    CAssetConversionRecord m_conversion;              /**< what the last conversion did (empty when the pack was never converted) */
+    TAssetPackState m_state;
+    CORE::CString m_stateReason;
 
     CAssetPackRecord( void );
     virtual ~CAssetPackRecord() GUCEF_VIRTUAL_OVERRIDE;

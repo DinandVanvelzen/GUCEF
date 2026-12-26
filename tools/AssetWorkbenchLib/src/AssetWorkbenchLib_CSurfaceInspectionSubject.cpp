@@ -183,8 +183,8 @@ CSurfaceInspectionSubject::MakeOfItem( const CPackProjectSession& session, const
     const CORE::CDataNode* transfer = GUCEF_NULL != rules ? rules->FindChild( ASSETCONVERTER::CTransferSurfacePostProcessor::TypeName ) : GUCEF_NULL;
     ASSETCONVERTER::CSurfaceTransferSettings settings;
     CORE::CString problem;
-    if ( GUCEF_NULL != transfer && settings.Deserialize( *transfer, problem ) && settings.pixelSizeAtNearest > 0.0f )
-        subject.SetWantedDensity( settings.quality / settings.pixelSizeAtNearest );
+    if ( GUCEF_NULL != transfer && settings.Deserialize( *transfer, problem ) && settings.m_pixelSizeAtNearest > 0.0f )
+        subject.SetWantedDensity( settings.m_quality / settings.m_pixelSizeAtNearest );
     return true;
 }
 

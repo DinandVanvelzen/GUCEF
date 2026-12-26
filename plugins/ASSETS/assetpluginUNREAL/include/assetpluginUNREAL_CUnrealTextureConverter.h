@@ -98,8 +98,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealTextureConverter
 {
     public:
 
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SResult
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SResult
     {
+        public:
+
         CORE::CString file;             /**< the VFS path of the image file */
         CORE::CString textureName;
         CORE::CString sourceFormat;     /**< for example "TSCF_PNG/TSF_BGRA8" */

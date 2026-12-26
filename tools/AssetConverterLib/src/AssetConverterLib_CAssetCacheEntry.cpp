@@ -65,18 +65,18 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 CAssetCacheEntry::CAssetCacheEntry( void )
-    : assetPath()
-    , key()
-    , sourceHash()
-    , settingsHash()
-    , plugins()
-    , cookedBy()
-    , dependencies()
-    , files()
-    , superseded()
-    , cookPending( false )
-    , intermediateDir()
-    , relocated( false )
+    : m_assetPath()
+    , m_key()
+    , m_sourceHash()
+    , m_settingsHash()
+    , m_plugins()
+    , m_cookedBy()
+    , m_dependencies()
+    , m_files()
+    , m_superseded()
+    , m_cookPending( false )
+    , m_intermediateDir()
+    , m_relocated( false )
 {GUCEF_TRACE;
 
 }
@@ -87,18 +87,18 @@ void
 CAssetCacheEntry::SerializeParts( CORE::CDataNode& node ) const
 {GUCEF_TRACE;
 
-    node.SetAttribute( "source", sourceHash );
-    node.SetAttribute( "settings", settingsHash );
+    node.SetAttribute( "source", m_sourceHash );
+    node.SetAttribute( "settings", m_settingsHash );
     CORE::CDataNode* pluginNode = node.AddChild( "plugins", GUCEF_DATATYPE_OBJECT );
-    TPluginVersionMap::const_iterator p = plugins.begin();
-    while ( p != plugins.end() )
+    TPluginVersionMap::const_iterator p = m_plugins.begin();
+    while ( p != m_plugins.end() )
     {
         pluginNode->SetAttribute( (*p).first, (*p).second );
         ++p;
     }
     CORE::CDataNode* dependencyNode = node.AddChild( "dependencies", GUCEF_DATATYPE_OBJECT );
-    THashMap::const_iterator d = dependencies.begin();
-    while ( d != dependencies.end() )
+    THashMap::const_iterator d = m_dependencies.begin();
+    while ( d != m_dependencies.end() )
     {
         dependencyNode->SetAttribute( (*d).first, (*d).second );
         ++d;
@@ -122,7 +122,7 @@ void
 CAssetCacheEntry::ComputeKey( void )
 {GUCEF_TRACE;
 
-    key = GetKeyOfParts();
+    m_key = GetKeyOfParts();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -134,16 +134,16 @@ CAssetCacheEntry::CompareWith( const CAssetCacheEntry& current, CORE::CString& d
     detail.Clear();
     if ( GetKeyOfParts() == current.GetKeyOfParts() )
         return ACTIVITYREASON_UNCHANGED;
-    if ( sourceHash != current.sourceHash )
+    if ( m_sourceHash != current.m_sourceHash )
         return ACTIVITYREASON_SOURCE_CHANGED;
-    if ( settingsHash != current.settingsHash )
+    if ( m_settingsHash != current.m_settingsHash )
         return ACTIVITYREASON_SETTINGS_CHANGED;
 
-    TPluginVersionMap::const_iterator p = current.plugins.begin();
-    while ( p != current.plugins.end() )
+    TPluginVersionMap::const_iterator p = current.m_plugins.begin();
+    while ( p != current.m_plugins.end() )
     {
-        TPluginVersionMap::const_iterator stored = plugins.find( (*p).first );
-        if ( stored == plugins.end() )
+        TPluginVersionMap::const_iterator stored = m_plugins.find( (*p).first );
+        if ( stored == m_plugins.end() )
         {
             detail = (*p).first + " added";
             return ACTIVITYREASON_VERSION_CHANGED;
@@ -155,10 +155,10 @@ CAssetCacheEntry::CompareWith( const CAssetCacheEntry& current, CORE::CString& d
         }
         ++p;
     }
-    p = plugins.begin();
-    while ( p != plugins.end() )
+    p = m_plugins.begin();
+    while ( p != m_plugins.end() )
     {
-        if ( current.plugins.find( (*p).first ) == current.plugins.end() )
+        if ( current.m_plugins.find( (*p).first ) == current.m_plugins.end() )
         {
             detail = (*p).first + " removed";
             return ACTIVITYREASON_VERSION_CHANGED;
@@ -166,21 +166,21 @@ CAssetCacheEntry::CompareWith( const CAssetCacheEntry& current, CORE::CString& d
         ++p;
     }
 
-    THashMap::const_iterator d = current.dependencies.begin();
-    while ( d != current.dependencies.end() )
+    THashMap::const_iterator d = current.m_dependencies.begin();
+    while ( d != current.m_dependencies.end() )
     {
-        THashMap::const_iterator stored = dependencies.find( (*d).first );
-        if ( stored == dependencies.end() || (*stored).second != (*d).second )
+        THashMap::const_iterator stored = m_dependencies.find( (*d).first );
+        if ( stored == m_dependencies.end() || (*stored).second != (*d).second )
         {
             detail = (*d).first;
             return ACTIVITYREASON_DEPENDENCY_CHANGED;
         }
         ++d;
     }
-    d = dependencies.begin();
-    while ( d != dependencies.end() )
+    d = m_dependencies.begin();
+    while ( d != m_dependencies.end() )
     {
-        if ( current.dependencies.find( (*d).first ) == current.dependencies.end() )
+        if ( current.m_dependencies.find( (*d).first ) == current.m_dependencies.end() )
         {
             detail = (*d).first;
             return ACTIVITYREASON_DEPENDENCY_CHANGED;
@@ -197,26 +197,26 @@ CAssetCacheEntry::Serialize( CORE::CDataNode& node ) const
 {GUCEF_TRACE;
 
     node.SetNodeType( GUCEF_DATATYPE_OBJECT );
-    node.SetAttribute( "asset", assetPath );
-    node.SetAttribute( "key", key );
+    node.SetAttribute( "asset", m_assetPath );
+    node.SetAttribute( "key", m_key );
     CORE::CDataNode* parts = node.AddChild( "parts", GUCEF_DATATYPE_OBJECT );
     SerializeParts( *parts );
     CORE::CDataNode* fileList = node.AddChild( "files", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<files.size(); ++i )
-        files[ i ].Serialize( *fileList->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
-    if ( !superseded.empty() )
+    for ( size_t i=0; i<m_files.size(); ++i )
+        m_files[ i ].Serialize( *fileList->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+    if ( !m_superseded.empty() )
     {
         CORE::CDataNode* supersededList = node.AddChild( "superseded", GUCEF_DATATYPE_ARRAY );
-        for ( size_t i=0; i<superseded.size(); ++i )
-            superseded[ i ].Serialize( *supersededList->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
+        for ( size_t i=0; i<m_superseded.size(); ++i )
+            m_superseded[ i ].Serialize( *supersededList->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
     }
-    if ( cookPending )
+    if ( m_cookPending )
         node.SetAttribute( "cookPending", true );
-    if ( !cookedBy.empty() )
+    if ( !m_cookedBy.empty() )
     {
         CORE::CDataNode* cookedByNode = node.AddChild( "cookedBy", GUCEF_DATATYPE_OBJECT );
-        TPluginVersionMap::const_iterator c = cookedBy.begin();
-        while ( c != cookedBy.end() )
+        TPluginVersionMap::const_iterator c = m_cookedBy.begin();
+        while ( c != m_cookedBy.end() )
         {
             cookedByNode->SetAttribute( (*c).first, (*c).second );
             ++c;
@@ -232,20 +232,20 @@ CAssetCacheEntry::Deserialize( const CORE::CDataNode& node )
 {GUCEF_TRACE;
 
     CAssetCacheEntry entry;
-    entry.assetPath = node.GetAttributeValueOrChildValueByName( "asset" ).AsString();
-    entry.key = node.GetAttributeValueOrChildValueByName( "key" ).AsString();
+    entry.m_assetPath = node.GetAttributeValueOrChildValueByName( "asset" ).AsString();
+    entry.m_key = node.GetAttributeValueOrChildValueByName( "key" ).AsString();
     const CORE::CDataNode* parts = node.FindChild( "parts" );
-    if ( GUCEF_NULL == parts || entry.key.IsNULLOrEmpty() )
+    if ( GUCEF_NULL == parts || entry.m_key.IsNULLOrEmpty() )
         return false;
-    entry.sourceHash = parts->GetAttributeValueOrChildValueByName( "source" ).AsString();
-    entry.settingsHash = parts->GetAttributeValueOrChildValueByName( "settings" ).AsString();
+    entry.m_sourceHash = parts->GetAttributeValueOrChildValueByName( "source" ).AsString();
+    entry.m_settingsHash = parts->GetAttributeValueOrChildValueByName( "settings" ).AsString();
     const CORE::CDataNode* pluginNode = parts->FindChild( "plugins" );
     if ( GUCEF_NULL != pluginNode )
     {
         CORE::CDataNode::TAttributeMap::const_iterator a = pluginNode->AttributeBegin();
         while ( a != pluginNode->AttributeEnd() )
         {
-            entry.plugins[ (*a).first ] = (*a).second.AsUInt32( 0 );
+            entry.m_plugins[ (*a).first ] = (*a).second.AsUInt32( 0 );
             ++a;
         }
     }
@@ -255,7 +255,7 @@ CAssetCacheEntry::Deserialize( const CORE::CDataNode& node )
         CORE::CDataNode::TAttributeMap::const_iterator a = dependencyNode->AttributeBegin();
         while ( a != dependencyNode->AttributeEnd() )
         {
-            entry.dependencies[ (*a).first ] = (*a).second.AsString();
+            entry.m_dependencies[ (*a).first ] = (*a).second.AsString();
             ++a;
         }
     }
@@ -267,7 +267,7 @@ CAssetCacheEntry::Deserialize( const CORE::CDataNode& node )
         {
             CConversionReportFile file;
             if ( file.Deserialize( *(*i) ) )
-                entry.files.push_back( file );
+                entry.m_files.push_back( file );
             ++i;
         }
     }
@@ -279,7 +279,7 @@ CAssetCacheEntry::Deserialize( const CORE::CDataNode& node )
         {
             CConversionReportFile file;
             if ( file.Deserialize( *(*i) ) )
-                entry.superseded.push_back( file );
+                entry.m_superseded.push_back( file );
             ++i;
         }
     }
@@ -289,11 +289,11 @@ CAssetCacheEntry::Deserialize( const CORE::CDataNode& node )
         CORE::CDataNode::TAttributeMap::const_iterator a = cookedByNode->AttributeBegin();
         while ( a != cookedByNode->AttributeEnd() )
         {
-            entry.cookedBy[ (*a).first ] = (*a).second.AsUInt32( 0 );
+            entry.m_cookedBy[ (*a).first ] = (*a).second.AsUInt32( 0 );
             ++a;
         }
     }
-    entry.cookPending = node.GetAttributeValueOrChildValueByName( "cookPending" ).AsBool( false, true );
+    entry.m_cookPending = node.GetAttributeValueOrChildValueByName( "cookPending" ).AsBool( false, true );
     *this = entry;
     return true;
 }
@@ -309,10 +309,10 @@ CAssetCacheEntry::Load( const CORE::CString& vfsPath )
         return false;
 
     // an entry read from its place (GetEntryPath()) tells which intermediate folder it is in
-    const CORE::CString tail = "/.cache/" + assetPath + ".cache.json";
+    const CORE::CString tail = "/.cache/" + m_assetPath + ".cache.json";
     const CORE::CString path = CVfsPaths::Normalize( vfsPath );
     if ( path.Length() > tail.Length() && path.EndsWith( tail ) )
-        intermediateDir = path.CutChars( tail.Length(), false );
+        m_intermediateDir = path.CutChars( tail.Length(), false );
     return true;
 }
 

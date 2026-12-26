@@ -69,8 +69,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealModel
     public:
 
     /** A plane node of the BSP tree: the plane, the surface and the run of vertices of the polygon of the node */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SNode
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SNode
     {
+        public:
+
         Float32 plane[ 4 ];
         Int32 iVertPool;                    /**< index of the first vertex of the polygon in 'verts' (pool of vertex references) */
         Int32 iSurf;                        /**< index in 'surfs' */
@@ -85,8 +87,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealModel
     };
 
     /** A surface of the model: its material, the polygon flags (EPolyFlags) and the base point and vectors of its texture mapping, as indices in 'points' and 'vectors' */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SSurf
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SSurf
     {
+        public:
+
         CORE::CString materialPath;         /**< object path; empty: the engine default surface material */
         UInt32 polyFlags;
         Int32 pBase;
@@ -99,8 +103,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealModel
     };
 
     /** A vertex of the vertex buffer, in the layout of the engine */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SVertex
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SVertex
     {
+        public:
+
         Float32 position[ 3 ];
         Float32 tangentX[ 3 ];
         Float32 tangentZ[ 4 ];
@@ -111,8 +117,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealModel
     };
 
     /** One element of a ModelComponent: the nodes that share a material and the id of the light map data of the element */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SElement
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SElement
     {
+        public:
+
         CORE::CString mapBuildDataId;       /**< the MapBuildDataId as 32 hex digits; empty when the element has none */
         CORE::CString materialPath;
         GUCEF::vector< UInt16 > nodes;      /**< indices of the nodes of the component */
@@ -121,8 +129,10 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealModel
     };
 
     /** A ModelComponent: a part of the model that is drawn as one mesh */
-    struct GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SComponent
+    class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP SComponent
     {
+        public:
+
         Int32 exportIndex;                  /**< the export of the ModelComponent in its package, -1 when not set */
         Int32 componentIndex;               /**< the index nodes name in 'componentIndex' */
         GUCEF::vector< SElement > elements;

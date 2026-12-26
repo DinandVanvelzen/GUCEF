@@ -275,7 +275,7 @@ CUnrealHiddenFaceMap::HideFaces( ASSETCONVERTER::CAssetMesh& mesh, UInt32 setBit
         ASSETCONVERTER::CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
         const UInt32 triangleCount = subMesh.GetTriangleCount();
         const UInt32 vertexCount = subMesh.GetVertexCount();
-        if ( leaveAlone.find( subMesh.materialIndex ) != leaveAlone.end() || subMesh.uvSets[ 0 ].size() != (size_t) vertexCount * 2 || m_values.empty() )
+        if ( leaveAlone.find( subMesh.m_materialIndex ) != leaveAlone.end() || subMesh.m_uvSets[ 0 ].size() != (size_t) vertexCount * 2 || m_values.empty() )
         {
             result.otherTriangles += triangleCount;
             continue;
@@ -283,10 +283,10 @@ CUnrealHiddenFaceMap::HideFaces( ASSETCONVERTER::CAssetMesh& mesh, UInt32 setBit
         ASSETCONVERTER::CAssetSubMesh::TUInt32Vector hidden;
         ASSETCONVERTER::CAssetSubMesh::TUInt32Vector shown;
         GUCEF::vector< bool > band( vertexCount, false );
-        const ASSETCONVERTER::CAssetSubMesh::TFloatVector& uv = subMesh.uvSets[ 0 ];
+        const ASSETCONVERTER::CAssetSubMesh::TFloatVector& uv = subMesh.m_uvSets[ 0 ];
         for ( UInt32 t=0; t<triangleCount; ++t )
         {
-            const UInt32 i0 = subMesh.indices[ (size_t) t * 3 ], i1 = subMesh.indices[ (size_t) t * 3 + 1 ], i2 = subMesh.indices[ (size_t) t * 3 + 2 ];
+            const UInt32 i0 = subMesh.m_indices[ (size_t) t * 3 ], i1 = subMesh.m_indices[ (size_t) t * 3 + 1 ], i2 = subMesh.m_indices[ (size_t) t * 3 + 2 ];
             if ( i0 >= vertexCount || i1 >= vertexCount || i2 >= vertexCount )
             {
                 shown.push_back( t );
@@ -327,14 +327,14 @@ CUnrealHiddenFaceMap::HideFaces( ASSETCONVERTER::CAssetMesh& mesh, UInt32 setBit
             continue;
         if ( shown.empty() )
         {
-            subMesh.hiddenBy |= setBit;
+            subMesh.m_hiddenBy |= setBit;
             continue;
         }
         ASSETCONVERTER::CAssetSubMesh hiddenPart;
         ASSETCONVERTER::CAssetSubMesh shownPart;
         subMesh.ExtractTriangles( hidden, hiddenPart );
         subMesh.ExtractTriangles( shown, shownPart );
-        hiddenPart.hiddenBy |= setBit;
+        hiddenPart.m_hiddenBy |= setBit;
         mesh.subMeshes[ s ] = shownPart;
         mesh.subMeshes.push_back( hiddenPart );
         ++result.newSubMeshes;

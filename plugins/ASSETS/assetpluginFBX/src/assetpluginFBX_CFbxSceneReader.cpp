@@ -186,8 +186,8 @@ CFbxSceneReader::Read( void )
     CFbxAnimationReader animations( fbx, m_nodeMap, m_scene, m_report );
     animations.ReadAnimations();
 
-    m_report.AddInfo( SourceName, m_vfsPath, "read " + CORE::UInt32ToString( (UInt32) m_scene.nodes.size() ) + " nodes, " + CORE::UInt32ToString( (UInt32) m_scene.meshes.size() ) + " meshes, " +
-                      CORE::UInt32ToString( (UInt32) m_scene.materials.size() ) + " materials, " + CORE::UInt32ToString( (UInt32) m_scene.animations.size() ) + " animations" );
+    m_report.AddInfo( SourceName, m_vfsPath, "read " + CORE::UInt32ToString( (UInt32) m_scene.m_nodes.size() ) + " nodes, " + CORE::UInt32ToString( (UInt32) m_scene.m_meshes.size() ) + " meshes, " +
+                      CORE::UInt32ToString( (UInt32) m_scene.m_materials.size() ) + " materials, " + CORE::UInt32ToString( (UInt32) m_scene.m_animations.size() ) + " animations" );
     return true;
 }
 
@@ -197,13 +197,13 @@ void
 CFbxSceneReader::ReadFacts( const ufbx_scene& fbx )
 {GUCEF_TRACE;
 
-    if ( m_scene.provenance.sourceFormat.IsNULLOrEmpty() )
-        m_scene.provenance.sourceFormat = UFBX_FILE_FORMAT_OBJ == fbx.metadata.file_format ? "obj" : "fbx";
-    m_scene.provenance.sourceFormatVersion = CORE::UInt32ToString( fbx.metadata.version ) + ( fbx.metadata.ascii ? " ascii" : " binary" );
-    m_scene.provenance.sourceEngine = ToString( fbx.metadata.creator );
-    m_scene.normalMapConvention = ASSETCONVERTER::NORMALMAPCONVENTION_OPENGL;
+    if ( m_scene.m_provenance.sourceFormat.IsNULLOrEmpty() )
+        m_scene.m_provenance.sourceFormat = UFBX_FILE_FORMAT_OBJ == fbx.metadata.file_format ? "obj" : "fbx";
+    m_scene.m_provenance.sourceFormatVersion = CORE::UInt32ToString( fbx.metadata.version ) + ( fbx.metadata.ascii ? " ascii" : " binary" );
+    m_scene.m_provenance.sourceEngine = ToString( fbx.metadata.creator );
+    m_scene.m_normalMapConvention = ASSETCONVERTER::NORMALMAPCONVENTION_OPENGL;
 
-    CORE::CDataNode* facts = m_scene.extras.AddChild( "fbx", GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* facts = m_scene.m_extras.AddChild( "fbx", GUCEF_DATATYPE_OBJECT );
     facts->SetAttribute( "version", fbx.metadata.version );
     facts->SetAttribute( "ascii", fbx.metadata.ascii );
     facts->SetAttribute( "creator", ToString( fbx.metadata.creator ) );
@@ -230,7 +230,7 @@ CFbxSceneReader::ReadCoordinateSystem( const ufbx_scene& fbx )
 
     if ( UFBX_COORDINATE_AXIS_UNKNOWN == axes.right || UFBX_COORDINATE_AXIS_UNKNOWN == axes.up || UFBX_COORDINATE_AXIS_UNKNOWN == axes.front )
     {
-        m_scene.coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Y, MATH::SIGNEDAXIS_NEGATIVE_Z, unitsPerMetre );
+        m_scene.m_coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Y, MATH::SIGNEDAXIS_NEGATIVE_Z, unitsPerMetre );
         m_report.AddWarning( SourceName, m_vfsPath, "the file does not state its axes: Y up, right handed is assumed" );
         return;
     }
@@ -239,11 +239,11 @@ CFbxSceneReader::ReadCoordinateSystem( const ufbx_scene& fbx )
     const MATH::CCoordinateSystem system( Same( axes.right ), Same( axes.up ), Opposite( axes.front ), unitsPerMetre );
     if ( !system.IsValid() )
     {
-        m_scene.coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Y, MATH::SIGNEDAXIS_NEGATIVE_Z, unitsPerMetre );
+        m_scene.m_coordinateSystem = MATH::CCoordinateSystem( MATH::SIGNEDAXIS_POSITIVE_X, MATH::SIGNEDAXIS_POSITIVE_Y, MATH::SIGNEDAXIS_NEGATIVE_Z, unitsPerMetre );
         m_report.AddWarning( SourceName, m_vfsPath, "the axes of the file are not valid: Y up, right handed is assumed" );
         return;
     }
-    m_scene.coordinateSystem = system;
+    m_scene.m_coordinateSystem = system;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -255,7 +255,7 @@ CFbxSceneReader::ReadNode( const ufbx_scene& fbx, const ufbx_node& node, Int32 p
     const UInt32 index = m_scene.AddNode( ToString( node.name ), parent );
     m_nodeMap[ node.typed_id ] = (Int32) index;
 
-    MATH::TFloat32Transform3D& transform = m_scene.nodes[ index ].transform;
+    MATH::TFloat32Transform3D& transform = m_scene.m_nodes[ index ].transform;
     transform.position = MATH::TFloat32Transform3D::TPositionVector( (Float32) node.local_transform.translation.x, (Float32) node.local_transform.translation.y, (Float32) node.local_transform.translation.z );
     transform.rotation.x = (Float32) node.local_transform.rotation.x;
     transform.rotation.y = (Float32) node.local_transform.rotation.y;
@@ -285,8 +285,8 @@ CFbxSceneReader::ReadMeshes( const ufbx_scene& fbx )
         Int32 skin = -1;
         if ( meshes.ReadNodeMesh( node, mesh, skin ) )
         {
-            m_scene.nodes[ m_nodeMap[ n ] ].mesh = mesh;
-            m_scene.nodes[ m_nodeMap[ n ] ].skin = skin;
+            m_scene.m_nodes[ m_nodeMap[ n ] ].mesh = mesh;
+            m_scene.m_nodes[ m_nodeMap[ n ] ].skin = skin;
         }
     }
 }
@@ -298,7 +298,7 @@ CFbxSceneReader::ReadLights( const ufbx_scene& fbx )
 {GUCEF_TRACE;
 
     static const Float32 degreesToRadians = 0.0174532925f;
-    const MATH::CTVector3D< Float32 > forward = m_scene.coordinateSystem.GetForward< Float32 >();
+    const MATH::CTVector3D< Float32 > forward = m_scene.m_coordinateSystem.GetForward< Float32 >();
     for ( size_t n=0; n<fbx.nodes.count; ++n )
     {
         const ufbx_node& node = *fbx.nodes.data[ n ];
@@ -320,8 +320,8 @@ CFbxSceneReader::ReadLights( const ufbx_scene& fbx )
         light.intensity = (Float32) source.intensity;
         light.innerConeAngle = (Float32) source.inner_angle * degreesToRadians;
         light.outerConeAngle = (Float32) source.outer_angle * degreesToRadians;
-        m_scene.lights.push_back( light );
-        const Int32 lightIndex = (Int32) m_scene.lights.size() - 1;
+        m_scene.m_lights.push_back( light );
+        const Int32 lightIndex = (Int32) m_scene.m_lights.size() - 1;
 
         // the light points along the forward axis of the scene; where the file aims it elsewhere a child node turns it
         Int32 holder = m_nodeMap[ n ];
@@ -347,15 +347,15 @@ CFbxSceneReader::ReadLights( const ufbx_scene& fbx )
                     }
                     const Float32 norm = (Float32) sqrt( qx * qx + qy * qy + qz * qz + qw * qw );
                     const UInt32 child = m_scene.AddNode( ToString( node.name ) + "_light", holder );
-                    m_scene.nodes[ child ].transform.rotation.x = qx / norm;
-                    m_scene.nodes[ child ].transform.rotation.y = qy / norm;
-                    m_scene.nodes[ child ].transform.rotation.z = qz / norm;
-                    m_scene.nodes[ child ].transform.rotation.w = qw / norm;
+                    m_scene.m_nodes[ child ].transform.rotation.x = qx / norm;
+                    m_scene.m_nodes[ child ].transform.rotation.y = qy / norm;
+                    m_scene.m_nodes[ child ].transform.rotation.z = qz / norm;
+                    m_scene.m_nodes[ child ].transform.rotation.w = qw / norm;
                     holder = (Int32) child;
                 }
             }
         }
-        m_scene.nodes[ holder ].light = lightIndex;
+        m_scene.m_nodes[ holder ].light = lightIndex;
     }
 }
 
@@ -366,8 +366,8 @@ CFbxSceneReader::ReadCameras( const ufbx_scene& fbx )
 {GUCEF_TRACE;
 
     static const Float32 millimetresPerInch = 25.4f;
-    const MATH::CTVector3D< Float32 > sceneForward = m_scene.coordinateSystem.GetForward< Float32 >();
-    const MATH::CTVector3D< Float32 > sceneUp = m_scene.coordinateSystem.GetUp< Float32 >();
+    const MATH::CTVector3D< Float32 > sceneForward = m_scene.m_coordinateSystem.GetForward< Float32 >();
+    const MATH::CTVector3D< Float32 > sceneUp = m_scene.m_coordinateSystem.GetUp< Float32 >();
     for ( size_t n=0; n<fbx.nodes.count; ++n )
     {
         const ufbx_node& node = *fbx.nodes.data[ n ];
@@ -397,8 +397,8 @@ CFbxSceneReader::ReadCameras( const ufbx_scene& fbx )
             camera.sensorWidth = (Float32) source.film_size_inch.x * millimetresPerInch;
             camera.sensorHeight = (Float32) source.film_size_inch.y * millimetresPerInch;
         }
-        m_scene.cameras.push_back( camera );
-        const Int32 cameraIndex = (Int32) m_scene.cameras.size() - 1;
+        m_scene.m_cameras.push_back( camera );
+        const Int32 cameraIndex = (Int32) m_scene.m_cameras.size() - 1;
 
         // the camera looks along the forward axis of the scene with the up axis up; the file has it look along +X, so a child node turns it
         // (FBX saves cameras with +X forward and +Y up, in the axes of the node; no target camera axes are given to the loader)
@@ -409,10 +409,10 @@ CFbxSceneReader::ReadCameras( const ufbx_scene& fbx )
         if ( BuildTurn( sceneForward, sceneUp, fileForward, fileUp, turn ) )
         {
             const UInt32 child = m_scene.AddNode( ToString( node.name ) + "_camera", holder );
-            m_scene.nodes[ child ].transform.rotation = turn.rotation;
+            m_scene.m_nodes[ child ].transform.rotation = turn.rotation;
             holder = (Int32) child;
         }
-        m_scene.nodes[ holder ].camera = cameraIndex;
+        m_scene.m_nodes[ holder ].camera = cameraIndex;
     }
 }
 
@@ -428,13 +428,13 @@ CFbxSceneReader::ReadLodGroups( const ufbx_scene& fbx )
         if ( UFBX_ELEMENT_LOD_GROUP != node.attrib_type || m_nodeMap[ n ] < 0 || node.children.count < 2 )
             continue;
         ASSETCONVERTER::CAssetLodGroup group;
-        group.name = ToString( node.name );
+        group.m_name = ToString( node.name );
         for ( size_t c=0; c<node.children.count; ++c )
             if ( m_nodeMap[ node.children.data[ c ]->typed_id ] >= 0 )
                 group.AddLevel( (UInt32) m_nodeMap[ node.children.data[ c ]->typed_id ], -1.0f );
-        m_scene.lodGroups.push_back( group );
-        m_scene.nodes[ m_nodeMap[ n ] ].lodGroup = (Int32) m_scene.lodGroups.size() - 1;
-        m_report.AddApproximation( SourceName, group.name, "the LOD group of the file has distances, which are not converted to screen sizes: the levels are in the order of the children" );
+        m_scene.m_lodGroups.push_back( group );
+        m_scene.m_nodes[ m_nodeMap[ n ] ].lodGroup = (Int32) m_scene.m_lodGroups.size() - 1;
+        m_report.AddApproximation( SourceName, group.m_name, "the LOD group of the file has distances, which are not converted to screen sizes: the levels are in the order of the children" );
     }
 }
 

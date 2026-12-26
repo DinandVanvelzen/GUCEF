@@ -94,7 +94,7 @@ CORE::CString
 FindRecordedClipPath( const CAssetScene& scene, const CORE::CString& intermediateDir, const CORE::CString& animationName )
 {GUCEF_TRACE;
 
-    const CORE::CDataNode* animationFacts = scene.rig.FindChild( CAssetAnimationExporter::FactsName );
+    const CORE::CDataNode* animationFacts = scene.m_rig.FindChild( CAssetAnimationExporter::FactsName );
     const CORE::CDataNode* clips = GUCEF_NULL == animationFacts ? GUCEF_NULL : animationFacts->FindChild( "clips" );
     if ( GUCEF_NULL == clips )
         return CORE::CString::Empty;
@@ -157,7 +157,7 @@ bool
 CAssetAnimationGraphExporter::AppliesTo( const CAssetScene& scene )
 {GUCEF_TRACE;
 
-    return !scene.animationGraphs.empty();
+    return !scene.m_animationGraphs.empty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -197,9 +197,9 @@ CAssetAnimationGraphExporter::Export( CAssetScene& scene                    ,
     CORE::CString::StringSet taken;
     bool success = true;
 
-    for ( size_t g=0; g<scene.animationGraphs.size(); ++g )
+    for ( size_t g=0; g<scene.m_animationGraphs.size(); ++g )
     {
-        CAssetAnimationGraph& graph = scene.animationGraphs[ g ];
+        CAssetAnimationGraph& graph = scene.m_animationGraphs[ g ];
 
         CORE::CString::StringVector clipPaths;
         for ( size_t c=0; c<graph.clips.size(); ++c )
