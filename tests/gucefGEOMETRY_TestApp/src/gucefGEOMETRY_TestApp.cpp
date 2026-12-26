@@ -68,6 +68,8 @@
 #include "TestPolygonOffset.h"
 #include "TestKdTree.h"
 #include "TestHeightField.h"
+#include "TestCellDistanceField.h"
+#include "TestSteppedSurface.h"
 #include "TestGeometryBatchKernels.h"
 #include "TestConvexHull.h"
 #include "TestIntegerRanges.h"
@@ -162,6 +164,8 @@ GUCEF_OSMAIN_BEGIN
         PerformPointInPolygonTests();
         PerformKdTreeTests();
         PerformHeightFieldTests();
+        PerformCellDistanceFieldTests();
+        PerformSteppedSurfaceTests();
         PerformGeometryBatchKernelsTests();
         PerformConvexHullTests();
         PerformTriangulationTests();
