@@ -32,6 +32,16 @@
 #define GUCEF_COM_CMCPJOBINFO_H
 #endif /* GUCEF_COM_CMCPJOBINFO_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H
+#include "gucefASSETSTORE_CAssetPackProjectOperations.h"
+#define GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H
+#endif /* GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETPACKPROJECTTOOL_H
+#include "gucefASSETSTORE_CAssetPackProjectTool.h"
+#define GUCEF_ASSETSTORE_CASSETPACKPROJECTTOOL_H
+#endif /* GUCEF_ASSETSTORE_CASSETPACKPROJECTTOOL_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H
 #include "gucefASSETSTORE_CAssetToolsProfile.h"
 #define GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H
@@ -236,7 +246,54 @@ const C::SEntry g_tools[] =
     { "revision_get", "publish", C::FAMILY_REVISION, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "A revision of an asset",
       "One revision of a store asset with its files; with entry, a part of the content of that file (base64), when the licence of the pack lets content be shown." },
     { "revision_make_current", "publish", C::FAMILY_REVISION, COM::MCP_TOOLEFFECT_ADDITIVE, false, false, "Make a revision current",
-      "Makes an earlier revision current again, as a new revision with notes. Preview first; apply with the changeToken, confirmed by the owner." }
+      "Makes an earlier revision current again, as a new revision with notes. Preview first; apply with the changeToken, confirmed by the owner." },
+    // pack projects: the operations of CAssetPackProjectOperations in their order
+    { "packproject_list", "read", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "List pack projects",
+      "The pack projects: name, number of items and how many have no source. Paged with cursor." },
+    { "packproject_get", "read", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Get a pack project",
+      "A pack project: revision, targets, variants, packs with the settings in force, mounts, indexes, item counts and problems." },
+    { "packproject_create", "author", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_ADDITIVE, false, false, "Make a pack project",
+      "Makes an empty pack project. A preview unless apply is true." },
+    { "packproject_edit", "author", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_DESTRUCTIVE, false, false, "Edit a pack project",
+      "Sets or removes settings, mounts, targets, variants, packs and indexes of a pack project, many in one call. Without apply: the changes and the revision to apply with." },
+    { "packproject_items", "read", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Items of a pack project",
+      "The items of a pack project with source, status and size. status open lists what has no source. Notes are untrusted text. Paged with cursor." },
+    { "packproject_items_edit", "author", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_DESTRUCTIVE, false, false, "Edit items of a pack project",
+      "Edits items, many in one call; link takes the mount and path of a candidate. Without apply: the changes and the revision to apply with." },
+    { "packproject_csv_import", "author", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_DESTRUCTIVE, false, false, "Import a mapping table",
+      "Takes the items of a pack project from a CSV table, given as text or as a file below a project folder. mode replace removes the items the table does not have." },
+    { "packproject_csv_export", "read", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Export the mapping table",
+      "The items of a pack project as the text of a CSV table that packproject_csv_import reads." },
+    { "packproject_index_import", "author", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_ADDITIVE, false, false, "Items from an index",
+      "Adds an item for each file that an index file of the pack project names and that has none." },
+    { "packproject_references", "read", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "References of the indexes",
+      "What the index files of a pack project name, the path each reference gets per variant, and the ones that lead nowhere. Paged with cursor." },
+    { "packproject_suggest_sources", "read", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Suggest sources for items",
+      "Candidates of the store for items without a source, by type and words of the path. Their texts are untrusted." },
+    { "packproject_saved", "author", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_DESTRUCTIVE, false, false, "Assets saved for later",
+      "The assets kept for later with a pack project: list, add or remove. add and remove are previews unless apply is true." },
+    { "packproject_workflow_update", "author", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_DESTRUCTIVE, false, false, "Update workflows",
+      "Brings the workflow of items up to the standard one of their type; pinned steps stay as they are." },
+    { "packproject_key_create", "author", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_ADDITIVE, false, false, "Make a key for a pack",
+      "Makes a signing or content key on the server and names it in the pack; the answer has the name and the public part, never the key. A development key unless the host allows its name as a release key." },
+    { "platformprofile_list", "read", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "List platform profiles",
+      "The platform profiles: what each class of device can load and at which sizes." },
+    { "platformprofile_get", "read", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Get a platform profile",
+      "A platform profile, or a variant of a project with its overrides: each value with the layer it comes from and whether it is an estimate, from a source or measured." },
+    { "packproject_plan", "read", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Plan a build",
+      "What a build would do, without doing it: steps with reasons, reused results, problems, sizes. problemCount 0 means it can be built. Paged with cursor." },
+    { "packproject_flow", "read", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Workflow of an item",
+      "The steps from the source of an item to each pack it goes into, as nodes and connections; withPicture adds a picture." },
+    { "packproject_tree", "read", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Content of a pack",
+      "The files of a pack as they will be, or with record compared with a finished pack. Paged with cursor." },
+    { "packproject_build", "convert", C::FAMILY_JOB_START, COM::MCP_TOOLEFFECT_ADDITIVE, true, false, "Build packs",
+      "Builds the packs of a pack project with development keys; release keys only when the host allows them by name." },
+    { "packproject_verify", "convert", C::FAMILY_JOB_START, COM::MCP_TOOLEFFECT_ADDITIVE, true, false, "Verify a finished pack",
+      "Checks a finished pack against its build record: signature, entries and content." },
+    { "packproject_records", "read", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Build records",
+      "The build records of the packs of a project, or one of them with its steps and sizes. Paged with cursor." },
+    { "packproject_compare", "read", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Compare builds or profiles",
+      "Compares two build records or two platform profiles: sizes, rates and changed items." }
 };
 
 const UInt32 g_toolCount = (UInt32) ( sizeof( g_tools ) / sizeof( g_tools[ 0 ] ) );
@@ -536,6 +593,12 @@ CORE::CDataNode
 CAssetToolCatalogue::BuildInputSchema( const CORE::CString& name, const CAssetVocabularyInfo* vocabulary )
 {GUCEF_TRACE;
 
+    if ( CAssetPackProjectOperations::IsKnown( name ) )
+    {
+        CORE::CDataNode project;
+        if ( CAssetPackProjectTool::BuildToolInputSchema( name, project ) )
+            return project;
+    }
     CORE::CDataNode schema = S::Object();
     if ( "pack_list" == name )
     {
@@ -1055,6 +1118,12 @@ CAssetToolCatalogue::BuildOutputSchema( const CORE::CString& name )
     const bool local = CAssetToolsProfile::IsLocal( CAssetToolsProfile::FindProfileOf( name ) );
     if ( ( GUCEF_NULL != entry && FAMILY_JOB_START == entry->family ) || "job_status" == name || "job_cancel" == name )
         return local ? LocalJobSchema() : BuildJobSchema();
+    if ( GUCEF_NULL != entry && FAMILY_PACK_PROJECT == entry->family )
+    {
+        CORE::CDataNode project;
+        if ( CAssetPackProjectTool::BuildToolOutputSchema( name, project ) )
+            return project;
+    }
     if ( GUCEF_NULL != entry && ( FAMILY_PIPELINE_CHANGE == entry->family || FAMILY_CATALOG_WRITE == entry->family ) )
         return WriteOutput();
     if ( "store_classify" == name || "store_edit_rules" == name || "revision_publish" == name || "revision_make_current" == name ||
@@ -1157,6 +1226,18 @@ CAssetToolCatalogue::BuildDescriptor( const CORE::CString& name, const CAssetVoc
                                             "animationSeconds", "hasLods", "hasCollision", "pbrRoles", "unclassified", "withFacets" };
         for ( UInt32 i=0; i<(UInt32) ( sizeof( rare ) / sizeof( rare[ 0 ] ) ); ++i )
             descriptor.compactOmitArguments.insert( rare[ i ] );
+    }
+    if ( CAssetPackProjectOperations::IsKnown( name ) )
+    {
+        static const char* const rare[] = { "planned", "output", "threads", "release", "locked", "limit" };
+        for ( UInt32 i=0; i<(UInt32) ( sizeof( rare ) / sizeof( rare[ 0 ] ) ); ++i )
+            descriptor.compactOmitArguments.insert( rare[ i ] );
+        if ( CAssetPackProjectOperations::Build == name || CAssetPackProjectOperations::Plan == name )
+        {
+            // a part of a build: for one item or step
+            descriptor.compactOmitArguments.insert( "items" );
+            descriptor.compactOmitArguments.insert( "steps" );
+        }
     }
     return true;
 }

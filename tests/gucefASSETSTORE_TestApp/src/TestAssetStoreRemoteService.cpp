@@ -1037,6 +1037,12 @@ PerformAssetStoreRemoteFaultTests( void )
             search.name = "Drain";
             CAssetServiceResult refused;
             ASSERT_TRUE( ASSETSTORE_STATUS_UNAVAILABLE == client.SaveSearch( "drain-1", search, refused ) );
+            // refused by the service, or cut when it closes the session: unavailable either way, never cancelled
+            GUCEF::vector< CFutureResult > late;
+            for ( UInt32 i=0; i<40; ++i )
+                late.push_back( client.SaveSearchAsync( "drain-late-" + UInt32ToString( i ), search ) );
+            for ( size_t i=0; i<late.size(); ++i )
+                ASSERT_TRUE( WaitForFuture( late[ i ], 30000 ) && ASSETSTORE_STATUS_UNAVAILABLE == CIAssetStoreService::GetStatusOfFuture( late[ i ] ) );
             world.StopHost();
             CString restartError;
             ASSERT_TRUE( world.StartHost( restartError ) );

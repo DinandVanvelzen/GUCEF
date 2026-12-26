@@ -82,6 +82,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolResourceTemplate : public COM::CIMcp
         KIND_STORE_PACK     ,
         KIND_LICENCE_TEXT   ,
         KIND_JOB_RESULT     ,
+        KIND_PACK_PROJECT   ,       /**< assettools://packprojects/{+project} and the build records of it, through the service */
         KIND_SHEET                  /**< assettools://sheets/{captureId}: content, gated as the tool that rendered it */
     };
 

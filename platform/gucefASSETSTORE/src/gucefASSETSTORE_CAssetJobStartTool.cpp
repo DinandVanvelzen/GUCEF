@@ -27,6 +27,11 @@
 #define GUCEF_CORE_CJOBDEFINITION_H
 #endif /* GUCEF_CORE_CJOBDEFINITION_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H
+#include "gucefASSETSTORE_CAssetPackProjectOperations.h"
+#define GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H
+#endif /* GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H
 #include "gucefASSETSTORE_CAssetPipelineOperations.h"
 #define GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H
@@ -134,7 +139,7 @@ const CORE::CString&
 CAssetJobStartTool::GetLaneOfKind( const CORE::CString& kind )
 {GUCEF_TRACE;
 
-    if ( CAssetPipelineOperations::ValidatePack == kind )
+    if ( CAssetPipelineOperations::ValidatePack == kind || CAssetPackProjectOperations::Verify == kind )
         return LaneValidation;
     if ( "store_ingest" == kind || "store_ingest_resume" == kind || "sync_plan" == kind || CAssetPipelineOperations::PackRedownloadOriginal == kind ||
          "online_import" == kind || "local_upload" == kind )

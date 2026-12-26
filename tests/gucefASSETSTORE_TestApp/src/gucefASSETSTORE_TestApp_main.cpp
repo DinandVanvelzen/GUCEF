@@ -98,6 +98,7 @@
 #include "TestLibrarySync.h"
 #include "TestServiceSettings.h"
 #include "TestAssetToolsMcpRemote.h"
+#include "TestPackProjectTools.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -242,6 +243,7 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetToolsMcpRemoteUnitTests();
             PerformAssetToolsMcpRemoteVfsTablesTests();
             PerformAssetToolsMcpRemotePostgreSqlTests();
+            PerformPackProjectToolTests();
         }
         else
         {
@@ -293,6 +295,7 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetToolsMcpRemoteUnitTests();
             PerformAssetToolsMcpRemoteVfsTablesTests();
             PerformAssetToolsMcpRemotePostgreSqlTests();
+            PerformPackProjectToolTests();
         }
 
         CORE::CLogStreamScope::FlushLogs();

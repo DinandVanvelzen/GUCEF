@@ -125,6 +125,14 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolRoot : public CORE::CIDataNodeSerial
     /** Reads the list of an array node of root objects; false when an entry is not valid ('problem' says which) */
     static bool LoadList( const CORE::CDataNode& arrayNode, TRootVector& roots, CORE::CString& problem );
 
+    /**
+     *  Mounts the folder of the disk of every root that has one at its VFS path, for the program that hosts the tools or the
+     *  service; a folder that is not there is made. Read only unless tools may write there or the converter makes its files
+     *  there. 'mounted' receives the names of the mounts, and a root whose name it has already is left alone.
+     *  @return false with the reason when one cannot be mounted; the others are
+     */
+    static bool MountFolders( const TRootVector& roots, CORE::CString::StringVector& mounted, CORE::CString& problem );
+
     /** Writes the list as an array node */
     static void SaveList( const TRootVector& roots, CORE::CDataNode& arrayNode );
 

@@ -76,6 +76,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolCatalogue
         FAMILY_ONLINE               ,   /**< online stores and the transfer queue */
         FAMILY_RENDER               ,   /**< render_sheet */
         FAMILY_REVISION             ,   /**< the publication tools: changes, revisions, history */
+        FAMILY_PACK_PROJECT         ,   /**< reads and previewed writes of pack projects (CAssetPackProjectTool) */
         FAMILY_CATALOG_WRITE            /**< previewed writes of the catalogue and the harvest: metadata, tags, locations, removal, harvest decisions */
     };
 

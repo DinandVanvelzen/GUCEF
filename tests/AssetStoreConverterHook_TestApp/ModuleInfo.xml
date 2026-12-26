@@ -18,6 +18,20 @@
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="AssetStoreConverterHook" />
             <Dependency Name="dbpluginPOSTGRESQL" />
+            <Dependency Name="gucefGUPPACK" />
+            <!-- loaded at run time: named here too, so that building the test builds them; those of a newer C++ standard are not, they would raise that of the test -->
+            <Dependency Name="dstorepluginJSONPARSER" />
+            <Dependency Name="tablecodecpluginPARQUET" />
+            <Dependency Name="dbpluginVFSTABLES" />
+            <Dependency Name="codecspluginZLIB" />
+            <Dependency Name="imgcompresspluginSQUISH" />
+            <Dependency Name="assetpluginGLTF" />
+            <Dependency Name="vfspluginZIP" />
+            <Dependency Name="codecspluginZSTD" />
+            <Dependency Name="codecspluginMONOCYPHER" />
+            <Dependency Name="vfspluginGUPPACK" />
+            <Dependency Name="audiocodecpluginFLAC" />
+            <Dependency Name="audiocodecpluginOGG" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -34,6 +48,7 @@
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="AssetStoreConverterHook" />
             <Dependency Name="dbpluginPOSTGRESQL" />
+            <Dependency Name="gucefGUPPACK" />
         </Linker>
         <Preprocessor>
             <Define String="ASSETSTORECONVERTERHOOK_TESTAPP_BUILD_MODULE" />
@@ -54,6 +69,11 @@
             <RuntimeDependency Name="assetcookerOGRENEXT" />
             <RuntimeDependency Name="OgreNextRenderSystem_NULL" />
             <RuntimeDependency Name="vfspluginZIP" />
+            <RuntimeDependency Name="codecspluginZSTD" />
+            <RuntimeDependency Name="codecspluginMONOCYPHER" />
+            <RuntimeDependency Name="vfspluginGUPPACK" />
+            <RuntimeDependency Name="audiocodecpluginFLAC" />
+            <RuntimeDependency Name="audiocodecpluginOGG" />
         </RuntimeDependencies>
     </Module>
     <Module Platform="mswin" >

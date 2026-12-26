@@ -32,6 +32,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H
+#include "gucefASSETSTORE_CAssetPackProjectOperations.h"
+#define GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H
+#endif /* GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H
 #include "gucefASSETSTORE_CAssetPipelineOperations.h"
 #define GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H
@@ -153,7 +158,8 @@ bool
 CPipelineOperationRunner::IsSupported( const CORE::CString& operation ) const
 {GUCEF_TRACE;
 
-    return ASSETSTORE::CAssetPipelineOperations::IsKnown( operation ) && !ASSETSTORE::CAssetPipelineOperations::IsRender( operation );
+    return ASSETSTORE::CAssetPipelineOperations::IsKnown( operation ) && !ASSETSTORE::CAssetPipelineOperations::IsRender( operation ) &&
+           !ASSETSTORE::CAssetPackProjectOperations::IsKnown( operation );
 }
 
 /*-------------------------------------------------------------------------*/

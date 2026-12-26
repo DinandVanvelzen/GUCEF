@@ -45,6 +45,10 @@ namespace ASSETSTORE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CAssetPipelineRequest;
+
+/*-------------------------------------------------------------------------*/
+
 /**
  *  The writes of the converter pipeline as tools: manifest_create, manifest_edit, override_write,
  *  override_remove, rigedit_write, rigedit_remove. A call without apply is a preview (RunPipelineQuery(): the diff, the digests and a single-use
@@ -98,6 +102,21 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPipelineChangeTool : public CAssetToolBa
                                                  COM::CMcpInputRequired& inputRequired   ,
                                                  bool& confirmed                         ,
                                                  CORE::CString& outcome                  );
+
+    /**
+     *  The apply of a write: the outcome of an earlier call with the requestKey of the arguments, or the confirmation with the
+     *  question 'what', the quota of the writes and CIAssetStoreService::ApplyPipelineChange(). 'written' is set only when the
+     *  change was made by this call; else the result has the error, the earlier outcome or the question
+     */
+    static COM::EMcpExecuteResult ApplyConfirmed( CAssetToolContext& context              ,
+                                                  COM::CMcpRequestContext& call           ,
+                                                  const CORE::CString& toolName           ,
+                                                  const CORE::CString& what               ,
+                                                  const CORE::CDataNode& arguments        ,
+                                                  const CAssetPipelineRequest& request    ,
+                                                  COM::CMcpToolResult& result             ,
+                                                  COM::CMcpInputRequired& inputRequired   ,
+                                                  bool& written                           );
 
     protected:
 

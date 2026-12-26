@@ -59,7 +59,9 @@ namespace ASSETSTORE {
  *  - rig: store search, the session, captures, the rigging tools and jobs
  *  - anim: store search, the session, captures, the rig mapping and the clip tools
  *  - publish: session_info and the publication tools
- *  - workflow: the union of find, rig, anim and publish
+ *  - product: store search and records, contact sheets, the pack project tools and jobs: find assets, link them to the items of
+ *    a pack project and build its packs
+ *  - workflow: the union of find, rig, anim, publish and product, without packproject_get
  *  - full: every enabled tool
  *
  *  The profiles other than full are local profiles: their results are bounded at LocalMaxResultBytes with pages of
@@ -74,6 +76,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolsProfile
     static const CORE::CString ProfileRig;          /**< "rig" */
     static const CORE::CString ProfileAnim;         /**< "anim" */
     static const CORE::CString ProfilePublish;      /**< "publish" */
+    static const CORE::CString ProfileProduct;      /**< "product" */
     static const CORE::CString ProfileWorkflow;     /**< "workflow" */
     static const CORE::CString ProfileFull;         /**< "full" */
 

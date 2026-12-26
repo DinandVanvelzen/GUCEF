@@ -225,6 +225,70 @@ CAssetPipelineChangeTool::ConfirmAlways( CAssetToolContext& context             
 /*-------------------------------------------------------------------------*/
 
 COM::EMcpExecuteResult
+CAssetPipelineChangeTool::ApplyConfirmed( CAssetToolContext& context              ,
+                                          COM::CMcpRequestContext& call           ,
+                                          const CORE::CString& toolName           ,
+                                          const CORE::CString& what               ,
+                                          const CORE::CDataNode& arguments        ,
+                                          const CAssetPipelineRequest& request    ,
+                                          COM::CMcpToolResult& result             ,
+                                          COM::CMcpInputRequired& inputRequired   ,
+                                          bool& written                           )
+{GUCEF_TRACE;
+
+    written = false;
+    const CORE::CString requestKey = GetStringArgument( arguments, "requestKey" );
+    const CORE::CString& subject = call.GetPrincipal().subject;
+    const CORE::CString digest = CAssetToolContext::DigestArguments( arguments );
+    if ( !requestKey.IsNULLOrEmpty() )
+    {
+        CORE::CDataNode outcome;
+        const CORE::TCommandIdempotencyLookup found = context.FindWrite( subject, toolName, requestKey, digest, outcome );
+        if ( CORE::COMMANDIDEMPOTENCY_HIT == found )
+        {
+            SetStructured( result, outcome );
+            result.structuredContent.SetAttribute( "replayed", true );
+            return COM::MCP_EXECUTE_COMPLETE;
+        }
+        if ( CORE::COMMANDIDEMPOTENCY_CONFLICT == found )
+        {
+            context.SetError( result, "invalid-arguments", "The requestKey was used before with other arguments: use a new key", false );
+            return COM::MCP_EXECUTE_COMPLETE;
+        }
+    }
+
+    bool confirmed = false;
+    const COM::EMcpExecuteResult confirmation = Confirm( context, call, toolName, what, result, inputRequired, confirmed );
+    if ( !confirmed )
+        return confirmation;
+
+    CORE::CString nextAllowed;
+    if ( !context.TakeWriteQuota( subject, nextAllowed ) )
+    {
+        context.SetError( result, "busy", "The writes of this hour are used up; the next one is allowed at " + nextAllowed, true );
+        return COM::MCP_EXECUTE_COMPLETE;
+    }
+
+    CAssetServiceDocument answer;
+    const CORE::CString commandId = CAssetToolContext::MakeCommandId( subject, toolName, requestKey );
+    const TAssetStoreStatus status = context.GetService().ApplyPipelineChange( commandId, request, answer );
+    if ( ASSETSTORE_STATUS_OK != status )
+    {
+        context.SetServiceError( result, status, answer.message, &answer.document );
+        return COM::MCP_EXECUTE_COMPLETE;
+    }
+    CAssetPipelineQueryTool::SetDocumentResult( answer, result );
+    if ( GUCEF_NULL == result.structuredContent.GetAttribute( "written" ) )
+        result.structuredContent.SetAttribute( "written", true );
+    if ( !requestKey.IsNULLOrEmpty() )
+        context.StoreWrite( subject, toolName, requestKey, digest, result.structuredContent );
+    written = true;
+    return COM::MCP_EXECUTE_COMPLETE;
+}
+
+/*-------------------------------------------------------------------------*/
+
+COM::EMcpExecuteResult
 CAssetPipelineChangeTool::Compute( COM::CMcpRequestContext& context      ,
                                    const CORE::CDataNode& arguments      ,
                                    COM::CMcpToolResult& result           ,
@@ -236,7 +300,6 @@ CAssetPipelineChangeTool::Compute( COM::CMcpRequestContext& context      ,
         return COM::MCP_EXECUTE_COMPLETE;
     CAssetPipelineRequest request;
     CAssetPipelineQueryTool::BuildRequest( m_context, m_name, arguments, context.GetPrincipal(), request );
-    const CORE::CString& subject = context.GetPrincipal().subject;
 
     if ( !request.apply )
     {
@@ -260,52 +323,12 @@ CAssetPipelineChangeTool::Compute( COM::CMcpRequestContext& context      ,
         m_context.SetError( result, "change-token-invalid", "An apply needs the changeToken of a preview: call without apply first", false );
         return COM::MCP_EXECUTE_COMPLETE;
     }
-    const CORE::CString requestKey = GetStringArgument( arguments, "requestKey" );
-    const CORE::CString digest = CAssetToolContext::DigestArguments( arguments );
-    if ( !requestKey.IsNULLOrEmpty() )
-    {
-        CORE::CDataNode outcome;
-        const CORE::TCommandIdempotencyLookup found = m_context.FindWrite( subject, m_name, requestKey, digest, outcome );
-        if ( CORE::COMMANDIDEMPOTENCY_HIT == found )
-        {
-            SetStructured( result, outcome );
-            result.structuredContent.SetAttribute( "replayed", true );
-            return COM::MCP_EXECUTE_COMPLETE;
-        }
-        if ( CORE::COMMANDIDEMPOTENCY_CONFLICT == found )
-        {
-            m_context.SetError( result, "invalid-arguments", "The requestKey was used before with other arguments: use a new key", false );
-            return COM::MCP_EXECUTE_COMPLETE;
-        }
-    }
-
-    bool confirmed = false;
     const CORE::CString what = "Write the change of " + m_name + " to " + ( request.packId.IsNULLOrEmpty() ? GetStringArgument( arguments, "target" ) : request.packId ) +
         ( request.assetPath.IsNULLOrEmpty() ? CORE::CString::Empty : " / " + request.assetPath ) + "?";
-    const COM::EMcpExecuteResult confirmation = Confirm( m_context, context, m_name, what, result, inputRequired, confirmed );
-    if ( !confirmed )
-        return confirmation;
-
-    CORE::CString nextAllowed;
-    if ( !m_context.TakeWriteQuota( subject, nextAllowed ) )
-    {
-        m_context.SetError( result, "busy", "The writes of this hour are used up; the next one is allowed at " + nextAllowed, true );
-        return COM::MCP_EXECUTE_COMPLETE;
-    }
-
-    CAssetServiceDocument answer;
-    const CORE::CString commandId = CAssetToolContext::MakeCommandId( subject, m_name, requestKey );
-    const TAssetStoreStatus status = m_context.GetService().ApplyPipelineChange( commandId, request, answer );
-    if ( ASSETSTORE_STATUS_OK != status )
-    {
-        m_context.SetServiceError( result, status, answer.message, &answer.document );
-        return COM::MCP_EXECUTE_COMPLETE;
-    }
-    CAssetPipelineQueryTool::SetDocumentResult( answer, result );
-    if ( GUCEF_NULL == result.structuredContent.GetAttribute( "written" ) )
-        result.structuredContent.SetAttribute( "written", true );
-    if ( !requestKey.IsNULLOrEmpty() )
-        m_context.StoreWrite( subject, m_name, requestKey, digest, result.structuredContent );
+    bool written = false;
+    const COM::EMcpExecuteResult outcome = ApplyConfirmed( m_context, context, m_name, what, arguments, request, result, inputRequired, written );
+    if ( !written )
+        return outcome;
 
     // the resources that changed
     if ( !request.packId.IsNULLOrEmpty() )

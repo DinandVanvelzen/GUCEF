@@ -268,6 +268,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreServiceHost : public CORE::CObservi
      *  with the owner role or the machine role ("mcp"), refused for the others. The host sets who asks in the arguments of the
      *  request ("caller": "device:<id>", with what the client said after "via"; "machine": true for a device with the machine role,
      *  whatever the client sent), so the limits and the audit of the service know the device. Answers the refusal, empty when allowed.
+     *  The jobs and the applied writes of pack projects (CAssetPackProjectOperations) are for the same devices.
      */
     CORE::CString PrepareReprocessCall( const DRNUTILS::CRemoteServicePrincipal& principal, CAssetServiceCall& call );
     /**

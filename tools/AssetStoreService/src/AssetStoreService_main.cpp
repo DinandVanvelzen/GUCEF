@@ -80,6 +80,7 @@
 #include "gucefASSETSTORE_CAssetReprocessRequest.h"
 #include "gucefASSETSTORE_CAssetPipelineOperations.h"
 #include "gucefASSETSTORE_CLocalAssetStoreService.h"
+#include "AssetConverterLib_CAssetConverterGlobal.h"
 #include "AssetStoreConverterHook_CPipelineConverterHook.h"
 #include "AssetStoreConverterHook_CConverterHookSettings.h"
 #include "AssetStoreConverterHook_CPipelineOperationSettings.h"
@@ -1995,6 +1996,7 @@ GUCEF_OSSERVICEMAIN_BEGIN( "AssetStoreService" )
         COM::CComGlobal::Instance();
         VFS::CVfsGlobal::Instance();
         ASSETSTORE::CAssetStoreGlobal::Instance();
+        ASSETCONVERTER::CAssetConverterGlobal::Instance();
     }
 
     int exitCode = EXIT_STOPPED;
@@ -2112,6 +2114,8 @@ GUCEF_OSSERVICEMAIN_BEGIN( "AssetStoreService" )
                 problem = "the section PipelineOperations is refused";
             settingsValid = false;
         }
+        if ( operationSettings.packKeyFolder.IsNULLOrEmpty() )
+            operationSettings.packKeyFolder = CORE::CombinePath( dataDir, "packkeys" );
         ASSETSTORECONVERTER::CCaptureSettings captureSettings;
         if ( settingsValid && GUCEF_NULL != settings.FindChild( "RenderHook" ) && !captureSettings.LoadStrict( *settings.FindChild( "RenderHook" ), problem ) )
             settingsValid = false;
@@ -2183,6 +2187,12 @@ GUCEF_OSSERVICEMAIN_BEGIN( "AssetStoreService" )
                 healthUp = healthEndpoints.RegisterWith( healthServer ) && healthServer.ListenOnPort( serviceSection.healthPort );
             if ( !healthUp )
                 GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetStoreService: the health endpoints cannot listen on port " << serviceSection.healthPort );
+
+            // the folders of the converter tree and of the pack projects; without one of them its operations fail, not the store
+            CORE::CString::StringVector rootMounts;
+            CORE::CString rootProblem;
+            if ( !ASSETSTORE::CAssetToolRoot::MountFolders( operationSettings.roots, rootMounts, rootProblem ) )
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetStoreService: " << rootProblem );
 
             // the service of this process with the converter pipeline as its converter
             ASSETSTORECONVERTER::CPipelineConverterHook hook( hookSettings );

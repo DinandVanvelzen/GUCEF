@@ -73,6 +73,11 @@
 #include "TestHookClipHarvest.h"
 #include "TestPipelineOperations.h"
 #include "TestRenderHook.h"
+#include "TestPackProjectSchemas.h"
+#include "TestStorePackSourceResolver.h"
+#include "TestCookPhaseLock.h"
+#include "TestStorePackBuild.h"
+#include "TestPackProjectHook.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -122,6 +127,10 @@ GUCEF_OSMAIN_BEGIN
             }
         GUCEF_TESTFW_TESTCASE_END;
 
+        // GUCEF_TEST_PACKPROJECT_ONLY=1 runs the suite of the pack projects through the programs only
+        if ( ready && "1" == GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_PACKPROJECT_ONLY" ) )
+            PerformPackProjectHookTests();
+        else
         if ( ready )
         {
             PerformHookUnitTests();
@@ -137,6 +146,11 @@ GUCEF_OSMAIN_BEGIN
             PerformHookRevisionTests();
             PerformHookOgreNextRevisionTests();
             PerformHookCookTargetTests();
+            PerformPackProjectSchemaTests();
+            PerformStorePackSourceResolverTests();
+            PerformCookPhaseLockTests();
+            PerformStorePackBuildTests();
+            PerformPackProjectHookTests();
         }
 
         CORE::CLogStreamScope::FlushLogs();

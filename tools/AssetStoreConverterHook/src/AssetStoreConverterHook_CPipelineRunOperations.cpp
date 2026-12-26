@@ -114,10 +114,10 @@
 #define ASSETSTORECONVERTERHOOK_CPIPELINEOPERATIONRUNNER_H
 #endif /* ASSETSTORECONVERTERHOOK_CPIPELINEOPERATIONRUNNER_H ? */
 
-#ifndef ASSETSTORECONVERTERHOOK_CCOOKPHASELOCK_H
-#include "AssetStoreConverterHook_CCookPhaseLock.h"
-#define ASSETSTORECONVERTERHOOK_CCOOKPHASELOCK_H
-#endif /* ASSETSTORECONVERTERHOOK_CCOOKPHASELOCK_H ? */
+#ifndef ASSETCONVERTERLIB_CCOOKPHASELOCK_H
+#include "AssetConverterLib_CCookPhaseLock.h"
+#define ASSETCONVERTERLIB_CCOOKPHASELOCK_H
+#endif /* ASSETCONVERTERLIB_CCOOKPHASELOCK_H ? */
 
 #ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
 #include "gucefASSETSTORE_CAssetStoreGlobal.h"
@@ -186,7 +186,7 @@ class CCallPipelineObserver : public ASSETCONVERTER::CIAssetPipelineObserver
     private:
 
     ASSETSTORE::CIAssetConversionObserver* m_observer;
-    CCookPhaseLock m_cookLock;
+    ASSETCONVERTER::CCookPhaseLock m_cookLock;
 };
 
 /** A group of findings of the same source and pattern */

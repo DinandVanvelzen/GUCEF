@@ -17,6 +17,14 @@
             <Dependency Name="gucefASSETSTORE" />
             <Dependency Name="dbpluginPOSTGRESQL" />
             <Dependency Name="vfspluginDRN" />
+            <!-- loaded at run time: named here too, so that building the test builds them -->
+            <Dependency Name="dstorepluginJSONPARSER" />
+            <Dependency Name="tablecodecpluginPARQUET" />
+            <Dependency Name="dbpluginVFSTABLES" />
+            <Dependency Name="codecspluginZLIB" />
+            <Dependency Name="codecspluginMONOCYPHER" />
+            <Dependency Name="codecspluginSTBRUMMEHASH" />
+            <Dependency Name="vfspluginZIP" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />

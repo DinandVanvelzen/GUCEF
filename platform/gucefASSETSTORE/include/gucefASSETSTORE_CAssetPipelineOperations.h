@@ -25,6 +25,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_CDATANODE_H
+#include "CDataNode.h"
+#define GUCEF_CORE_CDATANODE_H
+#endif /* GUCEF_CORE_CDATANODE_H ? */
+
 #ifndef GUCEF_CORE_CSTRING_H
 #include "gucefCORE_CString.h"
 #define GUCEF_CORE_CSTRING_H
@@ -55,7 +60,8 @@ namespace ASSETSTORE {
  *  the converter hook (CIAssetConverterHook::RunPipelineOperation()) and to the render hook, as the 'operation' of a
  *  CAssetPipelineRequest. The names are those of the tools of the asset tool set that use them. The service starts the
  *  operations that are jobs as jobs of its own, previews a write unless the request asks to apply it, and hands the
- *  operations that render to the render hook.
+ *  operations that render to the render hook. The operations on pack projects (CAssetPackProjectOperations) are operations of
+ *  the pipeline too.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPipelineOperations
 {
@@ -110,7 +116,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPipelineOperations
     static const CORE::CString ReprocessPlan;               /**< "reprocess_plan": what a reprocessing would do, read only (RunPipelineQuery) */
     static const CORE::CString RevisionApply;               /**< "revision_apply": the job of a change set of asset revisions on the queue of the reprocessing; started by PublishRevision() and SetCurrentRevision() only */
 
-    /** Whether the operation runs as a job: convert_pack, convert_file, cook_pack, validate_pack, index-pack and sync-library (the last two are carried out by the service itself) */
+    /** Whether the operation runs as a job: convert_pack, convert_file, cook_pack, validate_pack, index-pack and sync-library (the last two are carried out by the service itself), and the jobs of pack projects */
     static bool IsJob( const CORE::CString& operation );
 
     /** Whether the operation is a job that the service carries out itself, not the converter: index-pack, sync-library, scan-storage, harvest-clips (the converter does its part) and the reprocessing */
@@ -119,8 +125,11 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPipelineOperations
     /** Whether the operation is a job of the reprocessing of a pack of the primary store (not reprocess_plan, which is a query) */
     static bool IsReprocess( const CORE::CString& operation );
 
-    /** Whether the operation writes (previewed unless applied): manifest_create, manifest_edit, override_write, override_remove, rigedit_write, rigedit_remove, harvest_decide */
+    /** Whether the operation writes (previewed unless applied): manifest_create, manifest_edit, override_write, override_remove, rigedit_write, rigedit_remove, harvest_decide, and the writes of pack projects */
     static bool IsWrite( const CORE::CString& operation );
+
+    /** Whether a call with these arguments has to be applied with ApplyPipelineChange(): a write that is not a preview, or a query of pack projects that writes its answer to a file */
+    static bool IsAppliedWrite( const CORE::CString& operation, bool apply, const CORE::CDataNode& arguments );
 
     /** Whether the operation renders: render_sheet */
     static bool IsRender( const CORE::CString& operation );

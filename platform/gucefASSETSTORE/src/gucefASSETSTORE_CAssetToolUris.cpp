@@ -222,6 +222,17 @@ CAssetToolUris::ForStoreLicenceText( const CORE::CString& licenceId )
 
 /*-------------------------------------------------------------------------*/
 
+CORE::CString
+CAssetToolUris::ForPackProject( const CORE::CString& project, const CORE::CString& record )
+{GUCEF_TRACE;
+
+    // the slashes stay: a reader of resources refuses encoded ones
+    const CORE::CString uri = Prefix + "packprojects/" + Encode( project, true );
+    return record.IsNULLOrEmpty() ? uri : uri + "/records/" + Encode( record, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CAssetToolUris::Split( const CORE::CString& uri, CORE::CString::StringVector& segments )
 {GUCEF_TRACE;

@@ -1105,8 +1105,12 @@ PerformAssetStoreRemoteSharesTests( void )
             first->AddFile( w.ServerPath( "bigpack/original/big.bin" ), "big.bin", BigSize, w.bigDigest );
             CFutureResult future = w.shares->StartTransfer( first );
             ASSERT_TRUE( future.HasAFuture() );
-            for ( UInt32 waited=0; waited<60000 && first->GetBytesDone() < 3ULL * BlockBytes; waited+=25 )
-                SlowPump( 25 );
+            // looked at every millisecond: a fast machine moves the whole file in a few dozen of them
+            for ( UInt32 waited=0; waited<60000 && first->GetBytesDone() < 3ULL * BlockBytes; ++waited )
+            {
+                CCoreGlobal::Instance()->GetPulseGenerator()->ForceDirectPulse();
+                MT::ThreadDelay( 1 );
+            }
             ASSERT_TRUE( first->GetBytesDone() >= 3ULL * BlockBytes && !first->IsEnded() );
             ConnectionOfClient( *w.client )->DropLink();
             ASSERT_TRUE( PumpUntilTransferEnded( first, 120000 ) );
@@ -1123,8 +1127,11 @@ PerformAssetStoreRemoteSharesTests( void )
             second->SetDestination( target );
             second->AddFile( w.ServerPath( "bigpack/original/big.bin" ), "big.bin", BigSize, w.bigDigest );
             future = w.shares->StartTransfer( second );
-            for ( UInt32 waited=0; waited<60000 && second->GetBytesDone() < 5ULL * BlockBytes; waited+=25 )
-                SlowPump( 25 );
+            for ( UInt32 waited=0; waited<60000 && second->GetBytesDone() < 5ULL * BlockBytes; ++waited )
+            {
+                CCoreGlobal::Instance()->GetPulseGenerator()->ForceDirectPulse();
+                MT::ThreadDelay( 1 );
+            }
             second->Cancel();
             ASSERT_TRUE( PumpUntilTransferEnded( second, 60000 ) );
             ASSERT_TRUE( CRemoteFileTransfer::STATE_CANCELLED == second->GetState() && second->GetBytesDone() < BigSize );

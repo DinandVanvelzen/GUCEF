@@ -82,6 +82,12 @@
             <RuntimeDependency Name="assetpluginUNREAL" />
             <RuntimeDependency Name="assetcookerOGRE" />
             <RuntimeDependency Name="assetcookerOGRENEXT" />
+            <RuntimeDependency Name="dstorepluginPARSIFALXML" />
+            <RuntimeDependency Name="vfspluginGUPPACK" />
+            <RuntimeDependency Name="audiocodecpluginFLAC" />
+            <RuntimeDependency Name="audiocodecpluginOGG" />
+            <RuntimeDependency Name="audiocodecpluginMP3" />
+            <RuntimeDependency Name="videocodecpluginWEBM" />
         </RuntimeDependencies>
     </Module>
     <Module Platform="linux">

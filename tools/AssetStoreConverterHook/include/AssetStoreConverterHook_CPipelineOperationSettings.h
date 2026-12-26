@@ -70,6 +70,12 @@ namespace ASSETSTORECONVERTER {
  *  - "defaultPageEntries", "maxPageEntries": the paging of lists; "planSampleEntries": the entries of a plan that a
  *    convert_plan answer shows by default; "maxResourceBytes": the largest resource read_resource gives;
  *    "maxDiffLines": the lines of the diff of a preview.
+ *  - "packKeyFolder", "packKeyFiles": where the keys of pack projects are, paths of the disk: a folder for the keys the tools
+ *    make, and files by the name of the key. No answer has a path or a key.
+ *  - "packReleaseKeys": the names of the keys that a build asked for through the tools may use although they are no development
+ *    keys; empty by default.
+ *  - "packOutputVfsFolder", "packCacheVfsFolder": the folders for the finished packs and for the build cache of the pack
+ *    projects; empty for folders next to the project.
  */
 class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPipelineOperationSettings : public CORE::CIDataNodeSerializable
 {
@@ -84,6 +90,11 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPipelineOperationSettings : public COR
     UInt32 planSampleEntries;
     UInt32 maxResourceBytes;
     UInt32 maxDiffLines;
+    CORE::CString packKeyFolder;
+    CORE::CString::StringMap packKeyFiles;           /**< path by key name */
+    CORE::CString::StringVector packReleaseKeys;
+    CORE::CString packOutputVfsFolder;
+    CORE::CString packCacheVfsFolder;
 
     CPipelineOperationSettings( void );
 

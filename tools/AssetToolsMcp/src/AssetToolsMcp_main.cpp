@@ -60,6 +60,7 @@
 #include "gucefASSETSTORE_CAssetStoreServiceKeeper.h"
 #include "gucefAUTH_CFileCredentialStore.h"
 #include "gucefAUTH_CSecretString.h"
+#include "AssetConverterLib_CAssetConverterGlobal.h"
 #include "AssetStoreConverterHook_CPipelineConverterHook.h"
 #include "AssetStoreConverterHook_CConverterHookSettings.h"
 #include "AssetStoreConverterHook_CPipelineOperationSettings.h"
@@ -98,7 +99,7 @@ struct SOptions
     CORE::CString logFile;
     CORE::CString profile;
     CORE::CString remote;           /**< host:port of the session listener of the service, or "lan" */
-    CORE::CString dataDir;          /**< the state of the remote mode: the credential store of the device */
+    CORE::CString dataDir;          /**< the credential store of the device in the remote mode, the keys of packs in the local mode */
     AUTH::CSecretString pairCode;
     CORE::CString pairingEndpoint;  /**< host:port of the pairing listener; default the host of remote on port 47401 */
     CORE::CString deviceName;
@@ -183,7 +184,7 @@ ParseOptions( int argc, char** argv, SOptions& options )
     // the bootstrap file names the plugins of the local service
     if ( remote && !options.bootstrapFile.IsNULLOrEmpty() )
         return false;
-    if ( !remote && ( options.pairOnly || !options.pairCode.IsEmpty() || !options.pairingEndpoint.IsNULLOrEmpty() || !options.deviceName.IsNULLOrEmpty() || !options.dataDir.IsNULLOrEmpty() ) )
+    if ( !remote && ( options.pairOnly || !options.pairCode.IsEmpty() || !options.pairingEndpoint.IsNULLOrEmpty() || !options.deviceName.IsNULLOrEmpty() ) )
         return false;
     if ( options.pairOnly && options.pairCode.IsEmpty() )
         return false;
@@ -362,36 +363,6 @@ ReadSettingsFile( const CORE::CString& path, bool remote, CORE::CDataNode& setti
     return true;
 }
 
-/** Mounts the folder of every root that has one, where the tools and the converter expect it; the mount names are kept */
-bool
-MountRoots( const ASSETSTORE::TAssetToolRootVector& roots, CORE::CString::StringVector& mounted, CORE::CString& problem )
-{GUCEF_TRACE;
-
-    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-    for ( size_t i=0; i<roots.size(); ++i )
-    {
-        const ASSETSTORE::CAssetToolRoot& root = roots[ i ];
-        if ( root.diskPath.IsNULLOrEmpty() )
-            continue;
-        const CORE::CString name = "assettools-root-" + root.id;
-        bool already = false;
-        for ( size_t m=0; m<mounted.size(); ++m )
-            already = already || mounted[ m ] == name;
-        if ( already )
-            continue;
-        CORE::CreateDirs( root.diskPath );
-        const bool writable = root.AllowsWrites() || ASSETSTORE::CAssetToolRoot::KindIntermediate == root.kind ||
-                              ASSETSTORE::CAssetToolRoot::KindOutput == root.kind || ASSETSTORE::CAssetToolRoot::KindWork == root.kind;
-        if ( !vfs.AddRoot( root.diskPath, name, writable, false, root.vfsPath ) )
-        {
-            problem = "the folder of the root " + root.id + " cannot be mounted";
-            return false;
-        }
-        mounted.push_back( name );
-    }
-    return true;
-}
-
 /**
  *  Ends the main loop of the application when the server asks to stop (stdin closed) or a stop signal came. The stop
  *  of the application takes the mounts and the plugins away, so the server, the tools and the service close before it:
@@ -475,13 +446,14 @@ PrintUsage( void )
 {GUCEF_TRACE;
 
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetToolsMcp: the asset tools as an MCP server over stdio. Options: --config FILE (or "
-                                             "GUCEF_ASSETTOOLS_CONFIG), --log-file FILE, --mcp-profile find|rig|anim|publish|workflow|full (the tool profile; "
+                                             "GUCEF_ASSETTOOLS_CONFIG), --log-file FILE, --mcp-profile find|rig|anim|publish|product|workflow|full (the tool profile; "
                                              "default that of the exposure file), --bootstrap FILE (the plugins of the local mode; default "
                                              "AssetToolsMcp_bootstrap.ini next to the program), --help. The settings file is a JSON object with the "
                                              "sections Plugins (names of further plugins next to the program), AssetToolSet, AssetStoreService, "
                                              "ConverterHook, PipelineOperations, RenderHook and McpServer. RenderHook configures the contact sheets of render_sheet "
                                              "(workbench: the AssetWorkbench executable, by default the one next to this program; directory: the captures, by default "
-                                             "$CACHEDIR$/AssetToolsMcp/captures; captureTimeoutMs, maxCacheBytes, ...). "
+                                             "$CACHEDIR$/AssetToolsMcp/captures; captureTimeoutMs, maxCacheBytes, ...). In the local mode --data-dir DIR has "
+                                             "the keys of packs in DIR/packkeys, unless PipelineOperations has packKeyFolder. "
                                              "Remote mode, the tools on the asset store service of a server: --remote HOST:PORT|lan (its session "
                                              "listener, or found on the local network) --data-dir DIR (the credential store of this device in DIR/credentials) "
                                              "[--pair-code CODE] (pairs first when this device is not paired: the code of a pairing window of the server, "
@@ -543,6 +515,7 @@ GUCEF_OSMAIN_BEGIN
         COM::CComGlobal::Instance();
         VFS::CVfsGlobal::Instance();
         ASSETSTORE::CAssetStoreGlobal::Instance();
+        ASSETCONVERTER::CAssetConverterGlobal::Instance();
     }
 
     int exitCode = 0;
@@ -615,6 +588,9 @@ GUCEF_OSMAIN_BEGIN
                 problem = "the section PipelineOperations is refused";
             settingsValid = false;
         }
+        // the keys of packs that packproject_key_create makes, unless the settings have a place for them
+        if ( operationSettings.packKeyFolder.IsNULLOrEmpty() && !options.dataDir.IsNULLOrEmpty() )
+            operationSettings.packKeyFolder = CORE::CombinePath( options.dataDir, "packkeys" );
         if ( settingsValid && GUCEF_NULL != serviceNode && !serviceConfig.Deserialize( *serviceNode, serializerSettings ) )
         {
             problem = "the section AssetStoreService is refused";
@@ -673,7 +649,7 @@ GUCEF_OSMAIN_BEGIN
             exitCode = 3;
         }
         else
-        if ( !MountRoots( toolSetSettings.roots, mounts, problem ) || !MountRoots( operationSettings.roots, mounts, problem ) )
+        if ( !ASSETSTORE::CAssetToolRoot::MountFolders( toolSetSettings.roots, mounts, problem ) || !ASSETSTORE::CAssetToolRoot::MountFolders( operationSettings.roots, mounts, problem ) )
         {
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "AssetToolsMcp: " << problem );
             exitCode = 4;

@@ -59,6 +59,11 @@
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H
+#include "gucefASSETSTORE_CAssetPackProjectOperations.h"
+#define GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H
+#endif /* GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
 #include "gucefASSETSTORE_CAssetStoreGlobal.h"
 #define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
@@ -1583,6 +1588,17 @@ RunReprocessRemoteSuite( SReprocessFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK != viewerPtr->StartPipelineJob( CString::Empty, MakeReprocess( CAssetPipelineOperations::PackRegenerateTarget, packId ), viewerRefused ) );
             CAssetServiceDocument viewerPlan;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK != viewerPtr->RunPipelineQuery( plan, viewerPlan ) );
+            // pack projects: a viewer reads, and changes and builds nothing
+            CAssetPipelineRequest project;
+            project.operation = CAssetPackProjectOperations::Get;
+            project.arguments.SetAttribute( "project", "projects:sample.packproject.json" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED != viewerPtr->RunPipelineQuery( project, viewerPlan ) );
+            project.operation = CAssetPackProjectOperations::Build;
+            ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED == viewerPtr->StartPipelineJob( CString::Empty, project, viewerRefused ) );
+            project.operation = CAssetPackProjectOperations::ItemsEdit;
+            project.apply = true;
+            ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED == viewerPtr->ApplyPipelineChange( CString::Empty, project, viewerPlan ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED != mcpPtr->ApplyPipelineChange( CString::Empty, project, viewerPlan ) );
             // a library sync run stays the user's
             CAssetLibrarySyncSpec spec;
             spec.storeId = ReproStoreId;

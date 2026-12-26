@@ -164,6 +164,7 @@ CAssetToolContext::SContentTag::SContentTag( void )
     , storePackId()
     , storeAssetId()
     , stage()
+    , isDiagram( false )
 {GUCEF_TRACE;
 
 }
@@ -1014,7 +1015,7 @@ CAssetToolContext::FinishResult( COM::CMcpToolResult& result, const TContentTagV
                 continue;
             }
             CORE::CString reason;
-            if ( !m_gate.IsAllowed( tag->converterPackId, tag->storePackId, tag->storeAssetId, tag->stage, reason ) )
+            if ( !tag->isDiagram && !m_gate.IsAllowed( tag->converterPackId, tag->storePackId, tag->storeAssetId, tag->stage, reason ) )
             {
                 GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetToolContext: A content block was withheld: " << reason );
                 ++dropped;

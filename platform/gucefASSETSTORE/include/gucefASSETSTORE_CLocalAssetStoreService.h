@@ -727,6 +727,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
      *  a job that waits for its pack ("waiting for pack") holds nobody up. A job that waits holds no thread of the pool.
      */
     void DispatchReprocessJobs( void );
+
+    /** Gives the thread pool of the service a thread for each job that runs a reprocessing or may wait for one, and one more. Not called under m_lock */
+    void EnsurePipelineWorkers( void );
+
     /**
      *  Whether the reprocessing job at 'index' of the list has to wait for its pack: another job of the same pack has been dispatched
      *  and has not ended, or waits ahead of it in the list. The caller holds m_lock.

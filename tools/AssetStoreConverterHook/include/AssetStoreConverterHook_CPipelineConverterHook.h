@@ -40,6 +40,11 @@
 #define ASSETCONVERTERLIB_CASSETPACKMANIFEST_H
 #endif /* ASSETCONVERTERLIB_CASSETPACKMANIFEST_H ? */
 
+#ifndef ASSETSTORECONVERTERHOOK_CPACKPROJECTHOOKOPERATIONS_H
+#include "AssetStoreConverterHook_CPackProjectHookOperations.h"
+#define ASSETSTORECONVERTERHOOK_CPACKPROJECTHOOKOPERATIONS_H
+#endif /* ASSETSTORECONVERTERHOOK_CPACKPROJECTHOOKOPERATIONS_H ? */
+
 #ifndef ASSETSTORECONVERTERHOOK_CPIPELINEOPERATIONRUNNER_H
 #include "AssetStoreConverterHook_CPipelineOperationRunner.h"
 #define ASSETSTORECONVERTERHOOK_CPIPELINEOPERATIONRUNNER_H
@@ -109,7 +114,8 @@ namespace ASSETSTORECONVERTER {
  *  The hook also carries out the operations of the converter pipeline for the tools of the asset store service
  *  (SupportsPipelineOperation(), RunPipelineOperation(): every name of CAssetPipelineOperations but render_sheet) on the
  *  converter packs below the roots of its operation settings (SetOperationSettings(), CPipelineOperationRunner). The
- *  thread pool and the threads of the hook settings are those of the runs of these operations too.
+ *  thread pool and the threads of the hook settings are those of the runs of these operations too. The operations on pack
+ *  projects are among them (CPackProjectHookOperations), for the projects below the same roots.
  */
 class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPipelineConverterHook : public ASSETSTORE::CIAssetConverterHook
 {
@@ -160,6 +166,9 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPipelineConverterHook : public ASSETST
     /** The runner of the pipeline operations (tests) */
     const CPipelineOperationRunner& GetOperationRunner( void ) const;
 
+    /** The operations on pack projects, for a program that has projects open (CPackProjectHookOperations::SetOpenProjects()) */
+    CPackProjectHookOperations& GetPackProjectOperations( void );
+
     virtual bool SupportsPipelineOperation( const CORE::CString& operation ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual ASSETSTORE::TAssetStoreStatus RunPipelineOperation( const ASSETSTORE::CAssetPipelineRequest& request    ,
@@ -186,6 +195,7 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPipelineConverterHook : public ASSETST
     mutable MT::CMutex m_lock;
     CPipelineOperationRunner m_operations;
     CClipHarvestOperations m_harvest;
+    CPackProjectHookOperations m_packProjects;
 };
 
 /*-------------------------------------------------------------------------//

@@ -54,6 +54,11 @@ namespace ASSETSTORE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** The most steps of a build of a pack project in a summary; the full result has them all */
+static const size_t MaxSummarySteps = 20;
+
+/*-------------------------------------------------------------------------*/
+
 CAssetToolJobResultBuilder::CAssetToolJobResultBuilder( CAssetToolContext& context, const CORE::CString& packId )
     : COM::CIMcpJobResultBuilder()
     , m_context( context )
@@ -172,6 +177,9 @@ CAssetToolJobResultBuilder::MakeSummary( const CORE::CDataNode& document, CORE::
     while ( c != document.ConstEnd() )
     {
         const CORE::CString& name = (*c)->GetName();
+        if ( "steps" == name && (*c)->GetNrOfChildNodes() > MaxSummarySteps )
+            summary.SetAttribute( "stepCount", (UInt32) (*c)->GetNrOfChildNodes() );
+        else
         if ( "failures" != name && "approximations" != name && "assets" != name && "links" != name )
             summary.AddChild( *(*c) );
         ++c;

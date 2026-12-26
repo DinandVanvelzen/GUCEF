@@ -104,6 +104,11 @@
 #define GUCEF_ASSETSTORE_CASSETDIGEST_H
 #endif /* GUCEF_ASSETSTORE_CASSETDIGEST_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H
+#include "gucefASSETSTORE_CAssetPackProjectOperations.h"
+#define GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H
+#endif /* GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H
 #include "gucefASSETSTORE_CAssetPipelineOperations.h"
 #define GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H
@@ -500,8 +505,8 @@ IsPipelineJobRerunSafe( const CAssetPipelineRequest& request, CORE::CString& rea
     const CORE::CString& operation = request.operation;
     if ( CAssetPipelineOperations::ScanStorage == operation || CAssetPipelineOperations::IndexPack == operation || CAssetPipelineOperations::HarvestClips == operation ||
          CAssetPipelineOperations::Reclassify == operation || CAssetPipelineOperations::ConvertPack == operation || CAssetPipelineOperations::CookPack == operation ||
-         CAssetPipelineOperations::ValidatePack == operation )
-        return true;
+         CAssetPipelineOperations::ValidatePack == operation || CAssetPackProjectOperations::IsJob( operation ) )
+        return true;        // a build of a pack project replaces its output at the end only, and keeps the steps it did in its cache
     if ( CAssetPipelineOperations::ConvertFile == operation )
     {
         if ( !request.arguments.GetAttributeValueOrChildValueByName( "jobKey" ).AsString( CORE::CString::Empty, true ).IsNULLOrEmpty() )
@@ -559,6 +564,8 @@ CORE::CString
 DescribePipelineScope( const CAssetPipelineRequest& request )
 {GUCEF_TRACE;
 
+    if ( CAssetPackProjectOperations::IsKnown( request.operation ) )
+        return request.arguments.GetAttributeValueOrChildValueByName( "project" ).AsString( CORE::CString::Empty, true );
     CORE::CString scope = request.packId.IsNULLOrEmpty() ? request.sourcePath : request.packId;
     if ( request.assets.size() == 1 )
         scope += ": " + request.assets[ 0 ];
@@ -591,6 +598,10 @@ DescribePipelineSubKind( const CAssetPipelineRequest& request )
         return "cook";
     if ( CAssetPipelineOperations::ValidatePack == request.operation )
         return "validate";
+    if ( CAssetPackProjectOperations::Build == request.operation )
+        return "pack-build";
+    if ( CAssetPackProjectOperations::Verify == request.operation )
+        return "pack-verify";
     return "convert";
 }
 
@@ -604,6 +615,9 @@ DescribePipelineResult( const CAssetServiceDocument& result, TAssetStoreStatus s
         return summary;
     const CORE::CDataNode* counts = result.document.FindChild( "counts" );
     CORE::CString text;
+    const CORE::CDataNode* outputs = result.document.FindChild( "outputs" );
+    if ( GUCEF_NULL == counts && GUCEF_NULL != outputs && ASSETSTORE_STATUS_OK == status )
+        return CORE::ToString( outputs->GetNrOfChildNodes() ) + " pack(s)";
     if ( GUCEF_NULL != counts )
     {
         static const char* const names[] = { "converted", "cached", "approximated", "failed", "refused", "skipped" };
@@ -1062,6 +1076,8 @@ CLocalAssetStoreService::Close( void )
             SPipelineJob& job = m_pipelineJobs[ i ];
             if ( CAssetPipelineOperations::ScanStorage == job.request.operation && !AssetJobStateIsFinal( job.state ) )
                 job.source.GetFuture().RequestCancellation();     // the next scan goes over what this one did not
+            if ( CAssetPackProjectOperations::IsJob( job.request.operation ) && !AssetJobStateIsFinal( job.state ) )
+                job.source.GetFuture().RequestCancellation();     // it may wait for a reprocessing that does not start any more
             if ( CAssetPipelineOperations::IsReprocess( job.request.operation ) && job.dispatched && !AssetJobStateIsFinal( job.state ) )
             {
                 job.interrupted = true;
@@ -3940,7 +3956,7 @@ CLocalAssetStoreService::RunPipelineQuery( const CAssetPipelineRequest& request,
         result.message = "The operation " + request.operation + " is a job: it is started with StartPipelineJob()";
         return result.status;
     }
-    if ( CAssetPipelineOperations::IsWrite( request.operation ) && request.apply )
+    if ( CAssetPipelineOperations::IsAppliedWrite( request.operation, request.apply, request.arguments ) )
     {
         result.status = ASSETSTORE_STATUS_INVALID_ARGUMENT;
         result.message = "A write is applied with ApplyPipelineChange()";
@@ -3976,7 +3992,7 @@ CLocalAssetStoreService::ApplyPipelineChange( const CORE::CString& commandId, co
         result.message = replay.message;
         return result.status;
     }
-    if ( !CAssetPipelineOperations::IsWrite( request.operation ) )
+    if ( !CAssetPipelineOperations::IsAppliedWrite( request.operation, true, request.arguments ) )
     {
         result.status = ASSETSTORE_STATUS_INVALID_ARGUMENT;
         result.message = "The operation " + request.operation + " writes nothing";
@@ -4088,6 +4104,8 @@ CLocalAssetStoreService::QueuePipelineJob( const CORE::CString& commandId, const
         job.name = "clip harvest";
     if ( CAssetPipelineOperations::Reclassify == request.operation )
         job.name = "reclassification";
+    if ( CAssetPackProjectOperations::IsKnown( request.operation ) )
+        job.name = request.arguments.GetAttributeValueOrChildValueByName( "project" ).AsString( CORE::CString::Empty, true );
     if ( reprocess && CAssetPipelineOperations::RevisionApply == request.operation )
         job.name = reprocessName;
     else
@@ -4150,6 +4168,8 @@ CLocalAssetStoreService::QueuePipelineJob( const CORE::CString& commandId, const
         RememberCommand( commandId, CAssetServiceOperations::StartPipelineJob, result );
         return result.status;
     }
+    if ( CAssetPackProjectOperations::IsJob( request.operation ) )
+        EnsurePipelineWorkers();
     CAssetServiceCall call( CAssetServiceOperations::StartPipelineJob, commandId );
     CORE::CFutureResult future = QueueCall( call, job.key );
     if ( future.HasNoFuture() )
@@ -4414,11 +4434,7 @@ CLocalAssetStoreService::DispatchReprocessJobs( void )
     }
     if ( !started.empty() )
     {
-        // the jobs that run each need a thread of the pool of the service, beside the one the other calls use
-        CORE::ThreadPoolPtr threadPool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( m_config.threadPoolName );
-        const UInt32 workers = m_reprocessGuard.GetRunning() + 1;
-        if ( !threadPool.IsNULL() && threadPool->GetDesiredMinNrOfWorkerThreads() < workers )
-            threadPool->SetDesiredMinNrOfWorkerThreads( workers );
+        EnsurePipelineWorkers();
     }
     for ( size_t s=0; s<started.size(); ++s )
     {
@@ -4440,6 +4456,33 @@ CLocalAssetStoreService::DispatchReprocessJobs( void )
     }
     for ( size_t c=0; c<changed.size(); ++c )
         NotifyJobChanged( PipelineJobPrefix + changed[ c ] );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLocalAssetStoreService::EnsurePipelineWorkers( void )
+{GUCEF_TRACE;
+
+    // each reprocessing that runs needs a thread of the pool of the service, beside the one the other calls use. So does each job
+    // of a pack project: it waits on its thread for the reprocessing of the sources it needs, which would not start without one
+    UInt32 workers = m_reprocessGuard.GetRunning() + 1;
+    {
+        MT::CScopeMutex lock( m_lock );
+        bool hasProjectJob = false;
+        for ( size_t i=0; i<m_pipelineJobs.size(); ++i )
+        {
+            if ( !CAssetPackProjectOperations::IsJob( m_pipelineJobs[ i ].request.operation ) || AssetJobStateIsFinal( m_pipelineJobs[ i ].state ) )
+                continue;
+            hasProjectJob = true;
+            ++workers;
+        }
+        if ( hasProjectJob && 0 == m_reprocessGuard.GetRunning() )
+            ++workers;
+    }
+    CORE::ThreadPoolPtr threadPool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( m_config.threadPoolName );
+    if ( !threadPool.IsNULL() && threadPool->GetDesiredMinNrOfWorkerThreads() < workers )
+        threadPool->SetDesiredMinNrOfWorkerThreads( workers );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -6603,6 +6646,7 @@ CLocalAssetStoreService::StampLicenceBypass( const CAssetPipelineRequest& reques
     CAssetPipelineRequest stamped( request );
     MT::CScopeMutex lock( m_lock );
     stamped.bypassLicence = m_config.licence.bypassStoreRestrictions && !request.machineCaller;
+    stamped.service = const_cast< CLocalAssetStoreService* >( this );
     return stamped;
 }
 

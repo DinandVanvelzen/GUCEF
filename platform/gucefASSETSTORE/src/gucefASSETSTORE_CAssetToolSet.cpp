@@ -137,6 +137,16 @@
 #define GUCEF_ASSETSTORE_CASSETFINDANDIMPORTPROMPT_H
 #endif /* GUCEF_ASSETSTORE_CASSETFINDANDIMPORTPROMPT_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETPACKPROJECTPROMPT_H
+#include "gucefASSETSTORE_CAssetPackProjectPrompt.h"
+#define GUCEF_ASSETSTORE_CASSETPACKPROJECTPROMPT_H
+#endif /* GUCEF_ASSETSTORE_CASSETPACKPROJECTPROMPT_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETPACKPROJECTTOOL_H
+#include "gucefASSETSTORE_CAssetPackProjectTool.h"
+#define GUCEF_ASSETSTORE_CASSETPACKPROJECTTOOL_H
+#endif /* GUCEF_ASSETSTORE_CASSETPACKPROJECTTOOL_H ? */
+
 #include "gucefASSETSTORE_CAssetToolSet.h"
 
 /*-------------------------------------------------------------------------//
@@ -199,7 +209,9 @@ const STemplate g_templates[] =
     { CAssetToolResourceTemplate::KIND_STORE_PACK, "store-pack", "assettools://store/packs/{storePackId}", "application/json", "A pack record of the primary store" },
     { CAssetToolResourceTemplate::KIND_LICENCE_TEXT, "store-licence-text", "assettools://store/licences/{licenceId}/text", "text/plain", "The full text of a licence (untrusted data)" },
     { CAssetToolResourceTemplate::KIND_JOB_RESULT, "job-result", "assettools://jobs/{jobId}/result", "application/json", "The full result of a job of the caller" },
-    { CAssetToolResourceTemplate::KIND_SHEET, "sheet", "assettools://sheets/{captureId}", "image/png", "A contact sheet render_sheet gave out, by its sheetUri (content: withheld for packs whose licence withholds content)" }
+    { CAssetToolResourceTemplate::KIND_SHEET, "sheet", "assettools://sheets/{captureId}", "image/png", "A contact sheet render_sheet gave out, by its sheetUri (content: withheld for packs whose licence withholds content)" },
+    { CAssetToolResourceTemplate::KIND_PACK_PROJECT, "pack-project", "assettools://packprojects/{+project}", "application/json", "A pack project with its settings, targets, packs and item counts" },
+    { CAssetToolResourceTemplate::KIND_PACK_PROJECT, "pack-build-record", "assettools://packprojects/{+project}/records/{+record}", "application/json", "The build record of a finished pack of a pack project" }
 };
 
 const UInt32 g_templateCount = (UInt32) ( sizeof( g_templates ) / sizeof( g_templates[ 0 ] ) );
@@ -224,6 +236,7 @@ CAssetToolSet::CAssetToolSet( const TAssetStoreServicePtr& service, const CAsset
     , m_exposureTimer( GUCEF_NULL )
     , m_tools()
     , m_findPrompt()
+    , m_projectPrompt()
     , m_hostTools()
     , m_resourceUris()
     , m_templateNames()
@@ -476,6 +489,7 @@ CAssetToolSet::RegisterTools( CORE::CString& error )
             case CAssetToolCatalogue::FAMILY_ONLINE:            tool = GUCEF_NEW CAssetOnlineStoreTool( m_context, entry->name ); break;
             case CAssetToolCatalogue::FAMILY_REVISION:          tool = GUCEF_NEW CAssetRevisionTool( m_context, entry->name ); break;
             case CAssetToolCatalogue::FAMILY_CATALOG_WRITE:     tool = GUCEF_NEW CAssetCatalogueWriteTool( m_context, entry->name ); break;
+            case CAssetToolCatalogue::FAMILY_PACK_PROJECT:      tool = GUCEF_NEW CAssetPackProjectTool( m_context, entry->name ); break;
             case CAssetToolCatalogue::FAMILY_RENDER:
             default:                                            tool = GUCEF_NEW CAssetRenderSheetTool( m_context, entry->name ); break;
         }
@@ -532,10 +546,17 @@ CAssetToolSet::RegisterPrompts( CORE::CString& error )
 
     if ( m_findPrompt.IsNULL() )
         m_findPrompt = COM::CIMcpPromptPtr( GUCEF_NEW CAssetFindAndImportPrompt( m_context ) );
+    if ( m_projectPrompt.IsNULL() )
+        m_projectPrompt = COM::CIMcpPromptPtr( GUCEF_NEW CAssetPackProjectPrompt( m_context ) );
     // registering a prompt again announces the change of the list: which prompts are offered follows the tools
     if ( !m_server->GetPromptRegistry().Register( m_findPrompt, error ) )
     {
         error = "the prompt " + CAssetFindAndImportPrompt::PromptName + " was refused: " + error;
+        return false;
+    }
+    if ( !m_server->GetPromptRegistry().Register( m_projectPrompt, error ) )
+    {
+        error = "the prompt " + CAssetPackProjectPrompt::PromptName + " was refused: " + error;
         return false;
     }
     return true;
@@ -652,6 +673,9 @@ CAssetToolSet::Unregister( UInt32 timeoutMs )
     if ( !m_findPrompt.IsNULL() )
         server->GetPromptRegistry().Unregister( CAssetFindAndImportPrompt::PromptName );
     m_findPrompt.Unlink();
+    if ( !m_projectPrompt.IsNULL() )
+        server->GetPromptRegistry().Unregister( CAssetPackProjectPrompt::PromptName );
+    m_projectPrompt.Unlink();
     server->SetAccessPolicy( COM::CIMcpAccessPolicyPtr() );
 
     StopJobs();

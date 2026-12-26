@@ -1,5 +1,5 @@
 /*
- *  AssetStoreConverterHook: the converter pipeline as the conversion step of the primary asset store
+ *  gucefASSETSTORE: the prompt that fills the open items of a pack project
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -16,8 +16,8 @@
  *  limitations under the License.
  */
 
-#ifndef ASSETSTORECONVERTERHOOK_CCOOKPHASELOCK_H
-#define ASSETSTORECONVERTERHOOK_CCOOKPHASELOCK_H
+#ifndef GUCEF_ASSETSTORE_CASSETPACKPROJECTPROMPT_H
+#define GUCEF_ASSETSTORE_CASSETPACKPROJECTPROMPT_H
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -25,15 +25,27 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef ASSETCONVERTERLIB_ETYPES_H
-#include "AssetConverterLib_ETypes.h"
-#define ASSETCONVERTERLIB_ETYPES_H
-#endif /* ASSETCONVERTERLIB_ETYPES_H ? */
+#ifndef GUCEF_CORE_CSTRING_H
+#include "gucefCORE_CString.h"
+#define GUCEF_CORE_CSTRING_H
+#endif /* GUCEF_CORE_CSTRING_H ? */
 
-#ifndef ASSETSTORECONVERTERHOOK_MACROS_H
-#include "AssetStoreConverterHook_macros.h"
-#define ASSETSTORECONVERTERHOOK_MACROS_H
-#endif /* ASSETSTORECONVERTERHOOK_MACROS_H ? */
+#ifndef GUCEF_CORE_CVALUELIST_H
+#include "CValueList.h"
+#define GUCEF_CORE_CVALUELIST_H
+#endif /* GUCEF_CORE_CVALUELIST_H ? */
+
+#ifndef GUCEF_ASSETSTORE_MACROS_H
+#include "gucefASSETSTORE_macros.h"
+#define GUCEF_ASSETSTORE_MACROS_H
+#endif /* GUCEF_ASSETSTORE_MACROS_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETTOOLPROMPT_H
+#include "gucefASSETSTORE_CAssetToolPrompt.h"
+#define GUCEF_ASSETSTORE_CASSETTOOLPROMPT_H
+#endif /* GUCEF_ASSETSTORE_CASSETTOOLPROMPT_H ? */
+
+namespace GUCEF { namespace COM { class CMcpPromptDescriptor; } }
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -42,7 +54,7 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace ASSETSTORECONVERTER {
+namespace ASSETSTORE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -50,36 +62,38 @@ namespace ASSETSTORECONVERTER {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CAssetToolContext;
+
+/*-------------------------------------------------------------------------*/
+
 /**
- *  Lets one run of the converter pipeline at a time in the process cook: the cookers use Ogre on the thread of the run, and
- *  Ogre is not thread safe there, while the runs of different packs (the reprocessing jobs of the asset store service, an
- *  ingest) convert in parallel. The pipeline announces its phases to its observer on the thread of the run; the observers of
- *  the hook give them to their CCookPhaseLock: the cook phase takes the process wide lock, the next phase (or the end of the
- *  run, when the lock object goes) gives it back. The other phases are not held up.
+ *  The prompt "fill-pack-project": look at the open items of a pack project, look for candidates, link the chosen ones
+ *  and look at the plan.
+ *
+ *  Arguments: project (the project as packproject_list gives it), target (optional, one variant).
  */
-class ASSETSTORECONVERTERHOOK_PRIVATE_CPP CCookPhaseLock
+class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPackProjectPrompt : public CAssetToolPrompt
 {
     public:
 
-    CCookPhaseLock( void );
+    static const CORE::CString PromptName;
 
-    /** Gives the lock back when the run ended in the cook phase */
-    ~CCookPhaseLock();
+    explicit CAssetPackProjectPrompt( CAssetToolContext& context );
 
-    /** Called with every phase the pipeline announces, on the thread of the run */
-    void OnPhase( ASSETCONVERTER::TPipelinePhase phase );
+    virtual ~CAssetPackProjectPrompt() GUCEF_VIRTUAL_OVERRIDE;
 
-    /** Whether this run holds the lock */
-    bool IsHeld( void ) const;
+    protected:
+
+    virtual void Describe( COM::CMcpPromptDescriptor& descriptor ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual void GetRequiredTools( CORE::CString::StringVector& tools ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool Build( const CORE::CValueList& arguments, const COffer& offer, CRecipe& recipe, CORE::CString& problem ) GUCEF_VIRTUAL_OVERRIDE;
 
     private:
 
-    void Release( void );
-
-    CCookPhaseLock( const CCookPhaseLock& src );              /**< not implemented */
-    CCookPhaseLock& operator=( const CCookPhaseLock& src );   /**< not implemented */
-
-    bool m_held;
+    CAssetPackProjectPrompt( const CAssetPackProjectPrompt& src );              /**< not implemented */
+    CAssetPackProjectPrompt& operator=( const CAssetPackProjectPrompt& src );   /**< not implemented */
 };
 
 /*-------------------------------------------------------------------------//
@@ -88,9 +102,9 @@ class ASSETSTORECONVERTERHOOK_PRIVATE_CPP CCookPhaseLock
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace ASSETSTORECONVERTER */
+}; /* namespace ASSETSTORE */
 }; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/
 
-#endif /* ASSETSTORECONVERTERHOOK_CCOOKPHASELOCK_H ? */
+#endif /* GUCEF_ASSETSTORE_CASSETPACKPROJECTPROMPT_H ? */

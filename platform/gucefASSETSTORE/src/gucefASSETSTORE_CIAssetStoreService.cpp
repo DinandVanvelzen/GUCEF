@@ -176,9 +176,21 @@ CIAssetStoreService::CompleteCall( CORE::CFutureResultSource& source, const CAss
         source.Cancel();
         return;
     }
+    FailCall( source, status, result, message );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CIAssetStoreService::FailCall( CORE::CFutureResultSource& source, TAssetStoreStatus status, CORE::CICloneable* result, const CORE::CString& message )
+{GUCEF_TRACE;
+
     CORE::CString info = AssetStoreStatusToString( status );
     if ( !message.IsNULLOrEmpty() )
         info += ": " + message;
+    if ( GUCEF_NULL != CORE::CICloneable::CloneableAs< CAssetServiceDocument >( result ) &&
+         source.Fail( CORE::TASKSTATUS_EXCEPTION_DURING_RUN, info, result, true ) )
+        return;
     GUCEF_DELETE result;    // last: the message can be a member of the result
     source.Fail( CORE::TASKSTATUS_EXCEPTION_DURING_RUN, info );
 }

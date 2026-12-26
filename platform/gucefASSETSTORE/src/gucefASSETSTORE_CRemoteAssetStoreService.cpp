@@ -838,7 +838,7 @@ CRemoteAssetStoreService::Decode( SPendingCall& pending )
             {
                 pending.status = rpc.status.IsOk() ? ASSETSTORE_STATUS_NETWORK_ERROR : CAssetStoreRemoteCodec::StatusOfRpcFailure( rpc.status );
                 pending.message = rpc.status.IsOk() ? CORE::CString( "a block of the upload was not answered" ) : rpc.status.message;
-                if ( ASSETSTORE_STATUS_CANCELLED == pending.status && ( GUCEF_NULL == m_connection || DRNUTILS::REMOTECONNECTION_CONNECTED != m_connection->GetState() ) )
+                if ( ASSETSTORE_STATUS_CANCELLED == pending.status && ( !pending.cancelSent || GUCEF_NULL == m_connection || DRNUTILS::REMOTECONNECTION_CONNECTED != m_connection->GetState() ) )
                 {
                     pending.status = ASSETSTORE_STATUS_UNAVAILABLE;
                     pending.message = "the asset store service cannot be reached now (" + pending.message + ")";
@@ -879,7 +879,8 @@ CRemoteAssetStoreService::Decode( SPendingCall& pending )
         pending.status = CAssetStoreRemoteCodec::StatusOfRpcFailure( rpc.status );
         pending.message = rpc.status.message.IsNULLOrEmpty() ? rpc.status.ToString() : rpc.status.message;
         // a call that waited for the connection is ended with its link when an attempt to connect fails: the service is not reachable, try again later
-        if ( ASSETSTORE_STATUS_CANCELLED == pending.status && ( GUCEF_NULL == m_connection || DRNUTILS::REMOTECONNECTION_CONNECTED != m_connection->GetState() ) )
+        // a call that nobody cancelled was cut by the end of its session, which the state of the connection may not tell yet
+        if ( ASSETSTORE_STATUS_CANCELLED == pending.status && ( !pending.cancelSent || GUCEF_NULL == m_connection || DRNUTILS::REMOTECONNECTION_CONNECTED != m_connection->GetState() ) )
         {
             pending.status = ASSETSTORE_STATUS_UNAVAILABLE;
             pending.message = "the asset store service cannot be reached now (" + pending.message + ")";
@@ -936,11 +937,7 @@ CRemoteAssetStoreService::Complete( SPendingCall& pending )
         return;
     }
     // a failure ends with "status: message", the form of the in-process implementation
-    GUCEF_DELETE result;
-    CORE::CString info = AssetStoreStatusToString( pending.status );
-    if ( !pending.message.IsNULLOrEmpty() )
-        info += ": " + pending.message;
-    pending.source.Fail( CORE::TASKSTATUS_EXCEPTION_DURING_RUN, info );
+    FailCall( pending.source, pending.status, result, pending.message );
 }
 
 /*-------------------------------------------------------------------------*/

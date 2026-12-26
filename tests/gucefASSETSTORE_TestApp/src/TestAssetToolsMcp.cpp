@@ -74,6 +74,11 @@
 #include "TestToolsFixture.h"
 #include "TestAssetPromptRecipe.h"
 #include "TestPackIndexDocument.h"
+#ifndef GUCEF_ASSETSTORE_CASSETPACKPROJECTPROMPT_H
+#include "gucefASSETSTORE_CAssetPackProjectPrompt.h"
+#define GUCEF_ASSETSTORE_CASSETPACKPROJECTPROMPT_H
+#endif /* GUCEF_ASSETSTORE_CASSETPACKPROJECTPROMPT_H ? */
+
 #include "TestAssetToolsMcp.h"
 
 /*-------------------------------------------------------------------------//
@@ -231,7 +236,7 @@ PerformAssetToolsMcpFakeTests( void )
             CAssetToolSet::GetToolNames( expected );
             const CString::StringSet listed( names.begin(), names.end() );
             const CString::StringSet catalogued( expected.begin(), expected.end() );
-            ASSERT_TRUE( listed == catalogued && 77 == names.size() && 77 == listed.size() );
+            ASSERT_TRUE( listed == catalogued && 100 == names.size() && 100 == listed.size() );
             // the clip harvest: the templates are a read tool; the harvest job and the decisions on candidates are tools of the group anim
             const CAssetToolCatalogue::SEntry* harvest = CAssetToolCatalogue::Find( "harvest_templates" );
             ASSERT_TRUE( GUCEF_NULL != harvest && CString( "read" ) == harvest->group && CAssetToolCatalogue::FAMILY_PIPELINE_QUERY == harvest->family &&
@@ -899,8 +904,10 @@ PerformAssetToolsMcpFakeTests( void )
                 ASSERT_TRUE( ASSETPROMPTTEST::ReadToolList( response, tools ) );
                 ASSERT_TRUE( fixture.Request( "prompts/list", CString::Empty, response ) );
                 const CString::StringSet listed = ASSETPROMPTTEST::PromptNames( response );
-                const bool offered = "find" == profiles[ p ] || "workflow" == profiles[ p ] || "full" == profiles[ p ];
-                ASSERT_TRUE( offered == ( 1 == listed.count( "find-and-import" ) ) && ( offered ? 1u : 0u ) == listed.size() );
+                const bool offered = "find" == profiles[ p ] || "product" == profiles[ p ] || "workflow" == profiles[ p ] || "full" == profiles[ p ];
+                const bool projects = "product" == profiles[ p ] || "workflow" == profiles[ p ] || "full" == profiles[ p ];
+                ASSERT_TRUE( offered == ( 1 == listed.count( "find-and-import" ) ) && projects == ( 1 == listed.count( CAssetPackProjectPrompt::PromptName ) ) );
+                ASSERT_TRUE( ( offered ? 1u : 0u ) + ( projects ? 1u : 0u ) == listed.size() );
                 ASSERT_TRUE( fixture.Request( "prompts/get", get, response ) );
                 if ( !offered )
                 {
@@ -910,14 +917,14 @@ PerformAssetToolsMcpFakeTests( void )
                 ASSERT_TRUE( ASSETPROMPTTEST::ReadPrompt( response, recipe, data ) );
                 ASSETPROMPTTEST::ParseCalls( recipe, calls );
                 ASSERT_TRUE( "store_search store_asset render_sheet online_library online_item online_import upload_list local_upload job_status job_result store_search" ==
-                             ASSETPROMPTTEST::ToolOrder( calls ) );
+                             ASSETPROMPTTEST::ToolOrder( calls ) || "product" == profiles[ p ] );
                 CString problem;
                 if ( !ASSETPROMPTTEST::CheckRecipe( recipe, tools, members, CString::StringMap(), problem ) )
                 {
                     GUCEF_ERROR_LOG( LOGLEVEL_IMPORTANT, "AssetPrompts: profile " << profiles[ p ] << ": " << problem );
                     ASSERT_TRUE( false );
                 }
-                ASSERT_TRUE( 0 <= recipe.HasSubstr( "meshy-exports:<name of the file or folder>" ) );
+                ASSERT_TRUE( 0 <= recipe.HasSubstr( "meshy-exports:<name of the file or folder>" ) || "product" == profiles[ p ] );
             }
 
             // a tool denied by the exposure leaves its step out; without MCP there is no prompt
@@ -930,7 +937,7 @@ PerformAssetToolsMcpFakeTests( void )
             ASSERT_TRUE( 0 > recipe.HasSubstr( "render_sheet" ) && 0 > recipe.HasSubstr( "online_import" ) && 0 <= recipe.HasSubstr( "local_upload" ) );
             exposure.deniedTools.push_back( "store_asset" );
             fixture.SetExposure( exposure );
-            ASSERT_TRUE( fixture.Request( "prompts/list", CString::Empty, response ) && ASSETPROMPTTEST::PromptNames( response ).empty() );
+            ASSERT_TRUE( fixture.Request( "prompts/list", CString::Empty, response ) && 0 == ASSETPROMPTTEST::PromptNames( response ).count( "find-and-import" ) );
             ASSERT_TRUE( fixture.Request( "prompts/get", get, response ) && -32602 == CToolsFixture::ProtocolError( response ) );
             exposure = CAssetToolsExposure();
             exposure.mcpEnabled = false;
@@ -1394,7 +1401,8 @@ PerformAssetToolsMcpFakeTests( void )
             ASSERT_TRUE( CAssetToolsProfile::GetToolNames( "rig", names ) && 13 == names.size() );
             ASSERT_TRUE( CAssetToolsProfile::GetToolNames( "anim", names ) && 15 == names.size() );
             ASSERT_TRUE( CAssetToolsProfile::GetToolNames( "publish", names ) && 8 == names.size() );
-            ASSERT_TRUE( CAssetToolsProfile::GetToolNames( "workflow", names ) && 38 == names.size() );
+            ASSERT_TRUE( CAssetToolsProfile::GetToolNames( "workflow", names ) && 44 == names.size() );
+            ASSERT_TRUE( CAssetToolsProfile::GetToolNames( "product", names ) && 12 == names.size() );
             ASSERT_TRUE( CAssetToolsProfile::Contains( "rig", "store_search" ) && CAssetToolsProfile::Contains( "anim", "store_search" ) &&
                          CAssetToolsProfile::Contains( "rig", "job_result" ) && CAssetToolsProfile::Contains( "publish", "changes_rebase" ) );
             ASSERT_TRUE( !CAssetToolsProfile::GetToolNames( "full", names ) && !CAssetToolsProfile::GetToolNames( "tiny", names ) );
@@ -1416,9 +1424,9 @@ PerformAssetToolsMcpFakeTests( void )
             exposure.origin = "test";
             CString::StringVector catalogued;
             CAssetToolSet::GetToolNames( catalogued );
-            const char* const profiles[] = { "find", "rig", "anim", "publish", "workflow", "full" };
-            const UInt32 expected[] = { 11, 3, 2, 6, 17, 77 };
-            for ( UInt32 p=0; p<6; ++p )
+            const char* const profiles[] = { "find", "rig", "anim", "publish", "product", "workflow", "full" };
+            const UInt32 expected[] = { 11, 3, 2, 6, 12, 23, 100 };
+            for ( UInt32 p=0; p<7; ++p )
             {
                 exposure.profile = profiles[ p ];
                 fixture.SetExposure( exposure );

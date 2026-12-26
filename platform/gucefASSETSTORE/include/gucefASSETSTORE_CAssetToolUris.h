@@ -98,6 +98,9 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolUris
     static CORE::CString ForStoreRecord( const CORE::CString& kind, const CORE::CString& id );
     static CORE::CString ForStoreLicenceText( const CORE::CString& licenceId );
 
+    /** "assettools://packprojects/<project>", with a record "/records/<record>" after it */
+    static CORE::CString ForPackProject( const CORE::CString& project, const CORE::CString& record = CORE::CString::Empty );
+
     /**
      *  The segments of an assettools URI after the scheme, decoded: "assettools://packs/a%20b/report" gives "packs",
      *  "a b", "report". False when the URI has another scheme, a query or fragment, an empty segment or a broken escape

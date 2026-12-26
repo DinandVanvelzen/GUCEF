@@ -43,6 +43,7 @@ const CORE::CString CAssetToolsProfile::ProfileFind = "find";
 const CORE::CString CAssetToolsProfile::ProfileRig = "rig";
 const CORE::CString CAssetToolsProfile::ProfileAnim = "anim";
 const CORE::CString CAssetToolsProfile::ProfilePublish = "publish";
+const CORE::CString CAssetToolsProfile::ProfileProduct = "product";
 const CORE::CString CAssetToolsProfile::ProfileWorkflow = "workflow";
 const CORE::CString CAssetToolsProfile::ProfileFull = "full";
 
@@ -53,6 +54,15 @@ const CORE::CString CAssetToolsProfile::ProfileFull = "full";
 //-------------------------------------------------------------------------*/
 
 namespace {
+
+const char* const g_product[] =
+{
+    "store_search", "store_asset", "render_sheet", "packproject_list", "packproject_items", "packproject_items_edit", "packproject_suggest_sources",
+    "packproject_plan", "packproject_build", "job_status", "job_result", GUCEF_NULL
+};
+
+/** Of the profile product alone, so that the union stays within its budget */
+const char* const g_productOnly[] = { "packproject_get", GUCEF_NULL };
 
 const char* const g_find[] =
 {
@@ -115,7 +125,7 @@ CAssetToolsProfile::IsKnown( const CORE::CString& profile )
 {GUCEF_TRACE;
 
     return ProfileFind == profile || ProfileRig == profile || ProfileAnim == profile || ProfilePublish == profile ||
-           ProfileWorkflow == profile || ProfileFull == profile;
+           ProfileProduct == profile || ProfileWorkflow == profile || ProfileFull == profile;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -129,6 +139,7 @@ CAssetToolsProfile::GetProfileNames( CORE::CString::StringVector& names )
     names.push_back( ProfileRig );
     names.push_back( ProfileAnim );
     names.push_back( ProfilePublish );
+    names.push_back( ProfileProduct );
     names.push_back( ProfileWorkflow );
     names.push_back( ProfileFull );
 }
@@ -175,6 +186,10 @@ CAssetToolsProfile::GetToolNames( const CORE::CString& profile, CORE::CString::S
         AddList( g_anim, names );
     if ( ProfilePublish == profile || ProfileWorkflow == profile )
         AddList( g_publish, names );
+    if ( ProfileProduct == profile || ProfileWorkflow == profile )
+        AddList( g_product, names );
+    if ( ProfileProduct == profile )
+        AddList( g_productOnly, names );
     return !names.empty();
 }
 
@@ -194,8 +209,11 @@ CAssetToolsProfile::Contains( const CORE::CString& profile, const CORE::CString&
         return InList( g_anim, toolName );
     if ( ProfilePublish == profile )
         return InList( g_publish, toolName );
+    if ( ProfileProduct == profile )
+        return InList( g_product, toolName ) || InList( g_productOnly, toolName );
     if ( ProfileWorkflow == profile )
-        return InList( g_find, toolName ) || InList( g_rig, toolName ) || InList( g_anim, toolName ) || InList( g_publish, toolName );
+        return InList( g_find, toolName ) || InList( g_rig, toolName ) || InList( g_anim, toolName ) || InList( g_publish, toolName ) ||
+               InList( g_product, toolName );
     return false;
 }
 
@@ -213,6 +231,8 @@ CAssetToolsProfile::FindProfileOf( const CORE::CString& toolName )
         return ProfileRig;
     if ( InList( g_anim, toolName ) )
         return ProfileAnim;
+    if ( InList( g_product, toolName ) || InList( g_productOnly, toolName ) )
+        return ProfileProduct;
     return ProfileFull;
 }
 

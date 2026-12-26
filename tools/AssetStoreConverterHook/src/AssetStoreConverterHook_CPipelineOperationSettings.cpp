@@ -27,6 +27,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef ASSETCONVERTERLIB_CPACKPROJECT_H
+#include "AssetConverterLib_CPackProject.h"
+#define ASSETCONVERTERLIB_CPACKPROJECT_H
+#endif /* ASSETCONVERTERLIB_CPACKPROJECT_H ? */
+
 #include "AssetStoreConverterHook_CPipelineOperationSettings.h"
 
 /*-------------------------------------------------------------------------//
@@ -55,6 +60,11 @@ CPipelineOperationSettings::CPipelineOperationSettings( void )
     , planSampleEntries( 50 )
     , maxResourceBytes( 1048576 )
     , maxDiffLines( 400 )
+    , packKeyFolder()
+    , packKeyFiles()
+    , packReleaseKeys()
+    , packOutputVfsFolder()
+    , packCacheVfsFolder()
 {GUCEF_TRACE;
 
 }
@@ -96,6 +106,14 @@ CPipelineOperationSettings::IsValid( CORE::CString& problem ) const
         problem = "defaultPageEntries is larger than maxPageEntries";
         return false;
     }
+    for ( CORE::CString::StringMap::const_iterator k = packKeyFiles.begin(); k != packKeyFiles.end(); ++k )
+    {
+        if ( (*k).first.IsNULLOrEmpty() || (*k).second.IsNULLOrEmpty() )
+        {
+            problem = "packKeyFiles has an entry without a name or a path";
+            return false;
+        }
+    }
     return true;
 }
 
@@ -118,6 +136,13 @@ CPipelineOperationSettings::Serialize( CORE::CDataNode& domRootNode             
     success = domRootNode.SetAttribute( "planSampleEntries", planSampleEntries ) && success;
     success = domRootNode.SetAttribute( "maxResourceBytes", maxResourceBytes ) && success;
     success = domRootNode.SetAttribute( "maxDiffLines", maxDiffLines ) && success;
+    success = domRootNode.SetAttribute( "packKeyFolder", packKeyFolder ) && success;
+    CORE::CDataNode* keyFiles = domRootNode.AddChild( "packKeyFiles", GUCEF_DATATYPE_OBJECT );
+    for ( CORE::CString::StringMap::const_iterator k = packKeyFiles.begin(); k != packKeyFiles.end(); ++k )
+        success = keyFiles->SetAttribute( (*k).first, (*k).second ) && success;
+    ASSETCONVERTER::CPackProject::WriteTextList( domRootNode, "packReleaseKeys", packReleaseKeys );
+    success = domRootNode.SetAttribute( "packOutputVfsFolder", packOutputVfsFolder ) && success;
+    success = domRootNode.SetAttribute( "packCacheVfsFolder", packCacheVfsFolder ) && success;
     return success;
 }
 
@@ -148,6 +173,14 @@ CPipelineOperationSettings::Deserialize( const CORE::CDataNode& domRootNode     
     planSampleEntries = domRootNode.GetAttributeValueOrChildValueByName( "planSampleEntries" ).AsUInt32( defaults.planSampleEntries, true );
     maxResourceBytes = domRootNode.GetAttributeValueOrChildValueByName( "maxResourceBytes" ).AsUInt32( defaults.maxResourceBytes, true );
     maxDiffLines = domRootNode.GetAttributeValueOrChildValueByName( "maxDiffLines" ).AsUInt32( defaults.maxDiffLines, true );
+    packKeyFolder = domRootNode.GetAttributeValueOrChildValueByName( "packKeyFolder" ).AsString( defaults.packKeyFolder, true );
+    const CORE::CDataNode* keyFiles = domRootNode.FindChild( "packKeyFiles" );
+    if ( GUCEF_NULL != keyFiles )
+        for ( CORE::CDataNode::TAttributeMap::const_iterator a = keyFiles->AttributeBegin(); a != keyFiles->AttributeEnd(); ++a )
+            packKeyFiles[ (*a).first ] = (*a).second.AsString( CORE::CString::Empty, true );
+    ASSETCONVERTER::CPackProject::ReadTextList( domRootNode, "packReleaseKeys", packReleaseKeys );
+    packOutputVfsFolder = domRootNode.GetAttributeValueOrChildValueByName( "packOutputVfsFolder" ).AsString( defaults.packOutputVfsFolder, true );
+    packCacheVfsFolder = domRootNode.GetAttributeValueOrChildValueByName( "packCacheVfsFolder" ).AsString( defaults.packCacheVfsFolder, true );
     return true;
 }
 

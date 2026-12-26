@@ -89,6 +89,11 @@
 #define ASSETCONVERTERLIB_CVFSPATHS_H
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
 
+#ifndef ASSETSTORECONVERTERHOOK_CPIPELINEOPERATIONCALL_H
+#include "AssetStoreConverterHook_CPipelineOperationCall.h"
+#define ASSETSTORECONVERTERHOOK_CPIPELINEOPERATIONCALL_H
+#endif /* ASSETSTORECONVERTERHOOK_CPIPELINEOPERATIONCALL_H ? */
+
 #ifndef ASSETSTORECONVERTERHOOK_CLICENCERECORDBUILDER_H
 #include "AssetStoreConverterHook_CLicenceRecordBuilder.h"
 #define ASSETSTORECONVERTERHOOK_CLICENCERECORDBUILDER_H
@@ -119,10 +124,10 @@
 #define ASSETSTORECONVERTERHOOK_CPACKINDEXOPERATIONS_H
 #endif /* ASSETSTORECONVERTERHOOK_CPACKINDEXOPERATIONS_H ? */
 
-#ifndef ASSETSTORECONVERTERHOOK_CCOOKPHASELOCK_H
-#include "AssetStoreConverterHook_CCookPhaseLock.h"
-#define ASSETSTORECONVERTERHOOK_CCOOKPHASELOCK_H
-#endif /* ASSETSTORECONVERTERHOOK_CCOOKPHASELOCK_H ? */
+#ifndef ASSETCONVERTERLIB_CCOOKPHASELOCK_H
+#include "AssetConverterLib_CCookPhaseLock.h"
+#define ASSETCONVERTERLIB_CCOOKPHASELOCK_H
+#endif /* ASSETCONVERTERLIB_CCOOKPHASELOCK_H ? */
 
 #ifndef GUCEF_ASSETSTORE_CASSETADJUSTMENTKINDTABLE_H
 #include "gucefASSETSTORE_CAssetAdjustmentKindTable.h"
@@ -184,7 +189,7 @@ class CRequestPipelineObserver : public ASSETCONVERTER::CIAssetPipelineObserver
     private:
 
     ASSETSTORE::CIAssetConversionObserver* m_observer;
-    CCookPhaseLock m_cookLock;
+    ASSETCONVERTER::CCookPhaseLock m_cookLock;
 };
 
 ASSETCONVERTER::CAssetPluginRegistry&
@@ -351,6 +356,7 @@ CPipelineConverterHook::CPipelineConverterHook( void )
     , m_lock()
     , m_operations()
     , m_harvest()
+    , m_packProjects()
 {GUCEF_TRACE;
 
 }
@@ -363,6 +369,7 @@ CPipelineConverterHook::CPipelineConverterHook( const CConverterHookSettings& se
     , m_lock()
     , m_operations()
     , m_harvest()
+    , m_packProjects()
 {GUCEF_TRACE;
 
 }
@@ -941,11 +948,20 @@ CPipelineConverterHook::GetOperationRunner( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+CPackProjectHookOperations&
+CPipelineConverterHook::GetPackProjectOperations( void )
+{GUCEF_TRACE;
+
+    return m_packProjects;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CPipelineConverterHook::SupportsPipelineOperation( const CORE::CString& operation ) const
 {GUCEF_TRACE;
 
-    return CClipHarvestOperations::IsHarvestOperation( operation ) || m_operations.IsSupported( operation );
+    return CClipHarvestOperations::IsHarvestOperation( operation ) || CPackProjectHookOperations::IsSupported( operation ) || m_operations.IsSupported( operation );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -959,6 +975,12 @@ CPipelineConverterHook::RunPipelineOperation( const ASSETSTORE::CAssetPipelineRe
     // the clip harvest needs no converter pack and no settings of the pipeline operations
     if ( CClipHarvestOperations::IsHarvestOperation( request.operation ) )
         return m_harvest.Run( request, observer, result );
+    if ( CPackProjectHookOperations::IsSupported( request.operation ) )
+    {
+        result.Clear();
+        CPipelineOperationCall call( request, observer, result, GetOperationSettings() );
+        return m_packProjects.Run( call );
+    }
     const CConverterHookSettings settings = GetSettings();
     return m_operations.Run( request, observer, result, settings.threadPoolName, settings.threads );
 }

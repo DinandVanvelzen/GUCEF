@@ -92,6 +92,11 @@
 #define GUCEF_ASSETSTORE_CASSETLIBRARYSYNCSPEC_H
 #endif /* GUCEF_ASSETSTORE_CASSETLIBRARYSYNCSPEC_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H
+#include "gucefASSETSTORE_CAssetPackProjectOperations.h"
+#define GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H
+#endif /* GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H
 #include "gucefASSETSTORE_CAssetPipelineOperations.h"
 #define GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H
@@ -1072,6 +1077,13 @@ CAssetStoreServiceHost::Execute( const DRNUTILS::CRemoteServicePrincipal& princi
                 request.arguments.SetAttribute( "forLearning", true );
                 scoped.SetRecord( "request", request );
             }
+            else
+            if ( CAssetPackProjectOperations::SuggestSources == request.operation )
+            {
+                // the sources of the store that fit an item: those with noMachineLearning are left out
+                request.arguments.SetAttribute( "forLearning", true );
+                scoped.SetRecord( "request", request );
+            }
         }
     }
     // a render is long: it is given the request itself, with the cancellation of the call, which the record form of a
@@ -1224,10 +1236,17 @@ CAssetStoreServiceHost::PrepareReprocessCall( const DRNUTILS::CRemoteServicePrin
 {GUCEF_TRACE;
 
     typedef CAssetServiceOperations Op;
-    if ( Op::StartPipelineJob != call.operation && Op::RunPipelineQuery != call.operation )
+    if ( Op::StartPipelineJob != call.operation && Op::RunPipelineQuery != call.operation && Op::ApplyPipelineChange != call.operation )
         return CORE::CString::Empty;
     CAssetPipelineRequest request;
     call.GetRecord( "request", request );
+    if ( CAssetPackProjectOperations::IsKnown( request.operation ) )
+    {
+        // the queries write nothing: the service refuses one that would
+        if ( Op::RunPipelineQuery == call.operation || principal.HasRole( "owner" ) || principal.HasRole( "mcp" ) )
+            return CORE::CString::Empty;
+        return "changes and builds of pack projects (" + request.operation + ") are for the devices with the owner role or the machine role";
+    }
     if ( !CAssetPipelineOperations::IsReprocess( request.operation ) && CAssetPipelineOperations::ReprocessPlan != request.operation )
         return CORE::CString::Empty;
     const bool owner = principal.HasRole( "owner" );

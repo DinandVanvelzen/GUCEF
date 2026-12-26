@@ -277,7 +277,7 @@ namespace ASSETSTORE {
  *    and hand it to ExecuteAsync(): an in-process implementation runs Dispatch() of the call as a pool task, a remote one
  *    sends it. The completed future carries the result object of the synchronous form (TryGetFutureResult()); a failure
  *    ends the future in an error state with "statusName: message" as its extra information (GetStatusOfFuture(),
- *    GetMessageOfFuture()). Nobody pumps a pulse generator that is not their own.
+ *    GetMessageOfFuture()) and with its document when the operation gives one. Nobody pumps a pulse generator that is not their own.
  *  - The synchronous form of an implementation that is not in process (IsInProcess() false) waits for the network: it
  *    must not be used on the thread of a GUI.
  *  - Mutations carry a command id (commandId, empty for none): a repeat with the same id answers the first outcome
@@ -375,6 +375,9 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CIAssetStoreService : public CORE::CTSGNotifie
     /** Ends the future of a call with the result of Dispatch(); takes ownership of the result */
     static void CompleteCall( CORE::CFutureResultSource& source, const CAssetServiceCall& call, TAssetStoreStatus status,
                               CORE::CICloneable* result, const CORE::CString& message );
+
+    /** Ends the future of a call as failed; takes ownership of the result. A document stays with the future: it has the error code and the details */
+    static void FailCall( CORE::CFutureResultSource& source, TAssetStoreStatus status, CORE::CICloneable* result, const CORE::CString& message );
 
     /** A future that ended already, for answers that need no work: completed with the result (owned) or failed with the status */
     static CORE::CFutureResult MakeEndedFuture( TAssetStoreStatus status, CORE::CICloneable* result, const CORE::CString& message );

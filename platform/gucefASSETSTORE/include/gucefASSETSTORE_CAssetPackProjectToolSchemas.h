@@ -1,5 +1,5 @@
 /*
- *  AssetStoreConverterHook: the converter pipeline as the conversion step of the primary asset store
+ *  gucefASSETSTORE: the JSON schemas of the operations on pack projects
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -16,18 +16,29 @@
  *  limitations under the License.
  */
 
+#ifndef GUCEF_ASSETSTORE_CASSETPACKPROJECTTOOLSCHEMAS_H
+#define GUCEF_ASSETSTORE_CASSETPACKPROJECTTOOLSCHEMAS_H
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      INCLUDES                                                           //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_MT_CMUTEX_H
-#include "gucefMT_CMutex.h"
-#define GUCEF_MT_CMUTEX_H
-#endif /* GUCEF_MT_CMUTEX_H ? */
+#ifndef GUCEF_CORE_CSTRING_H
+#include "gucefCORE_CString.h"
+#define GUCEF_CORE_CSTRING_H
+#endif /* GUCEF_CORE_CSTRING_H ? */
 
-#include "AssetStoreConverterHook_CCookPhaseLock.h"
+#ifndef GUCEF_CORE_CDATANODE_H
+#include "CDataNode.h"
+#define GUCEF_CORE_CDATANODE_H
+#endif /* GUCEF_CORE_CDATANODE_H ? */
+
+#ifndef GUCEF_ASSETSTORE_MACROS_H
+#include "gucefASSETSTORE_macros.h"
+#define GUCEF_ASSETSTORE_MACROS_H
+#endif /* GUCEF_ASSETSTORE_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -36,80 +47,32 @@
 //-------------------------------------------------------------------------*/
 
 namespace GUCEF {
-namespace ASSETSTORECONVERTER {
+namespace ASSETSTORE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
-//      UTILITIES                                                          //
+//      CLASSES                                                            //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-namespace {
+/**
+ *  The JSON schemas (2020-12) of the arguments and the results of the operations on pack projects for the tool catalogue.
+ *  They are those of CPackProjectOperationSchemas of the converter library, which this module cannot use; a test of the
+ *  converter hook compares them.
+ */
+class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPackProjectToolSchemas
+{
+    public:
 
-/** The lock of the cook phase of the process: made when the module loads, before any run */
-MT::CMutex g_cookLock;
+    /** False for a name that is no operation */
+    static bool BuildInputSchema( const CORE::CString& operation, CORE::CDataNode& schema );
 
-}
+    static bool BuildOutputSchema( const CORE::CString& operation, CORE::CDataNode& schema );
 
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      IMPLEMENTATION                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------*/
+    private:
 
-CCookPhaseLock::CCookPhaseLock( void )
-    : m_held( false )
-{GUCEF_TRACE;
-
-}
-
-/*-------------------------------------------------------------------------*/
-
-CCookPhaseLock::~CCookPhaseLock()
-{GUCEF_TRACE;
-
-    Release();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CCookPhaseLock::OnPhase( ASSETCONVERTER::TPipelinePhase phase )
-{GUCEF_TRACE;
-
-    if ( ASSETCONVERTER::PIPELINEPHASE_COOK == phase )
-    {
-        if ( !m_held )
-        {
-            const MT::TLockStatus status = g_cookLock.Lock( GUCEF_MT_INFINITE_LOCK_TIMEOUT );
-            m_held = MT::LOCKSTATUS_OPERATION_SUCCESS == status || MT::LOCKSTATUS_ABANDONED == status;
-        }
-        return;
-    }
-    Release();
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CCookPhaseLock::IsHeld( void ) const
-{GUCEF_TRACE;
-
-    return m_held;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CCookPhaseLock::Release( void )
-{GUCEF_TRACE;
-
-    if ( m_held )
-    {
-        g_cookLock.Unlock();
-        m_held = false;
-    }
-}
+    CAssetPackProjectToolSchemas( void );     /**< not implemented: static functions only */
+};
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -117,7 +80,9 @@ CCookPhaseLock::Release( void )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace ASSETSTORECONVERTER */
+}; /* namespace ASSETSTORE */
 }; /* namespace GUCEF */
 
 /*-------------------------------------------------------------------------*/
+
+#endif /* GUCEF_ASSETSTORE_CASSETPACKPROJECTTOOLSCHEMAS_H ? */

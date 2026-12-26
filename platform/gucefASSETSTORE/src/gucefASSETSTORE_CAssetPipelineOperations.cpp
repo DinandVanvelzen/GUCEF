@@ -22,6 +22,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H
+#include "gucefASSETSTORE_CAssetPackProjectOperations.h"
+#define GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H
+#endif /* GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H ? */
+
 #include "gucefASSETSTORE_CAssetPipelineOperations.h"
 
 /*-------------------------------------------------------------------------//
@@ -93,7 +98,8 @@ CAssetPipelineOperations::IsJob( const CORE::CString& operation )
 {GUCEF_TRACE;
 
     return ConvertPack == operation || ConvertFile == operation || CookPack == operation || ValidatePack == operation || IndexPack == operation || SyncLibrary == operation ||
-           ScanStorage == operation || HarvestClips == operation || Reclassify == operation || IsReprocess( operation );
+           ScanStorage == operation || HarvestClips == operation || Reclassify == operation || IsReprocess( operation ) ||
+           CAssetPackProjectOperations::IsJob( operation );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -122,7 +128,19 @@ CAssetPipelineOperations::IsWrite( const CORE::CString& operation )
 {GUCEF_TRACE;
 
     return ManifestCreate == operation || ManifestEdit == operation || OverrideWrite == operation || OverrideRemove == operation ||
-           RigEditWrite == operation || RigEditRemove == operation || HarvestDecide == operation;
+           RigEditWrite == operation || RigEditRemove == operation || HarvestDecide == operation ||
+           CAssetPackProjectOperations::IsWrite( operation );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetPipelineOperations::IsAppliedWrite( const CORE::CString& operation, bool apply, const CORE::CDataNode& arguments )
+{GUCEF_TRACE;
+
+    if ( IsWrite( operation ) )
+        return apply;
+    return CAssetPackProjectOperations::WritesFiles( operation, arguments );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -170,6 +188,7 @@ CAssetPipelineOperations::IsKnown( const CORE::CString& operation )
            HarvestTemplates == operation ||
            HarvestDecide == operation ||
            Reclassify == operation ||
+           CAssetPackProjectOperations::IsKnown( operation ) ||
            IsReprocess( operation );
 }
 

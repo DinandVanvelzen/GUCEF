@@ -37,6 +37,16 @@
 #define GUCEF_COM_CMCPCALLSCOPE_H
 #endif /* GUCEF_COM_CMCPCALLSCOPE_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H
+#include "gucefASSETSTORE_CAssetPackProjectOperations.h"
+#define GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H
+#endif /* GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETPIPELINEQUERYTOOL_H
+#include "gucefASSETSTORE_CAssetPipelineQueryTool.h"
+#define GUCEF_ASSETSTORE_CASSETPIPELINEQUERYTOOL_H
+#endif /* GUCEF_ASSETSTORE_CASSETPIPELINEQUERYTOOL_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H
 #include "gucefASSETSTORE_CAssetPipelineOperations.h"
 #define GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H
@@ -211,6 +221,40 @@ CAssetToolResourceTemplate::ReadUri( CAssetToolContext& context              ,
             return Fail( request, context, COM::MCP_ERROR_INTERNAL, "too-large: the resource is larger than the limit of a resource read: use the paged tools instead" );
         contents.AddText( uri, mimeType.IsNULLOrEmpty() ? CORE::CString( "application/json" ) : mimeType, text );
         return COM::MCP_EXECUTE_COMPLETE;
+    }
+
+    if ( KIND_PACK_PROJECT == kind )
+    {
+        // both names are a root, a ':' and a path: "records" ends the project where the next segment starts such a name
+        CORE::CString project;
+        CORE::CString recordName;
+        bool isRecord = false;
+        for ( size_t s=1; s<segments.size(); ++s )
+        {
+            if ( !isRecord && s > 1 && s+1 < segments.size() && "records" == segments[ s ] && segments[ s+1 ].HasChar( ':' ) > 0 )
+            {
+                isRecord = true;
+                continue;
+            }
+            CORE::CString& name = isRecord ? recordName : project;
+            name += ( name.IsNULLOrEmpty() ? CORE::CString::Empty : CORE::CString( "/" ) ) + segments[ s ];
+        }
+        if ( "packprojects" != segments[ 0 ] || project.HasChar( ':' ) <= 0 )
+            return Fail( request, context, COM::MCP_ERROR_INVALID_PARAMS, "not-found: the URI is no pack project" );
+        CORE::CDataNode arguments( GUCEF_DATATYPE_OBJECT );
+        arguments.SetAttribute( "project", project );
+        if ( isRecord )
+            arguments.SetAttribute( "record", recordName );
+        CAssetPipelineRequest pipeline;
+        CAssetPipelineQueryTool::BuildRequest( context, isRecord ? CAssetPackProjectOperations::Records : CAssetPackProjectOperations::Get, arguments, request.GetPrincipal(), pipeline );
+        CAssetServiceDocument answer;
+        const TAssetStoreStatus status = service.RunPipelineQuery( pipeline, answer );
+        if ( ASSETSTORE_STATUS_OK != status )
+            return FailService( context, request, status, answer.message, &answer.document );
+        const CORE::CDataNode* record = isRecord ? answer.document.FindChild( "record" ) : GUCEF_NULL;
+        CORE::CDataNode document( GUCEF_NULL != record ? *record : answer.document );
+        document.SetName( CORE::CString::Empty );
+        return AddJson( context, request, uri, document, contents );
     }
 
     if ( KIND_JOB_RESULT == kind )

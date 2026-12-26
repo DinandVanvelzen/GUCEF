@@ -22,6 +22,21 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_DVFILEUTILS_H
+#include "dvfileutils.h"
+#define GUCEF_CORE_DVFILEUTILS_H
+#endif /* GUCEF_CORE_DVFILEUTILS_H ? */
+
+#ifndef GUCEF_VFS_CVFSGLOBAL_H
+#include "gucefVFS_CVfsGlobal.h"
+#define GUCEF_VFS_CVFSGLOBAL_H
+#endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+
+#ifndef GUCEF_VFS_CVFS_H
+#include "gucefVFS_CVFS.h"
+#define GUCEF_VFS_CVFS_H
+#endif /* GUCEF_VFS_CVFS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETROOTEDPATH_H
 #include "gucefASSETSTORE_CAssetRootedPath.h"
 #define GUCEF_ASSETSTORE_CASSETROOTEDPATH_H
@@ -224,6 +239,39 @@ CAssetToolRoot::LoadList( const CORE::CDataNode& arrayNode, TRootVector& roots, 
         ++i;
     }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetToolRoot::MountFolders( const TRootVector& roots, CORE::CString::StringVector& mounted, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    bool complete = true;
+    for ( size_t i=0; i<roots.size(); ++i )
+    {
+        const CAssetToolRoot& root = roots[ i ];
+        if ( root.diskPath.IsNULLOrEmpty() )
+            continue;
+        const CORE::CString name = "assettools-root-" + root.id;
+        bool already = false;
+        for ( size_t m=0; m<mounted.size(); ++m )
+            already = already || mounted[ m ] == name;
+        if ( already )
+            continue;
+        CORE::CreateDirs( root.diskPath );
+        const bool writable = root.AllowsWrites() || KindIntermediate == root.kind || KindOutput == root.kind || KindWork == root.kind;
+        if ( vfs.AddRoot( root.diskPath, name, writable, false, root.vfsPath ) )
+        {
+            mounted.push_back( name );
+            continue;
+        }
+        if ( complete )
+            problem = "the folder of the root " + root.id + " cannot be mounted";
+        complete = false;
+    }
+    return complete;
 }
 
 /*-------------------------------------------------------------------------*/

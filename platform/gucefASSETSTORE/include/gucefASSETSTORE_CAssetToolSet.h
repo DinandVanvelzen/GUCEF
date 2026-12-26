@@ -94,9 +94,9 @@ namespace ASSETSTORE {
  *
  *  RegisterInto() makes the job scheduler of the set ("assettools.<name>", lanes assets.conversion, assets.validation
  *  and assets.ingest of one each) on the pulse generator of the server, registers the task type of its jobs as
- *  submittable, makes the job bridge, registers every tool of CAssetToolCatalogue, the resources, the prompt
- *  find-and-import (CAssetFindAndImportPrompt; registered again with the tools, which announces the change of the prompt
- *  list), the access policy (CAssetToolsAccessPolicy) and the server instructions, and starts watching the exposure file (re-registering the
+ *  submittable, makes the job bridge, registers every tool of CAssetToolCatalogue, the resources, the prompts
+ *  find-and-import and that of the pack projects (CAssetFindAndImportPrompt, CAssetPackProjectPrompt; registered again with
+ *  the tools, which announces the change of the prompt list), the access policy (CAssetToolsAccessPolicy) and the server instructions, and starts watching the exposure file (re-registering the
  *  tools when it changes, which announces the list change) and the vocabulary of the store (store_search takes its
  *  enumerations from it).
  *  A service that is not in process (a remote service) is described again whenever its connection is established
@@ -184,6 +184,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolSet : public CORE::CObservingNotifie
     CORE::CTimer* m_exposureTimer;
     GUCEF::vector< COM::CIMcpToolPtr > m_tools;
     COM::CIMcpPromptPtr m_findPrompt;
+    COM::CIMcpPromptPtr m_projectPrompt;
     CORE::CString::StringSet m_hostTools;
     CORE::CString::StringVector m_resourceUris;
     CORE::CString::StringVector m_templateNames;

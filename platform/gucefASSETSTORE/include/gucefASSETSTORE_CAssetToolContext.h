@@ -125,6 +125,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolContext
         CORE::CString storePackId;
         CORE::CString storeAssetId;
         CORE::CString stage;
+        bool isDiagram;             /**< drawn from names and states only: it shows no content of a pack, so there is no licence to ask */
 
         SContentTag( void );
     };
