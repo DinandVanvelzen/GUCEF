@@ -1,7 +1,9 @@
 common/include/*
+common/test/include/*
 platform/gucefCOM/*
 platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefMT/*
+tools/GucefLogServiceClientPlugin/*
 tools/GucefLogServiceLib/*
 tools/GucefLogService_TestApp/*

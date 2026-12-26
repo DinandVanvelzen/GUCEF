@@ -48,7 +48,8 @@ defines( { "GUCEFLOGSERVICE_BUILD_MODULE", "MODULE_CONSENSUS_NAME=GucefLogServic
 configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
-  "include/GucefLogService_CLogMsgSimulationTask.h"
+  "include/GucefLogService_CLogMsgSimulationTask.h",
+  "include/TestLogService.h"
  } )
 
 
@@ -57,12 +58,13 @@ configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
   "src/GucefLogService_CLogMsgSimulationTask.cpp",
-  "src/GucefLogService_main.cpp"
+  "src/GucefLogService_main.cpp",
+  "src/TestLogService.cpp"
  } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefMT/include", "../GucefLogServiceLib/include", "include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefMT/include", "../GucefLogServiceLib/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCOMCORE/include/android", "../../platform/gucefCORE/include/android" } )

@@ -16,6 +16,7 @@ dependencies/libmng/*
 dependencies/libparsifal/*
 dependencies/libpng/*
 dependencies/libsquish/*
+dependencies/libwebp/*
 dependencies/ncnn/*
 dependencies/openexr/*
 dependencies/tiff/libtiff/*
@@ -37,5 +38,6 @@ plugins/IMAGE/imgpluginDEVIL/*
 plugins/IMAGE/imgpluginFLIC/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/IMAGE/imgpluginITV/*
+plugins/IMAGE/imgpluginWEBP/*
 plugins/IMAGE/imgupscalepluginNCNN/*
 tests/gucefIMAGE_TestApp/*

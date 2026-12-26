@@ -62,6 +62,7 @@ LOCAL_SRC_FILES := \
   src/gucefDRN_CDRNFixedController.cpp \
   src/gucefDRN_CDRNGlobal.cpp \
   src/gucefDRN_CDRNGridChangeList.cpp \
+  src/gucefDRN_CDRNGridKeyOrder.cpp \
   src/gucefDRN_CDRNGridKeySettings.cpp \
   src/gucefDRN_CDRNGridPlan.cpp \
   src/gucefDRN_CDRNGridPlanSettings.cpp \
@@ -159,6 +160,7 @@ LOCAL_SRC_FILES := \
   src/gucefDRN_CDRNPathBudget.cpp \
   src/gucefDRN_CDRNPathMemory.cpp \
   src/gucefDRN_CDRNPathMtuSearch.cpp \
+  src/gucefDRN_CDRNPeerAllowance.cpp \
   src/gucefDRN_CDRNPeerLimits.cpp \
   src/gucefDRN_CDRNPeerLink.cpp \
   src/gucefDRN_CDRNPlanBuilder.cpp \
@@ -231,6 +233,7 @@ LOCAL_SRC_FILES := \
   src/gucefDRN_CDRNUdpChannel.cpp \
   src/gucefDRN_CDRNUdpChannelListener.cpp \
   src/gucefDRN_CDRNUdpSendBatch.cpp \
+  src/gucefDRN_CDRNUnpacedLinkSender.cpp \
   src/gucefDRN_CDRNUpstreamBudget.cpp \
   src/gucefDRN_CDRNUriResourceProvider.cpp \
   src/gucefDRN_CDRNVariantCodec.cpp \

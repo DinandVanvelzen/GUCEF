@@ -32,8 +32,10 @@ if (LINUX32)
     include/TestDRNEncryption.h
     include/TestDRNGridBenchmark.h
     include/TestDRNGridCommit.h
+    include/TestDRNGridLoad.h
     include/TestDRNGridParts.h
     include/TestDRNGridStore.h
+    include/TestDRNGridTestAccess.h
     include/TestDRNGroup.h
     include/TestDRNHandshake.h
     include/TestDRNItemProtection.h
@@ -136,6 +138,7 @@ if (LINUX32)
     src/TestDRNEncryption.cpp
     src/TestDRNGridBenchmark.cpp
     src/TestDRNGridCommit.cpp
+    src/TestDRNGridLoad.cpp
     src/TestDRNGridParts.cpp
     src/TestDRNGridStore.cpp
     src/TestDRNHandshake.cpp
@@ -241,8 +244,10 @@ elseif (LINUX64)
     include/TestDRNEncryption.h
     include/TestDRNGridBenchmark.h
     include/TestDRNGridCommit.h
+    include/TestDRNGridLoad.h
     include/TestDRNGridParts.h
     include/TestDRNGridStore.h
+    include/TestDRNGridTestAccess.h
     include/TestDRNGroup.h
     include/TestDRNHandshake.h
     include/TestDRNItemProtection.h
@@ -345,6 +350,7 @@ elseif (LINUX64)
     src/TestDRNEncryption.cpp
     src/TestDRNGridBenchmark.cpp
     src/TestDRNGridCommit.cpp
+    src/TestDRNGridLoad.cpp
     src/TestDRNGridParts.cpp
     src/TestDRNGridStore.cpp
     src/TestDRNHandshake.cpp
@@ -450,8 +456,10 @@ elseif (WIN32)
     include/TestDRNEncryption.h
     include/TestDRNGridBenchmark.h
     include/TestDRNGridCommit.h
+    include/TestDRNGridLoad.h
     include/TestDRNGridParts.h
     include/TestDRNGridStore.h
+    include/TestDRNGridTestAccess.h
     include/TestDRNGroup.h
     include/TestDRNHandshake.h
     include/TestDRNItemProtection.h
@@ -554,6 +562,7 @@ elseif (WIN32)
     src/TestDRNEncryption.cpp
     src/TestDRNGridBenchmark.cpp
     src/TestDRNGridCommit.cpp
+    src/TestDRNGridLoad.cpp
     src/TestDRNGridParts.cpp
     src/TestDRNGridStore.cpp
     src/TestDRNHandshake.cpp
@@ -659,8 +668,10 @@ elseif (WIN64)
     include/TestDRNEncryption.h
     include/TestDRNGridBenchmark.h
     include/TestDRNGridCommit.h
+    include/TestDRNGridLoad.h
     include/TestDRNGridParts.h
     include/TestDRNGridStore.h
+    include/TestDRNGridTestAccess.h
     include/TestDRNGroup.h
     include/TestDRNHandshake.h
     include/TestDRNItemProtection.h
@@ -763,6 +774,7 @@ elseif (WIN64)
     src/TestDRNEncryption.cpp
     src/TestDRNGridBenchmark.cpp
     src/TestDRNGridCommit.cpp
+    src/TestDRNGridLoad.cpp
     src/TestDRNGridParts.cpp
     src/TestDRNGridStore.cpp
     src/TestDRNHandshake.cpp

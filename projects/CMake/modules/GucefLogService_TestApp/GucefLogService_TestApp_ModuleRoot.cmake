@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules GucefLogService_TestApp depends on
-set( MODULE_DEPENDENCIES GucefLogServiceLib gucefCOM gucefCOMCORE gucefCORE gucefHeaders gucefMT )
+set( MODULE_DEPENDENCIES GucefLogServiceLib gucefCOM gucefCOMCORE gucefCORE gucefHeaders gucefMT gucefTestHeaders )
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

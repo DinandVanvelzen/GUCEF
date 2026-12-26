@@ -41,7 +41,11 @@ set( HEADER_FILES
   include/gucefASSETSTORE_CAssetDiskPackNormalizer.h
   include/gucefASSETSTORE_CAssetDownloadRequest.h
   include/gucefASSETSTORE_CAssetEarlierDocuments.h
+  include/gucefASSETSTORE_CAssetFileFilter.h
   include/gucefASSETSTORE_CAssetFileRecord.h
+  include/gucefASSETSTORE_CAssetFileResultCollector.h
+  include/gucefASSETSTORE_CAssetFileRow.h
+  include/gucefASSETSTORE_CAssetFileScan.h
   include/gucefASSETSTORE_CAssetFileServingGate.h
   include/gucefASSETSTORE_CAssetFileSet.h
   include/gucefASSETSTORE_CAssetFindAndImportPrompt.h
@@ -125,6 +129,7 @@ set( HEADER_FILES
   include/gucefASSETSTORE_CAssetRootedPath.h
   include/gucefASSETSTORE_CAssetSavedSearch.h
   include/gucefASSETSTORE_CAssetSearchEngine.h
+  include/gucefASSETSTORE_CAssetSearchFileHit.h
   include/gucefASSETSTORE_CAssetSearchHit.h
   include/gucefASSETSTORE_CAssetSearchQuery.h
   include/gucefASSETSTORE_CAssetSearchResultPage.h
@@ -238,6 +243,7 @@ set( HEADER_FILES
   include/gucefASSETSTORE_CIAssetContentAnalyzer.h
   include/gucefASSETSTORE_CIAssetConversionObserver.h
   include/gucefASSETSTORE_CIAssetConverterHook.h
+  include/gucefASSETSTORE_CIAssetFileVisitor.h
   include/gucefASSETSTORE_CIAssetMetadataNormalizer.h
   include/gucefASSETSTORE_CIAssetRenderHook.h
   include/gucefASSETSTORE_CIAssetStorageScanObserver.h
@@ -320,7 +326,11 @@ set( SOURCE_FILES
   src/gucefASSETSTORE_CAssetDiskPackNormalizer.cpp
   src/gucefASSETSTORE_CAssetDownloadRequest.cpp
   src/gucefASSETSTORE_CAssetEarlierDocuments.cpp
+  src/gucefASSETSTORE_CAssetFileFilter.cpp
   src/gucefASSETSTORE_CAssetFileRecord.cpp
+  src/gucefASSETSTORE_CAssetFileResultCollector.cpp
+  src/gucefASSETSTORE_CAssetFileRow.cpp
+  src/gucefASSETSTORE_CAssetFileScan.cpp
   src/gucefASSETSTORE_CAssetFileServingGate.cpp
   src/gucefASSETSTORE_CAssetFileSet.cpp
   src/gucefASSETSTORE_CAssetFindAndImportPrompt.cpp
@@ -404,6 +414,7 @@ set( SOURCE_FILES
   src/gucefASSETSTORE_CAssetRootedPath.cpp
   src/gucefASSETSTORE_CAssetSavedSearch.cpp
   src/gucefASSETSTORE_CAssetSearchEngine.cpp
+  src/gucefASSETSTORE_CAssetSearchFileHit.cpp
   src/gucefASSETSTORE_CAssetSearchHit.cpp
   src/gucefASSETSTORE_CAssetSearchQuery.cpp
   src/gucefASSETSTORE_CAssetSearchResultPage.cpp
@@ -515,6 +526,7 @@ set( SOURCE_FILES
   src/gucefASSETSTORE_CIAssetContentAnalyzer.cpp
   src/gucefASSETSTORE_CIAssetConversionObserver.cpp
   src/gucefASSETSTORE_CIAssetConverterHook.cpp
+  src/gucefASSETSTORE_CIAssetFileVisitor.cpp
   src/gucefASSETSTORE_CIAssetMetadataNormalizer.cpp
   src/gucefASSETSTORE_CIAssetRenderHook.cpp
   src/gucefASSETSTORE_CIAssetStorageScanObserver.cpp

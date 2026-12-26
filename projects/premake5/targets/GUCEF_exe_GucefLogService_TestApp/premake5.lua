@@ -25,6 +25,7 @@ filter "ALL"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )
 
@@ -33,6 +34,7 @@ filter "ANDROID"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )
 
@@ -41,6 +43,7 @@ filter "ANDROID32"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )
 
@@ -49,6 +52,7 @@ filter "ANDROID64"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )
 
@@ -57,6 +61,7 @@ filter "ARDUINO"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )
 
@@ -65,6 +70,7 @@ filter "EMSCRIPTEN"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )
 
@@ -73,6 +79,7 @@ filter "EMSCRIPTEN32"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )
 
@@ -81,6 +88,7 @@ filter "EMSCRIPTEN64"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )
 
@@ -89,6 +97,7 @@ filter "IOS"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )
 
@@ -97,6 +106,7 @@ filter "IPHONE"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )
 
@@ -105,6 +115,7 @@ filter "IPHONEOS"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )
 
@@ -113,6 +124,7 @@ filter "LINUX"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )
 
@@ -121,6 +133,7 @@ filter "LINUX32"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )
 
@@ -129,6 +142,7 @@ filter "LINUX64"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )
 
@@ -137,6 +151,7 @@ filter "MAC"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )
 
@@ -145,6 +160,7 @@ filter "MACOS"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )
 
@@ -153,6 +169,7 @@ filter "MACOSX"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )
 
@@ -161,6 +178,7 @@ filter "MSWIN"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )
 
@@ -169,6 +187,7 @@ filter "OSX"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )
 
@@ -177,6 +196,7 @@ filter "WIN32"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )
 
@@ -185,6 +205,7 @@ filter "WIN64"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )
 
@@ -193,5 +214,6 @@ filter "WINDOWS"
   include( "platform/gucefCOMCORE" )
   include( "platform/gucefCORE" )
   include( "platform/gucefMT" )
+  include( "tools/GucefLogServiceClientPlugin" )
   include( "tools/GucefLogServiceLib" )
   include( "tools/GucefLogService_TestApp" )

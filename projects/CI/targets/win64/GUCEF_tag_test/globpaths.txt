@@ -98,6 +98,7 @@ dependencies/libsquish/*
 dependencies/libvorbis/*
 dependencies/libvpx/*
 dependencies/libwebm/*
+dependencies/libwebp/*
 dependencies/lz4/lz4/lib/*
 dependencies/meshoptimizer/*
 dependencies/minizip/*
@@ -212,6 +213,7 @@ plugins/IMAGE/imgpluginDEVIL/*
 plugins/IMAGE/imgpluginFLIC/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/IMAGE/imgpluginITV/*
+plugins/IMAGE/imgpluginWEBP/*
 plugins/IMAGE/imgupscalepluginNCNN/*
 plugins/INPUT/inputdriverDIRECTINPUT8/*
 plugins/INPUT/inputdriverMSWINMSG/*

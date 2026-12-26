@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<!-- Generated using dstorepluginXMLPARSIFAL (v1.1.0.0) for the GUCEF platform - Copyright (C) Dinand Vanvelzen. LPGLv3 -->
-<Project InputFingerprint="9A8D58EC4CB56ABF1861EBC7EC2CC475B3F524D24A9F4D4F60596AC22BAAFA06" ModuleCount="547" Name="GUCEF" >
+<!-- Generated using dstorepluginXMLPARSIFAL (v1.1.0.0) for the GUCEF platform - Copyright (C) Dinand Vanvelzen. Apache License 2.0 -->
+<Project InputFingerprint="91CEBDE9D90E696E3227A853B93D76231F63A92A4B6756F1FA7FCBD0CDAD41F5" ModuleCount="547" Name="GUCEF" >
 	<ModuleInfoEntry DefFileLastModified="2026-12-27T06:57:50.000Z" PlatformKeysAreExact="true" ProjRelRootDir="tools/AncestryDotComBackup" >
 		<Module BuildOrder="261" Name="AncestryDotComBackup" Platform="all" Tags="tools" Type="Executable" >
 			<Files DirCount="1" Type="Source" >
@@ -26036,21 +26036,24 @@
 			</Includes>
 		</Module>
 	</ModuleInfoEntry>
-	<ModuleInfoEntry DefFileLastModified="2026-12-27T06:57:50.000Z" PlatformKeysAreExact="true" ProjRelRootDir="tools/GucefLogService_TestApp" >
-		<Module BuildOrder="221" Name="GucefLogService_TestApp" Platform="all" Type="Executable" >
+	<ModuleInfoEntry DefFileLastModified="2026-12-29T06:07:16.000Z" PlatformKeysAreExact="true" ProjRelRootDir="tools/GucefLogService_TestApp" >
+		<Module BuildOrder="221" Name="GucefLogService_TestApp" Platform="all" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="1" Path="include" >
+				<Dir FileCount="2" Path="include" >
 					<File Name="GucefLogService_CLogMsgSimulationTask.h" />
+					<File Name="TestLogService.h" />
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="2" Path="src" >
+				<Dir FileCount="3" Path="src" >
 					<File Name="GucefLogService_CLogMsgSimulationTask.cpp" />
 					<File Name="GucefLogService_main.cpp" />
+					<File Name="TestLogService.cpp" />
 				</Dir>
 			</Files>
-			<Includes Count="7" Source="Dependency" >
+			<Includes Count="8" Source="Dependency" >
 				<Include Path="../../common/include" />
+				<Include Path="../../common/test/include" />
 				<Include Path="../../platform/gucefCOM/include" />
 				<Include Path="../../platform/gucefCOMCORE/include" />
 				<Include Path="../../platform/gucefCORE/include" />
@@ -26068,6 +26071,12 @@
 				<Dependency Name="gucefCORE" />
 				<Dependency Name="gucefMT" />
 			</Dependencies>
+			<LogicalDependencies Count="1" >
+				<LogicalDependency Name="gucefTestHeaders" />
+			</LogicalDependencies>
+			<RuntimeDependencies Count="1" >
+				<RuntimeDependency Name="GucefLogServiceClientPlugin" />
+			</RuntimeDependencies>
 			<Preprocessor>
 				<Define String="GUCEFLOGSERVICE_BUILD_MODULE" />
 				<Define String="MODULE_CONSENSUS_NAME=GucefLogService_TestApp" />
@@ -102485,7 +102494,7 @@
 				</Maintainers>
 			</ModuleMetaData>
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="277" Path="include" >
+				<Dir FileCount="283" Path="include" >
 					<File Name="gucefASSETSTORE.h" />
 					<File Name="gucefASSETSTORE_AssetServicePages.h" />
 					<File Name="gucefASSETSTORE_CAssetAdjustmentKind.h" />
@@ -102515,7 +102524,11 @@
 					<File Name="gucefASSETSTORE_CAssetDiskPackNormalizer.h" />
 					<File Name="gucefASSETSTORE_CAssetDownloadRequest.h" />
 					<File Name="gucefASSETSTORE_CAssetEarlierDocuments.h" />
+					<File Name="gucefASSETSTORE_CAssetFileFilter.h" />
 					<File Name="gucefASSETSTORE_CAssetFileRecord.h" />
+					<File Name="gucefASSETSTORE_CAssetFileResultCollector.h" />
+					<File Name="gucefASSETSTORE_CAssetFileRow.h" />
+					<File Name="gucefASSETSTORE_CAssetFileScan.h" />
 					<File Name="gucefASSETSTORE_CAssetFileServingGate.h" />
 					<File Name="gucefASSETSTORE_CAssetFileSet.h" />
 					<File Name="gucefASSETSTORE_CAssetFindAndImportPrompt.h" />
@@ -102599,6 +102612,7 @@
 					<File Name="gucefASSETSTORE_CAssetRootedPath.h" />
 					<File Name="gucefASSETSTORE_CAssetSavedSearch.h" />
 					<File Name="gucefASSETSTORE_CAssetSearchEngine.h" />
+					<File Name="gucefASSETSTORE_CAssetSearchFileHit.h" />
 					<File Name="gucefASSETSTORE_CAssetSearchHit.h" />
 					<File Name="gucefASSETSTORE_CAssetSearchQuery.h" />
 					<File Name="gucefASSETSTORE_CAssetSearchResultPage.h" />
@@ -102712,6 +102726,7 @@
 					<File Name="gucefASSETSTORE_CIAssetContentAnalyzer.h" />
 					<File Name="gucefASSETSTORE_CIAssetConversionObserver.h" />
 					<File Name="gucefASSETSTORE_CIAssetConverterHook.h" />
+					<File Name="gucefASSETSTORE_CIAssetFileVisitor.h" />
 					<File Name="gucefASSETSTORE_CIAssetMetadataNormalizer.h" />
 					<File Name="gucefASSETSTORE_CIAssetRenderHook.h" />
 					<File Name="gucefASSETSTORE_CIAssetStorageScanObserver.h" />
@@ -102766,7 +102781,7 @@
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="254" Path="src" >
+				<Dir FileCount="260" Path="src" >
 					<File Name="gucefASSETSTORE.cpp" />
 					<File Name="gucefASSETSTORE_CAssetAdjustmentKind.cpp" />
 					<File Name="gucefASSETSTORE_CAssetAdjustmentKindTable.cpp" />
@@ -102795,7 +102810,11 @@
 					<File Name="gucefASSETSTORE_CAssetDiskPackNormalizer.cpp" />
 					<File Name="gucefASSETSTORE_CAssetDownloadRequest.cpp" />
 					<File Name="gucefASSETSTORE_CAssetEarlierDocuments.cpp" />
+					<File Name="gucefASSETSTORE_CAssetFileFilter.cpp" />
 					<File Name="gucefASSETSTORE_CAssetFileRecord.cpp" />
+					<File Name="gucefASSETSTORE_CAssetFileResultCollector.cpp" />
+					<File Name="gucefASSETSTORE_CAssetFileRow.cpp" />
+					<File Name="gucefASSETSTORE_CAssetFileScan.cpp" />
 					<File Name="gucefASSETSTORE_CAssetFileServingGate.cpp" />
 					<File Name="gucefASSETSTORE_CAssetFileSet.cpp" />
 					<File Name="gucefASSETSTORE_CAssetFindAndImportPrompt.cpp" />
@@ -102879,6 +102898,7 @@
 					<File Name="gucefASSETSTORE_CAssetRootedPath.cpp" />
 					<File Name="gucefASSETSTORE_CAssetSavedSearch.cpp" />
 					<File Name="gucefASSETSTORE_CAssetSearchEngine.cpp" />
+					<File Name="gucefASSETSTORE_CAssetSearchFileHit.cpp" />
 					<File Name="gucefASSETSTORE_CAssetSearchHit.cpp" />
 					<File Name="gucefASSETSTORE_CAssetSearchQuery.cpp" />
 					<File Name="gucefASSETSTORE_CAssetSearchResultPage.cpp" />
@@ -102990,6 +103010,7 @@
 					<File Name="gucefASSETSTORE_CIAssetContentAnalyzer.cpp" />
 					<File Name="gucefASSETSTORE_CIAssetConversionObserver.cpp" />
 					<File Name="gucefASSETSTORE_CIAssetConverterHook.cpp" />
+					<File Name="gucefASSETSTORE_CIAssetFileVisitor.cpp" />
 					<File Name="gucefASSETSTORE_CIAssetMetadataNormalizer.cpp" />
 					<File Name="gucefASSETSTORE_CIAssetRenderHook.cpp" />
 					<File Name="gucefASSETSTORE_CIAssetStorageScanObserver.cpp" />
@@ -103269,7 +103290,7 @@
 		</Module>
 		<Module BuildOrder="477" Name="gucefASSETSTORE_TestApp" Platform="linux32" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="40" Path="include" >
+				<Dir FileCount="41" Path="include" >
 					<File Name="TestAssetPromptRecipe.h" />
 					<File Name="TestAssetStorePluginLoader.h" />
 					<File Name="TestAssetStoreRemoteService.h" />
@@ -103290,6 +103311,7 @@
 					<File Name="TestFakeSignInBrowser.h" />
 					<File Name="TestFakeStoreProvider.h" />
 					<File Name="TestFakeStoreServer.h" />
+					<File Name="TestFileSearch.h" />
 					<File Name="TestImageCache.h" />
 					<File Name="TestLibraryFileSystemAccess.h" />
 					<File Name="TestLibrarySync.h" />
@@ -103317,7 +103339,7 @@
 					<File Name="TestFakeLoginSite.cpp" />
 					<File Name="TestFakeSignInBrowser.cpp" />
 				</Dir>
-				<Dir FileCount="36" Path="src" >
+				<Dir FileCount="37" Path="src" >
 					<File Name="TestAssetStorePluginLoader.cpp" />
 					<File Name="TestAssetStoreRemoteService.cpp" />
 					<File Name="TestAssetStoreService.cpp" />
@@ -103333,6 +103355,7 @@
 					<File Name="TestFakeConverterHook.cpp" />
 					<File Name="TestFakeStoreProvider.cpp" />
 					<File Name="TestFakeStoreServer.cpp" />
+					<File Name="TestFileSearch.cpp" />
 					<File Name="TestImageCache.cpp" />
 					<File Name="TestLibraryFileSystemAccess.cpp" />
 					<File Name="TestLibrarySync.cpp" />
@@ -103424,7 +103447,7 @@
 		</Module>
 		<Module BuildOrder="477" Name="gucefASSETSTORE_TestApp" Platform="linux64" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="40" Path="include" >
+				<Dir FileCount="41" Path="include" >
 					<File Name="TestAssetPromptRecipe.h" />
 					<File Name="TestAssetStorePluginLoader.h" />
 					<File Name="TestAssetStoreRemoteService.h" />
@@ -103445,6 +103468,7 @@
 					<File Name="TestFakeSignInBrowser.h" />
 					<File Name="TestFakeStoreProvider.h" />
 					<File Name="TestFakeStoreServer.h" />
+					<File Name="TestFileSearch.h" />
 					<File Name="TestImageCache.h" />
 					<File Name="TestLibraryFileSystemAccess.h" />
 					<File Name="TestLibrarySync.h" />
@@ -103472,7 +103496,7 @@
 					<File Name="TestFakeLoginSite.cpp" />
 					<File Name="TestFakeSignInBrowser.cpp" />
 				</Dir>
-				<Dir FileCount="36" Path="src" >
+				<Dir FileCount="37" Path="src" >
 					<File Name="TestAssetStorePluginLoader.cpp" />
 					<File Name="TestAssetStoreRemoteService.cpp" />
 					<File Name="TestAssetStoreService.cpp" />
@@ -103488,6 +103512,7 @@
 					<File Name="TestFakeConverterHook.cpp" />
 					<File Name="TestFakeStoreProvider.cpp" />
 					<File Name="TestFakeStoreServer.cpp" />
+					<File Name="TestFileSearch.cpp" />
 					<File Name="TestImageCache.cpp" />
 					<File Name="TestLibraryFileSystemAccess.cpp" />
 					<File Name="TestLibrarySync.cpp" />
@@ -103659,7 +103684,7 @@
 		</Module>
 		<Module BuildOrder="480" Name="gucefASSETSTORE_TestApp" Platform="win32" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="40" Path="include" >
+				<Dir FileCount="41" Path="include" >
 					<File Name="TestAssetPromptRecipe.h" />
 					<File Name="TestAssetStorePluginLoader.h" />
 					<File Name="TestAssetStoreRemoteService.h" />
@@ -103680,6 +103705,7 @@
 					<File Name="TestFakeSignInBrowser.h" />
 					<File Name="TestFakeStoreProvider.h" />
 					<File Name="TestFakeStoreServer.h" />
+					<File Name="TestFileSearch.h" />
 					<File Name="TestImageCache.h" />
 					<File Name="TestLibraryFileSystemAccess.h" />
 					<File Name="TestLibrarySync.h" />
@@ -103707,7 +103733,7 @@
 					<File Name="TestFakeLoginSite.cpp" />
 					<File Name="TestFakeSignInBrowser.cpp" />
 				</Dir>
-				<Dir FileCount="36" Path="src" >
+				<Dir FileCount="37" Path="src" >
 					<File Name="TestAssetStorePluginLoader.cpp" />
 					<File Name="TestAssetStoreRemoteService.cpp" />
 					<File Name="TestAssetStoreService.cpp" />
@@ -103723,6 +103749,7 @@
 					<File Name="TestFakeConverterHook.cpp" />
 					<File Name="TestFakeStoreProvider.cpp" />
 					<File Name="TestFakeStoreServer.cpp" />
+					<File Name="TestFileSearch.cpp" />
 					<File Name="TestImageCache.cpp" />
 					<File Name="TestLibraryFileSystemAccess.cpp" />
 					<File Name="TestLibrarySync.cpp" />
@@ -103819,7 +103846,7 @@
 		</Module>
 		<Module BuildOrder="480" Name="gucefASSETSTORE_TestApp" Platform="win64" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="40" Path="include" >
+				<Dir FileCount="41" Path="include" >
 					<File Name="TestAssetPromptRecipe.h" />
 					<File Name="TestAssetStorePluginLoader.h" />
 					<File Name="TestAssetStoreRemoteService.h" />
@@ -103840,6 +103867,7 @@
 					<File Name="TestFakeSignInBrowser.h" />
 					<File Name="TestFakeStoreProvider.h" />
 					<File Name="TestFakeStoreServer.h" />
+					<File Name="TestFileSearch.h" />
 					<File Name="TestImageCache.h" />
 					<File Name="TestLibraryFileSystemAccess.h" />
 					<File Name="TestLibrarySync.h" />
@@ -103867,7 +103895,7 @@
 					<File Name="TestFakeLoginSite.cpp" />
 					<File Name="TestFakeSignInBrowser.cpp" />
 				</Dir>
-				<Dir FileCount="36" Path="src" >
+				<Dir FileCount="37" Path="src" >
 					<File Name="TestAssetStorePluginLoader.cpp" />
 					<File Name="TestAssetStoreRemoteService.cpp" />
 					<File Name="TestAssetStoreService.cpp" />
@@ -103883,6 +103911,7 @@
 					<File Name="TestFakeConverterHook.cpp" />
 					<File Name="TestFakeStoreProvider.cpp" />
 					<File Name="TestFakeStoreServer.cpp" />
+					<File Name="TestFileSearch.cpp" />
 					<File Name="TestImageCache.cpp" />
 					<File Name="TestLibraryFileSystemAccess.cpp" />
 					<File Name="TestLibrarySync.cpp" />
@@ -112068,7 +112097,7 @@
 				</Maintainers>
 			</ModuleMetaData>
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="250" Path="include" >
+				<Dir FileCount="253" Path="include" >
 					<File Name="gucefDRN.h" />
 					<File Name="gucefDRN_CDRNAckRanges.h" />
 					<File Name="gucefDRN_CDRNAnonymousAuthenticator.h" />
@@ -112109,6 +112138,7 @@
 					<File Name="gucefDRN_CDRNFixedController.h" />
 					<File Name="gucefDRN_CDRNGlobal.h" />
 					<File Name="gucefDRN_CDRNGridChangeList.h" />
+					<File Name="gucefDRN_CDRNGridKeyOrder.h" />
 					<File Name="gucefDRN_CDRNGridKeySettings.h" />
 					<File Name="gucefDRN_CDRNGridPlan.h" />
 					<File Name="gucefDRN_CDRNGridPlanSettings.h" />
@@ -112206,6 +112236,7 @@
 					<File Name="gucefDRN_CDRNPathBudget.h" />
 					<File Name="gucefDRN_CDRNPathMemory.h" />
 					<File Name="gucefDRN_CDRNPathMtuSearch.h" />
+					<File Name="gucefDRN_CDRNPeerAllowance.h" />
 					<File Name="gucefDRN_CDRNPeerLimits.h" />
 					<File Name="gucefDRN_CDRNPeerLink.h" />
 					<File Name="gucefDRN_CDRNPlanBuilder.h" />
@@ -112278,6 +112309,7 @@
 					<File Name="gucefDRN_CDRNUdpChannel.h" />
 					<File Name="gucefDRN_CDRNUdpChannelListener.h" />
 					<File Name="gucefDRN_CDRNUdpSendBatch.h" />
+					<File Name="gucefDRN_CDRNUnpacedLinkSender.h" />
 					<File Name="gucefDRN_CDRNUpstreamBudget.h" />
 					<File Name="gucefDRN_CDRNUriResourceProvider.h" />
 					<File Name="gucefDRN_CDRNVariantCodec.h" />
@@ -112322,7 +112354,7 @@
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="244" Path="src" >
+				<Dir FileCount="247" Path="src" >
 					<File Name="gucefDRN.cpp" />
 					<File Name="gucefDRN_CDRNAckRanges.cpp" />
 					<File Name="gucefDRN_CDRNAnonymousAuthenticator.cpp" />
@@ -112363,6 +112395,7 @@
 					<File Name="gucefDRN_CDRNFixedController.cpp" />
 					<File Name="gucefDRN_CDRNGlobal.cpp" />
 					<File Name="gucefDRN_CDRNGridChangeList.cpp" />
+					<File Name="gucefDRN_CDRNGridKeyOrder.cpp" />
 					<File Name="gucefDRN_CDRNGridKeySettings.cpp" />
 					<File Name="gucefDRN_CDRNGridPlan.cpp" />
 					<File Name="gucefDRN_CDRNGridPlanSettings.cpp" />
@@ -112460,6 +112493,7 @@
 					<File Name="gucefDRN_CDRNPathBudget.cpp" />
 					<File Name="gucefDRN_CDRNPathMemory.cpp" />
 					<File Name="gucefDRN_CDRNPathMtuSearch.cpp" />
+					<File Name="gucefDRN_CDRNPeerAllowance.cpp" />
 					<File Name="gucefDRN_CDRNPeerLimits.cpp" />
 					<File Name="gucefDRN_CDRNPeerLink.cpp" />
 					<File Name="gucefDRN_CDRNPlanBuilder.cpp" />
@@ -112532,6 +112566,7 @@
 					<File Name="gucefDRN_CDRNUdpChannel.cpp" />
 					<File Name="gucefDRN_CDRNUdpChannelListener.cpp" />
 					<File Name="gucefDRN_CDRNUdpSendBatch.cpp" />
+					<File Name="gucefDRN_CDRNUnpacedLinkSender.cpp" />
 					<File Name="gucefDRN_CDRNUpstreamBudget.cpp" />
 					<File Name="gucefDRN_CDRNUriResourceProvider.cpp" />
 					<File Name="gucefDRN_CDRNVariantCodec.cpp" />
@@ -113840,7 +113875,7 @@
 		</Module>
 		<Module BuildOrder="382" Name="gucefDRN_TestApp" Platform="linux32" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="98" Path="include" >
+				<Dir FileCount="100" Path="include" >
 					<File Name="TestDRNAddressChange.h" />
 					<File Name="TestDRNAllocationCounter.h" />
 					<File Name="TestDRNChannelBatch.h" />
@@ -113858,8 +113893,10 @@
 					<File Name="TestDRNEncryption.h" />
 					<File Name="TestDRNGridBenchmark.h" />
 					<File Name="TestDRNGridCommit.h" />
+					<File Name="TestDRNGridLoad.h" />
 					<File Name="TestDRNGridParts.h" />
 					<File Name="TestDRNGridStore.h" />
+					<File Name="TestDRNGridTestAccess.h" />
 					<File Name="TestDRNGroup.h" />
 					<File Name="TestDRNHandshake.h" />
 					<File Name="TestDRNItemProtection.h" />
@@ -113942,7 +113979,7 @@
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="98" Path="src" >
+				<Dir FileCount="99" Path="src" >
 					<File Name="TestDRNAddressChange.cpp" />
 					<File Name="TestDRNAllocationCounter.cpp" />
 					<File Name="TestDRNChannelBatch.cpp" />
@@ -113960,6 +113997,7 @@
 					<File Name="TestDRNEncryption.cpp" />
 					<File Name="TestDRNGridBenchmark.cpp" />
 					<File Name="TestDRNGridCommit.cpp" />
+					<File Name="TestDRNGridLoad.cpp" />
 					<File Name="TestDRNGridParts.cpp" />
 					<File Name="TestDRNGridStore.cpp" />
 					<File Name="TestDRNHandshake.cpp" />
@@ -114087,7 +114125,7 @@
 		</Module>
 		<Module BuildOrder="382" Name="gucefDRN_TestApp" Platform="linux64" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="98" Path="include" >
+				<Dir FileCount="100" Path="include" >
 					<File Name="TestDRNAddressChange.h" />
 					<File Name="TestDRNAllocationCounter.h" />
 					<File Name="TestDRNChannelBatch.h" />
@@ -114105,8 +114143,10 @@
 					<File Name="TestDRNEncryption.h" />
 					<File Name="TestDRNGridBenchmark.h" />
 					<File Name="TestDRNGridCommit.h" />
+					<File Name="TestDRNGridLoad.h" />
 					<File Name="TestDRNGridParts.h" />
 					<File Name="TestDRNGridStore.h" />
+					<File Name="TestDRNGridTestAccess.h" />
 					<File Name="TestDRNGroup.h" />
 					<File Name="TestDRNHandshake.h" />
 					<File Name="TestDRNItemProtection.h" />
@@ -114189,7 +114229,7 @@
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="98" Path="src" >
+				<Dir FileCount="99" Path="src" >
 					<File Name="TestDRNAddressChange.cpp" />
 					<File Name="TestDRNAllocationCounter.cpp" />
 					<File Name="TestDRNChannelBatch.cpp" />
@@ -114207,6 +114247,7 @@
 					<File Name="TestDRNEncryption.cpp" />
 					<File Name="TestDRNGridBenchmark.cpp" />
 					<File Name="TestDRNGridCommit.cpp" />
+					<File Name="TestDRNGridLoad.cpp" />
 					<File Name="TestDRNGridParts.cpp" />
 					<File Name="TestDRNGridStore.cpp" />
 					<File Name="TestDRNHandshake.cpp" />
@@ -114334,7 +114375,7 @@
 		</Module>
 		<Module BuildOrder="387" Name="gucefDRN_TestApp" Platform="win32" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="98" Path="include" >
+				<Dir FileCount="100" Path="include" >
 					<File Name="TestDRNAddressChange.h" />
 					<File Name="TestDRNAllocationCounter.h" />
 					<File Name="TestDRNChannelBatch.h" />
@@ -114352,8 +114393,10 @@
 					<File Name="TestDRNEncryption.h" />
 					<File Name="TestDRNGridBenchmark.h" />
 					<File Name="TestDRNGridCommit.h" />
+					<File Name="TestDRNGridLoad.h" />
 					<File Name="TestDRNGridParts.h" />
 					<File Name="TestDRNGridStore.h" />
+					<File Name="TestDRNGridTestAccess.h" />
 					<File Name="TestDRNGroup.h" />
 					<File Name="TestDRNHandshake.h" />
 					<File Name="TestDRNItemProtection.h" />
@@ -114436,7 +114479,7 @@
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="98" Path="src" >
+				<Dir FileCount="99" Path="src" >
 					<File Name="TestDRNAddressChange.cpp" />
 					<File Name="TestDRNAllocationCounter.cpp" />
 					<File Name="TestDRNChannelBatch.cpp" />
@@ -114454,6 +114497,7 @@
 					<File Name="TestDRNEncryption.cpp" />
 					<File Name="TestDRNGridBenchmark.cpp" />
 					<File Name="TestDRNGridCommit.cpp" />
+					<File Name="TestDRNGridLoad.cpp" />
 					<File Name="TestDRNGridParts.cpp" />
 					<File Name="TestDRNGridStore.cpp" />
 					<File Name="TestDRNHandshake.cpp" />
@@ -114582,7 +114626,7 @@
 		</Module>
 		<Module BuildOrder="387" Name="gucefDRN_TestApp" Platform="win64" Tags="test" Type="Executable" >
 			<Files DirCount="1" Type="Headers" >
-				<Dir FileCount="98" Path="include" >
+				<Dir FileCount="100" Path="include" >
 					<File Name="TestDRNAddressChange.h" />
 					<File Name="TestDRNAllocationCounter.h" />
 					<File Name="TestDRNChannelBatch.h" />
@@ -114600,8 +114644,10 @@
 					<File Name="TestDRNEncryption.h" />
 					<File Name="TestDRNGridBenchmark.h" />
 					<File Name="TestDRNGridCommit.h" />
+					<File Name="TestDRNGridLoad.h" />
 					<File Name="TestDRNGridParts.h" />
 					<File Name="TestDRNGridStore.h" />
+					<File Name="TestDRNGridTestAccess.h" />
 					<File Name="TestDRNGroup.h" />
 					<File Name="TestDRNHandshake.h" />
 					<File Name="TestDRNItemProtection.h" />
@@ -114684,7 +114730,7 @@
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="98" Path="src" >
+				<Dir FileCount="99" Path="src" >
 					<File Name="TestDRNAddressChange.cpp" />
 					<File Name="TestDRNAllocationCounter.cpp" />
 					<File Name="TestDRNChannelBatch.cpp" />
@@ -114702,6 +114748,7 @@
 					<File Name="TestDRNEncryption.cpp" />
 					<File Name="TestDRNGridBenchmark.cpp" />
 					<File Name="TestDRNGridCommit.cpp" />
+					<File Name="TestDRNGridLoad.cpp" />
 					<File Name="TestDRNGridParts.cpp" />
 					<File Name="TestDRNGridStore.cpp" />
 					<File Name="TestDRNHandshake.cpp" />
@@ -119172,9 +119219,9 @@
 			</Includes>
 		</Module>
 	</ModuleInfoEntry>
-	<ModuleInfoEntry DefFileLastModified="2026-12-28T01:18:02.000Z" PlatformKeysAreExact="true" ProjRelRootDir="tests/gucefIMAGE_TestApp" >
+	<ModuleInfoEntry DefFileLastModified="2026-12-29T06:00:06.000Z" PlatformKeysAreExact="true" ProjRelRootDir="tests/gucefIMAGE_TestApp" >
 		<Module Platform="all" >
-			<Includes Count="18" Source="Dependency" >
+			<Includes Count="26" Source="Dependency" >
 				<Include Path="../../common/include" />
 				<Include Path="../../common/test/include" />
 				<Include Path="../../dependencies/facebook/zstd/lib" />
@@ -119182,6 +119229,13 @@
 				<Include Path="../../dependencies/json-parser" />
 				<Include Path="../../dependencies/libparsifal/include" />
 				<Include Path="../../dependencies/libparsifal/include/libparsifal" />
+				<Include Path="../../dependencies/libwebp/src" />
+				<Include Path="../../dependencies/libwebp/src/dec" />
+				<Include Path="../../dependencies/libwebp/src/dsp" />
+				<Include Path="../../dependencies/libwebp/src/enc" />
+				<Include Path="../../dependencies/libwebp/src/mux" />
+				<Include Path="../../dependencies/libwebp/src/utils" />
+				<Include Path="../../dependencies/libwebp/src/webp" />
 				<Include Path="../../platform/gucefCORE/include" />
 				<Include Path="../../platform/gucefCORE/include/c_api" />
 				<Include Path="../../platform/gucefIMAGE/include" />
@@ -119193,6 +119247,7 @@
 				<Include Path="../../plugins/CORE/dstorepluginJSONPARSER/include" />
 				<Include Path="../../plugins/CORE/dstorepluginPARSIFALXML/include" />
 				<Include Path="../../plugins/IMAGE/imgpluginITV/include" />
+				<Include Path="../../plugins/IMAGE/imgpluginWEBP/include" />
 			</Includes>
 		</Module>
 		<Module BuildOrder="278" Name="gucefIMAGE_TestApp" Platform="linux32" Tags="test" Type="Executable" >
@@ -119260,7 +119315,7 @@
 			<Includes Count="1" Source="Self" >
 				<Include Path="include" />
 			</Includes>
-			<Dependencies Count="9" >
+			<Dependencies Count="10" >
 				<Dependency Name="codecspluginZLIB" />
 				<Dependency Name="codecspluginZSTD" />
 				<Dependency Name="dstorepluginJSONPARSER" />
@@ -119270,11 +119325,12 @@
 				<Dependency Name="gucefMT" />
 				<Dependency Name="imgcompresspluginSQUISH" />
 				<Dependency Name="imgpluginITV" />
+				<Dependency Name="imgpluginWEBP" />
 			</Dependencies>
 			<LogicalDependencies Count="1" >
 				<LogicalDependency Name="gucefTestHeaders" />
 			</LogicalDependencies>
-			<RuntimeDependencies Count="13" >
+			<RuntimeDependencies Count="14" >
 				<RuntimeDependency Name="codecspluginZLIB" />
 				<RuntimeDependency Name="codecspluginZSTD" />
 				<RuntimeDependency Name="dstorepluginJSONPARSER" />
@@ -119287,6 +119343,7 @@
 				<RuntimeDependency Name="imgpluginFLIC" />
 				<RuntimeDependency Name="imgpluginFreeImage" />
 				<RuntimeDependency Name="imgpluginITV" />
+				<RuntimeDependency Name="imgpluginWEBP" />
 				<RuntimeDependency Name="imgupscalepluginNCNN" />
 			</RuntimeDependencies>
 			<Preprocessor>
@@ -119364,7 +119421,7 @@
 			<Includes Count="1" Source="Self" >
 				<Include Path="include" />
 			</Includes>
-			<Dependencies Count="9" >
+			<Dependencies Count="10" >
 				<Dependency Name="codecspluginZLIB" />
 				<Dependency Name="codecspluginZSTD" />
 				<Dependency Name="dstorepluginJSONPARSER" />
@@ -119374,11 +119431,12 @@
 				<Dependency Name="gucefMT" />
 				<Dependency Name="imgcompresspluginSQUISH" />
 				<Dependency Name="imgpluginITV" />
+				<Dependency Name="imgpluginWEBP" />
 			</Dependencies>
 			<LogicalDependencies Count="1" >
 				<LogicalDependency Name="gucefTestHeaders" />
 			</LogicalDependencies>
-			<RuntimeDependencies Count="13" >
+			<RuntimeDependencies Count="14" >
 				<RuntimeDependency Name="codecspluginZLIB" />
 				<RuntimeDependency Name="codecspluginZSTD" />
 				<RuntimeDependency Name="dstorepluginJSONPARSER" />
@@ -119391,6 +119449,7 @@
 				<RuntimeDependency Name="imgpluginFLIC" />
 				<RuntimeDependency Name="imgpluginFreeImage" />
 				<RuntimeDependency Name="imgpluginITV" />
+				<RuntimeDependency Name="imgpluginWEBP" />
 				<RuntimeDependency Name="imgupscalepluginNCNN" />
 			</RuntimeDependencies>
 			<Preprocessor>
@@ -119469,7 +119528,7 @@
 			<Includes Count="1" Source="Self" >
 				<Include Path="include" />
 			</Includes>
-			<Dependencies Count="9" >
+			<Dependencies Count="10" >
 				<Dependency Name="codecspluginZLIB" />
 				<Dependency Name="codecspluginZSTD" />
 				<Dependency Name="dstorepluginJSONPARSER" />
@@ -119479,11 +119538,12 @@
 				<Dependency Name="gucefMT" />
 				<Dependency Name="imgcompresspluginSQUISH" />
 				<Dependency Name="imgpluginITV" />
+				<Dependency Name="imgpluginWEBP" />
 			</Dependencies>
 			<LogicalDependencies Count="1" >
 				<LogicalDependency Name="gucefTestHeaders" />
 			</LogicalDependencies>
-			<RuntimeDependencies Count="13" >
+			<RuntimeDependencies Count="14" >
 				<RuntimeDependency Name="codecspluginZLIB" />
 				<RuntimeDependency Name="codecspluginZSTD" />
 				<RuntimeDependency Name="dstorepluginJSONPARSER" />
@@ -119496,6 +119556,7 @@
 				<RuntimeDependency Name="imgpluginFLIC" />
 				<RuntimeDependency Name="imgpluginFreeImage" />
 				<RuntimeDependency Name="imgpluginITV" />
+				<RuntimeDependency Name="imgpluginWEBP" />
 				<RuntimeDependency Name="imgupscalepluginNCNN" />
 			</RuntimeDependencies>
 			<Preprocessor>
@@ -119574,7 +119635,7 @@
 			<Includes Count="1" Source="Self" >
 				<Include Path="include" />
 			</Includes>
-			<Dependencies Count="9" >
+			<Dependencies Count="10" >
 				<Dependency Name="codecspluginZLIB" />
 				<Dependency Name="codecspluginZSTD" />
 				<Dependency Name="dstorepluginJSONPARSER" />
@@ -119584,11 +119645,12 @@
 				<Dependency Name="gucefMT" />
 				<Dependency Name="imgcompresspluginSQUISH" />
 				<Dependency Name="imgpluginITV" />
+				<Dependency Name="imgpluginWEBP" />
 			</Dependencies>
 			<LogicalDependencies Count="1" >
 				<LogicalDependency Name="gucefTestHeaders" />
 			</LogicalDependencies>
-			<RuntimeDependencies Count="13" >
+			<RuntimeDependencies Count="14" >
 				<RuntimeDependency Name="codecspluginZLIB" />
 				<RuntimeDependency Name="codecspluginZSTD" />
 				<RuntimeDependency Name="dstorepluginJSONPARSER" />
@@ -119601,6 +119663,7 @@
 				<RuntimeDependency Name="imgpluginFLIC" />
 				<RuntimeDependency Name="imgpluginFreeImage" />
 				<RuntimeDependency Name="imgpluginITV" />
+				<RuntimeDependency Name="imgpluginWEBP" />
 				<RuntimeDependency Name="imgupscalepluginNCNN" />
 			</RuntimeDependencies>
 			<Preprocessor>
@@ -173550,7 +173613,7 @@
 				</Maintainers>
 			</ModuleMetaData>
 			<Files DirCount="2" Type="Headers" >
-				<Dir FileCount="133" Path="include" >
+				<Dir FileCount="135" Path="include" >
 					<File Name="pluginglueOGRE.h" />
 					<File Name="pluginglueOGRE_CAtmosphereLuts.h" />
 					<File Name="pluginglueOGRE_CBakedLightingBuilder.h" />
@@ -173673,6 +173736,8 @@
 					<File Name="pluginglueOGRE_CTerrainMeshBuilder.h" />
 					<File Name="pluginglueOGRE_CTransformSubRenderState.h" />
 					<File Name="pluginglueOGRE_CTransformSubRenderStateFactory.h" />
+					<File Name="pluginglueOGRE_CTwoSidedSubRenderState.h" />
+					<File Name="pluginglueOGRE_CTwoSidedSubRenderStateFactory.h" />
 					<File Name="pluginglueOGRE_CVertexColourSubRenderState.h" />
 					<File Name="pluginglueOGRE_CVertexColourSubRenderStateFactory.h" />
 					<File Name="pluginglueOGRE_CVirtualTextureSampleSubRenderState.h" />
@@ -173691,7 +173756,7 @@
 				</Dir>
 			</Files>
 			<Files DirCount="1" Type="Source" >
-				<Dir FileCount="139" Path="src" >
+				<Dir FileCount="141" Path="src" >
 					<File Name="pluginglueOGRE_CAtmosphereLuts.cpp" />
 					<File Name="pluginglueOGRE_CBakedLightingBuilder.cpp" />
 					<File Name="pluginglueOGRE_CBakedLightingSubRenderState.cpp" />
@@ -173823,6 +173888,8 @@
 					<File Name="pluginglueOGRE_CTerrainMeshBuilder.cpp" />
 					<File Name="pluginglueOGRE_CTransformSubRenderState.cpp" />
 					<File Name="pluginglueOGRE_CTransformSubRenderStateFactory.cpp" />
+					<File Name="pluginglueOGRE_CTwoSidedSubRenderState.cpp" />
+					<File Name="pluginglueOGRE_CTwoSidedSubRenderStateFactory.cpp" />
 					<File Name="pluginglueOGRE_CVertexColourSubRenderState.cpp" />
 					<File Name="pluginglueOGRE_CVertexColourSubRenderStateFactory.cpp" />
 					<File Name="pluginglueOGRE_CVirtualTextureSampleSubRenderState.cpp" />
@@ -194487,6 +194554,7 @@
 		<Target name="GUCEF_exe_GucefLogService_TestApp" >
 			<PlatformTargetInfo MainModuleName="GucefLogService_TestApp" Platform="all" ProjectName="GUCEF_exe_GucefLogService_TestApp" >
 				<ModuleNames>
+					<ModuleName>GucefLogServiceClientPlugin</ModuleName>
 					<ModuleName>GucefLogServiceLib</ModuleName>
 					<ModuleName>GucefLogService_TestApp</ModuleName>
 					<ModuleName>gucefCOM</ModuleName>
@@ -197145,6 +197213,7 @@
 					<ModuleName>imgpluginFLIC</ModuleName>
 					<ModuleName>imgpluginFreeImage</ModuleName>
 					<ModuleName>imgpluginITV</ModuleName>
+					<ModuleName>imgpluginWEBP</ModuleName>
 					<ModuleName>imgupscalepluginNCNN</ModuleName>
 					<ModuleName>jasper</ModuleName>
 					<ModuleName>jsonbuilder</ModuleName>
@@ -197155,6 +197224,7 @@
 					<ModuleName>libparsifal</ModuleName>
 					<ModuleName>libpng</ModuleName>
 					<ModuleName>libtiff</ModuleName>
+					<ModuleName>libwebp</ModuleName>
 					<ModuleName>ncnn</ModuleName>
 					<ModuleName>squish</ModuleName>
 					<ModuleName>zlib</ModuleName>
@@ -200232,6 +200302,9 @@
 					<ModuleName>AncestryDotComBackup_TestApp</ModuleName>
 					<ModuleName>GUPPatchingService</ModuleName>
 					<ModuleName>GUPPatchingService_TestApp</ModuleName>
+					<ModuleName>GucefLogServiceClientPlugin</ModuleName>
+					<ModuleName>GucefLogServiceLib</ModuleName>
+					<ModuleName>GucefLogService_TestApp</ModuleName>
 					<ModuleName>PatchSetGenerator</ModuleName>
 					<ModuleName>ProjectGen</ModuleName>
 					<ModuleName>ProjectGenCargoPackages</ModuleName>
@@ -200688,6 +200761,7 @@
 					<ModuleName>imgpluginFLIC</ModuleName>
 					<ModuleName>imgpluginFreeImage</ModuleName>
 					<ModuleName>imgpluginITV</ModuleName>
+					<ModuleName>imgpluginWEBP</ModuleName>
 					<ModuleName>imgui</ModuleName>
 					<ModuleName>imgupscalepluginNCNN</ModuleName>
 					<ModuleName>inputdriverEVDEV</ModuleName>
@@ -200706,6 +200780,7 @@
 					<ModuleName>libvorbis</ModuleName>
 					<ModuleName>libvpx</ModuleName>
 					<ModuleName>libwebm</ModuleName>
+					<ModuleName>libwebp</ModuleName>
 					<ModuleName>lua</ModuleName>
 					<ModuleName>meshoptimizer</ModuleName>
 					<ModuleName>msdfgen-core</ModuleName>
@@ -200947,6 +201022,7 @@
 					<ModuleName>imgpluginFLIC</ModuleName>
 					<ModuleName>imgpluginFreeImage</ModuleName>
 					<ModuleName>imgpluginITV</ModuleName>
+					<ModuleName>imgpluginWEBP</ModuleName>
 					<ModuleName>imgui</ModuleName>
 					<ModuleName>imgupscalepluginNCNN</ModuleName>
 					<ModuleName>inputdriverDIRECTINPUT8</ModuleName>
@@ -200964,6 +201040,7 @@
 					<ModuleName>libvorbis</ModuleName>
 					<ModuleName>libvpx</ModuleName>
 					<ModuleName>libwebm</ModuleName>
+					<ModuleName>libwebp</ModuleName>
 					<ModuleName>meshoptimizer</ModuleName>
 					<ModuleName>msdfgen-core</ModuleName>
 					<ModuleName>msdfgen-ext</ModuleName>

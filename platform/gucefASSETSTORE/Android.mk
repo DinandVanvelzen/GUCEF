@@ -50,7 +50,11 @@ LOCAL_SRC_FILES := \
   src/gucefASSETSTORE_CAssetDiskPackNormalizer.cpp \
   src/gucefASSETSTORE_CAssetDownloadRequest.cpp \
   src/gucefASSETSTORE_CAssetEarlierDocuments.cpp \
+  src/gucefASSETSTORE_CAssetFileFilter.cpp \
   src/gucefASSETSTORE_CAssetFileRecord.cpp \
+  src/gucefASSETSTORE_CAssetFileResultCollector.cpp \
+  src/gucefASSETSTORE_CAssetFileRow.cpp \
+  src/gucefASSETSTORE_CAssetFileScan.cpp \
   src/gucefASSETSTORE_CAssetFileServingGate.cpp \
   src/gucefASSETSTORE_CAssetFileSet.cpp \
   src/gucefASSETSTORE_CAssetFindAndImportPrompt.cpp \
@@ -134,6 +138,7 @@ LOCAL_SRC_FILES := \
   src/gucefASSETSTORE_CAssetRootedPath.cpp \
   src/gucefASSETSTORE_CAssetSavedSearch.cpp \
   src/gucefASSETSTORE_CAssetSearchEngine.cpp \
+  src/gucefASSETSTORE_CAssetSearchFileHit.cpp \
   src/gucefASSETSTORE_CAssetSearchHit.cpp \
   src/gucefASSETSTORE_CAssetSearchQuery.cpp \
   src/gucefASSETSTORE_CAssetSearchResultPage.cpp \
@@ -245,6 +250,7 @@ LOCAL_SRC_FILES := \
   src/gucefASSETSTORE_CIAssetContentAnalyzer.cpp \
   src/gucefASSETSTORE_CIAssetConversionObserver.cpp \
   src/gucefASSETSTORE_CIAssetConverterHook.cpp \
+  src/gucefASSETSTORE_CIAssetFileVisitor.cpp \
   src/gucefASSETSTORE_CIAssetMetadataNormalizer.cpp \
   src/gucefASSETSTORE_CIAssetRenderHook.cpp \
   src/gucefASSETSTORE_CIAssetStorageScanObserver.cpp \

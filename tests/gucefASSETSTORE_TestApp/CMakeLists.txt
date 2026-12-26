@@ -35,6 +35,7 @@ if (LINUX32)
     include/TestFakeSignInBrowser.h
     include/TestFakeStoreProvider.h
     include/TestFakeStoreServer.h
+    include/TestFileSearch.h
     include/TestImageCache.h
     include/TestLibraryFileSystemAccess.h
     include/TestLibrarySync.h
@@ -78,6 +79,7 @@ if (LINUX32)
     src/TestFakeConverterHook.cpp
     src/TestFakeStoreProvider.cpp
     src/TestFakeStoreServer.cpp
+    src/TestFileSearch.cpp
     src/TestImageCache.cpp
     src/TestLibraryFileSystemAccess.cpp
     src/TestLibrarySync.cpp
@@ -126,6 +128,7 @@ elseif (LINUX64)
     include/TestFakeSignInBrowser.h
     include/TestFakeStoreProvider.h
     include/TestFakeStoreServer.h
+    include/TestFileSearch.h
     include/TestImageCache.h
     include/TestLibraryFileSystemAccess.h
     include/TestLibrarySync.h
@@ -169,6 +172,7 @@ elseif (LINUX64)
     src/TestFakeConverterHook.cpp
     src/TestFakeStoreProvider.cpp
     src/TestFakeStoreServer.cpp
+    src/TestFileSearch.cpp
     src/TestImageCache.cpp
     src/TestLibraryFileSystemAccess.cpp
     src/TestLibrarySync.cpp
@@ -217,6 +221,7 @@ elseif (WIN32)
     include/TestFakeSignInBrowser.h
     include/TestFakeStoreProvider.h
     include/TestFakeStoreServer.h
+    include/TestFileSearch.h
     include/TestImageCache.h
     include/TestLibraryFileSystemAccess.h
     include/TestLibrarySync.h
@@ -260,6 +265,7 @@ elseif (WIN32)
     src/TestFakeConverterHook.cpp
     src/TestFakeStoreProvider.cpp
     src/TestFakeStoreServer.cpp
+    src/TestFileSearch.cpp
     src/TestImageCache.cpp
     src/TestLibraryFileSystemAccess.cpp
     src/TestLibrarySync.cpp
@@ -308,6 +314,7 @@ elseif (WIN64)
     include/TestFakeSignInBrowser.h
     include/TestFakeStoreProvider.h
     include/TestFakeStoreServer.h
+    include/TestFileSearch.h
     include/TestImageCache.h
     include/TestLibraryFileSystemAccess.h
     include/TestLibrarySync.h
@@ -351,6 +358,7 @@ elseif (WIN64)
     src/TestFakeConverterHook.cpp
     src/TestFakeStoreProvider.cpp
     src/TestFakeStoreServer.cpp
+    src/TestFileSearch.cpp
     src/TestImageCache.cpp
     src/TestLibraryFileSystemAccess.cpp
     src/TestLibrarySync.cpp

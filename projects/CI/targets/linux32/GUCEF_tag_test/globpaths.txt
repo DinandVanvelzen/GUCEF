@@ -99,6 +99,7 @@ dependencies/libsquish/*
 dependencies/libvorbis/*
 dependencies/libvpx/*
 dependencies/libwebm/*
+dependencies/libwebp/*
 dependencies/lua/*
 dependencies/lz4/lz4/lib/*
 dependencies/meshoptimizer/*
@@ -215,6 +216,7 @@ plugins/IMAGE/imgpluginDEVIL/*
 plugins/IMAGE/imgpluginFLIC/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/IMAGE/imgpluginITV/*
+plugins/IMAGE/imgpluginWEBP/*
 plugins/IMAGE/imgupscalepluginNCNN/*
 plugins/INPUT/inputdriverEVDEV/*
 plugins/INPUT/inputdriverOIS/*

@@ -13,11 +13,13 @@
 
 set( HEADER_FILES 
   include/GucefLogService_CLogMsgSimulationTask.h
+  include/TestLogService.h
 )
 
 set( SOURCE_FILES 
   src/GucefLogService_CLogMsgSimulationTask.cpp
   src/GucefLogService_main.cpp
+  src/TestLogService.cpp
 )
 
 # Make sure the PLATFORM_HEADER_FILES variable is always defined
@@ -40,6 +42,7 @@ target_link_libraries( ${MODULE_NAME} PUBLIC GucefLogServiceLib gucefCOM gucefCO
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEFLOGSERVICE_BUILD_MODULE;MODULE_CONSENSUS_NAME=GucefLogService_TestApp;MODULE_NAME=GucefLogService_TestApp" )
 
 GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
 GUCEF_dependency_include_directories( gucefCOM ../../platform/gucefCOM/include )
 GUCEF_dependency_include_directories( gucefCOMCORE ../../platform/gucefCOMCORE/include )
 GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
@@ -83,6 +86,9 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include/mswin )
 endif( WIN64 )
+
+# Usage requirements: what dependents need from this module, from the source tree or from an installed build
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefTestHeaders )
 
 
 
