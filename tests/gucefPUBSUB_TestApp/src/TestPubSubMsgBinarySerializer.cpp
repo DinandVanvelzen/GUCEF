@@ -32,6 +32,11 @@
 #define GUCEF_PUBSUB_H
 #endif /* GUCEF_PUBSUB_H ? */
 
+#ifndef GUCEF_PUBSUB_CPUBSUBBOOKMARKBINARYSERIALIZER_H
+#include "gucefPUBSUB_CPubSubBookmarkBinarySerializer.h"
+#define GUCEF_PUBSUB_CPUBSUBBOOKMARKBINARYSERIALIZER_H
+#endif /* GUCEF_PUBSUB_CPUBSUBBOOKMARKBINARYSERIALIZER_H ? */
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
@@ -350,6 +355,65 @@ PerformPubSubMsgBinarySerializerTests( void )
         {
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, CORE::CString( "unhandled std exception during test: " ) + e.what() );
             ERRORHERE;
+        }
+        catch ( ... ) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: Messages and bookmarks with an address in memory are refused, and so is a number of pairs that does not fit" )
+        try
+        {
+            Int32 pointee = 42;
+            const CORE::CVariant address( static_cast< void* >( &pointee ) );
+            PUBSUB::CPubSubMsgBinarySerializerOptions options;
+            options.msgIdIncluded = true;
+            options.msgIndexIncluded = true;
+            options.msgDateTimeIncluded = true;
+            options.msgPrimaryPayloadIncluded = true;
+            options.msgKeyValuePairsIncluded = true;
+            options.msgMetaDataKeyValuePairsIncluded = true;
+            for ( UInt32 i=0; i<8; ++i )
+            {
+                PUBSUB::CBasicPubSubMsg msg;
+                const CORE::CVariant text( CORE::CString( "abc" ) );
+                msg.GetMsgId() = 1 == i ? address : text;
+                msg.GetMsgIndex() = 2 == i ? address : text;
+                msg.GetPrimaryPayload() = 3 == i ? address : text;
+                msg.GetKeyValuePairs().push_back( PUBSUB::CIPubSubMsg::TKeyValuePair( 4 == i ? address : text, 5 == i ? address : text ) );
+                msg.GetMetaDataKeyValuePairs().push_back( PUBSUB::CIPubSubMsg::TKeyValuePair( 6 == i ? address : text, 7 == i ? address : text ) );
+                CORE::CDynamicBuffer buffer( true );
+                UInt32 bytesWritten = 0;
+                ASSERT_TRUE( PUBSUB::CPubSubMsgBinarySerializer::Serialize( options, msg, 0, buffer, bytesWritten ) );
+                PUBSUB::CBasicPubSubMsg read;
+                UInt32 bytesRead = 0;
+                ASSERT_TRUE( ( 0 == i ) == PUBSUB::CPubSubMsgBinarySerializer::Deserialize( options, false, read, 0, buffer, bytesRead ) );
+            }
+            for ( UInt32 i=0; i<2; ++i )
+            {
+                PUBSUB::CPubSubBookmark bookmark( PUBSUB::CPubSubBookmark::BOOKMARK_TYPE_MSG_ID, 0 == i ? CORE::CVariant( (Int32) 5 ) : address );
+                CORE::CDynamicBuffer buffer( true );
+                ASSERT_TRUE( PUBSUB::CPubSubBookmarkBinarySerializer::Serialize( bookmark, buffer ) );
+                PUBSUB::CPubSubBookmark read;
+                ASSERT_TRUE( ( 0 == i ) == PUBSUB::CPubSubBookmarkBinarySerializer::Deserialize( read, false, buffer ) );
+            }
+
+            // twice this number does not fit 32 bits
+            PUBSUB::CPubSubMsgBinarySerializerOptions pairsOnly;
+            pairsOnly.msgIdIncluded = false;
+            pairsOnly.msgIndexIncluded = false;
+            pairsOnly.msgDateTimeIncluded = false;
+            pairsOnly.msgPrimaryPayloadIncluded = false;
+            pairsOnly.msgKeyValuePairsIncluded = true;
+            pairsOnly.msgMetaDataKeyValuePairsIncluded = false;
+            pairsOnly.topicNameIncluded = false;
+            const UInt32 pairs = 0x80000001u;
+            CORE::CDynamicBuffer buffer( true );
+            buffer.Append( &pairs, sizeof( pairs ) );
+            static const UInt8 zeros[ 16 ] = { 0 };
+            buffer.Append( zeros, sizeof( zeros ) );
+            PUBSUB::CBasicPubSubMsg read;
+            UInt32 bytesRead = 0;
+            ASSERT_FALSE( PUBSUB::CPubSubMsgBinarySerializer::Deserialize( pairsOnly, false, read, 0, buffer, bytesRead ) );
+            ASSERT_TRUE( read.GetKeyValuePairs().empty() );
         }
         catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END

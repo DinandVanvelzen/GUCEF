@@ -701,6 +701,8 @@ class GUCEF_CORE_PUBLIC_CPP CTFractionIntegerOps< CBigInteger, CBigInteger >
     public:
 
     static bool Normalize( CBigInteger& n, CBigInteger& d );
+    /** The fraction of two magnitudes in lowest terms, false for a denominator of 0 */
+    static bool Reduce( bool isNegative, UInt64 numerator, UInt64 denominator, CBigInteger& n, CBigInteger& d );
     static bool Add( CBigInteger& n, CBigInteger& d, const CBigInteger& otherN, const CBigInteger& otherD );
     static bool Subtract( CBigInteger& n, CBigInteger& d, const CBigInteger& otherN, const CBigInteger& otherD );
     static bool Multiply( CBigInteger& n, CBigInteger& d, const CBigInteger& otherN, const CBigInteger& otherD );

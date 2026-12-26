@@ -270,6 +270,7 @@ CRemoteServiceChannel::StartJoin( const CDeviceCredentials& credentials, const S
         nodeSettings.linkTimeoutMs = settings.linkTimeoutMs;
         nodeSettings.echoIntervalMs = settings.echoIntervalMs;
         nodeSettings.auth = auth;
+        nodeSettings.plan = settings.plan;
         if ( 0 == credentials.securityPolicy.GetNrOfChildNodes() && credentials.securityPolicy.GetAttributeValueOrChildValueByName( "requireEncryption" ).IsNULLOrEmpty() )
         {
             error = "the credentials hold no security policy of the service (pair again)";

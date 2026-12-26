@@ -44,6 +44,16 @@
 #define GUCEF_ASSETSTORE_CASSETREVISIONRECORDS_H
 #endif /* GUCEF_ASSETSTORE_CASSETREVISIONRECORDS_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETFILESCAN_H
+#include "gucefASSETSTORE_CAssetFileScan.h"
+#define GUCEF_ASSETSTORE_CASSETFILESCAN_H
+#endif /* GUCEF_ASSETSTORE_CASSETFILESCAN_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETFILERESULTCOLLECTOR_H
+#include "gucefASSETSTORE_CAssetFileResultCollector.h"
+#define GUCEF_ASSETSTORE_CASSETFILERESULTCOLLECTOR_H
+#endif /* GUCEF_ASSETSTORE_CASSETFILERESULTCOLLECTOR_H ? */
+
 #include "gucefASSETSTORE_CAssetSearchEngine.h"
 
 /*-------------------------------------------------------------------------//
@@ -165,11 +175,25 @@ TopLevelOf( const CORE::CString& categoryId )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+const UInt64 CAssetSearchEngine::DefaultMaxCountedFileRows = 4000000;
+
+/*-------------------------------------------------------------------------*/
+
 CAssetSearchEngine::CAssetSearchEngine( const CAssetCatalogue& catalogue, const CAssetVocabulary& vocabulary )
     : m_catalogue( catalogue )
     , m_vocabulary( vocabulary )
+    , m_maxCountedFileRows( DefaultMaxCountedFileRows )
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetSearchEngine::SetMaxCountedFileRows( UInt64 maxRows )
+{GUCEF_TRACE;
+
+    m_maxCountedFileRows = maxRows;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -285,8 +309,15 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
 {GUCEF_TRACE;
 
     page.Clear();
+    CORE::CString refusal;
+    if ( !query.Validate( refusal ) )
+        return ASSETSTORE_STATUS_INVALID_ARGUMENT;
     page.pageIndex = query.pageIndex > 0 ? (UInt64) query.pageIndex : 0;
     page.pageSize = query.pageSize > 0 ? (UInt64) query.pageSize : 50;
+    const bool filesMode = query.IsFileSearch();
+    if ( filesMode && page.pageSize > (UInt64) CAssetSearchQuery::MaxFilePageSize )
+        page.pageSize = (UInt64) CAssetSearchQuery::MaxFilePageSize;
+    page.resultKind = filesMode ? "files" : ( query.resultKind.Equals( "packs", false ) ? "packs" : "assets" );
     const bool packsMode = query.resultKind.Equals( "packs", false );
     TAssetStoreStatus status = ASSETSTORE_STATUS_OK;
 
@@ -759,6 +790,9 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
             packs[ CAssetCatalogue::GetText( rows[ r ], "pack_id" ) ] = rows[ r ];
     }
 
+    if ( filesMode )
+        return SearchFiles( query, locations, !words.empty(), assets, packs, scores, page );
+
     // the hits with their facets
     GUCEF::vector< SScoredHit > hits;
     GUCEF::map< CORE::CString, size_t > packHitIndex;
@@ -944,6 +978,102 @@ CAssetSearchEngine::Search( const CAssetSearchQuery& query, const TLocationState
     const UInt64 first = page.pageIndex * page.pageSize;
     for ( UInt64 h=first; h<hits.size() && h<first+page.pageSize; ++h )
         page.hits.push_back( hits[ (size_t) h ].hit );
+    return ASSETSTORE_STATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CAssetSearchEngine::SearchFiles( const CAssetSearchQuery& query, const TLocationStateMap& locations, bool hasWords,
+                                 const TRowMap& assets, const TRowMap& packs, const TWeightMap& scores, CAssetSearchResultPage& page ) const
+{GUCEF_TRACE;
+
+    const CORE::CString sort = query.sort.Lowercase();
+    CAssetFileResultCollector::ESortOrder order = CAssetFileResultCollector::SORT_NAME;
+    if ( sort == "size" )
+        order = CAssetFileResultCollector::SORT_SIZE;
+    else
+    if ( sort == "path" )
+        order = CAssetFileResultCollector::SORT_PATH;
+    else
+    if ( sort != "name" && hasWords )
+        order = CAssetFileResultCollector::SORT_RELEVANCE;
+
+    // the assets and packs that passed every filter, the files of no other
+    CAssetFileFilter filter;
+    query.GetFileFilter( filter );
+    filter.limitToAssets = true;
+    filter.limitToPacks = true;
+    const UInt64 first = page.pageIndex * page.pageSize;
+    CAssetFileResultCollector collector( order, first + page.pageSize, m_maxCountedFileRows );
+    GUCEF::vector< const TRowMap::value_type* > assetRows;
+    for ( TRowMap::const_iterator a=assets.begin(); a!=assets.end(); ++a )
+    {
+        const CORE::CString packId = CAssetCatalogue::GetText( (*a).second, "pack_id" );
+        if ( packs.end() == packs.find( packId ) )
+            continue;
+        TWeightMap::const_iterator score = scores.find( (*a).first );
+        collector.AddAsset( (*a).first, score == scores.end() ? 0 : (*score).second );
+        assetRows.push_back( &(*a) );
+        filter.assetIds.insert( (*a).first );
+        filter.packIds.insert( packId );
+    }
+    const TAssetStoreStatus status = CAssetFileScan::Run( m_catalogue, filter, collector );
+    if ( ASSETSTORE_STATUS_OK != status )
+        return status;
+
+    CAssetFileResultCollector::TAssetNumberVector counted;
+    page.total = collector.CountFiles( counted, page.totalIsLowerBound );
+    if ( query.withFacets )
+    {
+        GUCEF::vector< UInt64 > filesPerAsset( assetRows.size(), 0 );
+        for ( size_t i=0; i<counted.size(); ++i )
+            ++filesPerAsset[ counted[ i ] ];
+        for ( size_t i=0; i<assetRows.size(); ++i )
+        {
+            if ( 0 == filesPerAsset[ i ] )
+                continue;
+            const CAssetCatalogue::TRow& asset = assetRows[ i ]->second;
+            const CAssetCatalogue::TRow& pack = (*packs.find( CAssetCatalogue::GetText( asset, "pack_id" ) )).second;
+            page.facets[ "kind" ][ CAssetCatalogue::GetText( asset, "kind" ) ] += filesPerAsset[ i ];
+            page.facets[ "category" ][ TopLevelOf( CAssetCatalogue::GetText( asset, "category_id" ) ) ] += filesPerAsset[ i ];
+            page.facets[ "source" ][ CAssetCatalogue::GetText( pack, "source_id" ) ] += filesPerAsset[ i ];
+            page.facets[ "licenceClass" ][ CAssetCatalogue::GetText( pack, "licence_class" ) ] += filesPerAsset[ i ];
+        }
+    }
+
+    // the page
+    UInt64 position = 0;
+    for ( CAssetFileResultCollector::TFileMap::const_iterator f=collector.GetFiles().begin(); f!=collector.GetFiles().end(); ++f, ++position )
+    {
+        if ( position < first )
+            continue;
+        const CAssetCatalogue::TRow& asset = assetRows[ (*f).second.asset ]->second;
+        const CAssetCatalogue::TRow& pack = (*packs.find( (*f).first.packId )).second;
+
+        CAssetSearchFileHit hit;
+        hit.assetId = assetRows[ (*f).second.asset ]->first;
+        hit.assetName = CAssetCatalogue::GetText( asset, "name" );
+        hit.kind = CAssetCatalogue::GetText( asset, "kind" );
+        hit.categoryId = CAssetCatalogue::GetText( asset, "category_id" );
+        hit.packId = (*f).first.packId;
+        hit.packTitle = CAssetCatalogue::GetText( pack, "title" );
+        hit.sourceId = CAssetCatalogue::GetText( pack, "source_id" );
+        hit.seller = CAssetCatalogue::GetText( pack, "seller" );
+        hit.licenceClass = CAssetCatalogue::GetText( pack, "licence_class" );
+        hit.locationId = CAssetCatalogue::GetText( pack, "location_id" );
+        hit.path = (*f).first.path;
+        CAssetFileFilter::GetFileName( hit.path, hit.name );
+        hit.sizeBytes = (*f).second.sizeBytes;
+        hit.digest = (*f).second.digest;
+        hit.role = (*f).second.role;
+        hit.score = collector.GetScore( (*f).second.asset );
+        TLocationStateMap::const_iterator location = locations.find( hit.locationId );
+        const CPackStorageLayout layout( CAssetCatalogue::GetText( pack, "root_path" ) );
+        hit.vfsPath = layout.Resolve( location == locations.end() ? CORE::CString::Empty : (*location).second.vfsRoot, hit.path );
+        hit.available = location != locations.end() && (*location).second.online && hit.role != "missing";
+        page.files.push_back( hit );
+    }
     return ASSETSTORE_STATUS_OK;
 }
 

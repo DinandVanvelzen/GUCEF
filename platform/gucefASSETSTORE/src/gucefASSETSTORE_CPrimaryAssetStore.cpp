@@ -2836,6 +2836,12 @@ CPrimaryAssetStore::Search( const CAssetSearchQuery& query, CAssetSearchResultPa
 
     if ( !IsOpen() )
         return Fail( ASSETSTORE_STATUS_INVALID_ARGUMENT, "The primary store is not open" );
+    CORE::CString refusal;
+    if ( !query.Validate( refusal ) )
+    {
+        page.Clear();
+        return Fail( ASSETSTORE_STATUS_INVALID_ARGUMENT, "The search is refused: " + refusal );
+    }
     const TAssetStoreStatus status = m_searchEngine.Search( query, GetLocationStates(), page );
     if ( ASSETSTORE_STATUS_OK != status )
         return Fail( status, "The search failed: " + m_catalogue.GetLastErrorMessage() );
@@ -3532,14 +3538,15 @@ CPrimaryAssetStore::IsProjectPath( const CORE::CString& vfsPath ) const
 
 /*-------------------------------------------------------------------------*/
 
-bool
-CPrimaryAssetStore::GetRestrictionsOfVfsPath( const CORE::CString& vfsPath, CORE::CString::StringSet& flags ) const
+TAssetStoreStatus
+CPrimaryAssetStore::CheckRestrictionsOfVfsPath( const CORE::CString& vfsPath, CORE::CString::StringSet& flags, bool& inPack ) const
 {GUCEF_TRACE;
 
     flags.clear();
+    inPack = false;
     const CORE::CString locationId = FindLocationOfVfsPath( vfsPath );
     if ( locationId.IsNULLOrEmpty() )
-        return false;
+        return ASSETSTORE_STATUS_OK;
     const CORE::CString root = GetLocationRoot( locationId );
     const CORE::CString path = NormalizeVfsPath( vfsPath );
     const CORE::CString project = FindProjectOfPath( path.CutChars( root.Length() + 1, true ) );
@@ -3556,13 +3563,21 @@ CPrimaryAssetStore::GetRestrictionsOfVfsPath( const CORE::CString& vfsPath, CORE
         {
             flags.insert( CAssetLicence::NoRedistribution );
             flags.insert( CAssetLicence::NoMachineLearning );
-            return true;
+            inPack = true;
+            return ASSETSTORE_STATUS_OK;
         }
         restrictions = record.FindChild( "restrictions" );
         if ( GUCEF_NULL != restrictions )
             for ( CORE::CDataNode::const_iterator r = restrictions->ConstBegin(); r != restrictions->ConstEnd(); ++r )
                 flags.insert( (*r)->GetValue().AsString( CORE::CString::Empty, true ) );
-        return true;
+        inPack = true;
+        return ASSETSTORE_STATUS_OK;
+    }
+    if ( 0 == path.HasSubstr( root + "/" + CPackStorageLayout::StagingArea + "/", true ) )
+    {
+        flags.insert( CAssetLicence::NoMachineLearning );
+        inPack = true;
+        return ASSETSTORE_STATUS_OK;
     }
     CORE::CString packId;
     const CORE::CString areaKey = GetPackFolderOfVfsPath( vfsPath );
@@ -3571,8 +3586,9 @@ CPrimaryAssetStore::GetRestrictionsOfVfsPath( const CORE::CString& vfsPath, CORE
     if ( !areaKey.IsNULLOrEmpty() )
         packQuery.WhereEquals( "root_path", CORE::CVariant( CPackStorageLayout::MakeRootPath( areaKey.CutChars( root.Length() + 1, true ) ) ) );
     CAssetCatalogue::TRowVector packs;
-    if ( ASSETSTORE_STATUS_OK != m_catalogue.Select( "packs", packQuery, packs ) )
-        return false;
+    TAssetStoreStatus status = m_catalogue.Select( "packs", packQuery, packs );
+    if ( ASSETSTORE_STATUS_OK != status )
+        return status;
     for ( size_t p=0; p<packs.size() && packId.IsNULLOrEmpty(); ++p )
     {
         if ( !areaKey.IsNULLOrEmpty() )
@@ -3588,15 +3604,129 @@ CPrimaryAssetStore::GetRestrictionsOfVfsPath( const CORE::CString& vfsPath, CORE
         if ( !folder.IsNULLOrEmpty() && ( path == folder || 0 == path.HasSubstr( folder + "/", true ) ) )
             packId = CAssetCatalogue::GetText( packs[ p ], "pack_id" );
     }
+    if ( packId.IsNULLOrEmpty() && areaKey.IsNULLOrEmpty() && path.Length() > root.Length() + 1 )
+    {
+        // a folder of a pack below an area that the layout does not list: its revisions and generations
+        const CORE::CString::StringVector parts = path.CutChars( root.Length() + 1, true ).ParseElements( '/', false );
+        if ( parts.size() > CPackStorageLayout::PackFolderParts )
+        {
+            CORE::CDataTableQuery folderQuery;
+            folderQuery.WhereEquals( "location_id", CORE::CVariant( locationId ) );
+            folderQuery.WhereEquals( "root_path", CORE::CVariant( CPackStorageLayout::MakeRootPath( parts[ 1 ] + "/" + parts[ 2 ] ) ) );
+            status = m_catalogue.Select( "packs", folderQuery, packs );
+            if ( ASSETSTORE_STATUS_OK != status )
+                return status;
+            if ( !packs.empty() )
+                packId = CAssetCatalogue::GetText( packs[ 0 ], "pack_id" );
+        }
+    }
     if ( packId.IsNULLOrEmpty() )
-        return false;
+        return ASSETSTORE_STATUS_OK;
     CORE::CDataTableQuery facetQuery;
     facetQuery.WhereEquals( "facet", CORE::CVariant( CORE::CString( "licenceRestriction" ) ) );
     facetQuery.WhereEquals( "object_id", CORE::CVariant( packId ) );
     CAssetCatalogue::TRowVector rows;
-    if ( ASSETSTORE_STATUS_OK == m_catalogue.Select( "facets", facetQuery, rows ) )
-        for ( size_t r=0; r<rows.size(); ++r )
-            flags.insert( CAssetCatalogue::GetText( rows[ r ], "value" ) );
+    status = m_catalogue.Select( "facets", facetQuery, rows );
+    if ( ASSETSTORE_STATUS_OK != status )
+        return status;
+    for ( size_t r=0; r<rows.size(); ++r )
+        flags.insert( CAssetCatalogue::GetText( rows[ r ], "value" ) );
+    inPack = true;
+    return ASSETSTORE_STATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPrimaryAssetStore::GetRestrictionsOfVfsPath( const CORE::CString& vfsPath, CORE::CString::StringSet& flags ) const
+{GUCEF_TRACE;
+
+    bool inPack = false;
+    if ( ASSETSTORE_STATUS_OK == CheckRestrictionsOfVfsPath( vfsPath, flags, inPack ) )
+        return inPack;
+    flags.insert( CAssetLicence::NoRedistribution );
+    flags.insert( CAssetLicence::NoMachineLearning );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CPrimaryAssetStore::GetRestrictedPackFolders( TFolderRestrictionMap& folders ) const
+{GUCEF_TRACE;
+
+    folders.clear();
+    CORE::CDataTableQuery facetQuery;
+    facetQuery.WhereEquals( "facet", CORE::CVariant( CORE::CString( "licenceRestriction" ) ) );
+    CAssetCatalogue::TRowVector rows;
+    TAssetStoreStatus status = m_catalogue.Select( "facets", facetQuery, rows );
+    if ( ASSETSTORE_STATUS_OK != status )
+        return status;
+    CORE::CString::StringSet packIds;
+    TFolderRestrictionMap flagsOfPack;
+    for ( size_t r=0; r<rows.size(); ++r )
+    {
+        const CORE::CString objectId = CAssetCatalogue::GetText( rows[ r ], "object_id" );
+        packIds.insert( objectId );
+        flagsOfPack[ objectId ].insert( CAssetCatalogue::GetText( rows[ r ], "value" ) );
+    }
+    if ( packIds.empty() )
+        return ASSETSTORE_STATUS_OK;
+    CAssetCatalogue::TRowVector packs;
+    status = m_catalogue.SelectIn( "packs", "pack_id", packIds, packs );
+    if ( ASSETSTORE_STATUS_OK != status )
+        return status;
+    for ( size_t p=0; p<packs.size(); ++p )
+    {
+        const CORE::CString root = NormalizeVfsPath( GetLocationRoot( CAssetCatalogue::GetText( packs[ p ], "location_id" ) ) );
+        const CPackStorageLayout layout( CAssetCatalogue::GetText( packs[ p ], "root_path" ) );
+        const CORE::CString folder = NormalizeVfsPath( layout.IsAreaLayout() ? CPackStorageLayout::Join( root, layout.GetPackFolder() ) : layout.GetBrowseFolder( root ) );
+        if ( root.IsNULLOrEmpty() || folder.IsNULLOrEmpty() || folder == root )
+            continue;
+        const CORE::CString::StringSet& packFlags = flagsOfPack[ CAssetCatalogue::GetText( packs[ p ], "pack_id" ) ];
+        folders[ folder ].insert( packFlags.begin(), packFlags.end() );
+    }
+    return ASSETSTORE_STATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPrimaryAssetStore::GetRestrictionsOfListedPath( const CORE::CString& vfsPath, const TFolderRestrictionMap* folders, CORE::CString::StringSet& flags ) const
+{GUCEF_TRACE;
+
+    flags.clear();
+    const CORE::CString locationId = FindLocationOfVfsPath( vfsPath );
+    if ( locationId.IsNULLOrEmpty() )
+        return true;
+    const CORE::CString root = NormalizeVfsPath( GetLocationRoot( locationId ) );
+    const CORE::CString path = NormalizeVfsPath( vfsPath );
+    if ( path.Length() <= root.Length() + 1 )
+        return true;
+    const CORE::CString::StringVector parts = path.CutChars( root.Length() + 1, true ).ParseElements( '/', false );
+    if ( parts.size() > 1 && parts[ 0 ] == CPackStorageLayout::StagingArea )
+    {
+        flags.insert( CAssetLicence::NoMachineLearning );
+        return true;
+    }
+    if ( GUCEF_NULL == folders )
+        return false;
+    // the folder of a pack below an area, whichever the area
+    if ( parts.size() > CPackStorageLayout::PackFolderParts )
+    {
+        const TFolderRestrictionMap::const_iterator i = folders->find( root + "/" + parts[ 1 ] + "/" + parts[ 2 ] );
+        if ( i != folders->end() )
+            flags.insert( (*i).second.begin(), (*i).second.end() );
+    }
+    // the folder of a pack of the legacy layout: the path itself or a folder above it
+    CORE::CString prefix = root;
+    for ( size_t p=0; p<parts.size(); ++p )
+    {
+        prefix += "/" + parts[ p ];
+        const TFolderRestrictionMap::const_iterator i = folders->find( prefix );
+        if ( i != folders->end() )
+            flags.insert( (*i).second.begin(), (*i).second.end() );
+    }
     return true;
 }
 

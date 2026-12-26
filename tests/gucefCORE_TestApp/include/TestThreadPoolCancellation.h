@@ -34,4 +34,21 @@ PerformThreadPoolCancellationTests( void );
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  Tests that a chain of tasks ends and is let go of by its thread pool when one of its tasks is cancelled or fails
+ */
+void
+PerformThreadPoolChainTests( void );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Makes chains of tasks from several threads while other threads cancel their tasks, and while the pool shuts down: every
+ *  chain ends and is let go of
+ */
+void
+PerformThreadPoolChainStressTests( void );
+
+/*-------------------------------------------------------------------------*/
+
 #endif /* GUCEF_CORE_TESTAPP_TESTTHREADPOOLCANCELLATION_H ? */

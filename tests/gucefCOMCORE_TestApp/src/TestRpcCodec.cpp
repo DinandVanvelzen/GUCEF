@@ -774,10 +774,10 @@ PerformRpcCodecTests( void )
     GUCEF_TESTFW_TESTCASE( "rpc_codec: status details from the peer that are cut short are dropped, never read beyond" )
     try
     {
-        // details of 200 nested levels, cut at several points: the status is read, its details are left empty
+        // details of many nested levels, cut at several points: the status is read, its details are left empty
         CORE::CDataNode root( "d", GUCEF_DATATYPE_OBJECT );
         CORE::CDataNode* node = &root;
-        for ( UInt32 i=0; i<200; ++i )
+        for ( UInt32 i=1; i<200 && i<CORE::CDataNodeBinarySerializer::GetMaxLevels(); ++i )
             node = node->AddChild( "c", GUCEF_DATATYPE_OBJECT );
         node->SetValue( CORE::CVariant( "leaf value" ) );
         CORE::CDynamicBuffer details;

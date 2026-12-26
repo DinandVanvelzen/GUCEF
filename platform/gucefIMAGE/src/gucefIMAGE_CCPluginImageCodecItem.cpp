@@ -128,6 +128,34 @@ CPluginImageCodecItem::Encode( const CImage& inputImage       ,
 /*-------------------------------------------------------------------------*/
 
 bool
+CPluginImageCodecItem::Encode( const CImage& inputImage       ,
+                               CORE::CIOAccess& encodedOutput ,
+                               const CORE::CValueList& params )
+{GUCEF_TRACE;
+
+    return m_pluginPtr->Encode( inputImage      ,
+                                encodedOutput   ,
+                                m_codecTypeName ,
+                                params          );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPluginImageCodecItem::Encode( CORE::CIOAccess& source        ,
+                               CORE::CIOAccess& dest          ,
+                               const CORE::CValueList& params )
+{GUCEF_TRACE;
+
+    return m_pluginPtr->Encode( source          ,
+                                dest            ,
+                                m_codecTypeName ,
+                                params          );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CPluginImageCodecItem::Decode( CORE::CIOAccess& encodedInput ,
                                CImage& outputImage           )
 {GUCEF_TRACE;

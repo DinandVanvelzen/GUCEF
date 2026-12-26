@@ -1251,7 +1251,7 @@ MODULE_API_FUNCTION( DSTOREPLUG_Dest_File_Open )( void** plugdata    ,
                 
         sprintf( outBuffer, "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\r\n" );
         WriteText( fd, outBuffer );
-        sprintf( outBuffer, "<!-- Generated using dstorepluginXMLPARSIFAL (v%d.%d.%d.%d) for the GUCEF platform - Copyright (C) Dinand Vanvelzen. LPGLv3 -->\r\n", VERSION_MAJOR_FIELD, VERSION_MINOR_FIELD, VERSION_PATCH_FIELD, VERSION_RELEASE_FIELD );
+        sprintf( outBuffer, "<!-- Generated using dstorepluginXMLPARSIFAL (v%d.%d.%d.%d) for the GUCEF platform - Copyright (C) Dinand Vanvelzen. Apache License 2.0 -->\r\n", VERSION_MAJOR_FIELD, VERSION_MINOR_FIELD, VERSION_PATCH_FIELD, VERSION_RELEASE_FIELD );
         WriteText( fd, outBuffer );
         return 1;
     }
@@ -1800,7 +1800,7 @@ MODULE_API_FUNCTION( DSTOREPLUG_Name )( const void* plugdata ) GUCEF_PLUGIN_CALL
 const char* GUCEF_PLUGIN_CALLSPEC_PREFIX
 MODULE_API_FUNCTION( DSTOREPLUG_Copyright )( const void* plugdata ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
 {
-        return "Copyright (C) Dinand Vanvelzen. 2002 - 2005. LGPLv3.";
+        return "Copyright (C) Dinand Vanvelzen. 1998 - 2020. Licensed under the Apache License, Version 2.0";
 }
 
 /*---------------------------------------------------------------------------*/

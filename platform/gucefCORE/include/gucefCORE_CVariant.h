@@ -306,6 +306,12 @@ class GUCEF_CORE_PUBLIC_CPP CVariant
     size_t          AsSizeT( size_t defaultIfNeeded = 0, bool resolveVarsIfApplicable = false ) const;
     TDefaultFuncPtr AsDefaultFuncPtr( TDefaultFuncPtr defaultIfNeeded = GUCEF_NULL ) const;
 
+    /**
+     *  A fraction is given in lowest terms. The numerator and the denominator each convert to the type asked for like the
+     *  integer conversions do, which keep the low bits of a value outside of the range. When that leaves no valid fraction,
+     *  as with a denominator of 0, the result is 0/1. No exception, whatever bytes the variant was filled with.
+     *  AsFloat64() of a 32 bit fraction with a denominator of 0 divides the floats: infinite, or not a number for 0/0
+     */
     TInt8Fraction         AsInt8Fraction( const TInt8Fraction& defaultIfNeeded = TInt8Fraction(), bool resolveVarsIfApplicable = false ) const;
     TUInt8Fraction        AsUInt8Fraction( const TUInt8Fraction& defaultIfNeeded = TUInt8Fraction(), bool resolveVarsIfApplicable = false ) const;
     TInt16Fraction        AsInt16Fraction( const TInt16Fraction& defaultIfNeeded = TInt16Fraction(), bool resolveVarsIfApplicable = false ) const;

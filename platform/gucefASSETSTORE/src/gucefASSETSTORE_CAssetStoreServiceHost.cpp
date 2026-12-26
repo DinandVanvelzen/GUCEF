@@ -151,6 +151,9 @@ namespace ASSETSTORE {
 
 namespace {
 
+/** The most pages of saved searches that are read to find one */
+const GUCEF::UInt32 MaxSavedSearchPages = 10000;
+
 /** Keeps the drain open while a call of the host runs */
 class CDrainHoldScope
 {
@@ -1071,12 +1074,26 @@ CAssetStoreServiceHost::Execute( const DRNUTILS::CRemoteServicePrincipal& princi
 
     // the licence gate: a caller of a learning role never sees a pack with noMachineLearning. The host sets
     // the flag itself, whatever the client sent; a caller that is not of a learning role keeps what it asked for
-    if ( IsLearningPrincipal( principal ) )
+    const bool learning = IsLearningPrincipal( principal );
+    if ( learning )
     {
+        // a saved search is only ever run for such a caller as the search it holds, restricted below; what cannot be
+        // checked is not answered
+        TAssetStoreStatus allowed = ASSETSTORE_STATUS_OK;
+        if ( Op::RunSavedSearch == operation )
+            allowed = SavedSearchToSearch( scoped, message );
+        if ( ASSETSTORE_STATUS_OK == allowed )
+            allowed = CheckCallForLearning( scoped, message );
+        if ( ASSETSTORE_STATUS_OK != allowed )
+        {
+            result = CAssetStoreRemoteCodec::NewResult( operation );
+            return allowed;
+        }
+
         if ( Op::GetPackIndex == operation || Op::GetResourceGroups == operation || Op::GetResources == operation )
             scoped.SetBool( "forLearning", true );
         else
-        if ( Op::Search == operation )
+        if ( Op::Search == scoped.operation )
         {
             CAssetSearchQuery query;
             scoped.GetRecord( "query", query );
@@ -1129,6 +1146,8 @@ CAssetStoreServiceHost::Execute( const DRNUTILS::CRemoteServicePrincipal& princi
     }
     else
         status = m_service->Dispatch( scoped, result, message );
+    if ( learning && ASSETSTORE_STATUS_OK == status && GUCEF_NULL != result )
+        status = FilterAnswerForLearning( operation, result, message );
     if ( Op::GetThumbnails == operation && GUCEF_NULL != result && ASSETSTORE_STATUS_OK == status )
     {
         // the pictures of packs that the device may not have are taken out; the others are remembered as given to it
@@ -1140,12 +1159,15 @@ CAssetStoreServiceHost::Execute( const DRNUTILS::CRemoteServicePrincipal& princi
             if ( ASSETSTORE_STATUS_OK != entry.status )
                 continue;
             CORE::CString denial;
-            if ( gateCaller.NeedsLook() && CAssetFileServingGate::ALLOWED != m_fileGate.CheckThumbnailId( gateCaller, entry.assetId, denial ) )
+            const CAssetFileServingGate::EDecision decision = gateCaller.NeedsLook() ? m_fileGate.CheckThumbnailId( gateCaller, entry.assetId, denial ) : CAssetFileServingGate::ALLOWED;
+            if ( CAssetFileServingGate::ALLOWED != decision )
             {
-                entry.status = ASSETSTORE_STATUS_REFUSED;
+                // a licence that cannot be read is an error to try again, no refusal
+                entry.status = CAssetFileServingGate::UNDECIDED == decision ? ASSETSTORE_STATUS_DATABASE_ERROR : ASSETSTORE_STATUS_REFUSED;
                 entry.message = denial;
                 entry.vfsPath.Clear();
-                ++m_refusals;
+                if ( CAssetFileServingGate::UNDECIDED != decision )
+                    ++m_refusals;
             }
             else
             if ( gateCaller.NeedsLook() )
@@ -1372,6 +1394,193 @@ CAssetStoreServiceHost::MarkMachineCaller( CAssetServiceCall& call )
 
 /*-------------------------------------------------------------------------*/
 
+TAssetStoreStatus
+CAssetStoreServiceHost::SavedSearchToSearch( CAssetServiceCall& call, CORE::CString& message )
+{GUCEF_TRACE;
+
+    const CORE::CString searchId = call.GetText( "searchId" );
+    const UInt32 pageIndex = call.GetUInt32( "pageIndex" );
+    CORE::CString pageToken;
+    CORE::CString::StringSet tokens;
+    for ( UInt32 p=0; p<MaxSavedSearchPages; ++p )
+    {
+        CAssetSavedSearchPage searches;
+        const TAssetStoreStatus status = m_service->GetSavedSearches( pageToken, 0, searches );
+        if ( ASSETSTORE_STATUS_OK != status )
+        {
+            message = "the saved searches cannot be read";
+            return status;
+        }
+        for ( size_t i=0; i<searches.entries.size(); ++i )
+        {
+            if ( searches.entries[ i ].searchId != searchId )
+                continue;
+            CAssetSearchQuery query( searches.entries[ i ].query );
+            query.pageIndex = pageIndex;
+            call.operation = CAssetServiceOperations::Search;
+            call.SetRecord( "query", query );
+            return ASSETSTORE_STATUS_OK;
+        }
+        pageToken = searches.nextPageToken;
+        if ( pageToken.IsNULLOrEmpty() )
+        {
+            message = "there is no such saved search";
+            return ASSETSTORE_STATUS_NOT_FOUND;
+        }
+        if ( !tokens.insert( pageToken ).second )
+            break;
+    }
+    message = "the list of saved searches does not end";
+    return ASSETSTORE_STATUS_FAILED;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CAssetStoreServiceHost::CheckPackForLearning( const CORE::CString& packId, CORE::CString& message )
+{GUCEF_TRACE;
+
+    CAssetPackRecord pack;
+    const TAssetStoreStatus status = m_service->GetPack( packId, pack );
+    if ( ASSETSTORE_STATUS_OK != status )
+        return status;
+    if ( !pack.licence.AllowsMachineLearning() )
+    {
+        message.Clear();        // as if it is not there
+        return ASSETSTORE_STATUS_NOT_FOUND;
+    }
+    return ASSETSTORE_STATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CAssetStoreServiceHost::CheckAssetForLearning( const CORE::CString& assetId, CORE::CString& message )
+{GUCEF_TRACE;
+
+    CAssetRecord asset;
+    const TAssetStoreStatus status = m_service->GetAsset( assetId, asset );
+    if ( ASSETSTORE_STATUS_OK != status )
+        return status;
+    return CheckPackForLearning( asset.packId, message );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CAssetStoreServiceHost::CheckCallForLearning( const CAssetServiceCall& call, CORE::CString& message )
+{GUCEF_TRACE;
+
+    typedef CAssetServiceOperations Op;
+    const CORE::CString& operation = call.operation;
+    if ( Op::GetPack == operation || Op::GetAssets == operation )
+        return CheckPackForLearning( call.GetText( "packId" ), message );
+    if ( Op::GetAsset == operation || Op::GetRelations == operation || Op::GetAssetFileSet == operation || Op::GetAssetRevisions == operation )
+        return CheckAssetForLearning( call.GetText( "assetId" ), message );
+    if ( Op::GetIngestHistory == operation && !call.GetText( "packId" ).IsNULLOrEmpty() )
+        return CheckPackForLearning( call.GetText( "packId" ), message );
+    if ( Op::GetLicence == operation )
+    {
+        // the licence of a pack, or a licence by its own id
+        const TAssetStoreStatus status = CheckPackForLearning( call.GetText( "licenceOrPackId" ), message );
+        if ( ASSETSTORE_STATUS_NOT_FOUND != status )
+            return status;
+        CAssetPackRecord pack;
+        return ASSETSTORE_STATUS_NOT_FOUND == m_service->GetPack( call.GetText( "licenceOrPackId" ), pack ) ? ASSETSTORE_STATUS_OK : ASSETSTORE_STATUS_NOT_FOUND;
+    }
+    return ASSETSTORE_STATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CAssetStoreServiceHost::FilterAnswerForLearning( const CORE::CString& operation, CORE::CICloneable*& result, CORE::CString& message )
+{GUCEF_TRACE;
+
+    typedef CAssetServiceOperations Op;
+    TAssetStoreStatus status = ASSETSTORE_STATUS_OK;
+    if ( Op::Suggest == operation )
+    {
+        // the keywords are those of every pack: none are given
+        static_cast< CAssetServiceStringList* >( result )->values.clear();
+    }
+    else
+    if ( Op::FindPackOfPath == operation )
+    {
+        status = CheckPackForLearning( static_cast< CAssetPackRecord* >( result )->packId, message );
+    }
+    else
+    if ( Op::GetRelations == operation )
+    {
+        CAssetRelationPage* page = static_cast< CAssetRelationPage* >( result );
+        CAssetRelationPage::TEntryVector kept;
+        for ( size_t i=0; i<page->entries.size(); ++i )
+            if ( ASSETSTORE_STATUS_OK == CheckAssetForLearning( page->entries[ i ].fromAssetId, message ) &&
+                 ASSETSTORE_STATUS_OK == CheckAssetForLearning( page->entries[ i ].toAssetId, message ) )
+                kept.push_back( page->entries[ i ] );
+        page->entries = kept;
+        page->total = 0;        // not known: the list holds more than is given
+        message.Clear();
+    }
+    else
+    if ( Op::GetIngestHistory == operation )
+    {
+        CAssetIngestHistoryPage* page = static_cast< CAssetIngestHistoryPage* >( result );
+        CAssetIngestHistoryPage::TEntryVector kept;
+        for ( size_t i=0; i<page->entries.size(); ++i )
+            if ( !page->entries[ i ].packId.IsNULLOrEmpty() && ASSETSTORE_STATUS_OK == CheckPackForLearning( page->entries[ i ].packId, message ) )
+                kept.push_back( page->entries[ i ] );
+        page->entries = kept;
+        page->total = 0;
+        message.Clear();
+    }
+    else
+    if ( Op::GetAssetFileSet == operation )
+    {
+        // the files of the assets it uses may be those of another pack
+        CAssetFileSet* set = static_cast< CAssetFileSet* >( result );
+        TAssetFileRecordVector kept;
+        for ( size_t i=0; i<set->files.size() && ASSETSTORE_STATUS_OK == status; ++i )
+        {
+            CORE::CString::StringSet flags;
+            bool inPack = false;
+            status = m_service->CheckRestrictionsOfPath( set->files[ i ].path, flags, inPack );
+            if ( ASSETSTORE_STATUS_OK != status )
+                message = "The licences of the files cannot be read now";
+            else
+            if ( inPack && flags.end() != flags.find( CAssetLicence::NoMachineLearning ) )
+            {
+                const UInt64 size = set->files[ i ].sizeBytes > 0 ? (UInt64) set->files[ i ].sizeBytes : 0;
+                set->totalBytes = set->totalBytes > size ? set->totalBytes - size : 0;
+                if ( set->relationCount > 0 )
+                    --set->relationCount;
+                continue;
+            }
+            kept.push_back( set->files[ i ] );
+        }
+        set->files = kept;
+    }
+    else
+    if ( Op::GetRevisionSet == operation )
+    {
+        // a change set is given whole or not at all
+        const CORE::CDataNode* revisions = static_cast< CAssetServiceDocument* >( result )->document.FindChild( "revisions" );
+        if ( GUCEF_NULL != revisions )
+        {
+            for ( CORE::CDataNode::const_iterator i=revisions->ConstBegin(); i!=revisions->ConstEnd() && ASSETSTORE_STATUS_OK == status; ++i )
+                status = CheckAssetForLearning( (*i)->GetAttributeValueOrChildValueByName( "assetId" ).AsString(), message );
+        }
+    }
+    if ( ASSETSTORE_STATUS_OK != status )
+    {
+        GUCEF_DELETE result;
+        result = CAssetStoreRemoteCodec::NewResult( operation );
+    }
+    return status;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CAssetFileServingGate::SCaller
 CAssetStoreServiceHost::MakeGateCaller( const DRNUTILS::CRemoteServicePrincipal& principal ) const
 {GUCEF_TRACE;
@@ -1572,8 +1781,19 @@ CAssetStoreServiceHost::GetRevisionFile( const DRNUTILS::CRemoteServicePrincipal
         else
         {
             CAssetRecord asset;
-            if ( ASSETSTORE_STATUS_OK != m_service->GetAsset( assetId, asset ) ||
-                 CAssetFileServingGate::ALLOWED != m_fileGate.CheckPack( gateCaller, asset.packId, reason ) )
+            const TAssetStoreStatus found = m_service->GetAsset( assetId, asset );
+            if ( ASSETSTORE_STATUS_OK != found && ASSETSTORE_STATUS_NOT_FOUND != found )
+            {
+                result.message = "The licence of the file cannot be read now";
+                return result.status = found;
+            }
+            const CAssetFileServingGate::EDecision decision = ASSETSTORE_STATUS_OK == found ? m_fileGate.CheckPack( gateCaller, asset.packId, reason ) : CAssetFileServingGate::RESTRICTED_NO_REDISTRIBUTION;
+            if ( CAssetFileServingGate::UNDECIDED == decision )
+            {
+                result.message = reason;
+                return result.status = ASSETSTORE_STATUS_DATABASE_ERROR;
+            }
+            if ( CAssetFileServingGate::ALLOWED != decision )
             {
                 ++m_refusals;
                 result.message = reason.IsNULLOrEmpty() ? CORE::CString( "There is no such file" ) : reason;
@@ -1757,6 +1977,7 @@ CAssetStoreServiceHost::UpdateShares( void )
         m_shares[ (*want).first ] = (*want).second;
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetStoreServiceHost: serving " << (*want).second << " as the share " << (*want).first );
     }
+    m_shareDecision->QueueListingRefresh();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2055,6 +2276,11 @@ CAssetStoreServiceHost::OnServiceEvent( CORE::CNotifier* notifier, const CORE::C
     {
         const CAssetCatalogueChange* change = CORE::CICloneable::CloneableAs< CAssetCatalogueChange >( eventData );
         Publish( CAssetStoreRemoteContracts::EventCatalogueChanged, change, GUCEF_NULL != change ? change->ids : ids, GUCEF_NULL != change ? change->revision : 0 );
+        {
+            MT::CScopeMutex lock( m_shareLock );
+            if ( GUCEF_NULL != m_shareDecision )
+                m_shareDecision->QueueListingRefresh();
+        }
         return;
     }
     if ( CIAssetStoreService::JobChangedEvent == eventId || CIAssetStoreService::JobRemovedEvent == eventId )

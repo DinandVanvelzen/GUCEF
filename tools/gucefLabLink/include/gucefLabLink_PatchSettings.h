@@ -69,6 +69,7 @@ struct SPatchSettings
     GUCEF::CORE::CString listenAddress;         /**< --patch-listen: the address both listeners bind to; empty: every address */
     GUCEF::CORE::CString host;                  /**< --patch-host: the host name or address nodes reach the hub at; empty: the cluster name */
     GUCEF::CORE::CString repositoryDir;         /**< --patch-repository: shared read only with the paired nodes; empty: no share */
+    GUCEF::CORE::CString machinery;             /**< --patch-machinery: the DRN machinery of the links of the session listener; empty: that of the remote service host, "throughput" */
     bool lanDiscovery;                          /**< announce _gucef-patch._tcp on the local network; off with --no-mdns and --no-broadcast */
 
     GUCEF::UInt32 linkTimeoutMs;                /**< DRN link timeout of the listeners */
@@ -92,6 +93,7 @@ struct SPatchSettings
         , listenAddress()
         , host()
         , repositoryDir()
+        , machinery()
         , lanDiscovery( true )
         , linkTimeoutMs( 15000 )
         , echoIntervalMs( 1000 )

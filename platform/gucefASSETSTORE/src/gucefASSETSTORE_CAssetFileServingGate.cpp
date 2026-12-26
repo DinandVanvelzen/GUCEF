@@ -135,7 +135,12 @@ CAssetFileServingGate::CheckFile( const SCaller& caller, const CORE::CString& se
         return WITHHELD_FROM_MCP;
     }
     CORE::CString::StringSet flags;
-    const bool inPack = m_service->GetRestrictionsOfPath( servicePath, flags );
+    bool inPack = false;
+    if ( ASSETSTORE_STATUS_OK != m_service->CheckRestrictionsOfPath( servicePath, flags, inPack ) )
+    {
+        reason = "The licence of this file cannot be read now, ask again";
+        return UNDECIDED;
+    }
     if ( !inPack )
     {
         // the file of a thumbnail is in no pack: allowed for the pictures that the device was given
@@ -168,8 +173,15 @@ CAssetFileServingGate::CheckPack( const SCaller& caller, const CORE::CString& pa
         return WITHHELD_FROM_MCP;
     }
     CAssetLicence licence;
-    if ( ASSETSTORE_STATUS_OK != m_service->GetLicence( packId, licence ) )
+    const TAssetStoreStatus status = m_service->GetLicence( packId, licence );
+    if ( ASSETSTORE_STATUS_NOT_FOUND == status )
         return ALLOWED;
+    if ( ASSETSTORE_STATUS_OK != status )
+    {
+        // a licence that cannot be read keeps the content
+        reason = "The licence of this pack cannot be read now";
+        return UNDECIDED;
+    }
     return Decide( caller, licence.restrictions, reason );
 }
 
@@ -192,8 +204,14 @@ CAssetFileServingGate::CheckThumbnailId( const SCaller& caller, const CORE::CStr
     else
     {
         CAssetRecord asset;
-        if ( ASSETSTORE_STATUS_OK != m_service->GetAsset( id, asset ) )
+        const TAssetStoreStatus status = m_service->GetAsset( id, asset );
+        if ( ASSETSTORE_STATUS_NOT_FOUND == status )
             return ALLOWED;
+        if ( ASSETSTORE_STATUS_OK != status )
+        {
+            reason = "The licence of this asset cannot be read now";
+            return UNDECIDED;
+        }
         packId = asset.packId;
     }
     return CheckPack( caller, packId, reason );

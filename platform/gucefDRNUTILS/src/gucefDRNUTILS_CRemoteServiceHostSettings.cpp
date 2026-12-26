@@ -24,6 +24,11 @@
 
 #include "gucefDRNUTILS_CRemoteServiceHostSettings.h"
 
+#ifndef GUCEF_DRNUTILS_CREMOTESERVICECONNECTIONSETTINGS_H
+#include "gucefDRNUTILS_CRemoteServiceConnectionSettings.h"
+#define GUCEF_DRNUTILS_CREMOTESERVICECONNECTIONSETTINGS_H
+#endif /* GUCEF_DRNUTILS_CREMOTESERVICECONNECTIONSETTINGS_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -46,7 +51,7 @@ namespace DRNUTILS {
 
 namespace {
 
-const char* const KnownKeys[] = { "serviceName", "serviceVersion", "drnSessionName", "sessionPort", "pairingPort", "bindAddress", "sessionEndpoints", "pairingEndpoints", "allowedAddressRanges", "linkTimeoutMs", "echoIntervalMs", "handshakeTimeoutMs", "maxPendingHandshakes", "maxHandshakesPerAddressPerMinute", "tokenLifetimeDays", "renewBeforeDays", "resumeGraceSeconds", "maxSessions", "maxSessionsPerDevice", "maxBulkLinksPerSession", "eventRetentionEvents", "eventRetentionBytes", "sessionBudgetBytes", "controlWindowBytes", "controlMaxMessageBytes", "controlSendQueueBytes", "bulkWindowBytes", "bulkMaxMessageBytes", "bulkSendQueueBytes", "maxConcurrentCalls", "pairingDefaultSeconds", "pairingMaxSeconds", "maxFailedProofs", "banAfterFailedProofs", "banMinutes", "confirmationTimeoutSeconds", "requireConfirmationForRoles", "adminRoles", "ownerUserId", "drainSeconds", "expectedBackSeconds", "tickIntervalMs", "staticPrivateKeyHex", "issuerSeedHex", "lanDiscovery", "lanDiscoveryAdvertiser", "lanDiscoveryKeyFingerprint", "lanDiscoveryPairingPort", "lanDiscoveryProtocolVersion", GUCEF_NULL };
+const char* const KnownKeys[] = { "serviceName", "serviceVersion", "drnSessionName", "sessionPort", "pairingPort", "bindAddress", "sessionEndpoints", "pairingEndpoints", "allowedAddressRanges", "linkTimeoutMs", "echoIntervalMs", "handshakeTimeoutMs", "maxPendingHandshakes", "maxHandshakesPerAddressPerMinute", "tokenLifetimeDays", "renewBeforeDays", "resumeGraceSeconds", "maxSessions", "maxSessionsPerDevice", "maxBulkLinksPerSession", "plan", "receiveBytesPerSecond", "eventRetentionEvents", "eventRetentionBytes", "sessionBudgetBytes", "controlWindowBytes", "controlMaxMessageBytes", "controlSendQueueBytes", "bulkWindowBytes", "bulkMaxMessageBytes", "bulkSendQueueBytes", "maxConcurrentCalls", "pairingDefaultSeconds", "pairingMaxSeconds", "maxFailedProofs", "banAfterFailedProofs", "banMinutes", "confirmationTimeoutSeconds", "requireConfirmationForRoles", "adminRoles", "ownerUserId", "drainSeconds", "expectedBackSeconds", "tickIntervalMs", "staticPrivateKeyHex", "issuerSeedHex", "lanDiscovery", "lanDiscoveryAdvertiser", "lanDiscoveryKeyFingerprint", "lanDiscoveryPairingPort", "lanDiscoveryProtocolVersion", GUCEF_NULL };
 
 /*-------------------------------------------------------------------------*/
 
@@ -143,6 +148,8 @@ CRemoteServiceHostSettings::CRemoteServiceHostSettings( void )
     , maxSessions( 64 )
     , maxSessionsPerDevice( 4 )
     , maxBulkLinksPerSession( 2 )
+    , plan()
+    , receiveBytesPerSecond( 0 )
     , eventRetentionEvents( 4096 )
     , eventRetentionBytes( 2097152 )
     , sessionBudgetBytes( 268435456 )
@@ -215,6 +222,9 @@ CRemoteServiceHostSettings::SaveConfig( CORE::CDataNode& config ) const
     config.SetAttribute( "maxSessions", maxSessions );
     config.SetAttribute( "maxSessionsPerDevice", maxSessionsPerDevice );
     config.SetAttribute( "maxBulkLinksPerSession", maxBulkLinksPerSession );
+    if ( !CRemoteServiceConnectionSettings::SavePlanSection( config, "plan", plan ) )
+        return false;
+    config.SetAttribute( "receiveBytesPerSecond", receiveBytesPerSecond );
     config.SetAttribute( "eventRetentionEvents", eventRetentionEvents );
     config.SetAttribute( "eventRetentionBytes", eventRetentionBytes );
     config.SetAttribute( "sessionBudgetBytes", sessionBudgetBytes );
@@ -272,6 +282,10 @@ CRemoteServiceHostSettings::LoadConfig( const CORE::CDataNode& config )
         }
     }
 
+    // before anything else is taken: a plan that cannot be read refuses the whole configuration
+    if ( !CRemoteServiceConnectionSettings::LoadPlanSection( config, "plan", plan ) )
+        return false;
+
     serviceName = config.GetAttributeValueOrChildValueByName( "serviceName" ).AsString( serviceName, true );
     serviceVersion = config.GetAttributeValueOrChildValueByName( "serviceVersion" ).AsString( serviceVersion, true );
     drnSessionName = config.GetAttributeValueOrChildValueByName( "drnSessionName" ).AsString( drnSessionName, true );
@@ -292,6 +306,7 @@ CRemoteServiceHostSettings::LoadConfig( const CORE::CDataNode& config )
     maxSessions = config.GetAttributeValueOrChildValueByName( "maxSessions" ).AsUInt32( maxSessions, true );
     maxSessionsPerDevice = config.GetAttributeValueOrChildValueByName( "maxSessionsPerDevice" ).AsUInt32( maxSessionsPerDevice, true );
     maxBulkLinksPerSession = config.GetAttributeValueOrChildValueByName( "maxBulkLinksPerSession" ).AsUInt32( maxBulkLinksPerSession, true );
+    receiveBytesPerSecond = config.GetAttributeValueOrChildValueByName( "receiveBytesPerSecond" ).AsUInt32( receiveBytesPerSecond, true );
     eventRetentionEvents = config.GetAttributeValueOrChildValueByName( "eventRetentionEvents" ).AsUInt32( eventRetentionEvents, true );
     eventRetentionBytes = config.GetAttributeValueOrChildValueByName( "eventRetentionBytes" ).AsUInt64( eventRetentionBytes, true );
     sessionBudgetBytes = config.GetAttributeValueOrChildValueByName( "sessionBudgetBytes" ).AsUInt64( sessionBudgetBytes, true );

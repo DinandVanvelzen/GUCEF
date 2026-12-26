@@ -50,6 +50,11 @@
 #define GUCEF_COMCORE_CSERVICEADVERTISERSETTINGS_H
 #endif /* GUCEF_COMCORE_CSERVICEADVERTISERSETTINGS_H ? */
 
+#ifndef GUCEF_DRN_CDRNPLANSETTINGS_H
+#include "gucefDRN_CDRNPlanSettings.h"
+#define GUCEF_DRN_CDRNPLANSETTINGS_H
+#endif /* GUCEF_DRN_CDRNPLANSETTINGS_H ? */
+
 #ifndef GUCEF_DRNUTILS_MACROS_H
 #include "gucefDRNUTILS_macros.h"
 #define GUCEF_DRNUTILS_MACROS_H
@@ -101,6 +106,8 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceHostSettings : public CORE::CIConf
     UInt32 maxSessions;                      /**< client sessions in total; default 64 */
     UInt32 maxSessionsPerDevice;             /**< client sessions per device; default 4 */
     UInt32 maxBulkLinksPerSession;           /**< bulk channels attached to a client session; default 2 */
+    DRN::CDRNPlanSettings plan;              /**< child "plan": the machinery of the links of the session listener, control and bulk channels alike as they are links of one node. Without a machinery or preset "throughput", as these links carry the files of the shares. On "tcp://" links the transport acknowledges and recovers, the machinery changes nothing there */
+    UInt32 receiveBytesPerSecond;            /**< the rate a peer is expected to reach, for the limits per link of the security policy (CDRNSecurityPolicy::SetLimitsForReceiveRate()); 0 keeps the limits as they are; default 0. The policy is part of what a device gets when it pairs and both ends compare it: after a change the paired devices are refused until they pair again */
     UInt32 eventRetentionEvents;             /**< events kept per client session; default 4096 */
     UInt64 eventRetentionBytes;              /**< bytes of events kept per client session; default 2097152 */
     UInt64 sessionBudgetBytes;               /**< bytes of all client sessions (rings and extensions); suspended ones are evicted beyond it; default 268435456 */

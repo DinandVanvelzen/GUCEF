@@ -391,6 +391,92 @@ ShareSettings( const CORE::CString& mountPoint, UInt32 channel = DRNUTILS::CRemo
     return settings;
 }
 
+/** The machinery of the links of the node of a session */
+CORE::CString
+MachineryOf( DRN::CDRNSession* session )
+{
+    if ( GUCEF_NULL == session )
+        return CORE::CString();
+    MT::CScopeMutex nodeLock( session->GetNode().GetLock() );
+    return session->GetNode().GetLinkSettings().plan.machinery;
+}
+
+/** The limits of the policy of the node of a session */
+DRN::CDRNPolicyLimits
+LimitsOf( DRN::CDRNSession* session )
+{
+    if ( GUCEF_NULL == session )
+        return DRN::CDRNPolicyLimits();
+    MT::CScopeMutex nodeLock( session->GetNode().GetLock() );
+    return session->GetNode().GetSettings().securityPolicy.limits;
+}
+
+class CBulkAttached : public CCondition
+{
+    public:
+
+    const DRNUTILS::CRemoteServiceConnection& connection;
+    explicit CBulkAttached( const DRNUTILS::CRemoteServiceConnection& c ) : connection( c ) {}
+    virtual bool IsMet( void ) GUCEF_VIRTUAL_OVERRIDE { return GUCEF_NULL != connection.GetDrnSession( 1 ); }
+};
+
+/** A mounted share of a connection, read once through the VFS; false when it does not come online or reads other bytes */
+bool
+ReadsThroughMount( VFS::CVFS& vfs, DRNUTILS::CRemoteShareMount& mount, CShareClient& client, CShareWorld& shared, const CORE::CString& mountPoint, UInt32 size, UInt8 seed )
+{
+    CORE::CString error;
+    if ( !mount.Start( shared.credentials.drnSessionName, error ) || !client.connection.StartConnect( shared.credentials, error ) )
+        return false;
+    CShareIs online( mount, DRNUTILS::REMOTESHARE_ONLINE );
+    if ( !PumpUntil( online, 20000 ) )
+        return false;
+    return VfsFileReads( vfs, mountPoint + "/a.bin", size, seed );
+}
+
+/** Packets the client's link to the service sent and received while a mounted share read a file; 0 when it could not */
+UInt64
+PacketsOfTcpRead( VFS::CVFS& vfs, const CORE::CString& worldName, const CORE::CString& machinery, CORE::CString& endpoint )
+{
+    const UInt32 size = 4 * 1024 * 1024;
+    CShareWorld shared( worldName );
+    shared.world.settings.plan.machinery = machinery;
+    if ( !shared.Start() || !WriteSeeded( shared.Path( "a.bin" ), 100, 5 ) || !WriteSeeded( shared.Path( "large.bin" ), size, 6 ) )
+        return 0;
+    DRNUTILS::CRemoteServiceConnectionSettings settings = shared.world.ClientSettings();
+    settings.plan.machinery = machinery;
+    CShareClient client( shared.world.pulse, settings );
+    DRNUTILS::CRemoteShareMount mount( client.connection, ShareSettings( "rs/tcp" ) );
+    if ( !ReadsThroughMount( vfs, mount, client, shared, "rs/tcp", 100, 5 ) )
+        return 0;
+
+    DRN::CDRNSession* session = client.connection.GetDrnSession( 0 );
+    if ( MachineryOf( session ) != machinery || MachineryOf( shared.world.host->GetDrnSession() ) != machinery )
+        return 0;
+    CORE::CDataNode before;
+    CORE::CDataNode after;
+    {
+        MT::CScopeMutex nodeLock( session->GetNode().GetLock() );
+        DRN::CDRNPeerLinkPtr link = session->GetLinkToMember( session->GetSequencerPeerId() );
+        if ( link.IsNULL() )
+            return 0;
+        link->GetTelemetry( before );
+    }
+    if ( !VfsFileReads( vfs, "rs/tcp/large.bin", size, 6 ) )
+        return 0;
+    {
+        MT::CScopeMutex nodeLock( session->GetNode().GetLock() );
+        DRN::CDRNPeerLinkPtr link = session->GetLinkToMember( session->GetSequencerPeerId() );
+        if ( link.IsNULL() )
+            return 0;
+        link->GetTelemetry( after );
+    }
+    endpoint = after.GetAttributeValueOrChildValueByName( "remoteEndpoint" ).AsString();
+    mount.Stop();
+    client.connection.Close( true );
+    return after.GetAttributeValueOrChildValueByName( "packetsSent" ).AsUInt64() + after.GetAttributeValueOrChildValueByName( "packetsReceived" ).AsUInt64() -
+           before.GetAttributeValueOrChildValueByName( "packetsSent" ).AsUInt64() - before.GetAttributeValueOrChildValueByName( "packetsReceived" ).AsUInt64();
+}
+
 }; /* anonymous namespace */
 
 /*-------------------------------------------------------------------------//
@@ -1139,6 +1225,293 @@ PerformDrnUtilsRemoteShareTests( void )
         attribute.SetAttribute( "mountPoint", CORE::CString( "x" ) );
         ASSERT_FALSE( mounts.LoadConfig( attribute, error ) );
         ASSERT_TRUE( 2 == mounts.GetEntryCount() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "RemoteShare-9 machinery by default: throughput at the serving node and on the channel that carries the files, balanced on a control channel beside a bulk channel; the receive limits are those of a policy without a receive rate" )
+    try
+    {
+        GUCEF_TESTFW_SKIP_IF( !RpcTestJsonCodecAvailable(), "the JSON codec plugin is not available" );
+        for ( UInt32 bulk=0; bulk<2; ++bulk )
+        {
+            CShareWorld shared( 0 == bulk ? "share9a" : "share9b" );
+            REQUIRE_TRUE( shared.Start() );
+            REQUIRE_TRUE( WriteSeeded( shared.Path( "a.bin" ), 90000, 13 ) );
+            CShareClient client( shared.world.pulse, shared.world.ClientSettings( bulk ) );
+            DRNUTILS::CRemoteShareMount mount( client.connection, ShareSettings( "rs/nine" ) );
+            REQUIRE_TRUE( ReadsThroughMount( vfs, mount, client, shared, "rs/nine", 90000, 13 ) );
+            ASSERT_TRUE( bulk == mount.GetChannel() );
+            ASSERT_TRUE( MachineryOf( shared.world.host->GetDrnSession() ) == "throughput" );
+            ASSERT_TRUE( MachineryOf( client.connection.GetDrnSession( 0 ) ) == ( 0 == bulk ? "throughput" : "balanced" ) );
+            if ( 0 != bulk )
+            {
+                ASSERT_TRUE( MachineryOf( client.connection.GetDrnSession( 1 ) ) == "throughput" );
+            }
+            const DRN::CDRNPolicyLimits usual = DRN::CDRNSecurityPolicy().limits;
+            ASSERT_TRUE( LimitsOf( shared.world.host->GetDrnSession() ).maxBytesPerSecond == usual.maxBytesPerSecond );
+            ASSERT_TRUE( LimitsOf( shared.world.host->GetDrnSession() ).maxMessagesPerSecond == usual.maxMessagesPerSecond );
+            ASSERT_TRUE( LimitsOf( client.connection.GetDrnSession( bulk ) ).maxBytesPerSecond == usual.maxBytesPerSecond );
+            mount.Stop();
+            client.connection.Close( true );
+        }
+    }
+    catch ( ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "RemoteShare-10 each machinery and a preset, set at both ends: the links are made with it and the mounted share reads the file" )
+    try
+    {
+        GUCEF_TESTFW_SKIP_IF( !RpcTestJsonCodecAvailable(), "the JSON codec plugin is not available" );
+        const char* const choices[] = { "latency", "balanced", "throughput" };
+        for ( UInt32 i=0; i<4; ++i )
+        {
+            const bool preset = 3 == i;
+            const CORE::CString expected( preset ? "balanced" : choices[ i ] );
+            CShareWorld shared( "share10_" + CORE::ToString( i ) );
+            if ( preset )
+            {
+                // the preset echoes every 2 s, the link timeout has to be above that
+                shared.world.settings.plan.preset = "mobile";
+                shared.world.settings.linkTimeoutMs = 15000;
+            }
+            else
+                shared.world.settings.plan.machinery = expected;
+            REQUIRE_TRUE( shared.Start() );
+            REQUIRE_TRUE( WriteSeeded( shared.Path( "a.bin" ), 150000, (UInt8) ( 20 + i ) ) );
+            DRNUTILS::CRemoteServiceConnectionSettings settings = shared.world.ClientSettings( 1 );
+            if ( preset )
+            {
+                settings.plan.preset = settings.bulkPlan.preset = "mobile";
+                settings.linkTimeoutMs = 15000;
+            }
+            else
+                settings.plan.machinery = settings.bulkPlan.machinery = expected;
+            CShareClient client( shared.world.pulse, settings );
+            DRNUTILS::CRemoteShareMount mount( client.connection, ShareSettings( "rs/ten" ) );
+            REQUIRE_TRUE( ReadsThroughMount( vfs, mount, client, shared, "rs/ten", 150000, (UInt8) ( 20 + i ) ) );
+            ASSERT_TRUE( MachineryOf( shared.world.host->GetDrnSession() ) == expected );
+            ASSERT_TRUE( MachineryOf( client.connection.GetDrnSession( 0 ) ) == expected );
+            ASSERT_TRUE( MachineryOf( client.connection.GetDrnSession( 1 ) ) == expected );
+            mount.Stop();
+            client.connection.Close( true );
+        }
+    }
+    catch ( ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "RemoteShare-11 different machineries at the two ends give a working connection" )
+    try
+    {
+        GUCEF_TESTFW_SKIP_IF( !RpcTestJsonCodecAvailable(), "the JSON codec plugin is not available" );
+        CShareWorld shared( "share11" );
+        shared.world.settings.plan.machinery = "latency";
+        REQUIRE_TRUE( shared.Start() );
+        REQUIRE_TRUE( WriteSeeded( shared.Path( "a.bin" ), 120000, 31 ) );
+        DRNUTILS::CRemoteServiceConnectionSettings settings = shared.world.ClientSettings( 1 );
+        settings.plan.machinery = "throughput";
+        settings.bulkPlan.machinery = "balanced";
+        CShareClient client( shared.world.pulse, settings );
+        DRNUTILS::CRemoteShareMount mount( client.connection, ShareSettings( "rs/eleven" ) );
+        REQUIRE_TRUE( ReadsThroughMount( vfs, mount, client, shared, "rs/eleven", 120000, 31 ) );
+        ASSERT_TRUE( MachineryOf( shared.world.host->GetDrnSession() ) == "latency" );
+        ASSERT_TRUE( MachineryOf( client.connection.GetDrnSession( 0 ) ) == "throughput" );
+        ASSERT_TRUE( MachineryOf( client.connection.GetDrnSession( 1 ) ) == "balanced" );
+        mount.Stop();
+        client.connection.Close( true );
+    }
+    catch ( ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "RemoteShare-12 an unknown machinery or preset is refused at the start with the name in the reason, at both ends" )
+    try
+    {
+        GUCEF_TESTFW_SKIP_IF( !RpcTestJsonCodecAvailable(), "the JSON codec plugin is not available" );
+        CShareWorld shared( "share12" );
+        REQUIRE_TRUE( shared.Start() );
+        CORE::CString error;
+        for ( UInt32 i=0; i<3; ++i )
+        {
+            DRNUTILS::CRemoteServiceHostSettings settings = shared.world.settings;
+            settings.serviceName = "gucef.test.refused";
+            settings.drnSessionName = "refused-test";
+            settings.sessionPort = TESTFW::FindFreeTcpAndUdpPort( 0 );
+            settings.sessionEndpoints.clear();
+            if ( 0 == i )
+                settings.plan.machinery = "warp";
+            else
+            if ( 1 == i )
+                settings.plan.preset = "warp";
+            else
+                settings.plan.connections.push_back( DRN::CDRNConnectionSettings( "warp" ) );
+            DRNUTILS::CRemoteServiceHost host( shared.world.pulse, settings );
+            host.SetStateDirectory( CORE::CombinePath( shared.world.directory, "refused" ) );
+            error.Clear();
+            ASSERT_FALSE( host.Start( error ) );
+            ASSERT_TRUE( 0 <= error.HasSubstr( "plan" ) );
+            ASSERT_TRUE( 0 <= error.HasSubstr( "warp" ) );
+            ASSERT_TRUE( GUCEF_NULL == host.GetNode() );
+            host.Stop();
+        }
+        for ( UInt32 i=0; i<2; ++i )
+        {
+            DRNUTILS::CRemoteServiceConnectionSettings settings = shared.world.ClientSettings( 1 );
+            if ( 0 == i )
+                settings.plan.preset = "warp";
+            else
+                settings.bulkPlan.machinery = "warp";
+            CShareClient client( shared.world.pulse, settings );
+            error.Clear();
+            ASSERT_FALSE( client.connection.StartConnect( shared.credentials, error ) );
+            ASSERT_TRUE( 0 <= error.HasSubstr( 0 == i ? "the setting plan" : "the setting bulkPlan" ) );
+            ASSERT_TRUE( 0 <= error.HasSubstr( "warp" ) );
+            ASSERT_TRUE( DRNUTILS::REMOTECONNECTION_FAILED == client.connection.GetState() );
+            client.connection.Close( true );
+        }
+    }
+    catch ( ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "RemoteShare-13 the settings plan, bulkPlan and receiveBytesPerSecond: a configuration round trip; a plan that cannot be read is refused and leaves the settings" )
+    try
+    {
+        DRNUTILS::CRemoteServiceHostSettings hostSettings;
+        hostSettings.plan.machinery = "latency";
+        hostSettings.receiveBytesPerSecond = 123456789;
+        CORE::CDataNode hostConfig;
+        REQUIRE_TRUE( hostSettings.SaveConfig( hostConfig ) );
+        DRNUTILS::CRemoteServiceHostSettings hostLoaded;
+        ASSERT_TRUE( hostLoaded.plan.machinery.IsNULLOrEmpty() );
+        ASSERT_TRUE( 0 == hostLoaded.receiveBytesPerSecond );
+        ASSERT_TRUE( hostLoaded.LoadConfig( hostConfig ) );
+        ASSERT_TRUE( hostLoaded.plan.machinery == "latency" );
+        ASSERT_TRUE( 123456789 == hostLoaded.receiveBytesPerSecond );
+
+        DRNUTILS::CRemoteServiceConnectionSettings clientSettings;
+        clientSettings.plan.machinery = "latency";
+        clientSettings.bulkPlan.preset = "mobile";
+        CORE::CDataNode clientConfig;
+        REQUIRE_TRUE( clientSettings.SaveConfig( clientConfig ) );
+        DRNUTILS::CRemoteServiceConnectionSettings clientLoaded;
+        ASSERT_TRUE( clientLoaded.LoadConfig( clientConfig ) );
+        ASSERT_TRUE( clientLoaded.plan.machinery == "latency" );
+        ASSERT_TRUE( clientLoaded.bulkPlan.preset == "mobile" );
+
+        // a value where a section belongs, and a section with a key that is not one of a plan
+        CORE::CDataNode value;
+        value.SetAttribute( "plan", CORE::CString( "throughput" ) );
+        ASSERT_FALSE( clientLoaded.LoadConfig( value ) );
+        ASSERT_FALSE( hostLoaded.LoadConfig( value ) );
+        CORE::CDataNode unknown;
+        unknown.AddChild( "bulkPlan", GUCEF_DATATYPE_OBJECT )->SetAttribute( "machinry", CORE::CString( "balanced" ) );
+        ASSERT_FALSE( clientLoaded.LoadConfig( unknown ) );
+        CORE::CDataNode unknownHost;
+        unknownHost.AddChild( "plan", GUCEF_DATATYPE_OBJECT )->SetAttribute( "machinry", CORE::CString( "balanced" ) );
+        ASSERT_FALSE( hostLoaded.LoadConfig( unknownHost ) );
+        ASSERT_TRUE( clientLoaded.plan.machinery == "latency" );
+        ASSERT_TRUE( clientLoaded.bulkPlan.preset == "mobile" );
+        ASSERT_TRUE( hostLoaded.plan.machinery == "latency" );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "RemoteShare-14 the receive rate of the host is part of the policy a paired device takes over; a device paired under another rate is refused for its policy" )
+    try
+    {
+        GUCEF_TESTFW_SKIP_IF( !RpcTestJsonCodecAvailable(), "the JSON codec plugin is not available" );
+        const UInt32 rate = 200 * 1024 * 1024;
+        DRN::CDRNSecurityPolicy forRate;
+        REQUIRE_TRUE( forRate.SetLimitsForReceiveRate( rate ) );
+        const UInt32 limit = forRate.limits.maxBytesPerSecond;
+        ASSERT_TRUE( limit >= rate );
+        CShareWorld shared( "share14" );
+        shared.world.settings.receiveBytesPerSecond = rate;
+        REQUIRE_TRUE( shared.Start() );
+        REQUIRE_TRUE( WriteSeeded( shared.Path( "a.bin" ), 80000, 41 ) );
+        DRN::CDRNSecurityPolicy paired;
+        REQUIRE_TRUE( paired.LoadConfig( shared.credentials.securityPolicy ) );
+        ASSERT_TRUE( limit == paired.limits.maxBytesPerSecond );
+        {
+            CShareClient client( shared.world.pulse, shared.world.ClientSettings() );
+            DRNUTILS::CRemoteShareMount mount( client.connection, ShareSettings( "rs/fourteen" ) );
+            REQUIRE_TRUE( ReadsThroughMount( vfs, mount, client, shared, "rs/fourteen", 80000, 41 ) );
+            ASSERT_TRUE( limit == LimitsOf( shared.world.host->GetDrnSession() ).maxBytesPerSecond );
+            ASSERT_TRUE( limit == LimitsOf( client.connection.GetDrnSession( 0 ) ).maxBytesPerSecond );
+            mount.Stop();
+            client.connection.Close( true );
+        }
+        shared.world.StopHost();
+        shared.world.settings.receiveBytesPerSecond = rate / 2;
+        REQUIRE_TRUE( shared.world.StartHost() );
+        CShareClient client( shared.world.pulse, shared.world.ClientSettings() );
+        CORE::CString error;
+        REQUIRE_TRUE( client.connection.StartConnect( shared.credentials, error ) );
+        ASSERT_TRUE( shared.world.WaitFor( client.connection, DRNUTILS::REMOTECONNECTION_FAILED, 20000 ) );
+        DRNUTILS::CRemoteServiceChannel* channel = client.connection.GetChannel( 0 );
+        ASSERT_TRUE( GUCEF_NULL != channel && 0 <= channel->GetLastLinkText().HasSubstr( "security policies differ" ) );
+        client.connection.Close( true );
+    }
+    catch ( ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "RemoteShare-15 on the tcp:// links of a remote service the machinery leaves the traffic as it is: a read takes the same packets with balanced and with throughput" )
+    try
+    {
+        GUCEF_TESTFW_SKIP_IF( !RpcTestJsonCodecAvailable(), "the JSON codec plugin is not available" );
+        CORE::CString endpoint;
+        const UInt64 balanced = PacketsOfTcpRead( vfs, "share15a", "balanced", endpoint );
+        ASSERT_TRUE( 0 <= endpoint.HasSubstr( "tcp://" ) );
+        const UInt64 throughput = PacketsOfTcpRead( vfs, "share15b", "throughput", endpoint );
+        ASSERT_TRUE( 0 <= endpoint.HasSubstr( "tcp://" ) );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RemoteShare-15: packets of a 4 MiB read over tcp://, balanced " << balanced << ", throughput " << throughput );
+        REQUIRE_TRUE( 0 != balanced && 0 != throughput );
+        const UInt64 difference = balanced > throughput ? balanced - throughput : throughput - balanced;
+        ASSERT_TRUE( difference <= balanced / 4 + 5 );
+    }
+    catch ( ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
     }
     catch ( ... )
     {

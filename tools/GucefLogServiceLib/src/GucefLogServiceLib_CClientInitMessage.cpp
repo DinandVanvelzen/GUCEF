@@ -45,6 +45,16 @@ namespace LOGSERVICELIB {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** The bytes of the text without its terminator: a length in characters is another number for text beyond ASCII */
+static CORE::UInt32
+GetTextSize( const CORE::CString& text )
+{GUCEF_TRACE;
+
+    return text.ByteSize() > 0 ? text.ByteSize() - 1 : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CClientInitMessage::CClientInitMessage( void )
     : m_processName(),
       m_processId(),
@@ -76,10 +86,10 @@ CORE::UInt32
 CClientInitMessage::GetStreamedSize( void ) const
 {GUCEF_TRACE;
 
-    return m_processName.Length()   +
-           m_processId.Length()     +
-           m_appName.Length()       +
-           m_clientVersion.Length() +
+    return GetTextSize( m_processName ) +
+           GetTextSize( m_processId ) +
+           GetTextSize( m_appName ) +
+           GetTextSize( m_clientVersion ) +
            22;   // 1 + 4 for msg size field + 1 for msg type + str lengths + 4 bytes for size per str
 }
 
@@ -108,28 +118,28 @@ CClientInitMessage::WriteToBuffer( CORE::CDynamicBuffer& outputBuffer ,
     error = 1 != outputBuffer.CopyFrom( offset, 1, &msgType );
     if ( error ) return false;
     offset += 1;
-    strLength = m_clientVersion.Length();
+    strLength = GetTextSize( m_clientVersion );
     error = 4 != outputBuffer.CopyFrom( offset, 4, &strLength );
     if ( error ) return false;
     offset += 4;
     error = strLength != outputBuffer.CopyFrom( offset, strLength, m_clientVersion.C_String() );
     if ( error ) return false;
     offset += strLength;
-    strLength = m_appName.Length();
+    strLength = GetTextSize( m_appName );
     error = 4 != outputBuffer.CopyFrom( offset, 4, &strLength );
     if ( error ) return false;
     offset += 4;
     error = strLength != outputBuffer.CopyFrom( offset, strLength, m_appName.C_String() );
     if ( error ) return false;
     offset += strLength;
-    strLength = m_processName.Length();
+    strLength = GetTextSize( m_processName );
     error = 4 != outputBuffer.CopyFrom( offset, 4, &strLength );
     if ( error ) return false;
     offset += 4;
     error = strLength != outputBuffer.CopyFrom( offset, strLength, m_processName.C_String() );
     if ( error ) return false;
     offset += strLength;
-    strLength = m_processId.Length();
+    strLength = GetTextSize( m_processId );
     error = 4 != outputBuffer.CopyFrom( offset, 4, &strLength );
     if ( error ) return false;
     offset += 4;

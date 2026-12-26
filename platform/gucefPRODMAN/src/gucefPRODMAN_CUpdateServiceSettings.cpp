@@ -53,6 +53,16 @@
 
 #include "gucefPRODMAN_CUpdateServiceSettings.h"
 
+#ifndef GUCEF_DRN_CDRNTHROUGHPUTMACHINERY_H
+#include "gucefDRN_CDRNThroughputMachinery.h"
+#define GUCEF_DRN_CDRNTHROUGHPUTMACHINERY_H
+#endif /* GUCEF_DRN_CDRNTHROUGHPUTMACHINERY_H ? */
+
+#ifndef GUCEF_DRNUTILS_CREMOTESERVICECONNECTIONSETTINGS_H
+#include "gucefDRNUTILS_CRemoteServiceConnectionSettings.h"
+#define GUCEF_DRNUTILS_CREMOTESERVICECONNECTIONSETTINGS_H
+#endif /* GUCEF_DRNUTILS_CREMOTESERVICECONNECTIONSETTINGS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -94,7 +104,7 @@ const char* const ServiceControlKeys[] = { "command", "scope" };
 const char* const SelfUpdateKeys[] = { "launchCommand", "launchOptions", "copyToHelperDirectory", "keepCopies" };
 const char* const HealthKeys[] = { "httpEnabled", "bindAddress", "port", "checkDetails", "checkIntervalMs", "stalenessMs" };
 const char* const HubKeys[] = { "enabled", "discovery", "addresses", "key", "service", "session", "credentials", "credentialDirectory", "name",
-                                "discoveryServiceType", "pollIntervalMs", "reconnectBaseMs", "reconnectMaxMs", "refusedRetryMs",
+                                "discoveryServiceType", "pollIntervalMs", "reconnectBaseMs", "reconnectMaxMs", "plan", "refusedRetryMs",
                                 "unsupportedRetryMs", "discoveryIntervalMs" };
 const char* const LoggingKeys[] = { "logFile", "minimalLogLevel", "maxRolloverFiles" };
 
@@ -289,6 +299,12 @@ CUpdateServiceSettings::SHub::IsValid( CORE::CString& reason ) const
             reason = "the section Hub has the address \"" + addresses[ i ] + "\", which is not host:port";
             return false;
         }
+    }
+    CORE::CString planProblem;
+    if ( !DRNUTILS::CRemoteServiceConnectionSettings::CheckLinkPlan( DRNUTILS::CRemoteServiceConnectionSettings::MakeLinkPlan( plan, DRN::CDRNThroughputMachinery::MachineryName ), planProblem ) )
+    {
+        reason = "the section Hub has a plan that cannot be used: " + planProblem;
+        return false;
     }
     if ( !key.IsNULLOrEmpty() && !CORE::IsLowerHexDigest( key.Lowercase(), 64 ) )
     {
@@ -793,6 +809,11 @@ CUpdateServiceSettings::Load( const CORE::CDataNode& config, CORE::CString& erro
         hub.refusedRetryMs = section->GetAttributeValueOrChildValueByName( "refusedRetryMs" ).AsUInt32( hub.refusedRetryMs, true );
         hub.unsupportedRetryMs = section->GetAttributeValueOrChildValueByName( "unsupportedRetryMs" ).AsUInt32( hub.unsupportedRetryMs, true );
         hub.discoveryIntervalMs = section->GetAttributeValueOrChildValueByName( "discoveryIntervalMs" ).AsUInt32( hub.discoveryIntervalMs, true );
+        if ( !DRNUTILS::CRemoteServiceConnectionSettings::LoadPlanSection( *section, "plan", hub.plan ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "UpdateServiceSettings: the section Hub has a plan that cannot be read" );
+            return false;
+        }
     }
 
     section = config.FindChild( "Logging" );
@@ -953,6 +974,8 @@ CUpdateServiceSettings::Serialize( CORE::CDataNode& domRootNode                 
     node->SetAttribute( "refusedRetryMs", hub.refusedRetryMs );
     node->SetAttribute( "unsupportedRetryMs", hub.unsupportedRetryMs );
     node->SetAttribute( "discoveryIntervalMs", hub.discoveryIntervalMs );
+    if ( !DRNUTILS::CRemoteServiceConnectionSettings::SavePlanSection( *node, "plan", hub.plan ) )
+        return false;
 
     node = domRootNode.AddChild( "Logging", GUCEF_DATATYPE_OBJECT );
     if ( GUCEF_NULL == node )

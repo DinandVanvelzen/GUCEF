@@ -24,6 +24,33 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#define GUCEF_TESTFW_IMPL
+
+#ifndef GUCEF_MACROS_H
+#include "gucef_macros.h"
+#define GUCEF_MACROS_H
+#endif /* GUCEF_MACROS_H ? */
+
+#ifndef GUCEF_TEST_FRAMEWORK_H
+#include "gucef_test_framework.h"
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
+
+#ifndef GUCEF_TEST_LOG_CALLBACK_H
+#include "gucef_test_log_callback.h"
+#define GUCEF_TEST_LOG_CALLBACK_H
+#endif /* GUCEF_TEST_LOG_CALLBACK_H ? */
+
+#ifndef GUCEF_CORE_H
+#include "gucefCORE.h"
+#define GUCEF_CORE_H
+#endif /* GUCEF_CORE_H ? */
+
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
 #ifndef GUCEF_OSMAIN_H
 #include "gucef_osmain.h"
 #define GUCEF_OSMAIN_H
@@ -93,6 +120,8 @@
 #define GUCEF_LOGSERVICE_CLOGMSGSIMULATIONTASK_H
 #endif /* GUCEF_LOGSERVICE_CLOGMSGSIMULATIONTASK_H ? */
 
+#include "TestLogService.h"
+
 using namespace GUCEF;
 
 /*-------------------------------------------------------------------------//
@@ -101,8 +130,6 @@ using namespace GUCEF;
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-const bool defaultShowConsoleState = true;
-const bool defaultUseConsoleLoggerState = true;
 CORE::UInt16 defaultListnenPort = 43557;
 
 #ifdef GUCEF_DEBUG_MODE
@@ -143,57 +170,12 @@ ParseParams( const int argc                 ,
 
 /*-------------------------------------------------------------------------*/
 
-GUCEF_OSMAIN_BEGIN
+/** Runs a server and a task that logs through the client plugin until the application is asked to stop */
+static int
+RunSimulation( const CORE::CValueList& keyValueList, int argc, char* argv[] )
 {GUCEF_TRACE;
 
     int appRetValue = 0;
-    
-    #ifdef GUCEF_CALLSTACK_TRACING
-    CORE::GUCEF_LogStackTo( "GucefLogService_TestApp_Callstack.cvs" );
-    CORE::GUCEF_SetStackLoggingInCvsFormat( 1 );
-    CORE::GUCEF_SetStackLogging( 1 );
-    #endif /* GUCEF_CALLSTACK_TRACING ? */
-
-    CORE::CString logFilename = GUCEF::CORE::RelativePath( "$CURWORKDIR$" );
-    CORE::AppendToPath( logFilename, "GucefLogService_TestApp_Log.txt" );
-    CORE::CFileAccess logFileAccess( logFilename, "w" );
-
-    CORE::CStdLogger logger( logFileAccess );
-    CORE::CCoreGlobal::Instance()->GetLogManager().AddLogger( &logger );
-
-    // Parse the application parameters
-    CORE::CValueList keyValueList;
-    ParseParams( argc, argv, keyValueList );
-
-    CORE::CPlatformNativeConsoleWindow consoleWindow;
-    bool showConsole = defaultShowConsoleState;
-    if ( keyValueList.HasKey( "showConsole" ) )
-    {
-        showConsole = CORE::StringToBool( keyValueList.GetValue( "showConsole" ) );
-    }
-    if ( showConsole )
-    {
-        consoleWindow.CreateConsole();
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "GucefLogService_TestApp: Enabled console window" );
-    }
-
-    // Do we want to use the console logger?
-    CORE::CPlatformNativeConsoleLogger* consoleOut = GUCEF_NULL;
-    bool useConsoleLogger = defaultUseConsoleLoggerState;
-    if ( keyValueList.HasKey( "useConsoleLogger" ) )
-    {
-        showConsole = CORE::StringToBool( keyValueList.GetValue( "useConsoleLogger" ) );
-    }
-    if ( showConsole )
-    {
-        consoleOut = new CORE::CPlatformNativeConsoleLogger();
-        CORE::CCoreGlobal::Instance()->GetLogManager().AddLogger( consoleOut->GetLogger() );
-
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "GucefLogService_TestApp: Enabled console output" );
-    }
-
-    // Flush bootstrap logging now that we attached all our loggers
-    CORE::CCoreGlobal::Instance()->GetLogManager().FlushBootstrapLogEntriesToLogs();
 
     // Get the desired listnen port for the server
     CORE::UInt16 serverListnenPort = defaultListnenPort;
@@ -243,26 +225,75 @@ GUCEF_OSMAIN_BEGIN
             else
             {
                 GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GucefLogService_TestApp: Failed to start simulated logging task" );
+                appRetValue = 1;
             }
             taskManager.UnregisterTaskConsumerFactory( LOGSERVICE::CLogMsgSimulationTask::TaskType );
         }
         else
         {
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GucefLogService_TestApp: Unable to locate and load the client plugin" );
+            appRetValue = 1;
         }
         logServiceServer.UnregisterLogger( &fileLogger );
     }
     else
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GucefLogService_TestApp: Unable to start server listning on port" );
-    }            
-
-    CORE::CCoreGlobal::Instance()->GetLogManager().ClearLoggers();
-
-    delete consoleOut;
-    consoleOut = GUCEF_NULL;
+        appRetValue = 1;
+    }
 
     return appRetValue;
 }
-GUCEF_OSMAIN_END
 
+/*-------------------------------------------------------------------------*/
+
+GUCEF_OSMAIN_BEGIN
+{GUCEF_TRACE;
+
+    int appRetValue = 1;
+    try
+    {
+        CORE::CString logFilename = CORE::RelativePath( "$CURWORKDIR$" );
+        CORE::AppendToPath( logFilename, "GucefLogService_TestApp_Log.txt" );
+        CORE::CFileAccess logFileAccess( logFilename, "w" );
+
+        CORE::CStdLogger logger( logFileAccess );
+        CORE::CCoreGlobal::Instance()->GetLogManager().AddLogger( &logger );
+
+        CORE::CPlatformNativeConsoleLogger consoleOut;
+        if ( GUCEF_APP_TYPE == GUCEF_APP_TYPE_CONSOLE )
+            CORE::CCoreGlobal::Instance()->GetLogManager().AddLogger( consoleOut.GetLogger() );
+
+        CORE::CCoreGlobal::Instance()->GetLogManager().FlushBootstrapLogEntriesToLogs();
+
+        CORE::CValueList keyValueList;
+        ParseParams( argc, argv, keyValueList );
+
+        if ( keyValueList.HasKey( "simulate" ) && CORE::StringToBool( keyValueList.GetValue( "simulate" ) ) )
+        {
+            appRetValue = RunSimulation( keyValueList, argc, argv );
+        }
+        else
+        {
+            GUCEF_TESTFW_INIT( "GucefLogService_TestApp" );
+            GUCEF_TESTFW_SET_CALLBACK( TESTFW::TestFrameworkLogCallback, GUCEF_NULL );
+
+            PerformLogServiceTests();
+
+            CORE::CLogStreamScope::FlushLogs();
+
+            CORE::CString xmlPath = CORE::RelativePath( "$CURWORKDIR$" );
+            CORE::AppendToPath( xmlPath, "GucefLogService_TestApp_Results.xml" );
+            GUCEF_TESTFW_WRITE_RESULTS( xmlPath.C_String() );
+            appRetValue = GUCEF_TESTFW_EXITCODE;
+        }
+        CORE::CCoreGlobal::Instance()->GetLogManager().ClearLoggers();
+    }
+    catch ( ... )
+    {
+        CORE::ShowErrorMessage( "Unknown exception"                                                                 ,
+                                "Unhandled exception during program execution, the application will now terminate"  );
+    }
+    return appRetValue;
+}
+GUCEF_OSMAIN_END

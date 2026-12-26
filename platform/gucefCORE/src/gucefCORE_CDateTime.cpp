@@ -45,7 +45,6 @@
 
     #include <climits>
 
-    #define sscanf_s    sscanf
     #define sprintf_s( s, ss, f, ... )   sprintf( s, f, __VA_ARGS__ )
 
 #endif
@@ -363,7 +362,7 @@ class GUCEF_CORE_PRIVATE_CPP COSDateTimeUtils
         // timegm() normalizes the struct which resets tm_gmtoff, so take the offset first
         long gmtOffsetInSecs = time.tm_gmtoff;
         tspec.tv_sec = ::timegm( &time ) - gmtOffsetInSecs; // <- this converts to UTC
-        tspec.tv_nsec = datetime.GetMilliseconds() * 1000000;
+        tspec.tv_nsec = (long) ( (Int64) datetime.GetMilliseconds() * 1000000 );
     }
 
     static void TimespecToDateTime( const struct ::timespec& tspec, CDateTime& datetime )
@@ -1130,6 +1129,41 @@ CDateTime::GetTime( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+// Reads the decimal digits at the given position of a text that does not have to be terminated: at least minDigits and no
+// more than maxDigits of them. Of a longer number the value stops at 9999999, which no part of a date or time can be
+static bool
+ReadIsoDigits( const char* text, UInt32 textSize, UInt32& position, UInt32 minDigits, UInt32 maxDigits, Int32& value )
+{GUCEF_TRACE;
+
+    static const Int32 maxValue = 9999999;
+    Int32 number = 0;
+    UInt32 digits = 0;
+    while ( digits < maxDigits && position < textSize && text[ position ] >= '0' && text[ position ] <= '9' )
+    {
+        number = number * 10 + ( text[ position ] - '0' );
+        if ( number > maxValue )
+            number = maxValue;
+        ++position;
+        ++digits;
+    }
+    if ( digits < minDigits )
+        return false;
+    value = number;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+// A part of a date or time as ISO 8601 writes it: never negative and never wider than its field
+static UInt32
+ClampIsoPart( Int32 value, Int32 maxValue )
+{GUCEF_TRACE;
+
+    return (UInt32) ( value < 0 ? 0 : ( value > maxValue ? maxValue : value ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
 // Returns the nr of bytes occupied by the timezone offset description 
 // the actual timezone offset is stored in the tzOffset output parameter
 // if no timezone offset is found, the tzOffset is set to 0 and -1 is returned
@@ -1156,8 +1190,9 @@ TimezoneOffsetInMinsFromIso8601DateTimeStringRemnant( const char* sourceBuffer, 
         {
             Int32 hours = 0;
             Int32 minutes = 0;
-            int readParts = sscanf_s( sourceBuffer+1, "%02d%*c%02d", &hours, &minutes );
-            if ( readParts == 2 )
+            UInt32 position = 1;
+            if ( ReadIsoDigits( sourceBuffer, sourceBufferSize, position, 1, 2, hours ) &&
+                 ReadIsoDigits( sourceBuffer, sourceBufferSize, ++position, 1, 2, minutes ) )
             {
                 minutes += hours * 60;
                 if ( *sourceBuffer == '-' )
@@ -1280,13 +1315,6 @@ CDateTime::FromIso8601DateTimeString( const void* sourceBuffer, UInt32 sourceBuf
             
             if ( ch == '\0' )
             {
-                if ( inDigitSection )
-                {
-                    Int32 number = 0;
-                    int readParts = sscanf_s( dtBuffer+digitSegmentStart, "%d", &number );
-                    if ( 1 == readParts )
-                        dtParts.push_back( number );
-                }
                 break;
             }
             else
@@ -1315,17 +1343,25 @@ CDateTime::FromIso8601DateTimeString( const void* sourceBuffer, UInt32 sourceBuf
                 if ( inDigitSection )
                 {
                     inDigitSection = false;                
+                    const UInt32 digitStart = digitSegmentStart;
                     Int32 number = 0;
-                    int readParts = sscanf_s( dtBuffer+digitSegmentStart, "%d", &number );
-                    if ( 1 == readParts )
+                    if ( ReadIsoDigits( dtBuffer, bytesScanned, digitSegmentStart, 1, bytesScanned, number ) )
                         dtParts.push_back( number );
 
-                    if ( digitSegmentStart <= 1 )
+                    if ( digitStart <= 1 )
                     {
-                        firstNumberHadMoreThanTwoDigits = bytesScanned-digitSegmentStart > 2;
+                        firstNumberHadMoreThanTwoDigits = bytesScanned-digitStart > 2;
                     }
                 }            
             }
+        }
+
+        // the number at the end of the text, with or without a terminator behind it
+        if ( inDigitSection )
+        {
+            Int32 number = 0;
+            if ( ReadIsoDigits( dtBuffer, bytesScanned, digitSegmentStart, 1, bytesScanned, number ) )
+                dtParts.push_back( number );
         }
 
         if ( dtDelims.empty() || dtParts.empty() )
@@ -1465,6 +1501,7 @@ CDateTime::FromIso8601DateTimeString( const void* sourceBuffer, UInt32 sourceBuf
         
         // first parse the primary section
         
+        UInt32 position = 0;
         if ( primarySectionLength == 6 ) 
         {
             // Non-standard and somehwat ambigious format, best effort parsing
@@ -1475,8 +1512,9 @@ CDateTime::FromIso8601DateTimeString( const void* sourceBuffer, UInt32 sourceBuf
             //
             // HHMMSS
             // Length = time(2+2+2) = 6 chars, 3 total parts of which 3 to parse
-            int readParts = sscanf_s( dtBuffer, "%02d%02d%02d", &hours, &minutes, &seconds );
-            if ( readParts != 3 )
+            if ( !ReadIsoDigits( dtBuffer, dataLength, position, 2, 2, hours )   ||
+                 !ReadIsoDigits( dtBuffer, dataLength, position, 2, 2, minutes ) ||
+                 !ReadIsoDigits( dtBuffer, dataLength, position, 2, 2, seconds ) )
                 return -1;
         }
         else
@@ -1484,8 +1522,10 @@ CDateTime::FromIso8601DateTimeString( const void* sourceBuffer, UInt32 sourceBuf
         {
             // THHMMSS
             // Length = date(4+2+2)+T+time(2+2+2) = 15 chars, 7 total parts of which 6 to parse
-            int readParts = sscanf_s( dtBuffer+1, "%02d%02d%02d", &hours, &minutes, &seconds );
-            if ( readParts != 3 )
+            position = 1;
+            if ( !ReadIsoDigits( dtBuffer, dataLength, position, 2, 2, hours )   ||
+                 !ReadIsoDigits( dtBuffer, dataLength, position, 2, 2, minutes ) ||
+                 !ReadIsoDigits( dtBuffer, dataLength, position, 2, 2, seconds ) )
                 return -1;
         }
         else
@@ -1493,8 +1533,9 @@ CDateTime::FromIso8601DateTimeString( const void* sourceBuffer, UInt32 sourceBuf
         {
             // YYYYMMDD
             // Length = date(4+2+2) = 8 chars, 3 total parts of which 3 to parse
-            int readParts = sscanf_s( dtBuffer, "%04d%02d%02d", &year, &month, &day );
-            if ( readParts != 3 )
+            if ( !ReadIsoDigits( dtBuffer, dataLength, position, 4, 4, year )  ||
+                 !ReadIsoDigits( dtBuffer, dataLength, position, 2, 2, month ) ||
+                 !ReadIsoDigits( dtBuffer, dataLength, position, 2, 2, day ) )
                 return -1;
         }
         else
@@ -1502,8 +1543,12 @@ CDateTime::FromIso8601DateTimeString( const void* sourceBuffer, UInt32 sourceBuf
         {
             // YYYYMMDDTHHMMSS
             // Length = date(4+2+2)+T+time(2+2+2) = 15 chars, 7 total parts of which 6 to parse
-            int readParts = sscanf_s( dtBuffer, "%04d%02u%02u%*c%02d%02d%02d", &year, &month, &day, &hours, &minutes, &seconds );
-            if ( readParts != 6 )
+            if ( !ReadIsoDigits( dtBuffer, dataLength, position, 4, 4, year )    ||
+                 !ReadIsoDigits( dtBuffer, dataLength, position, 2, 2, month )   ||
+                 !ReadIsoDigits( dtBuffer, dataLength, position, 2, 2, day )     ||
+                 !ReadIsoDigits( dtBuffer, dataLength, ++position, 2, 2, hours )   ||
+                 !ReadIsoDigits( dtBuffer, dataLength, position, 2, 2, minutes ) ||
+                 !ReadIsoDigits( dtBuffer, dataLength, position, 2, 2, seconds ) )
                 return -1;
         }
         else
@@ -1511,8 +1556,12 @@ CDateTime::FromIso8601DateTimeString( const void* sourceBuffer, UInt32 sourceBuf
         {
             // YYYYMMDDHHMMSS
             // Length = date(4+2+2)+time(2+2+2) = 14 chars, 6 total parts of which 6 to parse
-            int readParts = sscanf_s( dtBuffer, "%04d%02u%02u%02d%02d%02d", &year, &month, &day, &hours, &minutes, &seconds );
-            if ( readParts != 6 )
+            if ( !ReadIsoDigits( dtBuffer, dataLength, position, 4, 4, year )    ||
+                 !ReadIsoDigits( dtBuffer, dataLength, position, 2, 2, month )   ||
+                 !ReadIsoDigits( dtBuffer, dataLength, position, 2, 2, day )     ||
+                 !ReadIsoDigits( dtBuffer, dataLength, position, 2, 2, hours )   ||
+                 !ReadIsoDigits( dtBuffer, dataLength, position, 2, 2, minutes ) ||
+                 !ReadIsoDigits( dtBuffer, dataLength, position, 2, 2, seconds ) )
                 return -1;
         }
         
@@ -1520,8 +1569,8 @@ CDateTime::FromIso8601DateTimeString( const void* sourceBuffer, UInt32 sourceBuf
         
         if ( hasMilliseconds && primarySectionLength+3 < (Int32) dataLength )
         {
-            int readParts = sscanf_s( milliSecDelimPtr+1, "%03d", &milliseconds );
-            if ( readParts != 1 )
+            position = (UInt32) primarySectionLength + 1;
+            if ( !ReadIsoDigits( dtBuffer, dataLength, position, 1, 3, milliseconds ) )
                 return -1;
             
             primarySectionLength += 4; // dot plus 3 digits
@@ -1557,6 +1606,11 @@ Int32
 CDateTime::FromIso8601DateTimeString( const CDynamicBuffer& source, UInt32 sourceBufferOffset )
 {GUCEF_TRACE;
 
+    if ( sourceBufferOffset >= source.GetDataSize() )
+    {
+        Set();
+        return -1;
+    }
     return FromIso8601DateTimeString( source.GetConstBufferPtr( sourceBufferOffset ), source.GetDataSize() - sourceBufferOffset );
 }
 
@@ -1591,24 +1645,34 @@ CDateTime::ToIso8601DateTimeString( void* targetBuffer, UInt32 targetBufferSize,
     if ( isoClampedYear < 0000 )
         isoClampedYear = 0000;
 
+    // The class holds whatever it is given, also what is no date or time: every field keeps its width in the text
+    const UInt32 year = (UInt32) isoClampedYear;
+    const UInt32 month = ClampIsoPart( m_month, 99 );
+    const UInt32 day = ClampIsoPart( m_day, 99 );
+    const UInt32 hours = ClampIsoPart( m_hours, 99 );
+    const UInt32 minutes = ClampIsoPart( m_minutes, 99 );
+    const UInt32 seconds = ClampIsoPart( m_seconds, 99 );
+
+    // The text and its terminator have to fit
+    if ( GUCEF_NULL == dtBuffer || targetBufferSize <= ( includeDelimeters ? 20U : 14U ) + ( includeMilliseconds ? ( includeDelimeters ? 4U : 5U ) : 0U ) )
+        return -1;
+
     if ( includeMilliseconds )
     {
         // ISO 8601 requires the miliseconds to be expressed as a fraction of a second
         // a second has 1000 milliseconds thus we use 3 digits to denote the fraction at which point it directly translates as said fraction
         // Note that ISO8601:2004 allows: "as many digits as necessary following the decimal sign. A decimal fraction shall have at least one digit"
-        UInt16 milliSecs = m_milliseconds;
-        if ( milliSecs > 999 )
-            milliSecs = 0;
+        const UInt32 milliSecs = m_milliseconds < 0 || m_milliseconds > 999 ? 0 : (UInt32) m_milliseconds;
 
         if ( includeDelimeters )
         {
             // Length = date(4+1+2+1+2)+1+time(2+1+2+1+2+1+3) = 24 chars
-            return sprintf_s( dtBuffer, targetBufferSize, "%04d-%02u-%02uT%02u:%02u:%02u.%03uZ", isoClampedYear, m_month, m_day, m_hours, m_minutes, m_seconds, m_milliseconds );
+            return sprintf_s( dtBuffer, targetBufferSize, "%04u-%02u-%02uT%02u:%02u:%02u.%03uZ", year, month, day, hours, minutes, seconds, milliSecs );
         }
         else
         {
             // Length = date(4+2+2)+time(2+2+2+1+3) = 18 chars
-            return sprintf_s( dtBuffer, targetBufferSize, "%04d%02u%02u%02u%02u%02u.%03uZ", isoClampedYear, m_month, m_day, m_hours, m_minutes, m_seconds, m_milliseconds );
+            return sprintf_s( dtBuffer, targetBufferSize, "%04u%02u%02u%02u%02u%02u.%03uZ", year, month, day, hours, minutes, seconds, milliSecs );
         }
     }
     else
@@ -1616,12 +1680,12 @@ CDateTime::ToIso8601DateTimeString( void* targetBuffer, UInt32 targetBufferSize,
         if ( includeDelimeters )
         {
             // Length = date(4+1+2+1+2)+1+time(2+1+2+1+2) = 20 chars
-            return sprintf_s( dtBuffer, targetBufferSize, "%04d-%02u-%02uT%02u:%02u:%02uZ", isoClampedYear, m_month, m_day, m_hours, m_minutes, m_seconds );
+            return sprintf_s( dtBuffer, targetBufferSize, "%04u-%02u-%02uT%02u:%02u:%02uZ", year, month, day, hours, minutes, seconds );
         }
         else
         {
             // Length = date(4+2+2)+time(2+2+2) = 14 chars
-            return sprintf_s( dtBuffer, targetBufferSize, "%04d%02u%02u%02u%02u%02u", isoClampedYear, m_month, m_day, m_hours, m_minutes, m_seconds );
+            return sprintf_s( dtBuffer, targetBufferSize, "%04u%02u%02u%02u%02u%02u", year, month, day, hours, minutes, seconds );
         }
     }
 }
@@ -1648,15 +1712,19 @@ CDateTime::ToIso8601DateString( void* targetBuffer, UInt32 targetBufferSize, boo
     if ( isoClampedYear < 0000 )
         isoClampedYear = 0000;
 
+    // The text and its terminator have to fit
+    if ( GUCEF_NULL == dtBuffer || targetBufferSize <= ( includeDelimeters ? 10U : 8U ) )
+        return -1;
+
     if ( includeDelimeters )
     {
-        // Length = date(4+1+2+1+2) = 9 chars
-        return sprintf_s( dtBuffer, targetBufferSize, "%04d-%02u-%02u", isoClampedYear, m_month, m_day );
+        // Length = date(4+1+2+1+2) = 10 chars
+        return sprintf_s( dtBuffer, targetBufferSize, "%04u-%02u-%02u", (UInt32) isoClampedYear, ClampIsoPart( m_month, 99 ), ClampIsoPart( m_day, 99 ) );
     }
     else
     {
         // Length = date(4+2+2) = 8 chars
-        return sprintf_s( dtBuffer, targetBufferSize, "%04d%02u%02u", isoClampedYear, m_month, m_day );
+        return sprintf_s( dtBuffer, targetBufferSize, "%04u%02u%02u", (UInt32) isoClampedYear, ClampIsoPart( m_month, 99 ), ClampIsoPart( m_day, 99 ) );
     }
 }
 
@@ -1670,22 +1738,26 @@ CDateTime::ToIso8601TimeString( void* targetBuffer, UInt32 targetBufferSize, boo
 
     bool isNegativeTime = m_hours < 0 || m_minutes < 0 || m_seconds < 0 || m_milliseconds < 0;
     char sign = isNegativeTime ? '-' : '+';
-    Int32 hours = isNegativeTime && m_hours < 0 ? -m_hours : m_hours;
-    Int32 minutes = isNegativeTime && m_minutes < 0 ? -m_minutes : m_minutes;
-    Int32 seconds = isNegativeTime && m_seconds < 0 ? -m_seconds : m_seconds;
-    Int32 milliseconds = isNegativeTime && m_milliseconds < 0 ? -m_milliseconds : m_milliseconds;
+    const UInt32 hours = ClampIsoPart( m_hours < 0 ? -m_hours : m_hours, 99 );
+    const UInt32 minutes = ClampIsoPart( m_minutes < 0 ? -m_minutes : m_minutes, 99 );
+    const UInt32 seconds = ClampIsoPart( m_seconds < 0 ? -m_seconds : m_seconds, 99 );
+    const UInt32 milliseconds = ClampIsoPart( m_milliseconds < 0 ? -m_milliseconds : m_milliseconds, 999 );
+
+    // The text and its terminator have to fit
+    if ( GUCEF_NULL == dtBuffer || targetBufferSize <= ( includeDelimeters ? 13U : 11U ) )
+        return -1;
 
     if ( includeDelimeters )
     {
         // +HH:MM:SS.sss
         // Length = time(1+2+1+2+1+2+1+3) = 13 chars
-        return sprintf_s( dtBuffer, targetBufferSize, "%c%02i:%02i:%02i.%03i", sign, hours, minutes, seconds, milliseconds );
+        return sprintf_s( dtBuffer, targetBufferSize, "%c%02u:%02u:%02u.%03u", sign, hours, minutes, seconds, milliseconds );
     }
     else
     {
         // +HHMMSSsss
         // Length = time(1+2+2+2+1+3) = 11 chars
-        return sprintf_s( dtBuffer, targetBufferSize, "%c%02i%02i%02i.%03i", sign, hours, minutes, seconds, milliseconds );
+        return sprintf_s( dtBuffer, targetBufferSize, "%c%02u%02u%02u.%03u", sign, hours, minutes, seconds, milliseconds );
     }
 }
 
@@ -1713,21 +1785,7 @@ CString
 CDateTime::ToIso8601DateTimeString( bool includeDelimeters, bool includeMilliseconds ) const
 {GUCEF_TRACE;
 
-    // We cannot just assume our data structure holds values in a specific range
-    // The data storage in the class specifically is more tolerant
-    //
-    // Int16 year <- thus "-32768" thus 6 chars
-    // UInt8 month <- thus "256" thus 3 chars
-    // UInt8 day <- thus "256" thus 3 chars
-    // UInt8 hours <- thus "256" thus 3 chars
-    // UInt8 minutes <- thus "256" thus 3 chars
-    // UInt8 seconds <- thus "256" thus 3 chars
-    // UInt16 milliseconds <- this is reinterpreted and clamped to a precision of 0.xxx fraction thus 3 chars
-    // --------------------------------------  +
-    // Thus with assuming garbage input is a possibility we need space for 24 chars for just the digits
-    // Adding in the seperators for the ISO 8601 we get +7 chars
-    // This gives us a total max with garbage input of 31 chars plus null terminator thus 32 chars
-
+    // 24 characters at most: every field has a fixed width, whatever values the class holds
     char dtBuffer[ 32 ];
     if ( 0 < ToIso8601DateTimeString( dtBuffer, sizeof(dtBuffer), includeDelimeters, includeMilliseconds ) )
         return dtBuffer;
@@ -1740,17 +1798,7 @@ CString
 CDateTime::ToIso8601DateString( bool includeDelimeters ) const
 {GUCEF_TRACE;
 
-    // We cannot just assume our data structure holds values in a specific range
-    // The data storage in the class specifically is more tolerant
-    //
-    // Int16 year <- thus "-32768" thus 6 chars
-    // UInt8 month <- thus "256" thus 3 chars
-    // UInt8 day <- thus "256" thus 3 chars
-    // --------------------------------------  +
-    // Thus with assuming garbage input is a possibility we need space for 12 chars for just the digits
-    // Adding in the seperators for the ISO 8601 we get +3 chars
-    // This gives us a total max with garbage input of 15 chars plus null terminator thus 16 chars
-
+    // 10 characters at most: every field has a fixed width, whatever values the class holds
     char dtBuffer[ 16 ];
     if ( 0 < ToIso8601DateString( dtBuffer, sizeof(dtBuffer), includeDelimeters ) )
         return dtBuffer;
@@ -1763,18 +1811,7 @@ CString
 CDateTime::ToIso8601TimeString( bool includeDelimeters ) const
 {GUCEF_TRACE;
 
-    // We cannot just assume our data structure holds values in a specific range
-    // The data storage in the class specifically is more tolerant
-    //
-    // Int16 hours <- thus "-32768" thus 6 chars
-    // Int8 minutes <- thus "-128" thus 4 chars
-    // Int8 seconds <- thus "-128" thus 4 chars
-    // Int16 milliseconds <- thus "-32768" thus 6 chars
-    // --------------------------------------  +
-    // Thus with assuming garbage input is a possibility we need space for 20 chars for just the digits
-    // Adding in the seperators for the ISO 8601 we get +3 chars
-    // This gives us a total max with garbage input of 23 chars plus null terminator thus 24 chars
-
+    // 13 characters at most: every field has a fixed width, whatever values the class holds
     char dtBuffer[ 24 ];
     if ( 0 < ToIso8601TimeString( dtBuffer, sizeof(dtBuffer), includeDelimeters ) )
         return dtBuffer;

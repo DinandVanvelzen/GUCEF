@@ -256,7 +256,7 @@ CILobby::ReportGameResult( const CLobbyGameResult& /* result */ )
 /*-------------------------------------------------------------------------*/
 
 bool
-CILobby::RequestWitnessVote( UInt32 /* term */, UInt32 /* winnerPeerId */, const UInt8* /* digest */ )
+CILobby::RequestWitnessVote( UInt32 /* term */, UInt32 /* winnerPeerId */, const UInt8* /* digest */, UInt32 /* leaseMs */ )
 {GUCEF_TRACE;
 
     return false;

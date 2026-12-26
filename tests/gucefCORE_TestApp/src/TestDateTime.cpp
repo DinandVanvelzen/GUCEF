@@ -23,6 +23,13 @@
 
 #include <time.h>
 
+#include <string.h>
+
+#ifndef GUCEF_CORE_CDYNAMICBUFFER_H
+#include "CDynamicBuffer.h"
+#define GUCEF_CORE_CDYNAMICBUFFER_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
+
 #ifndef GUCEF_CORE_CDATETIME_H
 #include "gucefCORE_CDateTime.h"
 #define GUCEF_CORE_CDATETIME_H
@@ -871,6 +878,77 @@ PerformDateTimeTests( void )
             // both describe the same moment
             Int64 differenceInMs = local.GetTimeDifferenceInMillisecondsTowards( utc );
             ASSERT_TRUE( differenceInMs > -2000 && differenceInMs < 2000 );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: Whatever a date-time holds, its ISO 8601 texts keep their width and stay within the buffer" )
+        try
+        {
+            static const char* const texts[] = { "2024-200-200T200:200:200.65535Z", "2024-99999999999-99999999999T99999999999:99999999999:99999999999.99999999999+99999999999:99999999999",
+                                                 "-99999999999:99999999999:99999999999.99999999999", "9999-99999999999", "0-0-0T0:0:0", "99999-255-255 255:255:255", "-1:1:1.1", "-128:128:128.32768" };
+            for ( UInt32 i=0; i<sizeof( texts ) / sizeof( texts[ 0 ] ) + 2; ++i )
+            {
+                CORE::CDateTime dt;
+                if ( i < sizeof( texts ) / sizeof( texts[ 0 ] ) )
+                    dt.FromIso8601DateTimeString( CORE::CString( texts[ i ] ) );
+                else
+                if ( 0 == i % 2 )
+                    dt.Set( -32767, 255, 255, -128, -128, -128, -32767, 0 );
+                else
+                    dt.Set( 32767, 255, 255, 127, 127, 127, 32767, 0 );
+                ASSERT_TRUE( 24 == dt.ToIso8601DateTimeString( true, true ).Length() );
+                ASSERT_TRUE( 20 == dt.ToIso8601DateTimeString( true, false ).Length() );
+                ASSERT_TRUE( 19 == dt.ToIso8601DateTimeString( false, true ).Length() );
+                ASSERT_TRUE( 14 == dt.ToIso8601DateTimeString( false, false ).Length() );
+                ASSERT_TRUE( 10 == dt.ToIso8601DateString( true ).Length() );
+                ASSERT_TRUE( 8 == dt.ToIso8601DateString( false ).Length() );
+                ASSERT_TRUE( 13 == dt.ToIso8601TimeString( true ).Length() );
+                ASSERT_TRUE( 11 == dt.ToIso8601TimeString( false ).Length() );
+                dt.ToUnixEpochBasedTicksInMillisecs();
+            }
+
+            // a buffer without room for the text and its terminator is left alone
+            const CORE::CDateTime dt( 2024, 2, 29, 23, 59, 58, 7, 0 );
+            char buffer[ 32 ];
+            for ( UInt32 size=0; size<26; ++size )
+            {
+                memset( buffer, 'x', sizeof( buffer ) );
+                const Int32 written = dt.ToIso8601DateTimeString( buffer, size, true, true );
+                ASSERT_TRUE( size > 24 ? ( 24 == written && 0 == strcmp( buffer, "2024-02-29T23:59:58.007Z" ) ) : ( -1 == written && 'x' == buffer[ 0 ] ) );
+                ASSERT_TRUE( 'x' == buffer[ size ] );
+            }
+            ASSERT_TRUE( dt.ToIso8601DateTimeString( false, true ) == "20240229235958.007Z" && dt.ToIso8601DateTimeString( false, false ) == "20240229235958" );
+            ASSERT_TRUE( dt.ToIso8601DateString( true ) == "2024-02-29" && dt.ToIso8601TimeString( true ) == "+23:59:58.007" );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: An ISO 8601 text without a terminator is read up to its size and not beyond it" )
+        try
+        {
+            static const char* const texts[] = { "2024-02-29", "2024-02-29T23:59:58", "2024-02-29T23:59:58.007", "2024-02-29T23:59:58.007+01:30", "20240229", "20240229235958", "20240229T235958", "20240229T235958.007" };
+            for ( UInt32 i=0; i<sizeof( texts ) / sizeof( texts[ 0 ] ); ++i )
+            {
+                // digits behind the text would be taken when a read goes on
+                const CORE::CString longer = CORE::CString( texts[ i ] ) + "9999";
+                CORE::CDateTime expected;
+                CORE::CDateTime dt;
+                ASSERT_TRUE( expected.FromIso8601DateTimeString( CORE::CString( texts[ i ] ) ) );
+                ASSERT_TRUE( 0 < dt.FromIso8601DateTimeString( longer.C_String(), longer.ByteSize() - 5 ) );
+                ASSERT_TRUE( dt == expected && 2024 == dt.GetYear() && 2 == dt.GetMonth() && 29 == dt.GetDay() );
+            }
+            CORE::CDynamicBuffer buffer( true );
+            buffer.Append( "20240229", 8 );
+            CORE::CDateTime dt;
+            ASSERT_TRUE( 8 == dt.FromIso8601DateTimeString( buffer, 0 ) );
+            ASSERT_TRUE( -1 == dt.FromIso8601DateTimeString( buffer, 8 ) && -1 == dt.FromIso8601DateTimeString( buffer, 9 ) );
         }
         catch( ... )
         {

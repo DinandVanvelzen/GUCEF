@@ -446,6 +446,44 @@ CIAssetStoreService::TryGetRestrictionsOfPathKept( const CORE::CString& /* vfsPa
 
 /*-------------------------------------------------------------------------*/
 
+TAssetStoreStatus
+CIAssetStoreService::CheckRestrictionsOfPath( const CORE::CString& vfsPath, CORE::CString::StringSet& flags, bool& inPack ) const
+{GUCEF_TRACE;
+
+    inPack = GetRestrictionsOfPath( vfsPath, flags );
+    return ASSETSTORE_STATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CIAssetStoreService::KeepListingRestrictions( void ) const
+{GUCEF_TRACE;
+
+    return ASSETSTORE_STATUS_UNSUPPORTED;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIAssetStoreService::HasListingRestrictionsKept( void ) const
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIAssetStoreService::TryGetListingRestrictionsKept( const CORE::CString& /* vfsPath */, CORE::CString::StringSet& flags ) const
+{GUCEF_TRACE;
+
+    flags.clear();
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CIAssetStoreService::GetCatalogueDigestOfPath( const CORE::CString& /* vfsPath */, UInt64& /* sizeBytes */, CORE::CString& /* sha256Hex */ ) const
 {GUCEF_TRACE;
@@ -1537,6 +1575,8 @@ CIAssetStoreService::Dispatch( const CAssetServiceCall& call, CORE::CICloneable*
         call.GetRecord( "query", query );
         CAssetSearchResultPage* answer = GUCEF_NEW CAssetSearchResultPage();
         status = Search( query, *answer );
+        if ( ASSETSTORE_STATUS_INVALID_ARGUMENT == status )
+            query.Validate( message );
         result = answer;
     }
     else

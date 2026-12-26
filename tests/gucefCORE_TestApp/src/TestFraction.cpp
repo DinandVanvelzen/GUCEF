@@ -28,6 +28,8 @@
 #define GUCEF_CORE_CTFRACTION_H
 #endif /* GUCEF_CORE_CTFRACTION_H ? */
 
+#include <math.h>
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -47,6 +49,11 @@
 #include "gucefCORE_CBigInteger.h"
 #define GUCEF_CORE_CBIGINTEGER_H
 #endif /* GUCEF_CORE_CBIGINTEGER_H ? */
+
+#ifndef GUCEF_CORE_CVARIANT_H
+#include "gucefCORE_CVariant.h"
+#define GUCEF_CORE_CVARIANT_H
+#endif /* GUCEF_CORE_CVARIANT_H ? */
 
 #ifndef GUCEF_CORE_TESTAPP_TESTALLOCATIONCOUNTER_H
 #include "TestAllocationCounter.h"
@@ -278,6 +285,469 @@ static bool
 SameFraction( const TBigFraction& big, const CORE::TInt64Fraction& small )
 {
     return big.GetNumerator() == BigOf( small.GetNumerator() ) && big.GetDenominator() == BigOf( small.GetDenominator() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Checks of CTFraction at the limits of its types: every result is that of the big integer fractions when the types can
+ *  hold it, and is refused otherwise
+ */
+template < typename N, typename D >
+class CFractionLimits
+{
+    public:
+
+    typedef CORE::CTFraction< N, D > TFraction;
+    typedef GUCEF::vector< TFraction > TFractionVector;
+
+    /** The lowest and highest values, those around 0 and around the powers of two */
+    template < typename T >
+    static void GetExtremes( GUCEF::vector< T >& values )
+    {
+        values.clear();
+        for ( Int32 i=-3; i<=3; ++i )
+            values.push_back( static_cast< T >( i ) );
+        for ( UInt32 bit=2; bit<sizeof( T ) * 8; bit += ( sizeof( T ) > 1 ? 7 : 1 ) )
+            AddAround( values, static_cast< UInt64 >( 1 ) << bit );
+        AddAround( values, static_cast< UInt64 >( 1 ) << ( sizeof( T ) * 8 - 1 ) );
+        AddAround( values, static_cast< UInt64 >( 1 ) << ( sizeof( T ) * 8 - 2 ) );
+    }
+
+    template < typename T >
+    static void AddAround( GUCEF::vector< T >& values, UInt64 value )
+    {
+        for ( UInt64 i=0; i<3; ++i )
+        {
+            values.push_back( static_cast< T >( value + i - 1 ) );
+            values.push_back( static_cast< T >( 0 - ( value + i - 1 ) ) );
+        }
+    }
+
+    template < typename T >
+    static bool Fits( const CORE::CBigInteger& value )
+    {
+        const bool isSigned = static_cast< T >( -1 ) < static_cast< T >( 1 );
+        CORE::CBigInteger limit( static_cast< UInt64 >( 1 ) << ( sizeof( T ) * 8 - 1 ) );
+        if ( !isSigned )
+            return value >= CORE::CBigInteger( 0 ) && value < limit + limit;
+        return value >= CORE::CBigInteger( 0 ) - limit && value < limit;
+    }
+
+    static bool Fits( const TBigFraction& value )
+    {
+        return Fits< N >( value.GetNumerator() ) && Fits< D >( value.GetDenominator() );
+    }
+
+    static TBigFraction ToBig( const TFraction& value )
+    {
+        return TBigFraction( CORE::CBigInteger( value.GetNumerator() ), CORE::CBigInteger( value.GetDenominator() ) );
+    }
+
+    static bool IsSame( const TFraction& value, const TBigFraction& expected )
+    {
+        return CORE::CBigInteger( value.GetNumerator() ) == expected.GetNumerator() && CORE::CBigInteger( value.GetDenominator() ) == expected.GetDenominator();
+    }
+
+    /** A result of a Try function, or an operand after an operator that threw: 7/3 when it was refused */
+    static bool IsRight( bool isDone, const TFraction& value, const TBigFraction& expected )
+    {
+        if ( isDone != Fits( expected ) )
+            return false;
+        return isDone ? IsSame( value, expected ) : ( static_cast< N >( 7 ) == value.GetNumerator() && static_cast< D >( 3 ) == value.GetDenominator() );
+    }
+
+    /** One pair of numbers through every way that makes a fraction of it */
+    static bool CheckPair( N n, D d )
+    {
+        TFraction result( 7, 3 );
+        const CORE::CString text = CORE::ToString( n ) + "/" + CORE::ToString( d );
+        if ( static_cast< D >( 0 ) == d )
+        {
+            if ( result.TrySet( n, d ) || result.FromString( text ) || !IsKept( result ) || 0 != Construct( n, d, result ) )
+                return false;
+            return true;
+        }
+        const TBigFraction expected( ( CORE::CBigInteger( n ) ), CORE::CBigInteger( d ) );
+        if ( !IsRight( result.TrySet( n, d ), result, expected ) )
+            return false;
+        result = TFraction( 7, 3 );
+        if ( !IsRight( result.FromString( text ), result, expected ) )
+            return false;
+        result = TFraction( 7, 3 );
+        return IsRight( 1 == Construct( n, d, result ), result, expected );
+    }
+
+    static bool IsKept( const TFraction& value )
+    {
+        return static_cast< N >( 7 ) == value.GetNumerator() && static_cast< D >( 3 ) == value.GetDenominator();
+    }
+
+    /** 1: constructed, 0: refused with an exception for a zero denominator, 2: for a value that does not fit, 3: anything else */
+    static UInt32 Construct( N n, D d, TFraction& result )
+    {
+        try
+        {
+            result = TFraction( n, d );
+            return 1;
+        }
+        catch ( const GUCEF::invalid_argument& ) { return 0; }
+        catch ( const std::overflow_error& ) { return 2; }
+        catch ( ... ) { return 3; }
+    }
+
+    static bool CheckOperations( const TFraction& a, const TFraction& b )
+    {
+        const TBigFraction bigA = ToBig( a );
+        const TBigFraction bigB = ToBig( b );
+        const TFraction kept( 7, 3 );
+
+        TFraction result = kept;
+        if ( !IsRight( a.TryAdd( b, result ), result, bigA + bigB ) )
+            return false;
+        result = kept;
+        if ( !IsRight( a.TrySubtract( b, result ), result, bigA - bigB ) )
+            return false;
+        result = kept;
+        if ( !IsRight( a.TryMultiply( b, result ), result, bigA * bigB ) )
+            return false;
+        result = kept;
+        if ( static_cast< N >( 0 ) == b.GetNumerator() )
+        {
+            if ( a.TryDivide( b, result ) || !IsKept( result ) )
+                return false;
+        }
+        else
+        {
+            if ( !IsRight( a.TryDivide( b, result ), result, bigA / bigB ) )
+                return false;
+        }
+
+        if ( ( a < b ) != ( bigA < bigB ) || ( a <= b ) != ( bigA <= bigB ) || ( a > b ) != ( bigA > bigB ) || ( a >= b ) != ( bigA >= bigB ) || ( a == b ) != ( bigA == bigB ) )
+            return false;
+
+        const N value = b.GetNumerator();
+        const TBigFraction bigValue( ( CORE::CBigInteger( value ) ) );
+        for ( UInt32 op=0; op<5; ++op )
+        {
+            if ( 3 == op && static_cast< N >( 0 ) == value )
+                continue;
+            const TBigFraction expected = 0 == op || 4 == op ? bigA + bigValue : ( 1 == op ? bigA - bigValue : ( 2 == op ? bigA * bigValue : bigA / bigValue ) );
+            result = a;
+            bool isDone = true;
+            try
+            {
+                switch ( op )
+                {
+                    case 0: result += value; break;
+                    case 1: result -= value; break;
+                    case 2: result *= value; break;
+                    case 3: result /= value; break;
+                    default: result.FromMixedFraction( value, a ); break;
+                }
+            }
+            catch ( const std::overflow_error& )
+            {
+                isDone = false;
+            }
+            if ( isDone != Fits( expected ) || !IsSame( result, isDone ? expected : bigA ) )
+                return false;
+        }
+
+        N whole = 0;
+        a.ToMixedFraction( whole, result );
+        return TBigFraction( CORE::CBigInteger( whole ) ) + ToBig( result ) == bigA;
+    }
+
+    /** The conversions of one fraction, and an operand that is also the result */
+    static bool CheckOne( const TFraction& a )
+    {
+        TFraction result( 7, 3 );
+        if ( !result.FromString( a.ToString() ) || !( result == a ) || a.ToFloat64() != static_cast< Float64 >( a.GetNumerator() ) / static_cast< Float64 >( a.GetDenominator() ) )
+            return false;
+        a.ToFloat32();
+
+        CORE::CDecimal decimal;
+        const CORE::TDecimalStatus status = a.ToDecimal( CORE::CDecimalContext( 0, CORE::ROUNDINGMODE_TOWARD_ZERO ), decimal );
+        if ( !CORE::DecimalStatusIsError( status ) )
+        {
+            TBigFraction whole;
+            if ( !whole.FromDecimal( decimal ) || whole.GetNumerator() != CORE::CBigInteger( static_cast< N >( a.GetNumerator() / a.GetDenominator() ) ) )
+                return false;
+        }
+        else
+        if ( CORE::CBigInteger( a.GetNumerator() ) > CORE::CBigInteger( g_fractionInt64Min ) && CORE::CBigInteger( a.GetNumerator() ) <= CORE::CBigInteger( g_fractionInt64Max ) &&
+             CORE::CBigInteger( a.GetDenominator() ) <= CORE::CBigInteger( g_fractionInt64Max ) )
+        {
+            return false;
+        }
+
+        result = a;
+        try { result -= result; } catch ( const std::overflow_error& ) { return false; }
+        if ( static_cast< N >( 0 ) != result.GetNumerator() || static_cast< D >( 1 ) != result.GetDenominator() )
+            return false;
+        if ( static_cast< N >( 0 ) == a.GetNumerator() )
+            return true;
+        const bool hasInverse = Fits( TBigFraction( 1 ) / ToBig( a ) );
+        result = a;
+        try { result /= result; } catch ( const std::overflow_error& ) { return false; }
+        if ( static_cast< N >( 1 ) != result.GetNumerator() || static_cast< D >( 1 ) != result.GetDenominator() )
+            return false;
+        TFraction inverse( 7, 3 );
+        return hasInverse == TFraction( 1 ).TryDivide( a, inverse );
+    }
+
+    static bool CheckAll( UInt64 seed )
+    {
+        GUCEF::vector< N > numerators;
+        GUCEF::vector< D > denominators;
+        GetExtremes( numerators );
+        GetExtremes( denominators );
+        CSplitMix64 rng( seed );
+        TFractionVector fractions;
+        for ( UInt32 n=0; n<numerators.size(); ++n )
+        {
+            for ( UInt32 d=0; d<denominators.size(); ++d )
+            {
+                if ( !CheckPair( numerators[ n ], denominators[ d ] ) )
+                    return Fail( "pair", CORE::ToString( numerators[ n ] ) + "/" + CORE::ToString( denominators[ d ] ) );
+                TFraction fraction;
+                if ( fraction.TrySet( numerators[ n ], denominators[ d ] ) && ( 0 == rng.Below( 16 ) || n < 2 || d < 2 || n + 6 >= numerators.size() ) )
+                    fractions.push_back( fraction );
+            }
+        }
+        for ( UInt32 i=0; i<3000; ++i )
+        {
+            const N n = static_cast< N >( FractionRandomWord( rng ) );
+            const D d = static_cast< D >( FractionRandomWord( rng ) );
+            if ( !CheckPair( n, d ) )
+                return Fail( "random pair", CORE::ToString( n ) + "/" + CORE::ToString( d ) );
+            TFraction fraction;
+            if ( i < 100 && fraction.TrySet( n, d ) )
+                fractions.push_back( fraction );
+        }
+        for ( UInt32 i=0; i<fractions.size(); ++i )
+            if ( !CheckOne( fractions[ i ] ) )
+                return Fail( "conversion", fractions[ i ].ToString() );
+        for ( UInt32 i=0; i<20000; ++i )
+        {
+            const TFraction& a = fractions[ (UInt32) rng.Below( fractions.size() ) ];
+            const TFraction& b = fractions[ (UInt32) rng.Below( fractions.size() ) ];
+            if ( !CheckOperations( a, b ) )
+                return Fail( "operation", a.ToString() + " and " + b.ToString() );
+        }
+        return true;
+    }
+
+    static bool Fail( const char* what, const CORE::CString& values )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Fractions of " << (UInt32) sizeof( N ) * 8 << " and " << (UInt32) sizeof( D ) * 8 << " bits, " << what << ": " << values );
+        return false;
+    }
+
+    /** Floats become a fraction of the range of the types, whatever they are */
+    static bool CheckFloats( void )
+    {
+        const Float64 infinity = HUGE_VAL;
+        const Float64 values[] = { 0.0, 0.5, -0.5, 1.0e300, -1.0e300, infinity, -infinity, infinity - infinity, 9223372036854775808.0, 18446744073709551616.0,
+                                   -9223372036854775808.0, 2147483648.0, -2147483649.0, 128.0, 127.5, -128.5, 256.0, 1.0e-300, 4294967295.0 };
+        const bool isSigned = static_cast< N >( -1 ) < static_cast< N >( 1 );
+        for ( UInt32 i=0; i<sizeof( values ) / sizeof( values[ 0 ] ); ++i )
+        {
+            for ( UInt32 p=0; p<3; ++p )
+            {
+                const Float64 precision = 0 == p ? 1000000.0 : ( 1 == p ? 1.0 : 1.0e30 );
+                const Float64 value = values[ i ];
+                const Float64 result = TFraction::ConvertFloat64ToFraction( value, precision ).ToFloat64();
+                const Float64 result32 = TFraction::ConvertFloat32ToFraction( static_cast< Float32 >( value ), static_cast< Float32 >( precision ) ).ToFloat64();
+                const Float64 highest = static_cast< Float64 >( CORE::CTFractionPart< N >::GetMaxMagnitude( false ) );
+                const Float64 lowest = isSigned ? -highest - 1.0 : 0.0;
+                const Float64 expected = value != value ? 0.0 : ( value > highest ? highest : ( value < lowest ? lowest : value ) );
+                const Float64 tolerance = 1.0 + fabs( expected ) * 1.0e-6;
+                if ( !( fabs( result - expected ) <= tolerance && fabs( result32 - expected ) <= tolerance ) )
+                    return Fail( "float", CORE::ToString( value ) + " with " + CORE::ToString( precision ) );
+            }
+        }
+        return isSigned ? TFraction( 1, 2 ) == TFraction::ConvertFloat64ToFraction( 0.5 ) && TFraction( static_cast< N >( -1 ), 4 ) == TFraction::ConvertFloat32ToFraction( -0.25f ) :
+                          TFraction( 1, 2 ) == TFraction::ConvertFloat64ToFraction( 0.5 );
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** A C structure whose values are no fraction of the type gives 0/1 */
+template < typename TFraction, typename TData, typename N, typename D >
+static bool
+CheckFractionData( N lowestNumerator, D lowestDenominator )
+{
+    TData data;
+    data.numerator = 1;
+    data.denominator = 0;
+    if ( TFraction( data ) != TFraction( 0, 1 ) )
+        return false;
+    data.numerator = 0;
+    if ( TFraction( data ) != TFraction( 0, 1 ) )
+        return false;
+    data.numerator = 1;
+    data.denominator = lowestDenominator;
+    TFraction expected;
+    if ( !expected.TrySet( 1, lowestDenominator ) )
+        expected = TFraction( 0, 1 );
+    if ( TFraction( data ) != expected )
+        return false;
+    data.numerator = lowestNumerator;
+    expected = TFraction( 0, 1 );
+    expected.TrySet( lowestNumerator, lowestDenominator );
+    return TFraction( data ) == expected;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Fractions at the limits of their types and from input that comes from outside */
+static void
+PerformFractionLimitsTests( void )
+{
+    GUCEF_TESTFW_TESTCASE( "Fractions at the limits of every type: exact or refused, for every way to make one and every operation" )
+        try
+        {
+            ASSERT_TRUE( ( CFractionLimits< Int8, Int8 >::CheckAll( 1 ) ) );
+            ASSERT_TRUE( ( CFractionLimits< UInt8, UInt8 >::CheckAll( 2 ) ) );
+            ASSERT_TRUE( ( CFractionLimits< Int16, Int16 >::CheckAll( 3 ) ) );
+            ASSERT_TRUE( ( CFractionLimits< UInt16, UInt16 >::CheckAll( 4 ) ) );
+            ASSERT_TRUE( ( CFractionLimits< Int32, Int32 >::CheckAll( 5 ) ) );
+            ASSERT_TRUE( ( CFractionLimits< UInt32, UInt32 >::CheckAll( 6 ) ) );
+            ASSERT_TRUE( ( CFractionLimits< Int64, Int32 >::CheckAll( 7 ) ) );
+            ASSERT_TRUE( ( CFractionLimits< UInt64, UInt32 >::CheckAll( 8 ) ) );
+            ASSERT_TRUE( ( CFractionLimits< Int64, Int64 >::CheckAll( 9 ) ) );
+            ASSERT_TRUE( ( CFractionLimits< UInt64, UInt64 >::CheckAll( 10 ) ) );
+            bool isRight = true;
+            for ( Int32 n=-128; n<128 && isRight; ++n )
+                for ( Int32 d=-128; d<128 && isRight; ++d )
+                    isRight = CFractionLimits< Int8, Int8 >::CheckPair( (Int8) n, (Int8) d );
+            ASSERT_TRUE( isRight );
+            // volatile: calculated when the test runs and not by the compiler
+            volatile Int64 lowest = g_fractionInt64Min;
+            volatile Int64 minusOne = -1;
+            CORE::TInt64Fraction f;
+            ASSERT_TRUE( -1 == f.gcd< Int64 >( lowest, minusOne ) );
+            const Int64 divisor = f.gcd< Int64 >( 3, lowest );
+            ASSERT_TRUE( 1 == divisor || -1 == divisor );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Fractions from floats and C structures that hold no fraction" )
+        try
+        {
+            ASSERT_TRUE( ( CFractionLimits< Int8, Int8 >::CheckFloats() ) );
+            ASSERT_TRUE( ( CFractionLimits< UInt8, UInt8 >::CheckFloats() ) );
+            ASSERT_TRUE( ( CFractionLimits< Int16, Int16 >::CheckFloats() ) );
+            ASSERT_TRUE( ( CFractionLimits< UInt16, UInt16 >::CheckFloats() ) );
+            ASSERT_TRUE( ( CFractionLimits< Int32, Int32 >::CheckFloats() ) );
+            ASSERT_TRUE( ( CFractionLimits< UInt32, UInt32 >::CheckFloats() ) );
+            ASSERT_TRUE( ( CFractionLimits< Int64, Int32 >::CheckFloats() ) );
+            ASSERT_TRUE( ( CFractionLimits< UInt64, UInt32 >::CheckFloats() ) );
+            ASSERT_TRUE( ( CFractionLimits< Int64, Int64 >::CheckFloats() ) );
+            ASSERT_TRUE( ( CFractionLimits< UInt64, UInt64 >::CheckFloats() ) );
+            const Int32 lowest32 = -2147483647 - 1;
+            ASSERT_TRUE( ( CheckFractionData< CORE::TInt32Fraction, CORE::TInt32T2Fraction >( lowest32, lowest32 ) ) );
+            ASSERT_TRUE( ( CheckFractionData< CORE::TUInt32Fraction, CORE::TUInt32T2Fraction >( 0xFFFFFFFFu, 0xFFFFFFFFu ) ) );
+            ASSERT_TRUE( ( CheckFractionData< CORE::TInt64Int32Fraction, CORE::TInt64WInt32Fraction >( g_fractionInt64Min, lowest32 ) ) );
+            ASSERT_TRUE( ( CheckFractionData< CORE::TUInt64UInt32Fraction, CORE::TUInt64WUInt32Fraction >( (UInt64) 0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFu ) ) );
+            ASSERT_TRUE( ( CheckFractionData< CORE::TInt64Fraction, CORE::TInt64T2Fraction >( g_fractionInt64Min, g_fractionInt64Min ) ) );
+            ASSERT_TRUE( ( CheckFractionData< CORE::TUInt64Fraction, CORE::TUInt64T2Fraction >( (UInt64) 0xFFFFFFFFFFFFFFFFULL, (UInt64) 0xFFFFFFFFFFFFFFFFULL ) ) );
+            CORE::TInt64T2Fraction wide = { 4294967296LL, 8589934592LL };
+            ASSERT_TRUE( CORE::TInt32Fraction( wide ) == CORE::TInt32Fraction( 1, 2 ) && CORE::TInt8Fraction( wide ) == CORE::TInt8Fraction( 1, 2 ) );
+            wide.denominator = 4294967297LL;
+            ASSERT_TRUE( CORE::TInt32Fraction( wide ) == CORE::TInt32Fraction( 0, 1 ) );
+            ASSERT_TRUE( TBigFraction( wide ).ToString() == "4294967296/4294967297" );
+            wide.denominator = 0;
+            ASSERT_TRUE( TBigFraction( wide ).ToString() == "0/1" );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Texts that are no fraction, or one the type cannot hold, are refused without an exception" )
+        try
+        {
+            static const UInt8 types[] = { GUCEF_DATATYPE_INT32T2_LE_FRACTION, GUCEF_DATATYPE_INT32T2_BE_FRACTION, GUCEF_DATATYPE_UINT32T2_LE_FRACTION, GUCEF_DATATYPE_UINT32T2_BE_FRACTION,
+                                           GUCEF_DATATYPE_INT64_INT32_LE_FRACTION, GUCEF_DATATYPE_INT64_INT32_BE_FRACTION, GUCEF_DATATYPE_UINT64_UINT32_LE_FRACTION, GUCEF_DATATYPE_UINT64_UINT32_BE_FRACTION,
+                                           GUCEF_DATATYPE_INT64T2_LE_FRACTION, GUCEF_DATATYPE_INT64T2_BE_FRACTION, GUCEF_DATATYPE_UINT64T2_LE_FRACTION, GUCEF_DATATYPE_UINT64T2_BE_FRACTION };
+            static const char* const parts[] = { "0", "-0", "1", "-1", "2", "-2", "3", "127", "-128", "128", "-129", "255", "256", "32767", "-32768", "65536", "2147483647", "-2147483648", "2147483648",
+                                                 "-2147483649", "4294967295", "4294967296", "-4294967296", "9223372036854775807", "-9223372036854775808", "9223372036854775808", "-9223372036854775809",
+                                                 "18446744073709551615", "18446744073709551616", "-18446744073709551615", "99999999999999999999999999999999999999", "-99999999999999999999999999999999999999",
+                                                 "", " ", "x", "-", "+", "+5", "--5", " 7", "7 ", "1e9", "0x10", "1/2", "/", "nan", "inf" };
+            const UInt32 count = sizeof( parts ) / sizeof( parts[ 0 ] );
+            CORE::CVariant value;
+            ASSERT_FALSE( value.SetFromString( GUCEF_DATATYPE_INT64_INT32_LE_FRACTION, "9223372036854775807/-2147483648" ) );
+            ASSERT_FALSE( value.SetFromString( GUCEF_DATATYPE_INT64T2_LE_FRACTION, "1/-9223372036854775808" ) );
+            for ( UInt32 t=0; t<sizeof( types ); ++t )
+            {
+                for ( UInt32 n=0; n<count; ++n )
+                {
+                    for ( UInt32 d=0; d<count; ++d )
+                    {
+                        CORE::CVariant parsed;
+                        if ( !parsed.SetFromString( types[ t ], CORE::CString( parts[ n ] ) + "/" + parts[ d ] ) )
+                            continue;
+                        // what is taken can be read, compared and written
+                        parsed.AsFloat32();
+                        parsed.AsFloat64();
+                        CORE::CDecimal decimal;
+                        parsed.GetDecimal( decimal );
+                        ASSERT_TRUE( parsed == parsed && !( parsed < parsed ) );
+                        CORE::CVariant again;
+                        ASSERT_TRUE( again.SetFromString( types[ t ], parsed.AsString() ) && again.AsString() == parsed.AsString() );
+                    }
+                }
+            }
+
+            CORE::TInt32Fraction f( 9, 7 );
+            static const char* const refused[] = { "1/2147483648", "2147483648/3", "1/-2147483648", "4294967297/5", "5/4294967297", "3", "", "/", "1/", "1/x", "1/0", "1/-0" };
+            for ( UInt32 i=0; i<sizeof( refused ) / sizeof( refused[ 0 ] ); ++i )
+                ASSERT_TRUE( !f.FromString( refused[ i ] ) && f == CORE::TInt32Fraction( 9, 7 ) );
+            ASSERT_TRUE( f.FromString( "-2147483648/-2" ) && 1073741824 == f.GetNumerator() && 1 == f.GetDenominator() );
+            ASSERT_TRUE( f.FromString( "2/-2147483648" ) && -1 == f.GetNumerator() && 1073741824 == f.GetDenominator() );
+            ASSERT_TRUE( f.FromString( "-2147483648/1" ) && -2147483647 - 1 == f.GetNumerator() );
+            CORE::TUInt32Fraction u;
+            ASSERT_TRUE( !u.FromString( "4294967296/3" ) && u.FromString( "4294967295/4294967294" ) && 4294967295u == u.GetNumerator() );
+
+            CORE::CDecimal decimal;
+            ASSERT_TRUE( CORE::DecimalStatusIsError( CORE::TUInt64Fraction( 0xFFFFFFFFFFFFFFFFULL, 1 ).ToDecimal( CORE::CDecimalContext( 0, CORE::ROUNDINGMODE_HALF_EVEN ), decimal ) ) );
+            CORE::TUInt32Fraction unsignedOne( 1, 3 );
+            ASSERT_TRUE( !unsignedOne.FromDecimal( CORE::CDecimal::Parse( "-0.5" ) ) && unsignedOne == CORE::TUInt32Fraction( 1, 3 ) );
+            CORE::TUInt64Fraction unsignedTwo( 1, 3 );
+            ASSERT_TRUE( !unsignedTwo.FromDecimal( CORE::CDecimal::Parse( "-0.5" ) ) && unsignedTwo == CORE::TUInt64Fraction( 1, 3 ) );
+            CORE::TInt8Fraction narrow;
+            ASSERT_TRUE( narrow.FromDecimal( CORE::CDecimal::Parse( "0.500000000" ) ) && narrow == CORE::TInt8Fraction( 1, 2 ) );
+
+            // random bytes
+            CSplitMix64 rng( 11 );
+            static const char alphabet[] = "0123456789-+/ .x\t";
+            for ( UInt32 i=0; i<100000; ++i )
+            {
+                char text[ 48 ];
+                const UInt32 length = (UInt32) rng.Below( sizeof( text ) );
+                for ( UInt32 c=0; c<length; ++c )
+                    text[ c ] = alphabet[ rng.Below( sizeof( alphabet ) - 1 ) ];
+                if ( length > 2 )
+                    text[ 1 + rng.Below( length - 1 ) ] = '/';
+                CORE::CVariant parsed;
+                if ( parsed.SetFromString( types[ rng.Below( sizeof( types ) ) ], CORE::CString( text, length ) ) )
+                    parsed.AsFloat64();
+            }
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1617,29 +2087,24 @@ PerformFractionTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    // pins the narrowing of the mixed type fraction
-    GUCEF_TESTFW_TESTCASE( "TInt64Int32Fraction division by 2^33 pins the existing narrowing" )
+    // a denominator above the narrow type of a mixed type fraction
+    GUCEF_TESTFW_TESTCASE( "TInt64Int32Fraction division by 2^33 is refused: the denominator does not fit" )
         try
         {
             CORE::TInt64Int32Fraction f( 1, 2 );
             CORE::TInt64Int32Fraction divisor( 8589934592LL, 1 );
             ASSERT_TRUE( 8589934592LL == divisor.GetNumerator() && 1 == divisor.GetDenominator() );
             bool outcomeThrew = false;
-            Int64 gotNumerator = 0;
-            Int32 gotDenominator = 0;
             try
             {
                 f /= divisor;
-                gotNumerator = f.GetNumerator();
-                gotDenominator = f.GetDenominator();
             }
-            catch ( ... )
+            catch ( const std::overflow_error& )
             {
                 outcomeThrew = true;
             }
-            // the Int32 denominator 2 * 2^33 wraps to 0, no exception is thrown and the fraction is left as 1/0
-            ASSERT_FALSE( outcomeThrew );
-            ASSERT_TRUE( 1 == gotNumerator && 0 == gotDenominator );
+            ASSERT_TRUE( outcomeThrew );
+            ASSERT_TRUE( 1 == f.GetNumerator() && 2 == f.GetDenominator() );
         }
         catch( ... )
         {
@@ -1713,6 +2178,7 @@ PerformFractionTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     PerformBigIntegerFractionTests();
+    PerformFractionLimitsTests();
 
     CORE::CLogStreamScope::FlushLogs();
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ALL CTFraction TESTS COMPLETED" );

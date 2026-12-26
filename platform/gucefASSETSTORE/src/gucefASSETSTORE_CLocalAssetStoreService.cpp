@@ -29,6 +29,11 @@
 #define GUCEF_CORE_CCOREGLOBAL_H
 #endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
 
+#ifndef GUCEF_MT_DVMTOSWRAP_H
+#include "gucefMT_dvmtoswrap.h"
+#define GUCEF_MT_DVMTOSWRAP_H
+#endif /* GUCEF_MT_DVMTOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_CTASKMANAGER_H
 #include "gucefCORE_CTaskManager.h"
 #define GUCEF_CORE_CTASKMANAGER_H
@@ -816,6 +821,10 @@ CLocalAssetStoreService::CLocalAssetStoreService( const CAssetStoreServiceConfig
     , m_restrictionLock()
     , m_pathRestrictions()
     , m_revisionKept( 0 )
+    , m_listingFolders()
+    , m_listingRevision( 0 )
+    , m_listingKept( false )
+    , m_projectListing()
     , m_packFilesLock()
     , m_packFilesBuildLock()
     , m_packFiles()
@@ -1487,6 +1496,7 @@ CLocalAssetStoreService::GetServiceInfo( CAssetServiceInfo& result )
     {
         result.capabilities.insert( "catalogue" );
         result.capabilities.insert( "search" );
+        result.capabilities.insert( "search.files" );
         result.capabilities.insert( "suggest" );
         result.capabilities.insert( "savedSearches" );
         result.capabilities.insert( "vocabulary" );
@@ -1827,6 +1837,8 @@ CLocalAssetStoreService::SaveSearch( const CORE::CString& commandId, const CAsse
         return Refuse( status, message, result );
     if ( search.searchId.IsNULLOrEmpty() || search.name.IsNULLOrEmpty() )
         return Refuse( ASSETSTORE_STATUS_INVALID_ARGUMENT, "A saved search needs an id and a name", result );
+    if ( !search.query.Validate( message ) )
+        return Refuse( ASSETSTORE_STATUS_INVALID_ARGUMENT, message, result );
     status = m_store->SaveSearch( search );
     result.status = status;
     result.id = search.searchId;
@@ -1954,11 +1966,14 @@ CLocalAssetStoreService::GetLicence( const CORE::CString& licenceOrPackId, CAsse
     if ( licenceOrPackId.IsNULLOrEmpty() )
         return ASSETSTORE_STATUS_INVALID_ARGUMENT;
     CAssetPackRecord pack;
-    if ( ASSETSTORE_STATUS_OK == m_store->GetPack( licenceOrPackId, pack ) )
+    const TAssetStoreStatus packStatus = m_store->GetPack( licenceOrPackId, pack );
+    if ( ASSETSTORE_STATUS_OK == packStatus )
     {
         result = pack.licence;
         return ASSETSTORE_STATUS_OK;
     }
+    if ( ASSETSTORE_STATUS_NOT_FOUND != packStatus )
+        return packStatus;
     CORE::CDataTableQuery query;
     query.WhereEquals( "licence_id", CORE::CVariant( licenceOrPackId ) );
     CAssetCatalogue::TRowVector rows;
@@ -8821,12 +8836,28 @@ bool
 CLocalAssetStoreService::GetRestrictionsOfPath( const CORE::CString& vfsPath, CORE::CString::StringSet& flags ) const
 {GUCEF_TRACE;
 
+    bool inPack = false;
+    if ( ASSETSTORE_STATUS_OK == CheckRestrictionsOfPath( vfsPath, flags, inPack ) )
+        return inPack;
+    // no answer: a caller that cannot be told so keeps the content
+    flags.insert( CAssetLicence::NoRedistribution );
+    flags.insert( CAssetLicence::NoMachineLearning );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CLocalAssetStoreService::CheckRestrictionsOfPath( const CORE::CString& vfsPath, CORE::CString::StringSet& flags, bool& inPack ) const
+{GUCEF_TRACE;
+
     flags.clear();
+    inPack = false;
     if ( GUCEF_NULL == m_store )
-        return false;
+        return ASSETSTORE_STATUS_OK;
     // a published project has its licence in a file of its own, which changes without the catalogue
     if ( m_store->IsProjectPath( vfsPath ) )
-        return m_store->GetRestrictionsOfVfsPath( vfsPath.ReplaceChar( '\\', '/' ), flags );
+        return m_store->CheckRestrictionsOfVfsPath( vfsPath.ReplaceChar( '\\', '/' ), flags, inPack );
     // the answer per pack folder (per directory outside the pack folders) is kept while the catalogue does not change
     const UInt64 revision = m_revisionKept.Load();
     const CORE::CString path = vfsPath.ReplaceChar( '\\', '/' );
@@ -8837,18 +8868,96 @@ CLocalAssetStoreService::GetRestrictionsOfPath( const CORE::CString& vfsPath, CO
         if ( i != m_pathRestrictions.end() && i->second.revision == revision )
         {
             flags = i->second.flags;
-            return i->second.inPack;
+            inPack = i->second.inPack;
+            return ASSETSTORE_STATUS_OK;
         }
     }
     SPathRestriction entry;
     entry.revision = revision;
-    entry.inPack = m_store->GetRestrictionsOfVfsPath( path, entry.flags );
+    const TAssetStoreStatus status = m_store->CheckRestrictionsOfVfsPath( path, entry.flags, entry.inPack );
+    if ( ASSETSTORE_STATUS_OK != status )
+        return status;      // nothing is kept: the next call asks again
     MT::CScopeMutex lock( m_restrictionLock );
     if ( m_pathRestrictions.size() > 4096 )
         m_pathRestrictions.clear();
     m_pathRestrictions[ cacheKey ] = entry;
     flags = entry.flags;
-    return entry.inPack;
+    inPack = entry.inPack;
+    return ASSETSTORE_STATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CLocalAssetStoreService::KeepListingRestrictions( void ) const
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_store )
+        return ASSETSTORE_STATUS_UNAVAILABLE;
+    if ( HasListingRestrictionsKept() )
+        return ASSETSTORE_STATUS_OK;
+    // read before the folders: a change while they are read makes them old at once
+    const UInt64 revision = m_revisionKept.Load();
+    CPrimaryAssetStore::TFolderRestrictionMap folders;
+    const TAssetStoreStatus status = m_store->GetRestrictedPackFolders( folders );
+    if ( ASSETSTORE_STATUS_OK != status )
+        return status;
+    MT::CScopeMutex lock( m_restrictionLock );
+    m_listingFolders.swap( folders );
+    m_listingRevision = revision;
+    m_listingKept = true;
+    return ASSETSTORE_STATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CLocalAssetStoreService::HasListingRestrictionsKept( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_restrictionLock );
+    return m_listingKept && m_listingRevision == m_revisionKept.Load();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CLocalAssetStoreService::TryGetListingRestrictionsKept( const CORE::CString& vfsPath, CORE::CString::StringSet& flags ) const
+{GUCEF_TRACE;
+
+    flags.clear();
+    if ( GUCEF_NULL == m_store )
+        return false;
+    if ( m_store->IsProjectPath( vfsPath ) )
+    {
+        // the licence record of the project is read once a second for what lies in one directory
+        const CORE::CString path = vfsPath.ReplaceChar( '\\', '/' );
+        const CORE::CString key = MakeRestrictionKey( path ) + "|" + path.SubstrToChar( '/', false );
+        const UInt64 now = MT::PrecisionTickCount();
+        const UInt64 maxAge = MT::PrecisionTimerResolution();
+        {
+            MT::CScopeMutex lock( m_restrictionLock );
+            TPathRestrictionMap::const_iterator i = m_projectListing.find( key );
+            if ( i != m_projectListing.end() && now - i->second.revision < maxAge )
+            {
+                flags = i->second.flags;
+                return true;
+            }
+        }
+        SPathRestriction entry;
+        entry.revision = now;
+        if ( ASSETSTORE_STATUS_OK != m_store->CheckRestrictionsOfVfsPath( path, entry.flags, entry.inPack ) )
+            return false;
+        MT::CScopeMutex lock( m_restrictionLock );
+        if ( m_projectListing.size() > 1024 )
+            m_projectListing.clear();
+        m_projectListing[ key ] = entry;
+        flags = entry.flags;
+        return true;
+    }
+    MT::CScopeMutex lock( m_restrictionLock );
+    const bool current = m_listingKept && m_listingRevision == m_revisionKept.Load();
+    return m_store->GetRestrictionsOfListedPath( vfsPath, current ? &m_listingFolders : GUCEF_NULL, flags );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -8864,8 +8973,7 @@ CLocalAssetStoreService::TryGetRestrictionsOfPathKept( const CORE::CString& vfsP
     // the licence of a published project is one small file, which is read each time: no query of the catalogue either
     if ( m_store->IsProjectPath( vfsPath ) )
     {
-        inPack = m_store->GetRestrictionsOfVfsPath( vfsPath.ReplaceChar( '\\', '/' ), flags );
-        return true;
+        return ASSETSTORE_STATUS_OK == m_store->CheckRestrictionsOfVfsPath( vfsPath.ReplaceChar( '\\', '/' ), flags, inPack );
     }
 
     // no query of the catalogue here: the key is made from the settings of the locations and the path alone

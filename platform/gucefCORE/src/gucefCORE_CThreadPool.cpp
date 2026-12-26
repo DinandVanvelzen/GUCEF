@@ -1047,6 +1047,14 @@ CThreadPool::QueueTask( CTaskPtr task )
     
     if ( m_taskQueue.AddMail( task ) )
     {
+        if GUCEF_PREDICT_FALSE( !AcceptsNewWork() )
+        {
+            // The pool stopped accepting work after the validation: whoever ends the tasks that are left in the queue
+            // may have looked already, so nobody would carry this one out or end it
+            RequestTaskCancellation( task->GetTaskId(), false, true );
+            return task;
+        }
+
         // We don't want to queue a task that will never be picked up by anyone: a worker that ended or was asked
         // to deactivate takes no task, so only the workers that can take one count
         EnsureUsableWorkerThread();
@@ -1139,6 +1147,13 @@ CThreadPool::QueueTaskChain( const TTaskPtrVector& tasks )
     
     if ( m_taskQueue.AddMail( firstTask ) )
     {
+        if GUCEF_PREDICT_FALSE( !AcceptsNewWork() )
+        {
+            // as in QueueTask(): the pool stopped accepting work after the validation
+            RequestTaskCancellation( firstTask->GetTaskId(), false, true );
+            return tasks.back();
+        }
+
         // We don't want to queue a task that will never be picked up by anyone: a worker that ended or was asked
         // to deactivate takes no task, so only the workers that can take one count
         EnsureUsableWorkerThread();
@@ -1932,40 +1947,38 @@ CThreadPool::StartTaskChain( const TTaskPtrVector& tasks )
 
     CTaskPtr firstTask = tasks.front();
 
-    CFutureResult future = SetupSingularTaskImpl( firstTask );
-    if GUCEF_PREDICT_FALSE( future.HasNoFuture() )
     {
-        TTaskPtrVector::const_iterator i = tasks.begin();
-        ++i;
-        while ( i != tasks.end() )
-        {
-            CTaskPtr task = (*i);
-            task->SetTaskStatus( CORE::TASKSTATUS_CHAIN_PREREQ_FAILED );
-            ++i;
-        }
-
-        return future;
-    }
-
-    {
+        // The whole chain is known to the pool before a thread gets the first task: the first task can end as soon as it is
+        // set up (it is cancelled, the pool stops), and its end is what ends and releases the tasks after it
         MT::CObjectScopeLock lock( this );
 
-        // Since the first task was successfully setup we can now set up a reference to the rest of the chain
+        m_inUseTaskObjs[ firstTask->GetTaskId() ] = firstTask;
+
         TTaskPtrVector::const_iterator i = tasks.begin();
         ++i;
         while ( i != tasks.end() )
         {
             CTaskPtr task = (*i);
-            firstTask->SetTaskStatus( CORE::TASKSTATUS_CHAIN_PREREQ_QUEUED );
+            task->SetTaskStatus( CORE::TASKSTATUS_CHAIN_PREREQ_QUEUED );
             m_inUseTaskObjs[ task->GetTaskId() ] = task;
             ++i;
         }
     }
 
+    CFutureResult future = SetupSingularTaskImpl( firstTask );
+    if GUCEF_PREDICT_FALSE( future.HasNoFuture() )
+    {
+        PerformTaskFailureChainCleanup( firstTask );
+        return future;
+    }
+
     // Check to see if setup has been performed yet
     // If it was not explicitly invoked yet we will just incorporate the setup step here
     // The consumer is read while its thread still waits: once it may commence the task can run to its end
+    // A task that was cancelled or stopped before it could commence has ended already and has no consumer any more
     CTaskConsumerPtr taskConsumer = firstTask->GetTaskConsumer();
+    if ( taskConsumer.IsNULL() )
+        return tasks.back();
     GUCEF_SYSTEM_LOG( LOGLEVEL_NORMAL, "ThreadPool(" + m_poolName + "): First chain task of task type \"" + taskConsumer->GetType() +
             "\" with task ID " + ToString( taskConsumer->GetCurrentTaskId() ) +
             ", linked to thread " + ToString( taskConsumer->GetDelegatorThreadId() ) + ", is instructed to commence work. There are "
@@ -2002,7 +2015,10 @@ CThreadPool::StartTask( CTaskPtr task )
     // Check to see if setup has been performed yet
     // If it was not explicitly invoked yet we will just incorporate the setup step here
     // The consumer is read while its thread still waits: once it may commence the task can run to its end
+    // A task that was cancelled or stopped before it could commence has ended already and has no consumer any more
     CTaskConsumerPtr taskConsumer = task->GetTaskConsumer();
+    if ( taskConsumer.IsNULL() )
+        return task;
     GUCEF_SYSTEM_LOG( LOGLEVEL_NORMAL, "ThreadPool(" + m_poolName + "): Task of task type \"" + taskConsumer->GetType() +
             "\" with task ID " + ToString( taskConsumer->GetCurrentTaskId() ) +
             ", linked to thread " + ToString( taskConsumer->GetDelegatorThreadId() ) + ", is instructed to commence work" );
@@ -2311,26 +2327,20 @@ CThreadPool::TaskCleanup( CTaskPtr task )
     // Update our 'free lists' administration for the task    
     if ( task->IsTaskPartOfAChain() )
     {
+        // For a chain its all or nothing: the pool lets go of it when its last task ended. A task which ended in any other
+        // way than that it finished ends the chain: the tasks after it do not get their turn
         if ( task->IsLastTaskInAChain() )
         {
-            // first locally gather all tasks in the chain
-            // we need this local copy since we are about to break the chain apart
-            CTask::TTaskPtrVector chainTasks;
-            task->GetAllTasksInChain( chainTasks );
-
-            MT::CObjectScopeLock lock( this );
-
-            // now process the individual tasks
-            CTask::TTaskPtrVector::iterator i = chainTasks.begin();
-            while ( i != chainTasks.end() )
-            {
-                CTaskPtr chainedTask = (*i);
-                m_inUseTaskObjs.erase( chainedTask->GetTaskId() );
-                m_allTaskObjs.MarkDormant( chainedTask );
-                ++i;
-            }
+            TTaskPtrVector chainTasks;
+            size_t tasksBefore = 0;
+            GetChainTasksInUse( task, chainTasks, tasksBefore );
+            ReleaseTasks( chainTasks );
         }
-        // else: for a chain its all or nothing, so we do not add it to the free list
+        else
+        if ( CORE::TASKSTATUS_FINISHED != task->GetTaskStatus() )
+        {
+            PerformTaskFailureChainCleanup( task );
+        }
     }
     else
     {
@@ -2360,46 +2370,68 @@ CThreadPool::TaskCleanup( CTaskPtr task )
 
 /*-------------------------------------------------------------------------*/
 
-bool
+void
+CThreadPool::GetChainTasksInUse( const CTaskPtr& task, TTaskPtrVector& chainTasks, size_t& tasksBefore ) const
+{GUCEF_TRACE;
+
+    tasksBefore = 0;
+    CTask::TTaskIdVector chainTaskIds;
+    TIntegerTypeUsedForTaskId ownTaskId = 0;
+    task->GetChainTaskIds( chainTaskIds, ownTaskId );
+    chainTasks.reserve( chainTaskIds.size() );
+
+    MT::CObjectScopeReadOnlyLock readLock( this );
+    bool isBefore = true;
+    for ( size_t i=0; i<chainTaskIds.size(); ++i )
+    {
+        if ( ownTaskId == chainTaskIds[ i ] )
+            isBefore = false;
+
+        TTaskId2TaskPtrMap::const_iterator n = m_inUseTaskObjs.find( chainTaskIds[ i ] );
+        if ( n != m_inUseTaskObjs.end() )
+        {
+            chainTasks.push_back( (*n).second );
+            if ( isBefore )
+                ++tasksBefore;
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CThreadPool::ReleaseTasks( const TTaskPtrVector& tasks )
+{GUCEF_TRACE;
+
+    MT::CObjectScopeLock lock( this );
+    for ( size_t i=0; i<tasks.size(); ++i )
+    {
+        m_inUseTaskObjs.erase( tasks[ i ]->GetTaskId() );
+        m_allTaskObjs.MarkDormant( tasks[ i ] );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CThreadPool::PerformTaskFailureChainCleanup( CTaskPtr task )
 {GUCEF_TRACE;
 
-    if GUCEF_PREDICT_FALSE( task.IsNULL() )
-        return false;
+    if ( task.IsNULL() || !task->IsTaskPartOfAChain() )
+        return;
 
-    if ( task->IsTaskPartOfAChain() )
+    TTaskPtrVector chainTasks;
+    size_t tasksBefore = 0;
+    GetChainTasksInUse( task, chainTasks, tasksBefore );
+
+    // The tasks after this one fail with it, but for those which ended already (cancelled together with the task)
+    for ( size_t i=tasksBefore; i<chainTasks.size(); ++i )
     {
-        // get all the chain tasks in order
-        CTask::TTaskPtrVector chainTasks;
-        bool obtainedAllTasks = task->GetAllTasksInChain( chainTasks );
-
-        // mark all subsequent tasks as failed due to prerequisite failure
-        for ( size_t i=0; i<chainTasks.size(); ++i )
-        {
-            CTaskPtr& chainedTask = chainTasks[ i ];
-            if ( chainedTask == task )
-            {
-                for ( size_t j=i+1; j<chainTasks.size(); ++j )
-                {
-                    CTaskPtr& subsequentTask = chainTasks[ j ];
-                    if ( !TaskStatusIsAnEndState( subsequentTask->GetTaskStatus() ) )     // cancelled together with the task
-                        subsequentTask->SetTaskStatus( CORE::TASKSTATUS_CHAIN_PREREQ_FAILED );
-                }
-            }
-        }
-
-        // Remove all tasks in the chain from our in-use list
-        MT::CObjectScopeLock lock( this );
-        for ( size_t i=0; i<chainTasks.size(); ++i )
-        {
-            CTaskPtr& chainedTask = chainTasks[ i ];
-            m_inUseTaskObjs.erase( chainedTask->GetTaskId() );
-            m_allTaskObjs.MarkDormant( chainedTask );
-        }
-
-        return obtainedAllTasks;
+        if ( chainTasks[ i ] != task )
+            chainTasks[ i ]->SetTaskStatusIfNotEnded( CORE::TASKSTATUS_CHAIN_PREREQ_FAILED );
     }
-    return true;
+
+    ReleaseTasks( chainTasks );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2547,9 +2579,17 @@ CThreadPool::OnTaskFinished( CTaskPtr task )
         if ( task->IsTaskPartOfAChain() )
         {
             CTaskPtr nextTask = task->GetNextTask();
-            if ( !nextTask.IsNULL() )
+            if ( nextTask.IsNULL() )
             {
-                if ( TaskStatusIsAnEndState( nextTask->GetTaskStatus() ) )
+                // The last task is let go of in TaskCleanup(). Otherwise the pool no longer has the next task: the chain is done
+                if ( !task->IsLastTaskInAChain() )
+                    PerformTaskFailureChainCleanup( task );
+            }
+            else
+            {
+                // Either this thread gives the next task its turn or another thread ended it before that, not both: a task
+                // that is queued is ended by the thread that takes it from the queue or by whoever takes it out of the queue
+                if ( !nextTask->SetTaskStatusIfNotEnded( CORE::TASKSTATUS_QUEUED ) )
                 {
                     // The rest of the chain was cancelled while this task ran: the chain is done
                     PerformTaskFailureChainCleanup( task );
@@ -2733,7 +2773,9 @@ CThreadPool::RequestTaskCancellation( const UInt32 taskId    ,
 
     // The tasks which come after this one in a chain can no longer run if this one does not finish, they are cancelled with it
     CTask::TTaskPtrSet upcomingTasks;
-    task->GetAllUpcomingTasksInChain( upcomingTasks );
+    const bool isChained = task->IsTaskPartOfAChain();
+    if ( isChained )
+        task->GetAllUpcomingTasksInChain( upcomingTasks );
 
     typedef GUCEF::set< TIntegerTypeUsedForTaskId > TTaskIdSet;
     TTaskIdSet idsToCancel;
@@ -2768,60 +2810,75 @@ CThreadPool::RequestTaskCancellation( const UInt32 taskId    ,
 
     // A task which is not running does not have a thread which can end it, so we do it here: it is not going to start.
     // This is the case for the tasks we just took out of the queue and for those waiting for a prerequisite task in a chain.
-    // Anything else is already in the hands of a thread, which will end the task as cancelled when it stops it
-    // Which tasks these are is settled before the first status changes: a task passes the end state on to the next one.
-    // The tasks after a task which does not start do not start either
-    TTaskStatus taskStatus = task->GetTaskStatus();
-    const bool mainTaskEndedHere = idsRemovedFromQueue.find( taskId ) != idsRemovedFromQueue.end() || CORE::TASKSTATUS_CHAIN_PREREQ_QUEUED == taskStatus;
-    CTask::TTaskPtrSet endedHere;
-    CTask::TTaskPtrSet toCancel = upcomingTasks;
-    toCancel.insert( task );
-    for ( CTask::TTaskPtrSet::const_iterator t = toCancel.begin(); t != toCancel.end(); ++t )
+    // Anything else is already in the hands of a thread, which will end the task as cancelled when it stops it.
+    // The task before a waiting one can end at this moment and give it its turn: the status is checked and changed as one
+    // step, so the task is ended here or queued there (OnTaskFinished()). A queued one has its cancellation mark by then
+    // and is ended by the thread that takes it.
+    // This goes from the last task to the first: a task passes its end state on to the next one, which has to be ended by then
+    TTaskPtrVector chainTasks;
+    size_t tasksBefore = 0;
+    if ( isChained )
+        GetChainTasksInUse( task, chainTasks, tasksBefore );
+    else
+        chainTasks.push_back( task );
+
+    TTaskPtrVector endedHere;
+    bool mainTaskEndedHere = false;
+    for ( size_t i=chainTasks.size(); i>tasksBefore; --i )
     {
-        CTaskPtr candidate = (*t);
-        TTaskStatus candidateStatus = candidate->GetTaskStatus();
-        if ( TaskStatusIsAnEndState( candidateStatus ) )
+        CTaskPtr candidate = chainTasks[ i-1 ];
+        if ( candidate->IsTaskInEndState() )
             continue;
 
         candidate->SetCancellationRequested( true );
 
-        if ( mainTaskEndedHere || CORE::TASKSTATUS_CHAIN_PREREQ_QUEUED == candidateStatus ||
-             idsRemovedFromQueue.find( candidate->GetTaskId() ) != idsRemovedFromQueue.end() )
-            endedHere.insert( candidate );
-    }
-
-    for ( CTask::TTaskPtrSet::const_iterator e = endedHere.begin(); e != endedHere.end(); ++e )
-    {
-        CTaskPtr endedTask = (*e);
-        endedTask->SetTaskStatus( CORE::TASKSTATUS_CANCELLED );
-    }
-
-    for ( CTask::TTaskPtrSet::const_iterator e = endedHere.begin(); e != endedHere.end(); ++e )
-    {
-        GUCEF_SYSTEM_LOG( LOGLEVEL_NORMAL, "ThreadPool(" + m_poolName + "): Task with ID " + ToString( (*e)->GetTaskId() ) + " was cancelled before it started" );
-        OnTaskStopped( (*e) );
-    }
-
-    if ( mainTaskEndedHere )
-    {
-        // An earlier task of the chain can still have to run. The chain is then released when that task ends: it finds
-        // that the task after it has ended already (see OnTaskFinished())
-        CTask::TTaskPtrVector chainTasks;
-        task->GetAllTasksInChain( chainTasks );
-        for ( CTask::TTaskPtrVector::const_iterator c = chainTasks.begin(); c != chainTasks.end() && (*c) != task; ++c )
+        const bool removedFromQueue = idsRemovedFromQueue.find( candidate->GetTaskId() ) != idsRemovedFromQueue.end();
+        if ( removedFromQueue ? candidate->SetTaskStatusIfNotEnded( CORE::TASKSTATUS_CANCELLED )
+                              : candidate->ReplaceTaskStatus( CORE::TASKSTATUS_CHAIN_PREREQ_QUEUED, CORE::TASKSTATUS_CANCELLED ) )
         {
-            if ( !TaskStatusIsAnEndState( (*c)->GetTaskStatus() ) )
-                return true;
+            endedHere.push_back( candidate );
+            if ( candidate == task )
+                mainTaskEndedHere = true;
         }
-
-        // The task was never given to a thread so the chain can be released as a whole
-        for ( CTask::TTaskPtrSet::const_iterator e = endedHere.begin(); e != endedHere.end(); ++e )
-            TaskCleanup( (*e) );
-
-        // The last task was not among them if another thread cancelled it at the same time
-        PerformTaskFailureChainCleanup( task );
-        return true;
+        else
+        if ( candidate != task )
+        {
+            // it has got its turn meanwhile: the thread it is with sees the mark now, not after a cycle delay of the task
+            bool taskExists = false;
+            TTaskDelegatorBasicPtr delegator = GetDelegatorForTaskId( candidate->GetTaskId(), taskExists );
+            if ( !delegator.IsNULL() )
+                delegator->CancelCurrentTask( candidate->GetTaskId() );
+        }
     }
+
+    for ( size_t i=endedHere.size(); i>0; --i )
+    {
+        GUCEF_SYSTEM_LOG( LOGLEVEL_NORMAL, "ThreadPool(" << m_poolName << "): Task with ID " << endedHere[ i-1 ]->GetTaskId() << " was cancelled before it started" );
+        OnTaskStopped( endedHere[ i-1 ] );
+    }
+
+    if ( !endedHere.empty() )
+    {
+        // A task of the chain that did not end yet still has to run or runs. The chain is then released when that task ends:
+        // it finds that the task after it has ended already (see OnTaskFinished()). That holds for the task that is cancelled
+        // itself too: it can have ended since it was looked at above, after which only this thread is left to release the
+        // chain. The tasks after it were ended first and the tasks are looked at after that, so either the thread that
+        // ends the task or this one sees that all have ended, or both do
+        bool allTasksEnded = true;
+        for ( size_t i=0; allTasksEnded && i<chainTasks.size(); ++i )
+            allTasksEnded = chainTasks[ i ]->IsTaskInEndState();
+
+        if ( allTasksEnded )
+        {
+            for ( size_t i=0; i<endedHere.size(); ++i )
+                TaskCleanup( endedHere[ i ] );
+
+            // The last task was not among them if another thread cancelled it at the same time
+            PerformTaskFailureChainCleanup( task );
+        }
+    }
+    if ( mainTaskEndedHere )
+        return true;
 
     // The task is with a thread already. Only the task is asked to stop, not the thread: the delegator wraps the task
     // up, which ends it as cancelled, and the thread is then free to carry out other work.

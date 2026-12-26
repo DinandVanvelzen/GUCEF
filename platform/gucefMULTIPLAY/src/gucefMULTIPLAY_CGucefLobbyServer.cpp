@@ -160,6 +160,8 @@ const CORE::CEvent CGucefLobbyServer::PlayerReportedEvent = "GUCEF::MULTIPLAY::C
 #define GUCEF_MULTIPLAY_LOBBYSERVER_MAX_REPORTS 10000
 #define GUCEF_MULTIPLAY_LOBBYSERVER_MAX_REASON  500
 #define GUCEF_MULTIPLAY_LOBBYSERVER_MAX_LISTED  64
+/** The most a member of a match can hold the vote of the witness with one question */
+#define GUCEF_MULTIPLAY_LOBBYSERVER_MAX_LEASE_MS 60000
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -399,6 +401,7 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
     UInt32 m_gameHostTerm;
     UInt32 m_witnessTerm;                   /**< of the last vote given as witness */
     CORE::CString m_witnessDigest;
+    UInt64 m_witnessHeldUntilMs;            /**< a leader can count on the vote until then: no later term gets it */
     typedef GUCEF::map< CORE::CString, CORE::CString::StringSet > TStringSetMap;
     TStringSetMap m_dropReports;            /**< member -> who reports it dropped */
     typedef GUCEF::map< CORE::CString, CLobbyGameResult > TResultMap;
@@ -455,6 +458,7 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
         , m_gameHostTerm( 0 )
         , m_witnessTerm( 0 )
         , m_witnessDigest()
+        , m_witnessHeldUntilMs( 0 )
         , m_dropReports()
         , m_resultReports()
         , m_gameResult()
@@ -1205,8 +1209,9 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
         {
             UInt32 term = 0;
             CORE::CString digest;
-            args >> term >> digest;
-            OnWitnessRequest( memberId, term, digest );
+            UInt32 leaseMs = 0;
+            args >> term >> digest >> leaseMs;
+            OnWitnessRequest( memberId, term, digest, leaseMs );
             return;
         }
         Refuse( memberId, verb, "There is no such command" );
@@ -1449,7 +1454,7 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
 
     /*---------------------------------------------------------------------*/
 
-    void OnWitnessRequest( const CORE::CString& memberId, UInt32 term, const CORE::CString& digest )
+    void OnWitnessRequest( const CORE::CString& memberId, UInt32 term, const CORE::CString& digest, UInt32 leaseMs )
     {GUCEF_TRACE;
 
         if ( !CheckInMatch( memberId, "witness" ) )
@@ -1465,16 +1470,21 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
             Refuse( memberId, "witness", "The lobby server runs in the process of a player" );
             return;
         }
-        // one vote per term
+        // one vote per term, and no later term while a leader asks for the vote it has again and again
+        const UInt64 now = CORE::CSystemMonotonicClock::Instance().GetMonotonicTimeInMs();
         bool given = false;
         if ( term > m_witnessTerm && term > m_gameHostTerm )
         {
+            if ( now < m_witnessHeldUntilMs )
+                return;     // not a no: it is asked again
             m_witnessTerm = term;
             m_witnessDigest = digest.Lowercase();
             given = true;
         }
         else
             given = term == m_witnessTerm && digest.Lowercase() == m_witnessDigest;
+        if ( given )
+            m_witnessHeldUntilMs = now + ( leaseMs < GUCEF_MULTIPLAY_LOBBYSERVER_MAX_LEASE_MS ? leaseMs : GUCEF_MULTIPLAY_LOBBYSERVER_MAX_LEASE_MS );
         SendToMember( memberId, CGucefLobbyProtocol::MESSAGE_WITNESS, CORE::ToString( term ) + ":" + digest.Lowercase(), given ? "1" : "0" );
     }
 

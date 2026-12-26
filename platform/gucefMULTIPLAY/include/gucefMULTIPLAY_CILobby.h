@@ -296,8 +296,11 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CILobby : public CORE::CObservingNotifier
     /**
      *  Asks the lobby for its vote on the winner of a round of the game's leader election, see CLobbyElectionWitness.
      *  Answered by WitnessVoteEvent; a lobby gives one vote per term.
+     *
+     *  @param leaseMs  how long a leader counts on the vote after it asked. A later term gets the vote only when nobody asked
+     *                  for the one that was given for so long; until then there is no answer
      */
-    virtual bool RequestWitnessVote( UInt32 term, UInt32 winnerPeerId, const UInt8* digest );
+    virtual bool RequestWitnessVote( UInt32 term, UInt32 winnerPeerId, const UInt8* digest, UInt32 leaseMs = 0 );
 
     private:
 

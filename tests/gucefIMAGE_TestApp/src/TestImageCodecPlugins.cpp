@@ -765,6 +765,111 @@ TestOtherModuleIsNoImageCodecPlugin( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** Encodes with the parameters and reads the result back: false when either fails or the picture has another size */
+static bool
+EncodeAndReadBack( IMAGE::CIImageCodec& codec, const IMAGE::CImage& image, const CORE::CValueList& params, CORE::CDynamicBuffer& file, IMAGE::CImage& loaded )
+{GUCEF_TRACE;
+
+    file.Clear();
+    CORE::CDynamicBufferAccess fileAccess( &file, false );
+    if ( !codec.Encode( image, fileAccess, params ) || 0 == file.GetDataSize() )
+        return false;
+    fileAccess.Setpos( 0 );
+    return codec.Decode( fileAccess, loaded ) && loaded.HasFrames() &&
+           loaded.GetPixelMap( 0, 0 )->GetWidthInPixels() == image.GetPixelMap( 0, 0 )->GetWidthInPixels() &&
+           loaded.GetPixelMap( 0, 0 )->GetHeightInPixels() == image.GetPixelMap( 0, 0 )->GetHeightInPixels();
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether both pictures hold the same bytes in the same pixel format */
+static bool
+HaveEqualPixels( const IMAGE::CImage& a, const IMAGE::CImage& b )
+{GUCEF_TRACE;
+
+    const IMAGE::TPixelMapPtr mapA = a.GetPixelMap( 0, 0 );
+    const IMAGE::TPixelMapPtr mapB = b.GetPixelMap( 0, 0 );
+    return mapA->GetPixelStorageFormat() == mapB->GetPixelStorageFormat()     &&
+           mapA->GetTotalSizeInBytes() == mapB->GetTotalSizeInBytes()         &&
+           0 == memcmp( mapA->GetDataPtr(), mapB->GetDataPtr(), mapA->GetTotalSizeInBytes() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestWebpEncodeParameters( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "The parameters of an image codec reach its plugin: imgpluginWEBP writes lossless pictures and follows the quality" )
+        try
+        {
+            IMAGE::CImageGlobal::Instance();
+            GUCEF_TESTFW_ASSERT_TRUE( LoadImageCodecPlugin( "imgpluginWEBP", "imagecodecwebptests" ) );
+            {
+                IMAGE::CImageCodecRegistry::TImageCodecPtr codec;
+                GUCEF_TESTFW_ASSERT_TRUE( IMAGE::CImageGlobal::Instance()->GetImageCodecRegistry().TryLookup( "webp", codec, false ) && !codec.IsNULL() );
+
+                // colours that change from pixel to pixel, which lossy compression cannot keep
+                IMAGE::TPixelMapPtr pixels( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, 48, 32, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) );
+                UInt8* data = static_cast< UInt8* >( pixels->GetDataPtr() );
+                for ( UInt32 b=0; b<pixels->GetTotalSizeInBytes(); ++b )
+                    data[ b ] = (UInt8) ( 3 == b % 4 ? 128 + ( b / 4 ) % 100 : ( b * b * 31 + b * 7 ) >> 3 );
+                const IMAGE::CImage image( pixels );
+
+                CORE::CDynamicBuffer file;
+                IMAGE::CImage loaded;
+                CORE::CValueList none;
+                GUCEF_TESTFW_ASSERT_TRUE( EncodeAndReadBack( *codec, image, none, file, loaded ) );
+                GUCEF_TESTFW_ASSERT_FALSE( HaveEqualPixels( image, loaded ) );
+
+                CORE::CValueList asNumber;
+                asNumber.Set( "lossless", (UInt8) 1 );
+                GUCEF_TESTFW_ASSERT_TRUE( EncodeAndReadBack( *codec, image, asNumber, file, loaded ) );
+                GUCEF_TESTFW_ASSERT_TRUE( HaveEqualPixels( image, loaded ) );
+
+                CORE::CValueList asBool;
+                asBool.Set( "lossless", true );
+                GUCEF_TESTFW_ASSERT_TRUE( EncodeAndReadBack( *codec, image, asBool, file, loaded ) );
+                GUCEF_TESTFW_ASSERT_TRUE( HaveEqualPixels( image, loaded ) );
+
+                CORE::CValueList asText;
+                asText.Set( "lossless", CORE::CString( "true" ) );
+                GUCEF_TESTFW_ASSERT_TRUE( EncodeAndReadBack( *codec, image, asText, file, loaded ) );
+                GUCEF_TESTFW_ASSERT_TRUE( HaveEqualPixels( image, loaded ) );
+
+                CORE::CValueList lossy;
+                lossy.Set( "lossless", CORE::CString( "false" ) );
+                lossy.Set( "quality", CORE::CString( "5" ) );
+                GUCEF_TESTFW_ASSERT_TRUE( EncodeAndReadBack( *codec, image, lossy, file, loaded ) );
+                GUCEF_TESTFW_ASSERT_FALSE( HaveEqualPixels( image, loaded ) );
+                const UInt32 sizeOfLowQuality = file.GetDataSize();
+                CORE::CValueList highQuality;
+                highQuality.Set( "quality", CORE::CString( "95" ) );
+                GUCEF_TESTFW_ASSERT_TRUE( EncodeAndReadBack( *codec, image, highQuality, file, loaded ) );
+                GUCEF_TESTFW_ASSERT_TRUE( file.GetDataSize() > sizeOfLowQuality );
+
+                // the same through the interface for streams
+                CORE::CDynamicBuffer serialized;
+                CORE::CDynamicBufferAccess serializedAccess( &serialized, false );
+                GUCEF_TESTFW_ASSERT_TRUE( IMAGE::CIMGCodec::SerializeImage( image, serializedAccess ) );
+                serializedAccess.Setpos( 0 );
+                file.Clear();
+                CORE::CDynamicBufferAccess fileAccess( &file, false );
+                GUCEF_TESTFW_ASSERT_TRUE( static_cast< CORE::CICodec& >( *codec ).Encode( serializedAccess, fileAccess, asNumber ) );
+                fileAccess.Setpos( 0 );
+                GUCEF_TESTFW_ASSERT_TRUE( codec->Decode( fileAccess, loaded ) && loaded.HasFrames() && HaveEqualPixels( image, loaded ) );
+            }
+            GUCEF_TESTFW_ASSERT_TRUE( CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( "imagecodecwebptests" ) );
+        }
+        catch ( ... )
+        {
+            GUCEF_TESTFW_ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformImageCodecPluginTests( void )
 {GUCEF_TRACE;
@@ -779,6 +884,7 @@ PerformImageCodecPluginTests( void )
     TestFreeImageWritesByFileExtension();
     TestFreeImageGifFramesAndCapabilities();
     TestFreeImageWritesPaletteFloatAndAnimation();
+    TestWebpEncodeParameters();
 }
 
 /*-------------------------------------------------------------------------*/

@@ -939,14 +939,15 @@ CGucefLobby::ReportGameResult( const CLobbyGameResult& result )
 /*-------------------------------------------------------------------------*/
 
 bool
-CGucefLobby::RequestWitnessVote( UInt32 term, UInt32 /* winnerPeerId */, const UInt8* digest )
+CGucefLobby::RequestWitnessVote( UInt32 term, UInt32 /* winnerPeerId */, const UInt8* digest, UInt32 leaseMs )
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL == digest )
         return false;
     CORE::CVariant termArg( term );
     CORE::CVariant digestArg( CORE::ConvertBytesToLowerHexString( digest, DRN::DRN_LEADER_DIGEST_SIZE ) );
-    return SendCommand( "witness", &termArg, &digestArg );
+    CORE::CVariant leaseArg( leaseMs );
+    return SendCommand( "witness", &termArg, &digestArg, &leaseArg );
 }
 
 /*-------------------------------------------------------------------------*/

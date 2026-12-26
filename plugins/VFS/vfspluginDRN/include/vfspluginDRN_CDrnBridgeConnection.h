@@ -166,6 +166,14 @@ class GUCEF_VFSPLUGIN_DRN_EXPORT_CPP CDrnBridgeConnection : public CORE::CObserv
     /** The session exists, is active, the member is in it and there is an operational direct link to it */
     bool IsConnected( void ) const;
 
+    /**
+     *  The machinery of the links of the session's node ("balanced", "throughput", ...), with its preset applied: what the
+     *  application chose with CDRNNodeSettings::plan. It is read from the node, so links made before a change of those
+     *  settings keep the machinery they were made with. The connection does not change it.
+     *  False, with 'machinery' empty, while there is no session
+     */
+    bool GetMachinery( CORE::CString& machinery ) const;
+
     /** Whether the calling thread works on the node of the session: blocking calls refuse there */
     bool IsOnNodeThread( void ) const;
 

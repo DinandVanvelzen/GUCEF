@@ -777,18 +777,15 @@ CAssetCatalogue::Select( const CORE::CString& tableName, const CORE::CDataTableQ
 {GUCEF_TRACE;
 
     rows.clear();
-    CORE::CIDataTablePtr table;
-    if ( !TryGetTable( tableName, table ) )
-        return Fail( ASSETSTORE_STATUS_NOT_FOUND, "The catalogue has no table " + tableName );
     CORE::CDataTableScanPtr scan;
-    CORE::TDataTableStatus status = table->Scan( query, scan );
-    if ( CORE::DATATABLE_STATUS_OK != status || scan.IsNULL() )
-        return Fail( StatusOf( status ), "Reading " + tableName + " failed: " + table->GetLastErrorMessage() );
+    const TAssetStoreStatus started = Scan( tableName, query, scan );
+    if ( ASSETSTORE_STATUS_OK != started )
+        return started;
 
     for ( ;; )
     {
         CORE::CDataTableBatchPtr batch;
-        status = scan->NextBatch( batch );
+        const CORE::TDataTableStatus status = scan->NextBatch( batch );
         if ( CORE::DATATABLE_STATUS_END == status )
             break;
         if ( CORE::DATATABLE_STATUS_OK != status )
@@ -813,6 +810,27 @@ CAssetCatalogue::Select( const CORE::CString& tableName, const CORE::CDataTableQ
             rows.push_back( row );
         }
     }
+    return ASSETSTORE_STATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CAssetCatalogue::Scan( const CORE::CString& tableName, const CORE::CDataTableQuery& query, CORE::CDataTableScanPtr& scan ) const
+{GUCEF_TRACE;
+
+    scan.Unlink();
+    CORE::CIDataTablePtr table;
+    if ( !TryGetTable( tableName, table ) )
+    {
+        // a catalogue that is not open says nothing about what there is
+        if ( !IsOpen() )
+            return Fail( ASSETSTORE_STATUS_DATABASE_ERROR, "The catalogue is not open" );
+        return Fail( ASSETSTORE_STATUS_NOT_FOUND, "The catalogue has no table " + tableName );
+    }
+    const CORE::TDataTableStatus status = table->Scan( query, scan );
+    if ( CORE::DATATABLE_STATUS_OK != status || scan.IsNULL() )
+        return Fail( StatusOf( status ), "Reading " + tableName + " failed: " + table->GetLastErrorMessage() );
     return ASSETSTORE_STATUS_OK;
 }
 

@@ -315,6 +315,7 @@ running as the cluster with that state directory, or has the patch endpoint swit
 | `--patch-listen ADDR` | every address | the address both bind to |
 | `--patch-host HOST` | the cluster name | the host name or address nodes are told to reach the hub at, in the pairing |
 | `--patch-repository DIR` | none | the release repository shared with the nodes |
+| `--patch-machinery NAME` | `throughput` | the machinery of the links of the endpoint: `latency`, `balanced` or `throughput` (README of gucefDRNUTILS) |
 
 The address ranges of `--allow` apply to both listeners of the patch endpoint (the setting `allowedAddressRanges` of the
 remote service host): a channel from outside them is refused before any handshake step and logged. IPv4 ranges only: with

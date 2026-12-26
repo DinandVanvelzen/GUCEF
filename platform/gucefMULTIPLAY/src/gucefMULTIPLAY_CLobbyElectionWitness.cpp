@@ -82,7 +82,7 @@ CLobbyElectionWitness::RequestVote( DRN::CDRNSession& session, UInt32 term, UInt
     m_session = session.GetLifetime();
     m_term = term;
     memcpy( m_digest, digest, sizeof( m_digest ) );
-    m_lobby.RequestWitnessVote( term, winnerPeerId, m_digest );
+    m_lobby.RequestWitnessVote( term, winnerPeerId, m_digest, session.GetSettings().leaderElection.suspectAfterMs );
 }
 
 /*-------------------------------------------------------------------------*/

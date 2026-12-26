@@ -354,6 +354,22 @@ CDrnBridgeConnection::IsConnected( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+CDrnBridgeConnection::GetMachinery( CORE::CString& machinery ) const
+{GUCEF_TRACE;
+
+    machinery.Clear();
+    DRN::CDRNSession* session = GetSession();
+    if ( GUCEF_NULL == session )
+        return false;
+
+    MT::CScopeMutex nodeLock( session->GetNode().GetLock() );
+    machinery = session->GetNode().GetLinkSettings().plan.machinery;
+    return !machinery.IsNULLOrEmpty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CDrnBridgeConnection::IsOnNodeThread( void ) const
 {GUCEF_TRACE;
 

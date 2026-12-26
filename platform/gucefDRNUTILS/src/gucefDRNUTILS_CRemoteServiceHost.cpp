@@ -101,6 +101,16 @@
 #define GUCEF_DRN_CDRNPEERLINK_H
 #endif /* GUCEF_DRN_CDRNPEERLINK_H ? */
 
+#ifndef GUCEF_DRN_CDRNTHROUGHPUTMACHINERY_H
+#include "gucefDRN_CDRNThroughputMachinery.h"
+#define GUCEF_DRN_CDRNTHROUGHPUTMACHINERY_H
+#endif /* GUCEF_DRN_CDRNTHROUGHPUTMACHINERY_H ? */
+
+#ifndef GUCEF_DRNUTILS_CREMOTESERVICECONNECTIONSETTINGS_H
+#include "gucefDRNUTILS_CRemoteServiceConnectionSettings.h"
+#define GUCEF_DRNUTILS_CREMOTESERVICECONNECTIONSETTINGS_H
+#endif /* GUCEF_DRNUTILS_CREMOTESERVICECONNECTIONSETTINGS_H ? */
+
 #ifndef GUCEF_DRN_CDRNCRYPTO_H
 #include "gucefDRN_CDRNCrypto.h"
 #define GUCEF_DRN_CDRNCRYPTO_H
@@ -483,6 +493,8 @@ CRemoteServiceHost::MakeSessionSecurityPolicy( void ) const
     policy.allowedAuthenticators.insert( DRN::CDRNTokenAuthenticator::MethodName );
     policy.limits.maxPendingHandshakes = m_settings.maxPendingHandshakes;
     policy.limits.maxHandshakesPerAddressPerMinute = m_settings.maxHandshakesPerAddressPerMinute;
+    if ( 0 != m_settings.receiveBytesPerSecond )
+        policy.SetLimitsForReceiveRate( m_settings.receiveBytesPerSecond );
     return policy;
 }
 
@@ -649,6 +661,14 @@ CRemoteServiceHost::Start( CORE::CString& error )
     }
     if ( !m_addressFilter.IsEmpty() )
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RemoteServiceHost: " << m_settings.serviceName << " accepts channels from " << m_addressFilter.Describe() << " only" );
+    const DRN::CDRNPlanSettings linkPlan = CRemoteServiceConnectionSettings::MakeLinkPlan( m_settings.plan, DRN::CDRNThroughputMachinery::MachineryName );
+    CORE::CString planProblem;
+    if ( !CRemoteServiceConnectionSettings::CheckLinkPlan( linkPlan, planProblem ) )
+    {
+        error = "the setting plan: " + planProblem;
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "RemoteServiceHost: " << m_settings.serviceName << " does not start, " << error );
+        return false;
+    }
     if ( !LoadKeys( error ) )
         return false;
 
@@ -701,6 +721,7 @@ CRemoteServiceHost::Start( CORE::CString& error )
     nodeSettings.auth.SetSetting( "issuerPublicKey", CORE::ConvertBytesToLowerHexString( m_issuerPublic, 32 ) );
     nodeSettings.auth.SetSetting( "expectedSession", m_settings.drnSessionName );
     nodeSettings.securityPolicy = MakeSessionSecurityPolicy();
+    nodeSettings.plan = linkPlan;
     nodeSettings.staticPrivateKey = m_staticPrivateHex.Reveal();
     m_node = GUCEF_NEW DRN::CDRNNode( m_pulse );
     if ( !m_node->SetSettings( nodeSettings ) )

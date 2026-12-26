@@ -58,6 +58,17 @@ enum EGucefLogServiceMsgType
 };
 typedef enum EGucefLogServiceMsgType TGucefLogServiceMsgType;
 
+/*-------------------------------------------------------------------------*/
+
+/** Bytes in front of every message to the server: the delimiter and the length of what follows */
+#define GUCEF_LOGSERVICELIB_FRAME_HEADER_SIZE       5
+
+/** Bytes of a log message between that and its text: message type, log message type, log level, thread id, timestamp */
+#define GUCEF_LOGSERVICELIB_LOGMSG_HEADER_SIZE      19
+
+/** The largest length a server accepts: a client with a longer one is disconnected. The client cuts longer log messages */
+#define GUCEF_LOGSERVICELIB_MAX_MSG_LENGTH          65536
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

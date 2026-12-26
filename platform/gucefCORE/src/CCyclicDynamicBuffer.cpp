@@ -152,8 +152,11 @@ CCyclicDynamicBuffer::SkipRead( const UInt32 bytesToSkip )
     
     GUCEF_DEBUG_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "CCyclicDynamicBuffer: Skipping data in the buffer" );    
 
+    Lock();
+
     // We will simply pop FIFO elements until we hit the byte count
-    for ( TBlockList::iterator i = m_usedBlocks.begin(); i != m_usedBlocks.end(); ++i )
+    TBlockList::iterator i = m_usedBlocks.begin();
+    while ( totalBytes > 0 && i != m_usedBlocks.end() )
     {
         TDataChunk& dataChunck = (*i);
         if ( totalBytes >= dataChunck.blockSize )
@@ -166,11 +169,6 @@ CCyclicDynamicBuffer::SkipRead( const UInt32 bytesToSkip )
             blocksFreed = true;
             
             i = m_usedBlocks.begin();
-            if ( 0 == totalBytes || i == m_usedBlocks.end() )
-            {
-                // There is no more data to skip
-                break;
-            }
         }
         else
         {
@@ -196,6 +194,8 @@ CCyclicDynamicBuffer::SkipRead( const UInt32 bytesToSkip )
     {
         TidyFreeBlocks();
     }
+
+    Unlock();
     return totalBytesRead;
 }
 
@@ -440,6 +440,7 @@ CCyclicDynamicBuffer::ReadElement( void* destBuffer          ,
             m_usedBlocks.push_front( (*i) );
             ++i;
         }
+        elementBlocks.clear();  // they are not the caller's
         
         return 0;        
     }
@@ -466,6 +467,7 @@ CCyclicDynamicBuffer::Read( void* destBuffer             ,
             // Unable to read a complete element
             // Optimize the free blocks then abort
             TidyFreeBlocks();
+            Unlock();
             return totalBytesRead; 
         }
 

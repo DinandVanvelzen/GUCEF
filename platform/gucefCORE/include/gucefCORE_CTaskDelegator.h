@@ -237,6 +237,13 @@ class GUCEF_CORE_PRIVATE_CPP CTaskDelegator : public MT::CActiveObject      ,
     virtual void TaskCleanup( CTaskPtr task );
 
     /**
+     *  For a thread that is done with its task and takes no other: it no longer counts as a thread of the pool, and when
+     *  tasks are queued and no worker can take them the pool starts one in its place. While the thread counted, the
+     *  maximum number of threads can have kept the pool from doing so when the tasks were queued
+     */
+    void GiveUpPlaceInThreadPool( void );
+
+    /**
      *  Requests that prior to the next task cycle a minimum delay of 'requestedDelayInMs' is observed
      *  Note that requests to expedite cycles, contradicting this request, take priority
      *  This functionality can be used to implement throttling a task and thus the owning thread

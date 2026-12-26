@@ -77,9 +77,7 @@ namespace LOGSERVICELIB {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-//                              1024 *  1KB = 1MB * 10 = 10MB
-////10 * 1024 * 1024
-#define MAX_ACCEPTED_MSGLENGTH  2048
+#define MAX_ACCEPTED_MSGLENGTH  GUCEF_LOGSERVICELIB_MAX_MSG_LENGTH
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -314,8 +312,7 @@ CLogSvcServer::ProcessReceivedData( TClientInfo& clientInfo                   ,
 {GUCEF_TRACE;
 
     // Cycle as long as we have buffered data and no errors occur
-    bool noError = true;
-    while ( clientInfo.receiveBuffer.HasBufferedData() )
+    while ( connection->IsActive() && clientInfo.receiveBuffer.HasBufferedData() )
     {
         // First read the message delimiter if its fully available
         char msgDelimterHeader[ 5 ];
@@ -377,6 +374,18 @@ CLogSvcServer::ProcessReceivedData( TClientInfo& clientInfo                   ,
                     return;
                 }
             }
+            else
+            {
+                // Without a delimiter there is no telling where the next message starts
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CLogSvcServer: Data was received which does not start with a message delimiter, disconnecting client" );
+                connection->Close();
+                return;
+            }
+        }
+        else
+        {
+            // Not even the header is complete yet, we will wait for more data to come in
+            return;
         }
     }
 }

@@ -546,6 +546,7 @@ CFleetHub::Start( CORE::CString& problem )
     hostSettings.sessionPort = patch.port;
     hostSettings.pairingPort = patch.pairingPort;
     hostSettings.bindAddress = patch.listenAddress;
+    hostSettings.plan.machinery = patch.machinery;
     hostSettings.allowedAddressRanges = m_settings.allowedRanges.GetTexts();       // the ranges of --allow, as on the lab endpoint
     const CORE::CString host = patch.host.IsNULLOrEmpty() ? m_settings.clusterName : patch.host;
     if ( !host.IsNULLOrEmpty() && 0 != patch.port )

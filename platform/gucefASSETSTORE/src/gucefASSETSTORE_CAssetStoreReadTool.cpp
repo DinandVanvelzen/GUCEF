@@ -218,6 +218,12 @@ CAssetStoreReadTool::BuildQuery( const CORE::CDataNode& arguments, CAssetSearchQ
     ReadTriState( arguments, "hasCollision", query.hasCollision );
     ReadTriState( arguments, "adjusted", query.adjusted );
     query.unclassified = GetBoolArgument( arguments, "unclassified", false );
+    GetStringSetArgument( arguments, "filePatterns", query.filePatterns );
+    query.filePatternsOnPath = "path" == GetStringArgument( arguments, "filePatternsOn" );
+    GetStringSetArgument( arguments, "fileExtensions", query.fileExtensions );
+    ReadRange( arguments, "fileBytes", query.minFileBytes, query.maxFileBytes );
+    GetStringSetArgument( arguments, "fileRoles", query.fileRoles );
+    GetStringSetArgument( arguments, "fileDigests", query.fileDigests );
     const CORE::CString resultKind = GetStringArgument( arguments, "resultKind" );
     if ( !resultKind.IsNULLOrEmpty() )
         query.resultKind = resultKind;
@@ -287,6 +293,12 @@ CAssetStoreReadTool::Search( const CORE::CDataNode& arguments, COM::CMcpToolResu
         }
         query.pageIndex = pageIndex;
         query.pageSize = (Int64) limit;
+        CORE::CString refusal;
+        if ( !query.Validate( refusal ) )
+        {
+            m_context.SetError( result, "invalid-arguments", refusal, false );
+            return COM::MCP_EXECUTE_COMPLETE;
+        }
         status = m_context.GetService().Search( query, page );
     }
     if ( ASSETSTORE_STATUS_OK != status )
@@ -349,7 +361,35 @@ CAssetStoreReadTool::Search( const CORE::CDataNode& arguments, COM::CMcpToolResu
             }
         }
     }
+    for ( size_t i=skip; i<page.files.size(); ++i )
+    {
+        const CAssetSearchFileHit& file = page.files[ i ];
+        CORE::CDataNode* item = items->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        item->SetAttribute( "storeAssetId", file.assetId );
+        item->SetAttribute( "storePackId", file.packId );
+        item->SetAttribute( "path", file.path );
+        item->SetAttribute( "name", file.name );
+        item->SetAttribute( "sizeBytes", file.sizeBytes );
+        item->SetAttribute( "digest", file.digest );
+        item->SetAttribute( "role", file.role );
+        item->SetAttribute( "assetName", file.assetName );
+        item->SetAttribute( "kind", file.kind );
+        SetTextOrNull( *item, "categoryId", file.categoryId );
+        item->SetAttribute( "packTitle", file.packTitle );
+        item->SetAttribute( "store", file.sourceId );
+        item->SetAttribute( "seller", file.seller );
+        item->SetAttribute( "licenceClass", file.licenceClass );
+        item->SetAttribute( "available", file.available );
+        if ( exposures.end() == exposures.find( file.packId ) )
+        {
+            CORE::CString reason;
+            exposures[ file.packId ] = m_context.GetGate().IsStorePackAllowed( file.packId, reason ) ? "allowed" : "withheld";
+        }
+        item->SetAttribute( "contentExposure", exposures[ file.packId ] );
+    }
     document.SetAttribute( "total", page.total );
+    if ( page.totalIsLowerBound )
+        document.SetAttribute( "totalIsLowerBound", true );
     if ( !unclassified )
     {
         CORE::CDataNode* facets = document.AddChild( "facets", GUCEF_DATATYPE_OBJECT );
@@ -369,8 +409,11 @@ CAssetStoreReadTool::Search( const CORE::CDataNode& arguments, COM::CMcpToolResu
     // the cursor follows what is shown: a page that does not fit the result budget goes on where it was cut
     const UInt32 shown = m_context.FitPage( document, *items );
     const UInt64 pageSize = page.pageSize > 0 ? page.pageSize : (UInt64) limit;
-    const bool morePages = ( (UInt64) pageIndex + 1 ) * pageSize < page.total && !page.hits.empty();
-    SetTextOrNull( document, "nextCursor", NextPageCursor( pageIndex, skip, shown, (UInt32) page.hits.size(), morePages ) );
+    const UInt32 found = (UInt32) ( page.hits.size() + page.files.size() );
+    bool morePages = ( (UInt64) pageIndex + 1 ) * pageSize < page.total && found > 0;
+    if ( !page.files.empty() && ( (UInt64) pageIndex + 2 ) * pageSize > (UInt64) CAssetSearchQuery::MaxFileResultWindow )
+        morePages = false;     // the next page would be refused
+    SetTextOrNull( document, "nextCursor", NextPageCursor( pageIndex, skip, shown, found, morePages ) );
     SetStructured( result, document );
     return COM::MCP_EXECUTE_COMPLETE;
 }

@@ -126,6 +126,7 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceChannel : public CORE::CObservingN
         UInt32 receiveWindowBytes;
         UInt32 maxMessageBytes;
         UInt32 sendQueueBytes;
+        DRN::CDRNPlanSettings plan;                    /**< the machinery of the channel's link, taken when the node of the channel is made */
         CORE::CString::StringVector wantedContracts;   /**< bound at the start (major 1) */
         CORE::CString::StringVector optionalContracts; /**< wanted at the start (major 1), READY does not wait for them */
 

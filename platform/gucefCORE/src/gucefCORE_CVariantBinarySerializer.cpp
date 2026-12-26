@@ -75,6 +75,35 @@ GetPayloadBytes( const CVariant& var )
 
 /*-------------------------------------------------------------------------*/
 
+/** An address in memory, which another process can put anything into */
+static bool
+IsMemoryAddressType( UInt8 typeId )
+{GUCEF_TRACE;
+
+    return GUCEF_DATATYPE_CONST_DATA_MEMORY_ADDRESS == typeId ||
+           GUCEF_DATATYPE_DATA_MEMORY_ADDRESS == typeId       ||
+           GUCEF_DATATYPE_FUNCTION_MEMORY_ADDRESS == typeId;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The types of a fixed size that are kept on the heap have to come with exactly that size, a variant is read as such */
+static bool
+IsPayloadSizeOfType( UInt8 typeId, UInt32 payloadSize )
+{GUCEF_TRACE;
+
+    switch ( typeId )
+    {
+        case GUCEF_DATATYPE_INT64T2_LE_FRACTION:
+        case GUCEF_DATATYPE_INT64T2_BE_FRACTION: return sizeof( TInt64T2Fraction ) == payloadSize;
+        case GUCEF_DATATYPE_UINT64T2_LE_FRACTION:
+        case GUCEF_DATATYPE_UINT64T2_BE_FRACTION: return sizeof( TUInt64T2Fraction ) == payloadSize;
+        default: return true;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CVariantBinarySerializer::Serialize( const CVariant& var, UInt32 currentTargetOffset, CDynamicBuffer& target, UInt32& bytesWritten )
 {GUCEF_TRACE;
@@ -240,7 +269,8 @@ CVariantBinarySerializer::Deserialize( CVariant& var                ,
                                        UInt32 currentSourceOffset   , 
                                        const CDynamicBuffer& source , 
                                        bool linkWherePossible       , 
-                                       UInt32& bytesRead            )
+                                       UInt32& bytesRead            ,
+                                       bool allowMemoryAddresses    )
 {GUCEF_TRACE;
 
     try
@@ -269,6 +299,12 @@ CVariantBinarySerializer::Deserialize( CVariant& var                ,
         if ( GUCEF_DATATYPE_UNKNOWN == typeId )
             return true;
 
+        if ( !allowMemoryAddresses && IsMemoryAddressType( typeId ) )
+        {
+            GUCEF_WARNING_LOG( LOGLEVEL_NORMAL, "VariantBinarySerializer:Deserialize: Refusing a value of type " << CVariant::TypeNameForTypeId( typeId ) );
+            return false;
+        }
+
         if ( CVariant::UsesDynamicMemory( typeId ) )
         {
             UInt32 payloadSize = source.ReadValue< UInt32 >( currentSourceOffset );
@@ -280,6 +316,12 @@ CVariantBinarySerializer::Deserialize( CVariant& var                ,
             {
                 GUCEF_WARNING_LOG( LOGLEVEL_NORMAL, "VariantBinarySerializer:Deserialize: Invalid payloadSize of " <<
                     payloadSize << " bytes. Available data= " << availableBytesLeft );
+                return false;
+            }
+            if ( !IsPayloadSizeOfType( typeId, payloadSize ) )
+            {
+                GUCEF_WARNING_LOG( LOGLEVEL_NORMAL, "VariantBinarySerializer:Deserialize: Invalid payloadSize of " <<
+                    payloadSize << " bytes for " << CVariant::TypeNameForTypeId( typeId ) );
                 return false;
             }
 
@@ -328,7 +370,8 @@ CVariantBinarySerializer::DeserializeRaw( CVariant& var                ,
                                           const CDynamicBuffer& source , 
                                           bool linkWherePossible       , 
                                           UInt32& bytesRead            ,
-                                          UInt32 dataSizeIfDynamic     )
+                                          UInt32 dataSizeIfDynamic     ,
+                                          bool allowMemoryAddresses    )
 {GUCEF_TRACE;
 
     try
@@ -339,6 +382,12 @@ CVariantBinarySerializer::DeserializeRaw( CVariant& var                ,
         if ( GUCEF_DATATYPE_UNKNOWN == varType )
             return true;
 
+        if ( !allowMemoryAddresses && IsMemoryAddressType( varType ) )
+        {
+            GUCEF_WARNING_LOG( LOGLEVEL_NORMAL, "VariantBinarySerializer:DeserializeRaw: Refusing a value of type " << CVariant::TypeNameForTypeId( varType ) );
+            return false;
+        }
+
         UInt32 dataSize = dataSizeIfDynamic;
         if ( !CVariant::UsesDynamicMemory( varType ) )
             dataSize = GucefByteSizeOfFixedSizeType( varType );
@@ -348,6 +397,11 @@ CVariantBinarySerializer::DeserializeRaw( CVariant& var                ,
         {
             GUCEF_WARNING_LOG( LOGLEVEL_NORMAL, "VariantBinarySerializer:DeserializeRaw: " << dataSize << " bytes of " << CVariant::TypeNameForTypeId( varType ) <<
                 " needed at offset " << currentSourceOffset << " but the available data is " << bufferDataSize << " bytes" );
+            return false;
+        }
+        if ( !IsPayloadSizeOfType( varType, dataSize ) )
+        {
+            GUCEF_WARNING_LOG( LOGLEVEL_NORMAL, "VariantBinarySerializer:DeserializeRaw: Invalid size of " << dataSize << " bytes for " << CVariant::TypeNameForTypeId( varType ) );
             return false;
         }
 
@@ -378,7 +432,8 @@ CVariantBinarySerializer::DeserializeRaw( CVariant& var            ,
                                           UInt8 varType            , 
                                           CIOAccess& source        ,  
                                           UInt32& bytesRead        ,
-                                          UInt32 dataSizeIfDynamic )
+                                          UInt32 dataSizeIfDynamic ,
+                                          bool allowMemoryAddresses )
 {GUCEF_TRACE;
 
     try
@@ -389,57 +444,62 @@ CVariantBinarySerializer::DeserializeRaw( CVariant& var            ,
         if ( GUCEF_DATATYPE_UNKNOWN == varType )
             return true;
 
+        if ( !allowMemoryAddresses && IsMemoryAddressType( varType ) )
+        {
+            GUCEF_WARNING_LOG( LOGLEVEL_NORMAL, "VariantBinarySerializer:DeserializeRaw: Refusing a value of type " << CVariant::TypeNameForTypeId( varType ) );
+            return false;
+        }
+
         UInt32 dataSize = dataSizeIfDynamic;
         if ( CVariant::UsesDynamicMemory( varType ) )
         {
+            if ( !IsPayloadSizeOfType( varType, dataSize ) )
+            {
+                GUCEF_WARNING_LOG( LOGLEVEL_NORMAL, "VariantBinarySerializer:DeserializeRaw: Invalid size of " << dataSize << " bytes for " << CVariant::TypeNameForTypeId( varType ) );
+                return false;
+            }
             if ( 0 == dataSize )
                 return var.Set( GUCEF_NULL, 0, varType, false );
 
-            void* varBuffer = var.PreAllocateDynamicMemory( dataSize, varType );
-            if ( GUCEF_NULL != varBuffer )
+            // the memory follows the data that is there, the size can be anything
+            static const UInt32 maxPartSize = 1024 * 1024;
+            CDynamicBuffer data( dataSize < maxPartSize ? dataSize : maxPartSize, true );
+            while ( data.GetDataSize() < dataSize )
             {
-                UInt32 srcBytesRead = source.Read( varBuffer, 1, dataSize );
-                bytesRead += srcBytesRead; 
-                if ( srcBytesRead == dataSize )
-                {
-                    return true;
-                }
-                else
-                {
-                    var.Clear();
-                    GUCEF_WARNING_LOG(LOGLEVEL_NORMAL, "VariantBinarySerializer:DeserializeRaw: Failed to read " +
-                        ToString( dataSize ) + " bytes for dynamic data type " + CVariant::TypeNameForTypeId( varType ) +
-                        ". Only " + ToString( srcBytesRead ) + " bytes were read" );
-                    return false;
-                }
+                const UInt32 offset = data.GetDataSize();
+                const UInt32 partSize = dataSize - offset < maxPartSize ? dataSize - offset : maxPartSize;
+                if ( data.GetBufferSize() - offset < partSize && !data.SetBufferSize( offset + partSize ) )
+                    break;
+                const UInt32 partBytesRead = source.Read( data.GetBufferPtr( offset ), 1, partSize );
+                bytesRead += partBytesRead;
+                data.SetDataSize( offset + partBytesRead );
+                if ( partBytesRead < partSize )
+                    break;
             }
-            else
-            {
-                GUCEF_WARNING_LOG( LOGLEVEL_NORMAL, "VariantBinarySerializer:DeserializeRaw: Failed to pre-allocate " +
-                    ToString( dataSize ) + " bytes for dynamic data type " + CVariant::TypeNameForTypeId( varType ) );
-                return false;
-            }
+            if ( data.GetDataSize() == dataSize )
+                return var.Set( data.GetConstBufferPtr(), dataSize, varType, false );
+
+            GUCEF_WARNING_LOG( LOGLEVEL_NORMAL, "VariantBinarySerializer:DeserializeRaw: Failed to read " <<
+                dataSize << " bytes for dynamic data type " << CVariant::TypeNameForTypeId( varType ) <<
+                ". Only " << data.GetDataSize() << " bytes were read" );
+            return false;
         }
         else
         {
-            // only use the type info for the data size
+            // the variant checks the type and the value
+            UInt8 data[ sizeof( TVariantData ) ] = { 0 };
             dataSize = GucefByteSizeOfFixedSizeType( varType );
-            TVariantData varData;
-            varData.containedType = varType;
-            UInt32 srcBytesRead = ( source.Read( varData.union_data.bsob_data, dataSize, 1 ) * dataSize );
-            bytesRead += srcBytesRead; 
-            if ( srcBytesRead == dataSize )
-            {
-                var = varData;
-                return true;
-            }
-            else
-            {
-                GUCEF_WARNING_LOG(LOGLEVEL_NORMAL, "VariantBinarySerializer:DeserializeRaw: Failed to read " +
-                    ToString( dataSize ) + " bytes for dynamic data type " + CVariant::TypeNameForTypeId( varType ) +
-                    ". Only " + ToString( srcBytesRead ) + " bytes were read" );
+            if ( dataSize > sizeof( data ) )
                 return false;
-            }   
+            UInt32 srcBytesRead = dataSize > 0 ? source.Read( data, 1, dataSize ) : 0;
+            bytesRead += srcBytesRead;
+            if ( srcBytesRead == dataSize )
+                return var.Set( data, dataSize, varType, false );
+
+            GUCEF_WARNING_LOG( LOGLEVEL_NORMAL, "VariantBinarySerializer:DeserializeRaw: Failed to read " <<
+                dataSize << " bytes for data type " << CVariant::TypeNameForTypeId( varType ) <<
+                ". Only " << srcBytesRead << " bytes were read" );
+            return false;
         }
     }   
     catch ( const std::exception& e )    

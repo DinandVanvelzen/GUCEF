@@ -657,7 +657,8 @@ CPubSubMsgContainerBinarySerializer::IndexRebuildScan( TMsgOffsetIndex& index   
     {
         UInt32 msgBytesRead = 0;
         CBasicPubSubMsg msg;
-        if ( CPubSubMsgBinarySerializer::Deserialize( options, true, msg, bytesRead, source, msgBytesRead ) )
+        // a message without bytes does not bring the scan any further: options that include nothing give such messages
+        if ( CPubSubMsgBinarySerializer::Deserialize( options, true, msg, bytesRead, source, msgBytesRead ) && 0 != msgBytesRead )
         {
             if ( hdrToFtrOrderedIndex )
                 index.push_back( bytesRead );
@@ -679,7 +680,7 @@ CPubSubMsgContainerBinarySerializer::IndexRebuildScan( TMsgOffsetIndex& index   
         TMsgOffsetIndex::reverse_iterator i = tmpIndex.rbegin();
         while ( i != tmpIndex.rend() )
         {
-            index.push_back( bytesRead );
+            index.push_back( *i );
             ++i;
         }
     }

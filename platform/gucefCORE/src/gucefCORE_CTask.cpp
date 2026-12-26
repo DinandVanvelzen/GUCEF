@@ -404,25 +404,69 @@ CTask::SetTaskStatus( TTaskStatus newStatus )
         m_taskStatus = newStatus;
     }
 
+    PassTaskStatusToNextTask( newStatus );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTask::SetTaskStatusIfNotEnded( TTaskStatus newStatus )
+{GUCEF_TRACE;
+
+    {
+        MT::CScopeMutex lock( m_lock );
+        if ( TaskStatusIsAnEndState( m_taskStatus ) )
+            return false;
+        m_taskStatus = newStatus;
+    }
+
+    PassTaskStatusToNextTask( newStatus );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTask::ReplaceTaskStatus( TTaskStatus expectedStatus, TTaskStatus newStatus )
+{GUCEF_TRACE;
+
+    {
+        MT::CScopeMutex lock( m_lock );
+        if ( expectedStatus != m_taskStatus )
+            return false;
+        m_taskStatus = newStatus;
+    }
+
+    PassTaskStatusToNextTask( newStatus );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTask::PassTaskStatusToNextTask( TTaskStatus newStatus )
+{GUCEF_TRACE;
+
     CTaskPtr nextTask = GetNextTask();
     if ( !nextTask.IsNULL() )
     {
         // Propagate the status change to the next task in the chain
         // Downstream chain states are really just for informational purposes
         // However we want them to have a chain-like feel when viewed in any sort of task manager
+        // A task that ended (cancelled before its turn) stays ended
         switch ( newStatus )
         {
             case CORE::TASKSTATUS_SETUP:
             {
                 if ( !nextTask->IsTaskInErrorState() )
-                    nextTask->SetTaskStatus( newStatus );
+                    nextTask->SetTaskStatusIfNotEnded( newStatus );
                 break;
             }
             case CORE::TASKSTATUS_STARTUP:
             case CORE::TASKSTATUS_RUNNING:
             {
                 if ( !nextTask->IsTaskInErrorState() )
-                    nextTask->SetTaskStatus( CORE::TASKSTATUS_QUEUED );
+                    nextTask->SetTaskStatusIfNotEnded( CORE::TASKSTATUS_QUEUED );
                 break;
             }
             case CORE::TASKSTATUS_STOPPED:
@@ -430,7 +474,7 @@ CTask::SetTaskStatus( TTaskStatus newStatus )
             case CORE::TASKSTATUS_CANCELLED:
             {
                 if ( !nextTask->IsTaskInErrorState() )
-                    nextTask->SetTaskStatus( newStatus );
+                    nextTask->SetTaskStatusIfNotEnded( newStatus );
                 break;
             }
             default:

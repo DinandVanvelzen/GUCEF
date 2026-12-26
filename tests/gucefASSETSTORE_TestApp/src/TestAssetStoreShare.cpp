@@ -127,18 +127,19 @@ class CSlowRestrictionsService : public CLocalAssetStoreService
     mutable MT::CTAtomic< UInt32 > slowCalls;
     mutable MT::CTAtomic< UInt32 > slowCallsOnNodeThread;
     mutable MT::CTAtomic< UInt32 > digestCalls;
+    mutable MT::CTAtomic< UInt32 > failRestrictions;    /**< the catalogue answers no look at the restrictions of a path */
     DRN::CDRNNode* volatile node;
 
     explicit CSlowRestrictionsService( const CAssetStoreServiceConfig& config )
-        : CLocalAssetStoreService( config ), delayMs( 0 ), slowCalls( 0 ), slowCallsOnNodeThread( 0 ), digestCalls( 0 ), node( GUCEF_NULL )
+        : CLocalAssetStoreService( config ), delayMs( 0 ), slowCalls( 0 ), slowCallsOnNodeThread( 0 ), digestCalls( 0 ), failRestrictions( 0 ), node( GUCEF_NULL )
     {
     }
 
-    virtual bool GetRestrictionsOfPath( const CString& vfsPath, CString::StringSet& flags ) const GUCEF_VIRTUAL_OVERRIDE
+    virtual TAssetStoreStatus CheckRestrictionsOfPath( const CString& vfsPath, CString::StringSet& flags, bool& inPack ) const GUCEF_VIRTUAL_OVERRIDE
     {
         CString::StringSet kept;
-        bool inPack = false;
-        if ( !TryGetRestrictionsOfPathKept( vfsPath, kept, inPack ) )
+        bool keptInPack = false;
+        if ( !TryGetRestrictionsOfPathKept( vfsPath, kept, keptInPack ) )
         {
             // the answer is not kept: this is the query of the catalogue
             slowCalls.FetchAdd( 1 );
@@ -149,7 +150,17 @@ class CSlowRestrictionsService : public CLocalAssetStoreService
             if ( delay > 0 )
                 MT::PrecisionDelay( delay );
         }
-        return CLocalAssetStoreService::GetRestrictionsOfPath( vfsPath, flags );
+        if ( 0 != failRestrictions.Load() )
+            return ASSETSTORE_STATUS_DATABASE_ERROR;
+        return CLocalAssetStoreService::CheckRestrictionsOfPath( vfsPath, flags, inPack );
+    }
+
+    virtual TAssetStoreStatus KeepListingRestrictions( void ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        DRN::CDRNNode* current = node;
+        if ( GUCEF_NULL != current && current->IsWorkingOnThisThread() )
+            slowCallsOnNodeThread.FetchAdd( 1 );
+        return CLocalAssetStoreService::KeepListingRestrictions();
     }
 
     virtual bool GetCatalogueDigestOfPath( const CString& vfsPath, UInt64& sizeBytes, CString& sha256Hex ) const GUCEF_VIRTUAL_OVERRIDE
@@ -784,25 +795,214 @@ PerformAssetStoreShareTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Share, learning role: the files of a noMachineLearning pack are refused as if they were not there, the folder and the names stay listed; the other packs read" )
+    GUCEF_TESTFW_TESTCASE( "Share, learning role: what is of a noMachineLearning pack is not listed and not found, as a path that does not exist; the rest lists and reads, and another role sees all" )
         try
         {
             ASSERT_TRUE( ready );
+            const CString learning = f.Rel( f.learningPath );
+            const CString::StringVector parts = learning.ParseElements( '/', false );
+            ASSERT_TRUE( parts.size() > 4 );
+            const CString site = parts.size() > 4 ? parts[ 1 ] : CString( "none" );
+            const CString pack = parts.size() > 4 ? parts[ 2 ] : CString( "none" );
+            const CString folder = "original/" + site + "/" + pack;
+            ASSERT_TRUE( WriteVfsFile( f.mainRoot + "/generations/" + site + "/" + pack + "/previous/kept.dds", CString( "an earlier generation" ) ) );
+            ASSERT_TRUE( WriteVfsFile( f.mainRoot + "/revisions/" + site + "/" + pack + "/objects/adjusted.bin", CString( "an adjusted revision" ) ) );
+            const CString others[ 3 ] = { "generations/" + site + "/" + pack, "revisions/" + site + "/" + pack, "staging/job1" };
+
             CShareSession s( f );
             ASSERT_TRUE( s.Open( "learner", &learnerRoles, true ) );
             CDynamicBuffer content;
             VFSPLUGIN::DRNBRIDGE::CDrnBridgeResult result;
             ASSERT_TRUE( s.ReadAfterStat( f.Rel( f.plainPath ), content, &result ) && content.GetDataSize() > 0 );
             ASSERT_TRUE( s.ReadAfterStat( f.Rel( f.restrictedPath ), content, &result ) );             // owner role, no restriction on redistribution for the owner
-            ASSERT_FALSE( s.ReadAfterStat( f.Rel( f.learningPath ), content, &result ) );
-            ASSERT_TRUE( FILESYSTEMACCESS_ACCESS_DENIED == result.fileSystemResult );
-            ASSERT_TRUE( result.message.HasSubstr( "There is no such file" ) >= 0 );
-            UInt64 size = 0;
-            ASSERT_TRUE( s.Size( f.Rel( f.learningPath ), size ) && size > 0 );              // no list hiding
-            const CString folder = f.Rel( f.learningPath ).SubstrFromRange( 0, (UInt32) f.Rel( f.learningPath ).HasChar( '/', false ) );
+
             VFS::CArchive::TStringVector names;
-            ASSERT_TRUE( s.List( folder, names ) && !names.empty() );
-            ASSERT_TRUE( s.Exists( f.Rel( f.learningPath ) ) );
+            ASSERT_TRUE( s.List( "original/" + site, names ) && !HasName( names, pack ) );
+            ASSERT_TRUE( s.List( "original", names ) && HasName( names, site ) );
+            ASSERT_TRUE( s.List( "staging", names ) && names.empty() );
+            ASSERT_TRUE( s.List( "generations/" + site, names ) && !HasName( names, pack ) );
+            ASSERT_TRUE( s.List( "revisions/" + site, names ) && !HasName( names, pack ) );
+
+            // the answers are those for a path that does not exist
+            const CString missing = "original/" + site + "/NoSuchPack";
+            const CString asked[ 4 ][ 2 ] = { { folder, missing }, { learning, missing + "/Textures/none.png" }, { others[ 0 ] + "/previous/kept.dds", "generations/" + site + "/NoSuchPack/x" }, { others[ 2 ] + "/staged.txt", "staging/none/none.txt" } };
+            for ( UInt32 i=0; i<4; ++i )
+            {
+                CArchiveProbe there( s.archive, CArchiveProbe::OPERATION_SIZE, asked[ i ][ 0 ] );
+                CArchiveProbe notThere( s.archive, CArchiveProbe::OPERATION_SIZE, asked[ i ][ 1 ] );
+                there.Run();
+                notThere.Run();
+                ASSERT_TRUE( !there.result.IsOk() && there.result.fileSystemResult == notThere.result.fileSystemResult && 0 == there.size );
+                ASSERT_FALSE( s.Exists( asked[ i ][ 0 ] ) );
+                ASSERT_FALSE( s.Read( asked[ i ][ 0 ], content, &result ) );
+                ASSERT_TRUE( s.Hash( asked[ i ][ 0 ] ).IsNULLOrEmpty() );
+            }
+            ASSERT_TRUE( 0 == f.slow->slowCallsOnNodeThread.Load() );
+            s.Close();
+
+            CShareSession v( f );
+            ASSERT_TRUE( v.Open( "viewer", &viewerRoles, false ) );
+            ASSERT_TRUE( v.List( "original/" + site, names ) && HasName( names, pack ) );
+            ASSERT_TRUE( v.List( "staging/job1", names ) && HasName( names, "staged.txt" ) );
+            ASSERT_TRUE( v.Exists( learning ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "Share and file list: a licence that cannot be read now gives no content and an error to try again; once it can be read the same client gets it" )
+        try
+        {
+            ASSERT_TRUE( ready );
+            CString freshPack, freshAsset, freshPath;
+            ASSERT_TRUE( f.IngestPack( "Unread", "\"attributionRequired\"", 11, freshPack, freshAsset, freshPath ) );
+            PumpFor( 500 );
+            CString error;
+            TAssetStoreServicePtr learnerClient = f.world.MakeClient( "learnerfiles", error, &learnerRoles, true );
+            ASSERT_TRUE( !learnerClient.IsNULL() && ASSETSTORE_STATUS_OK == learnerClient->Open() );
+            CShareSession s( f );
+            ASSERT_TRUE( s.Open( "viewer", &viewerRoles, false ) );
+
+            f.slow->failRestrictions.Store( 1 );
+            CAssetFileSet set;
+            ASSERT_TRUE( ASSETSTORE_STATUS_DATABASE_ERROR == learnerClient->GetAssetFileSet( f.plainAsset, set ) && set.files.empty() );
+            CDynamicBuffer content;
+            VFSPLUGIN::DRNBRIDGE::CDrnBridgeResult result;
+            ASSERT_FALSE( s.Read( f.Rel( freshPath ), content, &result ) );
+            ASSERT_TRUE( 0 == content.GetDataSize() && FILESYSTEMACCESS_ACCESS_DENIED != result.fileSystemResult && FILESYSTEMACCESS_NOT_FOUND != result.fileSystemResult );
+            ASSERT_TRUE( s.Exists( f.Rel( freshPath ) ) );
+
+            f.slow->failRestrictions.Store( 0 );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == learnerClient->GetAssetFileSet( f.plainAsset, set ) && !set.files.empty() );
+            ASSERT_TRUE( s.Read( f.Rel( freshPath ), content, &result ) && content.GetDataSize() > 0 );
+            learnerClient->Close();
+
+            // the answer about the path is held, the look of the gate itself fails: still an answer to ask again
+            f.slow->failRestrictions.Store( 1 );
+            CAssetFileServingGate gate( f.slow );
+            CAssetShareDecision decision( f.world.serverService, gate, CString::StringSet() );
+            decision.SetShareRoot( "assets", f.mainRoot );
+            DRNUTILS::CDeviceRecord viewer;
+            viewer.deviceId = "d-viewer";
+            viewer.status = DRNUTILS::DEVICESTATUS_ACTIVE;
+            viewer.roles.insert( "viewer" );
+            CString refusal;
+            bool retryLater = false;
+            ASSERT_TRUE( !decision.CheckRead( viewer, "assets", f.Rel( freshPath ), refusal, retryLater ) && retryLater );
+            f.slow->failRestrictions.Store( 0 );
+            ASSERT_TRUE( decision.CheckRead( viewer, "assets", f.Rel( freshPath ), refusal, retryLater ) );
+            decision.Shutdown( 30000 );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "Gate and listing hooks with a catalogue that cannot be read: nothing is given or kept as absent, and a catalogue that is back is asked again" )
+        try
+        {
+            ASSERT_TRUE( ready );
+            const CString unreadRoot = f.base + "/unread";
+            MountFreshDirectory( "sh_unread_main", unreadRoot );
+            MountFreshDirectory( "sh_unread_catalogue", f.base + "/unreadcatalogue" );
+            CAssetStoreServiceConfig config = f.world.serverConfig;
+            config.primaryStore.locations[ 0 ].vfsRoot = unreadRoot;
+            config.primaryStore.database.database = f.base + "/unreadcatalogue/db";
+            CLocalAssetStoreService* local = GUCEF_NEW CLocalAssetStoreService( config );
+            TAssetStoreServicePtr service = TAssetStoreServicePtr( CORE::CTSharedPtr< CIAssetStoreService, MT::CMutex >( local ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service->Open() && GUCEF_NULL != local->GetPrimaryStore() );
+
+            // a pack for every use and one that is not for machine learning
+            CString packIds[ 2 ], assetIds[ 2 ], paths[ 2 ];
+            const char* names[ 2 ] = { "Fields", "Corpus" };
+            const char* restrictions[ 2 ] = { "\"attributionRequired\"", "\"noMachineLearning\"" };
+            for ( UInt32 i=0; i<2; ++i )
+            {
+                CAssetIngestRequest request;
+                request.sourceId = CPrimaryAssetStoreSettings::DiskSourceId;
+                request.contentPath = f.base + "/source/" + names[ i ];
+                request.keep = "original";
+                WriteVfsFile( request.contentPath + "/pack.json", "{ \"title\": \"" + CString( names[ i ] ) + "\", \"author\": \"Test Works\", \"licence\": { \"name\": \"Test\", \"restrictions\": [ " + restrictions[ i ] + " ] } }" );
+                CAssetIngestResult ingested;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == service->Ingest( CString( "sh-unread-" ) + names[ i ], request, ingested ) && !ingested.packId.IsNULLOrEmpty() );
+                packIds[ i ] = ingested.packId;
+                CAssetRecordPage assets;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == service->GetAssets( packIds[ i ], CString::Empty, 0, assets ) && !assets.entries.empty() );
+                if ( !assets.entries.empty() )
+                    assetIds[ i ] = assets.entries[ 0 ].assetId;
+                CAssetFileSet files;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == service->GetAssetFileSet( assetIds[ i ], files ) && !files.mainVfsPath.IsNULLOrEmpty() );
+                paths[ i ] = files.mainVfsPath;
+            }
+            const CString plainPath = paths[ 0 ];
+            const CString learningPath = paths[ 1 ];
+            CAssetCatalogue& catalogue = local->GetPrimaryStore()->GetCatalogue();
+            const COMCORE::CIDatabaseClientPtr database = catalogue.GetClient();
+            const UInt32 version = catalogue.GetSchemaVersion();
+
+            CAssetFileServingGate gate( local );
+            CString::StringSet learningRoles;
+            learningRoles.insert( "mlexport" );
+            CAssetShareDecision decision( service, gate, learningRoles );
+            decision.SetShareRoot( "assets", unreadRoot );
+            CAssetFileServingGate::SCaller learner;
+            learner.deviceId = "d-learner";
+            learner.learning = true;
+            DRNUTILS::CDeviceRecord device;
+            device.deviceId = "d-learner";
+            device.status = DRNUTILS::DEVICESTATUS_ACTIVE;
+            device.roles.insert( "mlexport" );
+            DRNUTILS::CDeviceRecord owner;
+            owner.deviceId = "d-owner";
+            owner.status = DRNUTILS::DEVICESTATUS_ACTIVE;
+            owner.roles.insert( "owner" );
+
+            catalogue.Close();
+            CString::StringSet flags;
+            bool inPack = false;
+            CString reason;
+            bool retryLater = false;
+            CAssetCatalogue::TRowVector rows;
+            ASSERT_TRUE( ASSETSTORE_STATUS_DATABASE_ERROR == catalogue.Select( "packs", CDataTableQuery(), rows ) );
+            CAssetRecord record;
+            const TAssetStoreStatus looked = service->GetAsset( assetIds[ 0 ], record );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK != looked && ASSETSTORE_STATUS_NOT_FOUND != looked );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK != local->CheckRestrictionsOfPath( learningPath, flags, inPack ) );
+            ASSERT_FALSE( local->TryGetRestrictionsOfPathKept( learningPath, flags, inPack ) );
+            ASSERT_TRUE( local->GetRestrictionsOfPath( plainPath, flags ) && flags.end() != flags.find( CAssetLicence::NoMachineLearning ) && flags.end() != flags.find( CAssetLicence::NoRedistribution ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK != local->KeepListingRestrictions() );
+            ASSERT_FALSE( local->HasListingRestrictionsKept() );
+            ASSERT_FALSE( local->TryGetListingRestrictionsKept( learningPath, flags ) );
+            ASSERT_TRUE( CAssetFileServingGate::UNDECIDED == gate.CheckFile( learner, plainPath, reason ) );
+            ASSERT_TRUE( CAssetFileServingGate::UNDECIDED == gate.CheckPack( learner, packIds[ 0 ], reason ) );
+            ASSERT_TRUE( CAssetFileServingGate::UNDECIDED == gate.CheckThumbnailId( learner, assetIds[ 0 ], reason ) );
+            ASSERT_TRUE( !decision.MayBrowse( device, "assets", "" ) && !decision.MayListEntry( device, "assets", RelativeTo( unreadRoot, plainPath ), false ) );
+            ASSERT_TRUE( decision.MayBrowse( owner, "assets", "" ) && decision.MayListEntry( owner, "assets", RelativeTo( unreadRoot, plainPath ), false ) );
+            decision.Warm( plainPath );
+            ASSERT_TRUE( !decision.CheckRead( device, "assets", RelativeTo( unreadRoot, plainPath ), reason, retryLater ) && retryLater );
+
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == catalogue.Open( database, GUCEF_NULL, version ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == local->CheckRestrictionsOfPath( learningPath, flags, inPack ) && inPack && flags.end() != flags.find( CAssetLicence::NoMachineLearning ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == local->KeepListingRestrictions() && local->HasListingRestrictionsKept() );
+            ASSERT_TRUE( decision.MayBrowse( device, "assets", "" ) );
+            ASSERT_TRUE( decision.MayListEntry( device, "assets", RelativeTo( unreadRoot, plainPath ), false ) && !decision.MayListEntry( device, "assets", RelativeTo( unreadRoot, learningPath ), false ) );
+            ASSERT_TRUE( CAssetFileServingGate::RESTRICTED_NO_MACHINE_LEARNING == gate.CheckFile( learner, learningPath, reason ) );
+            ASSERT_TRUE( CAssetFileServingGate::ALLOWED == gate.CheckPack( learner, packIds[ 0 ], reason ) );
+
+            // what a path does not say the pack of, and the folders of a pack outside the areas of its files
+            const CString::StringVector parts = RelativeTo( unreadRoot, learningPath ).ParseElements( '/', false );
+            const CString packFolder = parts.size() > 3 ? parts[ 1 ] + "/" + parts[ 2 ] : CString( "none/none" );
+            ASSERT_TRUE( CAssetFileServingGate::RESTRICTED_NO_MACHINE_LEARNING == gate.CheckFile( learner, unreadRoot + "/staging/job1/staged.txt", reason ) );
+            ASSERT_TRUE( CAssetFileServingGate::RESTRICTED_NO_MACHINE_LEARNING == gate.CheckFile( learner, unreadRoot + "/generations/" + packFolder + "/previous/kept.dds", reason ) );
+            ASSERT_TRUE( CAssetFileServingGate::RESTRICTED_NO_MACHINE_LEARNING == gate.CheckFile( learner, unreadRoot + "/revisions/" + packFolder + "/objects/adjusted.bin", reason ) );
+            ASSERT_TRUE( CAssetFileServingGate::ALLOWED == gate.CheckFile( learner, unreadRoot + "/notes/readme.txt", reason ) );
+            decision.Shutdown( 30000 );
+            service->Close();
+            UnmountDirectory( "sh_unread_main" );
+            UnmountDirectory( "sh_unread_catalogue" );
         }
         catch ( ... )
         {
@@ -922,7 +1122,7 @@ PerformAssetStoreShareTests( void )
             {
                 CShareSession s( f );
                 ASSERT_TRUE( s.Open( "learnerzip", &learnerRoles, true ) );
-                for ( UInt32 p=0; p<3; ++p )
+                for ( UInt32 p=0; p<2; ++p )
                 {
                     CString folder;
                     ASSERT_TRUE( vfs.OpenSubArchive( s.mountPoint + "/" + zipRel[ p ], "test:learnerzip", CString::Empty, folder ).IsSuccess() );
@@ -931,9 +1131,9 @@ PerformAssetStoreShareTests( void )
                 ASSERT_TRUE( s.ReadAfterStat( zipRel[ 0 ] + "/a.txt", content, &result ) && s.ReadAfterStat( zipRel[ 0 ] + "/inner.zip/deep.txt", content, &result ) );
                 ASSERT_TRUE( s.ReadAfterStat( zipRel[ 1 ] + "/a.txt", content, &result ) );
                 ASSERT_FALSE( s.ReadAfterStat( zipRel[ 2 ] + "/a.txt", content, &result ) );
-                ASSERT_TRUE( FILESYSTEMACCESS_ACCESS_DENIED == result.fileSystemResult && result.message.HasSubstr( "There is no such file" ) >= 0 );
+                ASSERT_FALSE( s.Exists( zipRel[ 2 ] + "/a.txt" ) );
                 ASSERT_FALSE( s.ReadAfterStat( zipRel[ 2 ] + "/inner.zip/deep.txt", content, &result ) );
-                ASSERT_TRUE( FILESYSTEMACCESS_ACCESS_DENIED == result.fileSystemResult && result.message.HasSubstr( "There is no such file" ) >= 0 );
+                ASSERT_FALSE( s.Exists( zipRel[ 2 ] + "/inner.zip/deep.txt" ) );
             }
         }
         catch ( ... )
@@ -1105,7 +1305,7 @@ PerformAssetStoreShareTests( void )
                 { "owner", GUCEF_NULL, true, { true, true, true, true, true } },
                 { "viewer", &viewerRoles, false, { true, false, true, true, true } },
                 { "mcp", &mcpRoles, false, { false, false, false, false, false } },
-                { "learner", &learnerRoles, true, { true, true, false, true, true } }
+                { "learner", &learnerRoles, true, { true, true, false, false, true } }
             };
             for ( UInt32 d=0; d<4; ++d )
             {
@@ -1125,10 +1325,11 @@ PerformAssetStoreShareTests( void )
                     }
                     else
                     {
-                        ASSERT_TRUE( 0 == viaShare.GetDataSize() && FILESYSTEMACCESS_ACCESS_DENIED == result.fileSystemResult );
-                        // the names and the sizes of what is refused stay visible
+                        const bool hidden = 3 == d;      // the learning role
+                        ASSERT_TRUE( 0 == viaShare.GetDataSize() && ( hidden ? !s.Exists( f.Rel( servicePaths[ p ] ) ) : FILESYSTEMACCESS_ACCESS_DENIED == result.fileSystemResult ) );
+                        // the names and the sizes of what another role is refused stay visible
                         UInt64 size = 0;
-                        ASSERT_TRUE( s.Size( f.Rel( servicePaths[ p ] ), size ) && size > 0 );
+                        ASSERT_TRUE( hidden != ( s.Size( f.Rel( servicePaths[ p ] ), size ) && size > 0 ) );
                     }
                 }
                 s.Close();
@@ -1410,6 +1611,17 @@ PerformAssetStoreShareTests( void )
                 for ( UInt32 i=0; i<sizeof( open ) / sizeof( open[ 0 ] ); ++i )
                     ASSERT_TRUE( s.ReadAfterStat( open[ i ], content, &result ) && content.GetDataSize() > 0 );
             }
+
+            // a learning role that is not the owner does not get the folder listed either
+            s.Close();
+            CString::StringSet viewingLearner = learnerRoles;
+            viewingLearner.insert( "viewer" );
+            CShareSession l( g );
+            ASSERT_TRUE( l.Open( "legacylearner", &viewingLearner, false ) );
+            VFS::CArchive::TStringVector names;
+            ASSERT_TRUE( l.List( "packs/Legacy", names ) && !HasName( names, "Vault" ) );
+            ASSERT_TRUE( l.List( "packs", names ) && HasName( names, "Legacy" ) && HasName( names, "Other" ) && HasName( names, "open2.bin" ) );
+            ASSERT_FALSE( l.Exists( shut[ 0 ] ) );
         }
         catch ( ... )
         {

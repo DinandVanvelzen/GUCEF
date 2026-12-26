@@ -31,6 +31,16 @@
 #define GUCEF_LOGSERVICELIB_MACROS_H
 #endif /* GUCEF_LOGSERVICELIB_MACROS_H ? */
 
+#ifndef GUCEF_LOGSERVICELIB_PROTOCOL_H
+#include "GucefLogServiceLib_protocol.h"
+#define GUCEF_LOGSERVICELIB_PROTOCOL_H
+#endif /* GUCEF_LOGSERVICELIB_PROTOCOL_H ? */
+
+#ifndef GUCEF_MT_CTATOMIC_H
+#include "gucefMT_CTAtomic.h"
+#define GUCEF_MT_CTATOMIC_H
+#endif /* GUCEF_MT_CTATOMIC_H ? */
+
 #ifndef GUCEF_CORE_CLOGGINGTASK_H
 #include "gucefCORE_CLoggingTask.h"
 #define GUCEF_CORE_CLOGGINGTASK_H
@@ -56,6 +66,11 @@ namespace LOGSERVICELIB {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/**
+ *  Logger that sends the log messages it gets to a log service.
+ *  It is a logging task: messages are kept until the task runs, which has to be started (for example with
+ *  CThreadPool::StartTaskWithConsumer()), and until the service accepted the connection.
+ */
 class GUCEF_LOGSERVICELIB_EXPORT_CPP CLogSvcClient : public CORE::CLoggingTask                                                           
 {
     public:
@@ -99,6 +114,22 @@ class GUCEF_LOGSERVICELIB_EXPORT_CPP CLogSvcClient : public CORE::CLoggingTask
     
     const CORE::CString& GetApplicationName( void ) const;
 
+    /** Whether the service accepted this client, so that messages are sent */
+    bool IsConnectionInitialized( void ) const;
+
+    /** As the base class, without the messages that sending makes: they would each cause another one */
+    virtual void Log( const CORE::TLogMsgType logMsgType ,
+                      const CORE::Int32 logLevel         ,
+                      const CORE::CString& logMessage    ,
+                      const TSystemThreadId threadId     ,
+                      const CORE::CTimestamp& timestamp  ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual void Log( const CORE::TLogMsgType logMsgType     ,
+                      const CORE::Int32 logLevel             ,
+                      const CORE::CVariantStream& logMessage ,
+                      const TSystemThreadId threadId         ,
+                      const CORE::CTimestamp& timestamp      ) GUCEF_VIRTUAL_OVERRIDE;
+
     protected:
     
     /**
@@ -133,7 +164,7 @@ class GUCEF_LOGSERVICELIB_EXPORT_CPP CLogSvcClient : public CORE::CLoggingTask
     
     struct SLogMessage
     {
-        CORE::Int8 msgHeader[ 24 ];
+        CORE::Int8 msgHeader[ GUCEF_LOGSERVICELIB_FRAME_HEADER_SIZE + GUCEF_LOGSERVICELIB_LOGMSG_HEADER_SIZE ];
         CORE::CString logMsg;
     };
     typedef struct SLogMessage TLogMessage;
@@ -143,12 +174,14 @@ class GUCEF_LOGSERVICELIB_EXPORT_CPP CLogSvcClient : public CORE::CLoggingTask
     private:
     
     void SendAllQueuedItems( void );
+
+    bool SendLogMessage( const TLogMessage& message );
     
     private:
     
     COMCORE::CTCPClientSocket m_tcpClient;
     CORE::CString m_appName;
-    bool m_connectionInitialized;
+    MT::CTAtomic< bool > m_connectionInitialized;   /**< written by the thread of the socket, read by that of the task */
     TLogMsgStack m_logQueue;
 };
 

@@ -445,6 +445,27 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CIAssetStoreService : public CORE::CTSGNotifie
     virtual bool TryGetRestrictionsOfPathKept( const CORE::CString& vfsPath, CORE::CString::StringSet& flags, bool& inPack ) const;
 
     /**
+     *  GetRestrictionsOfPath() for a gate, which keeps the content when there is no answer: a status other than OK when the catalogue
+     *  cannot be read, 'flags' and 'inPack' say nothing then. The default is what GetRestrictionsOfPath() gives
+     */
+    virtual TAssetStoreStatus CheckRestrictionsOfPath( const CORE::CString& vfsPath, CORE::CString::StringSet& flags, bool& inPack ) const;
+
+    /**
+     *  Reads and keeps what TryGetListingRestrictionsKept() answers from, when it is not held for the catalogue as it is: for a thread
+     *  that may wait. The default cannot
+     */
+    virtual TAssetStoreStatus KeepListingRestrictions( void ) const;
+
+    /** Whether what KeepListingRestrictions() reads is held for the catalogue as it is. Never waits for the catalogue */
+    virtual bool HasListingRestrictionsKept( void ) const;
+
+    /**
+     *  The licence restriction flags of what a name of a listing stands for: a file or a folder of a storage location. False when it
+     *  cannot be said without the catalogue (KeepListingRestrictions()). Never asks the catalogue; the default holds nothing
+     */
+    virtual bool TryGetListingRestrictionsKept( const CORE::CString& vfsPath, CORE::CString::StringSet& flags ) const;
+
+    /**
      *  The size and the SHA-256 (lower case hexadecimal) that the catalogue has of the file at a VFS path of the storage locations;
      *  false when the catalogue knows no such file. The catalogue is asked once per pack and catalogue revision (the files of a pack are
      *  kept), never once per file: for a thread that may wait (a pool thread). The default knows none

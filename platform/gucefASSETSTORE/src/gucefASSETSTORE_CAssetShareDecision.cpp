@@ -47,6 +47,11 @@
 #define GUCEF_ASSETSTORE_CASSETSHAREWARMJOB_H
 #endif /* GUCEF_ASSETSTORE_CASSETSHAREWARMJOB_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETLICENCE_H
+#include "gucefASSETSTORE_CAssetLicence.h"
+#define GUCEF_ASSETSTORE_CASSETLICENCE_H
+#endif /* GUCEF_ASSETSTORE_CASSETLICENCE_H ? */
+
 #include "gucefASSETSTORE_CAssetShareDecision.h"
 
 /*-------------------------------------------------------------------------//
@@ -236,7 +241,14 @@ CAssetShareDecision::CheckRead( const DRNUTILS::CDeviceRecord& device, const COR
         }
     }
     CORE::CString denial;
-    if ( CAssetFileServingGate::ALLOWED != m_gate.CheckFile( caller, servicePath, denial ) )
+    const CAssetFileServingGate::EDecision decision = m_gate.CheckFile( caller, servicePath, denial );
+    if ( CAssetFileServingGate::UNDECIDED == decision )
+    {
+        refusal = denial;
+        retryLater = true;
+        return false;
+    }
+    if ( CAssetFileServingGate::ALLOWED != decision )
     {
         // the licence gate: the blocks of a file are for the owner devices; the machine role sees metadata only
         ++m_refusals;
@@ -249,17 +261,72 @@ CAssetShareDecision::CheckRead( const DRNUTILS::CDeviceRecord& device, const COR
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CAssetShareDecision::MayBrowse( const DRNUTILS::CDeviceRecord& device, const CORE::CString& /* share */, const CORE::CString& /* name */ )
+{GUCEF_TRACE;
+
+    if ( !MakeCaller( device.deviceId, device.roles, m_learningRoles ).learning )
+        return true;
+    if ( m_service.IsNULL() )
+        return false;
+    if ( m_service->HasListingRestrictionsKept() )
+        return true;
+    // refused until it is known what a listing of this role leaves out
+    QueueListingRefresh();
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetShareDecision::MayListEntry( const DRNUTILS::CDeviceRecord& device, const CORE::CString& share, const CORE::CString& name, bool /* isDirectory */ )
+{GUCEF_TRACE;
+
+    const CAssetFileServingGate::SCaller caller = MakeCaller( device.deviceId, device.roles, m_learningRoles );
+    if ( !caller.learning )
+        return true;
+    const CORE::CString servicePath = MakeServicePath( share, name );
+    if ( servicePath.IsNULLOrEmpty() || m_service.IsNULL() )
+        return false;
+    CORE::CString::StringSet flags;
+    if ( !m_service->TryGetListingRestrictionsKept( servicePath, flags ) )
+    {
+        QueueListingRefresh();
+        return false;
+    }
+    if ( flags.find( CAssetLicence::NoMachineLearning ) != flags.end() )
+        return false;
+    return caller.owner || flags.find( CAssetLicence::NoRedistribution ) == flags.end();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetShareDecision::QueueListingRefresh( void )
+{GUCEF_TRACE;
+
+    if ( !m_service.IsNULL() && !m_service->HasListingRestrictionsKept() )
+        QueueWarm( CORE::CString::Empty );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CAssetShareDecision::Warm( const CORE::CString& servicePath )
 {GUCEF_TRACE;
 
-    if ( m_service.IsNULL() || servicePath.IsNULLOrEmpty() )
+    if ( m_service.IsNULL() )
         return;
+    if ( servicePath.IsNULLOrEmpty() )
+    {
+        m_service->KeepListingRestrictions();
+        return;
+    }
     CORE::CString::StringSet flags;
     bool inPack = false;
     if ( m_service->TryGetRestrictionsOfPathKept( servicePath, flags, inPack ) )
         return;
-    m_service->GetRestrictionsOfPath( servicePath, flags );
+    m_service->CheckRestrictionsOfPath( servicePath, flags, inPack );
     ++m_warms;
 }
 

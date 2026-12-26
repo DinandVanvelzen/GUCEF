@@ -44,6 +44,11 @@ namespace ASSETSTORE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+const Int64 CAssetSearchQuery::MaxFilePageSize = 1000;
+const Int64 CAssetSearchQuery::MaxFileResultWindow = 100000;
+
+/*-------------------------------------------------------------------------*/
+
 CAssetSearchQuery::CAssetSearchQuery( void )
     : CORE::CIDataNodeSerializable()
     , text()
@@ -84,6 +89,13 @@ CAssetSearchQuery::CAssetSearchQuery( void )
     , subGroups()
     , adjusted( -1 )
     , needsReview( false )
+    , filePatterns()
+    , filePatternsOnPath( false )
+    , fileExtensions()
+    , minFileBytes( -1 )
+    , maxFileBytes( -1 )
+    , fileRoles()
+    , fileDigests()
     , resultKind( "assets" )
     , sort( "relevance" )
     , pageIndex( 0 )
@@ -107,6 +119,68 @@ CAssetSearchQuery::Clear( void )
 {GUCEF_TRACE;
 
     *this = CAssetSearchQuery();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetSearchQuery::IsFileSearch( void ) const
+{GUCEF_TRACE;
+
+    return resultKind.Equals( "files", false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetSearchQuery::GetFileFilter( CAssetFileFilter& filter ) const
+{GUCEF_TRACE;
+
+    filter = CAssetFileFilter();
+    filter.namePatterns = filePatterns;
+    filter.patternsOnPath = filePatternsOnPath;
+    filter.extensions = fileExtensions;
+    filter.minSizeBytes = minFileBytes;
+    filter.maxSizeBytes = maxFileBytes;
+    filter.roles = fileRoles;
+    filter.digests = fileDigests;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetSearchQuery::Validate( CORE::CString& message ) const
+{GUCEF_TRACE;
+
+    message.Clear();
+    const bool files = IsFileSearch();
+    if ( !files && !resultKind.IsNULLOrEmpty() && !resultKind.Equals( "assets", false ) && !resultKind.Equals( "packs", false ) )
+    {
+        message = "there is no result kind \"" + resultKind.SubstrToIndex( 64, true ) + "\"; a search gives \"assets\", \"packs\" or \"files\"";
+        return false;
+    }
+    if ( !files )
+    {
+        if ( filePatterns.empty() && fileExtensions.empty() && minFileBytes < 0 && maxFileBytes < 0 && fileRoles.empty() && fileDigests.empty() )
+            return true;
+        message = "the file filters are for a search with the result kind \"files\"";
+        return false;
+    }
+    const CORE::CString order = sort.Lowercase();
+    if ( !order.IsNULLOrEmpty() && order != "relevance" && order != "name" && order != "path" && order != "size" )
+    {
+        message = "files are sorted by \"relevance\", \"name\", \"path\" or \"size\"";
+        return false;
+    }
+    const Int64 size = pageSize <= 0 ? 50 : ( pageSize < MaxFilePageSize ? pageSize : MaxFilePageSize );
+    if ( pageIndex >= MaxFileResultWindow / size )
+    {
+        message = "a search for files gives the first " + CORE::ToString( MaxFileResultWindow ) + " files; narrow the search to reach the others";
+        return false;
+    }
+    CAssetFileFilter filter;
+    GetFileFilter( filter );
+    return filter.Validate( message );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -158,6 +232,21 @@ CAssetSearchQuery::Serialize( CORE::CDataNode& domRootNode                      
         success = domRootNode.SetAttribute( "adjusted", adjusted ) && success;
     if ( needsReview )
         success = domRootNode.SetAttribute( "needsReview", needsReview ) && success;
+    // the file members only when set, so the form of a query without them is the one an older reader knows
+    if ( !filePatterns.empty() )
+        success = domRootNode.SetValuesOfChildByName( "filePatterns", filePatterns ) && success;
+    if ( filePatternsOnPath )
+        success = domRootNode.SetAttribute( "filePatternsOnPath", filePatternsOnPath ) && success;
+    if ( !fileExtensions.empty() )
+        success = domRootNode.SetValuesOfChildByName( "fileExtensions", fileExtensions ) && success;
+    if ( minFileBytes >= 0 )
+        success = domRootNode.SetAttribute( "minFileBytes", minFileBytes ) && success;
+    if ( maxFileBytes >= 0 )
+        success = domRootNode.SetAttribute( "maxFileBytes", maxFileBytes ) && success;
+    if ( !fileRoles.empty() )
+        success = domRootNode.SetValuesOfChildByName( "fileRoles", fileRoles ) && success;
+    if ( !fileDigests.empty() )
+        success = domRootNode.SetValuesOfChildByName( "fileDigests", fileDigests ) && success;
     success = domRootNode.SetAttribute( "resultKind", resultKind ) && success;
     success = domRootNode.SetAttribute( "sort", sort ) && success;
     success = domRootNode.SetAttribute( "pageIndex", pageIndex ) && success;
@@ -229,6 +318,17 @@ CAssetSearchQuery::Deserialize( const CORE::CDataNode& domRootNode              
     domRootNode.GetValuesOfChildByName( "subGroups", subGroups );
     adjusted = domRootNode.GetAttributeValueOrChildValueByName( "adjusted" ).AsInt64( defaults.adjusted, true );
     needsReview = domRootNode.GetAttributeValueOrChildValueByName( "needsReview" ).AsBool( defaults.needsReview, true );
+    filePatterns.clear();
+    domRootNode.GetValuesOfChildByName( "filePatterns", filePatterns );
+    filePatternsOnPath = domRootNode.GetAttributeValueOrChildValueByName( "filePatternsOnPath" ).AsBool( defaults.filePatternsOnPath, true );
+    fileExtensions.clear();
+    domRootNode.GetValuesOfChildByName( "fileExtensions", fileExtensions );
+    minFileBytes = domRootNode.GetAttributeValueOrChildValueByName( "minFileBytes" ).AsInt64( defaults.minFileBytes, true );
+    maxFileBytes = domRootNode.GetAttributeValueOrChildValueByName( "maxFileBytes" ).AsInt64( defaults.maxFileBytes, true );
+    fileRoles.clear();
+    domRootNode.GetValuesOfChildByName( "fileRoles", fileRoles );
+    fileDigests.clear();
+    domRootNode.GetValuesOfChildByName( "fileDigests", fileDigests );
     resultKind = domRootNode.GetAttributeValueOrChildValueByName( "resultKind" ).AsString( defaults.resultKind );
     sort = domRootNode.GetAttributeValueOrChildValueByName( "sort" ).AsString( defaults.sort );
     pageIndex = domRootNode.GetAttributeValueOrChildValueByName( "pageIndex" ).AsInt64( defaults.pageIndex, true );

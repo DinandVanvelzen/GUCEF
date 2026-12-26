@@ -99,6 +99,7 @@
 #include "TestServiceSettings.h"
 #include "TestAssetToolsMcpRemote.h"
 #include "TestPackProjectTools.h"
+#include "TestFileSearch.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -153,7 +154,16 @@ GUCEF_OSMAIN_BEGIN
         const char* revisionsOnly = ::getenv( "GUCEF_TEST_ASSETSTORE_REVISIONS_ONLY" );
         // GUCEF_TEST_ASSETSTORE_CURATION_ONLY=1 runs the suites of the curation of the catalogue only
         const char* curationOnly = ::getenv( "GUCEF_TEST_ASSETSTORE_CURATION_ONLY" );
+        // GUCEF_TEST_ASSETSTORE_FILESEARCH_ONLY=1 runs the suites of the search for files only
+        const char* fileSearchOnly = ::getenv( "GUCEF_TEST_ASSETSTORE_FILESEARCH_ONLY" );
         const CORE::CString remoteSelection = GUCEF_NULL != remoteOnly ? CORE::CString( remoteOnly ) : CORE::CString::Empty;
+        if ( GUCEF_NULL != fileSearchOnly && '1' == fileSearchOnly[ 0 ] )
+        {
+            PerformFileSearchTests();
+            PerformFileSearchPostgreSqlTests();
+            PerformFileSearchRemoteTests();
+        }
+        else
         if ( GUCEF_NULL != curationOnly && '1' == curationOnly[ 0 ] )
         {
             PerformCurationServiceUnitTests();
@@ -255,6 +265,9 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetStorePluginLoaderTests();
             PerformPrimaryStoreVfsTablesTests();
             PerformPrimaryStorePostgreSqlTests();
+            PerformFileSearchTests();
+            PerformFileSearchPostgreSqlTests();
+            PerformFileSearchRemoteTests();
             PerformPackIndexVfsTablesTests();
             PerformPackIndexPostgreSqlTests();
             PerformReprocessVfsTablesTests();

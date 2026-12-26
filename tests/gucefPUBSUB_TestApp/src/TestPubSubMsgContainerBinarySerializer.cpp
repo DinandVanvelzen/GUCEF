@@ -281,6 +281,29 @@ PerformPubSubMsgContainerBinarySerializerTests( void )
             {
                 ASSERT_TRUE( rebuiltIndex[ i ] == originalIndex[ i ] );
             }
+
+            // the other way around, from the last message to the first
+            TOffsetIndex reversedIndex;
+            bytesRead = 0;
+            ASSERT_TRUE( TContainerSer::IndexRebuildScan( reversedIndex, buf, bytesRead, false ) );
+            ASSERT_TRUE( reversedIndex.size() == originalIndex.size() );
+            for ( size_t i=0; i<originalIndex.size() && reversedIndex.size() == originalIndex.size(); ++i )
+            {
+                ASSERT_TRUE( reversedIndex[ i ] == originalIndex[ originalIndex.size() - 1 - i ] );
+            }
+
+            // messages that include nothing have no bytes: the scan ends
+            TSerOptions nothing;
+            nothing.FromOptionsBitMask( 0 );
+            CORE::CDynamicBuffer empty( true );
+            bytesWritten = 0;
+            ASSERT_TRUE( TContainerSer::SerializeHeader( nothing, 0, empty, bytesWritten ) );
+            const UInt8 rest[ 4 ] = { 0, 0, 0, 0 };
+            empty.Append( rest, sizeof( rest ) );
+            TOffsetIndex emptyIndex;
+            bytesRead = 0;
+            TContainerSer::IndexRebuildScan( emptyIndex, empty, bytesRead, true );
+            ASSERT_TRUE( emptyIndex.empty() );
         }
         catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END

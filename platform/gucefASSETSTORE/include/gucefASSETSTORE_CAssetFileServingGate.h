@@ -92,7 +92,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetFileServingGate
         ALLOWED = 0,
         WITHHELD_FROM_MCP,
         RESTRICTED_NO_REDISTRIBUTION,
-        RESTRICTED_NO_MACHINE_LEARNING
+        RESTRICTED_NO_MACHINE_LEARNING,
+        UNDECIDED                               /**< the licence cannot be read now: no content, and the caller may ask again */
     };
 
     explicit CAssetFileServingGate( CIAssetStoreService* service );

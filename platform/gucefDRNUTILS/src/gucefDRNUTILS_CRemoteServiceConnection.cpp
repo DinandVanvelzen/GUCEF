@@ -31,6 +31,16 @@
 
 #include "gucefDRNUTILS_CRemoteServiceConnection.h"
 
+#ifndef GUCEF_DRN_CDRNBALANCEDMACHINERY_H
+#include "gucefDRN_CDRNBalancedMachinery.h"
+#define GUCEF_DRN_CDRNBALANCEDMACHINERY_H
+#endif /* GUCEF_DRN_CDRNBALANCEDMACHINERY_H ? */
+
+#ifndef GUCEF_DRN_CDRNTHROUGHPUTMACHINERY_H
+#include "gucefDRN_CDRNThroughputMachinery.h"
+#define GUCEF_DRN_CDRNTHROUGHPUTMACHINERY_H
+#endif /* GUCEF_DRN_CDRNTHROUGHPUTMACHINERY_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -542,6 +552,9 @@ CRemoteServiceConnection::MakeChannelSettings( UInt32 channel ) const
         settings.sendQueueBytes = m_settings.controlSendQueueBytes;
         settings.wantedContracts = m_settings.wantedContracts;
         settings.optionalContracts = m_settings.optionalContracts;
+        // without bulk channels the control channel carries the files too
+        settings.plan = CRemoteServiceConnectionSettings::MakeLinkPlan( m_settings.plan, m_settings.bulkChannels > 0 ? DRN::CDRNBalancedMachinery::MachineryName
+                                                                                                                      : DRN::CDRNThroughputMachinery::MachineryName );
     }
     else
     {
@@ -550,6 +563,7 @@ CRemoteServiceConnection::MakeChannelSettings( UInt32 channel ) const
         settings.maxMessageBytes = m_settings.bulkMaxMessageBytes;
         settings.sendQueueBytes = m_settings.bulkSendQueueBytes;
         settings.wantedContracts = m_settings.bulkContracts;
+        settings.plan = CRemoteServiceConnectionSettings::MakeLinkPlan( m_settings.bulkPlan, DRN::CDRNThroughputMachinery::MachineryName );
     }
     return settings;
 }
@@ -569,6 +583,17 @@ CRemoteServiceConnection::StartConnect( const CDeviceCredentials& credentials, C
     {
         error = "the contract gucef.drnutils.session cannot be built";
         return false;
+    }
+    for ( UInt32 i=0; i<=( m_settings.bulkChannels > 0 ? 1U : 0U ); ++i )
+    {
+        CORE::CString planProblem;
+        if ( !CRemoteServiceConnectionSettings::CheckLinkPlan( MakeChannelSettings( i ).plan, planProblem ) )
+        {
+            error = CORE::CString( 0 == i ? "the setting plan: " : "the setting bulkPlan: " ) + planProblem;
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "RemoteServiceConnection: cannot connect, " << error );
+            SetState( REMOTECONNECTION_FAILED, error );
+            return false;
+        }
     }
     {
         MT::CScopeMutex lock( m_lock );

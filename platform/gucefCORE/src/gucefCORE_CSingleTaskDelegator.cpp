@@ -93,6 +93,8 @@ CSingleTaskDelegator::OnThreadCycle( void* )
         
         TaskCleanup( task );
         ReleaseCurrentTaskPtr();
+        if ( IsActive() )     // not when the task is carried out on the thread of a caller, see ExecuteTaskFromCallingThread()
+            GiveUpPlaceInThreadPool();
         return taskResult;
     }
     return true;

@@ -417,6 +417,23 @@ CTaskDelegator::TaskCleanup( CTaskPtr task )
 
 /*-------------------------------------------------------------------------*/
 
+void
+CTaskDelegator::GiveUpPlaceInThreadPool( void )
+{GUCEF_TRACE;
+
+    CThreadPoolRef threadPool( m_threadPool );
+    if ( threadPool.m_ptr.IsNULL() )
+        return;
+
+    // First the mark, then the look at the queue: whoever queues a task does it the other way around, so one of the two
+    // starts the worker
+    Deactivate( false, false );
+    if ( threadPool.m_ptr->AcceptsNewWork() && threadPool.m_ptr->m_taskQueue.HasMail() )
+        threadPool.m_ptr->EnsureUsableWorkerThread();
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CTaskDelegator::CancelCurrentTask( UInt32 taskId )
 {GUCEF_TRACE;

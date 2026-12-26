@@ -102,12 +102,15 @@ class GUCEF_CORE_PUBLIC_CPP CVariantBinarySerializer
      *  Deserializes the variant from what is presumed to be the binary format inherent to this serializer.
      *  This entails having a prefix to indicate the type of the variant, followed by the actual data.
      *  If you want to deserialize without any such prefix use the DeserializeRaw member function.
+     *  An address in memory only means something within the process that wrote it. Such a value is refused, unless
+     *  allowMemoryAddresses says that the bytes never left this process: never pass true for what comes from a file or a peer
      */
     static bool Deserialize( CVariant& var                , 
                              UInt32 currentSourceOffset   , 
                              const CDynamicBuffer& source , 
                              bool linkWherePossible       , 
-                             UInt32& bytesRead            ); 
+                             UInt32& bytesRead            ,
+                             bool allowMemoryAddresses = false ); 
 
     /**
      *  Deserializes the variant using only the raw bytes of the value type specified
@@ -115,6 +118,7 @@ class GUCEF_CORE_PUBLIC_CPP CVariantBinarySerializer
      *  the Deserialize member function instead.
      *  Note that the dataSizeIfDynamic parameter is only used for dynamic data types and should be set to the size of the data if known.
      *  For fixed size data types this parameter can be left at 0 since it will be automatically determined based on the type specified
+     *  allowMemoryAddresses is as for Deserialize
      */
     static bool DeserializeRaw( CVariant& var                , 
                                 UInt8 varType                , 
@@ -122,7 +126,8 @@ class GUCEF_CORE_PUBLIC_CPP CVariantBinarySerializer
                                 const CDynamicBuffer& source , 
                                 bool linkWherePossible       , 
                                 UInt32& bytesRead            ,
-                                UInt32 dataSizeIfDynamic = 0 ); 
+                                UInt32 dataSizeIfDynamic = 0 ,
+                                bool allowMemoryAddresses = false ); 
 
     /**
      *  Deserializes the variant using only the raw bytes of the value type specified
@@ -130,12 +135,14 @@ class GUCEF_CORE_PUBLIC_CPP CVariantBinarySerializer
      *  the Deserialize member function instead.
      *  Note that the dataSizeIfDynamic parameter is only used for dynamic data types and should be set to the size of the data if known.
      *  For fixed size data types this parameter can be left at 0 since it will be automatically determined based on the type specified
+     *  allowMemoryAddresses is as for Deserialize
      */
     static bool DeserializeRaw( CVariant& var                , 
                                 UInt8 varType                , 
                                 CIOAccess& source            ,  
                                 UInt32& bytesRead            ,
-                                UInt32 dataSizeIfDynamic = 0 );
+                                UInt32 dataSizeIfDynamic = 0 ,
+                                bool allowMemoryAddresses = false );
 };
 
 /*-------------------------------------------------------------------------//

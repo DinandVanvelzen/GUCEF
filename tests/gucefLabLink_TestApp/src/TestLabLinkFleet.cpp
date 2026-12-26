@@ -1870,6 +1870,12 @@ PerformLabLinkFleetTests( void )
             SFleetCommandOptions options;
             options.waitSeconds = 1;
             CORE::CString::StringVector lines;
+            SPatchSettings patch;
+            CORE::CString command;
+            CORE::CString commandArgument;
+            ASSERT_TRUE( patch.machinery.IsNULLOrEmpty() );
+            ASSERT_TRUE( CFleetCommands::ParseOption( "--patch-machinery", "latency", patch, options, command, commandArgument ) );
+            ASSERT_TRUE( "latency" == patch.machinery && command.IsNULLOrEmpty() );
             ASSERT_TRUE( 2 == CFleetCommands::Run( store, options, "--fleet-halt", CORE::CString::Empty, lines ) );
             ASSERT_TRUE( 2 == CFleetCommands::Run( store, options, "--fleet-nothing", "x", lines ) );
             ASSERT_TRUE( 1 == CFleetCommands::Run( store, options, "--fleet-order", dir.Path( "no-such-order.json" ), lines ) );
@@ -2048,10 +2054,12 @@ PerformLabLinkFleetTests( void )
             ranges.push_back( "10.0.0.0/8" );
             CORE::CString problem;
             ASSERT_TRUE( lab.hubSettings.allowedRanges.Set( ranges, problem ) );
+            lab.hubSettings.patch.machinery = "latency";
             ASSERT_TRUE( lab.StartHub() );
             CFleetHub* fleet = lab.Fleet();
             ASSERT_TRUE( GUCEF_NULL != fleet && GUCEF_NULL != fleet->GetHost() );
             ASSERT_TRUE( "10.0.0.0/8" == fleet->GetHost()->GetAddressFilter().Describe() );
+            ASSERT_TRUE( "latency" == fleet->GetHost()->GetSettings().plan.machinery );
 
             CORE::CString::StringVector lines;
             ASSERT_TRUE( 0 == lab.Command( "--fleet-pair", CORE::CString::Empty, lines ) );

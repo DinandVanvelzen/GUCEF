@@ -547,13 +547,21 @@ PerformDecimalVariantTests( void )
                 bytesRead = 0;
                 ASSERT_FALSE( CORE::CVariantBinarySerializer::Deserialize( result, 0, corrupt, false, bytesRead ) );
 
-                // the raw IO access path assigns the data unvalidated: the conversions validate again
+                // the raw IO access path refuses it as well
                 CORE::CDynamicBufferAccess input( corrupt );
                 UInt8 typeId = 0;
                 input.Read( &typeId, 1, 1 );
-                CVariant unvalidated;
                 bytesRead = 0;
-                ASSERT_TRUE( CORE::CVariantBinarySerializer::DeserializeRaw( unvalidated, typeId, input, bytesRead, 0 ) );
+                ASSERT_FALSE( CORE::CVariantBinarySerializer::DeserializeRaw( result, typeId, input, bytesRead, 0 ) );
+                ASSERT_FALSE( result.IsDecimal() );
+
+                // variant data is assigned unvalidated: the conversions validate again
+                CORE::TVariantData rawData;
+                memset( &rawData, 0, sizeof( rawData ) );
+                rawData.containedType = typeId;
+                memcpy( &rawData.union_data, bytes + 1, 9 );
+                CVariant unvalidated;
+                unvalidated = rawData;
                 ASSERT_TRUE( unvalidated.IsDecimal() );
                 CDecimal value = D( "7.77" );
                 ASSERT_TRUE( CORE::DECIMALSTATUS_INVALID_OPERAND == unvalidated.GetDecimal( value ) && value.IsIdentical( D( "7.77" ) ) );

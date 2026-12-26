@@ -79,6 +79,7 @@ CVariantStream::CVariantStream( void )
     : m_buffer( GUCEF_NEW CDynamicBuffer() )
     , m_writePosition( 0 )
     , m_readPosition( 0 )
+    , m_allowMemoryAddresses( true )
     , m_isValid( true )
     , m_failedReadPosition( GUCEF_UINT32MAX )
     , m_failedReadDataSize( GUCEF_UINT32MAX )
@@ -94,6 +95,7 @@ CVariantStream::CVariantStream( UInt32 initialBufferSize )
     : m_buffer( GUCEF_NEW CDynamicBuffer( initialBufferSize, true ) )
     , m_writePosition( 0 )
     , m_readPosition( 0 )
+    , m_allowMemoryAddresses( true )
     , m_isValid( true )
     , m_failedReadPosition( GUCEF_UINT32MAX )
     , m_failedReadDataSize( GUCEF_UINT32MAX )
@@ -108,6 +110,7 @@ CVariantStream::CVariantStream( const CVariantStream& src )
     : m_buffer( GUCEF_NEW CDynamicBuffer( *src.m_buffer ) )
     , m_writePosition( src.m_writePosition )
     , m_readPosition( src.m_readPosition )
+    , m_allowMemoryAddresses( src.m_allowMemoryAddresses )
     , m_isValid( src.m_isValid )
     , m_failedReadPosition( src.m_failedReadPosition )
     , m_failedReadDataSize( src.m_failedReadDataSize )
@@ -124,6 +127,7 @@ CVariantStream::CVariantStream( CVariantStream&& src ) GUCEF_NOEXCEPT
     : m_buffer( GUCEF_NEW CDynamicBuffer( GUCEF_MOVE( *src.m_buffer ) ) )
     , m_writePosition( src.m_writePosition )
     , m_readPosition( src.m_readPosition )
+    , m_allowMemoryAddresses( src.m_allowMemoryAddresses )
     , m_isValid( src.m_isValid )
     , m_failedReadPosition( src.m_failedReadPosition )
     , m_failedReadDataSize( src.m_failedReadDataSize )
@@ -160,6 +164,7 @@ CVariantStream::operator=( const CVariantStream& src )
         *m_buffer = *src.m_buffer;
         m_writePosition = src.m_writePosition;
         m_readPosition = src.m_readPosition;
+        m_allowMemoryAddresses = m_allowMemoryAddresses && src.m_allowMemoryAddresses;
         m_isValid = src.m_isValid;
         m_failedReadPosition = src.m_failedReadPosition;
         m_failedReadDataSize = src.m_failedReadDataSize;
@@ -183,6 +188,7 @@ CVariantStream::operator=( CVariantStream&& src ) GUCEF_NOEXCEPT
         
         m_writePosition = src.m_writePosition;
         m_readPosition = src.m_readPosition;
+        m_allowMemoryAddresses = m_allowMemoryAddresses && src.m_allowMemoryAddresses;
         m_isValid = src.m_isValid;
         m_failedReadPosition = src.m_failedReadPosition;
         m_failedReadDataSize = src.m_failedReadDataSize;
@@ -1152,7 +1158,7 @@ CVariantStream::ReadVariant( CVariant& var, bool linkWherePossible )
     }
 
     UInt32 bytesRead = 0;
-    if ( CVariantBinarySerializer::Deserialize( var, m_readPosition, *m_buffer, linkWherePossible, bytesRead ) )
+    if ( CVariantBinarySerializer::Deserialize( var, m_readPosition, *m_buffer, linkWherePossible, bytesRead, m_allowMemoryAddresses ) )
     {
         m_readPosition += bytesRead;
         return true;
@@ -1244,6 +1250,7 @@ CDynamicBuffer&
 CVariantStream::GetBuffer( void )
 {GUCEF_TRACE;
 
+    m_allowMemoryAddresses = false;
     return *m_buffer;
 }
 
@@ -1281,7 +1288,7 @@ CVariantStream::ToString( void ) const
     {
         CVariant var;
         UInt32 bytesRead = 0;
-        if ( CVariantBinarySerializer::Deserialize( var, readPos, *m_buffer, false, bytesRead ) )
+        if ( CVariantBinarySerializer::Deserialize( var, readPos, *m_buffer, false, bytesRead, m_allowMemoryAddresses ) )
         {
             readPos += bytesRead;
             result += var.AsString();
@@ -1309,7 +1316,7 @@ CVariantStream::WriteAsStringTo( CDynamicBuffer& destBuffer ) const
     {
         CVariant var;
         UInt32 bytesRead = 0;
-        if ( CVariantBinarySerializer::Deserialize( var, readPos, *m_buffer, false, bytesRead ) )
+        if ( CVariantBinarySerializer::Deserialize( var, readPos, *m_buffer, false, bytesRead, m_allowMemoryAddresses ) )
         {
             readPos += bytesRead;
             CString varStr = var.AsString();
@@ -1439,7 +1446,7 @@ CVariantStream::HasNextSegment( void ) const
         CVariant var;
         UInt32 bytesRead = 0;
         
-        if ( CVariantBinarySerializer::Deserialize( var, tempReadPos, *m_buffer, false, bytesRead ) )
+        if ( CVariantBinarySerializer::Deserialize( var, tempReadPos, *m_buffer, false, bytesRead, m_allowMemoryAddresses ) )
         {
             // Found non-VOID data, there is a segment
             if ( !var.IsVoid() )
@@ -1475,6 +1482,10 @@ CVariantStream::Swap( CVariantStream& other )
     m_readPosition = other.m_readPosition;
     other.m_readPosition = tempReadPos;
     
+    bool tempAllowMemoryAddresses = m_allowMemoryAddresses;
+    m_allowMemoryAddresses = other.m_allowMemoryAddresses;
+    other.m_allowMemoryAddresses = tempAllowMemoryAddresses;
+
     bool tempValid = m_isValid;
     m_isValid = other.m_isValid;
     other.m_isValid = tempValid;

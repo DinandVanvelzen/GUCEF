@@ -28,6 +28,11 @@
 #define GUCEF_CORE_CCOREGLOBAL_H
 #endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
 
+#ifndef GUCEF_CORE_CTASKMANAGER_H
+#include "gucefCORE_CTaskManager.h"
+#define GUCEF_CORE_CTASKMANAGER_H
+#endif /* GUCEF_CORE_CTASKMANAGER_H ? */
+
 #ifndef GUCEF_COMCORE_CCOMCOREGLOBAL_H
 #include "gucefCOMCORE_CComCoreGlobal.h"
 #define GUCEF_COMCORE_CCOMCOREGLOBAL_H
@@ -69,7 +74,9 @@ using namespace LOGSERVICELIB;
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CLogSvcClient* g_svcClient;
+typedef CORE::CTSharedPtr< CLogSvcClient, MT::CMutex > TLogSvcClientPtr;
+
+static TLogSvcClientPtr g_svcClient;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -84,21 +91,10 @@ ParseParams( const int argc                 ,
 {GUCEF_TRACE;
 
     keyValueList.DeleteAll();
-    GUCEF::CORE::CString argString;
-    if ( argc > 0 )
-    {
-        argString = *argv;
 
-        // Combine the argument strings back into a single string because we don't want to use
-        // a space as the seperator
-        for ( int i=1; i<argc; ++i )
-        {
-            argString += ' ' + CORE::CString( argv[ i ] );
-        }
-
-        // Parse the param list based on the ' symbol
-        keyValueList.SetMultiple( argString, '\'' );
-    }
+    // Every argument is a key=value pair, or several of them with the ' symbol between them
+    for ( int i=0; i<argc; ++i )
+        keyValueList.SetMultiple( CORE::CString( argv[ i ] ), '\'' );
 }
 
 /*--------------------------------------------------------------------------*/
@@ -135,14 +131,28 @@ GUCEFPlugin_Load( CORE::UInt32 argc, const char** argv ) GUCEF_PLUGIN_CALLSPEC_S
         blockingConnect = value.AsBool( blockingConnect );
     }
 
-    if ( GUCEF_NULL == g_svcClient )
+    if ( g_svcClient.IsNULL() )
     {
-        g_svcClient = new CLogSvcClient(); 
+        g_svcClient = TLogSvcClientPtr( GUCEF_NEW CLogSvcClient() );
+    }
+
+    if ( keyValueList.TryGetValue( "logApplicationName", value ) )
+    {
+        g_svcClient->SetApplicationName( value.AsString() );
     }
 
     g_svcClient->ConnectTo( addressOfService, logServicePort, blockingConnect );
 
-    CORE::CCoreGlobal::Instance()->GetLogManager().AddLogger( g_svcClient );
+    // The client is a task that sends what it is given: without it running nothing leaves this process
+    if ( !g_svcClient->IsRunning() &&
+         !CORE::CCoreGlobal::Instance()->GetTaskManager().GetThreadPool()->StartTaskWithConsumer( g_svcClient, GUCEF_NULL ).HasAFuture() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "GucefLogServiceClientPlugin: Failed to start the task that sends the log messages" );
+        g_svcClient.Unlink();
+        return 0;
+    }
+
+    CORE::CCoreGlobal::Instance()->GetLogManager().AddLogger( g_svcClient.GetPointerAlways() );
     
     return 1;
 }
@@ -153,10 +163,14 @@ void GUCEF_PLUGIN_CALLSPEC_PREFIX
 GUCEFPlugin_Unload( void ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
 {GUCEF_TRACE;
 
-    CORE::CCoreGlobal::Instance()->GetLogManager().RemoveLogger( g_svcClient );
+    if ( g_svcClient.IsNULL() )
+        return;
 
-    delete g_svcClient;
-    g_svcClient = GUCEF_NULL;
+    // No new messages, then the task sends what it still has and ends
+    CORE::CCoreGlobal::Instance()->GetLogManager().RemoveLogger( g_svcClient.GetPointerAlways() );
+    CORE::CCoreGlobal::Instance()->GetTaskManager().GetThreadPool()->RequestTaskToStop( g_svcClient->GetCurrentTaskId(), true );
+    g_svcClient->Close();
+    g_svcClient.Unlink();
 }
 
 /*--------------------------------------------------------------------------*/

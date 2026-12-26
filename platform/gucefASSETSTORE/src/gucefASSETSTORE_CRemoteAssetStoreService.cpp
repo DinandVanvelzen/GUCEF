@@ -126,6 +126,8 @@ namespace ASSETSTORE {
 
 namespace {
 
+const char* const NoFileSearchMessage = "the asset store service does not search files; update the service";
+
 /** A message of a type of a contract, bound without an endpoint (the call may wait for a reconnect) */
 COMCORE::CRpcMessage
 NewMessage( const COMCORE::CRpcContractPtr& contract, const char* typeName )
@@ -169,6 +171,10 @@ CRemoteAssetStoreService::SPendingCall::SPendingCall( void )
     , decodedAtMs( 0 )
     , cancellable( false )
     , cancelSent( false )
+    , expectFiles( false )
+    , savedSearchId()
+    , runSavedSearch()
+    , savedSearchPageTokens()
 {GUCEF_TRACE;
 
 }
@@ -684,6 +690,24 @@ CRemoteAssetStoreService::ExecuteAsync( const CAssetServiceCall& call )
         }
     }
 
+    // a service without the search for files drops the file filters of a saved search and runs it over the assets
+    bool checkSavedSearch = false;
+    if ( CAssetServiceOperations::SaveSearch == call.operation || CAssetServiceOperations::RunSavedSearch == call.operation )
+    {
+        bool searchesFiles = false;
+        {
+            MT::CScopeMutex lock( m_lock );
+            searchesFiles = m_serverInfo.HasCapability( "search.files" );
+        }
+        CAssetSavedSearch saved;
+        if ( !searchesFiles && CAssetServiceOperations::SaveSearch == call.operation && call.GetRecord( "search", saved ) && saved.query.IsFileSearch() )
+        {
+            ReleaseConnection();
+            return Refuse( call.operation, ASSETSTORE_STATUS_UNSUPPORTED, NoFileSearchMessage );
+        }
+        checkSavedSearch = !searchesFiles && CAssetServiceOperations::RunSavedSearch == call.operation;
+    }
+
     const bool files = CAssetStoreRemoteContracts::IsFilesOperation( call.operation );
     const bool mutation = CAssetServiceOperations::IsMutation( call.operation );
     const char* path = files ? ( mutation ? CAssetStoreRemoteContracts::FilesCommandPath : CAssetStoreRemoteContracts::FilesQueryPath )
@@ -701,13 +725,26 @@ CRemoteAssetStoreService::ExecuteAsync( const CAssetServiceCall& call )
     SPendingCall* pending = GUCEF_NEW SPendingCall();
     pending->kind = SPendingCall::KIND_CALL;
     pending->operation = call.operation;
+    if ( CAssetServiceOperations::Search == call.operation )
+    {
+        CAssetSearchQuery query;
+        pending->expectFiles = call.GetRecord( "query", query ) && query.IsFileSearch();
+    }
     COMCORE::CRpcCallOptions options = MakeOptions( !mutation );
     if ( IsRenderCall( call ) )
     {
         options.deadlineMs = RenderDeadlineMs;
         pending->cancellable = true;
     }
-    pending->rpcFutures.push_back( connection->CallAsync( path, request, options, files ? GetFilesChannel( *connection ) : 0 ) );
+    if ( checkSavedSearch )
+    {
+        // what the saved search asks for is read first, the run follows when it is no search for files
+        pending->savedSearchId = call.GetText( "searchId" );
+        pending->runSavedSearch = request;
+        pending->rpcFutures.push_back( CallSavedSearchPage( *connection, CORE::CString::Empty ) );
+    }
+    else
+        pending->rpcFutures.push_back( connection->CallAsync( path, request, options, files ? GetFilesChannel( *connection ) : 0 ) );
     CORE::CFutureResult future = Track( pending );
     ReleaseConnection();
     return future;
@@ -892,6 +929,18 @@ CRemoteAssetStoreService::Decode( SPendingCall& pending )
     pending.status = CAssetStoreRemoteCodec::ReadAnswer( pending.operation, rpc.response, pending.result, pending.message );
     pending.eventSeq = rpc.response.GetUInt64( CAssetStoreRemoteContracts::AnswerEventSeqField );
 
+    // a service without the search for files takes it for a search for assets: what it found is not what was asked
+    if ( pending.expectFiles && ASSETSTORE_STATUS_OK == pending.status && GUCEF_NULL != pending.result )
+    {
+        CAssetSearchResultPage* page = static_cast< CAssetSearchResultPage* >( pending.result );
+        if ( page->resultKind != "files" )
+        {
+            page->Clear();
+            pending.status = ASSETSTORE_STATUS_UNSUPPORTED;
+            pending.message = NoFileSearchMessage;
+        }
+    }
+
     // what the client keeps of the answers
     if ( CAssetServiceOperations::GetServiceInfo == pending.operation && GUCEF_NULL != pending.result )
     {
@@ -942,6 +991,101 @@ CRemoteAssetStoreService::Complete( SPendingCall& pending )
 
 /*-------------------------------------------------------------------------*/
 
+CORE::CFutureResult
+CRemoteAssetStoreService::CallSavedSearchPage( DRNUTILS::CRemoteServiceConnection& connection, const CORE::CString& pageToken )
+{GUCEF_TRACE;
+
+    CAssetServiceCall call( CAssetServiceOperations::GetSavedSearches );
+    call.SetText( "pageToken", pageToken );
+    COMCORE::CRpcMessage request = NewMessage( CAssetStoreRemoteContracts::GetControlContract(), "CallRequest" );
+    request.SetString( CAssetStoreRemoteContracts::CallOperationField, call.operation );
+    request.SetDataNode( CAssetStoreRemoteContracts::CallArgsField, call.args );
+    return connection.CallAsync( CAssetStoreRemoteContracts::QueryPath, request, MakeOptions( true ), 0 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRemoteAssetStoreService::CheckSavedSearch( SPendingCall& pending )
+{GUCEF_TRACE;
+
+    // called with m_lock held, when the lookup of a saved search before its run is answered
+    TAssetStoreStatus status = ASSETSTORE_STATUS_UNAVAILABLE;
+    CORE::CString message = "the asset store service did not answer (no connection)";
+    CORE::CIDataNodeSerializable* answer = GUCEF_NULL;
+    COMCORE::CRpcCallResult rpc;
+    if ( !pending.rpcFutures.empty() && COMCORE::CRpcEndpoint::TryGetCallResult( pending.rpcFutures[ 0 ], rpc ) )
+    {
+        if ( rpc.status.IsOk() )
+        {
+            status = CAssetStoreRemoteCodec::ReadAnswer( CAssetServiceOperations::GetSavedSearches, rpc.response, answer, message );
+        }
+        else
+        {
+            status = CAssetStoreRemoteCodec::StatusOfRpcFailure( rpc.status );
+            message = rpc.status.message.IsNULLOrEmpty() ? rpc.status.ToString() : rpc.status.message;
+        }
+    }
+
+    const CAssetSavedSearchPage* page = CORE::CICloneable::CloneableAs< CAssetSavedSearchPage >( answer );
+    bool found = false;
+    bool filesSearch = false;
+    CORE::CString next;
+    if ( ASSETSTORE_STATUS_OK == status && GUCEF_NULL != page )
+    {
+        for ( size_t i=0; i<page->entries.size() && !found; ++i )
+        {
+            found = page->entries[ i ].searchId == pending.savedSearchId;
+            filesSearch = found && page->entries[ i ].query.IsFileSearch();
+        }
+        next = page->nextPageToken;
+    }
+    else
+    if ( ASSETSTORE_STATUS_OK == status )
+    {
+        status = ASSETSTORE_STATUS_FAILED;
+        message = "the saved searches cannot be read";
+    }
+    GUCEF_DELETE answer;
+
+    if ( ASSETSTORE_STATUS_OK == status && !found && !next.IsNULLOrEmpty() && !pending.savedSearchPageTokens.insert( next ).second )
+    {
+        status = ASSETSTORE_STATUS_FAILED;
+        message = "the list of saved searches does not end";
+    }
+    if ( ASSETSTORE_STATUS_OK == status && filesSearch )
+    {
+        status = ASSETSTORE_STATUS_UNSUPPORTED;
+        message = NoFileSearchMessage;
+    }
+    if ( ASSETSTORE_STATUS_OK == status && GUCEF_NULL != m_connection )
+    {
+        // the next page, or the run itself: a search that is not there is for the service to say
+        pending.rpcFutures.clear();
+        if ( !found && !next.IsNULLOrEmpty() )
+        {
+            pending.rpcFutures.push_back( CallSavedSearchPage( *m_connection, next ) );
+        }
+        else
+        {
+            pending.savedSearchId.Clear();
+            pending.rpcFutures.push_back( m_connection->CallAsync( CAssetStoreRemoteContracts::QueryPath, pending.runSavedSearch, MakeOptions( true ), 0 ) );
+        }
+        return false;
+    }
+
+    pending.decoded = true;
+    pending.decodedAtMs = NowMs();
+    pending.status = ASSETSTORE_STATUS_OK == status ? ASSETSTORE_STATUS_UNAVAILABLE : status;
+    pending.message = message;
+    GUCEF_DELETE pending.result;
+    pending.result = CAssetStoreRemoteCodec::NewResult( pending.operation );
+    SetFailureOf( pending.result, pending.status, pending.message );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CRemoteAssetStoreService::ProcessPending( void )
 {GUCEF_TRACE;
@@ -974,7 +1118,13 @@ CRemoteAssetStoreService::ProcessPending( void )
                     ++i;
                     continue;
                 }
-                Decode( pending );
+                if ( !pending.savedSearchId.IsNULLOrEmpty() && !CheckSavedSearch( pending ) )
+                {
+                    ++i;
+                    continue;
+                }
+                if ( !pending.decoded )
+                    Decode( pending );
             }
             // the events before the answer first (at most eventWaitMs, and not while the events cannot arrive)
             const bool eventsIn = 0 == pending.eventSeq || lastEventSeq + 1 >= pending.eventSeq;

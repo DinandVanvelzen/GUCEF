@@ -258,6 +258,38 @@ PerformCyclicDynamicBufferTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test 5: Data that was written in small pieces is skipped, peeked at and read as one row of bytes" )
+        try
+        {
+            CORE::CCyclicDynamicBuffer cdBuffer;
+            for ( UInt8 i=0; i<20; ++i )
+                ASSERT_TRUE( 1 == cdBuffer.Write( &i, 1, 1 ) );
+
+            UInt8 bytes[ 32 ];
+            ASSERT_TRUE( 5 == cdBuffer.SkipRead( 5 ) );
+            ASSERT_TRUE( 15 == cdBuffer.GetBufferedDataSizeInBytes() );
+            ASSERT_TRUE( 3 == cdBuffer.PeekElement( bytes, 3 ) && 5 == bytes[ 0 ] && 6 == bytes[ 1 ] && 7 == bytes[ 2 ] );
+            ASSERT_TRUE( 0 == cdBuffer.SkipRead( 0 ) );
+            ASSERT_TRUE( 5 == cdBuffer.Read( bytes, 5, 1 ) );
+            for ( UInt8 i=0; i<5; ++i )
+                ASSERT_TRUE( 5 + i == bytes[ i ] );
+
+            // 10 bytes are left: two elements of 4 are complete, the third is not and leaves what there is as it was
+            ASSERT_TRUE( 8 == cdBuffer.Peek( bytes, 4, 3 ) );
+            ASSERT_TRUE( 10 == cdBuffer.GetBufferedDataSizeInBytes() );
+            ASSERT_TRUE( 0 == cdBuffer.Read( bytes, 11, 1 ) );
+            ASSERT_TRUE( 10 == cdBuffer.GetBufferedDataSizeInBytes() );
+            ASSERT_TRUE( 10 == cdBuffer.Read( bytes, 10, 1 ) );
+            for ( UInt8 i=0; i<10; ++i )
+                ASSERT_TRUE( 10 + i == bytes[ i ] );
+            ASSERT_TRUE( 0 == cdBuffer.SkipRead( 4 ) && !cdBuffer.HasBufferedData() );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     CORE::CLogStreamScope::FlushLogs();
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ALL CCyclicDynamicBuffer TESTS COMPLETED" );
 }

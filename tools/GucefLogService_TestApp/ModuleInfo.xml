@@ -1,6 +1,7 @@
 <ModuleInfoEntry>
-    <Module Name="GucefLogService_TestApp" Type="Executable" Platform="All">
+    <Module Name="GucefLogService_TestApp" Type="Executable" Platform="All" Tags="test" >
         <Dependencies>
+            <Dependency Name="gucefTestHeaders" />
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefCOMCORE" />
@@ -17,5 +18,8 @@
         <Preprocessor>
             <Define String="GUCEFLOGSERVICE_BUILD_MODULE" />
         </Preprocessor>
+        <RuntimeDependencies>
+            <RuntimeDependency Name="GucefLogServiceClientPlugin" />
+        </RuntimeDependencies>
     </Module>
 </ModuleInfoEntry>

@@ -25,6 +25,27 @@ compares them. The operations run in the converter hook of the consumer.
   upload too, so a publication has no limit of its own to their number.
 - The files of a published project (area `projects`) have the restrictions of its `licence.json`. Without a readable one they are for the owner role only.
 
+## Remote service
+
+`CRemoteAssetStoreServiceSettings` has `plan` and `bulkPlan` for the links of the client; the files go over the bulk channel when there is one (README of gucefDRNUTILS).
+
+## Search
+
+`CAssetSearchQuery` asks for assets, packs or files (`resultKind`), run by `CAssetSearchEngine`, over the remote service, in saved
+searches and by the tool `store_search`. A search for files gives `CAssetSearchResultPage::files`.
+
+- One result per file of a pack. A file that several assets have appears once, under the one with the highest score and of those the
+  lowest asset id.
+- The filters on assets and packs apply to the asset and the pack of a file. The file filters are name patterns (the rules of
+  `CVFS::FilterValidation`, on the name or on the whole path; any of them), extensions, least and most size, roles and digests; they
+  are refused on another result kind.
+- Sorts: `relevance` (the name when there are no words), `name`, `path` and `size` (largest first). Pages have at most 1000 files and
+  reach the first 100000. The total is exact up to 4000000 file rows; past that `totalIsLowerBound` is set.
+- The search reads the assets and packs as a search for assets does, then `asset_files`. Asset and pack filters narrow what is read of
+  the files; on vfstables a filter on the file alone reads every file row.
+- `CAssetFileFilter`, `CAssetFileScan` and `CIAssetFileVisitor` read `asset_files` by packs, assets, a directory and patterns for any
+  caller.
+
 ## Dependencies and users
 
 - Built as: shared library.

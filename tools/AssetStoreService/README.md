@@ -6,6 +6,8 @@ The roots of `PipelineOperations` with a `diskPath` are mounted, so paired devic
 tools make for pack projects are in `packkeys` of the data folder, unless `packKeyFolder` names another one. A build uses another key only when its
 name is in `packReleaseKeys` (README of AssetStoreConverterHook).
 
+The section `RemoteHost` takes `plan` (the machinery of the client links, default `throughput`) and `receiveBytesPerSecond` (README of gucefDRNUTILS).
+
 ## Dependencies and users
 
 - Built as: executable.

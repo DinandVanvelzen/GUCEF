@@ -501,7 +501,10 @@ CDrnBridgeArchive::LoadArchive( const CDrnBridgeConnectionPtr& connection ,
     m_scheduler = scheduler;
     m_loaded.Store( 1 );
 
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DrnBridgeArchive: Mounted share \"" << share << "\" of member " << connection->GetMemberDescription() << " of session \"" << connection->GetSessionName() << "\" as archive \"" << m_archiveName << "\"" << ( cache.IsNULL() ? "" : ", with a block cache" ) );
+    CORE::CString machinery;
+    if ( !connection->GetMachinery( machinery ) )
+        machinery = "not known until the session is there";
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DrnBridgeArchive: Mounted share \"" << share << "\" of member " << connection->GetMemberDescription() << " of session \"" << connection->GetSessionName() << "\" as archive \"" << m_archiveName << "\"" << ( cache.IsNULL() ? "" : ", with a block cache" ) << ", machinery of the node's links: " << machinery );
     return true;
 }
 
@@ -558,6 +561,16 @@ CDrnBridgeArchive::GetSettings( void ) const
 {GUCEF_TRACE;
 
     return m_settings;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDrnBridgeArchive::GetMachinery( CORE::CString& machinery ) const
+{GUCEF_TRACE;
+
+    machinery.Clear();
+    return !m_connection.IsNULL() && m_connection->GetMachinery( machinery );
 }
 
 /*-------------------------------------------------------------------------*/

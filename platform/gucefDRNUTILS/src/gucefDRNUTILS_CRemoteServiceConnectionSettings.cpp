@@ -29,6 +29,16 @@
 
 #include "gucefDRNUTILS_CRemoteServiceConnectionSettings.h"
 
+#ifndef GUCEF_DRN_CDRNPLANBUILDER_H
+#include "gucefDRN_CDRNPlanBuilder.h"
+#define GUCEF_DRN_CDRNPLANBUILDER_H
+#endif /* GUCEF_DRN_CDRNPLANBUILDER_H ? */
+
+#ifndef GUCEF_DRN_CDRNSESSIONSETTINGS_H
+#include "gucefDRN_CDRNSessionSettings.h"
+#define GUCEF_DRN_CDRNSESSIONSETTINGS_H
+#endif /* GUCEF_DRN_CDRNSESSIONSETTINGS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -53,6 +63,8 @@ CRemoteServiceConnectionSettings::CRemoteServiceConnectionSettings( void )
     , optionalContracts()
     , bulkContracts()
     , bulkChannels( 0 )
+    , plan()
+    , bulkPlan()
     , hostOverride()
     , connectTimeoutMs( 20000 )
     , linkTimeoutMs( 15000 )
@@ -84,7 +96,7 @@ CRemoteServiceConnectionSettings::CRemoteServiceConnectionSettings( void )
 
 namespace {
 
-const char* const KnownKeys[] = { "clientKind", "clientVersion", "capabilities", "wantedContracts", "optionalContracts", "bulkContracts", "bulkChannels", "hostOverride", "connectTimeoutMs", "linkTimeoutMs",
+const char* const KnownKeys[] = { "clientKind", "clientVersion", "capabilities", "wantedContracts", "optionalContracts", "bulkContracts", "bulkChannels", "plan", "bulkPlan", "hostOverride", "connectTimeoutMs", "linkTimeoutMs",
                                   "echoIntervalMs", "resumeGraceMs", "controlWindowBytes", "controlMaxMessageBytes", "controlSendQueueBytes", "bulkWindowBytes", "bulkMaxMessageBytes",
                                   "bulkSendQueueBytes", "autoReconnect", "reconnectFirstMaxMs", "reconnectBaseMs", "reconnectMaxMs", "reconnectStableResetMs", "wakeDetectMs",
                                   "clockSkewNoticeMs", "openEventStream", "tickIntervalMs", "lanDiscovery", "lanDiscoveryFinder", GUCEF_NULL };
@@ -145,6 +157,74 @@ LoadList( const CORE::CDataNode& config, const char* name, CORE::CString::String
 
 /*-------------------------------------------------------------------------*/
 
+DRN::CDRNPlanSettings
+CRemoteServiceConnectionSettings::MakeLinkPlan( const DRN::CDRNPlanSettings& configured, const CORE::CString& defaultMachinery )
+{GUCEF_TRACE;
+
+    DRN::CDRNPlanSettings plan( configured );
+    const DRN::CDRNConnectionSettings* main = plan.FindConnection( "main" );
+    if ( plan.preset.IsNULLOrEmpty() && plan.machinery.IsNULLOrEmpty() && ( GUCEF_NULL == main || main->machinery.IsNULLOrEmpty() ) )
+        plan.machinery = defaultMachinery;
+    return plan;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRemoteServiceConnectionSettings::CheckLinkPlan( const DRN::CDRNPlanSettings& plan, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<plan.connections.size(); ++i )
+    {
+        if ( !plan.connections[ i ].IsMain() || !plan.connections[ i ].channel.IsNULLOrEmpty() )
+        {
+            reason = "a link has the one connection \"main\" without a channel of its own, \"" + plan.connections[ i ].name + "\" is declared otherwise";
+            return false;
+        }
+    }
+
+    DRN::CDRNSessionSettings session;
+    DRN::TDRNLinkPlanVector links;
+    return DRN::CDRNPlanBuilder::BuildLinks( session, plan, links, reason );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRemoteServiceConnectionSettings::LoadPlanSection( const CORE::CDataNode& config, const CORE::CString& name, DRN::CDRNPlanSettings& plan )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* child = config.FindChild( name );
+    if ( GUCEF_NULL == child )
+    {
+        if ( config.GetAttributeValueOrChildValueByName( name ).IsNULLOrEmpty() )
+            return true;
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "RemoteServiceConnectionSettings: \"" << name << "\" is a section, such as { \"machinery\": \"throughput\" }, not a value" );
+        return false;
+    }
+
+    DRN::CDRNPlanSettings loaded;
+    if ( !loaded.LoadConfig( *child ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "RemoteServiceConnectionSettings: the section \"" << name << "\" has problems" );
+        return false;
+    }
+    plan = loaded;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CRemoteServiceConnectionSettings::SavePlanSection( CORE::CDataNode& config, const CORE::CString& name, const DRN::CDRNPlanSettings& plan )
+{GUCEF_TRACE;
+
+    CORE::CDataNode* child = config.FindOrAddChild( name );
+    return GUCEF_NULL != child && plan.SaveConfig( *child );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CRemoteServiceConnectionSettings::SaveConfig( CORE::CDataNode& config ) const
 {GUCEF_TRACE;
@@ -156,6 +236,8 @@ CRemoteServiceConnectionSettings::SaveConfig( CORE::CDataNode& config ) const
     SaveList( config, "optionalContracts", optionalContracts );
     SaveList( config, "bulkContracts", bulkContracts );
     config.SetAttribute( "bulkChannels", bulkChannels );
+    if ( !SavePlanSection( config, "plan", plan ) || !SavePlanSection( config, "bulkPlan", bulkPlan ) )
+        return false;
     config.SetAttribute( "hostOverride", hostOverride );
     config.SetAttribute( "connectTimeoutMs", connectTimeoutMs );
     config.SetAttribute( "linkTimeoutMs", linkTimeoutMs );
@@ -215,6 +297,8 @@ CRemoteServiceConnectionSettings::LoadConfig( const CORE::CDataNode& config )
     LoadList( config, "optionalContracts", loaded.optionalContracts );
     LoadList( config, "bulkContracts", loaded.bulkContracts );
     loaded.bulkChannels = config.GetAttributeValueOrChildValueByName( "bulkChannels" ).AsUInt32( bulkChannels, true );
+    if ( !LoadPlanSection( config, "plan", loaded.plan ) || !LoadPlanSection( config, "bulkPlan", loaded.bulkPlan ) )
+        return false;
     loaded.hostOverride = config.GetAttributeValueOrChildValueByName( "hostOverride" ).AsString( hostOverride, true );
     loaded.connectTimeoutMs = config.GetAttributeValueOrChildValueByName( "connectTimeoutMs" ).AsUInt32( connectTimeoutMs, true );
     loaded.linkTimeoutMs = config.GetAttributeValueOrChildValueByName( "linkTimeoutMs" ).AsUInt32( linkTimeoutMs, true );

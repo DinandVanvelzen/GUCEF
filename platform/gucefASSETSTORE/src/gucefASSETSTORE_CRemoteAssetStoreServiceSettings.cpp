@@ -55,7 +55,7 @@ const char* const CRemoteAssetStoreServiceSettings::DefaultServiceType = "_gucef
 namespace {
 
 const char* const KnownKeys[] = { "endpoint", "credentialsDirectory", "credentialsKeyFile", "credentialsSlot", "clientKind", "clientVersion",
-                                  "bulkChannels", "connectTimeoutMs", "eventWaitMs", "linkTimeoutMs", "echoIntervalMs", "reconnectBaseMs",
+                                  "bulkChannels", "plan", "bulkPlan", "connectTimeoutMs", "eventWaitMs", "linkTimeoutMs", "echoIntervalMs", "reconnectBaseMs",
                                   "reconnectMaxMs", "autoReconnect", "lanDiscovery", "lanServiceType", "lanFindTimeoutMs",
                                   "mode" /* the viewer's choice of the implementation, "local" or "remote" */ };
 
@@ -86,6 +86,8 @@ CRemoteAssetStoreServiceSettings::CRemoteAssetStoreServiceSettings( void )
     , clientKind( "viewer" )
     , clientVersion( "0.1.0" )
     , bulkChannels( 1 )
+    , plan()
+    , bulkPlan()
     , connectTimeoutMs( 20000 )
     , eventWaitMs( 2000 )
     , linkTimeoutMs( 15000 )
@@ -129,6 +131,8 @@ CRemoteAssetStoreServiceSettings::GetConnectionSettings( DRNUTILS::CRemoteServic
     settings.bulkContracts.clear();
     settings.bulkContracts.push_back( CAssetStoreRemoteContracts::FilesContractName );
     settings.bulkChannels = bulkChannels > 2 ? 2 : bulkChannels;
+    settings.plan = plan;
+    settings.bulkPlan = bulkPlan;
     settings.hostOverride = GetHostAndPort();
     settings.connectTimeoutMs = connectTimeoutMs;
     settings.linkTimeoutMs = linkTimeoutMs;
@@ -155,6 +159,8 @@ CRemoteAssetStoreServiceSettings::SaveConfig( CORE::CDataNode& config ) const
     success = config.SetAttribute( "clientKind", clientKind ) && success;
     success = config.SetAttribute( "clientVersion", clientVersion ) && success;
     success = config.SetAttribute( "bulkChannels", bulkChannels ) && success;
+    success = DRNUTILS::CRemoteServiceConnectionSettings::SavePlanSection( config, "plan", plan ) && success;
+    success = DRNUTILS::CRemoteServiceConnectionSettings::SavePlanSection( config, "bulkPlan", bulkPlan ) && success;
     success = config.SetAttribute( "connectTimeoutMs", connectTimeoutMs ) && success;
     success = config.SetAttribute( "eventWaitMs", eventWaitMs ) && success;
     success = config.SetAttribute( "linkTimeoutMs", linkTimeoutMs ) && success;
@@ -190,6 +196,9 @@ CRemoteAssetStoreServiceSettings::LoadConfig( const CORE::CDataNode& config )
             return false;
         }
     }
+    if ( !DRNUTILS::CRemoteServiceConnectionSettings::LoadPlanSection( config, "plan", plan ) ||
+         !DRNUTILS::CRemoteServiceConnectionSettings::LoadPlanSection( config, "bulkPlan", bulkPlan ) )
+        return false;
     endpoint = config.GetAttributeValueOrChildValueByName( "endpoint" ).AsString( endpoint, true );
     credentialsDirectory = config.GetAttributeValueOrChildValueByName( "credentialsDirectory" ).AsString( credentialsDirectory, true );
     credentialsKeyFile = config.GetAttributeValueOrChildValueByName( "credentialsKeyFile" ).AsString( credentialsKeyFile, true );

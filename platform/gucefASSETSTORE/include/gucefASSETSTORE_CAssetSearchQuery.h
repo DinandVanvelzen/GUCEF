@@ -34,6 +34,11 @@
 #include "gucefASSETSTORE_macros.h"
 #define GUCEF_ASSETSTORE_MACROS_H
 #endif /* GUCEF_ASSETSTORE_MACROS_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETFILEFILTER_H
+#include "gucefASSETSTORE_CAssetFileFilter.h"
+#define GUCEF_ASSETSTORE_CASSETFILEFILTER_H
+#endif /* GUCEF_ASSETSTORE_CASSETFILEFILTER_H ? */
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -63,8 +68,12 @@ namespace ASSETSTORE {
  *
  *  The licence restriction filters work on the restriction flags of the licences of the packs: required flags must
  *  all be there, excluded flags must all be absent ("licence allows machine learning use: no" requires
- *  noMachineLearning; leaving such packs out excludes it). resultKind "assets" gives assets, "packs" gives packs.
+ *  noMachineLearning; leaving such packs out excludes it). resultKind "assets" gives assets, "packs" gives packs and
+ *  "files" gives the files of the assets; a search for another kind is refused.
  *  Sorts: "relevance" (the default; without text the name), "name", "size", "triangles", "newest".
+ *  A search for files takes every filter above on the asset and the pack of a file, and the file filters on the file
+ *  itself (CAssetFileFilter has their rules); they are refused for the other kinds. It sorts by "relevance", "name",
+ *  "path" or "size", gives at most MaxFilePageSize files a page and no page that ends past MaxFileResultWindow.
  *  The filters groups and subGroups work on the pack index (schema version 4): an asset passes when the pack index has it
  *  as a resource of one of the groups (and of one of the sub-groups); a catalogue without the pack index tables finds
  *  nothing for them. packIds narrows them to the resources of these packs.
@@ -115,17 +124,36 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetSearchQuery : public CORE::CIDataNodeSer
     CORE::CString::StringSet subGroups;          /**< sub-groups (paths with / for nesting) of the pack index; with groups they narrow a group */
     Int64 adjusted;
     bool needsReview;
+    CORE::CString::StringSet filePatterns;       /**< name patterns, any of them */
+    bool filePatternsOnPath;                     /**< the patterns apply to the whole path relative to the root of the pack */
+    CORE::CString::StringSet fileExtensions;
+    Int64 minFileBytes;
+    Int64 maxFileBytes;
+    CORE::CString::StringSet fileRoles;          /**< "main", "texture", "sidecar", ... */
+    CORE::CString::StringSet fileDigests;        /**< SHA-256 in hexadecimal */
     CORE::CString resultKind;
     CORE::CString sort;
     Int64 pageIndex;
     Int64 pageSize;
     bool withFacets;
 
+    static const Int64 MaxFilePageSize;
+    static const Int64 MaxFileResultWindow;
+
     CAssetSearchQuery( void );
     virtual ~CAssetSearchQuery() GUCEF_VIRTUAL_OVERRIDE;
 
     /** Every member back to its default */
     void Clear( void );
+
+    /** Whether the query asks for files */
+    bool IsFileSearch( void ) const;
+
+    /** The file filters of the query; the packs and assets to look in are not set */
+    void GetFileFilter( CAssetFileFilter& filter ) const;
+
+    /** Whether the search can carry the query out; the message says why not */
+    bool Validate( CORE::CString& message ) const;
 
     virtual bool Serialize( CORE::CDataNode& domRootNode                        ,
                             const CORE::CDataNodeSerializableSettings& settings ) const GUCEF_VIRTUAL_OVERRIDE;

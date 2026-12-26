@@ -247,7 +247,9 @@ class GUCEF_CORE_PUBLIC_CPP CVariantStream
     const CDynamicBuffer& GetBuffer( void ) const;
 
     /**
-     *  Returns direct access to the underlying buffer
+     *  Returns direct access to the underlying buffer, which can then hold bytes from anywhere: from this call on the
+     *  stream refuses to read addresses in memory. They can be read from a stream only when all of it was written with
+     *  the operators. Clear() does not change that, the reference can still be in use
      */
     CDynamicBuffer& GetBuffer( void );
 
@@ -318,6 +320,7 @@ class GUCEF_CORE_PUBLIC_CPP CVariantStream
     CDynamicBuffer* m_buffer;
     UInt32 m_writePosition;
     UInt32 m_readPosition;
+    bool m_allowMemoryAddresses;    /**< whether nothing but the operators wrote to the buffer */
     bool m_isValid;
     UInt32 m_failedReadPosition;    /**< where the last read failed on a value that was there, GUCEF_UINT32MAX for none */
     UInt32 m_failedReadDataSize;    /**< the data size at that failed read: data added since makes the value worth another read */

@@ -187,6 +187,16 @@ const char* const HubIssuerSeedHex = "8877665544332211ffeeddccbbaa99887766554433
 
 /*-------------------------------------------------------------------------*/
 
+/** The machinery of the links of the node of a session */
+CORE::CString
+MachineryOfSession( DRN::CDRNSession& session )
+{
+    MT::CScopeMutex nodeLock( session.GetNode().GetLock() );
+    return session.GetNode().GetLinkSettings().plan.machinery;
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt64
 NowMonotonicMs( void )
 {
@@ -808,6 +818,7 @@ PerformHubSettingsTests( void )
         settings.hub.refusedRetryMs = 120000;
         settings.hub.unsupportedRetryMs = 7200000;
         settings.hub.discoveryIntervalMs = 30000;
+        settings.hub.plan.machinery = "latency";
         ASSERT_TRUE( settings.IsValid( reason ) );
         CORE::CDataNode config;
         ASSERT_TRUE( settings.SaveConfig( config ) );
@@ -818,11 +829,16 @@ PerformHubSettingsTests( void )
         ASSERT_TRUE( loaded.hub.credentialDirectory == settings.hub.credentialDirectory && loaded.hub.name == HUBLINKTEST_NODE_NAME );
         ASSERT_TRUE( 5000 == loaded.hub.pollIntervalMs && 250 == loaded.hub.reconnectBaseMs && 9000 == loaded.hub.reconnectMaxMs );
         ASSERT_TRUE( 120000 == loaded.hub.refusedRetryMs && 7200000 == loaded.hub.unsupportedRetryMs && 30000 == loaded.hub.discoveryIntervalMs );
+        ASSERT_TRUE( loaded.hub.plan.machinery == "latency" );
 
         // refusals, each on its own
         CUpdateServiceSettings::SHub bad = settings.hub;
         bad.service.Clear();
         ASSERT_FALSE( bad.IsValid( reason ) );
+        bad = settings.hub;
+        bad.plan.machinery = "warp";
+        ASSERT_FALSE( bad.IsValid( reason ) );
+        ASSERT_TRUE( reason.HasSubstr( "warp" ) >= 0 );
         bad = settings.hub;
         bad.credentials.Clear();
         ASSERT_FALSE( bad.IsValid( reason ) );
@@ -1267,6 +1283,9 @@ PerformHubShareTests( void )
         ASSERT_TRUE( decision.GetReadCount() > 0 && provider->GetKnownDigestCount() > 0 );
         // one session of the device at the hub: the share rides on the link's
         ASSERT_TRUE( 1 == hub.host->GetSessionCache().GetCount() );
+        // which carries the files of the share, so it runs on the machinery for them
+        ASSERT_TRUE( GUCEF_NULL != link.GetConnection() && GUCEF_NULL != link.GetConnection()->GetDrnSession( 0 ) &&
+                     MachineryOfSession( *link.GetConnection()->GetDrnSession( 0 ) ) == "throughput" );
 
         // the hub is away: offline with the reason, the link reconnects, the share is back by itself on the same connection
         hub.Stop();
@@ -1326,6 +1345,7 @@ PerformHubShareTests( void )
         CNodeWorld node( "ShareOnly" );
         ASSERT_TRUE( node.ok && node.Pair( hub ) );
 
+        node.hubSettings.plan.machinery = "latency";
         CFleetHubLink& link = node.MakeLink( hub );
         link.SetShareOnly( true );
         ASSERT_TRUE( link.IsShareOnly() );
@@ -1336,6 +1356,8 @@ PerformHubShareTests( void )
         ASSERT_TRUE( link.Start( error ) );
         ASSERT_TRUE( PumpUntilShareState( node, hub, shares, true, 20000 ) );
         ASSERT_TRUE( node.PumpUntilState( hub, CFleetHubLink::LINKSTATE_LINKED, 20000 ) );
+        ASSERT_TRUE( GUCEF_NULL != link.GetConnection() && GUCEF_NULL != link.GetConnection()->GetDrnSession( 0 ) &&
+                     MachineryOfSession( *link.GetConnection()->GetDrnSession( 0 ) ) == "latency" );
         node.PumpFor( hub, 500 );
 
         // the share is read over the link, and the hub knows nothing of a node: nothing announced, no push path, nothing reported

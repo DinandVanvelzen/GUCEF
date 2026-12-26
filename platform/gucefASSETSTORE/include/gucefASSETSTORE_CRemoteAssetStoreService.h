@@ -286,10 +286,18 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CRemoteAssetStoreService : public CIAssetStore
         UInt64 decodedAtMs;
         bool cancellable;                       /**< a render: a cancellation asked of its future is passed on to the server */
         bool cancelSent;                        /**< the waiter asked to cancel and the call was told */
+        bool expectFiles;                       /**< a search for files: the answer has to say it holds files */
+        CORE::CString savedSearchId;            /**< a saved search that is looked up before it runs; empty once it may */
+        COMCORE::CRpcMessage runSavedSearch;    /**< the request of that run */
+        CORE::CString::StringSet savedSearchPageTokens;
 
         SPendingCall( void );
     };
     typedef GUCEF::vector< SPendingCall* > TPendingVector;
+
+    CORE::CFutureResult CallSavedSearchPage( DRNUTILS::CRemoteServiceConnection& connection, const CORE::CString& pageToken );
+    /** False while the lookup goes on or the run is under way; true when the call ended without a run */
+    bool CheckSavedSearch( SPendingCall& pending );
 
     CRemoteAssetStoreService( const CRemoteAssetStoreService& src );                /**< not implemented */
     CRemoteAssetStoreService& operator=( const CRemoteAssetStoreService& src );     /**< not implemented */

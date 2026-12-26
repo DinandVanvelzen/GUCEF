@@ -301,6 +301,15 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreServiceHost : public CORE::CObservi
     void FilterOperations( const DRNUTILS::CRemoteServicePrincipal& principal, CAssetServiceInfo& info ) const;
     /** Whether the caller has one of the learning roles of the settings: a machine learning consumer */
     bool IsLearningPrincipal( const DRNUTILS::CRemoteServicePrincipal& principal ) const;
+    /** For a learning role: 'call' becomes the Search of the saved search; anything but OK ends the call with that status */
+    TAssetStoreStatus SavedSearchToSearch( CAssetServiceCall& call, CORE::CString& message );
+    /** OK when the pack may be shown to a learning role; a pack with noMachineLearning is NOT_FOUND */
+    TAssetStoreStatus CheckPackForLearning( const CORE::CString& packId, CORE::CString& message );
+    TAssetStoreStatus CheckAssetForLearning( const CORE::CString& assetId, CORE::CString& message );
+    /** The check of what a call of a learning role names, before the service is asked */
+    TAssetStoreStatus CheckCallForLearning( const CAssetServiceCall& call, CORE::CString& message );
+    /** Takes out of the answer of the service what a learning role may not see */
+    TAssetStoreStatus FilterAnswerForLearning( const CORE::CString& operation, CORE::CICloneable*& result, CORE::CString& message );
     /** The caller as the licence gate of the files and thumbnails sees it */
     CAssetFileServingGate::SCaller MakeGateCaller( const DRNUTILS::CRemoteServicePrincipal& principal ) const;
     /** Marks what the call asks the pipeline, a conversion or an ingest to do as asked by a caller that is not the owner */

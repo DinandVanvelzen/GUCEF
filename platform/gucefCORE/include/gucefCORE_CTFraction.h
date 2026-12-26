@@ -29,6 +29,7 @@
 #include <stdexcept>
 
 #include <algorithm>
+#include <math.h>
 
 #ifndef GUCEF_EXCEPTIONS_H
 #include "gucef_exceptions.h"
@@ -87,6 +88,15 @@ namespace CORE {
 
 /**
  *  Templated fraction class that supports basic arithmetic operations.
+ *
+ *  A fraction is always in lowest terms with a positive denominator, and every result is exact. What the numerator and
+ *  denominator types cannot hold is no fraction:
+ *  - the constructor with a numerator and a denominator, the operators and FromMixedFraction() throw: std::overflow_error,
+ *    or GUCEF::invalid_argument for a zero denominator or divisor. The operand is then unchanged
+ *  - TrySet(), the other Try functions, FromString() and FromDecimal() return false and leave the fraction unchanged
+ *  - the constructors from a C structure give 0/1: such data can come from elsewhere, use TrySet() to know whether it is valid
+ *  - a float becomes the nearest value within the range of the types that the precision allows, and 0/1 when it is not a number
+ *  Values that come from outside the program go through the functions that do not throw.
  */
 template < typename NumeratorType, typename DenominatorType >
 class GUCEF_CORE_TEMPLATE_PUBLIC CTFraction
@@ -105,6 +115,9 @@ class GUCEF_CORE_TEMPLATE_PUBLIC CTFraction
     CTFraction( const TUInt64T2Fraction& uint64_uint32_data );
     CTFraction( const TInt64WInt32Fraction& int64_int32_data );
     CTFraction( const TUInt64WUInt32Fraction& uint64_uint32_data );
+
+    /** The reduced fraction, false when the denominator is 0 or the types cannot hold the reduced fraction */
+    bool TrySet( NumeratorType numerator, DenominatorType denominator );
 
     NumeratorType GetNumerator( void) const;
     DenominatorType GetDenominator( void ) const;
@@ -132,7 +145,7 @@ class GUCEF_CORE_TEMPLATE_PUBLIC CTFraction
 
     /**
      *  Non throwing arithmetic: returns false when the exact result does not fit the numerator and denominator
-     *  types (only possible for the Int64 specialization of the integer operations), the fraction is then unchanged.
+     *  types, the result is then unchanged.
      *  A zero divisor in TryDivide returns false as well.
      */
     bool TryAdd( const CTFraction< NumeratorType, DenominatorType >& other, CTFraction< NumeratorType, DenominatorType >& result ) const;
@@ -147,6 +160,11 @@ class GUCEF_CORE_TEMPLATE_PUBLIC CTFraction
     bool FromDecimal( const CDecimal& value );
 
     CString ToString( void ) const;
+
+    /**
+     *  Reads "numerator/denominator". false without a '/', with a zero denominator and when a part or the reduced
+     *  fraction does not fit the types; the fraction is then unchanged. Never throws for the built-in integer types
+     */
     bool FromString( const CString& str );
 
     friend CTFraction< NumeratorType, DenominatorType > operator+( CTFraction< NumeratorType, DenominatorType > lhs, const CTFraction< NumeratorType, DenominatorType >& rhs )
@@ -252,10 +270,12 @@ class GUCEF_CORE_TEMPLATE_PUBLIC CTFraction
     inline T gcd( T a, T b )
     {
         T c;
+        const T minusOne = static_cast< T >( T( 0 ) - T( 1 ) );
         while (b)
         {
             c = b;
-            b = a % b;
+            // the remainder of a division by -1 is 0, but the division itself overflows for the lowest value
+            b = ( b == minusOne && minusOne < T( 1 ) ) ? T( 0 ) : static_cast< T >( a % b );
             a = c;
         }
         return a;
@@ -267,6 +287,13 @@ class GUCEF_CORE_TEMPLATE_PUBLIC CTFraction
 
     /** Throws std::overflow_error when the exact result does not fit */
     static void ThrowOnOverflow( bool fits );
+
+    /** From a C structure: 0/1 when its values are no fraction of these types */
+    template < typename SourceNumeratorType, typename SourceDenominatorType >
+    void SetFromData( SourceNumeratorType numerator, SourceDenominatorType denominator );
+
+    template < typename FloatType >
+    static CTFraction< NumeratorType, DenominatorType > ConvertFloatToFraction( FloatType value, FloatType precision );
 
     private:
 
@@ -297,75 +324,55 @@ CTFraction< NumeratorType, DenominatorType >::CTFraction( NumeratorType numerato
 
 template < typename NumeratorType, typename DenominatorType >
 CTFraction< NumeratorType, DenominatorType >::CTFraction( TInt32T2Fraction int32t2_data )
-    : m_numerator( static_cast< NumeratorType >( int32t2_data.numerator ) )
-    , m_denominator( static_cast< DenominatorType >( int32t2_data.denominator ) )
+    : m_numerator( 0 )
+    , m_denominator( 1 )
 {GUCEF_TRACE;
 
-    if ( m_denominator == 0 )
-    {
-        GUCEF_EMSGTHROW( GUCEF::invalid_argument, "Denominator cannot be zero" );
-    }
-    Normalize();
+    SetFromData( int32t2_data.numerator, int32t2_data.denominator );
 }
 
 /*-------------------------------------------------------------------------*/
 
 template < typename NumeratorType, typename DenominatorType >
 CTFraction< NumeratorType, DenominatorType >::CTFraction( TUInt32T2Fraction uint32t2_data )
-    : m_numerator( static_cast< NumeratorType >( uint32t2_data.numerator ) )
-    , m_denominator( static_cast< DenominatorType >( uint32t2_data.denominator ) )
+    : m_numerator( 0 )
+    , m_denominator( 1 )
 {GUCEF_TRACE;
 
-    if ( m_denominator == 0 )
-    {
-        GUCEF_EMSGTHROW( GUCEF::invalid_argument, "Denominator cannot be zero" );
-    }
-    Normalize();
+    SetFromData( uint32t2_data.numerator, uint32t2_data.denominator );
 }
 
 /*-------------------------------------------------------------------------*/
 
 template < typename NumeratorType, typename DenominatorType >
 CTFraction< NumeratorType, DenominatorType >::CTFraction( const TInt64T2Fraction& int64_int32_data )
-    : m_numerator( static_cast< NumeratorType >( int64_int32_data.numerator ) )
-    , m_denominator( static_cast< DenominatorType >( int64_int32_data.denominator ) )
+    : m_numerator( 0 )
+    , m_denominator( 1 )
 {GUCEF_TRACE;
 
-    if ( m_denominator == 0 )
-    {
-        GUCEF_EMSGTHROW( GUCEF::invalid_argument, "Denominator cannot be zero" );
-    }
-    Normalize();
+    SetFromData( int64_int32_data.numerator, int64_int32_data.denominator );
 }
 
 /*-------------------------------------------------------------------------*/
 
 template < typename NumeratorType, typename DenominatorType >
 CTFraction< NumeratorType, DenominatorType >::CTFraction( const TUInt64T2Fraction& uint64_uint32_data )
-    : m_numerator( static_cast< NumeratorType >( uint64_uint32_data.numerator ) )
-    , m_denominator( static_cast< DenominatorType >( uint64_uint32_data.denominator ) )
+    : m_numerator( 0 )
+    , m_denominator( 1 )
 {GUCEF_TRACE;
 
-    if ( m_denominator == 0 )
-    {
-        GUCEF_EMSGTHROW( GUCEF::invalid_argument, "Denominator cannot be zero" );
-    }
-    Normalize();
+    SetFromData( uint64_uint32_data.numerator, uint64_uint32_data.denominator );
 }
 
 /*-------------------------------------------------------------------------*/
 
 template < typename NumeratorType, typename DenominatorType >
 CTFraction< NumeratorType, DenominatorType >::CTFraction( const TInt64WInt32Fraction& int64_int32_data )
-    : m_numerator( static_cast< NumeratorType >( int64_int32_data.numerator ) )
-    , m_denominator( static_cast< DenominatorType >( int64_int32_data.denominator ) )
+    : m_numerator( 0 )
+    , m_denominator( 1 )
 {GUCEF_TRACE;
 
-    if ( m_denominator == 0 )
-    {
-        GUCEF_EMSGTHROW( GUCEF::invalid_argument, "Denominator cannot be zero" );
-    }
-    Normalize();
+    SetFromData( int64_int32_data.numerator, int64_int32_data.denominator );
 }
 
 
@@ -373,15 +380,39 @@ CTFraction< NumeratorType, DenominatorType >::CTFraction( const TInt64WInt32Frac
 
 template < typename NumeratorType, typename DenominatorType >
 CTFraction< NumeratorType, DenominatorType >::CTFraction( const TUInt64WUInt32Fraction& uint64_uint32_data )
-    : m_numerator( static_cast< NumeratorType >( uint64_uint32_data.numerator ) )
-    , m_denominator( static_cast< DenominatorType >( uint64_uint32_data.denominator ) )
+    : m_numerator( 0 )
+    , m_denominator( 1 )
 {GUCEF_TRACE;
 
-    if ( m_denominator == 0 )
-    {
-        GUCEF_EMSGTHROW( GUCEF::invalid_argument, "Denominator cannot be zero" );
-    }
-    Normalize();
+    SetFromData( uint64_uint32_data.numerator, uint64_uint32_data.denominator );
+}
+
+/*-------------------------------------------------------------------------*/
+
+template < typename NumeratorType, typename DenominatorType >
+template < typename SourceNumeratorType, typename SourceDenominatorType >
+void
+CTFraction< NumeratorType, DenominatorType >::SetFromData( SourceNumeratorType numerator, SourceDenominatorType denominator )
+{GUCEF_TRACE;
+
+    typedef CTFractionPart< SourceNumeratorType > TSourceNumeratorPart;
+    typedef CTFractionPart< SourceDenominatorType > TSourceDenominatorPart;
+    TIntegerOps::Reduce( TSourceNumeratorPart::IsNegative( numerator ) != TSourceDenominatorPart::IsNegative( denominator ),
+                         TSourceNumeratorPart::GetMagnitude( numerator ), TSourceDenominatorPart::GetMagnitude( denominator ), m_numerator, m_denominator );
+}
+
+/*-------------------------------------------------------------------------*/
+
+template < typename NumeratorType, typename DenominatorType >
+bool
+CTFraction< NumeratorType, DenominatorType >::TrySet( NumeratorType numerator, DenominatorType denominator )
+{GUCEF_TRACE;
+
+    if ( denominator == 0 || !TIntegerOps::Normalize( numerator, denominator ) )
+        return false;
+    m_numerator = numerator;
+    m_denominator = denominator;
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -639,6 +670,43 @@ CTFraction< NumeratorType, DenominatorType >::FromDecimal( const CDecimal& value
 /*-------------------------------------------------------------------------*/
 
 template < typename NumeratorType, typename DenominatorType >
+template < typename FloatType >
+CTFraction< NumeratorType, DenominatorType >
+CTFraction< NumeratorType, DenominatorType >::ConvertFloatToFraction( FloatType value, FloatType precision )
+{GUCEF_TRACE;
+
+    typedef CTFractionPart< NumeratorType > TNumeratorPart;
+    typedef CTFractionPart< DenominatorType > TDenominatorPart;
+
+    if ( !( precision >= 1 ) || precision - precision != 0 )
+    {
+        GUCEF_EMSGTHROW( GUCEF::invalid_argument, "The precision has to be a number of at least 1" );
+    }
+    if ( value != value )
+        return CTFraction< NumeratorType, DenominatorType >();
+
+    // the first powers of two the types cannot hold, exact in every float type
+    const FloatType numeratorLimit = static_cast< FloatType >( TNumeratorPart::GetMaxMagnitude( false ) / 2 + 1 ) * 2;
+    const FloatType denominatorLimit = static_cast< FloatType >( TDenominatorPart::GetMaxMagnitude( false ) / 2 + 1 ) * 2;
+    for ( ;; )
+    {
+        const FloatType scaled = value * precision;
+        if ( precision < denominatorLimit && scaled < numeratorLimit && ( TNumeratorPart::IsSigned() ? scaled >= -numeratorLimit : scaled > -1 ) )
+            return CTFraction< NumeratorType, DenominatorType >( static_cast< NumeratorType >( scaled ), static_cast< DenominatorType >( precision ) );
+        if ( precision <= 1 )
+            break;
+        precision = precision < 10 ? 1 : static_cast< FloatType >( floor( static_cast< Float64 >( precision / 10 ) ) );
+    }
+
+    // outside of the range: the value closest to it
+    CTFraction< NumeratorType, DenominatorType > result;
+    TNumeratorPart::FromMagnitude( value < 0, TNumeratorPart::GetMaxMagnitude( value < 0 ), result.m_numerator );
+    return result;
+}
+
+/*-------------------------------------------------------------------------*/
+
+template < typename NumeratorType, typename DenominatorType >
 Float32
 CTFraction< NumeratorType, DenominatorType >::ToFloat32( void ) const
 {GUCEF_TRACE;
@@ -664,9 +732,7 @@ CTFraction< NumeratorType, DenominatorType >
 CTFraction< NumeratorType, DenominatorType >::ConvertFloat32ToFraction( Float32 value, Float32 precision )
 {GUCEF_TRACE;
 
-    NumeratorType numerator = static_cast< NumeratorType >( value * precision );
-    DenominatorType denominator = static_cast< DenominatorType >( precision );
-    return CTFraction< NumeratorType, DenominatorType >( numerator, denominator );
+    return ConvertFloatToFraction< Float32 >( value, precision );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -697,9 +763,7 @@ CTFraction< NumeratorType, DenominatorType >
 CTFraction< NumeratorType, DenominatorType >::ConvertFloat64ToFraction( Float64 value, Float64 precision )
 {GUCEF_TRACE;
 
-    NumeratorType numerator = static_cast< NumeratorType >( value * precision );
-    DenominatorType denominator = static_cast< DenominatorType >( precision );
-    return CTFraction< NumeratorType, DenominatorType >( numerator, denominator );
+    return ConvertFloatToFraction< Float64 >( value, precision );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -728,13 +792,7 @@ CTFraction< NumeratorType, DenominatorType >::FromString( const CString& str )
 
     NumeratorType numerator = m_numerator;
     DenominatorType denominator = m_denominator;
-    if ( !TIntegerOps::FromString( numStr, denStr, numerator, denominator ) )
-        return false;
-
-    m_numerator = numerator;
-    m_denominator = denominator;
-    Normalize();
-    return true;
+    return TIntegerOps::FromString( numStr, denStr, numerator, denominator ) && TrySet( numerator, denominator );
 }
 
 /*-------------------------------------------------------------------------//

@@ -162,6 +162,9 @@ class GUCEF_CORE_PUBLIC_CPP CRollingFileAccess : public CIOAccess
 
     virtual void Flush( void ) GUCEF_VIRTUAL_OVERRIDE;
 
+    /**
+     *  Covers every file written since this access was opened: also a file that was rolled over and closed since
+     */
     virtual bool HasWriteError( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual CICloneable* Clone( void ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -201,6 +204,7 @@ class GUCEF_CORE_PUBLIC_CPP CRollingFileAccess : public CIOAccess
     CString m_fileMode;
     CFileAccess m_currentFile;
     CString m_currentFileName;      /**< the name of the file being written, never deleted by the clean up */
+    bool m_hasRolledFileWriteError; /**< whether data given to a file that was rolled over is lost */
     Int32 m_maxRolloverFilesBeforeDeletion;
 };
 

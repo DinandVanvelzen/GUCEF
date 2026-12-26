@@ -7,6 +7,7 @@
 			<Dependency Name="gucefIMAGE" />
             <!-- loaded at run time: named here too, so that building the test builds them; those of a newer C++ standard are not, they would raise that of the test -->
             <Dependency Name="imgpluginITV" />
+            <Dependency Name="imgpluginWEBP" />
             <Dependency Name="imgcompresspluginSQUISH" />
             <Dependency Name="codecspluginZLIB" />
             <Dependency Name="codecspluginZSTD" />
@@ -23,6 +24,7 @@
         </Preprocessor>
 		<RuntimeDependencies>
 			<RuntimeDependency Name="imgpluginITV" />
+			<RuntimeDependency Name="imgpluginWEBP" />
 			<RuntimeDependency Name="imgpluginFreeImage" />
 			<RuntimeDependency Name="imgpluginFLIC" />
 			<RuntimeDependency Name="imgpluginDEVIL" />

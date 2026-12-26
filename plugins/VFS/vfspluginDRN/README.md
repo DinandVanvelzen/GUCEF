@@ -16,6 +16,55 @@ reads the remote files without knowing it.
 * The serving node shares a directory with `DRN::CDRNFileSystemAccessResourceProvider` registered under a share name with
   share rules (who may see it).
 
+## Connection for file sharing
+
+The machinery of a link is chosen by the node that makes it, with `CDRNNodeSettings::plan`: `latency`, `balanced` (the default) or `throughput`. A connection
+made to share files is given `throughput` **at both ends**, the serving node first of all, as that is the one that sends the files. Each end chooses for itself:
+ends with different machineries connect and work. The machinery acts on how a link acknowledges and recovers datagrams: on a link over a reliable transport
+(`tcp://`) the transport does that and the machinery changes nothing.
+
+The serving end:
+
+```cpp
+DRN::CDRNNodeSettings nodeSettings;
+nodeSettings.ownThread = true;
+nodeSettings.plan.machinery = "throughput";
+// optional, for a line faster than the limits of the default policy allow: the same rate at both ends
+nodeSettings.securityPolicy.SetLimitsForReceiveRate( 200 * 1024 * 1024 );
+
+DRN::CDRNNode node;
+node.SetSettings( nodeSettings );
+DRN::CDRNSession* session = node.CreateSession();
+DRN::CDRNSessionSettings sessionSettings;
+sessionSettings.sessionName = "lobby";
+session->Host( sessionSettings );
+node.Listen( DRN::CDRNEndpoint( "udp://0.0.0.0:47800" ) );
+
+CORE::TFileSystemAccessPtr files = ( GUCEF_NEW CORE::CNativeFileSystemAccess() )->CreateSharedPtr();
+DRN::CIDRNResourceProviderPtr provider( GUCEF_NEW DRN::CDRNFileSystemAccessResourceProvider( files, directory, CORE::CUri( "file://" + directory ) ) );
+session->GetResources().RegisterProvider( "textures", provider, DRN::CDRNResourceShareRules( DRN::CDRNResourceShareRules::WholeProvider, DRN::CDRNResourceShareRules::AnyRole ) );
+```
+
+The end that mounts:
+
+```cpp
+// nodeSettings as above, the receive rate included: it is part of the security policy that both ends compare
+DRN::CDRNNode node;
+node.SetSettings( nodeSettings );
+DRN::CDRNSession* session = node.CreateSession();
+DRN::CDRNSessionSettings joinSettings;
+joinSettings.sessionName = "lobby";
+session->Join( DRN::CDRNEndpointList( DRN::CDRNEndpoint( "udp://server:47800" ) ), joinSettings );
+DRN::CDRNGlobal::Instance()->GetSessionRegistry().Register( *session );
+
+VFSPLUGIN::DRNBRIDGE::CDrnBridgeMounter mounter( vfs );
+mounter.Mount( "lobby", "sequencer", "textures", "remote/textures" );
+```
+
+A mount over a session that the application made for something else (a game, say) runs on the machinery that session's node has and leaves it as it is.
+`CDrnBridgeArchive::GetMachinery()` and `CDrnBridgeConnection::GetMachinery()` tell which one that is, and the log line of a mount names it. The value is read
+from the settings of the node: links made before a change of those settings keep the machinery they were made with.
+
 ## Mounting
 
 The archive settings name type `drn` and, as the actual path (or path) of the archive, one of

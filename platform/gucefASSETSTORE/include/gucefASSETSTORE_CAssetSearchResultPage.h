@@ -29,6 +29,11 @@
 #include "gucefASSETSTORE_CAssetSearchHit.h"
 #define GUCEF_ASSETSTORE_CASSETSEARCHHIT_H
 #endif /* GUCEF_ASSETSTORE_CASSETSEARCHHIT_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETSEARCHFILEHIT_H
+#include "gucefASSETSTORE_CAssetSearchFileHit.h"
+#define GUCEF_ASSETSTORE_CASSETSEARCHFILEHIT_H
+#endif /* GUCEF_ASSETSTORE_CASSETSEARCHFILEHIT_H ? */
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -45,11 +50,13 @@ namespace ASSETSTORE {
 //-------------------------------------------------------------------------*/
 
 typedef GUCEF::vector< CAssetSearchHit > TAssetSearchHitVector;
+typedef GUCEF::vector< CAssetSearchFileHit > TAssetSearchFileHitVector;
 
 /**
  *  A page of the results of a search: the hits of the page, the number of results over all pages and,
  *  when the query asked for them, the facets of the whole result: counts per "kind", "category" (top level), "source"
- *  and "licenceClass". The result data of CPrimaryAssetStore::SearchAsync().
+ *  and "licenceClass". The result data of CPrimaryAssetStore::SearchAsync(). A search for files gives its results in
+ *  files and leaves hits empty; its total and facets count files.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetSearchResultPage : public CORE::CIDataNodeSerializable
 {
@@ -59,7 +66,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetSearchResultPage : public CORE::CIDataNo
     typedef GUCEF::map< CORE::CString, TValueCountMap > TFacetMap;
 
     TAssetSearchHitVector hits;
+    TAssetSearchFileHitVector files;
+    CORE::CString resultKind;                    /**< what the page holds; empty from a service that does not say */
     UInt64 total;
+    bool totalIsLowerBound;                      /**< there are at least total results, not every one was counted */
     UInt64 pageIndex;
     UInt64 pageSize;
     UInt64 revision;                             /**< the catalogue revision the page was read at (CIAssetStoreService), 0 when not known */

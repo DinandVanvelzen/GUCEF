@@ -954,6 +954,61 @@ PerformVariantStreamTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test 43: Addresses in memory are read from a stream the operators wrote, and refused once its buffer was given out for writing" )
+        try
+        {
+            Int32 pointee = 42;
+            CORE::CVariantStream written;
+            written << (Int32) 1 << static_cast< void* >( &pointee );
+            CORE::CVariantStream copy( written );
+            CORE::CVariantStream assigned;
+            assigned = written;
+            CORE::CVariantStream* own[ 3 ] = { &written, &copy, &assigned };
+            for ( UInt32 i=0; i<3; ++i )
+            {
+                Int32 number = 0;
+                CORE::CVariant address;
+                *own[ i ] >> number >> address;
+                ASSERT_TRUE( own[ i ]->IsValid() && 1 == number && static_cast< const void* >( &pointee ) == address.AsVoidPtr() );
+            }
+
+            // the same bytes as they arrive from elsewhere
+            const CORE::CVariantStream& source = written;
+            CORE::CVariantStream foreign;
+            foreign.Clear();
+            foreign.GetBuffer().CopyFrom( source.GetDataSize(), source.GetBuffer().GetConstBufferPtr() );
+            CORE::CVariantStream foreignCopy( foreign );
+            CORE::CVariantStream foreignAssigned;
+            foreignAssigned = foreign;
+            CORE::CVariantStream foreignSwapped;
+            CORE::CVariantStream swapSource( foreign );
+            foreignSwapped.Swap( swapSource );
+            CORE::CVariantStream* others[ 4 ] = { &foreign, &foreignCopy, &foreignAssigned, &foreignSwapped };
+            for ( UInt32 i=0; i<4; ++i )
+            {
+                Int32 number = 0;
+                CORE::CVariant address;
+                *others[ i ] >> number;
+                ASSERT_TRUE( others[ i ]->IsValid() && 1 == number );
+                *others[ i ] >> address;
+                ASSERT_TRUE( !others[ i ]->IsValid() && GUCEF_NULL == address.AsVoidPtr() );
+                others[ i ]->ResetReadPosition();
+                ASSERT_TRUE( others[ i ]->ToString() == "1" );
+            }
+
+            // cleared: the reference to the buffer can still be in use
+            foreign.Clear();
+            foreign << static_cast< void* >( &pointee );
+            CORE::CVariant address;
+            foreign >> address;
+            ASSERT_FALSE( foreign.IsValid() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     CORE::CLogStreamScope::FlushLogs();
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ALL CVariantStream TESTS COMPLETED" );
 }

@@ -503,6 +503,22 @@ PerformAssetStoreRemoteUnitTests( void )
             config.SetAttribute( "endpiont", "typo" );
             CRemoteAssetStoreServiceSettings refused;
             ASSERT_FALSE( refused.LoadConfig( config ) );
+            // the machinery of the links: nothing named by default, the sections reach the settings of the connection, a bad one is refused
+            CRemoteAssetStoreServiceSettings planned;
+            ASSERT_TRUE( planned.plan.machinery.IsNULLOrEmpty() && planned.bulkPlan.machinery.IsNULLOrEmpty() );
+            planned.plan.machinery = "latency";
+            planned.bulkPlan.machinery = "balanced";
+            CDataNode plannedConfig( "service", GUCEF_DATATYPE_OBJECT );
+            ASSERT_TRUE( planned.SaveConfig( plannedConfig ) );
+            CRemoteAssetStoreServiceSettings plannedBack;
+            ASSERT_TRUE( plannedBack.LoadConfig( plannedConfig ) && "latency" == plannedBack.plan.machinery && "balanced" == plannedBack.bulkPlan.machinery );
+            DRNUTILS::CRemoteServiceConnectionSettings connectionSettings;
+            plannedBack.GetConnectionSettings( connectionSettings );
+            ASSERT_TRUE( "latency" == connectionSettings.plan.machinery && "balanced" == connectionSettings.bulkPlan.machinery );
+            CDataNode badPlan( "service", GUCEF_DATATYPE_OBJECT );
+            badPlan.SetAttribute( "bulkPlan", "throughput" );
+            ASSERT_FALSE( plannedBack.LoadConfig( badPlan ) );
+            ASSERT_TRUE( "balanced" == plannedBack.bulkPlan.machinery );
             CAssetStoreServiceHostSettings hostSettings;
             CDataNode hostConfig( "host", GUCEF_DATATYPE_OBJECT );
             hostConfig.SetAttribute( "roles", "owner,curator" );

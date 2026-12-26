@@ -75,7 +75,7 @@ typedef COM::CMcpSchemaBuilder S;
 typedef CAssetToolCatalogue C;
 
 const char* JobNote = " Runs as a job: answers with the final result when it ends within waitMs, else with the job (poll job_status, read job_result). Cancelling the call only stops the wait; job_cancel stops the job. requestKey makes a repeat safe.";
-const char* ShortJobNote = " A job: poll job_status, read job_result; requestKey makes a repeat safe.";
+const char* ShortJobNote = " A job: poll job_status, read job_result.";
 
 /** The tools in the order of tools/list */
 const C::SEntry g_tools[] =
@@ -484,8 +484,14 @@ StoreSearchInput( const CAssetVocabularyInfo* vocabulary )
     S::AddProperty( schema, "pbrRoles", S::StringList( 16, 64 ) );
     S::AddProperty( schema, "unclassified", S::Boolean( "Only items without a category" ) );
     S::AddProperty( schema, "storePackIds", S::StringList( 50, 128, "Only these packs" ) );
-    S::AddProperty( schema, "resultKind", S::Enum( List( "assets", "packs" ) ) );
-    S::AddProperty( schema, "sort", S::Enum( List( "relevance", "name", "size", "triangles", "newest" ) ) );
+    S::AddProperty( schema, "filePatterns", S::StringList( 16, 128, "Only with resultKind files: file name patterns, any of them; the parts between '*' are found in this order, case sensitive and not anchored" ) );
+    S::AddProperty( schema, "filePatternsOn", S::Enum( List( "name", "path" ) ) );
+    S::AddProperty( schema, "fileExtensions", S::StringList( 32, 32, "Only with resultKind files: file name extensions" ) );
+    S::AddProperty( schema, "fileBytes", Range() );
+    S::AddProperty( schema, "fileRoles", S::StringList( 16, 64, "Only with resultKind files: main, texture, sidecar, ..." ) );
+    S::AddProperty( schema, "fileDigests", S::StringList( 50, 64, "Only with resultKind files: SHA-256 digests in hexadecimal" ) );
+    S::AddProperty( schema, "resultKind", S::Enum( List( "assets", "packs", "files" ) ) );
+    S::AddProperty( schema, "sort", S::Enum( List( "relevance", "name", "size", "triangles", "newest", "path" ) ) );
     S::AddProperty( schema, "withFacets", S::Boolean( "Add facet counts", true, true ) );
     S::AddProperty( schema, "cursor", S::String( 1, 256 ) );
     S::AddProperty( schema, "limit", S::Integer( 1, 50 ) );
@@ -1225,7 +1231,8 @@ CAssetToolCatalogue::BuildDescriptor( const CORE::CString& name, const CAssetVoc
     {
         static const char* const rare[] = { "savedSearchId", "categories", "themes", "artStyles", "sources", "sellers", "licenceClasses", "requireLicenceRestrictions",
                                             "excludeLicenceRestrictions", "formats", "triangles", "vertices", "assetBytes", "packBytes", "textureResolution",
-                                            "animationSeconds", "hasLods", "hasCollision", "pbrRoles", "unclassified", "withFacets" };
+                                            "animationSeconds", "hasLods", "hasCollision", "pbrRoles", "unclassified", "fileExtensions", "filePatternsOn",
+                                            "fileBytes", "fileRoles", "fileDigests", "withFacets" };
         for ( UInt32 i=0; i<(UInt32) ( sizeof( rare ) / sizeof( rare[ 0 ] ) ); ++i )
             descriptor.compactOmitArguments.insert( rare[ i ] );
     }

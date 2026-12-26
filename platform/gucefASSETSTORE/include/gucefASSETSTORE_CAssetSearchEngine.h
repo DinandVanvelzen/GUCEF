@@ -68,6 +68,8 @@ class CAssetVocabulary;
  *    - animation clips (the resources of the kind "animation-clip" of the pack indexes, CAssetClipRecords) are results of a
  *      search whose kinds name them, and of no other; they have no category of their own, are never "unclassified", and of
  *      the typed property filters only the animation length applies to them
+ *    - files: the assets and packs that pass give the files (CAssetFileScan); each file is one result, a page of them is
+ *      kept while the files are read (CAssetFileResultCollector) and the total counts every one
  *  Packs that are staged, being indexed or failed are left out unless the query names pack states. Native full text
  *  search of a backend can replace the keyword part behind the same interface later.
  */
@@ -82,7 +84,12 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetSearchEngine
     };
     typedef GUCEF::map< CORE::CString, SLocationState > TLocationStateMap;
 
+    static const UInt64 DefaultMaxCountedFileRows;   /**< past this a total of files is a lower bound */
+
     CAssetSearchEngine( const CAssetCatalogue& catalogue, const CAssetVocabulary& vocabulary );
+
+    /** The most rows a count of files holds, 16 bytes each */
+    void SetMaxCountedFileRows( UInt64 maxRows );
 
     TAssetStoreStatus Search( const CAssetSearchQuery& query, const TLocationStateMap& locations, CAssetSearchResultPage& page ) const;
 
@@ -98,6 +105,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetSearchEngine
     typedef GUCEF::map< CORE::CString, Int64 > TWeightMap;
     typedef GUCEF::map< CORE::CString, CAssetCatalogue::TRow > TRowMap;
 
+    TAssetStoreStatus SearchFiles( const CAssetSearchQuery& query, const TLocationStateMap& locations, bool hasWords,
+                                   const TRowMap& assets, const TRowMap& packs, const TWeightMap& scores, CAssetSearchResultPage& page ) const;
     TAssetStoreStatus FindKeyword( const CORE::CString& word, bool prefix, TWeightMap& assetWeights, TWeightMap& packWeights, CORE::CString::StringMap& assetPacks ) const;
     TAssetStoreStatus SelectIds( const CORE::CString& table, const CORE::CDataTableQuery& query, const CORE::CString& idColumn, TIdSet& ids ) const;
     TAssetStoreStatus SelectFacetObjects( const CORE::CString& facet, const CORE::CString::StringSet& values, bool all, TIdSet& objects ) const;
@@ -111,6 +120,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetSearchEngine
 
     const CAssetCatalogue& m_catalogue;
     const CAssetVocabulary& m_vocabulary;
+    UInt64 m_maxCountedFileRows;
 };
 
 /*-------------------------------------------------------------------------//

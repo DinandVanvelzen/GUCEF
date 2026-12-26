@@ -140,7 +140,7 @@ CLogSvcClient::ConnectTo( const CORE::CString& address ,
 
     Close();
     
-    m_connectionInitialized = false;
+    m_connectionInitialized.Store( false );
     if ( m_tcpClient.ConnectTo( address, port, blocking ) )
     {
         return true;
@@ -157,7 +157,7 @@ CLogSvcClient::ConnectTo( const COMCORE::CHostAddress& address ,
 
     Close();
     
-    m_connectionInitialized = false;
+    m_connectionInitialized.Store( false );
     if ( m_tcpClient.ConnectTo( address, blocking ) )
     {
         return true;
@@ -173,7 +173,7 @@ CLogSvcClient::Reconnect( bool blocking )
 
     Close();
     
-    m_connectionInitialized = false;
+    m_connectionInitialized.Store( false );
     if ( m_tcpClient.Reconnect( blocking ) )
     {
         return true;
@@ -189,7 +189,7 @@ CLogSvcClient::Close( void )
 
     if ( m_tcpClient.IsActive() )
     {
-        m_connectionInitialized = false;
+        m_connectionInitialized.Store( false );
         m_tcpClient.Close();
     }
 }
@@ -199,7 +199,7 @@ CLogSvcClient::Close( void )
 bool
 CLogSvcClient::IsReadyToProcessCycle( void ) const
 {
-    return m_connectionInitialized;
+    return m_connectionInitialized.Load();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -229,42 +229,93 @@ CLogSvcClient::OnTaskCycleLog( const CORE::TLogMsgType logMsgType ,
                                const CORE::CTimestamp& timestamp  )
 {GUCEF_TRACE;
 
-    CORE::Int16 logMsgTypeValue = logMsgType;
-    CORE::Int8 msgHeader[ 24 ];  // 24 = 1+4+1+2+4+4+8
-    CORE::UInt32 logMsgLength = logMessage.Length() + 11;
-    CORE::UInt64 unixEpochDt = timestamp.ToMillisecondsSinceEpoch(); 
-    CORE::UInt32 wireThreadId = (CORE::UInt32) threadId;   // the wire format carries 32 bits of the operating system's thread id
 
-    msgHeader[ 0 ] = (CORE::Int8) LOGSVCMSGTYPE_DELIMITER;   // set delimiter for message: 1 byte
-    memcpy( msgHeader+1, &logMsgLength, 4 );                 // set the total message length : 4 bytes
-    msgHeader[ 5 ] = (CORE::Int8) LOGSVCMSGTYPE_LOGMSG;      // set TCP msg type: 1 byte
-    memcpy( msgHeader+6, &logMsgTypeValue, 2 );              // set log msg type: 2 bytes
-    memcpy( msgHeader+8, &logLevel, 4 );                     // set log level: 4 bytes
-    memcpy( msgHeader+12, &wireThreadId, 4 );                // set thread id: 4 bytes
-    memcpy( msgHeader+16, &unixEpochDt, 8 );                 // set datetime as unix epoc offset in ms: 8 bytes
-
-    if ( m_connectionInitialized )
+    // the text without its terminator, cut to what the server takes: not within a multi byte character
+    CORE::UInt32 textSize = logMessage.ByteSize() > 0 ? logMessage.ByteSize() - 1 : 0;
+    const CORE::UInt32 maxTextSize = GUCEF_LOGSERVICELIB_MAX_MSG_LENGTH - GUCEF_LOGSERVICELIB_LOGMSG_HEADER_SIZE;
+    TLogMessage message;
+    message.logMsg = logMessage;
+    if ( textSize > maxTextSize )
     {
-        // Send the logging msg header
-        if ( m_tcpClient.Send( msgHeader, 24 ) )
+        const char* text = logMessage.C_String();
+        textSize = maxTextSize;
+        while ( textSize > 0 && 0x80 == ( ( (CORE::UInt8) text[ textSize ] ) & 0xC0 ) )
+            --textSize;
+        message.logMsg.Set( text, textSize );
+    }
+
+    const CORE::Int16 logMsgTypeValue = (CORE::Int16) logMsgType;
+    const CORE::UInt32 logMsgLength = GUCEF_LOGSERVICELIB_LOGMSG_HEADER_SIZE + textSize;
+    const CORE::UInt64 unixEpochDt = timestamp.ToMillisecondsSinceEpoch();
+    const CORE::UInt32 wireThreadId = (CORE::UInt32) threadId;       // the wire format carries 32 bits of the operating system's thread id
+    message.msgHeader[ 0 ] = (CORE::Int8) LOGSVCMSGTYPE_DELIMITER;   // set delimiter for message: 1 byte
+    memcpy( message.msgHeader+1, &logMsgLength, 4 );                 // set the length of what follows: 4 bytes
+    message.msgHeader[ 5 ] = (CORE::Int8) LOGSVCMSGTYPE_LOGMSG;      // set TCP msg type: 1 byte
+    memcpy( message.msgHeader+6, &logMsgTypeValue, 2 );              // set log msg type: 2 bytes
+    memcpy( message.msgHeader+8, &logLevel, 4 );                     // set log level: 4 bytes
+    memcpy( message.msgHeader+12, &wireThreadId, 4 );                // set thread id: 4 bytes
+    memcpy( message.msgHeader+16, &unixEpochDt, 8 );                 // set datetime as unix epoc offset in ms: 8 bytes
+
+    {
+        // The logging connection is not initialized yet: queue the msg until it is.
+        // Under the lock, so that none is queued after SendAllQueuedItems() found the queue empty
+        MT::CObjectScopeLock lock( this );
+        if ( !m_connectionInitialized.Load() )
         {
-            // Now send the logging text
-            m_tcpClient.Send( logMessage.C_String() ,
-                              ( logMessage.ByteSize() > 0 ? logMessage.ByteSize() - 1 : 0 )   );
+            m_logQueue.push_back( message );
+            return true;
         }
     }
-    else
-    {
-        // The logging connection is not initialized yet
-        // queue the msg until the connection is initialized
-
-        TLogMessage queueItem;
-        memcpy( queueItem.msgHeader, msgHeader, 24 );
-        queueItem.logMsg = logMessage;
-
-        m_logQueue.push_back( queueItem );
-    }
+    SendLogMessage( message );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CLogSvcClient::SendLogMessage( const TLogMessage& message )
+{GUCEF_TRACE;
+
+    const CORE::UInt32 textSize = message.logMsg.ByteSize() > 0 ? message.logMsg.ByteSize() - 1 : 0;
+    return m_tcpClient.Send( message.msgHeader, sizeof( message.msgHeader ) ) &&
+           ( 0 == textSize || m_tcpClient.Send( message.logMsg.C_String(), textSize ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLogSvcClient::Log( const CORE::TLogMsgType logMsgType ,
+                    const CORE::Int32 logLevel         ,
+                    const CORE::CString& logMessage    ,
+                    const TSystemThreadId threadId     ,
+                    const CORE::CTimestamp& timestamp  )
+{GUCEF_TRACE;
+
+    if ( !IsTaskThread() )
+        CLoggingTask::Log( logMsgType, logLevel, logMessage, threadId, timestamp );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLogSvcClient::Log( const CORE::TLogMsgType logMsgType     ,
+                    const CORE::Int32 logLevel             ,
+                    const CORE::CVariantStream& logMessage ,
+                    const TSystemThreadId threadId         ,
+                    const CORE::CTimestamp& timestamp      )
+{GUCEF_TRACE;
+
+    if ( !IsTaskThread() )
+        CLoggingTask::Log( logMsgType, logLevel, logMessage, threadId, timestamp );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CLogSvcClient::IsConnectionInitialized( void ) const
+{GUCEF_TRACE;
+
+    return m_connectionInitialized.Load();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -273,7 +324,7 @@ bool
 CLogSvcClient::OnTaskCycleLogFlush( void )
 {GUCEF_TRACE;
 
-    if ( m_connectionInitialized )
+    if ( m_connectionInitialized.Load() )
     {
         char msg[ 6 ];
         msg[ 0 ] = LOGSVCMSGTYPE_DELIMITER;   // set delimiter for message: 1 byte
@@ -310,31 +361,24 @@ void
 CLogSvcClient::SendAllQueuedItems( void )
 {GUCEF_TRACE;
 
-    MT::CObjectScopeLock lock( this );
-    
-    // We will copy the queue because the actual sending of the log
-    // messages can cause more items to be queued
-    TLogMsgStack logQueueCopy = m_logQueue;
-
-    // Go through queue and send all items
-    TLogMsgStack::reverse_iterator i = logQueueCopy.rbegin();
-    while ( i != logQueueCopy.rend() )
+    // Sent without the lock: the socket has one of its own. What is queued meanwhile is sent after it, and the
+    // connection counts as initialized once nothing is left, so that the messages keep their order
+    TLogMsgStack queue;
+    while ( true )
     {
-        TLogMessage& logMessage = (*i);
-
-        // Send the logging msg header
-        if ( m_tcpClient.Send( logMessage.msgHeader, 15 ) )
         {
-            // Now send the logging text
-            m_tcpClient.Send( logMessage.logMsg.C_String() ,
-                              ( logMessage.logMsg.ByteSize() > 0 ? logMessage.logMsg.ByteSize() - 1 : 0 )   );
+            MT::CObjectScopeLock lock( this );
+            queue.clear();
+            queue.swap( m_logQueue );
+            if ( queue.empty() )
+            {
+                m_connectionInitialized.Store( true );
+                return;
+            }
         }
-        ++i;
+        for ( TLogMsgStack::size_type i=0; i<queue.size(); ++i )
+            SendLogMessage( queue[ i ] );
     }
-
-    // Clear the queue.
-    // Any log messages that where added while sending will be dropped
-    m_logQueue.clear();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -352,6 +396,7 @@ CLogSvcClient::OnPumpedNotify( CORE::CNotifier* notifier    ,
         {
             // Now that we connected we should send the inital info
             // introducing who we are to the logging service
+            NotifyObservers( ConnectedEvent );
             CClientInitMessage initMessage;
             initMessage.SetProcessName( "Unknown" ); // @TODO
             initMessage.SetProcessId( "Unknown" ); // @TODO
@@ -368,7 +413,8 @@ CLogSvcClient::OnPumpedNotify( CORE::CNotifier* notifier    ,
         else
         if ( COMCORE::CTCPClientSocket::DisconnectedEvent == eventid )
         {
-            m_connectionInitialized = false;
+            m_connectionInitialized.Store( false );
+            NotifyObservers( DisconnectedEvent );
         }
         else
         if ( COMCORE::CTCPClientSocket::DataRecievedEvent == eventid )
@@ -384,7 +430,6 @@ CLogSvcClient::OnPumpedNotify( CORE::CNotifier* notifier    ,
             {
                 SendAllQueuedItems();
                 NotifyObservers( ConnectionInitializedEvent );
-                m_connectionInitialized = true;
             }
             else
             if ( LOGSVCMSGTYPE_INCOMPATIBLE == code )

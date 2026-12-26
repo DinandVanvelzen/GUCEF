@@ -1306,6 +1306,26 @@ PerformLobbyHostMigrationTests( void )
             CCountAtLeast changed( reports.hostChanges, 1 );
             ASSERT_TRUE( PumpUntil( changed, 5000 ) );
 
+            // a leader asks for its vote again and again: another part of the match with a later term does not get it
+            CGameReportRecorder otherReports;
+            otherReports.Watch( fixture.lobbies[ 3 ] );
+            const UInt32 leaseMs = 1200;
+            for ( UInt32 i=0; i<6; ++i )
+            {
+                ASSERT_TRUE( fixture.lobbies[ 1 ]->RequestWitnessVote( 3, 2, digest, leaseMs ) );
+                PumpFor( 150 );
+                ASSERT_TRUE( fixture.lobbies[ 3 ]->RequestWitnessVote( 4 + i, 4, other, leaseMs ) );
+                PumpFor( 150 );
+            }
+            ASSERT_TRUE( 10 == reports.witnessVotes && reports.witnessGiven && 3 == reports.witnessTerm );
+            ASSERT_TRUE( 0 == otherReports.witnessVotes );
+            // it stops asking, and the later term has the vote
+            PumpFor( leaseMs );
+            ASSERT_TRUE( fixture.lobbies[ 3 ]->RequestWitnessVote( 10, 4, other, leaseMs ) );
+            CCountAtLeast later( otherReports.witnessVotes, 1 );
+            REQUIRE_TRUE( PumpUntil( later, 5000 ) );
+            ASSERT_TRUE( otherReports.witnessGiven && 10 == otherReports.witnessTerm );
+
             CGucefFixture playerRun;
             playerRun.serverSettings.hostedByPlayer = true;
             REQUIRE_TRUE( playerRun.Setup( 2 ) );

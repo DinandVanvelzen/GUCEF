@@ -34,6 +34,11 @@
 #define GUCEF_CORE_C_IOACCESS_H
 #endif /* GUCEF_CORE_C_IOACCESS_H ? */
 
+#ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#include "CDynamicBufferAccess.h"
+#define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
 #ifndef GUCEF_CORE_CIOACCESS_H
 #include "CIOAccess.h"
 #define GUCEF_CORE_CIOACCESS_H
@@ -63,6 +68,11 @@
 #include "gucefIMAGE_CImage.h"
 #define GUCEF_IMAGE_CIMAGE_H
 #endif /* GUCEF_IMAGE_CIMAGE_H ? */
+
+#ifndef GUCEF_IMAGE_CIMGCODEC_H
+#include "gucefIMAGE_CIMGCodec.h"
+#define GUCEF_IMAGE_CIMGCODEC_H
+#endif /* GUCEF_IMAGE_CIMGCODEC_H ? */
 
 #include "gucefIMAGE_CImageCodecPlugin.h"
 
@@ -225,6 +235,50 @@ CImageCodecPlugin::Encode( const CImage& inputImage       ,
 
 /*-------------------------------------------------------------------------*/
 
+CORE::CICodecPlugin::CCodecPtr
+CImageCodecPlugin::FindImageCodec( const CString& typeName )
+{GUCEF_TRACE;
+
+    CCodecSet codecs;
+    if ( GetCodecs( codecs ) )
+    {
+        CCodecSet::const_iterator family = codecs.find( ImageCodecFamilyName );
+        if ( codecs.end() != family )
+        {
+            CCodecFamilySet::const_iterator codec = (*family).second.find( typeName );
+            if ( (*family).second.end() != codec )
+                return (*codec).second;
+        }
+    }
+    return CCodecPtr();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CImageCodecPlugin::Encode( const CImage& inputImage       ,
+                           CORE::CIOAccess& encodedOutput ,
+                           const CString& typeName        ,
+                           const CORE::CValueList& params )
+{GUCEF_TRACE;
+
+    // the image function of the plugin has no parameters, its codec link does
+    CCodecPtr codec;
+    if ( params.GetKeyCount() > 0 )
+        codec = FindImageCodec( typeName );
+    if ( codec.IsNULL() )
+        return Encode( inputImage, encodedOutput, typeName );
+
+    CORE::CDynamicBuffer inputBuffer( 102400, true );
+    CORE::CDynamicBufferAccess bufferAccess( &inputBuffer, false );
+    if ( !CIMGCodec::SerializeImage( inputImage, bufferAccess ) )
+        return false;
+    bufferAccess.Setpos( 0 );
+    return codec->Encode( bufferAccess, encodedOutput, params );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CImageCodecPlugin::Decode( CORE::CIOAccess& encodedInput ,
                            CImage& outputImage           ,
@@ -268,6 +322,19 @@ CImageCodecPlugin::Encode( CORE::CIOAccess& source ,
                                           dest                 ,
                                           ImageCodecFamilyName ,
                                           typeName             );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CImageCodecPlugin::Encode( CORE::CIOAccess& source        ,
+                           CORE::CIOAccess& dest          ,
+                           const CString& typeName        ,
+                           const CORE::CValueList& params )
+{GUCEF_TRACE;
+
+    CCodecPtr codec = FindImageCodec( typeName );
+    return !codec.IsNULL() && codec->Encode( source, dest, params );
 }
 
 /*-------------------------------------------------------------------------*/

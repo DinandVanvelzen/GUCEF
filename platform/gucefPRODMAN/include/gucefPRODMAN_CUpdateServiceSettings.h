@@ -34,6 +34,11 @@
 #define GUCEF_PRODMAN_CUPDATESERVICETARGETSETTINGS_H
 #endif /* GUCEF_PRODMAN_CUPDATESERVICETARGETSETTINGS_H ? */
 
+#ifndef GUCEF_DRN_CDRNPLANSETTINGS_H
+#include "gucefDRN_CDRNPlanSettings.h"
+#define GUCEF_DRN_CDRNPLANSETTINGS_H
+#endif /* GUCEF_DRN_CDRNPLANSETTINGS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -167,6 +172,7 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateServiceSettings : public CORE::CIDataNodeS
         UInt32 refusedRetryMs;          /**< after the hub refused the device for good (revoked, banned, another key): the next attempt waits this long; default 3600000 */
         UInt32 unsupportedRetryMs;      /**< after a hub without fleet support (gucef.patch not offered): the next try waits this long; default 3600000 */
         UInt32 discoveryIntervalMs;     /**< "mdns": the shortest time between two looks on the local network while the hub is not reached; default 60000 */
+        DRN::CDRNPlanSettings plan;     /**< section "plan": the machinery of the link to the hub. It has no bulk channel and carries the release files, so without a machinery or preset "throughput" (CRemoteServiceConnectionSettings) */
 
         SHub( void );
 

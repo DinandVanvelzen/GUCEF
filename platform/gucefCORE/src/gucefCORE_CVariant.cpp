@@ -247,6 +247,23 @@ FractionVariantAsText( const TVariantData& data, CString& text )
 /*-------------------------------------------------------------------------*/
 
 /**
+ *  The two values of a stored fraction each convert as AsInt32() and the like convert an integer. The stored bytes can
+ *  come from anywhere: 0/1 when the converted values are not a fraction
+ */
+template < class FractionType, class FractionData >
+static FractionType
+ToFraction( const FractionData& data )
+{GUCEF_TRACE;
+
+    FractionType fraction( 0, 1 );
+    fraction.TrySet( static_cast< typename FractionType::TNumeratorType >( data.numerator ),
+                     static_cast< typename FractionType::TDenominatorType >( data.denominator ) );
+    return fraction;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
  *  Validated decimal from the variant payload, swapping the unscaled value when it is not in native byte order
  *  A corrupt payload (scale byte above the maximum or INT64_MIN) gives DECIMALSTATUS_INVALID_OPERAND
  */
@@ -4831,21 +4848,18 @@ CVariant::AsInt8Fraction( const TInt8Fraction& defaultIfNeeded, bool resolveVars
     {
         case GUCEF_DATATYPE_INT32T2_FRACTION:
         {
-            return TInt8Fraction( static_cast< Int8 >( m_variantData.union_data.fraction_data.union_data.int32t2_data.numerator ),
-                                  static_cast< Int8 >( m_variantData.union_data.fraction_data.union_data.int32t2_data.denominator ) );
+            return ToFraction< TInt8Fraction >( m_variantData.union_data.fraction_data.union_data.int32t2_data );
         }
         case GUCEF_DATATYPE_UINT32T2_FRACTION:
         {
-            return TInt8Fraction( static_cast< Int8 >( m_variantData.union_data.fraction_data.union_data.uint32t2_data.numerator ),
-                                  static_cast< Int8 >( m_variantData.union_data.fraction_data.union_data.uint32t2_data.denominator ) );
+            return ToFraction< TInt8Fraction >( m_variantData.union_data.fraction_data.union_data.uint32t2_data );
         }
         case GUCEF_DATATYPE_INT64T2_FRACTION:
         {
             if ( m_variantData.union_data.heap_data.union_data.void_heap_data != GUCEF_NULL   &&
                  m_variantData.union_data.heap_data.heap_data_size >= sizeof( TInt64T2Fraction ) )
             {
-                return TInt8Fraction( static_cast< Int8 >( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->numerator ),
-                                      static_cast< Int8 >( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->denominator ) );
+                return ToFraction< TInt8Fraction >( *m_variantData.union_data.heap_data.union_data.fraction_int64t2_data );
             }
             return defaultIfNeeded;
         }
@@ -4854,20 +4868,17 @@ CVariant::AsInt8Fraction( const TInt8Fraction& defaultIfNeeded, bool resolveVars
             if ( m_variantData.union_data.heap_data.union_data.void_heap_data != GUCEF_NULL   &&
                  m_variantData.union_data.heap_data.heap_data_size >= sizeof( TUInt64T2Fraction ) )
             {
-                return TInt8Fraction( static_cast< Int8 >( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->numerator ),
-                                      static_cast< Int8 >( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->denominator ) );
+                return ToFraction< TInt8Fraction >( *m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data );
             }
             return defaultIfNeeded;
         }
         case GUCEF_DATATYPE_INT64_INT32_FRACTION:
         {
-            return TInt8Fraction( static_cast< Int8 >( m_variantData.union_data.fraction_data.union_data.int64_int32_data.numerator ),
-                                  static_cast< Int8 >( m_variantData.union_data.fraction_data.union_data.int64_int32_data.denominator ) );
+            return ToFraction< TInt8Fraction >( m_variantData.union_data.fraction_data.union_data.int64_int32_data );
         }
         case GUCEF_DATATYPE_UINT64_UINT32_FRACTION:
         {
-            return TInt8Fraction( static_cast< Int8 >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.numerator ),
-                                  static_cast< Int8 >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.denominator ) );
+            return ToFraction< TInt8Fraction >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data );
         }
         case GUCEF_DATATYPE_FLOAT32:
         {
@@ -4906,21 +4917,18 @@ CVariant::AsUInt8Fraction( const TUInt8Fraction& defaultIfNeeded, bool resolveVa
     {
         case GUCEF_DATATYPE_INT32T2_FRACTION:
         {
-            return TUInt8Fraction( static_cast< UInt8 >( m_variantData.union_data.fraction_data.union_data.int32t2_data.numerator ),
-                                   static_cast< UInt8 >( m_variantData.union_data.fraction_data.union_data.int32t2_data.denominator ) );
+            return ToFraction< TUInt8Fraction >( m_variantData.union_data.fraction_data.union_data.int32t2_data );
         }
         case GUCEF_DATATYPE_UINT32T2_FRACTION:
         {
-            return TUInt8Fraction( static_cast< UInt8 >( m_variantData.union_data.fraction_data.union_data.uint32t2_data.numerator ),
-                                   static_cast< UInt8 >( m_variantData.union_data.fraction_data.union_data.uint32t2_data.denominator ) );
+            return ToFraction< TUInt8Fraction >( m_variantData.union_data.fraction_data.union_data.uint32t2_data );
         }
         case GUCEF_DATATYPE_INT64T2_FRACTION:
         {
             if ( m_variantData.union_data.heap_data.union_data.void_heap_data != GUCEF_NULL   &&
                  m_variantData.union_data.heap_data.heap_data_size >= sizeof( TInt64T2Fraction ) )
             {
-                return TUInt8Fraction( static_cast< UInt8 >( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->numerator ),
-                                       static_cast< UInt8 >( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->denominator ) );
+                return ToFraction< TUInt8Fraction >( *m_variantData.union_data.heap_data.union_data.fraction_int64t2_data );
             }
             return defaultIfNeeded;
         }
@@ -4929,20 +4937,17 @@ CVariant::AsUInt8Fraction( const TUInt8Fraction& defaultIfNeeded, bool resolveVa
             if ( m_variantData.union_data.heap_data.union_data.void_heap_data != GUCEF_NULL   &&
                  m_variantData.union_data.heap_data.heap_data_size >= sizeof( TUInt64T2Fraction ) )
             {
-                return TUInt8Fraction( static_cast< UInt8 >( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->numerator ),
-                                       static_cast< UInt8 >( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->denominator ) );
+                return ToFraction< TUInt8Fraction >( *m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data );
             }
             return defaultIfNeeded;
         }
         case GUCEF_DATATYPE_INT64_INT32_FRACTION:
         {
-            return TUInt8Fraction( static_cast< UInt8 >( m_variantData.union_data.fraction_data.union_data.int64_int32_data.numerator ),
-                                   static_cast< UInt8 >( m_variantData.union_data.fraction_data.union_data.int64_int32_data.denominator ) );
+            return ToFraction< TUInt8Fraction >( m_variantData.union_data.fraction_data.union_data.int64_int32_data );
         }
         case GUCEF_DATATYPE_UINT64_UINT32_FRACTION:
         {
-            return TUInt8Fraction( static_cast< UInt8 >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.numerator ),
-                                   static_cast< UInt8 >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.denominator ) );
+            return ToFraction< TUInt8Fraction >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data );
         }
         case GUCEF_DATATYPE_FLOAT32:
         {
@@ -4981,21 +4986,18 @@ CVariant::AsInt16Fraction( const TInt16Fraction& defaultIfNeeded, bool resolveVa
     {
         case GUCEF_DATATYPE_INT32T2_FRACTION:
         {
-            return TInt16Fraction( static_cast< Int16 >( m_variantData.union_data.fraction_data.union_data.int32t2_data.numerator ),
-                                  static_cast< Int16 >( m_variantData.union_data.fraction_data.union_data.int32t2_data.denominator ) );
+            return ToFraction< TInt16Fraction >( m_variantData.union_data.fraction_data.union_data.int32t2_data );
         }
         case GUCEF_DATATYPE_UINT32T2_FRACTION:
         {
-            return TInt16Fraction( static_cast< Int16 >( m_variantData.union_data.fraction_data.union_data.uint32t2_data.numerator ),
-                                  static_cast< Int16 >( m_variantData.union_data.fraction_data.union_data.uint32t2_data.denominator ) );
+            return ToFraction< TInt16Fraction >( m_variantData.union_data.fraction_data.union_data.uint32t2_data );
         }
         case GUCEF_DATATYPE_INT64T2_FRACTION:
         {
             if ( m_variantData.union_data.heap_data.union_data.void_heap_data != GUCEF_NULL   &&
                  m_variantData.union_data.heap_data.heap_data_size >= sizeof( TInt64T2Fraction ) )
             {
-                return TInt16Fraction( static_cast< Int16 >( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->numerator ),
-                                      static_cast< Int16 >( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->denominator ) );
+                return ToFraction< TInt16Fraction >( *m_variantData.union_data.heap_data.union_data.fraction_int64t2_data );
             }
             return defaultIfNeeded;
         }
@@ -5004,20 +5006,17 @@ CVariant::AsInt16Fraction( const TInt16Fraction& defaultIfNeeded, bool resolveVa
             if ( m_variantData.union_data.heap_data.union_data.void_heap_data != GUCEF_NULL   &&
                  m_variantData.union_data.heap_data.heap_data_size >= sizeof( TUInt64T2Fraction ) )
             {
-                return TInt16Fraction( static_cast< Int16 >( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->numerator ),
-                                      static_cast< Int16 >( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->denominator ) );
+                return ToFraction< TInt16Fraction >( *m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data );
             }
             return defaultIfNeeded;
         }
         case GUCEF_DATATYPE_INT64_INT32_FRACTION:
         {
-            return TInt16Fraction( static_cast< Int16 >( m_variantData.union_data.fraction_data.union_data.int64_int32_data.numerator ),
-                                  static_cast< Int16 >( m_variantData.union_data.fraction_data.union_data.int64_int32_data.denominator ) );
+            return ToFraction< TInt16Fraction >( m_variantData.union_data.fraction_data.union_data.int64_int32_data );
         }
         case GUCEF_DATATYPE_UINT64_UINT32_FRACTION:
         {
-            return TInt16Fraction( static_cast< Int16 >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.numerator ),
-                                  static_cast< Int16 >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.denominator ) );
+            return ToFraction< TInt16Fraction >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data );
         }
         case GUCEF_DATATYPE_FLOAT32:
         {
@@ -5056,21 +5055,18 @@ CVariant::AsUInt16Fraction( const TUInt16Fraction& defaultIfNeeded, bool resolve
     {
         case GUCEF_DATATYPE_INT32T2_FRACTION:
         {
-            return TUInt16Fraction( static_cast< UInt16 >( m_variantData.union_data.fraction_data.union_data.int32t2_data.numerator ),
-                                   static_cast< UInt16 >( m_variantData.union_data.fraction_data.union_data.int32t2_data.denominator ) );
+            return ToFraction< TUInt16Fraction >( m_variantData.union_data.fraction_data.union_data.int32t2_data );
         }
         case GUCEF_DATATYPE_UINT32T2_FRACTION:
         {
-            return TUInt16Fraction( static_cast< UInt16 >( m_variantData.union_data.fraction_data.union_data.uint32t2_data.numerator ),
-                                   static_cast< UInt16 >( m_variantData.union_data.fraction_data.union_data.uint32t2_data.denominator ) );
+            return ToFraction< TUInt16Fraction >( m_variantData.union_data.fraction_data.union_data.uint32t2_data );
         }
         case GUCEF_DATATYPE_INT64T2_FRACTION:
         {
             if ( m_variantData.union_data.heap_data.union_data.void_heap_data != GUCEF_NULL   &&
                  m_variantData.union_data.heap_data.heap_data_size >= sizeof( TInt64T2Fraction ) )
             {
-                return TUInt16Fraction( static_cast< UInt16 >( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->numerator ),
-                                       static_cast< UInt16 >( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->denominator ) );
+                return ToFraction< TUInt16Fraction >( *m_variantData.union_data.heap_data.union_data.fraction_int64t2_data );
             }
             return defaultIfNeeded;
         }
@@ -5079,20 +5075,17 @@ CVariant::AsUInt16Fraction( const TUInt16Fraction& defaultIfNeeded, bool resolve
             if ( m_variantData.union_data.heap_data.union_data.void_heap_data != GUCEF_NULL   &&
                  m_variantData.union_data.heap_data.heap_data_size >= sizeof( TUInt64T2Fraction ) )
             {
-                return TUInt16Fraction( static_cast< UInt16 >( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->numerator ),
-                                       static_cast< UInt16 >( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->denominator ) );
+                return ToFraction< TUInt16Fraction >( *m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data );
             }
             return defaultIfNeeded;
         }
         case GUCEF_DATATYPE_INT64_INT32_FRACTION:
         {
-            return TUInt16Fraction( static_cast< UInt16 >( m_variantData.union_data.fraction_data.union_data.int64_int32_data.numerator ),
-                                   static_cast< UInt16 >( m_variantData.union_data.fraction_data.union_data.int64_int32_data.denominator ) );
+            return ToFraction< TUInt16Fraction >( m_variantData.union_data.fraction_data.union_data.int64_int32_data );
         }
         case GUCEF_DATATYPE_UINT64_UINT32_FRACTION:
         {
-            return TUInt16Fraction( static_cast< UInt16 >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.numerator ),
-                                   static_cast< UInt16 >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.denominator ) );
+            return ToFraction< TUInt16Fraction >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data );
         }
         case GUCEF_DATATYPE_FLOAT32:
         {
@@ -5131,21 +5124,18 @@ CVariant::AsInt32Fraction( const TInt32Fraction& defaultIfNeeded, bool resolveVa
     {
         case GUCEF_DATATYPE_INT32T2_FRACTION:
         {
-            return TInt32Fraction( static_cast< Int32 >( m_variantData.union_data.fraction_data.union_data.int32t2_data.numerator ),
-                                   static_cast< Int32 >( m_variantData.union_data.fraction_data.union_data.int32t2_data.denominator ) );
+            return ToFraction< TInt32Fraction >( m_variantData.union_data.fraction_data.union_data.int32t2_data );
         }
         case GUCEF_DATATYPE_UINT32T2_FRACTION:
         {
-            return TInt32Fraction( static_cast< Int32 >( m_variantData.union_data.fraction_data.union_data.uint32t2_data.numerator ),
-                                   static_cast< Int32 >( m_variantData.union_data.fraction_data.union_data.uint32t2_data.denominator ) );
+            return ToFraction< TInt32Fraction >( m_variantData.union_data.fraction_data.union_data.uint32t2_data );
         }
         case GUCEF_DATATYPE_INT64T2_FRACTION:
         {
             if ( m_variantData.union_data.heap_data.union_data.void_heap_data != GUCEF_NULL   &&
                  m_variantData.union_data.heap_data.heap_data_size >= sizeof( TInt64T2Fraction ) )
             {
-                return TInt32Fraction( static_cast< Int32 >( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->numerator ),
-                                       static_cast< Int32 >( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->denominator ) );
+                return ToFraction< TInt32Fraction >( *m_variantData.union_data.heap_data.union_data.fraction_int64t2_data );
             }
             return defaultIfNeeded;
         }
@@ -5154,20 +5144,17 @@ CVariant::AsInt32Fraction( const TInt32Fraction& defaultIfNeeded, bool resolveVa
             if ( m_variantData.union_data.heap_data.union_data.void_heap_data != GUCEF_NULL   &&
                  m_variantData.union_data.heap_data.heap_data_size >= sizeof( TUInt64T2Fraction ) )
             {
-                return TInt32Fraction( static_cast< Int32 >( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->numerator ),
-                                       static_cast< Int32 >( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->denominator ) );
+                return ToFraction< TInt32Fraction >( *m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data );
             }
             return defaultIfNeeded;
         }
         case GUCEF_DATATYPE_INT64_INT32_FRACTION:
         {
-            return TInt32Fraction( static_cast< Int32 >( m_variantData.union_data.fraction_data.union_data.int64_int32_data.numerator ),
-                                   static_cast< Int32 >( m_variantData.union_data.fraction_data.union_data.int64_int32_data.denominator ) );
+            return ToFraction< TInt32Fraction >( m_variantData.union_data.fraction_data.union_data.int64_int32_data );
         }
         case GUCEF_DATATYPE_UINT64_UINT32_FRACTION:
         {
-            return TInt32Fraction( static_cast< Int32 >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.numerator ),
-                                   static_cast< Int32 >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.denominator ) );
+            return ToFraction< TInt32Fraction >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data );
         }
         case GUCEF_DATATYPE_FLOAT32:
         {
@@ -5206,21 +5193,18 @@ CVariant::AsUInt32Fraction( const TUInt32Fraction& defaultIfNeeded, bool resolve
     {
         case GUCEF_DATATYPE_INT32T2_FRACTION:
         {
-            return TUInt32Fraction( static_cast< UInt32 >( m_variantData.union_data.fraction_data.union_data.int32t2_data.numerator ),
-                                    static_cast< UInt32 >( m_variantData.union_data.fraction_data.union_data.int32t2_data.denominator ) );
+            return ToFraction< TUInt32Fraction >( m_variantData.union_data.fraction_data.union_data.int32t2_data );
         }
         case GUCEF_DATATYPE_UINT32T2_FRACTION:
         {
-            return TUInt32Fraction( static_cast< UInt32 >( m_variantData.union_data.fraction_data.union_data.uint32t2_data.numerator ),
-                                    static_cast< UInt32 >( m_variantData.union_data.fraction_data.union_data.uint32t2_data.denominator ) );
+            return ToFraction< TUInt32Fraction >( m_variantData.union_data.fraction_data.union_data.uint32t2_data );
         }
         case GUCEF_DATATYPE_INT64T2_FRACTION:
         {
             if ( m_variantData.union_data.heap_data.union_data.void_heap_data != GUCEF_NULL   &&
                  m_variantData.union_data.heap_data.heap_data_size >= sizeof( TInt64T2Fraction ) )
             {
-                return TUInt32Fraction( static_cast< UInt32 >( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->numerator ),
-                                        static_cast< UInt32 >( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->denominator ) );
+                return ToFraction< TUInt32Fraction >( *m_variantData.union_data.heap_data.union_data.fraction_int64t2_data );
             }
             return defaultIfNeeded;
         }
@@ -5229,20 +5213,17 @@ CVariant::AsUInt32Fraction( const TUInt32Fraction& defaultIfNeeded, bool resolve
             if ( m_variantData.union_data.heap_data.union_data.void_heap_data != GUCEF_NULL   &&
                  m_variantData.union_data.heap_data.heap_data_size >= sizeof( TUInt64T2Fraction ) )
             {
-                return TUInt32Fraction( static_cast< UInt32 >( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->numerator ),
-                                        static_cast< UInt32 >( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->denominator ) );
+                return ToFraction< TUInt32Fraction >( *m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data );
             }
             return defaultIfNeeded;
         }
         case GUCEF_DATATYPE_INT64_INT32_FRACTION:
         {
-            return TUInt32Fraction( static_cast< UInt32 >( m_variantData.union_data.fraction_data.union_data.int64_int32_data.numerator ),
-                                    static_cast< UInt32 >( m_variantData.union_data.fraction_data.union_data.int64_int32_data.denominator ) );
+            return ToFraction< TUInt32Fraction >( m_variantData.union_data.fraction_data.union_data.int64_int32_data );
         }
         case GUCEF_DATATYPE_UINT64_UINT32_FRACTION:
         {
-            return TUInt32Fraction( static_cast< UInt32 >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.numerator ),
-                                    static_cast< UInt32 >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.denominator ) );
+            return ToFraction< TUInt32Fraction >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data );
         }
         case GUCEF_DATATYPE_FLOAT32:
         {
@@ -5281,21 +5262,18 @@ CVariant::AsInt64Fraction( const TInt64Fraction& defaultIfNeeded, bool resolveVa
     {
         case GUCEF_DATATYPE_INT32T2_FRACTION:
         {
-            return TInt64Fraction( static_cast< Int64 >( m_variantData.union_data.fraction_data.union_data.int32t2_data.numerator ),
-                                   static_cast< Int64 >( m_variantData.union_data.fraction_data.union_data.int32t2_data.denominator ) );
+            return ToFraction< TInt64Fraction >( m_variantData.union_data.fraction_data.union_data.int32t2_data );
         }
         case GUCEF_DATATYPE_UINT32T2_FRACTION:
         {
-            return TInt64Fraction( static_cast< Int64 >( m_variantData.union_data.fraction_data.union_data.uint32t2_data.numerator ),
-                                   static_cast< Int64 >( m_variantData.union_data.fraction_data.union_data.uint32t2_data.denominator ) );
+            return ToFraction< TInt64Fraction >( m_variantData.union_data.fraction_data.union_data.uint32t2_data );
         }
         case GUCEF_DATATYPE_INT64T2_FRACTION:
         {
             if ( m_variantData.union_data.heap_data.union_data.void_heap_data != GUCEF_NULL   &&
                  m_variantData.union_data.heap_data.heap_data_size >= sizeof( TInt64T2Fraction ) )
             {
-                return TInt64Fraction( static_cast< Int64 >( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->numerator ),
-                                       static_cast< Int64 >( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->denominator ) );
+                return ToFraction< TInt64Fraction >( *m_variantData.union_data.heap_data.union_data.fraction_int64t2_data );
             }
             return defaultIfNeeded;
         }
@@ -5304,20 +5282,17 @@ CVariant::AsInt64Fraction( const TInt64Fraction& defaultIfNeeded, bool resolveVa
             if ( m_variantData.union_data.heap_data.union_data.void_heap_data != GUCEF_NULL   &&
                  m_variantData.union_data.heap_data.heap_data_size >= sizeof( TUInt64T2Fraction ) )
             {
-                return TInt64Fraction( static_cast< Int64 >( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->numerator ),
-                                       static_cast< Int64 >( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->denominator ) );
+                return ToFraction< TInt64Fraction >( *m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data );
             }
             return defaultIfNeeded;
         }
         case GUCEF_DATATYPE_INT64_INT32_FRACTION:
         {
-            return TInt64Fraction( static_cast< Int64 >( m_variantData.union_data.fraction_data.union_data.int64_int32_data.numerator ),
-                                   static_cast< Int64 >( m_variantData.union_data.fraction_data.union_data.int64_int32_data.denominator ) );
+            return ToFraction< TInt64Fraction >( m_variantData.union_data.fraction_data.union_data.int64_int32_data );
         }
         case GUCEF_DATATYPE_UINT64_UINT32_FRACTION:
         {
-            return TInt64Fraction( static_cast< Int64 >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.numerator ),
-                                   static_cast< Int64 >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.denominator ) );
+            return ToFraction< TInt64Fraction >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data );
         }
         case GUCEF_DATATYPE_FLOAT32:
         {
@@ -5356,21 +5331,18 @@ CVariant::AsUInt64Fraction( const TUInt64Fraction& defaultIfNeeded, bool resolve
     {
         case GUCEF_DATATYPE_INT32T2_FRACTION:
         {
-            return TUInt64Fraction( static_cast< UInt64 >( m_variantData.union_data.fraction_data.union_data.int32t2_data.numerator ),
-                                   static_cast< UInt64 >( m_variantData.union_data.fraction_data.union_data.int32t2_data.denominator ) );
+            return ToFraction< TUInt64Fraction >( m_variantData.union_data.fraction_data.union_data.int32t2_data );
         }
         case GUCEF_DATATYPE_UINT32T2_FRACTION:
         {
-            return TUInt64Fraction( static_cast< UInt64 >( m_variantData.union_data.fraction_data.union_data.uint32t2_data.numerator ),
-                                   static_cast< UInt64 >( m_variantData.union_data.fraction_data.union_data.uint32t2_data.denominator ) );
+            return ToFraction< TUInt64Fraction >( m_variantData.union_data.fraction_data.union_data.uint32t2_data );
         }
         case GUCEF_DATATYPE_INT64T2_FRACTION:
         {
             if ( m_variantData.union_data.heap_data.union_data.void_heap_data != GUCEF_NULL   &&
                  m_variantData.union_data.heap_data.heap_data_size >= sizeof( TInt64T2Fraction ) )
             {
-                return TUInt64Fraction( static_cast< UInt64 >( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->numerator ),
-                                       static_cast< UInt64 >( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->denominator ) );
+                return ToFraction< TUInt64Fraction >( *m_variantData.union_data.heap_data.union_data.fraction_int64t2_data );
             }
             return defaultIfNeeded;
         }
@@ -5379,20 +5351,17 @@ CVariant::AsUInt64Fraction( const TUInt64Fraction& defaultIfNeeded, bool resolve
             if ( m_variantData.union_data.heap_data.union_data.void_heap_data != GUCEF_NULL   &&
                  m_variantData.union_data.heap_data.heap_data_size >= sizeof( TUInt64T2Fraction ) )
             {
-                return TUInt64Fraction( static_cast< UInt64 >( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->numerator ),
-                                       static_cast< UInt64 >( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->denominator ) );
+                return ToFraction< TUInt64Fraction >( *m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data );
             }
             return defaultIfNeeded;
         }
         case GUCEF_DATATYPE_INT64_INT32_FRACTION:
         {
-            return TUInt64Fraction( static_cast< UInt64 >( m_variantData.union_data.fraction_data.union_data.int64_int32_data.numerator ),
-                                   static_cast< UInt64 >( m_variantData.union_data.fraction_data.union_data.int64_int32_data.denominator ) );
+            return ToFraction< TUInt64Fraction >( m_variantData.union_data.fraction_data.union_data.int64_int32_data );
         }
         case GUCEF_DATATYPE_UINT64_UINT32_FRACTION:
         {
-            return TUInt64Fraction( static_cast< UInt64 >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.numerator ),
-                                   static_cast< UInt64 >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.denominator ) );
+            return ToFraction< TUInt64Fraction >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data );
         }
         case GUCEF_DATATYPE_FLOAT32:
         {
@@ -5431,21 +5400,18 @@ CVariant::AsInt64Int32Fraction( const TInt64Int32Fraction& defaultIfNeeded, bool
     {
         case GUCEF_DATATYPE_INT32T2_FRACTION:
         {
-            return TInt64Int32Fraction( static_cast< Int64 >( m_variantData.union_data.fraction_data.union_data.int32t2_data.numerator ),
-                                        static_cast< Int32 >( m_variantData.union_data.fraction_data.union_data.int32t2_data.denominator ) );
+            return ToFraction< TInt64Int32Fraction >( m_variantData.union_data.fraction_data.union_data.int32t2_data );
         }
         case GUCEF_DATATYPE_UINT32T2_FRACTION:
         {
-            return TInt64Int32Fraction( static_cast< Int64 >( m_variantData.union_data.fraction_data.union_data.uint32t2_data.numerator ),
-                                        static_cast< Int32 >( m_variantData.union_data.fraction_data.union_data.uint32t2_data.denominator ) );
+            return ToFraction< TInt64Int32Fraction >( m_variantData.union_data.fraction_data.union_data.uint32t2_data );
         }
         case GUCEF_DATATYPE_INT64T2_FRACTION:
         {
             if ( m_variantData.union_data.heap_data.union_data.void_heap_data != GUCEF_NULL   &&
                  m_variantData.union_data.heap_data.heap_data_size >= sizeof( TInt64T2Fraction ) )
             {
-                return TInt64Int32Fraction( static_cast< Int64 >( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->numerator ),
-                                            static_cast< Int32 >( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->denominator ) );
+                return ToFraction< TInt64Int32Fraction >( *m_variantData.union_data.heap_data.union_data.fraction_int64t2_data );
             }
             return defaultIfNeeded;
         }
@@ -5454,20 +5420,17 @@ CVariant::AsInt64Int32Fraction( const TInt64Int32Fraction& defaultIfNeeded, bool
             if ( m_variantData.union_data.heap_data.union_data.void_heap_data != GUCEF_NULL   &&
                  m_variantData.union_data.heap_data.heap_data_size >= sizeof( TUInt64T2Fraction ) )
             {
-                return TInt64Int32Fraction( static_cast< Int64 >( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->numerator ),
-                                            static_cast< Int32 >( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->denominator ) );
+                return ToFraction< TInt64Int32Fraction >( *m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data );
             }
             return defaultIfNeeded;
         }
         case GUCEF_DATATYPE_INT64_INT32_FRACTION:
         {
-            return TInt64Int32Fraction( static_cast< Int64 >( m_variantData.union_data.fraction_data.union_data.int64_int32_data.numerator ),
-                                        static_cast< Int32 >( m_variantData.union_data.fraction_data.union_data.int64_int32_data.denominator ) );
+            return ToFraction< TInt64Int32Fraction >( m_variantData.union_data.fraction_data.union_data.int64_int32_data );
         }
         case GUCEF_DATATYPE_UINT64_UINT32_FRACTION:
         {
-            return TInt64Int32Fraction( static_cast< Int64 >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.numerator ),
-                                        static_cast< Int32 >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.denominator ) );
+            return ToFraction< TInt64Int32Fraction >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data );
         }
         case GUCEF_DATATYPE_FLOAT32:
         {
@@ -5506,21 +5469,18 @@ CVariant::AsUInt64UInt32Fraction( const TUInt64UInt32Fraction& defaultIfNeeded, 
     {
         case GUCEF_DATATYPE_INT32T2_FRACTION:
         {
-            return TUInt64UInt32Fraction( static_cast< UInt64 >( m_variantData.union_data.fraction_data.union_data.int32t2_data.numerator ),
-                                          static_cast< UInt32 >( m_variantData.union_data.fraction_data.union_data.int32t2_data.denominator ) );
+            return ToFraction< TUInt64UInt32Fraction >( m_variantData.union_data.fraction_data.union_data.int32t2_data );
         }
         case GUCEF_DATATYPE_UINT32T2_FRACTION:
         {
-            return TUInt64UInt32Fraction( static_cast< UInt64 >( m_variantData.union_data.fraction_data.union_data.uint32t2_data.numerator ),
-                                          static_cast< UInt32 >( m_variantData.union_data.fraction_data.union_data.uint32t2_data.denominator ) );
+            return ToFraction< TUInt64UInt32Fraction >( m_variantData.union_data.fraction_data.union_data.uint32t2_data );
         }
         case GUCEF_DATATYPE_INT64T2_FRACTION:
         {
             if ( m_variantData.union_data.heap_data.union_data.void_heap_data != GUCEF_NULL   &&
                  m_variantData.union_data.heap_data.heap_data_size >= sizeof( TInt64T2Fraction ) )
             {
-                return TUInt64UInt32Fraction( static_cast< UInt64 >( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->numerator ),
-                                              static_cast< UInt32 >( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->denominator ) );
+                return ToFraction< TUInt64UInt32Fraction >( *m_variantData.union_data.heap_data.union_data.fraction_int64t2_data );
             }
             return defaultIfNeeded;
         }
@@ -5529,20 +5489,17 @@ CVariant::AsUInt64UInt32Fraction( const TUInt64UInt32Fraction& defaultIfNeeded, 
             if ( m_variantData.union_data.heap_data.union_data.void_heap_data != GUCEF_NULL   &&
                  m_variantData.union_data.heap_data.heap_data_size >= sizeof( TUInt64T2Fraction ) )
             {
-                return TUInt64UInt32Fraction( static_cast< UInt64 >( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->numerator ),
-                                              static_cast< UInt32 >( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->denominator ) );
+                return ToFraction< TUInt64UInt32Fraction >( *m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data );
             }
             return defaultIfNeeded;
         }
         case GUCEF_DATATYPE_INT64_INT32_FRACTION:
         {
-            return TUInt64UInt32Fraction( static_cast< UInt64 >( m_variantData.union_data.fraction_data.union_data.int64_int32_data.numerator ),
-                                          static_cast< UInt32 >( m_variantData.union_data.fraction_data.union_data.int64_int32_data.denominator ) );
+            return ToFraction< TUInt64UInt32Fraction >( m_variantData.union_data.fraction_data.union_data.int64_int32_data );
         }
         case GUCEF_DATATYPE_UINT64_UINT32_FRACTION:
         {
-            return TUInt64UInt32Fraction( static_cast< UInt64 >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.numerator ),
-                                          static_cast< UInt32 >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.denominator ) );
+            return ToFraction< TUInt64UInt32Fraction >( m_variantData.union_data.fraction_data.union_data.uint64_uint32_data );
         }
         case GUCEF_DATATYPE_FLOAT32:
         {

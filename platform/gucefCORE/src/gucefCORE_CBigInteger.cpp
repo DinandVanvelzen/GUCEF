@@ -3745,6 +3745,21 @@ TBigFractionOps::Normalize( CBigInteger& n, CBigInteger& d )
 /*-------------------------------------------------------------------------*/
 
 bool
+TBigFractionOps::Reduce( bool isNegative, UInt64 numerator, UInt64 denominator, CBigInteger& n, CBigInteger& d )
+{GUCEF_TRACE;
+
+    if ( 0 == denominator )
+        return false;
+    n = CBigInteger( numerator );
+    d = CBigInteger( denominator );
+    if ( isNegative )
+        CBigInteger::ThrowOnError( n.Negate( n ) );
+    return Normalize( n, d );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 TBigFractionOps::Add( CBigInteger& n, CBigInteger& d, const CBigInteger& otherN, const CBigInteger& otherD )
 {GUCEF_TRACE;
 

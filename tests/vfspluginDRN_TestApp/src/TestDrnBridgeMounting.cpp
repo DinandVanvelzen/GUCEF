@@ -72,6 +72,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_DRN_TESTAPP_TESTDRNGROUP_H
+#include "TestDRNGroup.h"
+#define GUCEF_DRN_TESTAPP_TESTDRNGROUP_H
+#endif /* GUCEF_DRN_TESTAPP_TESTDRNGROUP_H ? */
+
 #ifndef GUCEF_VFSPLUGIN_DRN_CDRNBRIDGEMOUNTER_H
 #include "vfspluginDRN_CDrnBridgeMounter.h"
 #define GUCEF_VFSPLUGIN_DRN_CDRNBRIDGEMOUNTER_H
@@ -711,6 +716,121 @@ TestMounterRefusals( void )
     GUCEF_TESTFW_TESTCASE_END
 }
 
+/*-------------------------------------------------------------------------*/
+
+/** The machinery of the links of the node of a session */
+CORE::CString
+MachineryOf( DRN::CDRNSession& session )
+{
+    MT::CScopeMutex nodeLock( session.GetNode().GetLock() );
+    return session.GetNode().GetLinkSettings().plan.machinery;
+}
+
+/**
+ *  Two nodes as an application sets them up for something of its own, with the machinery of each end; the second one's
+ *  session is registered, and the directory is shared by the first: a mount over it is made and reads a file
+ */
+void
+MountOverSession( const CORE::CString& tag, const CORE::CString& channel, const CORE::CString& serverMachinery, const CORE::CString& clientMachinery )
+{
+    const CORE::CString sessionName = UniqueSessionName( tag );
+    const CORE::CString root = BedDirectory( tag );
+    const UInt32 size = 300000;
+    REQUIRE_TRUE( WriteSeeded( CORE::CombinePath( root, "a.bin" ), size, 77 ) );
+
+    DRNTEST::CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, sessionName, channel );
+    group.nodeSettings.ownThread = true;            // the calls of a mount block: the nodes run on threads of their own
+    group.nodeSettings.plan.machinery = serverMachinery;
+    REQUIRE_TRUE( group.Start( 1 ) );
+    group.nodeSettings.plan.machinery = clientMachinery;
+    REQUIRE_TRUE( group.AddMember() );
+    DRN::CIDRNResourceProviderPtr provider( GUCEF_NEW DRN::CDRNFileSystemAccessResourceProvider( NativeFileSystem(), root, CORE::CUri( "file://" + root ) ) );
+    REQUIRE_TRUE( group[ 0 ].GetResources().RegisterProvider( "files", provider, DRN::CDRNResourceShareRules( DRN::CDRNResourceShareRules::WholeProvider, DRN::CDRNResourceShareRules::AnyRole ) ) );
+    REQUIRE_TRUE( DRN::CDRNGlobal::Instance()->GetSessionRegistry().Register( group[ 1 ] ) );
+
+    try
+    {
+        CBridgeMountOptions options;
+        VFS::CVFS::TArchivePtr archive = CreateBridgeArchive( "Machinery_" + tag, "drn://" + sessionName + "/sequencer/files", options );
+        REQUIRE_TRUE( !archive.IsNULL() );
+        CDrnBridgeArchive& bridge = *static_cast< CDrnBridgeArchive* >( archive.GetPointerAlways() );
+        ASSERT_TRUE( BecomesConnected( *archive, 10000 ) );
+
+        CORE::CString machinery;
+        ASSERT_TRUE( bridge.GetMachinery( machinery ) );
+        ASSERT_TRUE( clientMachinery == machinery );
+        machinery.Clear();
+        ASSERT_TRUE( bridge.GetConnection()->GetMachinery( machinery ) );
+        ASSERT_TRUE( clientMachinery == machinery );
+
+        VFS::TBasicVfsResourcePtr file = archive->GetFile( "a.bin", "rb", 0, false );
+        REQUIRE_TRUE( !file.IsNULL() );
+        ASSERT_TRUE( ReadSeeded( *file->GetAccess(), 0, size, 77 ) );
+
+        // the mount is one user of the session: both nodes keep the machinery the application chose
+        ASSERT_TRUE( MachineryOf( group[ 0 ] ) == serverMachinery );
+        ASSERT_TRUE( MachineryOf( group[ 1 ] ) == clientMachinery );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    DRN::CDRNGlobal::Instance()->GetSessionRegistry().Unregister( group[ 1 ] );
+    group.Stop();
+    CORE::DeleteDir( root, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestMachineryOfAMount( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Machinery: a mount runs on the machinery of the session's nodes, says which, leaves it as it is and reads the share with each one, over tcp and udp" )
+        try
+        {
+            const char* const machineries[] = { "latency", "balanced", "throughput" };
+            const char* const channels[] = { "tcp", "udp" };
+            for ( UInt32 c=0; c<2; ++c )
+                for ( UInt32 m=0; m<3; ++m )
+                    MountOverSession( CORE::CString( "mach_" ) + channels[ c ] + machineries[ m ], channels[ c ], machineries[ m ], machineries[ m ] );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Machinery: a mount between nodes of different machineries reads the share, and reports the one of its own node" )
+        try
+        {
+            MountOverSession( "mach_differ_a", "udp", "throughput", "latency" );
+            MountOverSession( "mach_differ_b", "udp", "latency", "balanced" );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Machinery: a mount whose session is not there yet has no machinery to report" )
+        try
+        {
+            const CORE::CString sessionName = UniqueSessionName( "mach_late" );
+            CBridgeMountOptions options;
+            VFS::CVFS::TArchivePtr archive = CreateBridgeArchive( "MachineryLate", "drn://" + sessionName + "/sequencer/files", options );
+            REQUIRE_TRUE( !archive.IsNULL() );
+            CORE::CString machinery( "left over" );
+            ASSERT_FALSE( static_cast< CDrnBridgeArchive* >( archive.GetPointerAlways() )->GetMachinery( machinery ) );
+            ASSERT_TRUE( machinery.IsNULLOrEmpty() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
 }; /* anonymous namespace */
 
 /*-------------------------------------------------------------------------*/
@@ -730,6 +850,7 @@ PerformDrnBridgeMountingTests( void )
     TestAddressesAndTwoMounts();
     TestMounter();
     TestMounterRefusals();
+    TestMachineryOfAMount();
 }
 
 /*-------------------------------------------------------------------------*/

@@ -38,6 +38,16 @@
 #define GUCEF_CORE_CIOACCESS_H
 #endif /* GUCEF_CORE_CIOACCESS_H ? */
 
+#ifndef GUCEF_CORE_CLOGMANAGER_H
+#include "CLogManager.h"
+#define GUCEF_CORE_CLOGMANAGER_H
+#endif /* GUCEF_CORE_CLOGMANAGER_H ? */
+
+#ifndef GUCEF_CORE_CCOREGLOBAL_H
+#include "gucefCORE_CCoreGlobal.h"
+#define GUCEF_CORE_CCOREGLOBAL_H
+#endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
+
 #include "GucefLogServiceLib_CLogSvcServerFileLogger.h"
 
 /*-------------------------------------------------------------------------//
@@ -55,14 +65,25 @@ namespace LOGSERVICELIB {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** The names come from the client: a separator in one would let it choose the directory of its log */
+static CORE::CString
+GetPathPart( const CORE::CString& clientName )
+{GUCEF_TRACE;
+
+    return clientName.ReplaceChar( '/', '_' ).ReplaceChar( '\\', '_' );
+}
+
+/*-------------------------------------------------------------------------*/
+
 CLogSvcServerFileLogger::CLogSvcServerFileLogger( void )
     : CILogSvcServerLogger()                           
     , m_outputDir( "$CURWORKDIR$" )                    
     , m_minimalLogLevel( CORE::LOGLEVEL_BELOW_NORMAL ) 
-    , m_logFormatter()
+    , m_logFormatter( CORE::CCoreGlobal::Instance()->GetLogManager().CreateDefaultLoggingFormatter() )
     , m_logAppName( true )                             
     , m_logProcessName( true )                         
     , m_logProcessId( true )                           
+    , m_seperateLogPerApp( true )                      
     , m_seperateLogPerProcessName( true )              
     , m_clientMap()                                    
     , m_outputMap()
@@ -76,7 +97,7 @@ CLogSvcServerFileLogger::CLogSvcServerFileLogger( const CORE::CString& outputDir
     : CILogSvcServerLogger()                           
     , m_outputDir( outputDir )                         
     , m_minimalLogLevel( CORE::LOGLEVEL_BELOW_NORMAL ) 
-    , m_logFormatter()
+    , m_logFormatter( CORE::CCoreGlobal::Instance()->GetLogManager().CreateDefaultLoggingFormatter() )
     , m_logAppName( false )                            
     , m_logProcessName( true )                         
     , m_logProcessId( true )                           
@@ -176,8 +197,8 @@ CLogSvcServerFileLogger::EndOfLoggingForClient( const TClientInfo& clientInfo )
         // Remove the entry for this client
         m_clientMap.erase( i );        
         
-        // Check if this was the last client using this log
-        if ( 3 == clientFile.GetReferenceCount() )
+        // Check if this was the last client using this log: the references left are the one here and that of the output map
+        if ( !clientFile.IsNULL() && 2 == clientFile.GetReferenceCount() )
         {
             // Be nice and close the log now
             clientFile->Flush();
@@ -201,17 +222,17 @@ CLogSvcServerFileLogger::CreateRelOutputFilePath( const TClientInfo& clientInfo 
     CORE::CString filename;
     if ( m_seperateLogPerProcessName && m_seperateLogPerApp )
     {
-        filename = "APP_" + clientInfo.appName + "/PROC_" + clientInfo.processName + "/ADDR_" + clientInfo.addressAndPort;
+        filename = "APP_" + GetPathPart( clientInfo.appName ) + "/PROC_" + GetPathPart( clientInfo.processName ) + "/ADDR_" + clientInfo.addressAndPort;
     }
     else
     if ( !m_seperateLogPerProcessName && m_seperateLogPerApp )
     {
-        filename = "APP_" + clientInfo.appName + "/ADDR_" + clientInfo.addressAndPort;
+        filename = "APP_" + GetPathPart( clientInfo.appName ) + "/ADDR_" + clientInfo.addressAndPort;
     }
     else
     if ( m_seperateLogPerProcessName && !m_seperateLogPerApp )
     {
-        filename = "PROC_" + clientInfo.processName + "/ADDR_" + clientInfo.addressAndPort;
+        filename = "PROC_" + GetPathPart( clientInfo.processName ) + "/ADDR_" + clientInfo.addressAndPort;
     }
     else
     {
@@ -246,8 +267,7 @@ CLogSvcServerFileLogger::CreateAbsOutputFilePath( const CORE::CString& relPath )
     
     while ( CORE::FileExists( absPath ) )
     {
-        absPath = absBasePath;
-        CORE::AppendToPath( absPath, '_' + CORE::UInt32ToString( counter ) + ".txt" );
+        absPath = absBasePath + '_' + CORE::UInt32ToString( counter ) + ".txt";
         ++counter;
     }
     
@@ -393,7 +413,9 @@ void
 CLogSvcServerFileLogger::FlushLog( const TClientInfo& clientInfo )
 {GUCEF_TRACE;
 
-    GetFileAccess( clientInfo )->Flush();
+    TFileAccessPtr fileAccess = GetFileAccess( clientInfo );
+    if ( !fileAccess.IsNULL() )
+        fileAccess->Flush();
 }
 
 /*-------------------------------------------------------------------------*/

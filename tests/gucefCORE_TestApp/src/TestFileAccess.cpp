@@ -522,6 +522,52 @@ PerformFileAccessTests( void )
             ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A rolling file still reports a write error after it rolled over to a file that takes the data, until it is opened again" )
+        try
+        {
+            TESTFW::CScopedTestDir rollDir( "gucefCORE_TestApp_RollingWriteError" );
+            CORE::CString basePath = CORE::CombinePath( rollDir.GetPath(), "lossy.log" );
+            CORE::CRollingFileAccess log( basePath, "ab" );
+            ASSERT_TRUE( log.Opened() );
+            log.SetRolloverSizeThreshold( 100 );
+
+            // the first file becomes a device that refuses all data, which shows when the buffer of the file is written
+            const CORE::CString firstFile = log.GetFilename();
+            log.Close();
+            ASSERT_TRUE( CORE::DeleteFile( firstFile ) );
+            ASSERT_TRUE( 0 == symlink( "/dev/full", firstFile.C_String() ) );
+            log.Open();
+            ASSERT_TRUE( log.Opened() );
+            ASSERT_FALSE( log.HasWriteError() );
+
+            const CORE::CString line = "0123456789012345678901234567890123456789012345678";
+            ASSERT_TRUE( line.Length() + 1 == log.Write( line ) );
+            ASSERT_TRUE( firstFile == log.GetFilename() );
+            ASSERT_FALSE( log.HasWriteError() );
+            ASSERT_TRUE( line.Length() + 1 == log.Write( line ) );
+            ASSERT_TRUE( log.Opened() );
+            ASSERT_TRUE( firstFile != log.GetFilename() );
+            ASSERT_TRUE( log.HasWriteError() );
+
+            // files that are written well after it do not hide the loss
+            for ( UInt32 i=0; i<5; ++i )
+                ASSERT_TRUE( line.Length() + 1 == log.Write( line ) );
+            ASSERT_TRUE( log.HasWriteError() );
+            log.Close();
+            ASSERT_TRUE( log.HasWriteError() );
+
+            ASSERT_TRUE( log.Open( basePath, "ab" ) );
+            ASSERT_FALSE( log.HasWriteError() );
+            ASSERT_TRUE( line.Length() + 1 == log.Write( line ) );
+            log.Close();
+            ASSERT_FALSE( log.HasWriteError() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
     #endif
 
     GUCEF_TESTFW_TESTCASE( "Test: A memory block is read through the memory access classes" )

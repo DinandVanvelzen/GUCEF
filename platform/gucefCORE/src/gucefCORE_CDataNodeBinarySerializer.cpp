@@ -98,13 +98,41 @@ CDataNodeBinarySerializerOptions::GetClassTypeName( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-bool 
-CDataNodeBinarySerializer::Serialize( const CDataNodeBinarySerializerOptions& options ,
-                                      const CDataNode& node                           , 
-                                      UInt32 currentTargetOffset                      , 
-                                      CDynamicBuffer& target                          , 
-                                      UInt32& bytesWritten                            )
+/**
+ *  Every level of a document takes stack, here and wherever the document is walked, and a document can come from
+ *  another process. 256 levels take up to 160 KB, 32 levels up to 32 KB: threads can have a stack of 512 KB, on the
+ *  web of 64 KB
+ */
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
+static const UInt32 MaxDocumentLevels = 32;
+#else
+static const UInt32 MaxDocumentLevels = 256;
+#endif
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDataNodeBinarySerializer::GetMaxLevels( void )
 {GUCEF_TRACE;
+
+    return MaxDocumentLevels;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+SerializeNode( const CDataNode& node      ,
+               UInt32 currentTargetOffset ,
+               CDynamicBuffer& target     ,
+               UInt32& bytesWritten       ,
+               UInt32 level               )
+{GUCEF_TRACE;
+
+    if ( level >= MaxDocumentLevels )
+    {
+        GUCEF_WARNING_LOG( LOGLEVEL_NORMAL, "DataNodeBinarySerializer:Serialize: More than " << MaxDocumentLevels << " levels of nodes" );
+        return false;
+    }
         
     try
     {
@@ -206,7 +234,7 @@ CDataNodeBinarySerializer::Serialize( const CDataNodeBinarySerializerOptions& op
         while ( ci != node.ConstEnd() )
         {
             partBytesWritten = 0;
-            if ( !Serialize( options, *(*ci), currentTargetOffset, target, partBytesWritten ) )
+            if ( !SerializeNode( *(*ci), currentTargetOffset, target, partBytesWritten, level + 1 ) )
             {
                 GUCEF_WARNING_LOG( LOGLEVEL_NORMAL, "DataNodeBinarySerializer:Serialize: Failed to serialize child node starting at offset " 
                     + ToString( currentTargetOffset ) );
@@ -228,13 +256,32 @@ CDataNodeBinarySerializer::Serialize( const CDataNodeBinarySerializerOptions& op
 /*-------------------------------------------------------------------------*/
 
 bool 
-CDataNodeBinarySerializer::Deserialize( const CDataNodeBinarySerializerOptions& options ,
-                                        bool linkWherePossible                          ,
-                                        CDataNode& node                                 , 
-                                        UInt32 currentSourceOffset                      , 
-                                        const CDynamicBuffer& source                    ,
-                                        UInt32& bytesRead                               )
+CDataNodeBinarySerializer::Serialize( const CDataNodeBinarySerializerOptions& options ,
+                                      const CDataNode& node                           , 
+                                      UInt32 currentTargetOffset                      , 
+                                      CDynamicBuffer& target                          , 
+                                      UInt32& bytesWritten                            )
 {GUCEF_TRACE;
+
+    return SerializeNode( node, currentTargetOffset, target, bytesWritten, 0 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+DeserializeNode( bool linkWherePossible       ,
+                 CDataNode& node              ,
+                 UInt32 currentSourceOffset   ,
+                 const CDynamicBuffer& source ,
+                 UInt32& bytesRead            ,
+                 UInt32 level                 )
+{GUCEF_TRACE;
+
+    if ( level >= MaxDocumentLevels )
+    {
+        GUCEF_WARNING_LOG( LOGLEVEL_NORMAL, "DataNodeBinarySerializer:Deserialize: More than " << MaxDocumentLevels << " levels of nodes" );
+        return false;
+    }
 
     try
     {
@@ -304,7 +351,8 @@ CDataNodeBinarySerializer::Deserialize( const CDataNodeBinarySerializerOptions& 
                 currentSourceOffset += varByteSize;
                 bytesRead += varByteSize;  
 
-                node.SetAttribute( attKey, attValue, linkWherePossible );
+                // a value that had to be copied goes with attValue: nothing can link to it
+                node.SetAttribute( attKey, attValue, linkWherePossible && !attValue.OwnsDynamicMemory() );
             }
         }
 
@@ -319,7 +367,7 @@ CDataNodeBinarySerializer::Deserialize( const CDataNodeBinarySerializerOptions& 
             if ( GUCEF_NULL != childNode )
             {
                 partBytesRead = 0;
-                if ( !Deserialize( options, linkWherePossible, *childNode, currentSourceOffset, source, partBytesRead ) )
+                if ( !DeserializeNode( linkWherePossible, *childNode, currentSourceOffset, source, partBytesRead, level + 1 ) )
                 {
                     GUCEF_WARNING_LOG( LOGLEVEL_NORMAL, "DataNodeBinarySerializer:Deserialize: Failed to deserialize child node starting at offset " 
                         + ToString( currentSourceOffset ) );
@@ -341,6 +389,20 @@ CDataNodeBinarySerializer::Deserialize( const CDataNodeBinarySerializerOptions& 
         return false;
     }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool 
+CDataNodeBinarySerializer::Deserialize( const CDataNodeBinarySerializerOptions& options ,
+                                        bool linkWherePossible                          ,
+                                        CDataNode& node                                 , 
+                                        UInt32 currentSourceOffset                      , 
+                                        const CDynamicBuffer& source                    ,
+                                        UInt32& bytesRead                               )
+{GUCEF_TRACE;
+
+    return DeserializeNode( linkWherePossible, node, currentSourceOffset, source, bytesRead, 0 );
 }
 
 /*-------------------------------------------------------------------------*/

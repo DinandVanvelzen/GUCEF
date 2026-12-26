@@ -611,7 +611,7 @@ PerformVariantByteOrderTests( void )
             ASSERT_TRUE( sizeof( void* ) == written );
             UInt32 read = 0;
             CORE::CVariant result;
-            ASSERT_TRUE( CORE::CVariantBinarySerializer::DeserializeRaw( result, address.GetTypeId(), 0, buffer, false, read ) );
+            ASSERT_TRUE( CORE::CVariantBinarySerializer::DeserializeRaw( result, address.GetTypeId(), 0, buffer, false, read, 0, true ) );
             ASSERT_TRUE( static_cast< const void* >( &target ) == result.AsVoidPtr() );
         }
         catch( ... )

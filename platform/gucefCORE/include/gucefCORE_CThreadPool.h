@@ -685,7 +685,22 @@ class GUCEF_CORE_PUBLIC_CPP CThreadPool : public CTSGNotifier ,
      */
     TTaskStatus ValidateTaskForIngress( CTaskPtr& task ) const;
 
-    bool PerformTaskFailureChainCleanup( CTaskPtr task );
+    /**
+     *  Ends the tasks after the given one in its chain which did not end yet and lets go of the whole chain. Does nothing
+     *  for a task that is not part of a chain, several threads can do it for the same chain
+     */
+    void PerformTaskFailureChainCleanup( CTaskPtr task );
+
+    /**
+     *  The tasks of the chain of a task which the pool still has, in the order of the chain. Tasks the pool let go of are
+     *  left out
+     *
+     *  @param tasksBefore  the number of tasks in the result that come before the given task in the chain
+     */
+    void GetChainTasksInUse( const CTaskPtr& task, TTaskPtrVector& chainTasks, size_t& tasksBefore ) const;
+
+    /** Lets go of the given tasks: they are no longer in use */
+    void ReleaseTasks( const TTaskPtrVector& tasks );
 
     /**
      *  Increases or decreases the number of threads in the pool to meet the desired nr of threads in the given range

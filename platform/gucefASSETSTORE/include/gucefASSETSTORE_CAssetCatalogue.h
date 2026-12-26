@@ -140,6 +140,9 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetCatalogue
     /** The rows that match the query; the columns of the selection of the query, every column without one */
     TAssetStoreStatus Select( const CORE::CString& tableName, const CORE::CDataTableQuery& query, TRowVector& rows ) const;
 
+    /** A scan of the rows that match the query, to be read batch by batch */
+    TAssetStoreStatus Scan( const CORE::CString& tableName, const CORE::CDataTableQuery& query, CORE::CDataTableScanPtr& scan ) const;
+
     /** Every row of the table */
     TAssetStoreStatus SelectAll( const CORE::CString& tableName, TRowVector& rows ) const;
 

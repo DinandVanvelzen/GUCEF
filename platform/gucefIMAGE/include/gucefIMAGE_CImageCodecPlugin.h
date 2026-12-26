@@ -78,6 +78,15 @@ class GUCEF_IMAGE_EXPORT_CPP CImageCodecPlugin : public CORE::CStdCodecPlugin
                          CORE::CIOAccess& encodedOutput ,
                          const CString& typeName        );
 
+    /**
+     *  Encodes with parameters of the writer, which the codec link of the plugin takes. Without parameters, or for a
+     *  plugin that has no codec link for the type, this is the version without parameters
+     */
+    virtual bool Encode( const CImage& inputImage       ,
+                         CORE::CIOAccess& encodedOutput ,
+                         const CString& typeName        ,
+                         const CORE::CValueList& params );
+
     virtual bool Decode( CORE::CIOAccess& encodedInput ,
                          CImage& outputImage           ,
                          const CString& typeName       );
@@ -85,6 +94,11 @@ class GUCEF_IMAGE_EXPORT_CPP CImageCodecPlugin : public CORE::CStdCodecPlugin
     virtual bool Encode( CORE::CIOAccess& source ,
                          CORE::CIOAccess& dest   ,
                          const CString& typeName );
+
+    virtual bool Encode( CORE::CIOAccess& source        ,
+                         CORE::CIOAccess& dest          ,
+                         const CString& typeName        ,
+                         const CORE::CValueList& params );
 
     virtual bool Decode( CORE::CIOAccess& source ,
                          CORE::CIOAccess& dest   ,
@@ -98,6 +112,9 @@ class GUCEF_IMAGE_EXPORT_CPP CImageCodecPlugin : public CORE::CStdCodecPlugin
 
     CImageCodecPlugin( const CImageCodecPlugin& src );            /**< not implemented */
     CImageCodecPlugin& operator=( const CImageCodecPlugin& src ); /**< not implemented */
+
+    /** The codec the plugin has for the type in its codec links, NULL when it has none */
+    CCodecPtr FindImageCodec( const CString& typeName );
 
     private:
 

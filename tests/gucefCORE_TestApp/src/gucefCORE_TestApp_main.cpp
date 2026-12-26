@@ -751,6 +751,9 @@
 /** runs only the suites of the thread pool: cancellation, task retention, pulse requests, delegator wake-up, dedicated tasks */
 #define GUCEF_CORE_TESTAPP_THREAD_POOL_SUITES_ARG    "--thread-pool-suites"
 
+/** runs only the stress suite of the task chains of the thread pool (a quick, repeatable run) */
+#define GUCEF_CORE_TESTAPP_THREAD_POOL_CHAIN_STRESS_ARG    "--thread-pool-chain-stress"
+
 /** runs only the lock stress suite of the thread pool (a repeatable run, a deadlock ends the process with a failure) */
 #define GUCEF_CORE_TESTAPP_THREAD_POOL_LOCK_STRESS_ARG    "--thread-pool-lock-stress"
 
@@ -888,6 +891,16 @@ GUCEF_OSMAIN_BEGIN
             return GUCEF_TESTFW_EXITCODE;
         }
 
+        if ( argc > 1 && 0 == strcmp( argv[ 1 ], GUCEF_CORE_TESTAPP_THREAD_POOL_CHAIN_STRESS_ARG ) )
+        {
+            PerformThreadPoolChainStressTests();
+
+            GUCEF::CORE::CString subsetXmlPath = GUCEF::CORE::RelativePath( "$CURWORKDIR$" );
+            GUCEF::CORE::AppendToPath( subsetXmlPath, "gucefCORE_TestApp_Results.xml" );
+            GUCEF_TESTFW_WRITE_RESULTS( subsetXmlPath.C_String() );
+            return GUCEF_TESTFW_EXITCODE;
+        }
+
         if ( argc > 1 && 0 == strcmp( argv[ 1 ], GUCEF_CORE_TESTAPP_THREAD_POOL_LOCK_STRESS_ARG ) )
         {
             PerformThreadPoolLockStressTests();
@@ -901,6 +914,8 @@ GUCEF_OSMAIN_BEGIN
         if ( argc > 1 && 0 == strcmp( argv[ 1 ], GUCEF_CORE_TESTAPP_THREAD_POOL_SUITES_ARG ) )
         {
             PerformThreadPoolCancellationTests();
+            PerformThreadPoolChainTests();
+            PerformThreadPoolChainStressTests();
             PerformThreadPoolLockStressTests();
             PerformThreadPoolSizingTests();
             PerformTaskMemoryRetentionTests();
@@ -1059,6 +1074,8 @@ GUCEF_OSMAIN_BEGIN
         PerformFreeListTests();
         PerformASyncTests();
         PerformThreadPoolCancellationTests();
+        PerformThreadPoolChainTests();
+        PerformThreadPoolChainStressTests();
         PerformThreadPoolLockStressTests();
         PerformThreadPoolSizingTests();
         PerformTaskMemoryRetentionTests();

@@ -93,6 +93,13 @@ class GUCEF_CORE_PUBLIC_CPP CDataNodeBinarySerializer
 {
     public:
 
+    /** The most levels a DOM can have, the root included: 256, on the web 32. Every level takes stack */
+    static UInt32 GetMaxLevels( void );
+
+    /**
+     *  Serializes the DOM referenced by 'node'
+     *  A DOM of more than GetMaxLevels() levels is refused, as Deserialize() would refuse it
+     */
     static bool Serialize( const CDataNodeBinarySerializerOptions& options ,
                            const CDataNode& node                           , 
                            UInt32 currentTargetOffset                      , 
@@ -102,6 +109,7 @@ class GUCEF_CORE_PUBLIC_CPP CDataNodeBinarySerializer
     /**
      *  Deserializes the binary contents into the DOM referenced by 'node'
      *  Note that the contents of node will be cleared and it will serve as root of the DOM
+     *  Contents of more than GetMaxLevels() levels are refused
      */
     static bool Deserialize( const CDataNodeBinarySerializerOptions& options ,
                              bool linkWherePossible                          ,

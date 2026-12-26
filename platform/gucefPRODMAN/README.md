@@ -6,6 +6,10 @@ Product management for launchers and updaters: the product catalogue, installs a
 
 `CProductManager`, `CProductCatalogue`, `CProductLauncher`; `CUpdateCoordinator`, `CDownloadsManager`; `CStoreIntegrationRegistry`, `CEntitlementProviderRegistry`; `CContentPack`, `CContentSelector`; `CFleetCoordinator`, `CFleetHubService`, `CFleetNodeService`.
 
+## Link to a fleet hub
+
+The section `Hub` of `CUpdateServiceSettings` takes a `plan` for the link to the hub, which also carries the files of the shares of the hub: default `throughput` (README of gucefDRNUTILS).
+
 ## Dependencies and users
 
 - Built as: shared library.

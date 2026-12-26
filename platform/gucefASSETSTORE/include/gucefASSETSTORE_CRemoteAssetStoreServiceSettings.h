@@ -82,6 +82,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CRemoteAssetStoreServiceSettings : public CORE
     CORE::CString clientKind;               /**< told in Hello; default "viewer" */
     CORE::CString clientVersion;            /**< default "0.1.0" */
     UInt32 bulkChannels;                    /**< bulk links (files) beside the control link, 0 to 2; default 1 */
+    DRN::CDRNPlanSettings plan;             /**< section "plan": the machinery of the control link. Without a machinery or preset "balanced" when there are bulk links, else "throughput" (CRemoteServiceConnectionSettings) */
+    DRN::CDRNPlanSettings bulkPlan;         /**< section "bulkPlan": the machinery of the bulk links, which carry the files. Without a machinery or preset "throughput" */
     UInt32 connectTimeoutMs;                /**< Open() waits at most this for the connection; default 20000 */
     UInt32 eventWaitMs;                     /**< an answer waits at most this for the events that came before it; default 2000 */
     UInt32 linkTimeoutMs;                   /**< default 15000 */

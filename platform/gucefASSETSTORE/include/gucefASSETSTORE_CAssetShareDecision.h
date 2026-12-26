@@ -74,8 +74,9 @@ namespace ASSETSTORE {
  *  What the host of the asset store service decides about the bytes of its files when they are read through a share of the DRN resource
  *  facility instead of the blocks of the Files contract: the same CAssetFileServingGate (nothing of its rules is repeated here), asked
  *  for the device of the member as the device registry has it at that call, with the VFS path of the service that the name of the share
- *  stands for. Names and sizes are visible to every role of the share (browsing is not reading, and no entry is hidden: the folders of
- *  packs that a learning role may not read stay listed, only their bytes are refused); the refusal of the gate goes to the member as it is.
+ *  stands for. Names and sizes are visible to every role of the share, but for a learning role: what it may not read is left out of
+ *  listings and is not found by name (the folders of such packs, and what is being written below the staging area). The refusal of the
+ *  gate goes to the member as it is.
  *
  *  The hooks run on the thread of the DRN node, where a query of the catalogue must not happen. The gate asks the service for the
  *  restrictions of the pack that holds a path, and the service keeps that answer per pack folder; this class asks the service whether it
@@ -83,7 +84,11 @@ namespace ASSETSTORE {
  *  the read in plain words (the member may ask again), and has the answer made on a thread of the pool (the restrictions of the pack are
  *  warmed there). The providers of the share (CAssetShareProvider) warm the answer of every file they describe, so a device that browses
  *  before it reads finds it kept. Callers for which the gate needs no look at a pack (the owner without a learning role, the machine role)
- *  are decided at once.
+ *  are decided at once. A licence that cannot be read is answered as one not looked up yet: the member asks again.
+ *
+ *  The listing hooks answer a learning role from the folders of the restricted packs, which the service keeps per catalogue revision
+ *  (CIAssetStoreService::KeepListingRestrictions(), made on the pool). While they are not held for the catalogue as it is, browsing is
+ *  refused for that role (the facility has no way to answer a browse with "ask again"). Other roles cost a look at their roles.
  *
  *  Not owned: the gate and the service must outlive this object. Shutdown() waits for the work queued on the pool.
  */
@@ -94,6 +99,13 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetShareDecision : public DRNUTILS::CIRemot
     CAssetShareDecision( const TAssetStoreServicePtr& service, CAssetFileServingGate& gate, const CORE::CString::StringSet& learningRoles );
 
     virtual ~CAssetShareDecision() GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool MayBrowse( const DRNUTILS::CDeviceRecord& device, const CORE::CString& share, const CORE::CString& name ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool MayListEntry( const DRNUTILS::CDeviceRecord& device, const CORE::CString& share, const CORE::CString& name, bool isDirectory ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** Queues the reading of what the listing hooks answer from, when it is not held */
+    void QueueListingRefresh( void );
 
     /** The VFS path of the service that the root of a share stands for; the share is not known before */
     void SetShareRoot( const CORE::CString& share, const CORE::CString& vfsRoot );
@@ -118,7 +130,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetShareDecision : public DRNUTILS::CIRemot
      *  Has the restrictions of the pack of a VFS path of the service kept (asks the catalogue when it has to): for a thread that may wait, the pool
      *  or a provider of the share. Does nothing for a path of a share that is gone
      */
-    void Warm( const CORE::CString& servicePath );
+    void Warm( const CORE::CString& servicePath );      /**< an empty path: what the listing hooks answer from */
 
     /** Queues the warming of a path on the pool; at most a bounded number of different paths wait; false when it was not queued */
     bool QueueWarm( const CORE::CString& servicePath );

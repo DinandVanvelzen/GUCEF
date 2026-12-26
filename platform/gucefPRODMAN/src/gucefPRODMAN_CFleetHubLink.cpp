@@ -577,6 +577,7 @@ CFleetHubLink::MakeConnectionSettings( void ) const
     if ( settings.reconnectFirstMaxMs > settings.reconnectMaxMs )
         settings.reconnectFirstMaxMs = settings.reconnectMaxMs;
     settings.autoReconnect = true;
+    settings.plan = m_settings.plan;
     settings.lanDiscovery = false;      // the link looks on the local network itself, in the background
     // asked for in the HELLO, so a hub with fleet support offers gucef.patch; one without it is connected all the same
     settings.optionalContracts.push_back( CFleetContract::ContractName );

@@ -71,11 +71,19 @@ class CPluginImageCodecItem : public CIImageCodec
     virtual bool Encode( const CImage& inputImage       ,
                          CORE::CIOAccess& encodedOutput ) GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual bool Encode( const CImage& inputImage       ,
+                         CORE::CIOAccess& encodedOutput ,
+                         const CORE::CValueList& params ) GUCEF_VIRTUAL_OVERRIDE;
+
     virtual bool Decode( CORE::CIOAccess& encodedInput ,
                          CImage& outputImage           ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual bool Encode( CORE::CIOAccess& source ,
                          CORE::CIOAccess& dest   ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool Encode( CORE::CIOAccess& source        ,
+                         CORE::CIOAccess& dest          ,
+                         const CORE::CValueList& params ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual bool Decode( CORE::CIOAccess& source ,
                          CORE::CIOAccess& dest   ) GUCEF_VIRTUAL_OVERRIDE;

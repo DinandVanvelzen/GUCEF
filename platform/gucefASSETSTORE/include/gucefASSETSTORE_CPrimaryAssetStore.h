@@ -564,9 +564,29 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
     /**
      *  The licence restriction flags of the pack whose folder holds a VFS path of a storage location (layout version 2: the folder of the
      *  pack in an area of the location; the legacy layout: the folder of the pack); false when the path is in no pack (the root of a
-     *  location, a folder that is no pack)
+     *  location, a folder that is no pack). A folder "<area>/<site folder>/<pack name>" of any area holds what is of that pack, and
+     *  what is being written below the staging area belongs to no pack the path names: it has noMachineLearning, as it may be of
+     *  any pack.
+     *  A status other than OK means that the catalogue gives no answer now: nothing is to be taken from 'inPack' and 'flags'
+     */
+    TAssetStoreStatus CheckRestrictionsOfVfsPath( const CORE::CString& vfsPath, CORE::CString::StringSet& flags, bool& inPack ) const;
+
+    /**
+     *  CheckRestrictionsOfVfsPath() for a caller that cannot be told that there is no answer: true when the path is in a pack. Without
+     *  an answer it is true with noRedistribution and noMachineLearning, so that the content is kept
      */
     bool GetRestrictionsOfVfsPath( const CORE::CString& vfsPath, CORE::CString::StringSet& flags ) const;
+
+    typedef GUCEF::map< CORE::CString, CORE::CString::StringSet > TFolderRestrictionMap;
+
+    /** The folders of the packs with a licence restriction, as "<root of the location>/<folder of the pack>", with their flags */
+    TAssetStoreStatus GetRestrictedPackFolders( TFolderRestrictionMap& folders ) const;
+
+    /**
+     *  The restrictions of what a name of a listing stands for, from the folders GetRestrictedPackFolders() gave, without asking the
+     *  catalogue. False when the answer takes those folders and 'folders' is GUCEF_NULL. Not for a path of a published project
+     */
+    bool GetRestrictionsOfListedPath( const CORE::CString& vfsPath, const TFolderRestrictionMap* folders, CORE::CString::StringSet& flags ) const;
 
     /** Whether the path is in the folder of a published project, or in that of what a publication of it replaced or writes */
     bool IsProjectPath( const CORE::CString& vfsPath ) const;

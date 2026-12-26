@@ -264,6 +264,9 @@ class GUCEF_VFSPLUGIN_DRN_EXPORT_CPP CDrnBridgeArchive : public VFS::CVfsRemoteA
     const CDrnBridgeSettings& GetSettings( void ) const;
     const CDrnBridgeConnectionPtr& GetConnection( void ) const;
 
+    /** The machinery the mount runs on (CDrnBridgeConnection::GetMachinery()); false when nothing is mounted or the session is not there */
+    bool GetMachinery( CORE::CString& machinery ) const;
+
     /** Handles of the pool: open now, the most there were, closed to make room, opened again for a file read after that */
     UInt32 GetOpenHandleCount( void ) const;
     UInt32 GetPeakOpenHandleCount( void ) const;

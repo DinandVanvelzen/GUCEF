@@ -75,6 +75,7 @@ CRollingFileAccess::CRollingFileAccess( const CString& file ,
     , m_fileMode()
     , m_currentFile()
     , m_currentFileName()
+    , m_hasRolledFileWriteError( false )
     , m_maxRolloverFilesBeforeDeletion( DEFAULT_MAX_ROLLED_FILES )
 {GUCEF_TRACE;
 
@@ -95,6 +96,7 @@ CRollingFileAccess::CRollingFileAccess( void )
     , m_fileMode()
     , m_currentFile()
     , m_currentFileName()
+    , m_hasRolledFileWriteError( false )
     , m_maxRolloverFilesBeforeDeletion( DEFAULT_MAX_ROLLED_FILES )
 {GUCEF_TRACE;
 
@@ -111,6 +113,7 @@ CRollingFileAccess::CRollingFileAccess( const CRollingFileAccess& src )
     , m_fileMode( src.m_fileMode )
     , m_currentFile()
     , m_currentFileName()
+    , m_hasRolledFileWriteError( false )
     , m_maxRolloverFilesBeforeDeletion( src.m_maxRolloverFilesBeforeDeletion )
 {GUCEF_TRACE;
 
@@ -217,6 +220,7 @@ CRollingFileAccess::Open( const CString& file ,
 
     if ( !m_currentFile.Opened() )
     {    
+        m_hasRolledFileWriteError = false;
         m_baseFilename = file;
         m_fileMode = mode;
 
@@ -237,6 +241,7 @@ void
 CRollingFileAccess::Open( void )
 {GUCEF_TRACE;
 
+    m_hasRolledFileWriteError = false;
     m_currentFile.Open();
     m_offset = m_currentFile.Tell();
 }
@@ -353,8 +358,13 @@ CRollingFileAccess::EnforceFileSizeThreshold( void )
 
     if ( m_offset >= m_maxFileSize )
     {
+        // closing writes what is still buffered, so only after it is known whether everything arrived. Opening the
+        // next file starts without errors, the loss has to stay known
         Close();
-        if ( Open( m_baseFilename, m_fileMode.C_String() ) )
+        const bool hasLostData = HasWriteError();
+        const bool isOpened = Open( m_baseFilename, m_fileMode.C_String() );
+        m_hasRolledFileWriteError = hasLostData;
+        if ( isOpened )
         {
             PerformRolledoverFilesCleanup();
         }
@@ -507,7 +517,7 @@ bool
 CRollingFileAccess::HasWriteError( void ) const
 {GUCEF_TRACE;
 
-    return m_currentFile.HasWriteError();
+    return m_hasRolledFileWriteError || m_currentFile.HasWriteError();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -531,6 +541,8 @@ CRollingFileAccess::SetFileToUse( const CString& filename  ,
     UInt32 index = m_currentFileIndex;
     CString actualFilename = GenerateCurrentFilename( filename, index, false );
     bool result = m_currentFile.SetFileToUse( actualFilename, mode, moveIfCurrentlyOpen );
+    if ( result )
+        m_hasRolledFileWriteError = false;
     if ( result && moveIfCurrentlyOpen )
     {
         m_currentFileIndex = index;

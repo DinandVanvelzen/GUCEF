@@ -277,6 +277,24 @@ class GUCEF_CORE_PUBLIC_CPP CTask : public CNotifier ,
 
     void SetTaskStatus( TTaskStatus newStatus );
 
+    /**
+     *  Sets the status unless the task is in an end state already, checked and set as one step: of several threads that
+     *  want to end or to queue a task of a chain one succeeds and the others learn that they did not
+     *
+     *  @return whether the status was set
+     */
+    bool SetTaskStatusIfNotEnded( TTaskStatus newStatus );
+
+    /**
+     *  Sets the status if the current one is the expected one, checked and set as one step
+     *
+     *  @return whether the status was set
+     */
+    bool ReplaceTaskStatus( TTaskStatus expectedStatus, TTaskStatus newStatus );
+
+    /** Passes a status that was set on to the next task of the chain, if any, as far as it means something there */
+    void PassTaskStatusToNextTask( TTaskStatus newStatus );
+
     void SetTaskConsumer( CTaskConsumerPtr taskConsumer );
 
     void SetTaskData( CICloneable* taskData, bool assumeOwnershipOfTaskData );

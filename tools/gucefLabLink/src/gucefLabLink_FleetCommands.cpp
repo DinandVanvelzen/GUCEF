@@ -160,6 +160,7 @@ CFleetCommands::ParseOption( const CORE::CString& arg, const CORE::CString& valu
     else if ( arg == "--patch-listen" ) patch.listenAddress = value;
     else if ( arg == "--patch-host" ) patch.host = value;
     else if ( arg == "--patch-repository" ) patch.repositoryDir = value;
+    else if ( arg == "--patch-machinery" ) patch.machinery = value;
     else if ( arg == "--fleet-pair-seconds" ) options.pairSeconds = CORE::StringToUInt32( value, 0 );
     else if ( arg == "--fleet-wait" ) options.waitSeconds = CORE::StringToUInt32( value, 30 );
     else if ( arg == "--dry-run" ) options.dryRun = true;
@@ -189,7 +190,7 @@ const char*
 CFleetCommands::Usage( void )
 {GUCEF_TRACE;
 
-    return "Patch endpoint (cluster): --no-patch, --patch-port N, --patch-pairing-port N, --patch-listen ADDR, --patch-host HOST, --patch-repository DIR.\n"
+    return "Patch endpoint (cluster): --no-patch, --patch-port N, --patch-pairing-port N, --patch-listen ADDR, --patch-host HOST, --patch-repository DIR, --patch-machinery NAME.\n"
            "Fleet (cluster, act on the running hub): --fleet-pair [--fleet-pair-seconds N], --fleet-devices, --fleet-revoke ID|NAME, --fleet-nodes,\n"
            "  --fleet-order FILE [--dry-run], --fleet-status[=ORDER], --fleet-halt ORDER, --fleet-resume ORDER, --fleet-cancel ORDER, --fleet-wait SECONDS.\n";
 }

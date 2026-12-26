@@ -438,6 +438,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     virtual TAssetStoreStatus GetThumbnails( const CORE::CString::StringVector& assetIds, UInt32 size, CAssetThumbnailPage& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool GetRestrictionsOfPath( const CORE::CString& vfsPath, CORE::CString::StringSet& flags ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual bool TryGetRestrictionsOfPathKept( const CORE::CString& vfsPath, CORE::CString::StringSet& flags, bool& inPack ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual TAssetStoreStatus CheckRestrictionsOfPath( const CORE::CString& vfsPath, CORE::CString::StringSet& flags, bool& inPack ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual TAssetStoreStatus KeepListingRestrictions( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool HasListingRestrictionsKept( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool TryGetListingRestrictionsKept( const CORE::CString& vfsPath, CORE::CString::StringSet& flags ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual bool GetCatalogueDigestOfPath( const CORE::CString& vfsPath, UInt64& sizeBytes, CORE::CString& sha256Hex ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus PutThumbnail( const CORE::CString& commandId, const CAssetThumbnail& thumbnail, CAssetServiceResult& result ) GUCEF_VIRTUAL_OVERRIDE;
     virtual TAssetStoreStatus GetMissingThumbnails( const CORE::CString& rendererId, const CORE::CString& rendererVersion, UInt32 size, UInt32 maxEntries, CAssetThumbnailPage& result ) GUCEF_VIRTUAL_OVERRIDE;
@@ -946,6 +950,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     mutable MT::CMutex m_lock;
     mutable MT::CMutex m_restrictionLock;
     mutable TPathRestrictionMap m_pathRestrictions;
+    mutable GUCEF::map< CORE::CString, CORE::CString::StringSet > m_listingFolders;    /**< the restricted pack folders */
+    mutable UInt64 m_listingRevision;                                                 /**< the catalogue revision of m_listingFolders */
+    mutable bool m_listingKept;
+    mutable TPathRestrictionMap m_projectListing;                                     /**< of published projects: 'revision' is the tick of the read */
     MT::CTAtomic< UInt64 > m_revisionKept;                  /**< m_revision, for the callers that must not wait for m_lock */
     mutable MT::CMutex m_packFilesLock;
     mutable MT::CMutex m_packFilesBuildLock;                /**< one build of the files of a pack at a time: the second finds what the first made */
