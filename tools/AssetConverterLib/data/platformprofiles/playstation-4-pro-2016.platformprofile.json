@@ -1,0 +1,66 @@
+{
+    "defaults": {
+        "engine": "ogre",
+        "video": {
+            "format": "webm:vp9",
+            "maxFps": 30,
+            "maxHeight": 1080,
+            "maxWidth": 1920
+        }
+    },
+    "displayName": "PlayStation 4 Pro",
+    "extends": "console-base",
+    "facts": {
+        "cpu": {
+            "cores": 8,
+            "maxClockMHz": 2100,
+            "threads": 8
+        },
+        "display": {
+            "height": 1440,
+            "refreshHz": 60,
+            "width": 2560
+        },
+        "gpu": {
+            "apis": [
+                "gnm"
+            ]
+        },
+        "memory": {
+            "applicationMiB": 5632,
+            "totalMiB": 8192
+        },
+        "storage": {
+            "installBudgetMiB": 51200,
+            "readMiBPerSecond": 100
+        },
+        "videoDecoders": [
+            {
+                "codec": "vp8",
+                "hardware": false,
+                "maxFps": 30,
+                "maxHeight": 1080,
+                "maxWidth": 1920
+            },
+            {
+                "codec": "vp9",
+                "hardware": false,
+                "maxFps": 30,
+                "maxHeight": 1080,
+                "maxWidth": 1920
+            }
+        ]
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "playstation-4-pro-2016",
+    "platforms": [
+        "playstation4"
+    ],
+    "ratios": {
+        "video": {
+            "kilobitsPerSecond": 6000
+        }
+    },
+    "year": 2016
+}

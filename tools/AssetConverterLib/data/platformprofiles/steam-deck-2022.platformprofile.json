@@ -1,0 +1,91 @@
+{
+    "architectures": [
+        "x86_64"
+    ],
+    "class": "handheld",
+    "defaults": {
+        "video": {
+            "format": "webm:vp9",
+            "maxFps": 60,
+            "maxHeight": 800,
+            "maxWidth": 1280
+        }
+    },
+    "displayName": "Steam Deck",
+    "extends": "pc-base",
+    "facts": {
+        "cpu": {
+            "cores": 4,
+            "maxClockMHz": 3500,
+            "threads": 8
+        },
+        "display": {
+            "height": 800,
+            "refreshHz": 60,
+            "width": 1280
+        },
+        "gpu": {
+            "apis": [
+                "vulkan-1.3",
+                "gl-4.6"
+            ],
+            "textureFamilies": [
+                "bptc",
+                "s3tc"
+            ]
+        },
+        "memory": {
+            "applicationMiB": 10240,
+            "totalMiB": 16384,
+            "unified": true
+        },
+        "storage": {
+            "installBudgetMiB": 51200,
+            "readMiBPerSecond": 2000
+        },
+        "videoDecoders": [
+            {
+                "codec": "vp9",
+                "hardware": true,
+                "maxFps": 60,
+                "maxHeight": 2160,
+                "maxWidth": 3840
+            }
+        ]
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "steam-deck-2022",
+    "platforms": [
+        "linux",
+        "windows"
+    ],
+    "ratios": {
+        "video": {
+            "kilobitsPerSecond": 4000
+        }
+    },
+    "sources": {
+        "facts.cpu.cores": {
+            "kind": "source",
+            "ref": "https://www.steamdeck.com/en/tech"
+        },
+        "facts.cpu.threads": {
+            "kind": "source",
+            "ref": "https://www.steamdeck.com/en/tech"
+        },
+        "facts.display.height": {
+            "kind": "source",
+            "ref": "https://www.steamdeck.com/en/tech"
+        },
+        "facts.display.width": {
+            "kind": "source",
+            "ref": "https://www.steamdeck.com/en/tech"
+        },
+        "facts.memory.totalMiB": {
+            "kind": "source",
+            "ref": "https://www.steamdeck.com/en/tech"
+        }
+    },
+    "year": 2022
+}

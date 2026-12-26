@@ -87,6 +87,7 @@ static const Int32 MaxVerticesPerSection = 8 * 1024 * 1024;
 
 /** The custom versions the layout of the LOD models branches on */
 static const Int32 SKELETALMESH_REMOVE_ENABLE_CLOTH_LOD = 18;      /**< SkeletalMeshCustomVersion: sections lose the cloth LOD byte */
+static const UInt32 ClothMappingBytes = 64;                         /**< per vertex: three times a barycentric coordinate with a distance, four indices, a weight and padding */
 static const Int32 RECOMPUTETANGENT_RUNTIME = 1;                   /**< RecomputeTangentCustomVersion: sections have the recompute tangent flag */
 static const Int32 RECOMPUTETANGENT_VERTEX_COLOR_MASK = 2;         /**< RecomputeTangentCustomVersion: and the vertex colour channel of its mask */
 
@@ -158,18 +159,18 @@ CUnrealSkeletalMeshReader::ReadProperties( const CORE::CDataNode& root, CUnrealS
     const CUnrealObjectProperties properties( root );
     const CORE::CDataNode* skeleton = properties.Find( "Skeleton" );
     if ( GUCEF_NULL != skeleton )
-        mesh.skeletonAsset = CUnrealPackageIndex( skeleton->GetValue().AsInt32() );
+        mesh.SetSkeletonAsset( CUnrealPackageIndex( skeleton->GetValue().AsInt32() ) );
     const CORE::CDataNode* lodSettings = properties.Find( "LODSettings" );
     if ( GUCEF_NULL != lodSettings )
-        mesh.lodSettingsAsset = CUnrealPackageIndex( lodSettings->GetValue().AsInt32() );
-    mesh.morphTargetCount = properties.GetCount( "MorphTargets" );
-    for ( UInt32 i=0; i<mesh.morphTargetCount; ++i )
+        mesh.SetLodSettingsAsset( CUnrealPackageIndex( lodSettings->GetValue().AsInt32() ) );
+    mesh.SetMorphTargetCount( properties.GetCount( "MorphTargets" ) );
+    for ( UInt32 i=0; i<mesh.GetMorphTargetCount(); ++i )
     {
         const CORE::CDataNode* element = properties.Find( "MorphTargets/" + CORE::UInt32ToString( i ) );
         if ( GUCEF_NULL != element )
-            mesh.morphTargetObjects.push_back( CUnrealPackageIndex( element->GetValue().AsInt32() ) );
+            mesh.GetMorphTargetObjects().push_back( CUnrealPackageIndex( element->GetValue().AsInt32() ) );
     }
-    mesh.socketCount = properties.GetCount( "Sockets" );
+    mesh.SetSocketCount( properties.GetCount( "Sockets" ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -189,12 +190,12 @@ CUnrealSkeletalMeshReader::Read( CUnrealPackage& package, UInt32 exportIndex, CU
         m_error = "The export " + CORE::UInt32ToString( exportIndex ) + " is not valid";
         return false;
     }
-    mesh.name = package.GetExports()[ exportIndex ].objectName;
+    mesh.SetName( package.GetExports()[ exportIndex ].objectName );
 
     CUnrealArchiveReader reader;
     if ( !package.OpenExportRange( exportIndex, reader ) )
     {
-        m_error = "The data of the export " + mesh.name + " cannot be opened";
+        m_error = "The data of the export " + mesh.GetName() + " cannot be opened";
         return false;
     }
 
@@ -203,7 +204,7 @@ CUnrealSkeletalMeshReader::Read( CUnrealPackage& package, UInt32 exportIndex, CU
     CUnrealPropertyReader properties( package );
     if ( !properties.ReadExport( reader, root, "SkeletalMesh" ) )
     {
-        m_error = "The properties of " + mesh.name + " cannot be read: " + reader.GetError();
+        m_error = "The properties of " + mesh.GetName() + " cannot be read: " + reader.GetError();
         return false;
     }
     ReadProperties( root, mesh );
@@ -237,12 +238,12 @@ CUnrealSkeletalMeshReader::Read( CUnrealPackage& package, UInt32 exportIndex, CU
     CUnrealStripDataFlags stripFlags;
     if ( !stripFlags.Read( reader ) )
     {
-        m_error = "The native data of " + mesh.name + " is truncated: " + reader.GetError();
+        m_error = "The native data of " + mesh.GetName() + " is truncated: " + reader.GetError();
         return false;
     }
     if ( stripFlags.IsEditorDataStripped() )
     {
-        m_error = "The skeletal mesh " + mesh.name + " has no editor LOD models: its editor data is stripped (cooked content is not supported)";
+        m_error = "The skeletal mesh " + mesh.GetName() + " has no editor LOD models: its editor data is stripped (cooked content is not supported)";
         return false;
     }
 
@@ -277,23 +278,23 @@ CUnrealSkeletalMeshReader::Read( CUnrealPackage& package, UInt32 exportIndex, CU
             reader.ClearError();
             if ( !reader.Seek( nativeStart ) )
                 continue;
-            mesh.materialSlots.clear();
-            mesh.skeleton.Clear();
-            mesh.lods.clear();
+            mesh.GetMaterialSlots().clear();
+            mesh.GetSkeleton().Clear();
+            mesh.GetLods().clear();
             if ( !ReadHeader( package, reader, variant, mesh ) || !ReadChunkedLods( reader, variant, hasVertexColors, mesh ) )
                 continue;
             UInt32 clamped = 0;
-            for ( size_t l=0; l<mesh.lods.size(); ++l )
+            for ( size_t l=0; l<mesh.GetLods().size(); ++l )
             {
-                mesh.lods[ l ].screenSize = l < screenSizes.size() ? screenSizes[ l ] : 0.0f;
-                for ( size_t s=0; s<mesh.lods[ l ].sections.size(); ++s )
+                mesh.GetLods()[ l ].screenSize = l < screenSizes.size() ? screenSizes[ l ] : 0.0f;
+                for ( size_t s=0; s<mesh.GetLods()[ l ].sections.size(); ++s )
                 {
-                    CUnrealSkeletalMesh::SSection& section = mesh.lods[ l ].sections[ s ];
+                    CUnrealSkeletalMesh::SSection& section = mesh.GetLods()[ l ].sections[ s ];
                     if ( l < materialMaps.size() && section.materialIndex < materialMaps[ l ].size() && materialMaps[ l ][ section.materialIndex ] >= 0 )
                         section.materialIndex = (UInt32) materialMaps[ l ][ section.materialIndex ];
-                    if ( section.materialIndex >= mesh.materialSlots.size() )
+                    if ( section.materialIndex >= mesh.GetMaterialSlots().size() )
                     {
-                        section.materialIndex = (UInt32) mesh.materialSlots.size() - 1;
+                        section.materialIndex = (UInt32) mesh.GetMaterialSlots().size() - 1;
                         ++clamped;
                     }
                 }
@@ -312,6 +313,7 @@ CUnrealSkeletalMeshReader::Read( CUnrealPackage& package, UInt32 exportIndex, CU
         const UInt32 skinForm = ( combination / 24 ) % 4;
         variant.importedMeshInfos = ue5 && combination < 24U*4U;
         variant.rawPointsBulkData = !ue5;
+        variant.clothMappingPerLod = ue5;
         variant.influences = skinForms[ skinForm ][ 0 ];
         variant.bones16 = 1 == skinForms[ skinForm ][ 1 ];
         if ( variant.weights16 && variant.influences < CUnrealSkeletalMesh::MaxInfluences )
@@ -323,26 +325,26 @@ CUnrealSkeletalMeshReader::Read( CUnrealPackage& package, UInt32 exportIndex, CU
         reader.ClearError();
         if ( !reader.Seek( nativeStart ) )
             continue;
-        mesh.materialSlots.clear();
-        mesh.skeleton.Clear();
-        mesh.lods.clear();
+        mesh.GetMaterialSlots().clear();
+        mesh.GetSkeleton().Clear();
+        mesh.GetLods().clear();
         if ( !ReadHeader( package, reader, variant, mesh ) )
             continue;
         if ( !ReadLods( reader, variant, mesh ) )
             continue;
         UInt32 clamped = 0;
-        for ( size_t l=0; l<mesh.lods.size(); ++l )
+        for ( size_t l=0; l<mesh.GetLods().size(); ++l )
         {
-            mesh.lods[ l ].screenSize = l < screenSizes.size() ? screenSizes[ l ] : 0.0f;
-            for ( size_t s=0; s<mesh.lods[ l ].sections.size(); ++s )
+            mesh.GetLods()[ l ].screenSize = l < screenSizes.size() ? screenSizes[ l ] : 0.0f;
+            for ( size_t s=0; s<mesh.GetLods()[ l ].sections.size(); ++s )
             {
-                CUnrealSkeletalMesh::SSection& section = mesh.lods[ l ].sections[ s ];
+                CUnrealSkeletalMesh::SSection& section = mesh.GetLods()[ l ].sections[ s ];
                 if ( l < materialMaps.size() && section.materialIndex < materialMaps[ l ].size() && materialMaps[ l ][ section.materialIndex ] >= 0 )
                     section.materialIndex = (UInt32) materialMaps[ l ][ section.materialIndex ];
                 // a section can name a slot the mesh does not have: the last slot is used, as the engine does
-                if ( section.materialIndex >= mesh.materialSlots.size() && !mesh.materialSlots.empty() )
+                if ( section.materialIndex >= mesh.GetMaterialSlots().size() && !mesh.GetMaterialSlots().empty() )
                 {
-                    section.materialIndex = (UInt32) mesh.materialSlots.size() - 1;
+                    section.materialIndex = (UInt32) mesh.GetMaterialSlots().size() - 1;
                     ++clamped;
                 }
             }
@@ -353,10 +355,10 @@ CUnrealSkeletalMeshReader::Read( CUnrealPackage& package, UInt32 exportIndex, CU
                            ", " + CORE::UInt32ToString( variant.influences ) + " influences of " + ( variant.bones16 ? "16" : "8" ) + " bit bones and " + ( variant.weights16 ? "16" : "8" ) + " bit weights, model strip flags " + ( variant.modelStripFlags ? "yes" : "no" ) );
         return true;
     }
-    mesh.materialSlots.clear();
-    mesh.skeleton.Clear();
-    mesh.lods.clear();
-    m_error = "The native data of " + mesh.name + " does not match any known layout of the editor LOD models (the closest layout failed at line " + CORE::UInt32ToString( m_bestLine ) + " after " + CORE::UInt64ToString( m_bestPosition ) + " bytes)";
+    mesh.GetMaterialSlots().clear();
+    mesh.GetSkeleton().Clear();
+    mesh.GetLods().clear();
+    m_error = "The native data of " + mesh.GetName() + " does not match any known layout of the editor LOD models (the closest layout failed at line " + CORE::UInt32ToString( m_bestLine ) + " after " + CORE::UInt64ToString( m_bestPosition ) + " bytes)";
     return false;
 }
 
@@ -369,18 +371,18 @@ CUnrealSkeletalMeshReader::ReadHeader( CUnrealPackage& package, CUnrealArchiveRe
     const bool doubles = package.GetVersions().IsAtLeast( UE5_LARGE_WORLD_COORDINATES );
     // the imported bounds: origin, box extent and sphere radius
     for ( UInt32 i=0; i<3; ++i )
-        mesh.boundsOrigin[ i ] = doubles ? reader.ReadFloat64() : (Float64) reader.ReadFloat32();
+        mesh.SetBoundsOrigin( i, doubles ? reader.ReadFloat64() : (Float64) reader.ReadFloat32() );
     for ( UInt32 i=0; i<3; ++i )
-        mesh.boundsExtent[ i ] = doubles ? reader.ReadFloat64() : (Float64) reader.ReadFloat32();
-    mesh.boundsRadius = doubles ? reader.ReadFloat64() : (Float64) reader.ReadFloat32();
+        mesh.SetBoundsExtent( i, doubles ? reader.ReadFloat64() : (Float64) reader.ReadFloat32() );
+    mesh.SetBoundsRadius( doubles ? reader.ReadFloat64() : (Float64) reader.ReadFloat32() );
 
     const Int32 slotCount = reader.ReadInt32();
     if ( reader.HasError() || slotCount < 0 || slotCount > 4096 || !reader.CheckCount( (UInt64) slotCount, 16, "material slots" ) )
         return Fail( reader, __LINE__ );
-    mesh.materialSlots.resize( (size_t) slotCount );
+    mesh.GetMaterialSlots().resize( (size_t) slotCount );
     for ( Int32 i=0; i<slotCount; ++i )
     {
-        CUnrealSkeletalMesh::SMaterialSlot& slot = mesh.materialSlots[ (size_t) i ];
+        CUnrealSkeletalMesh::SMaterialSlot& slot = mesh.GetMaterialSlots()[ (size_t) i ];
         slot.material = CUnrealPackageIndex( reader.ReadInt32() );
         if ( variant.legacyMaterialSlots )
         {
@@ -407,7 +409,7 @@ CUnrealSkeletalMeshReader::ReadHeader( CUnrealPackage& package, CUnrealArchiveRe
         if ( reader.HasError() )
             return Fail( reader, __LINE__ );
     }
-    return mesh.skeleton.Read( reader, package.GetNames(), package.GetVersions(), 0 == ( package.GetSummary().packageFlags & 0x80000000 ) );
+    return mesh.GetSkeleton().Read( reader, package.GetNames(), package.GetVersions(), 0 == ( package.GetSummary().packageFlags & 0x80000000 ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -425,14 +427,14 @@ CUnrealSkeletalMeshReader::ReadLods( CUnrealArchiveReader& reader, const SVarian
     const Int32 lodCount = reader.ReadInt32();
     if ( reader.HasError() || lodCount < 1 || lodCount > MaxLods || !reader.CheckCount( (UInt64) lodCount, 32, "LOD models" ) )
         return Fail( reader, __LINE__ );
-    mesh.lods.resize( (size_t) lodCount );
+    mesh.GetLods().resize( (size_t) lodCount );
     for ( Int32 l=0; l<lodCount; ++l )
     {
-        mesh.lods[ (size_t) l ].screenSize = 0.0f;
-        if ( !ReadLod( reader, variant, mesh.lods[ (size_t) l ] ) )
+        mesh.GetLods()[ (size_t) l ].screenSize = 0.0f;
+        if ( !ReadLod( reader, variant, mesh.GetLods()[ (size_t) l ] ) )
             return false;
         // the material indices of the sections are checked against the slots when the LOD infos are applied
-        if ( mesh.materialSlots.empty() )
+        if ( mesh.GetMaterialSlots().empty() )
             return Fail( reader, __LINE__ );
     }
     return true;
@@ -638,13 +640,21 @@ CUnrealSkeletalMeshReader::ReadSection( CUnrealArchiveReader& reader, const SVar
         return Fail( reader, __LINE__ );
     section.maxInfluences = (UInt32) maxInfluences;
 
-    // cloth mapping data per LOD: only empty lists are supported
-    const Int32 clothLods = reader.ReadInt32();
+    // the cloth mapping of the vertices: a list per LOD of the cloth in UE 5, one list before. It ties the section to the cloth
+    // simulation of the engine and is not needed: the vertices have bone weights as well
+    section.clothVertexCount = 0;
+    const Int32 clothLods = variant.clothMappingPerLod ? reader.ReadInt32() : 1;
     if ( reader.HasError() || clothLods < 0 || clothLods > MaxLods )
         return Fail( reader, __LINE__ );
     for ( Int32 c=0; c<clothLods; ++c )
-        if ( 0 != reader.ReadInt32() || reader.HasError() )
+    {
+        const Int32 mappingCount = reader.ReadInt32();
+        if ( reader.HasError() || mappingCount < 0 || !reader.CheckCount( (UInt64) mappingCount, ClothMappingBytes, "cloth mapping" ) ||
+             !reader.Skip( (UInt64) mappingCount * ClothMappingBytes ) )
             return Fail( reader, __LINE__ );
+        if ( mappingCount > 0 )
+            section.clothVertexCount = (UInt32) vertexCount;
+    }
     reader.ReadInt16();     // the cloth asset of the section
     CUnrealGuid clothGuid;
     reader.ReadGuid( clothGuid );
@@ -752,13 +762,13 @@ CUnrealSkeletalMeshReader::ReadChunkedLods( CUnrealArchiveReader& reader, const 
 {GUCEF_TRACE;
 
     const Int32 lodCount = reader.ReadInt32();
-    if ( reader.HasError() || lodCount < 1 || lodCount > MaxLods || mesh.materialSlots.empty() )
+    if ( reader.HasError() || lodCount < 1 || lodCount > MaxLods || mesh.GetMaterialSlots().empty() )
         return Fail( reader, __LINE__ );
-    mesh.lods.resize( (size_t) lodCount );
+    mesh.GetLods().resize( (size_t) lodCount );
     for ( Int32 l=0; l<lodCount; ++l )
     {
-        mesh.lods[ (size_t) l ].screenSize = 0.0f;
-        if ( !ReadChunkedLod( reader, variant, hasVertexColors, l + 1 == lodCount, mesh.lods[ (size_t) l ] ) )
+        mesh.GetLods()[ (size_t) l ].screenSize = 0.0f;
+        if ( !ReadChunkedLod( reader, variant, hasVertexColors, l + 1 == lodCount, mesh.GetLods()[ (size_t) l ] ) )
             return false;
     }
     return true;
@@ -776,6 +786,9 @@ class SChunk
     CUnrealSkeletalMesh::TVertexVector vertices;
     CUnrealSkeletalMesh::TUInt16Vector boneMap;
     UInt32 maxInfluences;
+    bool hasCloth;
+
+    SChunk( void ) : baseVertexIndex( 0 ), vertices(), boneMap(), maxInfluences( 0 ), hasCloth( false ) {}
 };
 
 }
@@ -808,6 +821,7 @@ CUnrealSkeletalMeshReader::ReadChunkedLod( CUnrealArchiveReader& reader, const S
         section.triangleCount = reader.ReadUInt32();
         reader.ReadUInt8();     // triangle sorting
         section.castShadow = true;
+        section.clothVertexCount = 0;
         section.disabled = false;
         if ( variant.chunkClothFields )
         {
@@ -876,9 +890,10 @@ CUnrealSkeletalMeshReader::ReadChunkedLod( CUnrealArchiveReader& reader, const S
         {
             // the APEX cloth mapping (64 bytes per vertex), the physical mesh vertices and normals, the cloth asset and its submesh
             const Int32 mappingCount = reader.ReadInt32();
-            if ( reader.HasError() || mappingCount < 0 || !reader.CheckCount( (UInt64) mappingCount, 64, "cloth mapping" ) || !reader.Skip( (UInt64) mappingCount * 64 ) )
+            if ( reader.HasError() || mappingCount < 0 || !reader.CheckCount( (UInt64) mappingCount, ClothMappingBytes, "cloth mapping" ) || !reader.Skip( (UInt64) mappingCount * ClothMappingBytes ) )
                 return Fail( reader, __LINE__ );
             hasClothData = hasClothData || mappingCount > 0;
+            chunk.hasCloth = mappingCount > 0;
             for ( UInt32 a=0; a<2; ++a )
             {
                 const Int32 count = reader.ReadInt32();
@@ -961,6 +976,7 @@ CUnrealSkeletalMeshReader::ReadChunkedLod( CUnrealArchiveReader& reader, const S
         section.vertices = chunk.vertices;
         section.boneMap = chunk.boneMap;
         section.maxInfluences = chunk.maxInfluences;
+        section.clothVertexCount = chunk.hasCloth ? (UInt32) chunk.vertices.size() : 0;
         if ( (UInt64) section.baseIndex + (UInt64) section.triangleCount * 3 > lod.indices.size() )
             return Fail( reader, __LINE__ );
         for ( UInt32 i=0; i<section.triangleCount * 3; ++i )

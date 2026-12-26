@@ -65,11 +65,6 @@
 #define GUCEF_PLUGINGLUE_OGRE_CTERRAINDEFINITION_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CTERRAINDEFINITION_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CGUPTERRAINLAYERARRAYS_H
-#include "pluginglueOGRE_CGupTerrainLayerArrays.h"
-#define GUCEF_PLUGINGLUE_OGRE_CGUPTERRAINLAYERARRAYS_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CGUPTERRAINLAYERARRAYS_H ? */
-
 #ifndef GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
 #include "gucefIMAGE_CPixelMapResampler.h"
 #define GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
@@ -80,10 +75,12 @@
 #define ASSETCONVERTERLIB_CTEXTUREENCODER_H
 #endif /* ASSETCONVERTERLIB_CTEXTUREENCODER_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_CTERRAINMESHBUILDER_H
-#include "pluginglueOGRE_CTerrainMeshBuilder.h"
-#define GUCEF_PLUGINGLUE_OGRE_CTERRAINMESHBUILDER_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_CTERRAINMESHBUILDER_H ? */
+#if !GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT
+  #ifndef GUCEF_PLUGINGLUE_OGRE_CTERRAINMESHBUILDER_H
+  #include "pluginglueOGRE_CTerrainMeshBuilder.h"
+  #define GUCEF_PLUGINGLUE_OGRE_CTERRAINMESHBUILDER_H
+  #endif /* GUCEF_PLUGINGLUE_OGRE_CTERRAINMESHBUILDER_H ? */
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT ? */
 
 #ifndef GUCEF_SFX_CFOLIAGEDEFINITION_H
 #include "gucefSFX_CFoliageDefinition.h"
@@ -95,10 +92,22 @@
 #define GUCEF_ASSETCOOKER_OGRECOMMON_CCOOKEDASSETNAMES_H
 #endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CCOOKEDASSETNAMES_H ? */
 
-#ifndef GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCHECKER_H
-#include "assetcookerOGRE_CMaterialGraphChecker.h"
-#define GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCHECKER_H
-#endif /* GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCHECKER_H ? */
+#ifndef ASSETCONVERTERLIB_CCONVERSIONSIDECAR_H
+#include "AssetConverterLib_CConversionSidecar.h"
+#define ASSETCONVERTERLIB_CCONVERSIONSIDECAR_H
+#endif /* ASSETCONVERTERLIB_CCONVERSIONSIDECAR_H ? */
+
+#if GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT
+  #ifndef GUCEF_ASSETCOOKER_OGRENEXT_CMATERIALGRAPHCHECKER_H
+  #include "assetcookerOGRENEXT_CMaterialGraphChecker.h"
+  #define GUCEF_ASSETCOOKER_OGRENEXT_CMATERIALGRAPHCHECKER_H
+  #endif /* GUCEF_ASSETCOOKER_OGRENEXT_CMATERIALGRAPHCHECKER_H ? */
+#else
+  #ifndef GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCHECKER_H
+  #include "assetcookerOGRE_CMaterialGraphChecker.h"
+  #define GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCHECKER_H
+  #endif /* GUCEF_ASSETCOOKER_OGRE_CMATERIALGRAPHCHECKER_H ? */
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT ? */
 
 #include "assetcookerOGRE_CTerrainCooker.h"
 
@@ -120,7 +129,7 @@
 
 namespace GUCEF {
 namespace ASSETCOOKER {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -128,7 +137,7 @@ namespace OGRE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-static const char* const SourceName = "ogre";
+static const char* const SourceName = GUCEF_ASSETCOOKER_OGRELINE_TARGET_NAME;
 
 /** The extension of a material that holds the height of a terrain layer: heightTexture, heightChannel, heightConstant */
 static const char* const TerrainLayerExtensionName = "GUCEF_terrain_layer";
@@ -286,7 +295,7 @@ static UInt8
 HoleMinimum( Float32 threshold )
 {GUCEF_TRACE;
 
-    return PLUGINGLUE::OGRE::CTerrainDefinition::GetHoleMinimum( threshold );
+    return PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CTerrainDefinition::GetHoleMinimum( threshold );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -356,7 +365,7 @@ CTerrainCooker::CTerrainCooker( OGRECOMMON::COutputNames& names                 
     , m_textureArraySize( 0 )
     , m_writeSlices( true )
     , m_compositeTexelsPerQuad( 2 )
-    , m_formatVersion( PLUGINGLUE::OGRE::CTerrainDefinition::FormatVersion )
+    , m_formatVersion( PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CTerrainDefinition::FormatVersion )
     , m_pictures()
     , m_graphCodec( OGRECOMMON::CDataObjectCook::DefaultCodec )
     , m_collections()
@@ -431,7 +440,7 @@ void
 CTerrainCooker::SetFormatVersion( UInt32 version )
 {GUCEF_TRACE;
 
-    m_formatVersion = 1 == version ? 1 : PLUGINGLUE::OGRE::CTerrainDefinition::FormatVersion;
+    m_formatVersion = 1 == version ? 1 : PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CTerrainDefinition::FormatVersion;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -536,17 +545,17 @@ CTerrainCooker::ReadCookedGrey( void* user, const CORE::CString& resourceName, c
 /*-------------------------------------------------------------------------*/
 
 bool
-CTerrainCooker::CookSlices( PLUGINGLUE::OGRE::CTerrainDefinition& definition, const CORE::CString& subject, TReferenceCallback addReference, void* context,
+CTerrainCooker::CookSlices( PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CTerrainDefinition& definition, const CORE::CString& subject, TReferenceCallback addReference, void* context,
                             CORE::CString::StringVector& references, CORE::CString::StringVector& files )
 {GUCEF_TRACE;
 
-    typedef PLUGINGLUE::OGRE::CTerrainDefinition::SLayer TLayer;
+    typedef PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CTerrainDefinition::CLayer TLayer;
     typedef GUCEF::map< CORE::CString, CORE::CString > TNameMap;
     // a table with aggregate initialisation; the fill is that of the runtime for a layer without the picture
     struct SKind
     {
-        CORE::CString TLayer::* picture;
-        CORE::CString TLayer::* slice;
+        const CORE::CString& ( TLayer::* getPicture )( void ) const;
+        void ( TLayer::* setSlice )( const CORE::CString& value );
         const char* name;
         ASSETCONVERTER::TTextureUsage usage;
         IMAGE::TColourSpace colourSpace;
@@ -555,9 +564,9 @@ CTerrainCooker::CookSlices( PLUGINGLUE::OGRE::CTerrainDefinition& definition, co
     };
     static const SKind kinds[ 3 ] =
     {
-        { &TLayer::albedoSpecular, &TLayer::albedoSpecularSlice, "albedo" , ASSETCONVERTER::TEXTUREUSAGE_COLOUR, IMAGE::COLOURSPACE_SRGB  , IMAGE::IMAGECONTENT_COLOUR   , { 255, 255, 255, 0 }   },
-        { &TLayer::normalHeight  , &TLayer::normalHeightSlice  , "normal" , ASSETCONVERTER::TEXTUREUSAGE_NORMAL, IMAGE::COLOURSPACE_LINEAR, IMAGE::IMAGECONTENT_NORMALMAP, { 128, 128, 255, 255 } },
-        { &TLayer::surface       , &TLayer::surfaceSlice       , "surface", ASSETCONVERTER::TEXTUREUSAGE_COLOUR, IMAGE::COLOURSPACE_LINEAR, IMAGE::IMAGECONTENT_DATA     , { 0, 255, 255, 255 }   }
+        { &TLayer::GetAlbedoSpecular, &TLayer::SetAlbedoSpecularSlice, "albedo" , ASSETCONVERTER::TEXTUREUSAGE_COLOUR, IMAGE::COLOURSPACE_SRGB  , IMAGE::IMAGECONTENT_COLOUR   , { 255, 255, 255, 0 }   },
+        { &TLayer::GetNormalHeight  , &TLayer::SetNormalHeightSlice  , "normal" , ASSETCONVERTER::TEXTUREUSAGE_NORMAL, IMAGE::COLOURSPACE_LINEAR, IMAGE::IMAGECONTENT_NORMALMAP, { 128, 128, 255, 255 } },
+        { &TLayer::GetSurface       , &TLayer::SetSurfaceSlice       , "surface", ASSETCONVERTER::TEXTUREUSAGE_COLOUR, IMAGE::COLOURSPACE_LINEAR, IMAGE::IMAGECONTENT_DATA     , { 0, 255, 255, 255 }   }
     };
     const ASSETCONVERTER::CCookProfile& profile = m_textures.GetProfile();
     CORE::CString written;
@@ -577,14 +586,14 @@ CTerrainCooker::CookSlices( PLUGINGLUE::OGRE::CTerrainDefinition& definition, co
         UInt32 largest = 0;
         for ( size_t l=0; l<definition.layers.size(); ++l )
         {
-            const CORE::CString& name = definition.layers[ l ].*( kind.picture );
+            const CORE::CString& name = ( definition.layers[ l ].*( kind.getPicture ) )();
             CORE::CString problem;
             if ( !name.IsNULLOrEmpty() && ASSETCONVERTER::CTextureBaker::LoadPicture( m_textures.ToVfsPath( name ), pictures[ l ], problem ) && !pictures[ l ].IsNULL() )
                 largest = std::max( largest, std::max( pictures[ l ]->GetWidthInPixels(), pictures[ l ]->GetHeightInPixels() ) );
         }
         if ( 0 == largest )
             continue;
-        UInt32 side = m_textureArraySize > 0 ? m_textureArraySize : PLUGINGLUE::OGRE::CGupTerrainLayerArrays::RoundUpToPowerOfTwo( largest );
+        UInt32 side = m_textureArraySize > 0 ? m_textureArraySize : NextPowerOfTwo( largest );
         while ( profile.maxTextureSize > 0 && side > profile.maxTextureSize )
             side /= 2;
         if ( side < 4 || 0 != side % 4 )
@@ -594,11 +603,11 @@ CTerrainCooker::CookSlices( PLUGINGLUE::OGRE::CTerrainDefinition& definition, co
         for ( size_t l=0; l<definition.layers.size(); ++l )
         {
             TLayer& layer = definition.layers[ l ];
-            const CORE::CString source = pictures[ l ].IsNULL() ? CORE::CString::Empty : layer.*( kind.picture );
+            const CORE::CString source = pictures[ l ].IsNULL() ? CORE::CString::Empty : ( layer.*( kind.getPicture ) )();
             TNameMap::const_iterator known = slices.find( source );
             if ( known != slices.end() )
             {
-                layer.*( kind.slice ) = (*known).second;
+                ( layer.*( kind.setSlice ) )( (*known).second );
                 continue;
             }
             IMAGE::TPixelMapPtr slice;
@@ -629,13 +638,13 @@ CTerrainCooker::CookSlices( PLUGINGLUE::OGRE::CTerrainDefinition& definition, co
             vfs.CreateDir( ASSETCONVERTER::CVfsPaths::FolderOf( path ) );
             if ( !isMade || !vfs.StoreAsFile( path, bytes, 0, true ) )
             {
-                m_report.AddError( SourceName, name, "the compressed slice of the layer " + layer.name + " cannot be written to " + path + ( problem.IsNULLOrEmpty() ? CORE::CString::Empty : ": " + problem ) );
+                m_report.AddError( SourceName, name, "the compressed slice of the layer " + layer.GetName() + " cannot be written to " + path + ( problem.IsNULLOrEmpty() ? CORE::CString::Empty : ": " + problem ) );
                 return false;
             }
             if ( GUCEF_NULL != addReference )
                 addReference( context, name, CORE::CString::StringVector() );
             slices[ source ] = name;
-            layer.*( kind.slice ) = name;
+            ( layer.*( kind.setSlice ) )( name );
             references.push_back( name );
             files.push_back( name );
         }
@@ -649,13 +658,20 @@ CTerrainCooker::CookSlices( PLUGINGLUE::OGRE::CTerrainDefinition& definition, co
 /*-------------------------------------------------------------------------*/
 
 bool
-CTerrainCooker::CookComposites( PLUGINGLUE::OGRE::CTerrainDefinition& definition, const CORE::CString& subject, TReferenceCallback addReference, void* context,
+CTerrainCooker::CookComposites( PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CTerrainDefinition& definition, const CORE::CString& subject, TReferenceCallback addReference, void* context,
                                 CORE::CString::StringVector& references, CORE::CString::StringVector& files )
 {GUCEF_TRACE;
 
+    #if GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT
+
+    definition.compositeTexelsPerQuad = 0;
+    return true;
+
+    #else
+
     m_pictures.clear();
-    PLUGINGLUE::OGRE::CTerrainMeshBuilder builder;
-    PLUGINGLUE::OGRE::CTerrainMeshBuilder::SOptions options;
+    PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CTerrainMeshBuilder builder;
+    PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CTerrainMeshBuilder::SOptions options;
     options.compositeTexelsPerQuad = m_compositeTexelsPerQuad;
     options.colourReader = &CTerrainCooker::ReadCookedColour;
     options.greyReader = &CTerrainCooker::ReadCookedGrey;
@@ -664,17 +680,17 @@ CTerrainCooker::CookComposites( PLUGINGLUE::OGRE::CTerrainDefinition& definition
     UInt32 written = 0;
     for ( size_t p=0; p<definition.pages.size(); ++p )
     {
-        PLUGINGLUE::OGRE::CTerrainDefinition::SPage& page = definition.pages[ p ];
+        PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CTerrainDefinition::CPage& page = definition.pages[ p ];
         GUCEF::vector< UInt8 > rgba;
         UInt32 size = 0;
         CORE::CString problem;
         if ( !builder.ComposePage( definition, (UInt32) p, CORE::CString::Empty, rgba, size, problem ) )
         {
-            m_report.AddWarning( SourceName, subject, "the composite picture of the page " + CORE::UInt32ToString( page.x ) + "," + CORE::UInt32ToString( page.z ) + " cannot be made: the runtime blends it (" + problem + ")" );
+            m_report.AddWarning( SourceName, subject, "the composite picture of the page " + CORE::UInt32ToString( page.GetX() ) + "," + CORE::UInt32ToString( page.GetZ() ) + " cannot be made: the runtime blends it (" + problem + ")" );
             continue;
         }
         const IMAGE::CPixelMap picture( &rgba[ 0 ], size, size, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 );
-        const CORE::CString name = m_names.MakeFileName( m_base + ".p" + CORE::UInt32ToString( page.x ) + "_" + CORE::UInt32ToString( page.z ) + "_composite", "png", "composite" );
+        const CORE::CString name = m_names.MakeFileName( m_base + ".p" + CORE::UInt32ToString( page.GetX() ) + "_" + CORE::UInt32ToString( page.GetZ() ) + "_composite", "png", "composite" );
         const CORE::CString path = m_textures.ToVfsPath( name );
         VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( ASSETCONVERTER::CVfsPaths::FolderOf( path ) );
         if ( !ASSETCONVERTER::CTextureBaker::SavePng( path, picture ) )
@@ -685,7 +701,7 @@ CTerrainCooker::CookComposites( PLUGINGLUE::OGRE::CTerrainDefinition& definition
         }
         if ( GUCEF_NULL != addReference )
             addReference( context, name, CORE::CString::StringVector() );
-        page.composite = name;
+        page.SetComposite( name );
         references.push_back( name );
         files.push_back( name );
         ++written;
@@ -693,6 +709,86 @@ CTerrainCooker::CookComposites( PLUGINGLUE::OGRE::CTerrainDefinition& definition
     definition.compositeTexelsPerQuad = written > 0 ? m_compositeTexelsPerQuad : 0;
     m_pictures.clear();
     return true;
+
+    #endif /* GUCEF_PLUGINGLUE_OGRECOMMON_IS_OGRENEXT ? */
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTerrainCooker::SetSettings( const CORE::CDataNode& settings )
+{GUCEF_TRACE;
+
+    SetMaxLayers( settings.GetAttributeValueOrChildValueByName( "terrainMaxLayers" ).AsUInt32( DefaultMaxLayers ) );
+    SetTextureArraySize( settings.GetAttributeValueOrChildValueByName( "terrainTextureArraySize" ).AsUInt32( 0 ) );
+    SetWriteSlices( settings.GetAttributeValueOrChildValueByName( "terrainLayerSlices" ).AsBool( true ) );
+    SetCompositeTexelsPerQuad( settings.GetAttributeValueOrChildValueByName( "terrainCompositeTexelsPerQuad" ).AsUInt32( 2 ) );
+    SetFormatVersion( settings.GetAttributeValueOrChildValueByName( "terrainFormatVersion" ).AsUInt32( 2 ) );
+    SetGraphCodec( settings.GetAttributeValueOrChildValueByName( OGRECOMMON::CDataObjectCook::CodecSetting ).AsString( OGRECOMMON::CDataObjectCook::DefaultCodec ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTerrainCooker::CookScene( const ASSETCONVERTER::CAssetScene& scene                                 ,
+                           const CORE::CDataNode& sidecar                                           ,
+                           const CORE::CString& foliageFile                                         ,
+                           const ASSETCONVERTER::CAssetGrassType::TGrassTypeVector& grassTypes      ,
+                           OGRECOMMON::CIScenePropertySink& properties                              ,
+                           CORE::CString::StringVector& definitions                                 ,
+                           TFileCallback addFile                                                    ,
+                           TReferenceCallback addReference                                          ,
+                           void* context                                                            )
+{GUCEF_TRACE;
+
+    GUCEF::vector< ASSETCONVERTER::CAssetTerrain > terrains;
+    GUCEF::vector< Int32 > terrainNodes;
+    if ( !ASSETCONVERTER::CConversionSidecar::ReadTerrains( sidecar, terrains, terrainNodes ) )
+        m_report.AddWarning( SourceName, m_names.GetAssetStem(), "a terrain of the sidecar cannot be read" );
+    if ( terrains.empty() && !scene.terrains.empty() )
+    {
+        terrains = scene.terrains;
+        terrainNodes.assign( terrains.size(), -1 );
+    }
+    if ( terrains.empty() )
+        return true;
+    if ( scene.parameterCollections.empty() )
+    {
+        GUCEF::vector< ASSETCONVERTER::CAssetParameterCollection > collections;
+        if ( ASSETCONVERTER::CConversionSidecar::ReadParameterCollections( sidecar, collections ) )
+            SetParameterCollections( collections );
+    }
+    bool isDone = true;
+    for ( size_t t=0; t<terrains.size(); ++t )
+    {
+        Int32 node = terrainNodes[ t ];
+        if ( node < 0 || (size_t) node >= scene.nodes.size() )
+        {
+            node = -1;
+            for ( size_t n=0; n<scene.nodes.size() && node < 0; ++n )
+                if ( scene.nodes[ n ].terrain == (Int32) t )
+                    node = (Int32) n;
+        }
+        CORE::CString definitionName;
+        CORE::CString::StringVector files;
+        if ( !Cook( terrains[ t ], scene, foliageFile, grassTypes, definitionName, files, addFile, addReference, context ) )
+        {
+            isDone = false;
+            continue;
+        }
+        definitions.push_back( definitionName );
+        if ( node < 0 )
+        {
+            m_report.AddWarning( SourceName, terrains[ t ].name, "the node of the terrain is not in the intermediate: the scene does not name its definition" );
+            continue;
+        }
+        properties.SetNodeProperty( (UInt32) node, "str", "terrain", definitionName );
+        if ( 0.0f != m_offset[ 0 ] )
+            properties.SetNodeProperty( (UInt32) node, "float", "terrainOffsetX", CORE::FloatToString( m_offset[ 0 ] ) );
+        if ( 0.0f != m_offset[ 1 ] )
+            properties.SetNodeProperty( (UInt32) node, "float", "terrainOffsetZ", CORE::FloatToString( m_offset[ 1 ] ) );
+    }
+    return isDone;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1458,7 +1554,7 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
                       void* context                                                             )
 {GUCEF_TRACE;
 
-    typedef PLUGINGLUE::OGRE::CTerrainDefinition TDefinition;
+    typedef PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CTerrainDefinition TDefinition;
 
     m_offset[ 0 ] = m_offset[ 1 ] = 0.0f;
     m_addReference = addReference;
@@ -1633,21 +1729,21 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
     for ( size_t l=0; l<layerCount; ++l )
     {
         const ASSETCONVERTER::CAssetTerrainLayer& source = terrain.layers[ l ];
-        TDefinition::SLayer layer;
-        layer.name = source.name;
+        TDefinition::CLayer layer;
+        layer.SetName( source.name );
         SLayerTextures textures;
         if ( !CookLayerTextures( source, scene, textures ) )
         {
             m_report.AddError( SourceName, subject, "the textures of the terrain layer " + source.name + " cannot be made: not cooked" );
             return false;
         }
-        layer.albedoSpecular = textures.albedoSpecular;
-        layer.normalHeight = textures.normalHeight;
-        layer.surface = textures.surface;
-        references.push_back( layer.albedoSpecular );
-        references.push_back( layer.normalHeight );
-        if ( !layer.surface.IsNULLOrEmpty() )
-            references.push_back( layer.surface );
+        layer.SetAlbedoSpecular( textures.albedoSpecular );
+        layer.SetNormalHeight( textures.normalHeight );
+        layer.SetSurface( textures.surface );
+        references.push_back( layer.GetAlbedoSpecular() );
+        references.push_back( layer.GetNormalHeight() );
+        if ( !layer.GetSurface().IsNULLOrEmpty() )
+            references.push_back( layer.GetSurface() );
 
         // the surface from the material graph of the layer: the graph, its textures and its collections
         const ASSETCONVERTER::CAssetMaterial* graphMaterial = FindLayerMaterial( source, scene );
@@ -1656,7 +1752,7 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
             OGRECOMMON::CMaterialGraphCook::SCookedGraph cooked;
             if ( graphs.CookTerrainLayer( base + "." + source.name, *graphMaterial, cooked ) )
             {
-                layer.materialGraph = cooked.resource;
+                layer.SetMaterialGraph( cooked.resource );
                 references.push_back( cooked.resource );
                 for ( size_t f=0; f<cooked.files.size(); ++f )
                     if ( cooked.files[ f ] != cooked.resource )
@@ -1679,28 +1775,28 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
             repeat = spacing * 8.0f;
         if ( !( repeatOther > 0.0f ) || fabsf( repeatOther - repeat ) <= 0.001f * repeat )
             repeatOther = 0.0f;
-        layer.repeat = repeat;
-        layer.repeatZ = repeatOther;
-        layer.offset[ 0 ] = grid.transposed ? source.offset[ 1 ] : source.offset[ 0 ];
-        layer.offset[ 1 ] = grid.transposed ? source.offset[ 0 ] : source.offset[ 1 ];
+        layer.SetRepeat( repeat );
+        layer.SetRepeatZ( repeatOther );
+        layer.SetOffset( 0, grid.transposed ? source.offset[ 1 ] : source.offset[ 0 ] );
+        layer.SetOffset( 1, grid.transposed ? source.offset[ 0 ] : source.offset[ 1 ] );
         // swapping the axes mirrors the plane: the rotation turns the other way
-        layer.rotation = grid.transposed ? -source.rotation : source.rotation;
+        layer.SetRotation( grid.transposed ? -source.rotation : source.rotation );
         // an alpha layer: its painted weight is its opacity, lerped over the other layers by the runtime
         alpha[ l ] = source.noWeightBlend || ASSETCONVERTER::TERRAINBLEND_ALPHA == source.blendMode;
         if ( alpha[ l ] )
         {
-            layer.blend = TDefinition::BlendAlpha;
+            layer.SetBlend( TDefinition::BlendAlpha );
         }
         else
         {
             switch ( source.blendMode )
             {
-                case ASSETCONVERTER::TERRAINBLEND_HEIGHT: layer.blend = TDefinition::BlendHeight; break;
-                case ASSETCONVERTER::TERRAINBLEND_HEIGHTTRANSITION: layer.blend = TDefinition::BlendHeightTransition; break;
-                default: layer.blend = TDefinition::BlendWeight; break;
+                case ASSETCONVERTER::TERRAINBLEND_HEIGHT: layer.SetBlend( TDefinition::BlendHeight ); break;
+                case ASSETCONVERTER::TERRAINBLEND_HEIGHTTRANSITION: layer.SetBlend( TDefinition::BlendHeightTransition ); break;
+                default: layer.SetBlend( TDefinition::BlendWeight ); break;
             }
         }
-        layer.heightTransition = source.heightTransition >= 0.0f ? source.heightTransition : 0.0f;
+        layer.SetHeightTransition( source.heightTransition >= 0.0f ? source.heightTransition : 0.0f );
 
         const CORE::CDataNode* grassList = source.extras.FindChild( "grassTypes" );
         if ( GUCEF_NULL != grassList )
@@ -1711,7 +1807,7 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
                 const CORE::CString vfsPath = entry->GetAttributeValueOrChildValueByName( "vfsPath" ).AsString();
                 const Int32 grass = foliageFile.IsNULLOrEmpty() ? -1 : FindGrassType( grassTypes, reference );
                 if ( grass >= 0 )
-                    layer.grassTypes.push_back( grassTypes[ grass ].name );
+                    layer.GetGrassTypes().push_back( grassTypes[ grass ].name );
                 SGrassLink link;
                 const bool linked = MakeGrassLink( reference, vfsPath, foliageFile, grassTypes, link );
                 if ( linked )
@@ -1747,16 +1843,16 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
     }
     if ( definition.layers.empty() )
     {
-        TDefinition::SLayer layer;
-        layer.name = "default";
+        TDefinition::CLayer layer;
+        layer.SetName( "default" );
         SLayerTextures textures;
         if ( !MakeFlatTextures( GUCEF_NULL, textures ) )
             return false;
-        layer.albedoSpecular = textures.albedoSpecular;
-        layer.normalHeight = textures.normalHeight;
-        layer.repeat = spacing * 8.0f;
-        references.push_back( layer.albedoSpecular );
-        references.push_back( layer.normalHeight );
+        layer.SetAlbedoSpecular( textures.albedoSpecular );
+        layer.SetNormalHeight( textures.normalHeight );
+        layer.SetRepeat( spacing * 8.0f );
+        references.push_back( layer.GetAlbedoSpecular() );
+        references.push_back( layer.GetNormalHeight() );
         definition.layers.push_back( layer );
         weights.push_back( GUCEF::vector< UInt8 >( (size_t) nx * nz, 0 ) );
         alpha.push_back( false );
@@ -1843,10 +1939,10 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
                 ++droppedPages[ left[ d ] ];
             }
 
-            TDefinition::SPage page;
-            page.x = px;
-            page.z = pz;
-            page.layers = kept;
+            TDefinition::CPage page;
+            page.SetX( px );
+            page.SetZ( pz );
+            page.SetLayers( kept );
             pageLayers.push_back( kept );
             const size_t n = kept.size();
             GUCEF::vector< GUCEF::vector< UInt8 > > images( n > 1 ? n - 1 : 0, GUCEF::vector< UInt8 >( cells.size() ) );
@@ -1872,7 +1968,7 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
                 const CORE::CString name = m_names.MakeFileName( pageStem + "_l" + CORE::UInt32ToString( kept[ k ] ), "png", "blend" );
                 if ( !WriteGreyPicture( name, images[ k - 1 ], side, side, addReference, context ) )
                     return false;
-                page.blend.push_back( name );
+                page.GetBlend().push_back( name );
                 references.push_back( name );
                 files.push_back( name );
             }
@@ -1885,7 +1981,7 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
                     const CORE::CString name = m_names.MakeFileName( pageStem + "_holes", "png", "holes" );
                     if ( !WriteGreyPicture( name, pageHoles, holeSide, holeSide, addReference, context ) )
                         return false;
-                    page.holes = name;
+                    page.SetHoles( name );
                     references.push_back( name );
                     files.push_back( name );
                 }
@@ -1913,19 +2009,19 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
     {
         for ( size_t k=0; k<layerLinks[ l ].size(); ++k )
         {
-            TDefinition::SGrassLink link;
-            link.foliage = layerLinks[ l ][ k ].foliage;
-            link.grassType = layerLinks[ l ][ k ].grassType;
-            definition.layers[ l ].grass.push_back( link );
+            TDefinition::CGrassLink link;
+            link.SetFoliage( layerLinks[ l ][ k ].foliage );
+            link.SetGrassType( layerLinks[ l ][ k ].grassType );
+            definition.layers[ l ].GetGrass().push_back( link );
         }
     }
     for ( size_t e=0; e<grassEntries.size(); ++e )
     {
-        TDefinition::SGrassMap map;
-        map.grass.foliage = grassEntries[ e ].link.foliage;
-        map.grass.grassType = grassEntries[ e ].link.grassType;
-        map.mode = grassEntries[ e ].mode;
-        map.pages = grassEntries[ e ].pages;
+        TDefinition::CGrassMap map;
+        map.GetGrass().SetFoliage( grassEntries[ e ].link.foliage );
+        map.GetGrass().SetGrassType( grassEntries[ e ].link.grassType );
+        map.SetMode( grassEntries[ e ].mode );
+        map.SetPages( grassEntries[ e ].pages );
         definition.grassMaps.push_back( map );
     }
 
@@ -1963,20 +2059,20 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
         for ( UInt32 j=0; j<resolution; ++j )
             for ( UInt32 i=0; i<resolution; ++i )
                 density[ (size_t) j * resolution + i ] = texels[ (size_t) cellsGrid.CellIndex( i, j ) * channels ];
-        TDefinition::SDetail detail;
-        detail.name = detailName;
-        detail.grassType = grassTypes[ grass ].name;
-        detail.resolution = resolution;
-        detail.mode = ASSETCONVERTER::CAssetTerrainDetailLayer::DENSITYMODE_COVERAGE == source.mode ? TDefinition::DensityCoverage : TDefinition::DensityInstanceCount;
-        detail.densityScale = source.densityScale >= 0.0f ? source.densityScale : 0.0f;
-        detail.extent[ 0 ] = extentX;
-        detail.extent[ 1 ] = extentZ;
-        detail.visibleTo = source.cullEnd > 0.0f ? source.cullEnd : 0.0f;
-        detail.density = m_names.MakeFileName( base + "_detail_" + CORE::UInt32ToString( (UInt32) d ), "png", "detail" );
-        if ( !WriteGreyPicture( detail.density, density, resolution, resolution, addReference, context ) )
+        TDefinition::CDetail detail;
+        detail.SetName( detailName );
+        detail.SetGrassType( grassTypes[ grass ].name );
+        detail.SetResolution( resolution );
+        detail.SetMode( ASSETCONVERTER::CAssetTerrainDetailLayer::DENSITYMODE_COVERAGE == source.mode ? TDefinition::DensityCoverage : TDefinition::DensityInstanceCount );
+        detail.SetDensityScale( source.densityScale >= 0.0f ? source.densityScale : 0.0f );
+        detail.SetExtent( 0, extentX );
+        detail.SetExtent( 1, extentZ );
+        detail.SetVisibleTo( source.cullEnd > 0.0f ? source.cullEnd : 0.0f );
+        detail.SetDensity( m_names.MakeFileName( base + "_detail_" + CORE::UInt32ToString( (UInt32) d ), "png", "detail" ) );
+        if ( !WriteGreyPicture( detail.GetDensity(), density, resolution, resolution, addReference, context ) )
             return false;
-        references.push_back( detail.density );
-        files.push_back( detail.density );
+        references.push_back( detail.GetDensity() );
+        files.push_back( detail.GetDensity() );
         definition.details.push_back( detail );
     }
 
@@ -2006,9 +2102,9 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
         {
             if ( 0 == droppedPages[ l ] )
                 continue;
-            names += ( names.IsNULLOrEmpty() ? "" : ", " ) + definition.layers[ l ].name;
+            names += ( names.IsNULLOrEmpty() ? "" : ", " ) + definition.layers[ l ].GetName();
             const Float64 share = painted > 0.0 ? dropped[ l ] / painted * 100.0 : 0.0;
-            shares += ( shares.IsNULLOrEmpty() ? "" : ", " ) + definition.layers[ l ].name + " " + CORE::DoubleToString( floor( share * 10.0 + 0.5 ) / 10.0 ) + "%";
+            shares += ( shares.IsNULLOrEmpty() ? "" : ", " ) + definition.layers[ l ].GetName() + " " + CORE::DoubleToString( floor( share * 10.0 + 0.5 ) / 10.0 ) + "%";
             pagesAffected = pagesAffected > droppedPages[ l ] ? pagesAffected : droppedPages[ l ];
         }
         if ( !names.IsNULLOrEmpty() )
@@ -2054,7 +2150,7 @@ CTerrainCooker::Cook( const ASSETCONVERTER::CAssetTerrain& terrain              
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace ASSETCOOKER */
 }; /* namespace GUCEF */
 

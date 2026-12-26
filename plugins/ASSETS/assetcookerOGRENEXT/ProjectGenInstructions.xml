@@ -1,0 +1,7 @@
+<PROJECTGENERATOR>
+  <INCLUDES PLATFORM="ALL">
+    <ITEM NAME="../assetcookerOGRE/include/assetcookerOGRE_ogreline.h" TYPE="FILE" />
+    <ITEM NAME="../assetcookerOGRE/include/assetcookerOGRE_CTerrainCooker.h" TYPE="FILE" />
+    <ITEM NAME="../assetcookerOGRE/src/assetcookerOGRE_CTerrainCooker.cpp" TYPE="FILE" />
+  </INCLUDES>
+</PROJECTGENERATOR>

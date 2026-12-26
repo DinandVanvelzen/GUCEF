@@ -1,0 +1,25 @@
+{
+    "base": true,
+    "displayName": "Base: iOS and iPadOS",
+    "extends": "mobile-base",
+    "facts": {
+        "gpu": {
+            "apis": [
+                "metal-3"
+            ],
+            "textureFamilies": [
+                "astc",
+                "etc2"
+            ]
+        }
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "ios-base",
+    "sources": {
+        "facts.gpu.textureFamilies": {
+            "kind": "source",
+            "ref": "https://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf"
+        }
+    }
+}

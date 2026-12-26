@@ -1,0 +1,68 @@
+{
+    "defaults": {
+        "video": {
+            "format": "webm:vp9",
+            "maxFps": 30,
+            "maxHeight": 2160,
+            "maxWidth": 3840
+        }
+    },
+    "displayName": "Xbox Series X",
+    "extends": "console-base",
+    "facts": {
+        "cpu": {
+            "cores": 8,
+            "maxClockMHz": 3800,
+            "threads": 16
+        },
+        "display": {
+            "height": 2160,
+            "refreshHz": 120,
+            "width": 3840
+        },
+        "gpu": {
+            "apis": [
+                "d3d12"
+            ]
+        },
+        "memory": {
+            "applicationMiB": 13824,
+            "totalMiB": 16384
+        },
+        "storage": {
+            "installBudgetMiB": 102400,
+            "readMiBPerSecond": 2400
+        },
+        "videoDecoders": [
+            {
+                "codec": "vp9",
+                "hardware": false,
+                "maxFps": 30,
+                "maxHeight": 2160,
+                "maxWidth": 3840
+            }
+        ]
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "xbox-series-x-2020",
+    "platforms": [
+        "xboxseries"
+    ],
+    "ratios": {
+        "video": {
+            "kilobitsPerSecond": 20000
+        }
+    },
+    "sources": {
+        "facts.cpu": {
+            "kind": "source",
+            "ref": "https://www.xbox.com/en-CA/consoles/xbox-series-x"
+        },
+        "facts.memory.applicationMiB": {
+            "kind": "source",
+            "ref": "https://www.videogameschronicle.com/news/xbox-series-x-full-hardware-specs/ (search summary)"
+        }
+    },
+    "year": 2020
+}

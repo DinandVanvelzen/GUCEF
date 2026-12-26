@@ -56,7 +56,16 @@ The settings are those of the cook profile (`CCookProfile` of `AssetConverterLib
 - `minLod` of the profile, or the MinLod of the LOD settings of an asset, leaves out the first levels. Of a mesh with generated levels the
   reduced level takes the place of the full detail, and the vertices that no level uses are not written. `minLod` of the
   `.meshlod.json` file says how many levels are missing.
-- The rules `generator` of the `lod` settings hold for the mesh LOD generator; `minimumSaving` (0.2) leaves out a level of a reduction table that saves
+- The levels that a source does not have are made by the mesh simplifier of `AssetConverterLib` (`CMeshSimplifier`): it weighs the normals, the texture
+  coordinates, the skin and the morph targets beside the surface, keeps seams and the borders between materials closed, and merges the leaf
+  cards of foliage into larger ones. `"method": "engine"` in the rules `generator` of the `lod` settings asks for the generator of Ogre instead, and so
+  does an option that only that generator has. The weights of the simplifier are in the child `simplifier`.
+- The mesh LOD generator of Ogre picks triangles between the vertices of the mesh, by position. A triangle that then has its corners in different
+  islands of the texture gets the texture coordinates of the island that fits the surface below it best (`CLevelTextureFitter` of
+  `AssetConverterLib`). Corners that have no vertex of that island get one more vertex of the submesh; triangles and levels share them. The
+  number of triangles and their places stay those of the generator, and a mesh whose levels lie over no seam keeps its vertices. A coarse
+  triangle over many small islands shows one of them, so a texture of fewer, larger islands gives better levels.
+- The other rules `generator` of the `lod` settings hold for the mesh LOD generator of Ogre; `minimumSaving` (0.2) leaves out a level of a reduction table that saves
   less than that part of the triangles. They are described in `assetcookerOGRECOMMON_CLodGeneratorSettings.h`.
 
 ## Materials

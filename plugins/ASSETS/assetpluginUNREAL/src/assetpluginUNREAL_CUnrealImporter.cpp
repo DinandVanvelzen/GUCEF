@@ -466,7 +466,11 @@ CUnrealImporter::GetVersion( void ) const
     // 16: repeats, cooldowns, time limits, forced results and environment queries of behavior trees as runtime types, composites
     //     without a counterpart with their children, the places and comments of the editor graph and the descriptions of the
     //     Blueprint tasks, decorators and services as data objects
-    return 16;
+    // 17: the textures and factors of materials from the material graph, more names of texture parameters, textures built from channels,
+    //     the raw animation tracks of engine 5.0 and 5.1, skeletal meshes with sections that a cloth simulation moves
+    // 18: PNG sources of BGRA pixels are written with red first
+    // 19: the static switches of material instances of the engine versions 4 to 5.1
+    return 19;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -724,14 +728,14 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                 const UInt32 morphCount = morphReader.ReadAll( package, (UInt32) i, mesh );
                 for ( size_t n=0; n<morphReader.GetNotes().size(); ++n )
                     report.AddInfo( "unreal", exports[ i ].objectName, morphReader.GetNotes()[ n ] );
-                if ( morphCount > 0 || mesh.morphTargetCount > 0 )
+                if ( morphCount > 0 || mesh.GetMorphTargetCount() > 0 )
                 {
                     UInt64 deltaCount = 0;
-                    for ( size_t t=0; t<mesh.morphTargets.size(); ++t )
-                        if ( !mesh.morphTargets[ t ].lods.empty() )
-                            deltaCount += mesh.morphTargets[ t ].lods[ 0 ].size();
+                    for ( size_t t=0; t<mesh.GetMorphTargets().size(); ++t )
+                        if ( !mesh.GetMorphTargets()[ t ].lods.empty() )
+                            deltaCount += mesh.GetMorphTargets()[ t ].lods[ 0 ].size();
                     report.AddInfo( "unreal", exports[ i ].objectName, CORE::UInt32ToString( morphCount ) + " morph targets read (" + CORE::UInt64ToString( deltaCount ) + " deltas on LOD 0), " +
-                                    CORE::UInt32ToString( mesh.morphTargetCount ) + " declared" );
+                                    CORE::UInt32ToString( mesh.GetMorphTargetCount() ) + " declared" );
                 }
             }
             if ( state.assemble )
@@ -743,15 +747,15 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                 state.pending.push_back( item );
                 continue;
             }
-            GUCEF::vector< Int32 > slotMaterials( mesh.materialSlots.size(), -1 );
+            GUCEF::vector< Int32 > slotMaterials( mesh.GetMaterialSlots().size(), -1 );
             CUnrealMaterialImporter::AddMaterialsOfMesh( package, mesh, *state.resolver, scene, report, slotMaterials );
             UInt32 rootNode = 0;
             if ( CUnrealSkeletalMeshConverter::AddToScene( mesh, slotMaterials, scene, report, rootNode ) )
             {
                 ++state.meshCount;
-                CUnrealSocketReader::AddToScene( package, (UInt32) i, mesh.skeletonAsset, *state.resolver, rootNode, scene, report );
-                CUnrealSkeletonRigFacts::AddOfMesh( package, (UInt32) i, mesh.skeletonAsset, *state.resolver, scene, report );
-                CUnrealLodSettingsConverter::AddToScene( package, (UInt32) i, mesh.lodSettingsAsset, mesh.skeleton, *state.resolver, rootNode, scene, report );
+                CUnrealSocketReader::AddToScene( package, (UInt32) i, mesh.GetSkeletonAsset(), *state.resolver, rootNode, scene, report );
+                CUnrealSkeletonRigFacts::AddOfMesh( package, (UInt32) i, mesh.GetSkeletonAsset(), *state.resolver, scene, report );
+                CUnrealLodSettingsConverter::AddToScene( package, (UInt32) i, mesh.GetLodSettingsAsset(), mesh.GetSkeleton(), *state.resolver, rootNode, scene, report );
                 CUnrealCollisionConverter::AddPhysicsAssetColliders( package, (UInt32) i, *state.resolver, rootNode, scene, report );
             }
             continue;
@@ -786,9 +790,9 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                 for ( size_t l=0; l<lods.size(); ++l )
                     simVertices += CUnrealOutfitConverter::GetSimVertexCount( lods[ l ] );
                 for ( size_t n=0; n<notes.size(); ++n )
-                    report.AddInfo( "unreal", item->mesh.name, notes[ n ] );
+                    report.AddInfo( "unreal", item->mesh.GetName(), notes[ n ] );
                 if ( 0 == simVertices )
-                    report.AddInfo( "unreal", item->mesh.name, exports[ i ].objectName + ": render-only outfit (no simulation mesh), skinned with all its influences" );
+                    report.AddInfo( "unreal", item->mesh.GetName(), exports[ i ].objectName + ": render-only outfit (no simulation mesh), skinned with all its influences" );
                 if ( state.assemble )
                 {
                     item->packageFile = vfsPath;
@@ -810,7 +814,7 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                     state.pending.push_back( item );
                     continue;
                 }
-                GUCEF::vector< Int32 > slotMaterials( item->mesh.materialSlots.size(), -1 );
+                GUCEF::vector< Int32 > slotMaterials( item->mesh.GetMaterialSlots().size(), -1 );
                 CUnrealMaterialImporter::AddMaterialsOfMesh( package, item->mesh, *state.resolver, scene, report, slotMaterials );
                 UInt32 rootNode = 0;
                 const UInt32 meshFirst = (UInt32) scene.meshes.size();
@@ -823,7 +827,7 @@ ImportPackageFile( const CORE::CString& vfsPath, SImportState& state )
                         if ( 0 == CUnrealOutfitConverter::GetSimVertexCount( lods[ l ] ) )
                             continue;
                         GUCEF::vector< UInt32 > colliderNodes;
-                        CUnrealCollisionConverter::AddPhysicsAssetCollidersOfPath( CUnrealOutfitConverter::GetPhysicsAssetPath( lods[ l ] ), item->mesh.name, *state.resolver, rootNode, scene, report, colliderNodes );
+                        CUnrealCollisionConverter::AddPhysicsAssetCollidersOfPath( CUnrealOutfitConverter::GetPhysicsAssetPath( lods[ l ] ), item->mesh.GetName(), *state.resolver, rootNode, scene, report, colliderNodes );
                         Int32 clothIndex = -1;
                         CUnrealOutfitConverter::AddCloth( outfit, p, l, meshFirst + l, (UInt32) scene.skins.size() - 1, colliderNodes, GUCEF_NULL, scene, report, clothIndex );
                     }
@@ -1638,7 +1642,7 @@ AddGroomsOfCharacter( const CUnrealCharacterAssembler::SResult& assembly, const 
             const ASSETCONVERTER::CAssetSubMesh& target = scene.meshes[ (size_t) bodyMesh ].subMeshes[ (size_t) subMesh ];
             const SPendingMesh* template_ = GUCEF_NULL;
             for ( size_t i=0; i<state.pending.size() && GUCEF_NULL == template_; ++i )
-                if ( state.pending[ i ]->packageName == sourcePackage && state.pending[ i ]->outfitClass.IsNULLOrEmpty() && !state.pending[ i ]->mesh.lods.empty() )
+                if ( state.pending[ i ]->packageName == sourcePackage && state.pending[ i ]->outfitClass.IsNULLOrEmpty() && !state.pending[ i ]->mesh.GetLods().empty() )
                     template_ = state.pending[ i ];
             if ( GUCEF_NULL == template_ )
                 report.AddInfo( "unreal", groom.GetName(), "The source skeletal mesh " + sourcePackage + " of the groom binding is not in the archive: the strands are bound without a template transfer" );
@@ -1646,7 +1650,7 @@ AddGroomsOfCharacter( const CUnrealCharacterAssembler::SResult& assembly, const 
             {
                 ASSETCONVERTER::CConversionReport scratch;
                 UInt32 sourceRoot = 0;
-                GUCEF::vector< Int32 > noMaterials( template_->mesh.materialSlots.size(), -1 );
+                GUCEF::vector< Int32 > noMaterials( template_->mesh.GetMaterialSlots().size(), -1 );
                 if ( CUnrealSkeletalMeshConverter::AddToScene( template_->mesh, noMaterials, templateScene, scratch, sourceRoot ) )
                 {
                     const size_t level = (size_t) std::max< Int32 >( 0, binding->GetSourceMeshLod() );
@@ -1663,7 +1667,7 @@ AddGroomsOfCharacter( const CUnrealCharacterAssembler::SResult& assembly, const 
                     }
                 }
                 if ( GUCEF_NULL == source )
-                    report.AddInfo( "unreal", groom.GetName(), "No submesh of level " + CORE::Int32ToString( binding->GetSourceMeshLod() ) + " of the source skeletal mesh " + template_->mesh.name + " has the topology of the target (" +
+                    report.AddInfo( "unreal", groom.GetName(), "No submesh of level " + CORE::Int32ToString( binding->GetSourceMeshLod() ) + " of the source skeletal mesh " + template_->mesh.GetName() + " has the topology of the target (" +
                                     CORE::UInt32ToString( target.GetVertexCount() ) + " vertices, " + CORE::UInt32ToString( target.GetTriangleCount() ) + " triangles): the strands are bound without a template transfer" );
             }
         }
@@ -1820,15 +1824,15 @@ ResizeOutfitGarment( SPendingMesh& item, const CUnrealSkeletalMesh& body, ASSETC
         return;
     if ( 0 == CUnrealOutfitConverter::GetBodyPartCount( *item.outfitCollection ) )
     {
-        report.AddInfo( "unreal", item.mesh.name, "The outfit has no resizing data (no body part): the garment stays in the size it was made in" );
+        report.AddInfo( "unreal", item.mesh.GetName(), "The outfit has no resizing data (no body part): the garment stays in the size it was made in" );
         return;
     }
     CUnrealOutfitConverter::CResizeField* field = new CUnrealOutfitConverter::CResizeField;
     CORE::CString refusal;
-    if ( !CUnrealOutfitResizer::Prepare( *item.outfitCollection, item.outfitCustomResizing, body, item.mesh.skeleton, *field, item.resizePlan, refusal ) )
+    if ( !CUnrealOutfitResizer::Prepare( *item.outfitCollection, item.outfitCustomResizing, body, item.mesh.GetSkeleton(), *field, item.resizePlan, refusal ) )
     {
         delete field;
-        report.AddWarning( "unreal", item.mesh.name, "The outfit is not resized to the body " + body.name + ": " + refusal );
+        report.AddWarning( "unreal", item.mesh.GetName(), "The outfit is not resized to the body " + body.GetName() + ": " + refusal );
         return;
     }
     item.resizePlanned = true;
@@ -1838,12 +1842,12 @@ ResizeOutfitGarment( SPendingMesh& item, const CUnrealSkeletalMesh& body, ASSETC
     if ( !plan.resize )
     {
         delete field;
-        report.AddInfo( "unreal", item.mesh.name, "The garment is made on this body, not resized: " + facts + ", the samples lie within " + CORE::FloatToString( (Float32) CUnrealOutfitResizer::SameBodyTolerance ) + " cm of it" );
+        report.AddInfo( "unreal", item.mesh.GetName(), "The garment is made on this body, not resized: " + facts + ", the samples lie within " + CORE::FloatToString( (Float32) CUnrealOutfitResizer::SameBodyTolerance ) + " cm of it" );
         return;
     }
     CUnrealOutfitResizer::ResizeGarment( *field, item.mesh );
     item.resize = field;
-    report.AddInfo( "unreal", item.mesh.name, "The garment is resized to the body " + body.name + " by the RBF of " + facts + "; the samples move up to " + CORE::FloatToString( (Float32) plan.largestDisplacement ) + " cm" );
+    report.AddInfo( "unreal", item.mesh.GetName(), "The garment is resized to the body " + body.GetName() + " by the RBF of " + facts + "; the samples move up to " + CORE::FloatToString( (Float32) plan.largestDisplacement ) + " cm" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2008,11 +2012,11 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
             if ( outfitOfItem[ i ] < 0 )
                 continue;
             if ( outfits.IsWorn( (UInt32) outfitOfItem[ i ] ) )
-                wornOutfits += ( wornOutfits.IsNULLOrEmpty() ? "" : ", " ) + item.mesh.name;
+                wornOutfits += ( wornOutfits.IsNULLOrEmpty() ? "" : ", " ) + item.mesh.GetName();
             else
             {
                 item.excluded = true;
-                report.AddSkipped( "unreal", item.mesh.name, "Not put on by a wardrobe item of the character: the " + item.outfitClass + " is a source of the outfit that is worn" );
+                report.AddSkipped( "unreal", item.mesh.GetName(), "Not put on by a wardrobe item of the character: the " + item.outfitClass + " is a source of the outfit that is worn" );
             }
         }
     }
@@ -2024,7 +2028,7 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
         const SPendingMesh& item = *state.pending[ i ];
         if ( !item.outfitClass.IsNULLOrEmpty() )
             continue;
-        if ( !IsContentOfCharacter( item.packageName, characterPackage ) || item.mesh.lods.empty() || item.mesh.skeleton.GetBones().empty() )
+        if ( !IsContentOfCharacter( item.packageName, characterPackage ) || item.mesh.GetLods().empty() || item.mesh.GetSkeleton().GetBones().empty() )
             continue;
         if ( body < 0 )
         {
@@ -2032,10 +2036,10 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
             continue;
         }
         const SPendingMesh& best = *state.pending[ (size_t) body ];
-        const UInt32 score = BodyScore( item.mesh.name );
-        const UInt32 bestScore = BodyScore( best.mesh.name );
-        if ( score > bestScore || ( score == bestScore && ( item.mesh.skeleton.GetBones().size() > best.mesh.skeleton.GetBones().size() ||
-            ( item.mesh.skeleton.GetBones().size() == best.mesh.skeleton.GetBones().size() && 0 == bestScore && item.mesh.GetVertexCount( 0 ) > best.mesh.GetVertexCount( 0 ) ) ) ) )
+        const UInt32 score = BodyScore( item.mesh.GetName() );
+        const UInt32 bestScore = BodyScore( best.mesh.GetName() );
+        if ( score > bestScore || ( score == bestScore && ( item.mesh.GetSkeleton().GetBones().size() > best.mesh.GetSkeleton().GetBones().size() ||
+            ( item.mesh.GetSkeleton().GetBones().size() == best.mesh.GetSkeleton().GetBones().size() && 0 == bestScore && item.mesh.GetVertexCount( 0 ) > best.mesh.GetVertexCount( 0 ) ) ) ) )
             body = (Int32) i;
     }
     if ( body < 0 )
@@ -2055,19 +2059,19 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
         if ( item.excluded )
             continue;
         if ( !IsContentOfCharacter( item.packageName, characterPackage ) )
-            report.AddSkipped( "unreal", item.mesh.name, "Not part of the character " + characterName + ": the package " + item.packageName + " is content of another character or of the engine" );
+            report.AddSkipped( "unreal", item.mesh.GetName(), "Not part of the character " + characterName + ": the package " + item.packageName + " is content of another character or of the engine" );
         else if ( item.outfitClass.IsNULLOrEmpty() && outfits.IsOutfitSource( item.packageName ) )
-            report.AddSkipped( "unreal", item.mesh.name, "Source of outfit " + wornOutfits + ", converted through the outfit asset" );
-        else if ( BodyScore( item.mesh.name ) > 0 )
-            report.AddSkipped( "unreal", item.mesh.name, "Not part of the character " + characterName + ": another body mesh, " + state.pending[ (size_t) body ]->mesh.name + " is the body" );
+            report.AddSkipped( "unreal", item.mesh.GetName(), "Source of outfit " + wornOutfits + ", converted through the outfit asset" );
+        else if ( BodyScore( item.mesh.GetName() ) > 0 )
+            report.AddSkipped( "unreal", item.mesh.GetName(), "Not part of the character " + characterName + ": another body mesh, " + state.pending[ (size_t) body ]->mesh.GetName() + " is the body" );
         else if ( !FindGroomBindingOfSource( item.packageName, state ).IsNULLOrEmpty() )
-            report.AddSkipped( "unreal", item.mesh.name, "Groom binding source mesh of " + FindGroomBindingOfSource( item.packageName, state ) + ": the groom is bound to the body of the character" );
-        else if ( !CUnrealCharacterAssembler::IsCompatible( state.pending[ (size_t) body ]->mesh.skeleton, item.mesh.skeleton ) )
-            report.AddSkipped( "unreal", item.mesh.name, "Not skinned onto the body: its skeleton of " + CORE::UInt64ToString( item.mesh.skeleton.GetBones().size() ) + " bones (first bone " + ( item.mesh.skeleton.GetBones().empty() ? CORE::CString( "none" ) : item.mesh.skeleton.GetBones()[ 0 ].name ) +
-                               ") does not fit the skeleton of " + state.pending[ (size_t) body ]->mesh.name + " (" + CORE::UInt64ToString( state.pending[ (size_t) body ]->mesh.skeleton.GetBones().size() ) + " bones, first bone " +
-                               ( state.pending[ (size_t) body ]->mesh.skeleton.GetBones().empty() ? CORE::CString( "none" ) : state.pending[ (size_t) body ]->mesh.skeleton.GetBones()[ 0 ].name ) + ")" );
-        else if ( item.mesh.lods.empty() )
-            report.AddSkipped( "unreal", item.mesh.name, "The garment has no LOD models" );
+            report.AddSkipped( "unreal", item.mesh.GetName(), "Groom binding source mesh of " + FindGroomBindingOfSource( item.packageName, state ) + ": the groom is bound to the body of the character" );
+        else if ( !CUnrealCharacterAssembler::IsCompatible( state.pending[ (size_t) body ]->mesh.GetSkeleton(), item.mesh.GetSkeleton() ) )
+            report.AddSkipped( "unreal", item.mesh.GetName(), "Not skinned onto the body: its skeleton of " + CORE::UInt64ToString( item.mesh.GetSkeleton().GetBones().size() ) + " bones (first bone " + ( item.mesh.GetSkeleton().GetBones().empty() ? CORE::CString( "none" ) : item.mesh.GetSkeleton().GetBones()[ 0 ].name ) +
+                               ") does not fit the skeleton of " + state.pending[ (size_t) body ]->mesh.GetName() + " (" + CORE::UInt64ToString( state.pending[ (size_t) body ]->mesh.GetSkeleton().GetBones().size() ) + " bones, first bone " +
+                               ( state.pending[ (size_t) body ]->mesh.GetSkeleton().GetBones().empty() ? CORE::CString( "none" ) : state.pending[ (size_t) body ]->mesh.GetSkeleton().GetBones()[ 0 ].name ) + ")" );
+        else if ( item.mesh.GetLods().empty() )
+            report.AddSkipped( "unreal", item.mesh.GetName(), "The garment has no LOD models" );
         else
             parts.push_back( i );
     }
@@ -2081,11 +2085,11 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
     for ( size_t p=0; p<parts.size(); ++p )
     {
         const SPendingMesh& item = *state.pending[ parts[ p ] ];
-        slotMaterials[ p ].assign( item.mesh.materialSlots.size(), -1 );
+        slotMaterials[ p ].assign( item.mesh.GetMaterialSlots().size(), -1 );
         CUnrealPackage package;
         if ( !package.Open( item.packageFile ) )
         {
-            report.AddWarning( "unreal", item.mesh.name, "The package cannot be opened again for its materials: " + package.GetError() );
+            report.AddWarning( "unreal", item.mesh.GetName(), "The package cannot be opened again for its materials: " + package.GetError() );
             continue;
         }
         CUnrealMaterialImporter::AddMaterialsOfMesh( package, item.mesh, *state.resolver, scene, report, slotMaterials[ p ] );
@@ -2112,7 +2116,7 @@ AssembleCharacter( const CORE::CString& archiveName, SImportState& state )
             if ( 0 == CUnrealOutfitConverter::GetSimVertexCount( lods[ l ] ) )
                 continue;
             GUCEF::vector< UInt32 > colliderNodes;
-            CUnrealCollisionConverter::AddPhysicsAssetCollidersOfPath( CUnrealOutfitConverter::GetPhysicsAssetPath( lods[ l ] ), item.mesh.name, *state.resolver, assembly.rootNode, scene, report, colliderNodes );
+            CUnrealCollisionConverter::AddPhysicsAssetCollidersOfPath( CUnrealOutfitConverter::GetPhysicsAssetPath( lods[ l ] ), item.mesh.GetName(), *state.resolver, assembly.rootNode, scene, report, colliderNodes );
             Int32 clothIndex = -1;
             CUnrealOutfitConverter::AddCloth( *item.cloth, item.clothPiece, l, assembly.garmentMeshFirst[ p - 1 ] + l, assembly.skinIndex, colliderNodes, &assembly, scene, report, clothIndex, item.resize );
         }

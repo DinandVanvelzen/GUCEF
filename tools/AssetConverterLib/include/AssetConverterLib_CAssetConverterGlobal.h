@@ -64,13 +64,17 @@ namespace ASSETCONVERTER {
 class CModule;
 class CAssetPluginRegistry;
 class CEncodedTextureLedger;
+class CPlatformProfileRegistry;
+class CPackBuildStepRegistry;
+class CPackBuildReferenceCodecRegistry;
 
 /*-------------------------------------------------------------------------*/
 
 /**
  *  The global systems of the converter library, created on first use after the globals of the modules it uses
  *  (gucefCORE, gucefVFS, gucefIMAGE, gucefMATH, gucefGEOMETRY), and destroyed when the library unloads. It owns the
- *  plugin registry with the built-in post-processors and validators, and registers the task of the asset conversion
+ *  plugin registry with the built-in post-processors and validators and the registries of the pack builds (platform
+ *  profiles, step executors, reference codecs), and registers the tasks of the asset conversion and of the pack builds
  *  with the task manager. The library is listed for plugin link-back, so importer, cooker and other converter
  *  plugins find it.
  */
@@ -90,6 +94,15 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetConverterGlobal
 
     /** The block compressed texture files that the cooks of this process have written */
     CEncodedTextureLedger& GetEncodedTextureLedger( void );
+
+    /** The platform profiles of the process; the last one loaded with an id is used */
+    CPlatformProfileRegistry& GetPlatformProfileRegistry( void );
+
+    /** The executors of the steps of a pack build; holds the built-in ones */
+    CPackBuildStepRegistry& GetPackBuildStepRegistry( void );
+
+    /** The codecs that find and replace the references in the index files of a pack; holds the built-in ones */
+    CPackBuildReferenceCodecRegistry& GetPackBuildReferenceCodecRegistry( void );
 
     /** The version of the converter library: raised whenever its output for the same input changes; part of every cache key */
     static UInt32 GetConverterVersion( void );
@@ -119,6 +132,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetConverterGlobal
     TSkinWeightMethodFactory* m_skinWeightMethodFactory;
     TEnvelopeVisibilitySkinWeightMethodFactory* m_envelopeVisibilityFactory;
     TGeodesicSkinWeightMethodFactory* m_geodesicFactory;
+    CPlatformProfileRegistry* m_platformProfileRegistry;
+    CPackBuildStepRegistry* m_packBuildStepRegistry;
+    CPackBuildReferenceCodecRegistry* m_packBuildReferenceCodecRegistry;
+    CORE::CTaskManager::TTaskConsumerFactory* m_packBuildStepTaskFactory;
 };
 
 /*-------------------------------------------------------------------------//

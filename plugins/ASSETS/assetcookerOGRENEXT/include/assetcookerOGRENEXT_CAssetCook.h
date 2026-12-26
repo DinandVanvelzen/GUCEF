@@ -141,12 +141,13 @@ class CMeshCooker;
  *    <stem>.scene.json                     the scene, in the SceneFormat of OgreNext; one per prefab too
  *    <stem>.scene.gucef.json               what SceneFormat cannot express (CSceneExtrasWriter); one per prefab too
  *    <stem>.collision.json/.bin            the colliders
+ *    <stem>.<terrain>.gupterrain.json      the terrains with their heights, layers, blend images and holes (CTerrainCooker)
  *    data files                            data objects, light profiles, rig logic, cloth and hair, the files the cooker
  *                                          for Ogre 1.x writes too
  *
  *  The instances of instance batches and foliage are nodes with items in the scene files.
  *
- *  What the intermediate holds and is not cooked is reported as skipped.
+ *  What of the intermediate cannot be cooked is in the report.
  */
 class GUCEF_HIDDEN CAssetCook
 {
@@ -237,7 +238,8 @@ class GUCEF_HIDDEN CAssetCook
 
     void CookColliders( const CORE::CString& sceneName, const CSceneFormatWriter::TNameMap& nodeNames );
 
-    void ReportNotCooked( const CORE::CDataNode& sidecar );
+    /** The terrains with their layers, blend images and holes; after CookFoliage(), whose grass types they name */
+    void CookTerrains( const CORE::CDataNode& sidecar, CSceneExtrasWriter& extras );
 
     bool WriteExtras( const CORE::CString& sceneName, const CSceneFormatWriter& format, const ASSETCONVERTER::CAssetPrefab* prefab, bool isScene, CSceneExtrasWriter& extras, CORE::CString& extrasName );
 
@@ -281,6 +283,8 @@ class GUCEF_HIDDEN CAssetCook
     GUCEF::vector< SCookedMesh > m_meshes;
     TMeshNameMap m_particleMeshes;              /**< the meshes that mesh particle systems show, with the names their files get */
     UInt32 m_particleCount;
+    CORE::CString m_foliageFile;                /**< the foliage definition, empty when there is none */
+    ASSETCONVERTER::CAssetGrassType::TGrassTypeVector m_grassTypes;
     CORE::CString::StringVector m_dataFiles;            /**< the files that the scene file of the asset references */
     OGRECOMMON::TCookedAudioEffectVector m_cookedAudio;
     ASSETCONVERTER::CAssetEnvironment m_environmentOfScene;

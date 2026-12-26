@@ -345,16 +345,16 @@ CUnrealOutfitConverter::ToLod( const CUnrealManagedArrayCollection& c, const CUn
         // the material slot of the pattern
         const CORE::CString materialPath = p < patternMaterials.size() ? patternMaterials[ p ] : CORE::CString::Empty;
         Int32 slot = -1;
-        for ( size_t m=0; m<garment.materialSlots.size() && slot < 0; ++m )
+        for ( size_t m=0; m<garment.GetMaterialSlots().size() && slot < 0; ++m )
             if ( !materialPath.IsNULLOrEmpty() && outfit.GetMaterials()[ m ].GetMaterialPath() == materialPath )
                 slot = (Int32) m;
         if ( slot < 0 )
         {
-            if ( garment.materialSlots.size() == patternCount )
+            if ( garment.GetMaterialSlots().size() == patternCount )
                 slot = (Int32) p;
             else
             {
-                error = "the material " + materialPath + " of render pattern " + CORE::UInt32ToString( p ) + " is not among the " + CORE::UInt64ToString( garment.materialSlots.size() ) + " materials of the asset";
+                error = "the material " + materialPath + " of render pattern " + CORE::UInt32ToString( p ) + " is not among the " + CORE::UInt64ToString( garment.GetMaterialSlots().size() ) + " materials of the asset";
                 return false;
             }
         }
@@ -485,8 +485,8 @@ CUnrealOutfitConverter::ToGarment( const CUnrealChaosClothReader& outfit, UInt32
         return false;
     }
     const CUnrealChaosClothReader::CPiece& source = outfit.GetPieces()[ piece ];
-    garment.name = outfit.GetPieces().size() > 1 ? outfit.GetName() + "_" + source.GetName() : outfit.GetName();
-    garment.skeleton = outfit.GetSkeleton();
+    garment.SetName( outfit.GetPieces().size() > 1 ? outfit.GetName() + "_" + source.GetName() : outfit.GetName() );
+    garment.SetSkeleton( outfit.GetSkeleton() );
     for ( size_t m=0; m<outfit.GetMaterials().size(); ++m )
     {
         CUnrealSkeletalMesh::SMaterialSlot slot;
@@ -494,9 +494,9 @@ CUnrealOutfitConverter::ToGarment( const CUnrealChaosClothReader& outfit, UInt32
         slot.slotName = outfit.GetMaterials()[ m ].GetSlotName();
         for ( UInt32 d=0; d<4; ++d )
             slot.uvDensities[ d ] = 0.0f;
-        garment.materialSlots.push_back( slot );
+        garment.GetMaterialSlots().push_back( slot );
     }
-    if ( garment.skeleton.GetBones().empty() )
+    if ( garment.GetSkeleton().GetBones().empty() )
     {
         error = outfit.GetName() + " has no reference skeleton";
         return false;
@@ -515,9 +515,9 @@ CUnrealOutfitConverter::ToGarment( const CUnrealChaosClothReader& outfit, UInt32
         const UInt32 simVertices = GetSimVertexCount( source.GetLods()[ l ] );
         if ( simVertices > 0 )
             notes.push_back( "LOD " + CORE::UInt64ToString( l ) + " has a simulation mesh of " + CORE::UInt32ToString( simVertices ) + " vertices" );
-        garment.lods.push_back( lod );
+        garment.GetLods().push_back( lod );
     }
-    if ( garment.lods.empty() )
+    if ( garment.GetLods().empty() )
     {
         error = outfit.GetName() + " piece " + source.GetName() + " has no cloth collection";
         return false;
@@ -527,7 +527,7 @@ CUnrealOutfitConverter::ToGarment( const CUnrealChaosClothReader& outfit, UInt32
     Float64 low[ 3 ] = { 0.0, 0.0, 0.0 };
     Float64 high[ 3 ] = { 0.0, 0.0, 0.0 };
     bool first = true;
-    const CUnrealSkeletalMesh::SLod& lod0 = garment.lods[ 0 ];
+    const CUnrealSkeletalMesh::SLod& lod0 = garment.GetLods()[ 0 ];
     for ( size_t s=0; s<lod0.sections.size(); ++s )
         for ( size_t v=0; v<lod0.sections[ s ].vertices.size(); ++v )
             for ( UInt32 k=0; k<3; ++k )
@@ -540,11 +540,11 @@ CUnrealOutfitConverter::ToGarment( const CUnrealChaosClothReader& outfit, UInt32
     Float64 radius = 0.0;
     for ( UInt32 k=0; k<3; ++k )
     {
-        garment.boundsOrigin[ k ] = ( low[ k ] + high[ k ] ) * 0.5;
-        garment.boundsExtent[ k ] = ( high[ k ] - low[ k ] ) * 0.5;
-        radius += garment.boundsExtent[ k ] * garment.boundsExtent[ k ];
+        garment.SetBoundsOrigin( k, ( low[ k ] + high[ k ] ) * 0.5 );
+        garment.SetBoundsExtent( k, ( high[ k ] - low[ k ] ) * 0.5 );
+        radius += garment.GetBoundsExtent( k ) * garment.GetBoundsExtent( k );
     }
-    garment.boundsRadius = radius > 0.0 ? sqrt( radius ) : 0.0;
+    garment.SetBoundsRadius( radius > 0.0 ? sqrt( radius ) : 0.0 );
     notes.push_back( CORE::UInt32ToString( garment.GetVertexCount( 0 ) ) + " vertices, " + CORE::UInt32ToString( garment.GetTriangleCount( 0 ) ) + " triangles in " +
                      CORE::UInt64ToString( lod0.sections.size() ) + " render patterns, skinned with up to " + CORE::UInt32ToString( largestInfluences ) + " influences" );
     return true;

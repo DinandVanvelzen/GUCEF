@@ -1,0 +1,3 @@
+AssetType,PackPath,SourcePath,Usage,Notes
+image,pictures/panel.png,,ui,"wide, for a second window"
+audio,sounds/alert.ogg,articles/sounds/click.wav,effect,

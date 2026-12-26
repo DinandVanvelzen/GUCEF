@@ -87,6 +87,13 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealTextureReader
 
         /** Normal map by the compression settings */
         bool IsNormalMap( void ) const;
+
+        /**
+         *  Whether the image file of the source holds blue in its red channel and red in its blue channel. The engine makes the PNG file
+         *  of a TSF_BGRA8 source of the bytes of its pixels as if they were RGBA, and reads it back the same way. The PNG files of the
+         *  other formats, JPEG files and raw pixels have the channels their format says.
+         */
+        bool HasSwappedRedAndBlue( void ) const;
     };
 
     CUnrealTextureReader( void );

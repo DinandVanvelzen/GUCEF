@@ -1,0 +1,45 @@
+{
+    "architectures": [
+        "x86_64"
+    ],
+    "authoringOnly": true,
+    "base": true,
+    "class": "console",
+    "defaults": {
+        "cookProfile": "desktop",
+        "engine": "ogrenext",
+        "image": {
+            "maxSize": 4096
+        },
+        "pack": {
+            "blockSizeLog2": 17
+        }
+    },
+    "displayName": "Base: consoles",
+    "extends": "media-base",
+    "facts": {
+        "gpu": {
+            "textureFamilies": [
+                "bptc",
+                "s3tc"
+            ]
+        },
+        "memory": {
+            "unified": true
+        }
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "console-base",
+    "ratios": {
+        "colour": {
+            "bitsPerPixel": 8
+        },
+        "music": {
+            "kilobitsPerSecond": 160
+        },
+        "normal": {
+            "bitsPerPixel": 8
+        }
+    }
+}

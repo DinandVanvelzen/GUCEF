@@ -346,6 +346,16 @@ CUnrealTextureCubeConverter::AddToScene( CUnrealPackage& package, UInt32 exportI
             report.AddWarning( SourceName, name, "The cube texture cannot be read: " + problem );
             return false;
         }
+        if ( source.HasSwappedRedAndBlue() )
+        {
+            GUCEF::vector< UInt8 >& rgba = pictures[ 0 ].rgba;
+            for ( size_t i=0; i+3<rgba.size(); i+=4 )
+            {
+                const UInt8 blue = rgba[ i ];
+                rgba[ i ] = rgba[ i + 2 ];
+                rgba[ i + 2 ] = blue;
+            }
+        }
     }
     else
     {

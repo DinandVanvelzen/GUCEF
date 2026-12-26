@@ -217,6 +217,29 @@ CUnrealMaterialGraph::FindNode( Int32 exportIndex ) const
 
 /*-------------------------------------------------------------------------*/
 
+Int32
+CUnrealMaterialGraph::FindNamedReroute( const SNode& usage ) const
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* declaration = usage.properties.FindChild( "Declaration" );
+    if ( GUCEF_NULL == declaration )
+        return -1;
+    // the object name is what follows the last separator of the path: ..._1 is not ..._10
+    CORE::CString name = declaration->GetAttributeValue( "path" ).AsString();
+    for ( UInt32 i=name.Length(); i>0; --i )
+        if ( ':' == name[ i-1 ] || '.' == name[ i-1 ] || '/' == name[ i-1 ] )
+        {
+            name = name.SubstrFromRange( i, name.Length() );
+            break;
+        }
+    for ( TNodeMap::const_iterator n = nodes.begin(); n != nodes.end(); ++n )
+        if ( "NamedRerouteDeclaration" == (*n).second.className && (*n).second.name == name )
+            return (*n).first;
+    return -1;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CUnrealMaterialGraph::LinkOf( const CORE::CDataNode& input, SLink& link )
 {GUCEF_TRACE;

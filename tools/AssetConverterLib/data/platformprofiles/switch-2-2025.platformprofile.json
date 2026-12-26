@@ -1,0 +1,85 @@
+{
+    "architectures": [
+        "arm64"
+    ],
+    "defaults": {
+        "video": {
+            "format": "webm:vp9",
+            "maxFps": 30,
+            "maxHeight": 1080,
+            "maxWidth": 1920
+        }
+    },
+    "displayName": "Nintendo Switch 2",
+    "extends": "console-base",
+    "facts": {
+        "cpu": {
+            "cores": 8,
+            "maxClockMHz": 1100,
+            "threads": 8
+        },
+        "display": {
+            "height": 1080,
+            "refreshHz": 120,
+            "width": 1920
+        },
+        "gpu": {
+            "apis": [
+                "vulkan-1.3"
+            ],
+            "textureFamilies": [
+                "bptc",
+                "s3tc",
+                "astc",
+                "etc2"
+            ]
+        },
+        "memory": {
+            "applicationMiB": 9216,
+            "totalMiB": 12288
+        },
+        "storage": {
+            "installBudgetMiB": 51200,
+            "readMiBPerSecond": 800
+        },
+        "videoDecoders": [
+            {
+                "codec": "vp9",
+                "hardware": false,
+                "maxFps": 30,
+                "maxHeight": 1080,
+                "maxWidth": 1920
+            }
+        ]
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "switch-2-2025",
+    "platforms": [
+        "switch2"
+    ],
+    "ratios": {
+        "video": {
+            "kilobitsPerSecond": 6000
+        }
+    },
+    "sources": {
+        "facts.cpu.maxClockMHz": {
+            "kind": "source",
+            "ref": "https://www.tweaktown.com/news/105247/ (search summary)"
+        },
+        "facts.display.height": {
+            "kind": "source",
+            "ref": "https://www.nintendo.com/us/gaming-systems/switch-2/tech-specs/"
+        },
+        "facts.display.width": {
+            "kind": "source",
+            "ref": "https://www.nintendo.com/us/gaming-systems/switch-2/tech-specs/"
+        },
+        "facts.memory.applicationMiB": {
+            "kind": "source",
+            "ref": "https://www.tweaktown.com/news/105247/ (search summary)"
+        }
+    },
+    "year": 2025
+}

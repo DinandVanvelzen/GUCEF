@@ -1,0 +1,112 @@
+{
+    "architectures": [
+        "x86_64"
+    ],
+    "class": "pc",
+    "defaults": {
+        "audio": {
+            "effect": {
+                "format": "ogg",
+                "quality": 0.5,
+                "sampleRate": 44100
+            },
+            "music": {
+                "format": "ogg",
+                "quality": 0.5,
+                "sampleRate": 48000
+            }
+        },
+        "cookProfile": "desktop",
+        "engine": "ogrenext",
+        "image": {
+            "maxSize": 4096,
+            "photo": "dds:bc7",
+            "ui": "png"
+        },
+        "pack": {
+            "blockSizeLog2": 17,
+            "codec": "zstd",
+            "level": 19
+        },
+        "video": {
+            "format": "webm:vp9",
+            "maxFps": 60,
+            "maxHeight": 1440,
+            "maxWidth": 2560
+        }
+    },
+    "displayName": "Example desktop",
+    "facts": {
+        "cpu": {
+            "cores": 8,
+            "maxClockMHz": 4500,
+            "threads": 16
+        },
+        "display": {
+            "height": 1440,
+            "refreshHz": 144,
+            "width": 2560
+        },
+        "gpu": {
+            "apis": [
+                "vulkan-1.3",
+                "gl-4.5"
+            ],
+            "textureFamilies": [
+                "s3tc",
+                "bptc"
+            ]
+        },
+        "memory": {
+            "applicationMiB": 16384,
+            "totalMiB": 32768,
+            "unified": false,
+            "videoMiB": 12288
+        },
+        "runtimeCodecs": [
+            "png",
+            "dds",
+            "ogg",
+            "webm",
+            "zstd"
+        ],
+        "storage": {
+            "installBudgetMiB": 51200,
+            "readMiBPerSecond": 3000
+        },
+        "videoDecoders": [
+            {
+                "codec": "vp9",
+                "hardware": true,
+                "maxFps": 60,
+                "maxHeight": 2160,
+                "maxWidth": 3840
+            }
+        ]
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "example-desktop-2026",
+    "platforms": [
+        "linux",
+        "mswin"
+    ],
+    "ratios": {
+        "colour": {
+            "bitsPerPixel": 8
+        },
+        "music": {
+            "kilobitsPerSecond": 160
+        }
+    },
+    "sources": {
+        "facts.cpu": {
+            "kind": "estimate"
+        },
+        "facts.memory": {
+            "kind": "estimate"
+        }
+    },
+    "tier": "high",
+    "year": 2026
+}

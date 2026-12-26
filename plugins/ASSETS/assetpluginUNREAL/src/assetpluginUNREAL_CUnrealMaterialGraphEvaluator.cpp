@@ -368,6 +368,8 @@ CUnrealMaterialGraphEvaluator::CUnrealMaterialGraphEvaluator( const CUnrealResol
 
     for ( UInt32 c=0; c<4; ++c )
         m_particleColour[ c ] = 1.0f;
+    m_surfaceNormal[ 0 ] = m_surfaceNormal[ 1 ] = 0.0f;
+    m_surfaceNormal[ 2 ] = 1.0f;
     for ( UInt32 g=0; g<4; ++g )
         for ( UInt32 c=0; c<4; ++c )
             m_dynamic[ g ][ c ] = -1e30f;       // unset: the default of the expression
@@ -381,6 +383,16 @@ CUnrealMaterialGraphEvaluator::SetParticleColour( const Float32 rgba[ 4 ] )
 
     for ( UInt32 c=0; c<4; ++c )
         m_particleColour[ c ] = rgba[ c ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUnrealMaterialGraphEvaluator::SetSurfaceNormal( const Float32 normal[ 3 ] )
+{GUCEF_TRACE;
+
+    for ( UInt32 c=0; c<3; ++c )
+        m_surfaceNormal[ c ] = normal[ c ];
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1193,11 +1205,9 @@ CUnrealMaterialGraphEvaluator::Expression( const SFrame& frame, const N& node, I
         return Link( frame, node, "Input", zero, out );
     if ( "NamedRerouteUsage" == c )
     {
-        const CORE::CDataNode* declaration = node.properties.FindChild( "Declaration" );
-        const CORE::CString path = GUCEF_NULL != declaration ? declaration->GetAttributeValue( "path" ).AsString() : CORE::CString();
-        for ( CUnrealMaterialGraph::TNodeMap::const_iterator i = frame.graph->nodes.begin(); i != frame.graph->nodes.end(); ++i )
-            if ( "NamedRerouteDeclaration" == (*i).second.className && path.HasSubstr( (*i).second.name ) >= 0 )
-                return Node( frame, (*i).first, 0, out );
+        const Int32 declaration = frame.graph->FindNamedReroute( node );
+        if ( declaration >= 0 )
+            return Node( frame, declaration, 0, out );
         return Fail( "a named reroute without its declaration" );
     }
 
@@ -1336,7 +1346,13 @@ CUnrealMaterialGraphEvaluator::Expression( const SFrame& frame, const N& node, I
         out = SValue::Vector( values, 3 );
         return true;
     }
-    if ( "ReflectionVectorWS" == c || "CameraVectorWS" == c || "VertexNormalWS" == c || "PixelNormalWS" == c )
+    if ( "VertexNormalWS" == c || "PixelNormalWS" == c )
+    {
+        Approximate( "the vectors of the view are those of a sprite facing the camera" );
+        out = SValue::Vector( m_surfaceNormal, 3 );
+        return true;
+    }
+    if ( "ReflectionVectorWS" == c || "CameraVectorWS" == c )
     {
         Approximate( "the vectors of the view are those of a sprite facing the camera" );
         const Float32 values[ 3 ] = { 0.0f, 0.0f, 1.0f };
@@ -1556,6 +1572,19 @@ CUnrealMaterialGraphEvaluator::AttributeOf( const SFrame& frame, const CUnrealMa
                  Link( frame, *node, "Alpha", SValue::Scalar( 0.0f ), alpha );
             if ( ok )
                 out = MixValues( a, b, alpha );
+        }
+    }
+    else
+    if ( "NamedRerouteUsage" == c )
+    {
+        const Int32 declaration = frame.graph->FindNamedReroute( *node );
+        if ( declaration < 0 )
+            Fail( "a named reroute without its declaration" );
+        else
+        {
+            CUnrealMaterialGraph::SLink declared;
+            declared.node = declaration;
+            ok = AttributeOf( frame, declared, attribute, out );
         }
     }
     else
@@ -2022,6 +2051,38 @@ CUnrealMaterialGraphEvaluator::EngineFunction( const SFrame& frame, const N& cal
             out.v[ i ] = MATH::Clamp01< Float32 >( -k + a.v[ i ] * ( 1.0f + 2.0f * k ) );
         return true;
     }
+    if ( "MakeFloat2" == function || "MakeFloat3" == function || "MakeFloat4" == function )
+    {
+        // the scalars X, Y, Z and W appended, 0 when not connected
+        static const char* const names[] = { "X", "Y", "Z", "W" };
+        const UInt32 count = "MakeFloat2" == function ? 2 : ( "MakeFloat3" == function ? 3 : 4 );
+        Float32 values[ 4 ];
+        for ( UInt32 i=0; i<count; ++i )
+        {
+            if ( !CallInput( frame, call, names[ i ], zero, a ) )
+                return false;
+            values[ i ] = a.Get( 0 );
+        }
+        out = SValue::Vector( values, count );
+        return true;
+    }
+    if ( "BreakOutFloat2Components" == function || "BreakOutFloat3Components" == function || "BreakOutFloat4Components" == function )
+    {
+        // the component R, G, B or A of the only input
+        static const char* const names[] = { "R", "G", "B", "A" };
+        const UInt32 count = "BreakOutFloat2Components" == function ? 2 : ( "BreakOutFloat3Components" == function ? 3 : 4 );
+        if ( 1 != call.inputs.size() || !(*call.inputs.begin()).second.IsConnected() )
+            return Fail( "the engine material function " + function + " without its input" );
+        if ( !LinkValue( frame, (*call.inputs.begin()).second, a ) )
+            return false;
+        for ( UInt32 i=0; i<count; ++i )
+            if ( output.Equals( names[ i ], false ) || ( output.IsNULLOrEmpty() && 0 == i ) )
+            {
+                out = SValue::Scalar( a.Get( i ) );
+                return true;
+            }
+        return Fail( "the output " + output + " of the engine material function " + function );
+    }
     if ( "FlattenNormal" == function )
     {
         // lerp( Normal, ( 0, 0, 1 ), Flatness ): Flatness 0 keeps the normal, 1 is the flat normal; no normalisation
@@ -2042,8 +2103,14 @@ CUnrealMaterialGraphEvaluator::EngineFunction( const SFrame& frame, const N& cal
     if ( "HueShift" == function )
     {
         SValue shift;
-        if ( !CallInput( frame, call, "Hue Shift Percentage", zero, shift ) || !CallInput( frame, call, "Color", zero, a ) )
+        // the colour is the input "Texture" of the engine function; a value outside the colours tells that no input has it
+        const SValue none = SValue::Scalar( -1e30f );
+        if ( !CallInput( frame, call, "Hue Shift Percentage", zero, shift ) || !CallInput( frame, call, "Texture", none, a ) )
             return false;
+        if ( a.Get( 0 ) <= -1e30f && !CallInput( frame, call, "Color", none, a ) )
+            return false;
+        if ( a.Get( 0 ) <= -1e30f )
+            return Fail( "the engine material function HueShift without a colour" );
         Float32 rgb[ 3 ] = { a.Get( 0 ), a.Get( 1 ), a.Get( 2 ) }, hsv[ 3 ];
         RgbToHsv( rgb, hsv );
         hsv[ 0 ] += shift.Get( 0 );

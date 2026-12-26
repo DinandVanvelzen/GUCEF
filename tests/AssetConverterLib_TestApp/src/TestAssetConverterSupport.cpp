@@ -343,6 +343,28 @@ CStubImporter::Import( const CORE::CString& vfsPath, CAssetPackContext& /* conte
             if ( (*i)->GetAttributeValueOrChildValueByName( "mesh" ).AsBool( false ) )
             {
                 AddBox( out, node, (*i)->GetAttributeValueOrChildValueByName( "size" ).AsFloat32( 1.0f ), (*i)->GetAttributeValueOrChildValueByName( "material" ).AsInt32( -1 ) );
+                const UInt32 grid = (*i)->GetAttributeValueOrChildValueByName( "grid" ).AsUInt32( 0 );
+                if ( grid > 0 )
+                {
+                    // a flat sheet of grid x grid squares instead of the box
+                    CAssetSubMesh sheet;
+                    sheet.materialIndex = out.meshes.back().subMeshes[ 0 ].materialIndex;
+                    for ( UInt32 v=0; v<( grid + 1 ) * ( grid + 1 ); ++v )
+                    {
+                        const Float32 x = (Float32) ( v % ( grid + 1 ) ) / (Float32) grid, y = (Float32) ( v / ( grid + 1 ) ) / (Float32) grid;
+                        const Float32 position[ 3 ] = { x, y, 0.0f }, normal[ 3 ] = { 0.0f, 0.0f, 1.0f }, uv[ 2 ] = { x, y };
+                        sheet.positions.insert( sheet.positions.end(), position, position + 3 );
+                        sheet.normals.insert( sheet.normals.end(), normal, normal + 3 );
+                        sheet.uvSets[ 0 ].insert( sheet.uvSets[ 0 ].end(), uv, uv + 2 );
+                    }
+                    for ( UInt32 q=0; q<grid * grid; ++q )
+                    {
+                        const UInt32 a = q / grid * ( grid + 1 ) + q % grid, b = a + grid + 1;
+                        const UInt32 corners[ 6 ] = { a, a + 1, b, b, a + 1, b + 1 };
+                        sheet.indices.insert( sheet.indices.end(), corners, corners + 6 );
+                    }
+                    out.meshes.back().subMeshes[ 0 ] = sheet;
+                }
                 if ( (*i)->GetAttributeValueOrChildValueByName( "skinned" ).AsBool( false ) )
                 {
                     // four influences per vertex, on four joints
@@ -444,7 +466,22 @@ CStubExporter::Export( const CAssetScene& scene, const CORE::CString& vfsDir, CC
     for ( size_t t=0; t<scene.textures.size(); ++t )
         if ( !scene.textures[ t ].bakedPath.IsNULLOrEmpty() )
             images.push_back( scene.textures[ t ].bakedPath );
-    document.SetValuesOfChildByName( "images", images );
+
+    // relative to the file, as a real exporter writes them: the same content gives the same bytes in every folder
+    CORE::CString::StringVector names;
+    for ( size_t i=0; i<images.size(); ++i )
+    {
+        CORE::CString folder = CVfsPaths::Normalize( vfsDir );
+        CORE::CString up;
+        CORE::CString name;
+        while ( !CVfsPaths::MakeRelative( folder, CVfsPaths::Normalize( images[ i ] ), name ) && !folder.IsNULLOrEmpty() )
+        {
+            folder = CVfsPaths::FolderOf( folder );
+            up += "../";
+        }
+        names.push_back( name.IsNULLOrEmpty() ? images[ i ] : up + name );
+    }
+    document.SetValuesOfChildByName( "images", names );
 
     const CORE::CString path = CVfsPaths::Join( vfsDir, scene.name + ".gltf" );
     if ( !CCanonicalJson::Store( path, document ) )
@@ -463,6 +500,7 @@ CStubCooker::CStubCooker( const CORE::CString& targetName )
     , cookedAssets()
     , lastOutDir()
     , lastResourcePath()
+    , supportedRule()
     , nameSuffix()
     , m_targetName( targetName )
 {GUCEF_TRACE;
@@ -474,6 +512,7 @@ CStubCooker::CStubCooker( const CORE::CString& targetName )
 CORE::CString CStubCooker::GetTargetName( void ) const { return m_targetName; }
 UInt32 CStubCooker::GetVersion( void ) const { return version; }
 UInt32 CStubCooker::GetMaxBonesPerSubMesh( void ) const { return maxBones; }
+bool CStubCooker::SupportsRule( const CORE::CString& ruleName ) const { return !supportedRule.IsNULLOrEmpty() && ruleName == supportedRule; }
 
 /*-------------------------------------------------------------------------*/
 
@@ -557,11 +596,12 @@ SetUpConverterTests( void )
     LoadTestPlugin( "imgpluginFreeImage" );
     LoadTestPlugin( "vfspluginZIP" );
 
-    // the work folder, writeable in the VFS
+    // the work folder, writeable in the VFS; each run has its own, as several runs may be busy at the same time
     g_workRoot = CORE::CombinePath( CORE::TempDir(), TESTFW::ProcessTestName( "AssetConverterLib_TestApp" ) );
     if ( CORE::DirExists( g_workRoot ) )
         CORE::DeleteDir( g_workRoot, true );
-    CORE::CreateDirs( g_workRoot );
+    if ( !CORE::CreateDirs( g_workRoot ) )
+        return false;
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     if ( !vfs.MountArchive( WorkArchiveName, g_workRoot, VFS::CVFS::FileSystemArchiveTypeName, WorkMountPoint, true, false, g_workRoot ) )
         return false;
@@ -597,6 +637,7 @@ TearDownConverterTests( void )
     VFS::CVfsGlobal::Instance()->GetVfs().UnmountArchiveByName( WorkArchiveName );
     if ( !g_workRoot.IsNULLOrEmpty() && CORE::DirExists( g_workRoot ) )
         CORE::DeleteDir( g_workRoot, true );
+    g_workRoot.Clear();
     CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( TestPluginGroup );
 }
 

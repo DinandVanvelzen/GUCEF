@@ -57,10 +57,20 @@
 #define ASSETCONVERTERLIB_CASSETPIPELINE_H
 #endif /* ASSETCONVERTERLIB_CASSETPIPELINE_H ? */
 
+#ifndef ASSETCONVERTERLIB_CIMPORTSETTINGSBUILDER_H
+#include "AssetConverterLib_CImportSettingsBuilder.h"
+#define ASSETCONVERTERLIB_CIMPORTSETTINGSBUILDER_H
+#endif /* ASSETCONVERTERLIB_CIMPORTSETTINGSBUILDER_H ? */
+
 #ifndef ASSETCONVERTERLIB_CLICENCERECORD_H
 #include "AssetConverterLib_CLicenceRecord.h"
 #define ASSETCONVERTERLIB_CLICENCERECORD_H
 #endif /* ASSETCONVERTERLIB_CLICENCERECORD_H ? */
+
+#ifndef ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
+#include "AssetConverterLib_CSimplifyMeshesPostProcessor.h"
+#define ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H ? */
 
 #ifndef ASSETCONVERTERLIB_CVFSPATHS_H
 #include "AssetConverterLib_CVfsPaths.h"
@@ -111,6 +121,7 @@ CAssetConverterApp::CAssetConverterApp( int argc, char** argv )
     , m_targetOutFolders()
     , m_reportFile()
     , m_mountSpecs()
+    , m_simplify()
     , m_threadsGiven( false )
     , m_dryRun( false )
     , m_plan()
@@ -137,13 +148,17 @@ CAssetConverterApp::LogUsage( void )
 
     GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << " converts asset packs into the engine-neutral intermediate and cooks it\n"
         "  --manifest <pack.assetpack.json>       runs the pack of the manifest\n"
-        "  --input <vfs path> --importer <name> --licence <record.licence.json> [--pack <id>] [--intermediate <folder>]\n"
+        "  --input <vfs path> --importer <name> --licence <record.licence.json> [--pack <id>]\n"
         "                                         runs one source as a pack of its own\n"
+        "  --intermediate <folder>                the folder of the intermediate, instead of that of the manifest or (--input) the one in --out\n"
         "  --mount [<mount point>=]<folder or archive>  mounts a folder, or an archive the VFS can read, read-only (repeatable)\n"
         "  --cook <target>                        cooks for the target (repeatable, or a,b)\n"
         "  --out <folder>                         the output folder of the cooked files\n"
         "  --target-out <target>=<folder>         the output folder of the cooked files of one target, instead of a folder below --out (repeatable)\n"
         "  --report <file>                        the report (JSON; the summary as .txt next to it)\n"
+        "  --simplify <n|ratio|n%>                reduces the meshes of every asset to n triangles (2 or more), or to that part of them\n"
+        "  --simplify-error <part>                reduces the meshes as far as the surface moves less than that part of their size (0.01)\n"
+        "  --simplify-set <name>=<value>          another setting of the reduction: foliage=off, lockBorders=true, ... (repeatable)\n"
         "  --force                                cooks assets with validation errors\n"
         "  --reimport                             ignores the cache\n"
         "  --index-only                           builds the pack index (pack-index.json in the intermediate) and stops\n"
@@ -234,6 +249,16 @@ CAssetConverterApp::ParseCommandLine( void )
         }
         else if ( "--report" == arg && hasValue )
             m_reportFile = m_argv[ ++i ];
+        else if ( ( "--simplify" == arg || "--simplify-error" == arg || "--simplify-set" == arg ) && hasValue )
+        {
+            const CORE::CString value( m_argv[ ++i ] );
+            CORE::CString problem;
+            if ( !CSimplifyMeshesPostProcessor::ReadOption( arg.SubstrFromRange( 2, arg.Length() ), value, m_simplify, problem ) )
+            {
+                GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": " << arg << " " << value << ": " << problem );
+                return false;
+            }
+        }
         else if ( "--threads" == arg && hasValue )
         {
             m_options.threads = CORE::StringToUInt32( m_argv[ ++i ], 0 );
@@ -427,17 +452,24 @@ CAssetConverterApp::Run( void )
         manifest.source = "/" + CVfsPaths::FolderOf( input );
         manifest.include.push_back( CVfsPaths::NameOf( input ) );
         manifest.importer = m_importer;
-        if ( !m_intermediateFolder.IsNULLOrEmpty() )
-        {
-            if ( !MountFolder( m_intermediateFolder, "intermediate", true, true ) )
-                return ExitConfig;
-            manifest.intermediate = "/intermediate";
-        }
-        else
-        {
-            manifest.intermediate = "/out/intermediate";
-        }
+        manifest.intermediate = "/out/intermediate";
         manifest.output = "/out";
+    }
+    if ( m_simplify.AttributeBegin() != m_simplify.AttributeEnd() )
+    {
+        // the reduction of the command line goes over that of the rules
+        CORE::CDataNode layer;
+        layer.SetNodeType( GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* settings = layer.AddChild( CSimplifyMeshesPostProcessor::TypeName, GUCEF_DATATYPE_OBJECT );
+        CImportSettingsBuilder::Merge( *settings, m_simplify );
+        CImportSettingsBuilder::Merge( manifest.rules, layer );
+    }
+    if ( !m_intermediateFolder.IsNULLOrEmpty() )
+    {
+        // the folder of the command line replaces the one the manifest names
+        if ( !MountFolder( m_intermediateFolder, "intermediate", true, true ) )
+            return ExitConfig;
+        manifest.intermediate = "/intermediate";
     }
     for ( size_t t=0; t<m_targetOutFolders.size(); ++t )
     {

@@ -109,6 +109,8 @@ CAssetKindRegistry::RegisterBuiltIns( void )
     static const char* const retargeter[] = { "retargeter", GUCEF_NULL };
     static const char* const rigProgram[] = { "rigprogram", GUCEF_NULL };
     static const char* const physicalMaterial[] = { "gupphysmat", GUCEF_NULL };
+    static const char* const video[] = { "webm", "mkv", "mp4", "m4v", "mov", "avi", "mpg", "mpeg", "ogv", GUCEF_NULL };
+    static const char* const vector[] = { "gupvgfx", "svg", GUCEF_NULL };
     static const char* const animation[] = { "bvh", "anim", GUCEF_NULL };
     static const char* const shader[] = { "shader", "glsl", "hlsl", "vert", "frag", "wgsl", "spv", "cginc", "gdshader", GUCEF_NULL };
     static const char* const prefab[] = { "prefab", "tscn", GUCEF_NULL };
@@ -143,6 +145,8 @@ CAssetKindRegistry::RegisterBuiltIns( void )
     AddList( kinds, ASSETKIND_SHADER, shader );
     AddList( kinds, ASSETKIND_PREFAB, prefab );
     AddList( kinds, ASSETKIND_AUDIO, audio );
+    AddList( kinds, ASSETKIND_VIDEO, video );
+    AddList( kinds, ASSETKIND_VECTOR, vector );
     AddList( kinds, ASSETKIND_FONT, font );
     AddList( kinds, ASSETKIND_DOCUMENT, document );
     AddList( kinds, ASSETKIND_DATA, data );
@@ -402,7 +406,7 @@ const SKindNames KindNames[ ASSETKIND_COUNT ] =
     { "audioeffect", "Audio effect" }, { "specialeffect", "Special effect" },
     { "dataobject", "Data object" }, { "inputbindings", "Input bindings" }, { "behaviortree", "Behaviour tree" }, { "uilayout", "UI layout" },
     { "ik-rig", "IK rig" }, { "retargeter", "Retargeter" }, { "rig-program", "Rig program" },
-    { "physicalmaterial", "Physical material" }
+    { "physicalmaterial", "Physical material" }, { "video", "Video" }, { "vector", "Vector drawing" }
 };
 
 }

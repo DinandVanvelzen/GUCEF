@@ -25,10 +25,20 @@
 #include <string.h>
 #include <stdio.h>
 
+#ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#include "CDynamicBufferAccess.h"
+#define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
 #ifndef GUCEF_MATH_CFLOAT16_H
 #include "gucefMATH_CFloat16.h"
 #define GUCEF_MATH_CFLOAT16_H
 #endif /* GUCEF_MATH_CFLOAT16_H ? */
+
+#ifndef GUCEF_IMAGE_CPNGIMAGECODEC_H
+#include "gucefIMAGE_CPngImageCodec.h"
+#define GUCEF_IMAGE_CPNGIMAGECODEC_H
+#endif /* GUCEF_IMAGE_CPNGIMAGECODEC_H ? */
 
 #ifndef GUCEF_VFS_CVFS_H
 #include "gucefVFS_CVFS.h"
@@ -44,6 +54,11 @@
 #include "AssetConverterLib_CVfsPaths.h"
 #define ASSETCONVERTERLIB_CVFSPATHS_H
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
+
+#ifndef ASSETCONVERTERLIB_CTEXTUREBAKER_H
+#include "AssetConverterLib_CTextureBaker.h"
+#define ASSETCONVERTERLIB_CTEXTUREBAKER_H
+#endif /* ASSETCONVERTERLIB_CTEXTUREBAKER_H ? */
 
 #ifndef ASSETCONVERTERLIB_CDDSIMAGEWRITER_H
 #include "AssetConverterLib_CDdsImageWriter.h"
@@ -237,6 +252,48 @@ CUnrealTextureConverter::DecodeRawPixels( const CUnrealTextureReader::STextureSo
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  The PNG file with red and blue exchanged. 'restored' stays empty when the two are equal in every pixel, or the file has no
+ *  colour: the file is right as it is then. False with the reason when the file cannot be decoded or written
+ */
+static bool
+ExchangeRedAndBlue( const CORE::CDynamicBuffer& png, CORE::CDynamicBuffer& restored, UInt32& channels, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    restored.Clear( true );
+    IMAGE::TPixelMapPtr picture;
+    {
+        CORE::CDynamicBufferAccess access( png );
+        if ( !ASSETCONVERTER::CTextureBaker::DecodePicture( access, "png", picture, problem ) )
+            return false;
+    }
+    const UInt32 stride = picture->GetNumberOfChannelsPerPixel();
+    if ( stride < 3 )
+        return true;
+    if ( GUCEF::DATATYPE_UINT8 != picture->GetPixelComponentDataType() )
+    {
+        problem = "the file does not have 8 bits per channel";
+        return false;
+    }
+    // LoadPicture() and DecodePicture() give RGB or RGBA
+    UInt8* pixels = static_cast< UInt8* >( picture->GetDataPtr() );
+    const size_t count = (size_t) picture->GetWidthInPixels() * picture->GetHeightInPixels();
+    bool differs = false;
+    for ( size_t i=0; i<count; ++i, pixels+=stride )
+    {
+        const UInt8 blue = pixels[ 0 ];
+        differs = differs || blue != pixels[ 2 ];
+        pixels[ 0 ] = pixels[ 2 ];
+        pixels[ 2 ] = blue;
+    }
+    if ( !differs )
+        return true;
+    channels = stride;
+    return IMAGE::CPngImageCodec::EncodePixelMap( *picture, restored, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Four 8 bit channels whose colour channels are equal in every pixel and whose alpha is opaque become one grey channel, losslessly */
 static bool
 ReduceGreyToOneChannel( GUCEF::vector< UInt8 >& pixels, UInt32& channels, UInt32 bits )
@@ -392,7 +449,17 @@ CUnrealTextureConverter::ConvertSource( CUnrealPackage& package                 
             result.error = "The source is not a PNG file (it starts with " + HexOfStart( bytes, data.GetDataSize() ) + ")";
             return false;
         }
-        image.CopyFrom( data.GetDataSize(), bytes );
+        if ( source.HasSwappedRedAndBlue() )
+        {
+            CORE::CString problem;
+            if ( !ExchangeRedAndBlue( data, image, result.channels, problem ) )
+            {
+                result.error = "The red and blue channels of the PNG source cannot be put in order: " + problem;
+                return false;
+            }
+        }
+        if ( 0 == image.GetDataSize() )
+            image.CopyFrom( data.GetDataSize(), bytes );
     }
     else
     if ( "TSCF_JPEG" == source.compressionFormat )
@@ -524,7 +591,8 @@ CUnrealTextureConverter::AddToScene( CUnrealPackage& package                    
                                      ASSETCONVERTER::CAssetScene& scene         ,
                                      ASSETCONVERTER::CConversionReport& report  ,
                                      Int32& textureIndex                        ,
-                                     bool readFailureIsError                    )
+                                     bool readFailureIsError                    ,
+                                     UInt32* channels                          )
 {GUCEF_TRACE;
 
     textureIndex = -1;
@@ -581,6 +649,8 @@ CUnrealTextureConverter::AddToScene( CUnrealPackage& package                    
         report.AddWarning( SourceName, name, "the texture address " + source.addressY + " (AddressY) is not TA_Wrap, TA_Clamp or TA_Mirror: the texture wraps" );
     scene.textures.push_back( texture );
     textureIndex = (Int32) scene.textures.size() - 1;
+    if ( GUCEF_NULL != channels )
+        *channels = result.channels;
     report.AddOutputFile( result.file, CORE::CString::StringVector() );
     if ( result.reducedTo8Bit )
         report.AddApproximation( SourceName, name, "the source has 16 bits per channel; the image file has 8" );
@@ -596,6 +666,170 @@ const char* const CUnrealTextureConverter::MaterialGraphSlot = "materialGraph";
 
 /*-------------------------------------------------------------------------*/
 
+/** The textures of the materials of a scene, each converted once */
+class CMaterialTextures
+{
+    public:
+
+    CORE::CString::StringVector notInPack;
+
+    CMaterialTextures( const CUnrealObjectPathResolver& resolver, CIUnrealOodleProvider* provider, const CORE::CString& folder, ASSETCONVERTER::CAssetScene& scene, ASSETCONVERTER::CConversionReport& report )
+        : notInPack(), m_resolver( resolver ), m_provider( provider ), m_folder( folder ), m_scene( scene ), m_report( report ), m_done()
+    {GUCEF_TRACE;
+
+    }
+
+    /** The index of the texture in the scene, -1 for one that cannot be read */
+    Int32 Find( const CORE::CString& object, const CORE::CString& materialName, UInt32& channels )
+    {GUCEF_TRACE;
+
+        TObjectMap::const_iterator known = m_done.find( object );
+        if ( known != m_done.end() )
+        {
+            channels = (*known).second.channels;
+            return (*known).second.index;
+        }
+        CTexture texture;
+        CORE::CString vfsPath;
+        // a texture that is not in the pack (the shared textures of an engine are in its content, not in a package of a character) is
+        // one line of the report for all of them, and no attempt to open a file that is not there
+        if ( !m_resolver.ResolveReference( object, ASSETCONVERTER::CAssetReference::KindUsesTexture, vfsPath ) || !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( vfsPath ) )
+            notInPack.push_back( object );
+        else
+        {
+            CUnrealPackage package;
+            if ( !package.Open( vfsPath ) )
+                m_report.AddWarning( SourceName, materialName, "The texture package of " + object + " cannot be read: " + package.GetError() );
+            else
+                CUnrealTextureConverter::AddToScene( package, -1, m_provider, m_folder, m_scene, m_report, texture.index, false, &texture.channels );
+        }
+        m_done[ object ] = texture;
+        channels = texture.channels;
+        return texture.index;
+    }
+
+    /** The index of the texture the "channels" of an entry describe, made when it is not there yet; -1 when none of its textures can be read */
+    Int32 Build( const CORE::CDataNode& entry, const CORE::CString& name, ASSETCONVERTER::TTextureUsage usage, const CORE::CString& materialName )
+    {GUCEF_TRACE;
+
+        const CORE::CDataNode* list = entry.FindChild( "channels" );
+        ASSETCONVERTER::CAssetTexture built;
+        built.name = name;
+        built.usage = usage;
+        built.wrapS = IMAGE::WRAPMODE_REPEAT;
+        built.wrapT = IMAGE::WRAPMODE_REPEAT;
+        Int32 packSources[ 4 ] = { -1, -1, -1, -1 };
+        UInt32 packChannels[ 4 ] = { 0, 0, 0, 0 };
+        Float32 scales[ 4 ] = { 0.0f, 0.0f, 0.0f, 1.0f };
+        Float32 biases[ 4 ] = { 1.0f, 1.0f, 1.0f, 0.0f };          // no source: one in every channel (the pack gives 0, and 1 for alpha)
+        for ( CORE::CDataNode::const_iterator c = list->ConstBegin(); c != list->ConstEnd(); ++c )
+        {
+            const UInt32 target = (*c)->GetAttributeValue( "target" ).AsUInt32( 4 );
+            if ( target > 3 )
+                continue;
+            const Float32 bias = (*c)->GetAttributeValue( "bias" ).AsFloat32( 0.0f );
+            const CORE::CString object = (*c)->GetAttributeValue( "object" ).AsString();
+            if ( object.IsNULLOrEmpty() )
+            {
+                scales[ target ] = 0.0f;
+                biases[ target ] = bias;
+                continue;
+            }
+            UInt32 channelCount = 0;
+            const Int32 index = Find( object, materialName, channelCount );
+            UInt32 channel = (*c)->GetAttributeValue( "channel" ).AsUInt32( 0 );
+            if ( index < 0 || m_scene.textures[ (size_t) index ].sources.empty() )
+                continue;
+            if ( 3 == channel && 4 != channelCount && 2 != channelCount )
+            {
+                // the image file has no alpha: it is one everywhere
+                scales[ target ] = 0.0f;
+                biases[ target ] = bias + (*c)->GetAttributeValue( "scale" ).AsFloat32( 1.0f );
+                continue;
+            }
+            // a grey image has its colour in the first channel and its alpha in the second
+            if ( channelCount < 3 )
+                channel = 3 == channel ? 1 : 0;
+            const ASSETCONVERTER::CAssetTexture& source = m_scene.textures[ (size_t) index ];
+            Int32 at = -1;
+            for ( size_t s=0; s<built.sources.size() && at < 0; ++s )
+                if ( built.sources[ s ] == source.sources[ 0 ] )
+                    at = (Int32) s;
+            if ( at < 0 )
+            {
+                if ( built.sources.empty() )
+                {
+                    built.wrapS = source.wrapS;
+                    built.wrapT = source.wrapT;
+                }
+                built.sources.push_back( source.sources[ 0 ] );
+                at = (Int32) built.sources.size() - 1;
+            }
+            packSources[ target ] = at;
+            packChannels[ target ] = channel;
+            scales[ target ] = (*c)->GetAttributeValue( "scale" ).AsFloat32( 1.0f );
+            biases[ target ] = bias;
+        }
+        if ( built.sources.empty() )
+            return -1;
+        built.operations.push_back( ASSETCONVERTER::CTextureOperation::Pack( packSources, packChannels ) );
+        for ( UInt32 c=0; c<4; ++c )
+            if ( 1.0f != scales[ c ] || 0.0f != biases[ c ] )
+                built.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 1u << c, scales[ c ], biases[ c ] ) );
+        CORE::CString key = CORE::UInt32ToString( (UInt32) usage ) + built.GetChainKeyText();
+        for ( size_t i=0; i<built.sources.size(); ++i )
+            key += "|" + built.sources[ i ];
+        GUCEF::map< CORE::CString, Int32 >::const_iterator known = m_built.find( key );
+        if ( known != m_built.end() )
+            return (*known).second;
+        m_scene.textures.push_back( built );
+        const Int32 made = (Int32) m_scene.textures.size() - 1;
+        m_built[ key ] = made;
+        return made;
+    }
+
+    private:
+
+    class CTexture
+    {
+        public:
+
+        Int32 index;
+        UInt32 channels;
+
+        CTexture( void ) : index( -1 ), channels( 0 )
+        {GUCEF_TRACE;
+
+        }
+    };
+    typedef GUCEF::map< CORE::CString, CTexture > TObjectMap;       // by object path
+
+    CMaterialTextures( const CMaterialTextures& src );              // not implemented
+    CMaterialTextures& operator=( const CMaterialTextures& src );   // not implemented
+
+    const CUnrealObjectPathResolver& m_resolver;
+    CIUnrealOodleProvider* m_provider;
+    const CORE::CString& m_folder;
+    ASSETCONVERTER::CAssetScene& m_scene;
+    ASSETCONVERTER::CConversionReport& m_report;
+    TObjectMap m_done;
+    GUCEF::map< CORE::CString, Int32 > m_built;                     // by the text of the operations
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** Puts the texture into a slot; the strength of the slot stays */
+static void
+SetTexture( ASSETCONVERTER::CAssetTextureReference& reference, Int32 index )
+{GUCEF_TRACE;
+
+    const Float32 scale = reference.scale;
+    reference = ASSETCONVERTER::CAssetTextureReference( index );
+    reference.scale = scale;
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt32
 CUnrealTextureConverter::AttachToMaterials( const CUnrealObjectPathResolver& resolver ,
                                             CIUnrealOodleProvider* provider           ,
@@ -604,10 +838,8 @@ CUnrealTextureConverter::AttachToMaterials( const CUnrealObjectPathResolver& res
                                             ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
 
-    typedef GUCEF::map< CORE::CString, Int32 > TObjectMap;
-    TObjectMap done;                // object path of a texture to its index in the scene, -1 for one that cannot be read
+    CMaterialTextures textures( resolver, provider, folder, scene, report );
     UInt32 filled = 0;
-    CORE::CString::StringVector notInPack;
     for ( size_t m=0; m<scene.materials.size(); ++m )
     {
         ASSETCONVERTER::CAssetMaterial& material = scene.materials[ m ];
@@ -616,29 +848,13 @@ CUnrealTextureConverter::AttachToMaterials( const CUnrealObjectPathResolver& res
             const CORE::CDataNode* parameter = *t;
             const CORE::CString object = parameter->GetAttributeValue( "object" ).AsString();
             const CORE::CString slot = parameter->GetAttributeValue( "slot" ).AsString();
-            if ( object.IsNULLOrEmpty() || slot.IsNULLOrEmpty() )
+            const bool isBuilt = GUCEF_NULL != parameter->FindChild( "channels" );
+            if ( slot.IsNULLOrEmpty() || ( object.IsNULLOrEmpty() && !isBuilt ) )
                 continue;
-            Int32 index = -1;
-            TObjectMap::const_iterator known = done.find( object );
-            if ( known != done.end() )
-                index = (*known).second;
-            else
-            {
-                CORE::CString vfsPath;
-                // a texture that is not in the pack (the shared textures of an engine are in its content, not in a package of a character) is
-                // one line of the report for all of them, and no attempt to open a file that is not there
-                if ( !resolver.ResolveReference( object, ASSETCONVERTER::CAssetReference::KindUsesTexture, vfsPath ) || !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( vfsPath ) )
-                    notInPack.push_back( object );
-                else
-                {
-                    CUnrealPackage package;
-                    if ( !package.Open( vfsPath ) )
-                        report.AddWarning( SourceName, material.name, "The texture package of " + object + " cannot be read: " + package.GetError() );
-                    else
-                        AddToScene( package, -1, provider, folder, scene, report, index );
-                }
-                done[ object ] = index;
-            }
+            const bool isColour = slot.HasSubstr( "baseColorTexture" ) >= 0 || slot.HasSubstr( "emissiveTexture" ) >= 0;
+            UInt32 channels = 0;
+            const Int32 index = isBuilt ? textures.Build( *parameter, material.name + "_" + slot, isColour ? ASSETCONVERTER::TEXTUREUSAGE_COLOUR : ASSETCONVERTER::TEXTUREUSAGE_MASK, material.name )
+                                        : textures.Find( object, material.name, channels );
             if ( index < 0 )
                 continue;
             if ( slot == MaterialGraphSlot )
@@ -654,37 +870,30 @@ CUnrealTextureConverter::AttachToMaterials( const CUnrealObjectPathResolver& res
                 entry->SetAttribute( "texture", index );
             }
             else
-            if ( "baseColorTexture" == slot )
-                material.baseColorTexture = ASSETCONVERTER::CAssetTextureReference( index );
-            else
-            if ( "normalTexture" == slot )
             {
-                const Float32 scale = material.normalTexture.scale;
-                material.normalTexture = ASSETCONVERTER::CAssetTextureReference( index );
-                material.normalTexture.scale = scale;
+                if ( slot.HasSubstr( "baseColorTexture" ) >= 0 )
+                    SetTexture( material.baseColorTexture, index );
+                if ( slot.HasSubstr( "normalTexture" ) >= 0 )
+                    SetTexture( material.normalTexture, index );
+                if ( slot.HasSubstr( "emissiveTexture" ) >= 0 )
+                    SetTexture( material.emissiveTexture, index );
+                if ( slot.HasSubstr( "occlusionTexture" ) >= 0 )
+                    SetTexture( material.occlusionTexture, index );
+                if ( slot.HasSubstr( "metallicRoughnessTexture" ) >= 0 )
+                    SetTexture( material.metallicRoughnessTexture, index );
+                if ( !isColour && slot.HasSubstr( "normalTexture" ) < 0 )
+                    scene.textures[ (size_t) index ].usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
             }
-            else
-            if ( "emissiveTexture" == slot )
-                material.emissiveTexture = ASSETCONVERTER::CAssetTextureReference( index );
-            else
-            if ( slot.HasSubstr( "metallicRoughnessTexture" ) >= 0 )
-            {
-                material.occlusionTexture = ASSETCONVERTER::CAssetTextureReference( index );
-                material.metallicRoughnessTexture = ASSETCONVERTER::CAssetTextureReference( index );
-                scene.textures[ (size_t) index ].usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
-            }
-            else
-                continue;
             ++filled;
         }
     }
-    if ( !notInPack.empty() )
+    if ( !textures.notInPack.empty() )
     {
         CORE::CString list;
-        for ( size_t i=0; i<notInPack.size() && i<3; ++i )
-            list += ( 0 == i ? "" : ", " ) + ASSETCONVERTER::CVfsPaths::NameOf( notInPack[ i ] );
-        report.AddWarning( SourceName, "textures", CORE::UInt32ToString( (UInt32) notInPack.size() ) + " textures of the materials are not in the pack, those materials have no picture for them (" + list +
-                           ( notInPack.size() > 3 ? " and more" : "" ) + ")" );
+        for ( size_t i=0; i<textures.notInPack.size() && i<3; ++i )
+            list += ( 0 == i ? "" : ", " ) + ASSETCONVERTER::CVfsPaths::NameOf( textures.notInPack[ i ] );
+        report.AddWarning( SourceName, "textures", CORE::UInt32ToString( (UInt32) textures.notInPack.size() ) + " textures of the materials are not in the pack, those materials have no picture for them (" + list +
+                           ( textures.notInPack.size() > 3 ? " and more" : "" ) + ")" );
     }
     return filled;
 }

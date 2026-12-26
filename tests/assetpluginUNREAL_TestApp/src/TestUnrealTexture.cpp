@@ -366,7 +366,82 @@ PerformUnrealTextureTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Texture sources: raw formats and the delta form become PNG files, PNG and JPEG are kept as they are, unknown forms and unestablished layouts are refused with a reason" )
+    GUCEF_TESTFW_TESTCASE( "Texture sources: the PNG file of a BGRA8 source has red and blue exchanged, the image file has red first; grey pictures and the other formats are kept as they are" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
+    try
+    {
+        const CORE::CString folder = WorkVfsPath( "textures_swapped" );
+        // the pixels of the texture, red first: a normal that points out of the surface, reds, greens and blues with several alphas
+        const UInt32 width = 4, height = 3;
+        UInt8 wanted[ width * height * 4 ], stored[ width * height * 4 ];
+        for ( UInt32 i=0; i<width * height; ++i )
+        {
+            const UInt8 pixel[ 4 ] = { (UInt8) ( 0 == i ? 128 : 10 + i * 20 ), (UInt8) ( 0 == i ? 128 : 7 * i ), (UInt8) ( 0 == i ? 255 : 200 - i * 15 ), (UInt8) ( 255 - i * 9 ) };
+            memcpy( wanted + i * 4, pixel, 4 );
+            stored[ i * 4 ] = pixel[ 2 ]; stored[ i * 4 + 1 ] = pixel[ 1 ]; stored[ i * 4 + 2 ] = pixel[ 0 ]; stored[ i * 4 + 3 ] = pixel[ 3 ];
+        }
+        CORE::CDynamicBuffer png;
+        ASSERT_TRUE( CUnrealPngWriter::Write( stored, width, height, 4, 8, png ) );
+        const GUCEF::vector< UInt8 > swappedFile( static_cast< const UInt8* >( png.GetConstBufferPtr() ), static_cast< const UInt8* >( png.GetConstBufferPtr() ) + png.GetDataSize() );
+        // the same picture without alpha, and a grey one with alpha
+        UInt8 storedRgb[ width * height * 3 ], grey[ width * height * 4 ];
+        for ( UInt32 i=0; i<width * height; ++i )
+        {
+            memcpy( storedRgb + i * 3, stored + i * 4, 3 );
+            memset( grey + i * 4, (int) ( 20 * i ), 3 );
+            grey[ i * 4 + 3 ] = (UInt8) ( 3 * i );
+        }
+        ASSERT_TRUE( CUnrealPngWriter::Write( storedRgb, width, height, 3, 8, png ) );
+        const GUCEF::vector< UInt8 > rgbFile( static_cast< const UInt8* >( png.GetConstBufferPtr() ), static_cast< const UInt8* >( png.GetConstBufferPtr() ) + png.GetDataSize() );
+        ASSERT_TRUE( CUnrealPngWriter::Write( grey, width, height, 4, 8, png ) );
+        const GUCEF::vector< UInt8 > greyFile( static_cast< const UInt8* >( png.GetConstBufferPtr() ), static_cast< const UInt8* >( png.GetConstBufferPtr() ) + png.GetDataSize() );
+
+        for ( UInt32 test=0; test<4; ++test )
+        {
+            const GUCEF::vector< UInt8 >& source = 1 == test ? rgbFile : ( 2 == test ? greyFile : swappedFile );
+            GUCEF::vector< UInt8 > bytes, file;
+            BuildTexturePackage( "TSCF_PNG", 3 == test ? "TSF_RGBA8" : "TSF_BGRA8", width, height, source, false, bytes );
+            CUnrealPackage package;
+            ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "T_Test.uasset" ) );
+            CUnrealTextureConverter::SResult result;
+            ASSERT_TRUE( CUnrealTextureConverter::Convert( package, 0, GUCEF_NULL, GUCEF_NULL, folder, result ) && result.error.IsNULLOrEmpty() );
+            ASSERT_TRUE( ReadVfsFile( result.file, file ) && file.size() == result.fileSize && CUnrealPngWriter::Crc32( &file[ 0 ], (UInt32) file.size() ) == result.fileChecksum );
+            ASSERT_TRUE( width == result.width && height == result.height && 8 == result.bitsPerChannel );
+            if ( test >= 2 )
+            {
+                ASSERT_TRUE( file == source && 4 == result.channels );
+                continue;
+            }
+            const UInt32 channels = 1 == test ? 3 : 4;
+            ASSERT_TRUE( channels == result.channels );
+            IMAGE::TPixelMapPtr picture;
+            CORE::CString problem;
+            ASSERT_TRUE( ASSETCONVERTER::CTextureBaker::LoadPicture( result.file, picture, problem ) && !picture.IsNULL() );
+            if ( picture.IsNULL() )
+                throw 0;      // the assertion above has recorded the failure
+            ASSERT_TRUE( width == picture->GetWidthInPixels() && height == picture->GetHeightInPixels() && channels == picture->GetNumberOfChannelsPerPixel() );
+            const UInt8* pixels = static_cast< const UInt8* >( picture->GetDataPtr() );
+            for ( UInt32 i=0; i<width * height; ++i )
+                ASSERT_TRUE( 0 == memcmp( pixels + i * channels, wanted + i * 4, channels ) );
+        }
+
+        // a file that starts as a PNG file and cannot be decoded is an error, not a texture with the wrong colours
+        {
+            GUCEF::vector< UInt8 > damaged( swappedFile.begin(), swappedFile.begin() + 40 ), bytes;
+            BuildTexturePackage( "TSCF_PNG", "TSF_BGRA8", width, height, damaged, false, bytes );
+            CUnrealPackage package;
+            ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "T_Test.uasset" ) );
+            CUnrealTextureConverter::SResult result;
+            ASSERT_TRUE( !CUnrealTextureConverter::Convert( package, 0, GUCEF_NULL, GUCEF_NULL, folder, result ) && result.error.HasSubstr( "red and blue" ) >= 0 && result.file.IsNULLOrEmpty() );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Texture sources: raw formats and the delta form become PNG files, JPEG and PNG with red first are kept as they are, unknown forms and unestablished layouts are refused with a reason" )
     try
     {
         const CORE::CString folder = WorkVfsPath( "texture/out" );
@@ -414,14 +489,14 @@ PerformUnrealTextureTests( void )
             }
         }
 
-        // PNG and JPEG sources are kept as the files they are
+        // JPEG sources, and PNG sources of another format than BGRA8, are kept as the files they are
         {
             CORE::CDynamicBuffer png;
             const UInt8 one[ 8 ] = { 9, 8, 7, 6, 5, 4, 3, 2 };
             ASSERT_TRUE( CUnrealPngWriter::Write( one, 2, 1, 4, 8, png ) );
             GUCEF::vector< UInt8 > pngBytes( static_cast< const UInt8* >( png.GetConstBufferPtr() ), static_cast< const UInt8* >( png.GetConstBufferPtr() ) + png.GetDataSize() );
             GUCEF::vector< UInt8 > bytes;
-            BuildTexturePackage( "TSCF_PNG", "TSF_BGRA8", 2, 1, pngBytes, false, bytes );
+            BuildTexturePackage( "TSCF_PNG", "TSF_RGBA8", 2, 1, pngBytes, false, bytes );
             CUnrealPackage package;
             ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "T_Test.uasset" ) );
             COodleToolProvider noTool( "/nonexistent/ooz" );

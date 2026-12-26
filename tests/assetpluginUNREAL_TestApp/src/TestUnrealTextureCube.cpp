@@ -414,7 +414,8 @@ PerformUnrealTextureCubeTests( void )
             for ( UInt32 x=0; x<16; ++x )
             {
                 UInt8* p = rgba + ( y * 16 + x ) * 4;
-                p[ 0 ] = x < 8 ? 255 : 0; p[ 1 ] = 0; p[ 2 ] = x < 8 ? 0 : 255; p[ 3 ] = 255;
+                // red on the left and blue on the right, as the PNG file of a BGRA8 source holds them
+                p[ 0 ] = x < 8 ? 0 : 255; p[ 1 ] = 0; p[ 2 ] = x < 8 ? 255 : 0; p[ 3 ] = 255;
             }
         CORE::CDynamicBuffer png;
         ASSERT_TRUE( CUnrealPngWriter::Write( rgba, 16, 8, 4, 8, png ) );

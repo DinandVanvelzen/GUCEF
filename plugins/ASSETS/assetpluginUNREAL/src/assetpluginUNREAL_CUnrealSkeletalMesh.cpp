@@ -44,17 +44,17 @@ namespace UNREAL {
 //-------------------------------------------------------------------------*/
 
 CUnrealSkeletalMesh::CUnrealSkeletalMesh( void )
-    : name()
-    , boundsRadius( 0.0 )
-    , materialSlots()
-    , skeleton()
-    , lods()
-    , skeletonAsset()
-    , lodSettingsAsset()
-    , morphTargetCount( 0 )
-    , morphTargetObjects()
-    , morphTargets()
-    , socketCount( 0 )
+    : m_name()
+    , m_boundsRadius( 0.0 )
+    , m_materialSlots()
+    , m_skeleton()
+    , m_lods()
+    , m_skeletonAsset()
+    , m_lodSettingsAsset()
+    , m_morphTargetCount( 0 )
+    , m_morphTargetObjects()
+    , m_morphTargets()
+    , m_socketCount( 0 )
 {GUCEF_TRACE;
 
     Clear();
@@ -66,22 +66,22 @@ void
 CUnrealSkeletalMesh::Clear( void )
 {GUCEF_TRACE;
 
-    name = CORE::CString();
+    m_name = CORE::CString();
     for ( UInt32 i=0; i<3; ++i )
     {
-        boundsOrigin[ i ] = 0.0;
-        boundsExtent[ i ] = 0.0;
+        m_boundsOrigin[ i ] = 0.0;
+        m_boundsExtent[ i ] = 0.0;
     }
-    boundsRadius = 0.0;
-    materialSlots.clear();
-    skeleton.Clear();
-    lods.clear();
-    skeletonAsset = CUnrealPackageIndex();
-    lodSettingsAsset = CUnrealPackageIndex();
-    morphTargetCount = 0;
-    morphTargetObjects.clear();
-    morphTargets.clear();
-    socketCount = 0;
+    m_boundsRadius = 0.0;
+    m_materialSlots.clear();
+    m_skeleton.Clear();
+    m_lods.clear();
+    m_skeletonAsset = CUnrealPackageIndex();
+    m_lodSettingsAsset = CUnrealPackageIndex();
+    m_morphTargetCount = 0;
+    m_morphTargetObjects.clear();
+    m_morphTargets.clear();
+    m_socketCount = 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -91,9 +91,9 @@ CUnrealSkeletalMesh::GetVertexCount( UInt32 lod ) const
 {GUCEF_TRACE;
 
     UInt32 count = 0;
-    if ( lod < lods.size() )
-        for ( size_t s=0; s<lods[ lod ].sections.size(); ++s )
-            count += (UInt32) lods[ lod ].sections[ s ].vertices.size();
+    if ( lod < m_lods.size() )
+        for ( size_t s=0; s<m_lods[ lod ].sections.size(); ++s )
+            count += (UInt32) m_lods[ lod ].sections[ s ].vertices.size();
     return count;
 }
 
@@ -104,9 +104,9 @@ CUnrealSkeletalMesh::GetTriangleCount( UInt32 lod ) const
 {GUCEF_TRACE;
 
     UInt32 count = 0;
-    if ( lod < lods.size() )
-        for ( size_t s=0; s<lods[ lod ].sections.size(); ++s )
-            count += lods[ lod ].sections[ s ].triangleCount;
+    if ( lod < m_lods.size() )
+        for ( size_t s=0; s<m_lods[ lod ].sections.size(); ++s )
+            count += m_lods[ lod ].sections[ s ].triangleCount;
     return count;
 }
 

@@ -120,7 +120,7 @@ CUnrealMaterialImporter::AddMaterialsOfMesh( const CUnrealPackage& package      
                                              GUCEF::vector< Int32 >& slotMaterials         )
 {GUCEF_TRACE;
 
-    AddMaterialsOfSlots( package, mesh.materialSlots, resolver, scene, report, slotMaterials );
+    AddMaterialsOfSlots( package, mesh.GetMaterialSlots(), resolver, scene, report, slotMaterials );
 }
 
 /*-------------------------------------------------------------------------*/

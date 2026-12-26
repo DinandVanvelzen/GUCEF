@@ -1,0 +1,52 @@
+{
+    "defaults": {
+        "video": {
+            "format": "webm:vp9",
+            "maxFps": 30,
+            "maxHeight": 1080,
+            "maxWidth": 1920
+        }
+    },
+    "displayName": "Android phone, mid range",
+    "extends": "android-phone-base",
+    "facts": {
+        "cpu": {
+            "cores": 8,
+            "maxClockMHz": 2600,
+            "performanceCores": 4,
+            "threads": 8
+        },
+        "display": {
+            "height": 2400,
+            "refreshHz": 120,
+            "width": 1080
+        },
+        "memory": {
+            "applicationMiB": 3072,
+            "totalMiB": 8192
+        },
+        "storage": {
+            "installBudgetMiB": 2048,
+            "readMiBPerSecond": 800
+        },
+        "videoDecoders": [
+            {
+                "codec": "vp9",
+                "hardware": true,
+                "maxFps": 60,
+                "maxHeight": 1080,
+                "maxWidth": 1920
+            }
+        ]
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "android-phone-mid-2026",
+    "ratios": {
+        "video": {
+            "kilobitsPerSecond": 6000
+        }
+    },
+    "tier": "mid",
+    "year": 2026
+}

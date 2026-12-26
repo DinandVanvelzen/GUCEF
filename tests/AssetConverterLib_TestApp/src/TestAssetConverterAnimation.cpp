@@ -748,13 +748,13 @@ PerformAssetConverterAnimationTests( void )
         CAssetScene scene;
         scene.provenance.packId = "moves";
         CORE::CDataNode* walk = AddMuscleClip( scene, "Walk_Forward", 0.5f, 1.5f );
-        AddLine( *walk, "Spine Front-Back", 0.0f, 0.0f, 2.0f, 1.0f );
+        AddLine( *walk, "Left Hand Down-Up", 0.0f, 0.0f, 2.0f, 1.0f );
         AddLine( *walk, "RootT.x", 0.0f, 0.0f, 2.0f, 0.0f );
         AddLine( *walk, "RootT.y", 0.0f, 1.0f, 2.0f, 1.0f );
         AddLine( *walk, "RootT.z", 0.0f, 0.0f, 2.0f, 4.0f );
         AddLine( *walk, "LeftFootT.x", 0.0f, 0.0f, 2.0f, 1.0f );
-        AddLine( *walk, "LeftFootT.y", 0.0f, 0.0f, 2.0f, 0.0f );
-        AddLine( *walk, "LeftFootT.z", 0.0f, 0.0f, 2.0f, 4.0f );
+        AddLine( *walk, "LeftFootT.y", 0.0f, -1.0f, 2.0f, -1.0f );
+        AddLine( *walk, "LeftFootT.z", 0.0f, 0.0f, 2.0f, 0.0f );
         // values of an animator that turn nothing
         CORE::CDataNode* other = AddMuscleClip( scene, "Glow", 0.0f, 1.0f );
         AddLine( *other, "GlowAmount", 0.0f, 0.0f, 1.0f, 1.0f );
@@ -772,18 +772,20 @@ PerformAssetConverterAnimationTests( void )
         ASSERT_TRUE( ANIMATION::ANIMATIONCLIPSPACE_ROLE == info.space && "humanoid" == info.profileId && info.loop );
         ASSERT_TRUE( Near( info.duration, 1.0f, 1e-3f ) && Near( info.frameRate, 30.0f, 1e-2f ) );
         ASSERT_TRUE( HasOnlyTag( info.tags, "humanoid/locomotion/walk" ) && "rec" == info.licence && "moves/walk.stub#Walk_Forward" == info.source );
-        // the range starts half way into the curves: a quarter of the muscle, up to three quarters, of the default 40 degrees
-        ASSERT_TRUE( Near( RoleAngle( clip, "Spine", 0.0f ), 10.0f, 0.2f ) && Near( RoleAngle( clip, "Spine", 1.0f ), 30.0f, 0.2f ) );
+        // the range starts half way into the curves: a quarter of the muscle, up to three quarters, of the default 80 degrees
+        ASSERT_TRUE( Near( RoleAngle( clip, "LeftHand", 0.0f ), 20.0f, 0.2f ) && Near( RoleAngle( clip, "LeftHand", 1.0f ), 60.0f, 0.2f ) );
         // the body moved forward: split off as root motion, the hips stay where they are in the first frame
-        ASSERT_TRUE( Near( clip.GetRootMotion().Sample( 1.0f ).z, 2.0f, 1e-2f ) );
+        // (in heights of the hips: the curves are in heights of the centre of mass, 1.0102 m over hips at 0.95 m)
+        const Float32 heights = 1.0102f / 0.95f;
+        ASSERT_TRUE( Near( clip.GetRootMotion().Sample( 1.0f ).z, 2.0f * heights, 1e-2f ) );
         const Int32 hips = clip.FindTrack( "Hips", ANIMATION::ANIMATIONTRACKCHANNEL_TRANSLATION );
         ASSERT_TRUE( hips >= 0 );
         if ( hips >= 0 )
-            ASSERT_TRUE( Near( ANIMATION::CTrackSampler::SampleVector( *clip.GetVectorTrack( (UInt32) hips ), 1.0f ).z, 1.0f, 1e-2f ) );
+            ASSERT_TRUE( Near( ANIMATION::CTrackSampler::SampleVector( *clip.GetVectorTrack( (UInt32) hips ), 1.0f ).z, 1.0f * heights, 1e-2f ) );
         ASSERT_TRUE( clip.FindTrack( "LeftFootT.x", ANIMATION::ANIMATIONTRACKCHANNEL_SCALAR ) >= 0 );
 
-        // the foot goals of the left foot: the offset of the foot from the root with the root motion taken out. The foot travels
-        // with the root in z, so that component keeps its value over the clip while x follows the curve (mirrored into role space); the right foot has no curves
+        // the foot goals of the left foot: the offset of the foot from the root with the root motion taken out. The curves are
+        // relative to the body, which carries the foot along in z, so that component keeps its value over the clip while x follows the curve (mirrored into role space); the right foot has no curves
         const ANIMATION::CScalarTrack* goalX = GUCEF_NULL;
         const ANIMATION::CScalarTrack* goalZ = GUCEF_NULL;
         const Int32 goalXEntry = clip.FindTrack( ANIMATION::CHumanoidFootIk::GetGoalTrackName( true, 0 ), ANIMATION::ANIMATIONTRACKCHANNEL_SCALAR );
@@ -875,6 +877,72 @@ PerformAssetConverterAnimationTests( void )
         ASSERT_TRUE( GUCEF_NULL != facts && GUCEF_NULL != facts->FindChild( "clips" ) && 1 == facts->FindChild( "clips" )->GetNrOfDirectChildNodes() );
         if ( GUCEF_NULL != facts && GUCEF_NULL != facts->FindChild( "clips" ) && 1 == facts->FindChild( "clips" )->GetNrOfDirectChildNodes() )
             ASSERT_TRUE( "avatarLimits" == (*facts->FindChild( "clips" )->ConstBegin())->GetAttributeValueOrChildValueByName( "decode" ).AsString() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Muscle clips: the pose of an avatar gives the directions of the bones the muscles turn" )
+    try
+    {
+        // an avatar in a left-handed space (its left side is -X) whose left arm hangs 30 degrees below the side in the reference pose; 'broken' has no usable pose
+        for ( UInt32 broken=0; broken<2; ++broken )
+        {
+            MakeWorkFolder( "animavatarpose" );
+            CAssetScene scene;
+            CORE::CDataNode* still = AddMuscleClip( scene, "Still", 0.0f, 0.0f );
+            AddLine( *still, "Left Arm Down-Up", 0.0f, 0.4f, 1.0f, 0.4f );
+            AddLine( *still, "Left Arm Front-Back", 0.0f, 0.3f, 1.0f, 0.3f );
+            CORE::CDataNode* avatar = scene.rig.FindChild( "humanoid" )->AddChild( "avatar", GUCEF_DATATYPE_OBJECT );
+            CORE::CDataNode* bones = avatar->AddChild( "bones", GUCEF_DATATYPE_ARRAY );
+            CORE::CDataNode* skeleton = avatar->AddChild( "skeleton", GUCEF_DATATYPE_ARRAY );
+            class CBone { public: const char* name; const char* parent; const char* role; Float32 position[ 3 ]; };
+            static const CBone table[] =
+            {
+                { "model", "", "", { 0.0f, 0.0f, 0.0f } },
+                { "pelvis", "model", "Hips", { 0.0f, 1.0f, 0.0f } },
+                { "back", "pelvis", "Spine", { 0.0f, 0.1f, 0.0f } },
+                { "head", "back", "Head", { 0.0f, 0.6f, 0.0f } },
+                { "arm_l", "back", "LeftUpperArm", { -0.2f, 0.4f, 0.0f } },
+                { "elbow_l", "arm_l", "LeftLowerArm", { -0.25980762f, -0.15f, 0.0f } },
+                { "hand_l", "elbow_l", "LeftHand", { -0.25980762f, -0.15f, 0.0f } },
+                { "arm_r", "back", "RightUpperArm", { 0.2f, 0.4f, 0.0f } },
+                { "elbow_r", "arm_r", "RightLowerArm", { 0.3f, 0.0f, 0.0f } },
+                { "hand_r", "elbow_r", "RightHand", { 0.3f, 0.0f, 0.0f } },
+                { "leg_l", "pelvis", "LeftUpperLeg", { -0.1f, -0.05f, 0.0f } },
+                { "knee_l", "leg_l", "LeftLowerLeg", { 0.0f, -0.45f, 0.0f } },
+                { "foot_l", "knee_l", "LeftFoot", { 0.0f, -0.42f, 0.0f } },
+                { "leg_r", "pelvis", "RightUpperLeg", { 0.1f, -0.05f, 0.0f } },
+                { "knee_r", "leg_r", "RightLowerLeg", { 0.0f, -0.45f, 0.0f } },
+                { "foot_r", "knee_r", "RightFoot", { 0.0f, -0.42f, 0.0f } }
+            };
+            const Float32 rotation[ 4 ] = { 0.0f, 0.0f, 0.0f, 1.0f };
+            for ( size_t b=0; b<sizeof( table ) / sizeof( table[ 0 ] ); ++b )
+            {
+                CORE::CDataNode* pose = skeleton->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+                pose->SetAttribute( "name", CORE::CString( 0 != broken && 3 == b ? "back" : table[ b ].name ) );    // two bones of one name
+                pose->SetAttribute( "parent", CORE::CString( table[ b ].parent ) );
+                AddNumbers( *pose, "position", table[ b ].position, 3 );
+                AddNumbers( *pose, "rotation", rotation, 4 );
+                if ( CORE::CString( table[ b ].role ).IsNULLOrEmpty() )
+                    continue;
+                CORE::CDataNode* bone = bones->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+                bone->SetAttribute( "bone", CORE::CString( table[ b ].name ) );
+                bone->SetAttribute( "role", CORE::CString( table[ b ].role ) );
+            }
+
+            CConversionReport report;
+            report.SelectAsset( "walk.stub" );
+            ASSERT_TRUE( CAssetAnimationExporter::Export( scene, "work/animavatarpose", "still.stub", "rec", report ) );
+            ANIMATION::CAnimationClip clip;
+            ASSERT_TRUE( LoadClip( "work/animavatarpose/still.clips/Still.gucanim", clip ) );
+            // the muscles at their reference angles keep the arm where the avatar has it, 30 degrees below the direction of the profile
+            ASSERT_TRUE( Near( RoleAngle( clip, "LeftUpperArm", 0.5f ), 0 == broken ? 30.0f : 0.0f, 0.2f ) );
+            ASSERT_TRUE( ( 0 == broken ? 1u : 0u ) == CountReportItems( report, REPORTITEM_APPROXIMATION, "own) and its pose" ) );
+            ASSERT_TRUE( ( 0 == broken ? 0u : 1u ) == CountReportItems( report, REPORTITEM_APPROXIMATION, "own) and the body of the muscle table" ) );
+        }
     }
     catch ( ... )
     {

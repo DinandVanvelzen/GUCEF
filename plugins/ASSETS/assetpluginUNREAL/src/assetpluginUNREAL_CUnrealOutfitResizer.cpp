@@ -120,14 +120,14 @@ CUnrealOutfitResizer::GetBodyPositionsInFrame( const CUnrealSkeletalMesh& body, 
 {GUCEF_TRACE;
 
     positions.clear();
-    if ( lod >= body.lods.size() )
+    if ( lod >= body.GetLods().size() )
         return;
-    const CUnrealSkeletalMesh::SLod& source = body.lods[ lod ];
+    const CUnrealSkeletalMesh::SLod& source = body.GetLods()[ lod ];
 
     // per bone of the body: from the bind pose of the body into that of the other skeleton, OtherWorld * BodyWorld^-1
-    const CUnrealReferenceSkeleton::TBoneVector& bodyBones = body.skeleton.GetBones();
+    const CUnrealReferenceSkeleton::TBoneVector& bodyBones = body.GetSkeleton().GetBones();
     GUCEF::vector< MATH::TFloat32Matrix4D > bodyWorlds, frameWorlds;
-    CUnrealCharacterAssembler::GetBindWorlds( body.skeleton, bodyWorlds );
+    CUnrealCharacterAssembler::GetBindWorlds( body.GetSkeleton(), bodyWorlds );
     CUnrealCharacterAssembler::GetBindWorlds( frame, frameWorlds );
     UInt32 differing = 0;
     GUCEF::vector< MATH::TFloat32Matrix4D > rebind( bodyBones.size(), MATH::TFloat32Matrix4D::Identity() );
@@ -199,12 +199,12 @@ CUnrealOutfitResizer::Prepare( const CUnrealManagedArrayCollection& outfitCollec
         refusal = "the outfit resizes regions by custom resizing (RenderCustomResizingBlend or SimCustomResizingBlend is not 0), which is not converted: the garment keeps the size of the body it was made on";
         return false;
     }
-    if ( body.lods.empty() )
+    if ( body.GetLods().empty() )
     {
         refusal = "the body has no LOD models to resize the outfit to";
         return false;
     }
-    plan.bodyPart = ChoosePart( outfitCollection, body.name, plan.sourceBody, plan.partNamesBody );
+    plan.bodyPart = ChoosePart( outfitCollection, body.GetName(), plan.sourceBody, plan.partNamesBody );
     TFloatVector target;
     GetBodyPositionsInFrame( body, 0, outfitSkeleton, target );
     if ( !field.Prepare( outfitCollection, plan.bodyPart, target, refusal ) )
@@ -221,10 +221,10 @@ void
 CUnrealOutfitResizer::ResizeGarment( const CUnrealOutfitConverter::CResizeField& field, CUnrealSkeletalMesh& garment )
 {GUCEF_TRACE;
 
-    for ( size_t l=0; l<garment.lods.size(); ++l )
-        for ( size_t s=0; s<garment.lods[ l ].sections.size(); ++s )
+    for ( size_t l=0; l<garment.GetLods().size(); ++l )
+        for ( size_t s=0; s<garment.GetLods()[ l ].sections.size(); ++s )
         {
-            CUnrealSkeletalMesh::TVertexVector& vertices = garment.lods[ l ].sections[ s ].vertices;
+            CUnrealSkeletalMesh::TVertexVector& vertices = garment.GetLods()[ l ].sections[ s ].vertices;
             for ( size_t v=0; v<vertices.size(); ++v )
                 field.MoveVertex( vertices[ v ].position, vertices[ v ].tangentZ, vertices[ v ].tangentX, vertices[ v ].tangentY );
         }

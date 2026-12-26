@@ -101,6 +101,11 @@
 #define ASSETCONVERTERLIB_CRIGEDITPOSTPROCESSOR_H
 #endif /* ASSETCONVERTERLIB_CRIGEDITPOSTPROCESSOR_H ? */
 
+#ifndef ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
+#include "AssetConverterLib_CSimplifyMeshesPostProcessor.h"
+#define ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H ? */
+
 #ifndef ASSETCONVERTERLIB_CAUTHOREDINPUTFILES_H
 #include "AssetConverterLib_CAuthoredInputFiles.h"
 #define ASSETCONVERTERLIB_CAUTHOREDINPUTFILES_H
@@ -216,6 +221,11 @@
 #define ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H
 #endif /* ASSETCONVERTERLIB_CRIGMAPPINGLOOKUP_H ? */
 
+#ifndef ASSETCONVERTERLIB_CCOOKPHASELOCK_H
+#include "AssetConverterLib_CCookPhaseLock.h"
+#define ASSETCONVERTERLIB_CCOOKPHASELOCK_H
+#endif /* ASSETCONVERTERLIB_CCOOKPHASELOCK_H ? */
+
 #include "AssetConverterLib_CAssetPipeline.h"
 
 /*-------------------------------------------------------------------------//
@@ -325,17 +335,17 @@ HashFiles( const CORE::CString::StringVector& paths, CAssetCacheEntry::THashMap&
 }
 
 /**
- *  Puts the rig edit post-processor first in the stack, with its settings when the stack names it, or adds it when it
- *  does not (and it is registered): it is active only for assets that have a rig edit document
+ *  Puts a post-processor first in the stack, with its settings when the stack names it, or adds it when it does not (and it is
+ *  registered): one that is only active for the assets that have something for it
  */
 void
-PutRigEditFirst( CPluginStackEntry::TEntryVector& stack )
+PutFirst( const CORE::CString& name, CPluginStackEntry::TEntryVector& stack )
 {
-    CPluginStackEntry entry( CRigEditPostProcessor::TypeName );
+    CPluginStackEntry entry( name );
     bool named = false;
     for ( size_t i=0; i<stack.size(); ++i )
     {
-        if ( stack[ i ].name == CRigEditPostProcessor::TypeName )
+        if ( stack[ i ].name == name )
         {
             entry = stack[ i ];
             stack.erase( stack.begin() + i );
@@ -344,7 +354,7 @@ PutRigEditFirst( CPluginStackEntry::TEntryVector& stack )
         }
     }
     TAssetPostProcessorPtr processor;
-    if ( !named && !CAssetConverterGlobal::Instance()->GetPluginRegistry().TryGetPostProcessor( CRigEditPostProcessor::TypeName, processor ) )
+    if ( !named && !CAssetConverterGlobal::Instance()->GetPluginRegistry().TryGetPostProcessor( name, processor ) )
         return;
     stack.insert( stack.begin(), entry );
 }
@@ -400,8 +410,9 @@ struct SRunSetup
     CORE::CString processingHash;
     CORE::CString problem;                  /**< what keeps the run from starting */
     CORE::CString problemSubject;
+    CORE::CString::StringVector notes;      /**< what the run leaves out, for the report */
 
-    SRunSetup( void ) : importers(), exporter(), cookers(), cookerVersions(), maxBones( 0 ), targets(), profiles(), processingHash(), problem(), problemSubject() {}
+    SRunSetup( void ) : importers(), exporter(), cookers(), cookerVersions(), maxBones( 0 ), targets(), profiles(), processingHash(), problem(), problemSubject(), notes() {}
 };
 
 /** An asset of the run: its path in the pack and its importer; a clash names the asset whose intermediate it would overwrite */
@@ -428,6 +439,61 @@ ResolveImporters( const CAssetPackManifest& manifest, SRunSetup& setup )
         if ( Plugins().TryGetImporter( manifest.importer, importer ) )
             setup.importers.push_back( importer );
     }
+}
+
+/** Whether a cooker of the run carries out each rule for the cookers. One that only another target of the manifest makes is a note, one that none makes a problem */
+bool
+CheckCookerRules( const CAssetPackManifest& manifest, SRunSetup& setup )
+{
+    if ( setup.cookers.empty() )
+        return true;    // nothing is cooked
+    CORE::CString::StringVector names;
+    CAssetPackManifest::GetCookerRules( names );
+    for ( size_t r=0; r<names.size(); ++r )
+    {
+        if ( !CAssetPackManifest::HasRule( manifest.rules, names[ r ] ) )
+            continue;
+        bool isSupported = false;
+        for ( size_t c=0; c<setup.cookers.size(); ++c )
+            isSupported = isSupported || setup.cookers[ c ]->SupportsRule( names[ r ] );
+        if ( isSupported )
+            continue;
+        CORE::CString otherTarget;
+        for ( size_t t=0; t<manifest.cookTargets.size() && otherTarget.IsNULLOrEmpty(); ++t )
+        {
+            TAssetCookerPtr cooker;
+            if ( !Plugins().TryGetCooker( manifest.cookTargets[ t ], cooker ) || cooker->SupportsRule( names[ r ] ) )
+                otherTarget = manifest.cookTargets[ t ];
+        }
+        if ( otherTarget.IsNULLOrEmpty() )
+        {
+            setup.problemSubject = names[ r ];
+            setup.problem = "no cooker of the run carries out this rule of the manifest";
+            return false;
+        }
+        setup.notes.push_back( "the rule " + names[ r ] + " is left out: it is for the target " + otherTarget + ", which this run does not cook" );
+    }
+    return true;
+}
+
+/** The first rule for the cookers that a preset or an override of the asset gives a value the cookers do not see; empty when there is none */
+CORE::CString
+FindOverriddenCookerRule( const CAssetPackManifest& manifest, const CORE::CDataNode& settings )
+{
+    CORE::CString::StringVector names;
+    CAssetPackManifest::GetCookerRules( names );
+    for ( size_t r=0; r<names.size(); ++r )
+    {
+        if ( !CAssetPackManifest::HasRule( settings, names[ r ] ) )
+            continue;
+        const CORE::CDataNode* own = settings.FindChild( names[ r ] );
+        const CORE::CDataNode* ofPack = manifest.rules.FindChild( names[ r ] );
+        if ( !CAssetPackManifest::HasRule( manifest.rules, names[ r ] ) || ( GUCEF_NULL == own ) != ( GUCEF_NULL == ofPack ) )
+            return names[ r ];
+        if ( GUCEF_NULL != own && CCanonicalJson::Hash( *own ) != CCanonicalJson::Hash( *ofPack ) )
+            return names[ r ];
+    }
+    return CORE::CString::Empty;
 }
 
 /** The exporter, the cookers and the processing settings of the run; false with the problem when a plugin is missing */
@@ -469,6 +535,8 @@ ResolvePlugins( const CAssetPackManifest& manifest, const CAssetPipelineOptions&
         if ( limit > 0 && ( 0 == setup.maxBones || limit < setup.maxBones ) )
             setup.maxBones = limit;
     }
+    if ( !CheckCookerRules( manifest, setup ) )
+        return false;
     setup.profiles = manifest.cookProfiles;
     if ( setup.profiles.empty() )
         setup.profiles.push_back( CCookProfile() );
@@ -1254,9 +1322,13 @@ CookAssets( const CAssetPackManifest& manifest, const CAssetPipelineOptions& opt
                 cookSettings.assets.push_back( asset );
             }
             TAssetCookerPtr cooker = setup.cookers[ c ];
+            // one cook at a time in the process: a caller that holds the lock for its whole cook phase is on this thread
+            CCookPhaseLock cookLock;
+            cookLock.OnPhase( PIPELINEPHASE_COOK );
             report.SetCookTarget( cookSettings.target );
             const bool cooked = cookSettings.assets.empty() || cooker->Cook( intermediateDir, profileDir, cookSettings, report );
             report.SetCookTarget( CORE::CString::Empty );
+            cookLock.OnPhase( PIPELINEPHASE_REPORT );
             if ( !cooked )
             {
                 report.SelectAsset( CORE::CString::Empty );
@@ -1858,6 +1930,13 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
         Finish( job, ACTIVITYACTION_FAILED, ACTIVITYREASON_NEW, "source not readable", startTicks );
         return false;
     }
+    const CORE::CString overriddenRule = FindOverriddenCookerRule( manifest, settings );
+    if ( !overriddenRule.IsNULLOrEmpty() )
+    {
+        report.AddError( PipelineSource, job.assetPath, "the rule " + overriddenRule + " is read from the rules of the manifest only: a preset or an override of the asset cannot give it" );
+        Finish( job, ACTIVITYACTION_FAILED, reason, "rule " + overriddenRule + " outside the rules of the manifest", startTicks );
+        return false;
+    }
     if ( unchanged && !job.validateOnly )
     {
         // the intermediate stands; the targets whose cooker is not the one that cooked the asset are cooked again
@@ -1963,8 +2042,10 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
         for ( size_t i=0; i<names.size(); ++i )
             stack.push_back( CPluginStackEntry( names[ i ] ) );
     }
-    // the rig edits run first, on the normalised scene their coordinates are in; they are only active for an asset with a document
-    PutRigEditFirst( stack );
+    // the rig edits run first, on the normalised scene their coordinates are in; they are only active for an asset with a document. The meshes
+    // are reduced after them, as they have the vertices by number, and before tangents are made; only for an asset whose settings ask for it
+    PutFirst( CSimplifyMeshesPostProcessor::TypeName, stack );
+    PutFirst( CRigEditPostProcessor::TypeName, stack );
     for ( size_t i=0; i<stack.size(); ++i )
     {
         TAssetPostProcessorPtr processor;
@@ -2380,6 +2461,7 @@ CAssetPipeline::PlanPack( const CAssetPackManifest& manifest, const CAssetPipeli
         return true;
     }
     plan.cookTargets = setup.targets;
+    plan.problems.insert( plan.problems.end(), setup.notes.begin(), setup.notes.end() );
 
     for ( size_t i=0; i<setup.importers.size(); ++i )
         setup.importers[ i ]->IndexPack( context );
@@ -2591,6 +2673,8 @@ CAssetPipeline::RunPackImpl( const CAssetPackManifest& manifest, const CAssetPip
             report.SaveJson( reportPath );
         return false;
     }
+    for ( size_t n=0; n<setup.notes.size(); ++n )
+        report.AddWarning( PipelineSource, manifest.id, setup.notes[ n ] );
 
     // the index of the pack, then the assets: the files an importer can import that the run is for
     if ( GUCEF_NULL != observer )

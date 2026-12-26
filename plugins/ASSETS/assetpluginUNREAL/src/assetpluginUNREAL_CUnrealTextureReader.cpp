@@ -113,6 +113,15 @@ CUnrealTextureReader::STextureSource::IsNormalMap( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CUnrealTextureReader::STextureSource::HasSwappedRedAndBlue( void ) const
+{GUCEF_TRACE;
+
+    return "TSCF_PNG" == compressionFormat && "TSF_BGRA8" == format;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CUnrealTextureReader::CUnrealTextureReader( void )
     : m_error()
 {GUCEF_TRACE;

@@ -1123,7 +1123,8 @@ PerformUnrealLegacyFormTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "UE 4 texture: a PNG source in legacy bulk data compressed with zlib in chunks is kept as the PNG file" )
+    GUCEF_TESTFW_TESTCASE( "UE 4 texture: a PNG source in legacy bulk data compressed with zlib in chunks becomes a PNG file with red first" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         GUCEF::vector< UInt8 > pixels( 4 * 9 * 4 );
@@ -1138,8 +1139,15 @@ PerformUnrealLegacyFormTests( void )
         ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "T_Old.uasset" ) );
         CUnrealTextureConverter::SResult result;
         ASSERT_TRUE( CUnrealTextureConverter::Convert( package, 0, GUCEF_NULL, GUCEF_NULL, WorkVfsPath( "forms_textures" ), result ) );
-        ASSERT_TRUE( 9 == result.width && 4 == result.height && "TSCF_PNG/TSF_BGRA8" == result.sourceFormat && result.fileSize == pngBytes.size() );
-        ASSERT_TRUE( result.fileChecksum == CUnrealPngWriter::Crc32( &pngBytes[ 0 ], (UInt32) pngBytes.size() ) );
+        ASSERT_TRUE( 9 == result.width && 4 == result.height && "TSCF_PNG/TSF_BGRA8" == result.sourceFormat && 4 == result.channels );
+        IMAGE::TPixelMapPtr picture;
+        CORE::CString problem;
+        ASSERT_TRUE( CTextureBaker::LoadPicture( result.file, picture, problem ) && !picture.IsNULL() && 4 == picture->GetNumberOfChannelsPerPixel() );
+        for ( size_t i=0; !picture.IsNULL() && i<pixels.size(); i+=4 )
+        {
+            const UInt8* texel = static_cast< const UInt8* >( picture->GetDataPtr() ) + i;
+            ASSERT_TRUE( pixels[ i + 2 ] == texel[ 0 ] && pixels[ i + 1 ] == texel[ 1 ] && pixels[ i ] == texel[ 2 ] && pixels[ i + 3 ] == texel[ 3 ] );
+        }
 
         // through the importer the texture package is converted
         ASSERT_TRUE( WriteWorkFile( "forms/Content/T_Old.uasset", bytes ) );

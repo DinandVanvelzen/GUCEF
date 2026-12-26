@@ -408,6 +408,30 @@ CAssetPackManifest::GetPackSettings( CORE::CDataNode& settings ) const
 /*-------------------------------------------------------------------------*/
 
 void
+CAssetPackManifest::GetCookerRules( CORE::CString::StringVector& names )
+{GUCEF_TRACE;
+
+    names.clear();
+    names.push_back( "layerArrays" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetPackManifest::HasRule( const CORE::CDataNode& settings, const CORE::CString& ruleName )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != settings.FindChild( ruleName ) )
+        return true;
+    for ( CORE::CDataNode::TAttributeMap::const_iterator a = settings.AttributeBegin(); a != settings.AttributeEnd(); ++a )
+        if ( (*a).first == ruleName )
+            return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CAssetPackManifest::GetProcessingSettings( CORE::CDataNode& settings ) const
 {GUCEF_TRACE;
 

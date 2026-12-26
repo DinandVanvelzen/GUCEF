@@ -58,10 +58,13 @@
 #include "TestOgreNextCookSupport.h"
 #include "TestOgreNextCookedTextures.h"
 #include "TestOgreNextCookerPlugin.h"
+#include "TestOgreNextLayerArrays.h"
 #include "TestOgreNextMaterials.h"
 #include "TestOgreNextCook.h"
 #include "TestOgreNextInMemory.h"
 #include "TestOgreNextLevels.h"
+#include "TestOgreNextLevelTextures.h"
+#include "TestOgreNextTerrains.h"
 #include "TestOgreNextMeshes.h"
 #include "TestOgreNextVertices.h"
 #include "TestOgreNextWholeScene.h"
@@ -120,9 +123,12 @@ GUCEF_OSMAIN_BEGIN
         PerformOgreNextMeshTests();
         PerformOgreNextVertexTests();
         PerformOgreNextLevelTests();
+        PerformOgreNextLevelTextureTests();
+        PerformOgreNextTerrainTests();
         PerformOgreNextMorphTargetTests();
         PerformOgreNextMaterialTests();
         PerformOgreNextCookedTextureTests();
+        PerformOgreNextLayerArrayTests();
         PerformOgreNextParticleTests();
         PerformOgreNextCookTests();
         PerformOgreNextSceneExtrasLoaderTests();

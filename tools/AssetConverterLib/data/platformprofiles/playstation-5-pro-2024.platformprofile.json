@@ -1,0 +1,64 @@
+{
+    "defaults": {
+        "video": {
+            "format": "webm:vp9",
+            "maxFps": 30,
+            "maxHeight": 2160,
+            "maxWidth": 3840
+        }
+    },
+    "displayName": "PlayStation 5 Pro",
+    "extends": "console-base",
+    "facts": {
+        "cpu": {
+            "cores": 8,
+            "maxClockMHz": 3850,
+            "threads": 16
+        },
+        "display": {
+            "height": 2160,
+            "refreshHz": 120,
+            "width": 3840
+        },
+        "gpu": {
+            "apis": [
+                "agc"
+            ]
+        },
+        "memory": {
+            "applicationMiB": 13824,
+            "totalMiB": 18432
+        },
+        "storage": {
+            "installBudgetMiB": 102400,
+            "readMiBPerSecond": 5500
+        },
+        "videoDecoders": [
+            {
+                "codec": "vp9",
+                "hardware": false,
+                "maxFps": 30,
+                "maxHeight": 2160,
+                "maxWidth": 3840
+            }
+        ]
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "playstation-5-pro-2024",
+    "platforms": [
+        "playstation5"
+    ],
+    "ratios": {
+        "video": {
+            "kilobitsPerSecond": 20000
+        }
+    },
+    "sources": {
+        "facts.memory.totalMiB": {
+            "kind": "source",
+            "ref": "https://www.tweaktown.com/news/101472/ (search summary; 16384 and a separate 2048)"
+        }
+    },
+    "year": 2024
+}

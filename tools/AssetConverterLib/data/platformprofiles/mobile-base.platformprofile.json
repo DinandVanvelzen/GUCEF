@@ -1,0 +1,37 @@
+{
+    "architectures": [
+        "arm64"
+    ],
+    "base": true,
+    "defaults": {
+        "cookProfile": "mobile",
+        "engine": "ogre",
+        "image": {
+            "maxSize": 2048
+        }
+    },
+    "displayName": "Base: phones and tablets",
+    "extends": "media-base",
+    "facts": {
+        "gpu": {
+            "textureFamilies": [
+                "astc",
+                "etc2"
+            ]
+        },
+        "memory": {
+            "unified": true
+        }
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "mobile-base",
+    "ratios": {
+        "colour": {
+            "bitsPerPixel": 3.56
+        },
+        "normal": {
+            "bitsPerPixel": 5.12
+        }
+    }
+}

@@ -75,7 +75,21 @@
 #include "TestAssetCookPreparation.h"
 #include "TestAssetTextureEncoder.h"
 #include "TestAssetIndexOrder.h"
+#include "TestMeshSimplifier.h"
 #include "TestAssetSceneMath.h"
+#include "TestPackProjectContract.h"
+#include "TestPackProjectModel.h"
+#include "TestPackProjectTable.h"
+#include "TestPlatformProfiles.h"
+#include "TestPackBuildSteps.h"
+#include "TestPackBuildOutputs.h"
+#include "TestPackBuildKeys.h"
+#include "TestPackBuildReferences.h"
+#include "TestPackBuildPlanner.h"
+#include "TestPackBuildCache.h"
+#include "TestPackBuildRun.h"
+#include "TestPackProjectOperations.h"
+#include "TestPackProjectScript.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -165,7 +179,21 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetCookPreparationTests();
             PerformAssetTextureEncoderTests();
             PerformAssetIndexOrderTests();
+            PerformMeshSimplifierTests();
             PerformAssetSceneMathTests();
+            PerformPackProjectContractTests();
+            PerformPackProjectModelTests();
+            PerformPackProjectTableTests();
+            PerformPlatformProfileTests();
+            PerformPackBuildStepTests();
+            PerformPackBuildOutputTests();
+            PerformPackBuildKeyTests();
+            PerformPackBuildReferenceTests();
+            PerformPackBuildPlannerTests();
+            PerformPackBuildCacheTests();
+            PerformPackBuildRunTests();
+            PerformPackProjectOperationTests();
+            PerformPackProjectScriptTests();
             PerformAssetConverterCliTests();
         }
         TearDownConverterTests();

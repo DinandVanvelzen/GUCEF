@@ -1,0 +1,67 @@
+{
+    "defaults": {
+        "engine": "ogre",
+        "video": {
+            "format": "webm:vp9",
+            "maxFps": 30,
+            "maxHeight": 1080,
+            "maxWidth": 1920
+        }
+    },
+    "displayName": "Xbox One",
+    "extends": "console-base",
+    "facts": {
+        "cpu": {
+            "cores": 8,
+            "maxClockMHz": 1750,
+            "threads": 8
+        },
+        "display": {
+            "height": 1080,
+            "refreshHz": 60,
+            "width": 1920
+        },
+        "gpu": {
+            "apis": [
+                "d3d11",
+                "d3d12"
+            ]
+        },
+        "memory": {
+            "applicationMiB": 5120,
+            "totalMiB": 8192
+        },
+        "storage": {
+            "installBudgetMiB": 51200,
+            "readMiBPerSecond": 100
+        },
+        "videoDecoders": [
+            {
+                "codec": "vp8",
+                "hardware": false,
+                "maxFps": 30,
+                "maxHeight": 1080,
+                "maxWidth": 1920
+            },
+            {
+                "codec": "vp9",
+                "hardware": false,
+                "maxFps": 30,
+                "maxHeight": 1080,
+                "maxWidth": 1920
+            }
+        ]
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "xbox-one-2013",
+    "platforms": [
+        "xboxone"
+    ],
+    "ratios": {
+        "video": {
+            "kilobitsPerSecond": 6000
+        }
+    },
+    "year": 2013
+}

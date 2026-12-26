@@ -60,10 +60,20 @@
 #define ASSETCONVERTERLIB_CINDEXORDEROPTIMISER_H
 #endif /* ASSETCONVERTERLIB_CINDEXORDEROPTIMISER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CLEVELTEXTUREFITTER_H
+#include "AssetConverterLib_CLevelTextureFitter.h"
+#define ASSETCONVERTERLIB_CLEVELTEXTUREFITTER_H
+#endif /* ASSETCONVERTERLIB_CLEVELTEXTUREFITTER_H ? */
+
 #ifndef ASSETCONVERTERLIB_CWEIGHTCHANNELSAMPLER_H
 #include "AssetConverterLib_CWeightChannelSampler.h"
 #define ASSETCONVERTERLIB_CWEIGHTCHANNELSAMPLER_H
 #endif /* ASSETCONVERTERLIB_CWEIGHTCHANNELSAMPLER_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CSIMPLIFIEDLEVELS_H
+#include "assetcookerOGRECOMMON_CSimplifiedLevels.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CSIMPLIFIEDLEVELS_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CSIMPLIFIEDLEVELS_H ? */
 
 #ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CHIDDENFACENAMES_H
 #include "assetcookerOGRECOMMON_CHiddenFaceNames.h"
@@ -580,6 +590,117 @@ CMeshCooker::KeepLevelsFrom( const ASSETCONVERTER::CAssetMesh& source, const Ogr
 /*-------------------------------------------------------------------------*/
 
 bool
+CMeshCooker::FitLevels( const ASSETCONVERTER::CAssetMesh& source, const Ogre::v1::Mesh& mesh, ASSETCONVERTER::CAssetMesh& fitted, GUCEF::vector< GUCEF::vector< TUInt32Vector > >& levels )
+{GUCEF_TRACE;
+
+    const UInt32 levelCount = (UInt32) mesh.getNumLodLevels();
+    if ( mesh.getNumSubMeshes() != source.subMeshes.size() || levelCount < 2 )
+        return false;
+    fitted = source;
+    levels.clear();
+    levels.resize( source.subMeshes.size() );
+    UInt32 changed = 0, added = 0;
+    for ( size_t s=0; s<fitted.subMeshes.size(); ++s )
+    {
+        ASSETCONVERTER::CLevelTextureFitter fitter( fitted.subMeshes[ s ] );
+        for ( UInt32 l=1; l<levelCount; ++l )
+        {
+            TUInt32Vector indices;
+            CLodCooker::ReadLevelIndices( mesh, (UInt32) s, l, indices );
+            changed += fitter.FitLevel( indices );
+            levels[ s ].push_back( indices.empty() ? TUInt32Vector( 3, 0 ) : indices );
+        }
+        added += fitter.Apply();
+    }
+    if ( 0 == changed )
+        return false;
+    m_report.AddInfo( COgreNextCooker::TargetName, m_name, CORE::UInt32ToString( changed ) + " triangle(s) of the generated levels lay over seams of the texture coordinates: fitted to one island each, " +
+                                                           CORE::UInt32ToString( added ) + " vertices are added for them" );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMeshCooker::RebuildV1Mesh( const ASSETCONVERTER::CAssetMesh& source                                ,
+                            const GUCEF::vector< GUCEF::vector< TUInt32Vector > >& levels           ,
+                            UInt32 level                                                            ,
+                            const TUInt32VectorVector& morphTargets                                 ,
+                            const CORE::CString::StringVector& materialNames                        ,
+                            const CORE::CString& defaultMaterialName                                ,
+                            bool skinned                                                            )
+{GUCEF_TRACE;
+
+    GUCEF::vector< Float32 > values;
+    for ( UInt32 l=level+1; l<m_v1Mesh->getNumLodLevels(); ++l )
+        values.push_back( (Float32) m_v1Mesh->getLodLevel( (Ogre::ushort) l ).userValue );
+    CAuthoredLodMesh kept( source );
+    for ( size_t s=0; s<levels.size(); ++s )
+        kept.SetSubMeshLevels( (UInt32) s, levels[ s ] );
+    const Ogre::String name = m_v1Mesh->getName();
+    const Ogre::String group = m_v1Mesh->getGroup();
+    Ogre::v1::MeshManager::getSingleton().remove( m_v1Mesh->getHandle() );
+    m_v1Mesh = Ogre::v1::MeshManager::getSingleton().createManual( name, group );
+    m_v1Mesh->setHardwareBufferManager( m_environment.GetHardwareBufferManager() );
+    return BuildV1Mesh( kept.GetMesh(), &kept, &values, morphTargets, materialNames, defaultMaterialName, skinned, m_v1Mesh );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMeshCooker::UsesSimplifier( void ) const
+{GUCEF_TRACE;
+
+    if ( m_generatorSettings.UsesEngineGenerator() )
+        return false;
+    return LEVELS_GENERATED == m_levels || ( LEVELS_TABLE == m_levels && !m_reductionMethod.Equals( "constant", false ) && !m_reductionMethod.Equals( "collapseCost", false ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMeshCooker::BuildSimplified( const ASSETCONVERTER::CAssetMesh& source             ,
+                              const TUInt32VectorVector& morphTargets              ,
+                              const CORE::CString::StringVector& materialNames     ,
+                              const CORE::CString& defaultMaterialName             ,
+                              bool skinned                                         ,
+                              ASSETCONVERTER::CAssetMesh& simplifiedMesh           )
+{GUCEF_TRACE;
+
+    OGRECOMMON::CSimplifiedLevels simplified( m_scene, source, m_generatorSettings, COgreNextCooker::TargetName, m_name, m_report );
+    OGRECOMMON::CLodTable::TLevelVector planned;
+    const UInt32 made = LEVELS_TABLE == m_levels ? simplified.MakeTable( m_levelTable, m_lodBias ) : simplified.MakeGenerated( m_generatedLevels, 100.0f, m_lodBias, planned );
+    simplifiedMesh = made > 0 ? simplified.GetMesh() : source;
+    CAuthoredLodMesh levels( simplifiedMesh );
+    for ( size_t s=0; s<simplified.GetLevels().size() && made > 0; ++s )
+        levels.SetSubMeshLevels( (UInt32) s, simplified.GetLevels()[ s ] );
+    if ( !BuildV1Mesh( simplifiedMesh, made > 0 ? &levels : GUCEF_NULL, &simplified.GetValues(), morphTargets, materialNames, defaultMaterialName, skinned, m_v1Mesh ) )
+        return false;
+    TUInt32Vector cookedSubMeshes;
+    for ( size_t s=0; s<simplifiedMesh.subMeshes.size(); ++s )
+        cookedSubMeshes.push_back( (UInt32) s );
+    if ( made > 0 && m_v1Mesh->getNumSubMeshes() == cookedSubMeshes.size() )
+        OrderLevels( simplifiedMesh, cookedSubMeshes, *m_v1Mesh );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMeshCooker::OrderLevels( const ASSETCONVERTER::CAssetMesh& source, const TUInt32Vector& cookedSubMeshes, Ogre::v1::Mesh& mesh ) const
+{GUCEF_TRACE;
+
+    for ( size_t s=0; s<cookedSubMeshes.size() && m_optimisesIndices; ++s )
+    {
+        const Int32 material = source.subMeshes[ cookedSubMeshes[ s ] ].materialIndex;
+        if ( material < 0 || (size_t) material >= m_scene.materials.size() || ASSETCONVERTER::ALPHAMODE_BLEND != m_scene.materials[ (size_t) material ].alphaMode )
+            CLodCooker::OrderLevels( mesh, (UInt32) s );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CMeshCooker::BuildV1Mesh( const ASSETCONVERTER::CAssetMesh& source              ,
                           const CAuthoredLodMesh* authored                      ,
                           const GUCEF::vector< Float32 >* levelValues           ,
@@ -638,15 +759,8 @@ CMeshCooker::BuildV1Mesh( const ASSETCONVERTER::CAssetMesh& source              
     else
     if ( LEVELS_GENERATED == m_levels )
         m_levelCount = CLodCooker::GenerateFromSettings( mesh, m_generatedLevels, m_generatorSettings, 100.0f, m_lodBias, m_report );
-    if ( m_optimisesIndices && m_levelCount > 0 && LEVELS_AUTHORED != m_levels )
-    {
-        for ( size_t s=0; s<cookedSubMeshes.size(); ++s )
-        {
-            const Int32 material = source.subMeshes[ cookedSubMeshes[ s ] ].materialIndex;
-            if ( material < 0 || (size_t) material >= m_scene.materials.size() || ASSETCONVERTER::ALPHAMODE_BLEND != m_scene.materials[ (size_t) material ].alphaMode )
-                CLodCooker::OrderLevels( *mesh, (UInt32) s );
-        }
-    }
+    if ( m_levelCount > 0 && LEVELS_AUTHORED != m_levels )
+        OrderLevels( source, cookedSubMeshes, *mesh );
     return true;
 }
 
@@ -693,26 +807,30 @@ CMeshCooker::Build( UInt32 meshIndex                                            
         const CLodStrategyScope lodStrategy;
         m_v1Mesh = Ogre::v1::MeshManager::getSingleton().createManual( name, group );
         m_v1Mesh->setHardwareBufferManager( m_environment.GetHardwareBufferManager() );
-        bool isBuilt = BuildV1Mesh( cooked, hasAuthoredLevels ? &authored : GUCEF_NULL, GUCEF_NULL, morphTargets, materialNames, defaultMaterialName, skinned, m_v1Mesh );
-        if ( isBuilt && m_startLevel > 0 && m_levelCount > 0 && LEVELS_AUTHORED != m_levels )
+        const bool isSimplified = UsesSimplifier();
+        ASSETCONVERTER::CAssetMesh simplifiedMesh;
+        bool isBuilt = isSimplified ? BuildSimplified( cooked, morphTargets, materialNames, defaultMaterialName, skinned, simplifiedMesh ) :
+                                      BuildV1Mesh( cooked, hasAuthoredLevels ? &authored : GUCEF_NULL, GUCEF_NULL, morphTargets, materialNames, defaultMaterialName, skinned, m_v1Mesh );
+        if ( isBuilt && m_levelCount > 0 && LEVELS_AUTHORED != m_levels )
         {
-            UInt32 start = m_startLevel < m_levelCount ? m_startLevel : m_levelCount;
-            ASSETCONVERTER::CAssetMesh reduced;
+            ASSETCONVERTER::CAssetMesh fitted, reduced;
             GUCEF::vector< GUCEF::vector< TUInt32Vector > > levels;
-            while ( start > 0 && !KeepLevelsFrom( cooked, *m_v1Mesh, start, reduced, levels ) )
-                --start;
-            if ( start > 0 )
+            const bool isFitted = !isSimplified && FitLevels( cooked, *m_v1Mesh, fitted, levels );
+            if ( isFitted )
             {
-                GUCEF::vector< Float32 > values;
-                for ( UInt32 l=start+1; l<m_v1Mesh->getNumLodLevels(); ++l )
-                    values.push_back( (Float32) m_v1Mesh->getLodLevel( (Ogre::ushort) l ).userValue );
-                CAuthoredLodMesh kept( reduced );
-                for ( size_t s=0; s<levels.size(); ++s )
-                    kept.SetSubMeshLevels( (UInt32) s, levels[ s ] );
-                Ogre::v1::MeshManager::getSingleton().remove( m_v1Mesh->getHandle() );
-                m_v1Mesh = Ogre::v1::MeshManager::getSingleton().createManual( name, group );
-                m_v1Mesh->setHardwareBufferManager( m_environment.GetHardwareBufferManager() );
-                isBuilt = BuildV1Mesh( kept.GetMesh(), &kept, &values, morphTargets, materialNames, defaultMaterialName, skinned, m_v1Mesh );
+                isBuilt = RebuildV1Mesh( fitted, levels, 0, morphTargets, materialNames, defaultMaterialName, skinned );
+                TUInt32Vector cookedSubMeshes;
+                for ( size_t s=0; s<fitted.subMeshes.size(); ++s )
+                    cookedSubMeshes.push_back( (UInt32) s );
+                if ( isBuilt )
+                    OrderLevels( fitted, cookedSubMeshes, *m_v1Mesh );
+            }
+            UInt32 start = m_startLevel < m_levelCount ? m_startLevel : m_levelCount;
+            while ( isBuilt && start > 0 && !KeepLevelsFrom( isFitted ? fitted : ( isSimplified ? simplifiedMesh : cooked ), *m_v1Mesh, start, reduced, levels ) )
+                --start;
+            if ( isBuilt && start > 0 )
+            {
+                isBuilt = RebuildV1Mesh( reduced, levels, start, morphTargets, materialNames, defaultMaterialName, skinned );
                 m_droppedLevels = start;
             }
         }

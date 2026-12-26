@@ -320,12 +320,7 @@ class CWalker
 
     const TNode* DeclarationOf( const SFrame& frame, const TNode& usage ) const
     {
-        const CORE::CDataNode* declaration = usage.properties.FindChild( "Declaration" );
-        const CORE::CString path = GUCEF_NULL != declaration ? declaration->GetAttributeValue( "path" ).AsString() : CORE::CString();
-        for ( CUnrealMaterialGraph::TNodeMap::const_iterator i = frame.graph->nodes.begin(); i != frame.graph->nodes.end(); ++i )
-            if ( "NamedRerouteDeclaration" == (*i).second.className && path.HasSubstr( (*i).second.name ) >= 0 )
-                return &(*i).second;
-        return GUCEF_NULL;
+        return frame.graph->FindNode( frame.graph->FindNamedReroute( usage ) );
     }
 
     const CUnrealMaterialGraph* FunctionOf( const SFrame& frame, const TNode& call ) const

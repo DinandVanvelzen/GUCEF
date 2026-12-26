@@ -1,0 +1,61 @@
+{
+    "defaults": {
+        "image": {
+            "maxSize": 4096
+        },
+        "video": {
+            "format": "webm:vp9",
+            "maxFps": 30,
+            "maxHeight": 1440,
+            "maxWidth": 2560
+        }
+    },
+    "displayName": "Android tablet, high end",
+    "extends": "android-tablet-base",
+    "facts": {
+        "cpu": {
+            "cores": 8,
+            "maxClockMHz": 3200,
+            "performanceCores": 4,
+            "threads": 8
+        },
+        "display": {
+            "height": 2960,
+            "refreshHz": 120,
+            "width": 1848
+        },
+        "memory": {
+            "applicationMiB": 5120,
+            "totalMiB": 12288
+        },
+        "storage": {
+            "installBudgetMiB": 4096,
+            "readMiBPerSecond": 1500
+        },
+        "videoDecoders": [
+            {
+                "codec": "vp9",
+                "hardware": true,
+                "maxFps": 60,
+                "maxHeight": 2160,
+                "maxWidth": 3840
+            }
+        ]
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "android-tablet-high-2026",
+    "ratios": {
+        "colour": {
+            "bitsPerPixel": 5.12
+        },
+        "normal": {
+            "bitsPerPixel": 8
+        },
+        "video": {
+            "kilobitsPerSecond": 12000
+        }
+    },
+    "tier": "high",
+    "year": 2026
+}

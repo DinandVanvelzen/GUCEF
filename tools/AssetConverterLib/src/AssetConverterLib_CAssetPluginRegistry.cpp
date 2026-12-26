@@ -32,6 +32,11 @@
 #define ASSETCONVERTERLIB_CGENERATETANGENTSPOSTPROCESSOR_H
 #endif /* ASSETCONVERTERLIB_CGENERATETANGENTSPOSTPROCESSOR_H ? */
 
+#ifndef ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
+#include "AssetConverterLib_CSimplifyMeshesPostProcessor.h"
+#define ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H ? */
+
 #ifndef ASSETCONVERTERLIB_CPRUNEEMPTYNODESPOSTPROCESSOR_H
 #include "AssetConverterLib_CPruneEmptyNodesPostProcessor.h"
 #define ASSETCONVERTERLIB_CPRUNEEMPTYNODESPOSTPROCESSOR_H
@@ -145,6 +150,7 @@ CAssetPluginRegistry::RegisterBuiltIns( void )
 {GUCEF_TRACE;
 
     TAssetPostProcessorPtr processors[] = { TAssetPostProcessorPtr( GUCEF_NEW CRigEditPostProcessor() ),
+                                            TAssetPostProcessorPtr( GUCEF_NEW CSimplifyMeshesPostProcessor() ),
                                             TAssetPostProcessorPtr( GUCEF_NEW CNameHintsPostProcessor() ),
                                             TAssetPostProcessorPtr( GUCEF_NEW CGenerateTangentsPostProcessor() ),
                                             TAssetPostProcessorPtr( GUCEF_NEW CPruneEmptyNodesPostProcessor() ),

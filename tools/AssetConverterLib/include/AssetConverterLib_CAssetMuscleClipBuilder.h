@@ -66,11 +66,13 @@ namespace ASSETCONVERTER {
  *  - "humanoid" / "avatar": when present, "bones", an array of { "bone", "role", "limit" { "min", "max", "center" } }
  *    with the limits in degrees per degree of freedom of the bones that have limits of their own. They replace the
  *    limits of the muscle table for the muscles of the role of the bone. A bone without "role" gets it from the role
- *    hints of the scene ("roles": bone name to role).
+ *    hints of the scene ("roles": bone name to role);
+ *  - "humanoid" / "avatar" / "skeleton": when present the pose of the avatar, an array of { "name", "parent" (a name),
+ *    "position", "rotation" (x, y, z, w), "scale" } in the left-handed space of the source. It gives the directions of
+ *    the bones the muscles turn, and the proportions with which the motion of the body becomes that of the hips.
  *
- *  The axes and signs of the muscles are those of the muscle table, with or without an avatar. The decode is an
- *  approximation that has not been validated against a reference; without an avatar the default limits of the table are
- *  used as well.
+ *  Without an avatar the limits and the body are those of the muscle table. What the decode leaves out: the share of
+ *  a twist that an avatar gives to the next bone, stretched limbs and translated bones.
  *
  *  A clip covers the time from "start" to "stop" (all keys when "stop" is not after "start"), which becomes its time
  *  zero. Not thread-bound; one builder per thread.
@@ -113,17 +115,17 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetMuscleClipBuilder
     /** Whether the scene had an avatar description when bound */
     bool HasAvatar( void ) const;
 
+    /** Whether the decode uses the pose of the avatar */
+    bool HasAvatarPose( void ) const;
+
     /** The number of muscles whose limits are those of a bone of the avatar */
     UInt32 GetAvatarLimitCount( void ) const;
 
     /** The profile of the clips, NULL before a successful Bind() */
     const ANIMATION::CRigProfile* GetProfile( void ) const;
 
-    /** The place of the root role in the reference pose of the muscle space, in the profile frame and heights of the source */
+    /** The place of the root role in the reference pose, in the profile frame and in units of its height */
     MATH::TFloat32Vector3D GetRootPlace( void ) const;
-
-    /** A position of the muscle space (the body position, an IK goal) in the profile frame and heights of the source: the mirror of the table applied */
-    MATH::TFloat32Vector3D GetRolePosition( const MATH::TFloat32Vector3D& musclePosition ) const;
 
     /**
      *  @param entry                one of the entries of FindClips()
@@ -142,10 +144,16 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetMuscleClipBuilder
 
     private:
 
+    /** Takes the pose of the avatar over into the decoder; false when the avatar has none that is usable */
+    bool BindAvatarPose( const CORE::CDataNode& avatar                   ,
+                         const CORE::CDataNode* roleHints                ,
+                         const ANIMATION::CRigProfileRegistry& profiles  );
+
     ANIMATION::CMuscleSpaceDecoder m_decoder;
     ANIMATION::TRigProfilePtr m_profile;
     UInt32 m_avatarLimits;
     bool m_hasAvatar;
+    bool m_hasAvatarPose;
 };
 
 /*-------------------------------------------------------------------------//

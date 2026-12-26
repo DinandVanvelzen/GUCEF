@@ -145,8 +145,8 @@ static bool
 HasMorphData( const CUnrealSkeletalMesh& mesh, size_t lodIndex )
 {GUCEF_TRACE;
 
-    for ( size_t t=0; t<mesh.morphTargets.size(); ++t )
-        if ( lodIndex < mesh.morphTargets[ t ].lods.size() )
+    for ( size_t t=0; t<mesh.GetMorphTargets().size(); ++t )
+        if ( lodIndex < mesh.GetMorphTargets()[ t ].lods.size() )
             return true;
     return false;
 }
@@ -162,11 +162,11 @@ static UInt64
 AddMorphTargets( const CUnrealSkeletalMesh& mesh, size_t lodIndex, const GUCEF::vector< Int32 >& subMeshOfSection, ASSETCONVERTER::CAssetMesh& assetMesh )
 {GUCEF_TRACE;
 
-    const CUnrealSkeletalMesh::SLod& lod = mesh.lods[ lodIndex ];
+    const CUnrealSkeletalMesh::SLod& lod = mesh.GetLods()[ lodIndex ];
     UInt64 orphans = 0;
-    for ( size_t t=0; t<mesh.morphTargets.size(); ++t )
+    for ( size_t t=0; t<mesh.GetMorphTargets().size(); ++t )
     {
-        const CUnrealSkeletalMesh::SMorphTarget& source = mesh.morphTargets[ t ];
+        const CUnrealSkeletalMesh::SMorphTarget& source = mesh.GetMorphTargets()[ t ];
         for ( size_t m=0; m<assetMesh.subMeshes.size(); ++m )
         {
             ASSETCONVERTER::CAssetMorphTarget target;
@@ -279,16 +279,16 @@ CUnrealSkeletalMeshConverter::AddMeshNodes( const CUnrealSkeletalMesh& mesh     
 
     // one mesh per LOD
     ASSETCONVERTER::CAssetLodGroup group;
-    group.name = mesh.name;
+    group.name = mesh.GetName();
     bool anyScreenSize = false;
     UInt32 sectionsWithMasks = 0;
     UInt32 lodsWithoutMorphs = 0;
     UInt64 orphanDeltas = 0;
-    for ( size_t l=0; l<mesh.lods.size(); ++l )
+    for ( size_t l=0; l<mesh.GetLods().size(); ++l )
     {
-        const CUnrealSkeletalMesh::SLod& lod = mesh.lods[ l ];
+        const CUnrealSkeletalMesh::SLod& lod = mesh.GetLods()[ l ];
         ASSETCONVERTER::CAssetMesh assetMesh;
-        assetMesh.name = mesh.lods.size() > 1 ? mesh.name + "_LOD" + CORE::UInt32ToString( (UInt32) l ) : mesh.name;
+        assetMesh.name = mesh.GetLods().size() > 1 ? mesh.GetName() + "_LOD" + CORE::UInt32ToString( (UInt32) l ) : mesh.GetName();
         GUCEF::vector< Int32 > subMeshOfSection( lod.sections.size(), -1 );
         for ( size_t s=0; s<lod.sections.size(); ++s )
         {
@@ -302,7 +302,7 @@ CUnrealSkeletalMeshConverter::AddMeshNodes( const CUnrealSkeletalMesh& mesh     
                 ++sectionsWithMasks;
             assetMesh.subMeshes.push_back( subMesh );
         }
-        if ( !mesh.morphTargets.empty() )
+        if ( !mesh.GetMorphTargets().empty() )
         {
             if ( HasMorphData( mesh, l ) )
                 orphanDeltas += AddMorphTargets( mesh, l, subMeshOfSection, assetMesh );
@@ -317,20 +317,27 @@ CUnrealSkeletalMeshConverter::AddMeshNodes( const CUnrealSkeletalMesh& mesh     
         group.AddLevel( meshNode, lod.screenSize > 0.0f ? lod.screenSize : -1.0f );
         anyScreenSize = anyScreenSize || lod.screenSize > 0.0f;
     }
-    if ( mesh.lods.size() > 1 )
+    if ( mesh.GetLods().size() > 1 )
     {
         scene.lodGroups.push_back( group );
         scene.nodes[ holderNode ].lodGroup = (Int32) scene.lodGroups.size() - 1;
         if ( !anyScreenSize )
-            report.AddApproximation( SourceName, mesh.name, "the mesh states no screen sizes for its LODs: the levels are in the order of the LODs" );
+            report.AddApproximation( SourceName, mesh.GetName(), "the mesh states no screen sizes for its LODs: the levels are in the order of the LODs" );
     }
     if ( lodsWithoutMorphs > 0 )
-        report.AddApproximation( SourceName, mesh.name, "morph targets exist only on LOD 0: they vanish at distance (" + CORE::UInt32ToString( lodsWithoutMorphs ) + " LOD(s) of the mesh have no morph data in the source)" );
+        report.AddApproximation( SourceName, mesh.GetName(), "morph targets exist only on LOD 0: they vanish at distance (" + CORE::UInt32ToString( lodsWithoutMorphs ) + " LOD(s) of the mesh have no morph data in the source)" );
     if ( orphanDeltas > 0 )
-        report.AddWarning( SourceName, mesh.name, CORE::UInt64ToString( orphanDeltas ) + " morph target deltas name a vertex that is in no section of the LOD: left out" );
+        report.AddWarning( SourceName, mesh.GetName(), CORE::UInt64ToString( orphanDeltas ) + " morph target deltas name a vertex that is in no section of the LOD: left out" );
+    UInt32 clothSections = 0;
+    for ( size_t l=0; l<mesh.GetLods().size(); ++l )
+        for ( size_t c=0; c<mesh.GetLods()[ l ].sections.size(); ++c )
+            if ( mesh.GetLods()[ l ].sections[ c ].clothVertexCount > 0 )
+                ++clothSections;
+    if ( clothSections > 0 )
+        report.AddApproximation( SourceName, mesh.GetName(), CORE::UInt32ToString( clothSections ) + " section(s) are moved by a cloth simulation in the source: they follow their bone weights here" );
     if ( sectionsWithMasks > 0 )
-        report.AddInfo( SourceName, mesh.name, CORE::UInt32ToString( sectionsWithMasks ) + " section(s) have vertex colours: they are masks for the material of the engine, not colours: kept as the masks of the vertices (glTF attribute _MASK_0), not as their colours" );
-    report.AddInfo( SourceName, mesh.name, "Skeletal mesh with " + CORE::UInt64ToString( mesh.skeleton.GetBones().size() ) + " bones, " + CORE::UInt64ToString( mesh.lods.size() ) + " LODs, LOD 0 with " +
+        report.AddInfo( SourceName, mesh.GetName(), CORE::UInt32ToString( sectionsWithMasks ) + " section(s) have vertex colours: they are masks for the material of the engine, not colours: kept as the masks of the vertices (glTF attribute _MASK_0), not as their colours" );
+    report.AddInfo( SourceName, mesh.GetName(), "Skeletal mesh with " + CORE::UInt64ToString( mesh.GetSkeleton().GetBones().size() ) + " bones, " + CORE::UInt64ToString( mesh.GetLods().size() ) + " LODs, LOD 0 with " +
         CORE::UInt32ToString( mesh.GetVertexCount( 0 ) ) + " vertices and " + CORE::UInt32ToString( mesh.GetTriangleCount( 0 ) ) + " triangles" );
 }
 
@@ -344,17 +351,17 @@ CUnrealSkeletalMeshConverter::AddToScene( const CUnrealSkeletalMesh& mesh       
                                           UInt32& rootNode                                 )
 {GUCEF_TRACE;
 
-    if ( mesh.lods.empty() || mesh.skeleton.GetBones().empty() )
+    if ( mesh.GetLods().empty() || mesh.GetSkeleton().GetBones().empty() )
     {
-        report.AddError( SourceName, mesh.name, "The skeletal mesh has no LOD models or no bones" );
+        report.AddError( SourceName, mesh.GetName(), "The skeletal mesh has no LOD models or no bones" );
         return false;
     }
 
     // the node of the mesh comes first, the bones are below it
-    const UInt32 meshRoot = scene.AddNode( mesh.name );
+    const UInt32 meshRoot = scene.AddNode( mesh.GetName() );
     UInt32 skinIndex = 0;
     GUCEF::vector< UInt32 > boneNodes;
-    AddSkeleton( mesh.skeleton, mesh.name, (Int32) meshRoot, scene, skinIndex, boneNodes );
+    AddSkeleton( mesh.GetSkeleton(), mesh.GetName(), (Int32) meshRoot, scene, skinIndex, boneNodes );
     rootNode = meshRoot;
 
     AddMeshNodes( mesh, slotMaterials, GUCEF_NULL, (Int32) skinIndex, meshRoot, scene, report );

@@ -88,6 +88,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CMeshPreparation
      */
     static UInt32 AppendSubMesh( CAssetSubMesh& target, const CAssetSubMesh& source );
 
+    /** Adds a copy of each of the vertices 'sources' behind those of a submesh, with every stream, the influences and the morph targets */
+    static void AppendVertexCopies( CAssetSubMesh& subMesh, const TUInt32Vector& sources );
+
     /** Merges the submeshes of the mesh that have the same material, the same hidden face sets and the same streams; the number merged away */
     static UInt32 MergeSubMeshesByMaterial( const CAssetMesh& mesh, CAssetMesh& merged );
 

@@ -1,0 +1,64 @@
+{
+    "defaults": {
+        "video": {
+            "format": "webm:vp9",
+            "maxFps": 30,
+            "maxHeight": 2160,
+            "maxWidth": 3840
+        }
+    },
+    "displayName": "PC, high end",
+    "extends": "pc-base",
+    "facts": {
+        "cpu": {
+            "cores": 12,
+            "maxClockMHz": 5200,
+            "threads": 24
+        },
+        "display": {
+            "height": 2160,
+            "refreshHz": 144,
+            "width": 3840
+        },
+        "gpu": {
+            "apis": [
+                "vulkan-1.3",
+                "gl-4.6",
+                "d3d12"
+            ],
+            "textureFamilies": [
+                "bptc",
+                "s3tc"
+            ]
+        },
+        "memory": {
+            "applicationMiB": 24576,
+            "totalMiB": 32768,
+            "unified": false,
+            "videoMiB": 16384
+        },
+        "storage": {
+            "installBudgetMiB": 102400,
+            "readMiBPerSecond": 6000
+        },
+        "videoDecoders": [
+            {
+                "codec": "vp9",
+                "hardware": true,
+                "maxFps": 60,
+                "maxHeight": 2160,
+                "maxWidth": 3840
+            }
+        ]
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "pc-high-2026",
+    "ratios": {
+        "video": {
+            "kilobitsPerSecond": 20000
+        }
+    },
+    "tier": "high",
+    "year": 2026
+}

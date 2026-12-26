@@ -167,6 +167,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetConverterApp : public CORE::CGloballyCo
     TAssetPackTargetOutputVector m_targetOutFolders;    /**< --target-out: the folder on the disk per target */
     CORE::CString m_reportFile;
     CORE::CString::StringVector m_mountSpecs;
+    CORE::CDataNode m_simplify;     /**< the settings of the reduction of the meshes that the command line gives */
     bool m_threadsGiven;
     bool m_dryRun;
     CAssetPackPlan m_plan;

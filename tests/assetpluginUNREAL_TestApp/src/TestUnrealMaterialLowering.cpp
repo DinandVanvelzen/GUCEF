@@ -64,6 +64,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALIMPORTER_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALIMPORTER_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALMAPPER_H
+#include "assetpluginUNREAL_CUnrealMaterialMapper.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALMAPPER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALMATERIALMAPPER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALTEXTURECONVERTER_H
 #include "assetpluginUNREAL_CUnrealTextureConverter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALTEXTURECONVERTER_H
@@ -967,6 +972,159 @@ BuildAtlasMasterPackage( const char* curve, GUCEF::vector< UInt8 >& bytes )
     p.None();
     writer.AddExport( rowClass, materialExport, "MaterialExpressionCurveAtlasRowParameter_0", row );
     writer.Build( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** An entry of the static switches of a material instance */
+class CTestStaticSwitch
+{
+    public:
+
+    CORE::CString name;
+    bool value;
+    bool isOverridden;
+
+    CTestStaticSwitch( const char* switchName, bool switchValue, bool overridden ) : name( switchName ), value( switchValue ), isOverridden( overridden ) {}
+};
+
+/** The place of the static switches of a material instance, which differs between the engine versions */
+enum TStaticSwitchPlace
+{
+    STATICSWITCHES_OF_INSTANCE = 0,     /**< StaticParameters of the instance, before UE 5.1 */
+    STATICSWITCHES_OF_EDITOR_DATA,      /**< StaticParameters of the editor-only data object of the instance, UE 5.1 */
+    STATICSWITCHES_OF_RUNTIME_DATA      /**< StaticParametersRuntime of the instance, UE 5.2 and later */
+};
+
+/** Writes a static parameter set with one static switch per name; one without a value has no Value property */
+static void
+WriteStaticSwitches( CTestPackageWriter& writer, CTestByteWriter& body, CTestPropertyWriter& p, const char* property, const char* structName, const GUCEF::vector< CTestStaticSwitch >& switches )
+{
+    CTestPropertyWriter::SOpen set = p.Begin( property, StructType( structName ) );
+    CTestPropertyWriter::SOpen list = p.Begin( "StaticSwitchParameters", CTestType( "ArrayProperty", StructType( "StaticSwitchParameter" ) ) );
+    body.I32( (Int32) switches.size() );
+    CTestPropertyWriter::SOpen inner;
+    if ( !p.IsNewLayout() )
+        inner = p.BeginInnerStructTag( "StaticSwitchParameters", "StaticSwitchParameter" );
+    for ( size_t i=0; i<switches.size(); ++i )
+    {
+        if ( switches[ i ].value )
+            p.End( p.Begin( "Value", CTestType( "BoolProperty" ), true ) );
+        CTestPropertyWriter::SOpen info = p.Begin( "ParameterInfo", StructType( "MaterialParameterInfo" ) );
+        CTestPropertyWriter::SOpen name = p.Begin( "Name", CTestType( "NameProperty" ) );
+        writer.names.WriteName( body, switches[ i ].name );
+        p.End( name );
+        p.None();
+        p.End( info );
+        if ( switches[ i ].isOverridden )
+            p.End( p.Begin( "bOverride", CTestType( "BoolProperty" ), true ) );
+        p.None();
+    }
+    if ( !p.IsNewLayout() )
+        p.End( inner );
+    p.End( list );
+    p.None();
+    p.End( set );
+}
+
+/** The package of the material instance /Game/Materials/'name' of 'parentName' with static switches in the form of an engine version */
+static void
+BuildSwitchInstancePackage( const char* name, const char* parentName, TStaticSwitchPlace place, const GUCEF::vector< CTestStaticSwitch >& switches, GUCEF::vector< UInt8 >& bytes )
+{
+    CTestPackageWriter writer( STATICSWITCHES_OF_INSTANCE == place ? -7 : ( STATICSWITCHES_OF_EDITOR_DATA == place ? -8 : -9 ), 522,
+                               STATICSWITCHES_OF_INSTANCE == place ? 0 : ( STATICSWITCHES_OF_EDITOR_DATA == place ? 1008 : 1017 ) );
+    writer.packageName = CORE::CString( "/Game/Materials/" ) + name;
+    const Int32 scriptPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, "/Script/Engine" );
+    const Int32 instanceClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MaterialInstanceConstant" );
+    const Int32 editorClass = writer.AddImport( "/Script/CoreUObject", "Class", scriptPackage, "MaterialInstanceEditorOnlyData" );
+    const Int32 parentPackage = writer.AddImport( "/Script/CoreUObject", "Package", 0, CORE::CString( "/Game/Materials/" ) + parentName );
+    const Int32 parent = writer.AddImport( "/Script/Engine", "MaterialInstanceConstant", parentPackage, parentName );
+
+    CTestByteWriter body;
+    writer.BeginBody( body );
+    CTestPropertyWriter p( body, writer.names, writer.ue4, writer.ue5 );
+    CTestPropertyWriter::SOpen o = p.Begin( "Parent", CTestType( "ObjectProperty" ) );
+    body.I32( parent );
+    p.End( o );
+    if ( STATICSWITCHES_OF_INSTANCE == place )
+        WriteStaticSwitches( writer, body, p, "StaticParameters", "StaticParameterSet", switches );
+    if ( STATICSWITCHES_OF_RUNTIME_DATA == place )
+        WriteStaticSwitches( writer, body, p, "StaticParametersRuntime", "StaticParameterSetRuntimeData", switches );
+    p.None();
+    const Int32 instance = writer.AddExport( instanceClass, 0, name, body );
+
+    if ( STATICSWITCHES_OF_INSTANCE != place )
+    {
+        CTestByteWriter editor;
+        writer.BeginBody( editor );
+        CTestPropertyWriter e( editor, writer.names, writer.ue4, writer.ue5 );
+        if ( STATICSWITCHES_OF_EDITOR_DATA == place )
+            WriteStaticSwitches( writer, editor, e, "StaticParameters", "StaticParameterSetEditorOnlyData", switches );
+        e.None();
+        writer.AddExport( editorClass, instance, CORE::CString( name ) + "EditorOnlyData", editor );
+    }
+    writer.Build( bytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Takes one channel of the output of a link, 0 to 3 for red to alpha */
+static void
+MaskChannel( CUnrealMaterialGraph::SNode& node, const char* key, UInt32 channel )
+{GUCEF_TRACE;
+
+    CUnrealMaterialGraph::SLink& link = node.inputs[ key ];
+    link.masked = true;
+    link.components[ channel ] = true;
+}
+
+/** A texture parameter; the graph names a default texture, the material may name another */
+static void
+AddTexture( CUnrealResolvedMaterial& material, Int32 index, const char* parameter, const char* object )
+{GUCEF_TRACE;
+
+    CUnrealMaterialGraph::SNode& sample = AddExpression( material.graph, index, "TextureSampleParameter2D" );
+    SetProperty( sample, "ParameterName", CORE::CString( parameter ) );
+    SetObjectProperty( sample, "Texture", "/Game/Textures/T_Default.T_Default" );
+    material.textures[ parameter ] = object;
+}
+
+/** The slots that are recorded for the texture of a parameter, empty when it has none */
+static CORE::CString
+SlotOf( const CAssetMaterial& material, const char* parameter )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* entry = material.source.textures.FindChild( parameter );
+    return GUCEF_NULL != entry ? entry->GetAttributeValue( "slot" ).AsString() : CORE::CString();
+}
+
+/** The channel 'target' of the texture that is built for a slot: its source, its channel, scale and bias */
+static bool
+IsBuiltFrom( const CAssetMaterial& material, const char* slot, UInt32 target, const char* object, UInt32 channel, Float32 scale, Float32 bias )
+{GUCEF_TRACE;
+
+    for ( CORE::CDataNode::const_iterator e = material.source.textures.ConstBegin(); e != material.source.textures.ConstEnd(); ++e )
+    {
+        const CORE::CDataNode* channels = (*e)->FindChild( "channels" );
+        if ( GUCEF_NULL == channels || (*e)->GetAttributeValue( "slot" ).AsString() != slot )
+            continue;
+        for ( CORE::CDataNode::const_iterator c = channels->ConstBegin(); c != channels->ConstEnd(); ++c )
+            if ( (*c)->GetAttributeValue( "target" ).AsUInt32( 9 ) == target )
+                return (*c)->GetAttributeValue( "object" ).AsString() == object && (*c)->GetAttributeValue( "channel" ).AsUInt32( 0 ) == channel &&
+                       Near( (*c)->GetAttributeValue( "scale" ).AsFloat32( 0.0f ), scale ) && Near( (*c)->GetAttributeValue( "bias" ).AsFloat32( 0.0f ), bias );
+    }
+    return false;
+}
+
+static bool
+HasReportText( const CConversionReport& report, const char* text )
+{GUCEF_TRACE;
+
+    for ( size_t e=0; e<report.GetEntries().size(); ++e )
+        for ( size_t i=0; i<report.GetEntries()[ e ].items.size(); ++i )
+            if ( report.GetEntries()[ e ].items[ i ].message.HasSubstr( text ) >= 0 )
+                return true;
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2660,6 +2818,358 @@ PerformUnrealMaterialLoweringTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "MaterialSlots: the names of texture parameters give their slot, with underscores, short, packed and misspelled names" )
+    try
+    {
+        class CExpectation
+        {
+            public:
+            const char* parameter;
+            const char* slot;
+        };
+        static const CExpectation expected[] = {
+            { "BaseColor_Map", "baseColorTexture" }, { "Color", "baseColorTexture" }, { "Colour Map", "baseColorTexture" }, { "Main_Texture", "baseColorTexture" }, { "Base maps", "baseColorTexture" },
+            { "Bsae Color", "baseColorTexture" }, { "Albedo", "baseColorTexture" }, { "Normnal", "normalTexture" }, { "Normal_Map", "normalTexture" },
+            { "Emission", "emissiveTexture" }, { "Emmisive Map", "emissiveTexture" }, { "AORM", "occlusionTexture and metallicRoughnessTexture" },
+            { "ARM_Tex", "occlusionTexture and metallicRoughnessTexture" }, { "ORM", "occlusionTexture and metallicRoughnessTexture" },
+            { "Occlusion_Roughness_Metallic", "occlusionTexture and metallicRoughnessTexture" }, { "Ambient Occlusion", "occlusionTexture" },
+            { "Height", "" }, { "Armour Mask", "" }, { "Detail Mask", "" },
+            { "Albedo Tint Mask ", "" }, { "Base Color Masks", "" }, { "Normal_Mask", "" } };
+        for ( size_t i=0; i<sizeof( expected ) / sizeof( expected[ 0 ] ); ++i )
+        {
+            CUnrealResolvedMaterial resolved;
+            resolved.textures[ expected[ i ].parameter ] = "/Game/T_Some.T_Some";
+            CAssetMaterial material;
+            CConversionReport report;
+            CUnrealMaterialMapper::Map( resolved, "MI_Names", material, report );
+            if ( SlotOf( material, expected[ i ].parameter ) != CORE::CString( expected[ i ].slot ) )
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "MaterialSlots test: " << expected[ i ].parameter << " has the slot \"" << SlotOf( material, expected[ i ].parameter ) << "\"" );
+            ASSERT_TRUE( SlotOf( material, expected[ i ].parameter ) == CORE::CString( expected[ i ].slot ) );
+            // a texture without a slot is named, not left out in silence
+            ASSERT_TRUE( ( CORE::CString( expected[ i ].slot ).IsNULLOrEmpty() ) == HasReportText( report, "have no slot in the metal-roughness material" ) );
+        }
+
+        // the names of the textures tell when those of the parameters do not, unless several textures have the name
+        {
+            CUnrealResolvedMaterial resolved;
+            resolved.textures[ "Layer_X Texture" ] = "/Game/T_Wall_BaseColor.T_Wall_BaseColor";
+            resolved.textures[ "Layer_Y Texture" ] = "/Game/T_Wall_ORM.T_Wall_ORM";
+            CAssetMaterial material;
+            CConversionReport report;
+            CUnrealMaterialMapper::Map( resolved, "MI_Objects", material, report );
+            ASSERT_TRUE( "baseColorTexture" == SlotOf( material, "Layer_X Texture" ) );
+            ASSERT_TRUE( "occlusionTexture and metallicRoughnessTexture" == SlotOf( material, "Layer_Y Texture" ) );
+            resolved.textures[ "Layer_Z Texture" ] = "/Game/T_Roof_BaseColor.T_Roof_BaseColor";
+            CAssetMaterial several;
+            CUnrealMaterialMapper::Map( resolved, "MI_Several", several, report );
+            ASSERT_TRUE( SlotOf( several, "Layer_X Texture" ).IsNULLOrEmpty() && SlotOf( several, "Layer_Z Texture" ).IsNULLOrEmpty() );
+            resolved.textures[ "Albedo" ] = "/Game/T_Door.T_Door";
+            CAssetMaterial named;
+            CUnrealMaterialMapper::Map( resolved, "MI_Named", named, report );
+            ASSERT_TRUE( "baseColorTexture" == SlotOf( named, "Albedo" ) );
+        }
+        // a short last word tells in a set of textures of one name only
+        static const char* const shortNames[ 3 ] = { "/Game/T_Wall_B.T_Wall_B", "/Game/T_Wall_BC.T_Wall_BC", "/Game/T_Wall_D.T_Wall_D" };
+        for ( UInt32 i=0; i<3; ++i )
+        {
+            CUnrealResolvedMaterial resolved;
+            resolved.textures[ "Layer_X Texture" ] = shortNames[ i ];
+            resolved.textures[ "Layer_Y Texture" ] = "/Game/T_Roof_N.T_Roof_N";
+            CAssetMaterial alone, set;
+            CConversionReport report;
+            CUnrealMaterialMapper::Map( resolved, "MI_Alone", alone, report );
+            ASSERT_TRUE( SlotOf( alone, "Layer_X Texture" ).IsNULLOrEmpty() );
+            resolved.textures[ "Layer_Y Texture" ] = "/Game/T_Wall_N.T_Wall_N";
+            CUnrealMaterialMapper::Map( resolved, "MI_Set", set, report );
+            ASSERT_TRUE( "baseColorTexture" == SlotOf( set, "Layer_X Texture" ) );
+        }
+
+        // a packed texture has the factors 1 where no parameter gives others, the emission is that of its texture
+        CUnrealResolvedMaterial resolved;
+        resolved.textures[ "Color" ] = "/Game/T_Base.T_Base";
+        resolved.textures[ "AORM" ] = "/Game/T_Orm.T_Orm";
+        resolved.textures[ "Emission" ] = "/Game/T_Glow.T_Glow";
+        const CUnrealResolvedMaterial::SColour black = { 0.0, 0.0, 0.0, 1.0 };
+        resolved.colours[ "Base Color Tint" ] = black;
+        CAssetMaterial material;
+        CConversionReport report;
+        CUnrealMaterialMapper::Map( resolved, "MI_Names", material, report );
+        ASSERT_TRUE( 1.0f == material.roughnessFactor && 1.0f == material.metallicFactor );
+        ASSERT_TRUE( 1.0f == material.emissiveFactor[ 0 ] && 1.0f == material.emissiveFactor[ 1 ] && 1.0f == material.emissiveFactor[ 2 ] );
+        // the black default of a tint does not hide the texture
+        ASSERT_TRUE( 1.0f == material.baseColorFactor[ 0 ] && 1.0f == material.baseColorFactor[ 1 ] && 1.0f == material.baseColorFactor[ 2 ] );
+
+        // the same three values in another channel order, or in textures of their own, are packed anew
+        CUnrealResolvedMaterial other;
+        other.textures[ "RMA" ] = "/Game/T_Rma.T_Rma";
+        CUnrealMaterialMapper::Map( other, "MI_Rma", material, report );
+        ASSERT_TRUE( IsBuiltFrom( material, "metallicRoughnessTexture", 1, "/Game/T_Rma.T_Rma", 0, 1.0f, 0.0f ) );
+        ASSERT_TRUE( IsBuiltFrom( material, "metallicRoughnessTexture", 2, "/Game/T_Rma.T_Rma", 1, 1.0f, 0.0f ) );
+        ASSERT_TRUE( IsBuiltFrom( material, "occlusionTexture", 0, "/Game/T_Rma.T_Rma", 2, 1.0f, 0.0f ) );
+        other.textures.clear();
+        other.textures[ "Roughness_Map" ] = "/Game/T_R.T_R";
+        other.textures[ "Metallic_Map" ] = "/Game/T_M.T_M";
+        CUnrealMaterialMapper::Map( other, "MI_Own", material, report );
+        ASSERT_TRUE( IsBuiltFrom( material, "metallicRoughnessTexture", 1, "/Game/T_R.T_R", 0, 1.0f, 0.0f ) );
+        ASSERT_TRUE( IsBuiltFrom( material, "metallicRoughnessTexture", 2, "/Game/T_M.T_M", 0, 1.0f, 0.0f ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialSlots: the material graph tells which texture is the base colour and which colour is its factor, whatever the parameters are called" )
+    try
+    {
+        CUnrealResolvedMaterial resolved;
+        resolved.shadingModel = "MSM_DefaultLit";
+        AddTexture( resolved, 1, "Paint", "/Game/T_Paint.T_Paint" );
+        CUnrealMaterialGraph& g = resolved.graph;
+        SetProperty( AddExpression( g, 2, "VectorParameter" ), "ParameterName", CORE::CString( "Shade" ) );
+        SetColour( g.nodes[ 2 ], "DefaultValue", 1.0f, 1.0f, 1.0f, 1.0f );
+        CUnrealMaterialGraph::SNode& base = AddExpression( g, 3, "Multiply" );
+        Connect( base, "A", 1 );
+        MaskRgb( base, "A" );
+        Connect( base, "B", 2 );
+        MaskRgb( base, "B" );
+        SetOutput( g, "BaseColor", 3 );
+        const CUnrealResolvedMaterial::SColour shade = { 0.5, 0.25, 0.75, 1.0 };
+        const CUnrealResolvedMaterial::SColour unused = { 0.02, 0.0, 0.01, 1.0 };
+        resolved.colours[ "Shade" ] = shade;
+        // a tint by its name that the graph does not use for the base colour
+        resolved.colours[ "Color" ] = unused;
+
+        // red: roughness between 0.2 and 0.8, green: metallic, blue: occlusion
+        AddTexture( resolved, 4, "Packed", "/Game/T_Packed.T_Packed" );
+        CUnrealMaterialGraph::SNode& remap = AddExpression( g, 5, "LinearInterpolate" );
+        SetProperty( remap, "ConstA", 0.2f );
+        SetProperty( remap, "ConstB", 0.8f );
+        Connect( remap, "Alpha", 4 );
+        MaskChannel( remap, "Alpha", 0 );
+        SetOutput( g, "Roughness", 5 );
+        CUnrealMaterialGraph::SNode& metal = AddExpression( g, 6, "Multiply" );
+        Connect( metal, "A", 4 );
+        MaskChannel( metal, "A", 1 );
+        SetProperty( metal, "ConstB", 1.0f );
+        SetOutput( g, "Metallic", 6 );
+        CUnrealMaterialGraph::SNode& occlusion = AddExpression( g, 7, "Multiply" );
+        Connect( occlusion, "A", 4 );
+        MaskChannel( occlusion, "A", 2 );
+        SetProperty( occlusion, "ConstB", 1.0f );
+        SetOutput( g, "AmbientOcclusion", 7 );
+
+        // a glowing texture, six times
+        AddTexture( resolved, 8, "Lamp", "/Game/T_Lamp.T_Lamp" );
+        CUnrealMaterialGraph::SNode& glow = AddExpression( g, 9, "Multiply" );
+        Connect( glow, "A", 8 );
+        MaskRgb( glow, "A" );
+        SetProperty( glow, "ConstB", 6.0f );
+        SetOutput( g, "EmissiveColor", 9 );
+
+        CAssetMaterial material;
+        CConversionReport report;
+        CUnrealMaterialMapper::Map( resolved, "MI_Graph", material, report );
+        ASSERT_TRUE( NearVector( material.baseColorFactor, 0.5f, 0.25f, 0.75f ) );
+        ASSERT_TRUE( "baseColorTexture" == SlotOf( material, "Paint" ) );
+        ASSERT_TRUE( IsBuiltFrom( material, "metallicRoughnessTexture", 1, "/Game/T_Packed.T_Packed", 0, 0.6f, 0.2f ) );
+        ASSERT_TRUE( IsBuiltFrom( material, "metallicRoughnessTexture", 2, "/Game/T_Packed.T_Packed", 1, 1.0f, 0.0f ) );
+        ASSERT_TRUE( IsBuiltFrom( material, "occlusionTexture", 0, "/Game/T_Packed.T_Packed", 2, 1.0f, 0.0f ) );
+        ASSERT_TRUE( 1.0f == material.roughnessFactor && 1.0f == material.metallicFactor );
+        ASSERT_TRUE( "emissiveTexture" == SlotOf( material, "Lamp" ) );
+        ASSERT_TRUE( Near( material.emissiveStrength, 6.0f ) && NearVector( material.emissiveFactor, 1.0f, 1.0f, 1.0f ) );
+
+        // the mask of a masked material in the alpha of the base colour texture needs no texture of its own, one of another texture does
+        resolved.blendMode = "BLEND_Masked";
+        CUnrealMaterialGraph::SNode& mask = AddExpression( g, 10, "Multiply" );
+        Connect( mask, "A", 1 );
+        MaskChannel( mask, "A", 3 );
+        SetProperty( mask, "ConstB", 1.0f );
+        SetOutput( g, "OpacityMask", 10 );
+        CUnrealMaterialMapper::Map( resolved, "MI_Masked", material, report );
+        ASSERT_TRUE( "baseColorTexture" == SlotOf( material, "Paint" ) && 1.0f == material.baseColorFactor[ 3 ] );
+        AddTexture( resolved, 11, "Holes", "/Game/T_Holes.T_Holes" );
+        CUnrealMaterialGraph::SNode& holes = AddExpression( g, 12, "Multiply" );
+        Connect( holes, "A", 11 );
+        MaskChannel( holes, "A", 0 );
+        SetProperty( holes, "ConstB", 1.0f );
+        SetOutput( g, "OpacityMask", 12 );
+        CUnrealMaterialMapper::Map( resolved, "MI_Holes", material, report );
+        ASSERT_TRUE( IsBuiltFrom( material, "baseColorTexture", 0, "/Game/T_Paint.T_Paint", 0, 1.0f, 0.0f ) );
+        ASSERT_TRUE( IsBuiltFrom( material, "baseColorTexture", 3, "/Game/T_Holes.T_Holes", 0, 1.0f, 0.0f ) );
+        ASSERT_TRUE( SlotOf( material, "Paint" ).IsNULLOrEmpty() );
+
+        // a hue shift of the engine by nothing leaves the colour, one without a colour is not evaluated
+        CUnrealMaterialGraph::SNode& hue = AddExpression( g, 14, "MaterialFunctionCall" );
+        SetObjectProperty( hue, "MaterialFunction", "/Engine/Functions/Engine_MaterialFunctions02/HueShift.HueShift" );
+        SetProperty( AddExpression( g, 15, "Constant" ), "R", 0.0f );
+        Connect( hue, "FunctionInputs[0].Input", 15, "Hue Shift Percentage" );
+        Connect( hue, "FunctionInputs[1].Input", 3, "Texture" );
+        SetOutput( g, "BaseColor", 14 );
+        CUnrealMaterialMapper::Map( resolved, "MI_Hue", material, report );
+        ASSERT_TRUE( NearVector( material.baseColorFactor, 0.5f, 0.25f, 0.75f ) );
+        ASSERT_TRUE( IsBuiltFrom( material, "baseColorTexture", 0, "/Game/T_Paint.T_Paint", 0, 1.0f, 0.0f ) );
+        g.nodes[ 14 ].inputs.erase( "FunctionInputs[1].Input" );
+        CConversionReport hueReport;
+        CUnrealMaterialMapper::Map( resolved, "MI_NoHue", material, hueReport );
+        ASSERT_TRUE( HasReportText( hueReport, "HueShift without a colour" ) );
+
+        // an expression that is not evaluated: the names tell, and the report names the expression
+        AddExpression( g, 13, "ExpressionOfNoVersion" );
+        SetOutput( g, "BaseColor", 13 );
+        CConversionReport unknownReport;
+        CUnrealMaterialMapper::Map( resolved, "MI_Unknown", material, unknownReport );
+        ASSERT_TRUE( NearVector( material.baseColorFactor, 0.02f, 0.0f, 0.01f ) );
+        ASSERT_TRUE( HasReportText( unknownReport, "ExpressionOfNoVersion" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialSlots: the static switches of an instance are read where each engine version keeps them, and the graph takes the texture they choose" )
+    try
+    {
+        for ( UInt32 place=0; place<3; ++place )
+        {
+            const CORE::CString folder = "staticswitches" + CORE::UInt32ToString( place );
+            // the instance turns the map on and another switch off, and leaves a third to its parent, which turns it on
+            GUCEF::vector< CTestStaticSwitch > ofInstance, ofParent;
+            ofInstance.push_back( CTestStaticSwitch( "Use Map", true, true ) );
+            ofInstance.push_back( CTestStaticSwitch( "Use Tint", false, true ) );
+            ofInstance.push_back( CTestStaticSwitch( "Use Glow", false, false ) );
+            ofParent.push_back( CTestStaticSwitch( "Use Map", false, true ) );
+            ofParent.push_back( CTestStaticSwitch( "Use Tint", true, true ) );
+            ofParent.push_back( CTestStaticSwitch( "Use Glow", true, true ) );
+            CUnrealObjectPathResolver resolver;
+            GUCEF::vector< UInt8 > bytes;
+            BuildSwitchInstancePackage( "MI_Child", "MI_Parent", (TStaticSwitchPlace) place, ofInstance, bytes );
+            ASSERT_TRUE( WriteWorkFile( folder + "/MI_Child.uasset", bytes ) );
+            resolver.AddPackage( "/Game/Materials/MI_Child", WorkVfsPath( folder + "/MI_Child.uasset" ) );
+            BuildSwitchInstancePackage( "MI_Parent", "MI_NotInThePack", (TStaticSwitchPlace) place, ofParent, bytes );
+            ASSERT_TRUE( WriteWorkFile( folder + "/MI_Parent.uasset", bytes ) );
+            resolver.AddPackage( "/Game/Materials/MI_Parent", WorkVfsPath( folder + "/MI_Parent.uasset" ) );
+            CUnrealResolvedMaterial resolved;
+            ASSERT_TRUE( CUnrealMaterialInstanceReader::Resolve( WorkVfsPath( folder + "/MI_Child.uasset" ), resolver, resolved ) );
+            ASSERT_TRUE( 2 == resolved.chain.size() && 3 == resolved.switches.size() );
+            ASSERT_TRUE( resolved.HasSwitch( "Use Map" ) && resolved.switches[ "Use Map" ] );
+            ASSERT_TRUE( resolved.HasSwitch( "Use Tint" ) && !resolved.switches[ "Use Tint" ] );
+            ASSERT_TRUE( resolved.HasSwitch( "Use Glow" ) && resolved.switches[ "Use Glow" ] );
+
+            // the graph of the master: a map or a constant colour, the constant by default
+            resolved.shadingModel = "MSM_DefaultLit";
+            AddTexture( resolved, 1, "Paint", "/Game/T_Paint.T_Paint" );
+            AddConstant3( resolved.graph, 2, 0.5f, 0.5f, 0.5f );
+            CUnrealMaterialGraph::SNode& choice = AddExpression( resolved.graph, 3, "StaticSwitchParameter" );
+            SetProperty( choice, "ParameterName", "Use Map" );
+            SetProperty( choice, "DefaultValue", false );
+            Connect( choice, "A", 1 );
+            MaskRgb( choice, "A" );
+            Connect( choice, "B", 2 );
+            SetOutput( resolved.graph, "BaseColor", 3 );
+            CAssetMaterial material;
+            CConversionReport report;
+            CUnrealMaterialMapper::Map( resolved, "MI_Child", material, report );
+            ASSERT_TRUE( "baseColorTexture" == SlotOf( material, "Paint" ) && NearVector( material.baseColorFactor, 1.0f, 1.0f, 1.0f ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialSlots: a constant colour that covers what faces up does not hide the texture of the other sides" )
+    try
+    {
+        for ( UInt32 normal=0; normal<2; ++normal )
+        {
+            CUnrealResolvedMaterial resolved;
+            resolved.shadingModel = "MSM_DefaultLit";
+            AddTexture( resolved, 1, "Paint", "/Game/T_Paint.T_Paint" );
+            CUnrealMaterialGraph& g = resolved.graph;
+            AddConstant3( g, 2, 0.9f, 0.9f, 0.9f );
+            AddExpression( g, 3, 0 == normal ? "VertexNormalWS" : "PixelNormalWS" );
+            CUnrealMaterialGraph::SNode& cover = AddExpression( g, 4, "LinearInterpolate" );
+            Connect( cover, "A", 1 );
+            MaskRgb( cover, "A" );
+            Connect( cover, "B", 2 );
+            Connect( cover, "Alpha", 3 );
+            MaskChannel( cover, "Alpha", 2 );
+            SetOutput( g, "BaseColor", 4 );
+            CAssetMaterial material;
+            CConversionReport report;
+            CUnrealMaterialMapper::Map( resolved, "MI_Covered", material, report );
+            ASSERT_TRUE( "baseColorTexture" == SlotOf( material, "Paint" ) && NearVector( material.baseColorFactor, 1.0f, 1.0f, 1.0f ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialSlots: a texture that is built from the channels of others becomes one texture of the scene, a source that is missing is one everywhere" )
+    try
+    {
+        GUCEF::vector< UInt8 > textureBytes;
+        BuildAddressTexturePackage( "TA_Clamp", "TA_Mirror", textureBytes );
+        ASSERT_TRUE( WriteWorkFile( "slottextures/T_Tex.uasset", textureBytes ) );
+        CUnrealObjectPathResolver resolver;
+        resolver.AddPackage( "/Game/Textures/T_Tex", WorkVfsPath( "slottextures/T_Tex.uasset" ) );
+
+        CUnrealResolvedMaterial resolved;
+        resolved.textures[ "RMA" ] = "/Game/Textures/T_Tex.T_Tex";
+        CAssetScene scene;
+        scene.AddNode( "Root" );
+        CConversionReport report;
+        scene.materials.resize( 3 );
+        CUnrealMaterialMapper::Map( resolved, "MI_First", scene.materials[ 0 ], report );
+        CUnrealMaterialMapper::Map( resolved, "MI_Second", scene.materials[ 1 ], report );
+        resolved.textures.clear();
+        resolved.textures[ "Roughness" ] = "/Game/Textures/T_Gone.T_Gone";
+        resolved.textures[ "Metallic" ] = "/Game/Textures/T_Tex.T_Tex";
+        CUnrealMaterialMapper::Map( resolved, "MI_Third", scene.materials[ 2 ], report );
+        ASSERT_TRUE( 6 > CUnrealTextureConverter::AttachToMaterials( resolver, GUCEF_NULL, WorkVfsPath( "slottextures/out" ), scene, report ) );
+
+        // the texture itself, metallic-roughness and occlusion of the first two materials, metallic-roughness of the third
+        ASSERT_TRUE( 4 == scene.textures.size() );
+        const Int32 packed = scene.materials[ 0 ].metallicRoughnessTexture.textureIndex;
+        ASSERT_TRUE( packed > 0 && packed == scene.materials[ 1 ].metallicRoughnessTexture.textureIndex );
+        ASSERT_TRUE( scene.materials[ 0 ].occlusionTexture.textureIndex > 0 && scene.materials[ 0 ].occlusionTexture.textureIndex == scene.materials[ 1 ].occlusionTexture.textureIndex );
+        if ( packed > 0 )
+        {
+            const CAssetTexture& texture = scene.textures[ (size_t) packed ];
+            ASSERT_TRUE( 1 == texture.sources.size() && texture.sources[ 0 ] == scene.textures[ 0 ].sources[ 0 ] );
+            ASSERT_TRUE( TEXTUREUSAGE_MASK == texture.usage && IMAGE::WRAPMODE_CLAMP == texture.wrapS && IMAGE::WRAPMODE_MIRROR == texture.wrapT );
+            ASSERT_TRUE( !texture.operations.empty() && TEXTUREOPERATION_PACK == texture.operations[ 0 ].type );
+            if ( !texture.operations.empty() )
+            {
+                ASSERT_TRUE( 0 == texture.operations[ 0 ].packSources[ 1 ] && 0 == texture.operations[ 0 ].packChannels[ 1 ] );
+                ASSERT_TRUE( 0 == texture.operations[ 0 ].packSources[ 2 ] && 1 == texture.operations[ 0 ].packChannels[ 2 ] );
+            }
+        }
+
+        const Int32 third = scene.materials[ 2 ].metallicRoughnessTexture.textureIndex;
+        ASSERT_TRUE( third > 0 && third != packed );
+        if ( third > 0 )
+        {
+            const CAssetTexture& partial = scene.textures[ (size_t) third ];
+            ASSERT_TRUE( partial.operations.size() > 1 && -1 == partial.operations[ 0 ].packSources[ 1 ] && 0 == partial.operations[ 0 ].packSources[ 2 ] );
+            bool isOne = false;
+            for ( size_t o=1; o<partial.operations.size(); ++o )
+                isOne = isOne || ( TEXTUREOPERATION_SCALEBIAS == partial.operations[ o ].type && 2 == partial.operations[ o ].channelMask && 0.0f == partial.operations[ o ].scale && 1.0f == partial.operations[ o ].bias );
+            ASSERT_TRUE( isOne );
+        }
+        ASSERT_TRUE( HasReportText( report, "T_Gone" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "MaterialLowering: the output of a material layer function is a function output; a material layer stack is refused by name in both evaluators" )
     try
     {
@@ -2751,6 +3261,84 @@ PerformUnrealMaterialLoweringTests( void )
         ASSERT_TRUE( HasUnsupportedOutput( material, "a static switch whose chosen input is not connected" ) );
     }
     catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialLowering: a named reroute carries an attribute bundle, a value and a static bool of the declaration with exactly its name; MakeFloat3 and BreakOutFloat3Components in both evaluators" )
+    try
+    {
+        CUnrealResolvedMaterial material;
+        MakeLitMaterial( material );
+        CUnrealMaterialGraph& g = material.graph;
+        g.outputs.clear();
+        // two declarations, the name of the first is the start of the name of the second
+        AddConstant3( g, 1, 1.0f, 0.0f, 0.0f );
+        CUnrealMaterialGraph::SNode& wrong = AddExpression( g, 2, "MakeMaterialAttributes" );
+        Connect( wrong, "EmissiveColor", 1 );
+        CUnrealMaterialGraph::SNode& first = AddExpression( g, 3, "NamedRerouteDeclaration" );
+        first.name = "MaterialExpressionNamedRerouteDeclaration_1";
+        Connect( first, "Input", 2 );
+        // MakeFloat3( 0.25, 0, BreakOutFloat3Components( ( 0.1, 0.2, 0.75 ) ).B )
+        AddScalar( g, 4, 0.25f );
+        AddConstant3( g, 5, 0.1f, 0.2f, 0.75f );
+        CUnrealMaterialGraph::SNode& breakOut = AddExpression( g, 6, "MaterialFunctionCall" );
+        SetObjectProperty( breakOut, "MaterialFunction", "/Engine/Functions/Engine_MaterialFunctions02/Utility/BreakOutFloat3Components.BreakOutFloat3Components" );
+        Connect( breakOut, "FunctionInputs[0].Input", 5, "Float3" );
+        CORE::CDataNode* outputs = breakOut.properties.AddChild( "FunctionOutputs" );
+        static const char* const names[] = { "R", "G", "B" };
+        for ( UInt32 o=0; o<3; ++o )
+            outputs->AddChild( "item" )->AddChild( "Output" )->AddChild( "OutputName" )->SetValue( names[ o ] );
+        CUnrealMaterialGraph::SNode& make = AddExpression( g, 7, "MaterialFunctionCall" );
+        SetObjectProperty( make, "MaterialFunction", "/Engine/Functions/Engine_MaterialFunctions02/Utility/MakeFloat3.MakeFloat3" );
+        Connect( make, "FunctionInputs[0].Input", 4, "X" );
+        Connect( make, "FunctionInputs[2].Input", 6, "Z" );
+        make.inputs[ "FunctionInputs[2].Input" ].outputIndex = 2;
+        CUnrealMaterialGraph::SNode& right = AddExpression( g, 8, "MakeMaterialAttributes" );
+        Connect( right, "EmissiveColor", 7 );
+        CUnrealMaterialGraph::SNode& second = AddExpression( g, 9, "NamedRerouteDeclaration" );
+        second.name = "MaterialExpressionNamedRerouteDeclaration_10";
+        Connect( second, "Input", 8 );
+        CUnrealMaterialGraph::SNode& usage = AddExpression( g, 10, "NamedRerouteUsage" );
+        SetObjectProperty( usage, "Declaration", "/Game/M_Test.M_Test:MaterialExpressionNamedRerouteDeclaration_10" );
+        SetOutput( g, "MaterialAttributes", 10 );
+        Float32 out[ 4 ];
+        UInt32 width = 0;
+        ASSERT_TRUE( IrOutput( material, "emissive", 0.5f, 0.5f, out, width ) && NearVector( out, 0.25f, 0.0f, 0.75f ) );
+        ASSERT_TRUE( SameOutput( material, "EmissiveColor", "emissive", 0.5f, 0.5f ) );
+
+        // a value
+        second.inputs.clear();
+        Connect( second, "Input", 7 );
+        first.inputs.clear();
+        Connect( first, "Input", 1 );
+        g.outputs.clear();
+        SetOutput( g, "EmissiveColor", 10 );
+        ASSERT_TRUE( IrOutput( material, "emissive", 0.5f, 0.5f, out, width ) && NearVector( out, 0.25f, 0.0f, 0.75f ) );
+        ASSERT_TRUE( SameOutput( material, "EmissiveColor", "emissive", 0.5f, 0.5f ) );
+
+        // a static bool
+        SetProperty( AddExpression( g, 11, "StaticBool" ), "DefaultValue", true );
+        second.inputs.clear();
+        Connect( second, "Input", 11 );
+        CUnrealMaterialGraph::SNode& staticSwitch = AddExpression( g, 12, "StaticSwitch" );
+        Connect( staticSwitch, "Value", 10 );
+        Connect( staticSwitch, "A", 5 );
+        Connect( staticSwitch, "B", 1 );
+        SetOutput( g, "EmissiveColor", 12 );
+        ASSERT_TRUE( IrOutput( material, "emissive", 0.5f, 0.5f, out, width ) && NearVector( out, 0.1f, 0.2f, 0.75f ) );
+        ASSERT_TRUE( SameOutput( material, "EmissiveColor", "emissive", 0.5f, 0.5f ) );
+
+        // a declaration the graph does not have is named, for a value and for a bundle
+        usage.properties.FindChild( "Declaration" )->SetAttribute( "path", "/Game/M_Test.M_Test:MaterialExpressionNamedRerouteDeclaration_2" );
+        SetOutput( g, "EmissiveColor", 10 );
+        ASSERT_TRUE( HasUnsupportedOutput( material, "a named reroute without its declaration" ) );
+        g.outputs.clear();
+        SetOutput( g, "MaterialAttributes", 10 );
+        ASSERT_TRUE( HasUnsupportedOutput( material, "a named reroute without its declaration" ) );
+    }
+    catch ( ... )
     {
         ERRORHERE;
     }

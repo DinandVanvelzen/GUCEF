@@ -344,6 +344,99 @@ CLodCooker::SelectAppliedLevels( const Ogre::MeshPtr& mesh, const OGRECOMMON::CL
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CLodCooker::ReadLevelIndices( const Ogre::Mesh& mesh, UInt32 subMeshIndex, UInt32 level, TUInt32Vector& indices )
+{GUCEF_TRACE;
+
+    indices.clear();
+    const Ogre::SubMesh* subMesh = mesh.getSubMesh( subMeshIndex );
+    const Ogre::IndexData* data = 0 == level ? subMesh->indexData : ( level - 1 < subMesh->mLodFaceList.size() ? subMesh->mLodFaceList[ level - 1 ] : GUCEF_NULL );
+    if ( GUCEF_NULL == data || !data->indexBuffer || data->indexCount < 3 )
+        return false;
+    const size_t indexSize = data->indexBuffer->getIndexSize();
+    indices.resize( ( data->indexCount / 3 ) * 3 );
+    if ( Ogre::HardwareIndexBuffer::IT_32BIT == data->indexBuffer->getType() )
+    {
+        data->indexBuffer->readData( data->indexStart * indexSize, indices.size() * indexSize, &indices[ 0 ] );
+        return true;
+    }
+    GUCEF::vector< UInt16 > narrow( indices.size() );
+    data->indexBuffer->readData( data->indexStart * indexSize, narrow.size() * indexSize, &narrow[ 0 ] );
+    for ( size_t i=0; i<narrow.size(); ++i )
+        indices[ i ] = narrow[ i ];
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CLodCooker::SetLevels( Ogre::Mesh& mesh, const GUCEF::vector< Float32 >& values, const GUCEF::vector< GUCEF::vector< TUInt32Vector > >& levels, ASSETCONVERTER::CConversionReport& report )
+{GUCEF_TRACE;
+
+    bool fits = levels.size() == mesh.getNumSubMeshes();
+    for ( size_t s=0; s<levels.size() && fits; ++s )
+        fits = levels[ s ].size() == values.size();
+    if ( !fits )
+    {
+        report.AddError( SourceName, CORE::CString( mesh.getName() ), "the levels of detail are not those of the submeshes" );
+        return false;
+    }
+    try
+    {
+        mesh.removeLodLevels();
+        if ( values.empty() )
+            return true;
+        mesh.setLodStrategy( Ogre::ScreenRatioPixelCountLodStrategy::getSingletonPtr() );
+        mesh._setLodInfo( (Ogre::ushort) ( values.size() + 1 ) );
+        for ( size_t l=0; l<values.size(); ++l )
+        {
+            Ogre::MeshLodUsage usage;
+            usage.userValue = values[ l ];
+            usage.value = mesh.getLodStrategy()->transformUserValue( usage.userValue );
+            usage.edgeData = GUCEF_NULL;
+            mesh._setLodUsage( (Ogre::ushort) ( l + 1 ), usage );
+            for ( size_t s=0; s<levels.size(); ++s )
+            {
+                mesh.getSubMesh( (Ogre::ushort) s )->mLodFaceList[ l ] = OGRE_NEW Ogre::IndexData();
+                WriteLevelIndices( mesh, (UInt32) s, (UInt32) l + 1, levels[ s ][ l ] );
+            }
+        }
+        return true;
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        report.AddError( SourceName, CORE::CString( mesh.getName() ), "the levels of detail cannot be set: " + CORE::CString( e.getDescription() ) );
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLodCooker::WriteLevelIndices( Ogre::Mesh& mesh, UInt32 subMeshIndex, UInt32 level, const TUInt32Vector& indices )
+{GUCEF_TRACE;
+
+    Ogre::SubMesh* subMesh = mesh.getSubMesh( subMeshIndex );
+    const Ogre::VertexData* vertexData = subMesh->useSharedVertices ? mesh.sharedVertexData : subMesh->vertexData;
+    Ogre::IndexData* data = 0 == level ? subMesh->indexData : ( level - 1 < subMesh->mLodFaceList.size() ? subMesh->mLodFaceList[ level - 1 ] : GUCEF_NULL );
+    if ( GUCEF_NULL == data || GUCEF_NULL == vertexData || indices.empty() )
+        return;
+    // two levels can share a range of a buffer: a written one gets a buffer of its own
+    const bool isWide = vertexData->vertexCount > 65535;
+    data->indexBuffer = mesh.getHardwareBufferManager()->createIndexBuffer( isWide ? Ogre::HardwareIndexBuffer::IT_32BIT : Ogre::HardwareIndexBuffer::IT_16BIT, indices.size(), Ogre::HBU_GPU_ONLY, true );
+    data->indexStart = 0;
+    data->indexCount = indices.size();
+    if ( isWide )
+    {
+        data->indexBuffer->writeData( 0, indices.size() * sizeof( UInt32 ), &indices[ 0 ], true );
+        return;
+    }
+    const GUCEF::vector< UInt16 > narrow( indices.begin(), indices.end() );
+    data->indexBuffer->writeData( 0, narrow.size() * sizeof( UInt16 ), &narrow[ 0 ], true );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CLodCooker::OrderLevels( Ogre::Mesh& mesh, UInt32 subMeshIndex )
 {GUCEF_TRACE;
@@ -352,38 +445,11 @@ CLodCooker::OrderLevels( Ogre::Mesh& mesh, UInt32 subMeshIndex )
     const Ogre::VertexData* vertexData = subMesh->useSharedVertices ? mesh.sharedVertexData : subMesh->vertexData;
     if ( GUCEF_NULL == vertexData )
         return;
-    // two levels can share a range of a buffer: an ordered one gets a buffer of its own
     for ( size_t l=0; l<subMesh->mLodFaceList.size(); ++l )
     {
-        Ogre::IndexData* level = subMesh->mLodFaceList[ l ];
-        if ( GUCEF_NULL == level || !level->indexBuffer || level->indexCount < 3 )
-            continue;
-        const Ogre::HardwareIndexBuffer::IndexType type = level->indexBuffer->getType();
-        const size_t indexSize = level->indexBuffer->getIndexSize();
-        GUCEF::vector< UInt32 > indices( ( level->indexCount / 3 ) * 3 );
-        if ( Ogre::HardwareIndexBuffer::IT_32BIT == type )
-        {
-            level->indexBuffer->readData( level->indexStart * indexSize, indices.size() * indexSize, &indices[ 0 ] );
-        }
-        else
-        {
-            GUCEF::vector< UInt16 > narrow( indices.size() );
-            level->indexBuffer->readData( level->indexStart * indexSize, narrow.size() * indexSize, &narrow[ 0 ] );
-            for ( size_t i=0; i<narrow.size(); ++i )
-                indices[ i ] = narrow[ i ];
-        }
-        if ( !ASSETCONVERTER::CIndexOrderOptimiser::OrderTriangles( indices, (UInt32) vertexData->vertexCount ) )
-            continue;
-        level->indexBuffer = mesh.getHardwareBufferManager()->createIndexBuffer( type, indices.size(), Ogre::HBU_GPU_ONLY, true );
-        level->indexStart = 0;
-        level->indexCount = indices.size();
-        if ( Ogre::HardwareIndexBuffer::IT_32BIT == type )
-        {
-            level->indexBuffer->writeData( 0, indices.size() * indexSize, &indices[ 0 ], true );
-            continue;
-        }
-        const GUCEF::vector< UInt16 > narrow( indices.begin(), indices.end() );
-        level->indexBuffer->writeData( 0, narrow.size() * indexSize, &narrow[ 0 ], true );
+        TUInt32Vector indices;
+        if ( ReadLevelIndices( mesh, subMeshIndex, (UInt32) l + 1, indices ) && ASSETCONVERTER::CIndexOrderOptimiser::OrderTriangles( indices, (UInt32) vertexData->vertexCount ) )
+            WriteLevelIndices( mesh, subMeshIndex, (UInt32) l + 1, indices );
     }
 }
 

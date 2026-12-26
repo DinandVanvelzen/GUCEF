@@ -88,6 +88,9 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP COgreNextCooker : public ASSETCONVER
 
     virtual UInt32 GetMaxBonesPerSubMesh( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    /** The array textures of layers (CLayerArrayCook::SettingName) */
+    virtual bool SupportsRule( const CORE::CString& ruleName ) const GUCEF_VIRTUAL_OVERRIDE;
+
     virtual bool Cook( const CORE::CString& intermediateDir                 ,
                        const CORE::CString& outDir                          ,
                        const ASSETCONVERTER::CCookSettings& settings        ,

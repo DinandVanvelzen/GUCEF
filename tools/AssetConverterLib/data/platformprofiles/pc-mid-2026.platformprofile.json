@@ -1,0 +1,82 @@
+{
+    "defaults": {
+        "video": {
+            "format": "webm:vp9",
+            "maxFps": 60,
+            "maxHeight": 1080,
+            "maxWidth": 1920
+        }
+    },
+    "displayName": "PC, mid range",
+    "extends": "pc-base",
+    "facts": {
+        "cpu": {
+            "cores": 8,
+            "maxClockMHz": 4400,
+            "threads": 16
+        },
+        "display": {
+            "height": 1080,
+            "refreshHz": 144,
+            "width": 1920
+        },
+        "gpu": {
+            "apis": [
+                "vulkan-1.3",
+                "gl-4.6",
+                "d3d12"
+            ],
+            "textureFamilies": [
+                "bptc",
+                "s3tc"
+            ]
+        },
+        "memory": {
+            "applicationMiB": 10240,
+            "totalMiB": 16384,
+            "unified": false,
+            "videoMiB": 8192
+        },
+        "storage": {
+            "installBudgetMiB": 51200,
+            "readMiBPerSecond": 3000
+        },
+        "videoDecoders": [
+            {
+                "codec": "vp9",
+                "hardware": true,
+                "maxFps": 60,
+                "maxHeight": 2160,
+                "maxWidth": 3840
+            }
+        ]
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "pc-mid-2026",
+    "ratios": {
+        "video": {
+            "kilobitsPerSecond": 9000
+        }
+    },
+    "sources": {
+        "facts.display.height": {
+            "kind": "source",
+            "ref": "https://store.steampowered.com/hwsurvey (most common value)"
+        },
+        "facts.display.width": {
+            "kind": "source",
+            "ref": "https://store.steampowered.com/hwsurvey (most common value)"
+        },
+        "facts.memory.totalMiB": {
+            "kind": "source",
+            "ref": "https://store.steampowered.com/hwsurvey (most common value)"
+        },
+        "facts.memory.videoMiB": {
+            "kind": "source",
+            "ref": "https://store.steampowered.com/hwsurvey (most common value)"
+        }
+    },
+    "tier": "mid",
+    "year": 2026
+}

@@ -92,6 +92,26 @@
 #define ASSETCONVERTERLIB_CTEXTUREENCODETASKCONSUMER_H
 #endif /* ASSETCONVERTERLIB_CTEXTUREENCODETASKCONSUMER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CPLATFORMPROFILEREGISTRY_H
+#include "AssetConverterLib_CPlatformProfileRegistry.h"
+#define ASSETCONVERTERLIB_CPLATFORMPROFILEREGISTRY_H
+#endif /* ASSETCONVERTERLIB_CPLATFORMPROFILEREGISTRY_H ? */
+
+#ifndef ASSETCONVERTERLIB_CPACKBUILDSTEPREGISTRY_H
+#include "AssetConverterLib_CPackBuildStepRegistry.h"
+#define ASSETCONVERTERLIB_CPACKBUILDSTEPREGISTRY_H
+#endif /* ASSETCONVERTERLIB_CPACKBUILDSTEPREGISTRY_H ? */
+
+#ifndef ASSETCONVERTERLIB_CPACKBUILDREFERENCECODECREGISTRY_H
+#include "AssetConverterLib_CPackBuildReferenceCodecRegistry.h"
+#define ASSETCONVERTERLIB_CPACKBUILDREFERENCECODECREGISTRY_H
+#endif /* ASSETCONVERTERLIB_CPACKBUILDREFERENCECODECREGISTRY_H ? */
+
+#ifndef ASSETCONVERTERLIB_CPACKBUILDSTEPTASKCONSUMER_H
+#include "AssetConverterLib_CPackBuildStepTaskConsumer.h"
+#define ASSETCONVERTERLIB_CPACKBUILDSTEPTASKCONSUMER_H
+#endif /* ASSETCONVERTERLIB_CPACKBUILDSTEPTASKCONSUMER_H ? */
+
 #include "AssetConverterLib_CAssetConverterGlobal.h"
 
 /*-------------------------------------------------------------------------//
@@ -131,7 +151,8 @@ CAssetConverterGlobal::Instance( void )
         CORE::CCoreGlobal::Instance();
         VFS::CVfsGlobal::Instance();
         IMAGE::CImageGlobal::Instance();
-        // the audio codec registry and the plugin manager of the audio codec plugins, before plugins are loaded
+        // the codec registry and the plugin manager of the audio codec plugins, before plugins are loaded. Those of the video codec
+        // plugins come with the video step of the registry of Initialize()
         AUDIO::CAudioGlobal::Instance();
         MATH::CMathGlobal::Instance();
         GEOMETRY::CGeometryGlobal::Instance();
@@ -196,6 +217,10 @@ CAssetConverterGlobal::CAssetConverterGlobal( void )
     , m_skinWeightMethodFactory( GUCEF_NULL )
     , m_envelopeVisibilityFactory( GUCEF_NULL )
     , m_geodesicFactory( GUCEF_NULL )
+    , m_platformProfileRegistry( GUCEF_NULL )
+    , m_packBuildStepRegistry( GUCEF_NULL )
+    , m_packBuildReferenceCodecRegistry( GUCEF_NULL )
+    , m_packBuildStepTaskFactory( GUCEF_NULL )
 {GUCEF_TRACE;
 
 }
@@ -223,6 +248,14 @@ CAssetConverterGlobal::Initialize( void )
     m_textureEncodeTaskFactory = GUCEF_NEW TTextureEncodeTaskConsumerFactory();
     CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CTextureEncodeTaskConsumer::TaskType, m_textureEncodeTaskFactory );
 
+    m_platformProfileRegistry = GUCEF_NEW CPlatformProfileRegistry();
+    m_packBuildStepRegistry = GUCEF_NEW CPackBuildStepRegistry();
+    m_packBuildStepRegistry->RegisterBuiltIns();
+    m_packBuildReferenceCodecRegistry = GUCEF_NEW CPackBuildReferenceCodecRegistry();
+    m_packBuildReferenceCodecRegistry->RegisterBuiltIns();
+    m_packBuildStepTaskFactory = GUCEF_NEW TPackBuildStepTaskConsumerFactory();
+    CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CPackBuildStepTaskConsumer::TaskType, m_packBuildStepTaskFactory );
+
     CORE::CCoreGlobal::Instance()->GetPluginControl().ListModuleForLinkBack( "AssetConverterLib" );
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetConverterLib global systems initialized" );
 }
@@ -236,6 +269,16 @@ CAssetConverterGlobal::~CAssetConverterGlobal()
     CORE::CCoreGlobal::Instance()->GetPluginControl().UnlistModuleForLinkBack( "AssetConverterLib" );
 
     // reverse order of creation
+    CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( CPackBuildStepTaskConsumer::TaskType );
+    GUCEF_DELETE m_packBuildStepTaskFactory;
+    m_packBuildStepTaskFactory = GUCEF_NULL;
+    GUCEF_DELETE m_packBuildReferenceCodecRegistry;
+    m_packBuildReferenceCodecRegistry = GUCEF_NULL;
+    GUCEF_DELETE m_packBuildStepRegistry;
+    m_packBuildStepRegistry = GUCEF_NULL;
+    GUCEF_DELETE m_platformProfileRegistry;
+    m_platformProfileRegistry = GUCEF_NULL;
+
     CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( CTextureEncodeTaskConsumer::TaskType );
     GUCEF_DELETE m_textureEncodeTaskFactory;
     m_textureEncodeTaskFactory = GUCEF_NULL;
@@ -284,6 +327,33 @@ CAssetConverterGlobal::GetSkinWeightMethodFactory( void )
 {GUCEF_TRACE;
 
     return *m_skinWeightMethodFactory;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CPlatformProfileRegistry&
+CAssetConverterGlobal::GetPlatformProfileRegistry( void )
+{GUCEF_TRACE;
+
+    return *m_platformProfileRegistry;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CPackBuildStepRegistry&
+CAssetConverterGlobal::GetPackBuildStepRegistry( void )
+{GUCEF_TRACE;
+
+    return *m_packBuildStepRegistry;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CPackBuildReferenceCodecRegistry&
+CAssetConverterGlobal::GetPackBuildReferenceCodecRegistry( void )
+{GUCEF_TRACE;
+
+    return *m_packBuildReferenceCodecRegistry;
 }
 
 /*-------------------------------------------------------------------------//

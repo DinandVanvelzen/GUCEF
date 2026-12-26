@@ -25,6 +25,8 @@
 #include <math.h>
 #include <string.h>
 
+#include <algorithm>
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
@@ -54,6 +56,11 @@
 #include "AssetConverterLib_CCookedFileNames.h"
 #define ASSETCONVERTERLIB_CCOOKEDFILENAMES_H
 #endif /* ASSETCONVERTERLIB_CCOOKEDFILENAMES_H ? */
+
+#ifndef ASSETCONVERTERLIB_CLEVELTEXTUREFITTER_H
+#include "AssetConverterLib_CLevelTextureFitter.h"
+#define ASSETCONVERTERLIB_CLEVELTEXTUREFITTER_H
+#endif /* ASSETCONVERTERLIB_CLEVELTEXTUREFITTER_H ? */
 
 #ifndef ASSETCONVERTERLIB_CMESHPREPARATION_H
 #include "AssetConverterLib_CMeshPreparation.h"
@@ -340,6 +347,69 @@ PerformAssetCookPreparationTests( void )
         for ( size_t i=0; i<6; ++i )
             for ( UInt32 c=0; c<4; ++c )
                 ASSERT_TRUE( loose.tangents[ i*4+c ] == alone.tangents[ alone.indices[ i ]*4+c ] );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Level textures: a corner outside of the island of its triangle gets a vertex with the streams of its place and the coordinates and tangent of the island" )
+    try
+    {
+        // two quads side by side, the second mirrored in another part of the texture: vertex 0 to 3 at x 0 and 1, 4 to 7 at x 1 and 4
+        static const Float32 x[ 8 ] = { 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 4.0f, 1.0f, 4.0f };
+        static const Float32 u[ 8 ] = { 0.0f, 0.1f, 0.0f, 0.1f, 0.9f, 0.6f, 0.9f, 0.6f };
+        CAssetSubMesh quads;
+        quads.influencesPerVertex = 1;
+        for ( UInt32 v=0; v<8; ++v )
+        {
+            const Float32 y = 0 == ( v & 2 ) ? 0.0f : 1.0f;
+            const Float32 side = v < 4 ? 1.0f : -1.0f;
+            const Float32 position[ 3 ] = { x[ v ], y, 0.0f }, normal[ 3 ] = { 0.0f, 0.0f, 1.0f }, tangent[ 4 ] = { side, 0.0f, 0.0f, side };
+            quads.positions.insert( quads.positions.end(), position, position + 3 );
+            quads.normals.insert( quads.normals.end(), normal, normal + 3 );
+            quads.tangents.insert( quads.tangents.end(), tangent, tangent + 4 );
+            quads.uvSets[ 0 ].push_back( u[ v ] );
+            quads.uvSets[ 0 ].push_back( y * 0.1f );
+            quads.uvSets[ 1 ].push_back( 10.0f + (Float32) ( v / 4 ) );
+            quads.uvSets[ 1 ].push_back( y );
+            for ( UInt32 c=0; c<4; ++c )
+                quads.colours.push_back( 0.1f * (Float32) v );
+            quads.joints.push_back( v );
+            quads.weights.push_back( 1.0f );
+        }
+        static const UInt32 corners[ 12 ] = { 0, 1, 2, 2, 1, 3, 4, 5, 6, 6, 5, 7 };
+        quads.indices.assign( corners, corners + 12 );
+        const CAssetSubMesh whole( quads );
+
+        CLevelTextureFitter fitter( quads );
+        // one with its corners in one island; the two over the seam share the vertex at their common corner
+        static const UInt32 connected[ 3 ] = { 4, 5, 7 };
+        static const UInt32 across[ 6 ] = { 0, 5, 7, 0, 7, 2 };
+        CLevelTextureFitter::TUInt32Vector same( connected, connected + 3 ), level( across, across + 6 );
+        ASSERT_TRUE( 0 == fitter.FitLevel( same ) && 4 == same[ 0 ] && 5 == same[ 1 ] && 7 == same[ 2 ] );
+        ASSERT_TRUE( 2 == fitter.FitLevel( level ) );
+        ASSERT_TRUE( 8 == level[ 0 ] && 5 == level[ 1 ] && 7 == level[ 2 ] && 8 == level[ 3 ] && 7 == level[ 4 ] && 9 == level[ 5 ] );
+        ASSERT_TRUE( 2 == fitter.Apply() && 10 == quads.GetVertexCount() );
+        ASSERT_TRUE( whole.indices == quads.indices && std::equal( whole.uvSets[ 0 ].begin(), whole.uvSets[ 0 ].end(), quads.uvSets[ 0 ].begin() ) );
+        if ( 10 == quads.GetVertexCount() )
+        {
+            ASSERT_TRUE( 0.0f == quads.positions[ 24 ] && 0.0f == quads.positions[ 25 ] && 0.0f == quads.positions[ 27 ] && 1.0f == quads.positions[ 28 ] );
+            ASSERT_TRUE( 1.0f == quads.normals[ 26 ] && 0.0f == quads.colours[ 32 ] && Near( quads.colours[ 36 ], 0.2f ) );
+            ASSERT_TRUE( 0 == quads.joints[ 8 ] && 2 == quads.joints[ 9 ] && 1.0f == quads.weights[ 9 ] );
+            ASSERT_TRUE( Near( quads.uvSets[ 0 ][ 16 ], 0.9f ) && Near( quads.uvSets[ 0 ][ 17 ], 0.0f ) && Near( quads.uvSets[ 0 ][ 18 ], 0.9f ) && Near( quads.uvSets[ 0 ][ 19 ], 0.1f ) );
+            ASSERT_TRUE( Near( quads.uvSets[ 1 ][ 16 ], 11.0f ) && Near( quads.uvSets[ 1 ][ 19 ], 1.0f ) );
+            ASSERT_TRUE( Near( quads.tangents[ 32 ], -1.0f ) && -1.0f == quads.tangents[ 35 ] );
+        }
+
+        // without texture coordinates there is nothing to fit
+        CAssetSubMesh plain( whole );
+        plain.uvSets[ 0 ].clear();
+        plain.uvSets[ 1 ].clear();
+        CLevelTextureFitter none( plain );
+        CLevelTextureFitter::TUInt32Vector unchanged( across, across + 6 );
+        ASSERT_TRUE( 0 == none.FitLevel( unchanged ) && 0 == none.Apply() && 0 == unchanged[ 0 ] && 8 == plain.GetVertexCount() );
     }
     catch ( ... )
     {

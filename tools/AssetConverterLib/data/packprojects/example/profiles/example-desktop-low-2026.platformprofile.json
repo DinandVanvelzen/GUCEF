@@ -1,0 +1,49 @@
+{
+    "architectures": [
+        "x86_64"
+    ],
+    "class": "pc",
+    "defaults": {
+        "engine": "ogre",
+        "image": {
+            "maxSize": 2048,
+            "photo": "dds:bc3"
+        }
+    },
+    "displayName": "Example desktop, low end",
+    "extends": "example-desktop-2026",
+    "facts": {
+        "cpu": {
+            "cores": 4,
+            "maxClockMHz": 3000,
+            "threads": 4
+        },
+        "gpu": {
+            "apis": [
+                "gl-3.3"
+            ],
+            "textureFamilies": [
+                "s3tc"
+            ]
+        },
+        "memory": {
+            "applicationMiB": 3072,
+            "totalMiB": 8192,
+            "videoMiB": 2048
+        }
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "example-desktop-low-2026",
+    "platforms": [
+        "linux",
+        "mswin"
+    ],
+    "ratios": {
+        "colour": {
+            "bitsPerPixel": 4
+        }
+    },
+    "tier": "low",
+    "year": 2026
+}

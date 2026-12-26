@@ -74,6 +74,16 @@ static const char* SequenceSourceName = GUCEF_NULL;
 /** True: the test sequence holds notifies, sync markers, a play rate and a root lock, and the objects the notifies refer to */
 static bool WithEvents = false;
 
+/** How BuildAnimPackage() stores the keys of a track of the data model */
+enum EModelTrackForm
+{
+    MODELTRACKFORM_BINARY = 0   ,       /**< three bulk arrays */
+    MODELTRACKFORM_TAGGED       ,       /**< tagged properties with vectors of floats */
+    MODELTRACKFORM_TAGGEDDOUBLES,       /**< tagged properties with vectors of doubles */
+    MODELTRACKFORM_TAGGEDBROKEN         /**< tagged properties whose key count does not fit the bytes */
+};
+static EModelTrackForm ModelTrackForm = MODELTRACKFORM_BINARY;
+
 /*-------------------------------------------------------------------------*/
 
 static bool
@@ -183,6 +193,43 @@ WriteTestSpine( CTestByteWriter& b )
 
 /*-------------------------------------------------------------------------*/
 
+/** A key array as a tagged property: the count, in the classic layout the tag of the elements, and the components */
+static void
+WriteTaggedKeys( CTestByteWriter& b, CTestPropertyWriter& p, const char* name, const char* structName, UInt32 components, const Float32* values, UInt32 keys )
+{GUCEF_TRACE;
+
+    const CTestPropertyWriter::SOpen array = p.Begin( name, T( "ArrayProperty", StructType( structName ) ) );
+    b.I32( (Int32) ( MODELTRACKFORM_TAGGEDBROKEN == ModelTrackForm ? keys + 5 : keys ) );
+    CTestPropertyWriter::SOpen inner;
+    if ( !p.IsNewLayout() )
+        inner = p.BeginInnerStructTag( name, structName );
+    for ( UInt32 i=0; i<keys*components; ++i )
+    {
+        if ( MODELTRACKFORM_TAGGEDDOUBLES == ModelTrackForm )
+            b.F64( values[ i ] );
+        else
+            b.F32( values[ i ] );
+    }
+    if ( !p.IsNewLayout() )
+        p.End( inner );
+    p.End( array );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The keys of WriteTestTracks() (track 0) or WriteTestSpine() (track 1) as tagged properties */
+static void
+WriteTaggedTrack( CTestByteWriter& b, CTestPropertyWriter& p, UInt32 track )
+{GUCEF_TRACE;
+
+    WriteTaggedKeys( b, p, "PosKeys", "Vector3f", 3, 0 == track ? PelvisPositions : SpinePositions, 0 == track ? 3 : 1 );
+    WriteTaggedKeys( b, p, "RotKeys", "Quat4f", 4, 0 == track ? PelvisRotations : SpineRotations, 0 == track ? 1 : 3 );
+    WriteTaggedKeys( b, p, "ScaleKeys", "Vector3f", 3, UnitScale, 1 );
+    p.None();
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** One AnimNotifyEvent element: the properties given by the arguments, the link properties of the flattened AnimLinkableElement */
 static void
 WriteNotifyElement( CTestPackageWriter& writer, CTestPropertyWriter& p, CTestByteWriter& body, const char* name, Int32 notifyRef, Int32 stateRef, Float32 triggerOffset, Float32 duration, const char* linkMethod, Float32 segmentBegin, Float32 segmentLength, Float32 linkValue )
@@ -268,8 +315,9 @@ BuildAnimPackage( Int32 legacy, Int32 ue4, Int32 ue5, bool dataModel, bool step,
             inner = p.BeginInnerStructTag( "BoneAnimationTracks", "BoneAnimationTrack" );
         for ( UInt32 t=0; t<2; ++t )
         {
-            CTestPropertyWriter::SOpen a = p.Begin( "InternalTrackData", StructType( "RawAnimSequenceTrack" ), false, 0, true );
-            if ( 0 == t ) WriteTestTracks( body ); else WriteTestSpine( body );
+            CTestPropertyWriter::SOpen a = p.Begin( "InternalTrackData", StructType( "RawAnimSequenceTrack" ), false, 0, MODELTRACKFORM_BINARY == ModelTrackForm );
+            if ( MODELTRACKFORM_BINARY != ModelTrackForm ) WriteTaggedTrack( body, p, t );
+            else if ( 0 == t ) WriteTestTracks( body ); else WriteTestSpine( body );
             p.End( a );
             a = p.Begin( "BoneTreeIndex", T( "IntProperty" ) ); body.I32( 0 == t ? 1 : 2 ); p.End( a );
             a = p.Begin( "Name", T( "NameProperty" ) ); writer.names.WriteName( body, 0 == t ? "pelvis" : "spine" ); p.End( a );
@@ -602,6 +650,64 @@ PerformUnrealAnimSequenceTests( void )
     }
     catch ( ... )
     {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "AnimSequence: track data stored as tagged properties (engine 5.0 and 5.1) gives the same clip" )
+    try
+    {
+        // file versions of engine 5.0, 5.1 and the complete type name layout; floats and doubles
+        static const Int32 versions[ 4 ][ 2 ] = { { -8, 1004 }, { -8, 1008 }, { -8, 1009 }, { -9, 1012 } };
+        for ( UInt32 v=0; v<4; ++v )
+        {
+            for ( UInt32 d=0; d<2; ++d )
+            {
+                GUCEF::vector< UInt8 > bytes;
+                ModelTrackForm = 0 == d ? MODELTRACKFORM_TAGGED : MODELTRACKFORM_TAGGEDDOUBLES;
+                BuildAnimPackage( versions[ v ][ 0 ], 522, versions[ v ][ 1 ], true, false, false, bytes );
+                ModelTrackForm = MODELTRACKFORM_BINARY;
+                CUnrealPackage package;
+                ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "anim" ) );
+                CUnrealAnimSequenceReader reader;
+                CUnrealAnimSequence sequence;
+                ASSERT_TRUE( reader.Read( package, 1, sequence ) );
+                ASSERT_TRUE( 2 == sequence.tracks.size() && 9 == sequence.tracks[ 0 ].positions.size() && 12 == sequence.tracks[ 1 ].rotations.size() && 3 == sequence.tracks[ 1 ].scales.size() );
+                CAssetScene scene;
+                CConversionReport report;
+                ASSERT_TRUE( ConvertAnimPackage( bytes, 1, true, versions[ v ][ 0 ], 522, versions[ v ][ 1 ], scene, report ) );
+                ASSERT_TRUE( CheckTestClip( scene, false ) );
+                ASSERT_TRUE( 0 == report.GetItemCount( REPORTITEM_ERROR ) );
+            }
+        }
+    }
+    catch ( ... )
+    {
+        ModelTrackForm = MODELTRACKFORM_BINARY;
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "AnimSequence: tagged track data whose key count does not fit its bytes is an error, not a clip without keys" )
+    try
+    {
+        for ( UInt32 v=0; v<2; ++v )
+        {
+            GUCEF::vector< UInt8 > bytes;
+            ModelTrackForm = MODELTRACKFORM_TAGGEDBROKEN;
+            BuildAnimPackage( 0 == v ? -8 : -9, 522, 0 == v ? 1004 : 1012, true, false, false, bytes );
+            ModelTrackForm = MODELTRACKFORM_BINARY;
+            CUnrealPackage package;
+            ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "anim" ) );
+            CUnrealAnimSequenceReader reader;
+            CUnrealAnimSequence sequence;
+            ASSERT_FALSE( reader.Read( package, 1, sequence ) );
+            ASSERT_TRUE( reader.GetError().HasSubstr( "PosKeys" ) >= 0 );
+        }
+    }
+    catch ( ... )
+    {
+        ModelTrackForm = MODELTRACKFORM_BINARY;
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END

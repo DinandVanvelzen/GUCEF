@@ -20,6 +20,7 @@ For an asset it writes, in the folder of the asset:
 | `<mesh>_impostor.gupimpostor.<codec>`, `<mesh>_impostor.mesh`, `<mesh>_impostor.material.json`, `<mesh>_impostor_albedo.dds`, `<mesh>_impostor_normal.dds` | the impostor of a mesh, by the rules `impostor` of the `lod` settings (off by default) |
 | `<stem>.gupfoliage.<codec>`, `<stem>.gupinst` | foliage and grass types with the wind of the materials, instance batches |
 | `<stem>.decalcolours.oitd`, `.decalnormals.oitd`, `.decalemission.oitd` | the array textures of the decals |
+| `<stem>.<set>.layercolours.oitd`, `.layernormals.oitd`, `.layersurfaces.oitd` | array textures with a material in each slice, by the setting `layerArrays` |
 | `<stem>.collision.json`, `.collision.bin` | the colliders |
 | `<name>.<kind>.<codec>`, `.gupies`, `.guprig`, `.gupcloth`, `.guphair` | data objects, light profiles, rig logic, cloth and hair: the files of `assetcookerOGRECOMMON`, which the cooker for Ogre 1.x writes too. The nodes name them in their user data, as for the wind sources |
 
@@ -38,7 +39,11 @@ loads the scene; its README has the calls. The user data of the scene names the 
 Scripts, meshes and scenes name each other by resource names below the folder above the folder of the pack, which is the root of
 the resource location that loads them.
 
-Not cooked, and reported as skipped: terrain, and particles whose mesh has morph targets. The hysteresis of LOD levels and the distance from
+Terrains are cooked by the terrain cooker of `assetcookerOGRE`, whose source is compiled for this line: a `.gupterrain.json` definition with its heights,
+weights, holes and layer pictures, which the user data `terrain` of the node names. `OgreNextPlugin_GucefTerrain` draws it. A page keeps the 8 layers with the
+most weight (`terrainMaxLayers` for less); pictures of the colour of a whole page are not made.
+
+Not cooked, and reported as skipped: particles whose mesh has morph targets. The hysteresis of LOD levels and the distance from
 which instances are drawn are not made either.
 
 | Class | Role |
@@ -60,6 +65,7 @@ which instances are drawn are not made either.
 | `CImpostorCook` | the impostor of a mesh with a material for `COgreNextImpostorMaterial`; the rules and the atlases are those of `assetcookerOGRECOMMON` |
 | `CDecalGraph` | the graph of the material of a decal, run on the CPU for the points of its picture |
 | `CDecalArrayCook` | the array textures of the decals and the slices and values of each decal |
+| `CLayerArrayCook` | the array textures of the layers of a surface |
 | `CMaterialDetailMaps` | the detail maps of the extension `GUCEF_materials_detail` |
 | `CHlmsMaterialWriter` | the materials of an asset as an HLMS document (`.material.json`) |
 | `CHlmsBlockTable` | the samplers, macroblocks and blendblocks of a document, each written once |
@@ -105,6 +111,29 @@ in the scene file, because it projects along its Y axis.
 - An application imports the scene with `Ogre::SceneFlags::Decals` and has a clustered Forward+ with room for decals
   (`SceneManager::setForwardClustered`).
 
+## Layers
+
+The setting `layerArrays` makes three array textures of materials of the asset, for `COgreNextLayeredSurface` of `pluginglueOGRENEXT`:
+
+```json
+"layerArrays" : [ { "name" : "ground", "size" : 1024, "layers" : [ { "material" : "Gravel", "porosity" : 0.6 }, { "material" : "Rock", "isWall" : true } ] } ]
+```
+
+| Array | Content | Format with the desktop preset |
+|---|---|---|
+| colours | base colour in sRGB, height in alpha | BC7 |
+| normals | x and y along the columns and the rows of the slice | BC5 |
+| surfaces | roughness, occlusion, porosity, emission as a part of 1 | BC7 |
+
+- The slice of a material is its place in the list. All slices have one size, a power of two of at most 4096, `size` and the texture size of the profile.
+- The height is that of the extension `GUCEF_terrain_layer` of the material (`heightTexture` with `heightChannel`, or `heightConstant`), as for the terrain of Ogre 1.x.
+- The mipmaps widen the roughness by the variation of the normals that a texel covers, so distant relief does not glitter.
+- `isWall` turns the rows, because a wall has the rows of its layers going up and the ground along +Z.
+- Profiles with formats of KTX files, and converters without the compressors, get RGBA8 and RG8, with a report. The metalness of a layer is a value of the surface.
+
+- The setting is a rule of the pack manifest. It is an error in a run without a cooker that makes the arrays (the target `ogre` alone), in a preset or an
+  override of an asset, and when it is no list or an empty one. A run that leaves the target `ogrenext` of the manifest out reports that the arrays are not made.
+
 ## Baked light
 
 - `COgreNextBakedLighting` reads linear light. The pages are written so, in the format of the profile for light: BC6H with the desktop preset, else
@@ -149,8 +178,17 @@ The settings are those of the cook profile (`CCookProfile` of `AssetConverterLib
   (`CAuthoredLodMesh`). Levels that cannot be merged stay meshes of their own, listed in `lodMeshes` of `.scene.gucef.json`.
 - An authored level whose node stands elsewhere than that of the first level is moved, turned and scaled into its place. A skinned level stays, as
   its bones place it.
-- The rules `generator` of the `lod` settings hold for the generator, except `preventHoles` and `preventBreakingLines`, which that of OgreNext
+- The levels that a source does not have are made by the mesh simplifier of `AssetConverterLib` (`CMeshSimplifier`): it weighs the normals, the texture
+  coordinates, the skin and the morph targets beside the surface, keeps seams and the borders between materials closed, and merges the leaf
+  cards of foliage into larger ones. `"method": "engine"` in the rules `generator` of the `lod` settings asks for the generator of OgreNext instead, and so
+  does an option that only that generator has. The weights of the simplifier are in the child `simplifier`.
+- The other rules `generator` of the `lod` settings hold for the generator of OgreNext, except `preventHoles` and `preventBreakingLines`, which that of OgreNext
   does not have.
+- The generator of OgreNext picks triangles between the vertices of the mesh, by position. A triangle that then has its corners in different islands of the
+  texture gets the texture coordinates of the island that fits the surface below it best (`CLevelTextureFitter` of `AssetConverterLib`).
+  Corners that have no vertex of that island get one more vertex of the mesh; triangles and levels share them. The number of
+  triangles and their places stay those of the generator, and a mesh whose levels lie over no seam keeps its vertices. A coarse triangle over many
+  small islands shows one of them, so a texture of fewer, larger islands gives better levels.
 - `minLod` of the profile leaves out the first levels. Of a mesh with generated levels the reduced level takes the place of the full detail, and the
   vertices that no level uses are not written.
 - An application has the strategy as its default before it loads the meshes: `pluginglueOGRENEXT` sets it.

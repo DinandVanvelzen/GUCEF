@@ -544,7 +544,7 @@ CUnrealSceneAssetCache::ReadSkeletalMesh( const CORE::CString& meshPath, CUnreal
     }
     for ( size_t n=0; n<reader.GetNotes().size(); ++n )
         m_report->AddInfo( SourceName, meshPath, reader.GetNotes()[ n ] );
-    entry.slotMaterials.assign( entry.mesh.materialSlots.size(), -1 );
+    entry.slotMaterials.assign( entry.mesh.GetMaterialSlots().size(), -1 );
     CUnrealMaterialImporter::AddMaterialsOfMesh( package, entry.mesh, *m_resolver, *m_scene, *m_report, entry.slotMaterials );
     return true;
 }
@@ -602,7 +602,7 @@ CUnrealSceneAssetCache::PlaceSkeletalMesh( const CORE::CString& meshPath, const 
     if ( !CUnrealSkeletalMeshConverter::AddToScene( entry->mesh, slotMaterials, *m_scene, *m_report, meshRoot ) )
         return false;
     m_scene->SetParent( meshRoot, (Int32) parentNode );
-    CUnrealSocketReader::AddToScene( package, entry->exportIndex, entry->mesh.skeletonAsset, *m_resolver, meshRoot, *m_scene, *m_report );
+    CUnrealSocketReader::AddToScene( package, entry->exportIndex, entry->mesh.GetSkeletonAsset(), *m_resolver, meshRoot, *m_scene, *m_report );
     CUnrealCollisionConverter::AddPhysicsAssetColliders( package, entry->exportIndex, *m_resolver, meshRoot, *m_scene, *m_report );
     return true;
 }

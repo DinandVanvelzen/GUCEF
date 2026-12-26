@@ -121,6 +121,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraph
 
     const SNode* FindNode( Int32 exportIndex ) const;
 
+    /** The export index of the NamedRerouteDeclaration a NamedRerouteUsage of this graph refers to; -1 when the graph does not have it */
+    Int32 FindNamedReroute( const SNode& usage ) const;
+
     /**
      *  Reads the expressions of the package of a material ('materialRoot' are the properties of its material export, for
      *  the outputs) or of a function (materialRoot NULL). Functions the expressions call are read with the resolver when

@@ -95,12 +95,14 @@ namespace OGRE {
  *    mesh that is made with continuous detail in the source (Nanite) or has no levels and more triangles than the setting
  *    "autoLodMinTriangles" (2000) gets a chain of generated levels (CLodTable::NaniteChain). The reduction is Ogre's
  *    MeshLodGenerator, which collapses edges by a quadric error cost; the levels only select triangles of the vertices of
- *    the mesh, so UV seams, skin weights and morph targets of the vertices that stay are exact. The cost of a collapse
- *    looks at positions only.
+ *    the mesh, so skin weights and morph targets of the vertices that stay are exact. The cost of a collapse
+ *    looks at positions only: a triangle can get its corners in different islands of the texture, which CMeshCooker::FitLevels() corrects.
  */
 class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CLodCooker
 {
     public:
+
+    typedef GUCEF::vector< UInt32 > TUInt32Vector;
 
     /** Gives the mesh the manual levels (after level 0, from near to far); the number of levels made */
     static UInt32 ApplyManualLevels( Ogre::MeshPtr& mesh, const OGRECOMMON::CLodTable::TLevelVector& levels, Float32 lodBias, ASSETCONVERTER::CConversionReport& report );
@@ -136,6 +138,20 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CLodCooker
 
     /** The number of vertices that the triangles of a level use and the number of triangles of the level (level 0 is the mesh itself) */
     static void CountLevel( const Ogre::MeshPtr& mesh, UInt32 lod, UInt32& vertices, UInt32& triangles );
+
+    /** The indices of the whole triangles of a level of a submesh (level 0 is the submesh itself); false when it has none */
+    static bool ReadLevelIndices( const Ogre::Mesh& mesh, UInt32 subMeshIndex, UInt32 level, TUInt32Vector& indices );
+
+    /**
+     *  Gives the mesh levels whose triangles are known, in the place of those it has.
+     *  @param values the strategy values of the levels, falling
+     *  @param levels per submesh the triangles of every level
+     *  @return false, reported, when the levels are not of the mesh or cannot be set
+     */
+    static bool SetLevels( Ogre::Mesh& mesh, const GUCEF::vector< Float32 >& values, const GUCEF::vector< GUCEF::vector< TUInt32Vector > >& levels, ASSETCONVERTER::CConversionReport& report );
+
+    /** Gives a level of a submesh these triangles, in a buffer of its own with indices as wide as the number of vertices asks for */
+    static void WriteLevelIndices( Ogre::Mesh& mesh, UInt32 subMeshIndex, UInt32 level, const TUInt32Vector& indices );
 
     /**
      *  Orders the triangles of the generated levels of a submesh for the vertex cache (ASSETCONVERTER::CIndexOrderOptimiser); the vertices keep the

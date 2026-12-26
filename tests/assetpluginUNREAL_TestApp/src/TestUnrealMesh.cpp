@@ -139,6 +139,7 @@ struct SLayout
     bool modelStripFlags;
     UInt32 importedInfos;           /**< imported mesh infos per LOD: the parts of the import (several in packages of UE 5.4) */
     bool ue4Package;                /**< a UE 4 package: no imported mesh infos (set by BuildMeshPackage) */
+    UInt32 clothLods;               /**< cloth mapping lists of the first section (UE 5), or one list when not 0 (UE 4) */
     bool release424;                /**< the 4.24 form: cloth LOD byte, no recompute mask, 8 influences of 8 bit, bulk data LOD tail */
 };
 
@@ -195,8 +196,23 @@ WriteSection( CTestByteWriter& w, const SLayout& layout, UInt32 sectionId, UInt3
         w.U16( (UInt16) ( 1 == boneMapCount ? 0 : ( b + 1 ) % 3 ) );
     w.I32( (Int32) vertices );
     w.I32( (Int32) influences );
-    w.I32( 0 );                                     // cloth mapping data
-    w.U16( 0xFFFF );
+    const bool cloth = layout.clothLods > 0 && 0 == sectionId;
+    if ( !layout.ue4Package )
+        w.I32( cloth ? (Int32) layout.clothLods : 0 );      // lists of cloth mapping data
+    for ( UInt32 c=0; c<( layout.ue4Package ? 1U : ( cloth ? layout.clothLods : 0U ) ); ++c )
+    {
+        w.I32( cloth ? (Int32) vertices : 0 );
+        for ( UInt32 i=0; cloth && i<vertices; ++i )
+        {
+            for ( UInt32 f=0; f<12; ++f )
+                w.F32( (Float32) f * 0.25f );       // three barycentric coordinates with their distance
+            for ( UInt32 f=0; f<4; ++f )
+                w.U16( (UInt16) f );
+            w.F32( 1.0f );
+            w.U32( 0 );
+        }
+    }
+    w.U16( cloth ? 0 : 0xFFFF );
     w.Zero( 16 );
     w.I32( -1 );
     w.I32( 1 );                                     // overlapping vertices: one entry
@@ -368,16 +384,16 @@ BuildMeshPackage( Int32 legacy, Int32 ue4, Int32 ue5, const SLayout& layout, GUC
 static bool
 CheckMesh( const CUnrealSkeletalMesh& mesh, const SLayout& layout )
 {
-    if ( mesh.name != "SK_Test" || mesh.materialSlots.size() != 2 || mesh.skeleton.GetBones().size() != 3 || mesh.lods.size() != 2 )
+    if ( mesh.GetName() != "SK_Test" || mesh.GetMaterialSlots().size() != 2 || mesh.GetSkeleton().GetBones().size() != 3 || mesh.GetLods().size() != 2 )
         return false;
-    if ( mesh.materialSlots[ 1 ].slotName != "head_mat" || mesh.materialSlots[ 0 ].importedSlotName != "body_mat_imported" )
+    if ( mesh.GetMaterialSlots()[ 1 ].slotName != "head_mat" || mesh.GetMaterialSlots()[ 0 ].importedSlotName != "body_mat_imported" )
         return false;
-    if ( mesh.boundsOrigin[ 0 ] != 1.0 || mesh.boundsExtent[ 2 ] != 60.0 || mesh.boundsRadius != 90.0 )
+    if ( mesh.GetBoundsOrigin( 0 ) != 1.0 || mesh.GetBoundsExtent( 2 ) != 60.0 || mesh.GetBoundsRadius() != 90.0 )
         return false;
-    const CUnrealReferenceSkeleton::TBoneVector& bones = mesh.skeleton.GetBones();
-    if ( bones[ 0 ].name != "root" || bones[ 2 ].parent != 1 || bones[ 2 ].translation[ 2 ] != 20.0 || bones[ 1 ].rotation[ 3 ] != 1.0 || mesh.skeleton.FindBone( "head" ) != 2 )
+    const CUnrealReferenceSkeleton::TBoneVector& bones = mesh.GetSkeleton().GetBones();
+    if ( bones[ 0 ].name != "root" || bones[ 2 ].parent != 1 || bones[ 2 ].translation[ 2 ] != 20.0 || bones[ 1 ].rotation[ 3 ] != 1.0 || mesh.GetSkeleton().FindBone( "head" ) != 2 )
         return false;
-    const CUnrealSkeletalMesh::SLod& lod0 = mesh.lods[ 0 ];
+    const CUnrealSkeletalMesh::SLod& lod0 = mesh.GetLods()[ 0 ];
     if ( lod0.sections.size() != 2 || lod0.indices.size() != 9 || lod0.indices[ 8 ] != 6 || lod0.requiredBones.size() != 3 || lod0.activeBones.size() != 2 )
         return false;
     const CUnrealSkeletalMesh::SSection& s1 = lod0.sections[ 1 ];
@@ -392,7 +408,7 @@ CheckMesh( const CUnrealSkeletalMesh& mesh, const SLayout& layout )
         return false;
     if ( layout.release424 && ( 0 != v.weights[ 8 ] || 0 != v.bones[ 8 ] ) )
         return false;
-    if ( v.bones[ 1 ] != 1 || mesh.lods[ 1 ].sections.size() != 1 || mesh.lods[ 1 ].sections[ 0 ].boneMap.size() != 3 || mesh.lods[ 1 ].uvSetCount != 1 )
+    if ( v.bones[ 1 ] != 1 || mesh.GetLods()[ 1 ].sections.size() != 1 || mesh.GetLods()[ 1 ].sections[ 0 ].boneMap.size() != 3 || mesh.GetLods()[ 1 ].uvSetCount != 1 )
         return false;
     return mesh.GetVertexCount( 0 ) == 7 && mesh.GetTriangleCount( 0 ) == 3 && mesh.GetVertexCount( 1 ) == 3;
 }
@@ -513,7 +529,7 @@ DescribeMeshesOfPackage( const CORE::CString& vfsPath, const CORE::CString& labe
         CAssetScene scene;
         scene.coordinateSystem = CUnrealSkeletalMeshConverter::GetCoordinateSystem();
         CConversionReport report;
-        GUCEF::vector< Int32 > slots( mesh.materialSlots.size(), -1 );
+        GUCEF::vector< Int32 > slots( mesh.GetMaterialSlots().size(), -1 );
         UInt32 root = 0;
         ok = CUnrealSkeletalMeshConverter::AddToScene( mesh, slots, scene, report, root ) && ok;
         ok = CAssetNormaliser::Normalise( scene, report ) && ok;
@@ -527,15 +543,15 @@ DescribeMeshesOfPackage( const CORE::CString& vfsPath, const CORE::CString& labe
             ok = false;
         }
         CORE::CString screenSizes;
-        for ( size_t l=0; l<mesh.lods.size(); ++l )
-            screenSizes += ( 0 == l ? "" : "/" ) + CORE::Int32ToString( (Int32) ( mesh.lods[ l ].screenSize * 1000.0f + 0.5f ) );
+        for ( size_t l=0; l<mesh.GetLods().size(); ++l )
+            screenSizes += ( 0 == l ? "" : "/" ) + CORE::Int32ToString( (Int32) ( mesh.GetLods()[ l ].screenSize * 1000.0f + 0.5f ) );
         UInt32 facial = 0;
-        for ( size_t b=0; b<mesh.skeleton.GetBones().size(); ++b )
-            if ( mesh.skeleton.GetBones()[ b ].name.HasSubstr( "FACIAL_" ) == 0 )
+        for ( size_t b=0; b<mesh.GetSkeleton().GetBones().size(); ++b )
+            if ( mesh.GetSkeleton().GetBones()[ b ].name.HasSubstr( "FACIAL_" ) == 0 )
                 ++facial;
-        text += label + " | bones " + CORE::UInt64ToString( mesh.skeleton.GetBones().size() ) + " facial " + CORE::UInt32ToString( facial ) + " | slots " + CORE::UInt64ToString( mesh.materialSlots.size() ) + " | lods " + CORE::UInt64ToString( mesh.lods.size() ) +
-                " | lod0 vertices " + CORE::UInt32ToString( mesh.GetVertexCount( 0 ) ) + " triangles " + CORE::UInt32ToString( mesh.GetTriangleCount( 0 ) ) + " sections " + CORE::UInt64ToString( mesh.lods[ 0 ].sections.size() ) +
-                " uv " + CORE::UInt32ToString( mesh.lods[ 0 ].uvSetCount ) + " | screen sizes " + screenSizes + " | size cm " + CORE::Int32ToString( (Int32) ( ( high[ 0 ] - low[ 0 ] ) * 100.0f + 0.5f ) ) + " x " + CORE::Int32ToString( (Int32) ( ( high[ 1 ] - low[ 1 ] ) * 100.0f + 0.5f ) ) +
+        text += label + " | bones " + CORE::UInt64ToString( mesh.GetSkeleton().GetBones().size() ) + " facial " + CORE::UInt32ToString( facial ) + " | slots " + CORE::UInt64ToString( mesh.GetMaterialSlots().size() ) + " | lods " + CORE::UInt64ToString( mesh.GetLods().size() ) +
+                " | lod0 vertices " + CORE::UInt32ToString( mesh.GetVertexCount( 0 ) ) + " triangles " + CORE::UInt32ToString( mesh.GetTriangleCount( 0 ) ) + " sections " + CORE::UInt64ToString( mesh.GetLods()[ 0 ].sections.size() ) +
+                " uv " + CORE::UInt32ToString( mesh.GetLods()[ 0 ].uvSetCount ) + " | screen sizes " + screenSizes + " | size cm " + CORE::Int32ToString( (Int32) ( ( high[ 0 ] - low[ 0 ] ) * 100.0f + 0.5f ) ) + " x " + CORE::Int32ToString( (Int32) ( ( high[ 1 ] - low[ 1 ] ) * 100.0f + 0.5f ) ) +
                 " x " + CORE::Int32ToString( (Int32) ( ( high[ 2 ] - low[ 2 ] ) * 100.0f + 0.5f ) ) + " | " + CORE::CString( agreement > 0.9f ? "winding ok" : "winding check" ) + "\n";
     }
     return ok;
@@ -731,9 +747,9 @@ BuildChunkedMeshPackage( UInt32 influences, GUCEF::vector< UInt8 >& bytes )
 static bool
 CheckChunkedMesh( const CUnrealSkeletalMesh& mesh )
 {
-    if ( mesh.materialSlots.size() != 2 || mesh.skeleton.GetBones().size() != 3 || mesh.lods.size() != 2 || mesh.boundsRadius != 90.0 )
+    if ( mesh.GetMaterialSlots().size() != 2 || mesh.GetSkeleton().GetBones().size() != 3 || mesh.GetLods().size() != 2 || mesh.GetBoundsRadius() != 90.0 )
         return false;
-    const CUnrealSkeletalMesh::SLod& lod0 = mesh.lods[ 0 ];
+    const CUnrealSkeletalMesh::SLod& lod0 = mesh.GetLods()[ 0 ];
     if ( lod0.sections.size() != 2 || lod0.indices.size() != 9 || lod0.indices[ 8 ] != 6 || lod0.requiredBones.size() != 3 || lod0.uvSetCount != 1 )
         return false;
     const CUnrealSkeletalMesh::SSection& s0 = lod0.sections[ 0 ];
@@ -749,7 +765,7 @@ CheckChunkedMesh( const CUnrealSkeletalMesh& mesh )
         return false;
     if ( soft.tangentX[ 0 ] != 1.0f || fabs( soft.tangentX[ 1 ] ) > 0.01f || soft.tangentZ[ 2 ] != 1.0f || soft.colour[ 0 ] != 30 || soft.colour[ 3 ] != 255 )
         return false;
-    return mesh.lods[ 1 ].sections.size() == 1 && mesh.lods[ 1 ].sections[ 0 ].vertices.size() == 3 && mesh.GetTriangleCount( 0 ) == 3;
+    return mesh.GetLods()[ 1 ].sections.size() == 1 && mesh.GetLods()[ 1 ].sections[ 0 ].vertices.size() == 3 && mesh.GetTriangleCount( 0 ) == 3;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -862,9 +878,9 @@ BuildMorphMeshPackage( const SMorphSpec& spec, GUCEF::vector< UInt8 >& bytes )
 static bool
 CheckMorphDeltas( const CUnrealSkeletalMesh& mesh, bool orphan )
 {
-    if ( 1 != mesh.morphTargets.size() || "Smile" != mesh.morphTargets[ 0 ].name || 1 != mesh.morphTargets[ 0 ].lods.size() )
+    if ( 1 != mesh.GetMorphTargets().size() || "Smile" != mesh.GetMorphTargets()[ 0 ].name || 1 != mesh.GetMorphTargets()[ 0 ].lods.size() )
         return false;
-    const CUnrealSkeletalMesh::TMorphDeltaVector& deltas = mesh.morphTargets[ 0 ].lods[ 0 ];
+    const CUnrealSkeletalMesh::TMorphDeltaVector& deltas = mesh.GetMorphTargets()[ 0 ].lods[ 0 ];
     if ( deltas.size() != ( orphan ? 3U : 2U ) )
         return false;
     return deltas[ 0 ].vertex == 1 && deltas[ 0 ].position[ 0 ] == 1.0f && deltas[ 0 ].position[ 1 ] == 2.0f && deltas[ 0 ].position[ 2 ] == 3.0f && deltas[ 0 ].normal[ 2 ] == 0.5f &&
@@ -882,7 +898,7 @@ RunMorphCase( const SMorphSpec& spec )
         return false;
     CUnrealSkeletalMeshReader meshReader;
     CUnrealSkeletalMesh mesh;
-    if ( !meshReader.Read( package, 0, mesh ) || ( spec.declareProperty ? 1 != mesh.morphTargetCount || 1 != mesh.morphTargetObjects.size() || 2 != mesh.morphTargetObjects[ 0 ].index : 0 != mesh.morphTargetCount ) )
+    if ( !meshReader.Read( package, 0, mesh ) || ( spec.declareProperty ? 1 != mesh.GetMorphTargetCount() || 1 != mesh.GetMorphTargetObjects().size() || 2 != mesh.GetMorphTargetObjects()[ 0 ].index : 0 != mesh.GetMorphTargetCount() ) )
         return false;
     CUnrealMorphTargetReader reader;
     if ( 1 != reader.ReadAll( package, 0, mesh ) || !CheckMorphDeltas( mesh, spec.orphanDelta ) )
@@ -941,8 +957,8 @@ PerformUnrealMeshTests( void )
     GUCEF_TESTFW_TESTCASE( "Mesh: a skeletal mesh is read in every combination of the layout fields that differ between engine releases" )
     try
     {
-        struct SVersion { Int32 legacy; Int32 ue4; Int32 ue5; };
-        const SVersion versions[] = { { -9, 522, 1018 }, { -8, 522, 1009 }, { -7, 522, 0 } };
+        class CVersion { public: Int32 legacy; Int32 ue4; Int32 ue5; };
+        const CVersion versions[] = { { -9, 522, 1018 }, { -8, 522, 1009 }, { -7, 522, 0 } };
         for ( UInt32 v=0; v<3; ++v )
         {
             for ( UInt32 combination=0; combination<24; ++combination )
@@ -965,6 +981,42 @@ PerformUnrealMeshTests( void )
                     GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Mesh of version " << v << ", combination " << combination << " has the wrong content" );
                 ASSERT_TRUE( CheckMesh( mesh, layout ) );
             }
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Mesh: a section that a cloth simulation moves keeps its vertices and bone weights, the report names the cloth" )
+    try
+    {
+        class CVersion { public: Int32 legacy; Int32 ue4; Int32 ue5; UInt32 clothLods; };
+        const CVersion versions[] = { { -9, 522, 1018, 1 }, { -8, 522, 1009, 1 }, { -8, 522, 1009, 3 }, { -7, 522, 0, 1 } };
+        for ( UInt32 v=0; v<4; ++v )
+        {
+            SLayout layout = SLayout();
+            layout.doubles = versions[ v ].ue5 >= UE5_LARGE_WORLD_COORDINATES;
+            layout.materialSlotWords = 5;
+            layout.clothLods = versions[ v ].clothLods;
+            GUCEF::vector< UInt8 > bytes;
+            BuildMeshPackage( versions[ v ].legacy, versions[ v ].ue4, versions[ v ].ue5, layout, bytes );
+            CUnrealSkeletalMesh mesh;
+            CORE::CString problem;
+            const bool ok = ReadMeshFromBytes( bytes, mesh, problem );
+            if ( !ok )
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Mesh with cloth of version " << v << ": " << problem );
+            ASSERT_TRUE( ok );
+            ASSERT_TRUE( CheckMesh( mesh, layout ) );
+
+            // the report says that the cloth is not simulated
+            CAssetScene scene;
+            CConversionReport report;
+            const GUCEF::vector< Int32 > slots( 2, -1 );
+            UInt32 rootNode = 0;
+            ASSERT_TRUE( CUnrealSkeletalMeshConverter::AddToScene( mesh, slots, scene, report, rootNode ) && 2 == scene.meshes.size() );
+            ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_APPROXIMATION, "moved by a cloth simulation" ) );
         }
     }
     catch ( ... )
@@ -1034,8 +1086,8 @@ PerformUnrealMeshTests( void )
     GUCEF_TESTFW_TESTCASE( "Mesh: LOD models with imported mesh infos (an import of several parts, as UE 5.4 writes them) are read in every layout combination" )
     try
     {
-        struct SVersion { Int32 legacy; Int32 ue4; Int32 ue5; };
-        const SVersion versions[] = { { -8, 522, 1012 }, { -9, 522, 1018 } };
+        class CVersion { public: Int32 legacy; Int32 ue4; Int32 ue5; };
+        const CVersion versions[] = { { -8, 522, 1012 }, { -9, 522, 1018 } };
         for ( UInt32 v=0; v<2; ++v )
         {
             for ( UInt32 combination=0; combination<24; ++combination )
@@ -1093,8 +1145,8 @@ PerformUnrealMeshTests( void )
         CUnrealSkeletalMesh mesh;
         CORE::CString problem;
         ASSERT_TRUE( ReadMeshFromBytes( bytes, mesh, problem ) );
-        mesh.lods[ 0 ].screenSize = 1.0f;
-        mesh.lods[ 1 ].screenSize = 0.25f;
+        mesh.GetLods()[ 0 ].screenSize = 1.0f;
+        mesh.GetLods()[ 1 ].screenSize = 0.25f;
 
         CAssetScene scene;
         CConversionReport report;
@@ -1149,9 +1201,9 @@ PerformUnrealMeshTests( void )
         CUnrealSkeletalMesh body, shirt, boots;
         CORE::CString problem;
         ASSERT_TRUE( ReadMeshFromBytes( bytes, body, problem ) && ReadMeshFromBytes( bytes, shirt, problem ) && ReadMeshFromBytes( bytes, boots, problem ) );
-        body.name = "SKM_Body";
-        shirt.name = "SKM_Shirt";
-        boots.name = "SKM_Boots";
+        body.SetName( "SKM_Body" );
+        shirt.SetName( "SKM_Shirt" );
+        boots.SetName( "SKM_Boots" );
         GUCEF::vector< Int32 > slots( 2, 0 );
         CAssetScene scene;
         CConversionReport report;
@@ -1193,13 +1245,13 @@ PerformUnrealMeshTests( void )
         CUnrealSkeletalMesh body, same, raised;
         CORE::CString problem;
         ASSERT_TRUE( ReadMeshFromBytes( bytes, body, problem ) && ReadMeshFromBytes( bytes, same, problem ) && ReadMeshFromBytes( bytes, raised, problem ) );
-        body.name = "SKM_Body";
-        same.name = "SKM_Shirt";
-        raised.name = "SKM_Shirt";
+        body.SetName( "SKM_Body" );
+        same.SetName( "SKM_Shirt" );
+        raised.SetName( "SKM_Shirt" );
         // the garment skeleton has its spine (and so the head below it) 2 cm higher than the body
-        CUnrealReferenceSkeleton::TBoneVector bones = raised.skeleton.GetBones();
+        CUnrealReferenceSkeleton::TBoneVector bones = raised.GetSkeleton().GetBones();
         bones[ 1 ].translation[ 2 ] += 2.0;
-        raised.skeleton.SetBones( bones );
+        raised.GetSkeleton().SetBones( bones );
         GUCEF::vector< Int32 > slots( 2, 0 );
 
         CAssetScene sameScene;
@@ -1274,20 +1326,20 @@ PerformUnrealMeshTests( void )
         CUnrealSkeletalMesh body, garment;
         CORE::CString problem;
         ASSERT_TRUE( ReadMeshFromBytes( bytes, body, problem ) && ReadMeshFromBytes( bytes, garment, problem ) );
-        body.name = "SKM_Body";
-        garment.name = "SKM_Garment";
+        body.SetName( "SKM_Body" );
+        garment.SetName( "SKM_Garment" );
 
-        CUnrealReferenceSkeleton::TBoneVector bones = garment.skeleton.GetBones();
+        CUnrealReferenceSkeleton::TBoneVector bones = garment.GetSkeleton().GetBones();
         for ( size_t b=0; b<bones.size(); ++b )
             bones[ b ].name = bones[ b ].name.Uppercase();
-        garment.skeleton.SetBones( bones );
-        ASSERT_TRUE( body.skeleton.GetBones()[ 0 ].name != garment.skeleton.GetBones()[ 0 ].name );
-        ASSERT_TRUE( 0 == body.skeleton.FindBone( garment.skeleton.GetBones()[ 0 ].name ) && body.skeleton.FindBone( garment.skeleton.GetBones()[ 1 ].name ) == 1 && body.skeleton.FindBone( "no_such_bone" ) < 0 );
-        ASSERT_TRUE( CUnrealCharacterAssembler::IsCompatible( body.skeleton, garment.skeleton ) );
+        garment.GetSkeleton().SetBones( bones );
+        ASSERT_TRUE( body.GetSkeleton().GetBones()[ 0 ].name != garment.GetSkeleton().GetBones()[ 0 ].name );
+        ASSERT_TRUE( 0 == body.GetSkeleton().FindBone( garment.GetSkeleton().GetBones()[ 0 ].name ) && body.GetSkeleton().FindBone( garment.GetSkeleton().GetBones()[ 1 ].name ) == 1 && body.GetSkeleton().FindBone( "no_such_bone" ) < 0 );
+        ASSERT_TRUE( CUnrealCharacterAssembler::IsCompatible( body.GetSkeleton(), garment.GetSkeleton() ) );
 
         UInt32 missing = 0;
         CORE::CString::StringVector texts;
-        ASSERT_TRUE( 0 == CUnrealCharacterAssembler::CompareSkeletons( body.skeleton, garment.skeleton, missing, texts ) && 0 == missing && texts.empty() );
+        ASSERT_TRUE( 0 == CUnrealCharacterAssembler::CompareSkeletons( body.GetSkeleton(), garment.GetSkeleton(), missing, texts ) && 0 == missing && texts.empty() );
 
         GUCEF::vector< Int32 > slots( 2, 0 );
         CAssetScene scene;
@@ -1296,7 +1348,7 @@ PerformUnrealMeshTests( void )
         garments.push_back( CUnrealCharacterAssembler::SPart( &garment, &slots ) );
         CUnrealCharacterAssembler::SResult result;
         ASSERT_TRUE( CUnrealCharacterAssembler::Assemble( "Testy", CUnrealCharacterAssembler::SPart( &body, &slots ), garments, scene, report, result ) );
-        ASSERT_TRUE( 0 == result.extraJoints && 0 == result.mismatches && body.skeleton.GetBones().size() == scene.skins[ 0 ].joints.size() );
+        ASSERT_TRUE( 0 == result.extraJoints && 0 == result.mismatches && body.GetSkeleton().GetBones().size() == scene.skins[ 0 ].joints.size() );
         ASSERT_TRUE( 0 == CountReportItems( report, REPORTITEM_WARNING, "" ) );
     }
     catch ( ... )
@@ -1314,11 +1366,11 @@ PerformUnrealMeshTests( void )
         CUnrealSkeletalMesh body, cape;
         CORE::CString problem;
         ASSERT_TRUE( ReadMeshFromBytes( bytes, body, problem ) && ReadMeshFromBytes( bytes, cape, problem ) );
-        body.name = "SKM_Body";
-        cape.name = "SKM_Cape";
+        body.SetName( "SKM_Body" );
+        cape.SetName( "SKM_Cape" );
 
         // the cape has the bones in another order (an extra bone in between), the spine at another place, the head below the root and a bone of its own
-        CUnrealReferenceSkeleton::TBoneVector bones = body.skeleton.GetBones();
+        CUnrealReferenceSkeleton::TBoneVector bones = body.GetSkeleton().GetBones();
         CUnrealReferenceSkeleton::SBone extra = bones[ 0 ];
         extra.name = "cape_root";
         extra.parent = 0;
@@ -1333,12 +1385,12 @@ PerformUnrealMeshTests( void )
         capeBones.push_back( bones[ 2 ] );
         capeBones[ 2 ].parent = 0;
         capeBones[ 3 ].parent = 1;                   // the head is below the cape root, not below the spine
-        cape.skeleton.SetBones( capeBones );
-        ASSERT_TRUE( CUnrealCharacterAssembler::IsCompatible( body.skeleton, cape.skeleton ) );
+        cape.GetSkeleton().SetBones( capeBones );
+        ASSERT_TRUE( CUnrealCharacterAssembler::IsCompatible( body.GetSkeleton(), cape.GetSkeleton() ) );
 
         UInt32 missing = 0;
         CORE::CString::StringVector texts;
-        ASSERT_TRUE( 2 == CUnrealCharacterAssembler::CompareSkeletons( body.skeleton, cape.skeleton, missing, texts ) && 1 == missing && 2 == texts.size() );
+        ASSERT_TRUE( 2 == CUnrealCharacterAssembler::CompareSkeletons( body.GetSkeleton(), cape.GetSkeleton(), missing, texts ) && 1 == missing && 2 == texts.size() );
         ASSERT_TRUE( texts[ 0 ].HasSubstr( "spine_1" ) >= 0 && texts[ 0 ].HasSubstr( "bind pose" ) >= 0 && texts[ 1 ].HasSubstr( "head" ) >= 0 && texts[ 1 ].HasSubstr( "parent" ) >= 0 );
 
         GUCEF::vector< Int32 > slots( 2, 0 );
@@ -1356,9 +1408,9 @@ PerformUnrealMeshTests( void )
         // every influence of the cape points to the joint of the body bone with the name of the bone of the cape
         const ASSETCONVERTER::CAssetMesh& capeMesh = scene.meshes[ result.garmentMeshFirst[ 0 ] ];
         UInt32 checked = 0;
-        for ( size_t sec=0; sec<cape.lods[ 0 ].sections.size(); ++sec )
+        for ( size_t sec=0; sec<cape.GetLods()[ 0 ].sections.size(); ++sec )
         {
-            const CUnrealSkeletalMesh::SSection& section = cape.lods[ 0 ].sections[ sec ];
+            const CUnrealSkeletalMesh::SSection& section = cape.GetLods()[ 0 ].sections[ sec ];
             const ASSETCONVERTER::CAssetSubMesh& sub = capeMesh.subMeshes[ sec ];
             for ( size_t v=0; v<section.vertices.size(); ++v )
                 for ( UInt32 i=0; i<sub.influencesPerVertex; ++i )
@@ -1375,10 +1427,10 @@ PerformUnrealMeshTests( void )
         // a skeleton with another root does not fit
         CUnrealSkeletalMesh other;
         ASSERT_TRUE( ReadMeshFromBytes( bytes, other, problem ) );
-        CUnrealReferenceSkeleton::TBoneVector otherBones = other.skeleton.GetBones();
+        CUnrealReferenceSkeleton::TBoneVector otherBones = other.GetSkeleton().GetBones();
         otherBones[ 0 ].name = "Armature";
-        other.skeleton.SetBones( otherBones );
-        ASSERT_TRUE( !CUnrealCharacterAssembler::IsCompatible( body.skeleton, other.skeleton ) );
+        other.GetSkeleton().SetBones( otherBones );
+        ASSERT_TRUE( !CUnrealCharacterAssembler::IsCompatible( body.GetSkeleton(), other.GetSkeleton() ) );
     }
     catch ( ... )
     {
@@ -1509,9 +1561,9 @@ PerformUnrealMeshTests( void )
             {
                 // when it reads, it is consistent: indices inside the vertices of their sections
                 ++survived;
-                for ( size_t l=0; l<mesh.lods.size(); ++l )
-                    for ( size_t s=0; s<mesh.lods[ l ].sections.size(); ++s )
-                        ASSERT_TRUE( mesh.lods[ l ].sections[ s ].materialIndex < mesh.materialSlots.size() || mesh.materialSlots.empty() );
+                for ( size_t l=0; l<mesh.GetLods().size(); ++l )
+                    for ( size_t s=0; s<mesh.GetLods()[ l ].sections.size(); ++s )
+                        ASSERT_TRUE( mesh.GetLods()[ l ].sections[ s ].materialIndex < mesh.GetMaterialSlots().size() || mesh.GetMaterialSlots().empty() );
             }
         }
         GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Damaged skeletal meshes: " << survived << " of 400 variants still read as consistent meshes" );
@@ -1597,7 +1649,7 @@ PerformUnrealMeshTests( void )
         ASSERT_TRUE( meshReader.Read( package, 0, mesh ) );
         CUnrealMorphTargetReader reader;
         ASSERT_TRUE( 1 == reader.ReadAll( package, 0, mesh ) );
-        ASSERT_TRUE( 1 == mesh.morphTargets.size() && 1 == mesh.morphTargets[ 0 ].lods.size() && mesh.morphTargets[ 0 ].lods[ 0 ].empty() );
+        ASSERT_TRUE( 1 == mesh.GetMorphTargets().size() && 1 == mesh.GetMorphTargets()[ 0 ].lods.size() && mesh.GetMorphTargets()[ 0 ].lods[ 0 ].empty() );
         ASSERT_TRUE( 1 == reader.GetNotes().size() && reader.GetNotes()[ 0 ].HasSubstr( "stripped for cooking" ) >= 0 );
         CAssetScene scene;
         CConversionReport report;
@@ -1629,7 +1681,7 @@ PerformUnrealMeshTests( void )
         CUnrealSkeletalMeshReader meshReader;
         CUnrealSkeletalMesh mesh;
         ASSERT_TRUE( meshReader.Read( package, 0, mesh ) );
-        ASSERT_TRUE( 0 == reader.ReadAll( package, 0, mesh ) && mesh.morphTargets.empty() );
+        ASSERT_TRUE( 0 == reader.ReadAll( package, 0, mesh ) && mesh.GetMorphTargets().empty() );
         ASSERT_TRUE( 1 == reader.GetNotes().size() );
         CAssetScene scene;
         CConversionReport report;

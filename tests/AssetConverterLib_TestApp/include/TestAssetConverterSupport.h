@@ -133,6 +133,7 @@ class CStubCooker : public GUCEF::ASSETCONVERTER::CIAssetCooker
     GUCEF::CORE::CString::StringVector cookedAssets;
     GUCEF::CORE::CString lastOutDir;            /**< the output folder of the last Cook() call */
     GUCEF::CORE::CString lastResourcePath;      /**< the resource path of the settings of the last Cook() call */
+    GUCEF::CORE::CString supportedRule;         /**< the rule of CAssetPackManifest::GetCookerRules() that SupportsRule() affirms; empty for none */
     GUCEF::CORE::CString nameSuffix;            /**< added to the names of the mesh and the own texture of every asset; empty */
 
     /** The cooker of the target 'targetName' */
@@ -141,6 +142,7 @@ class CStubCooker : public GUCEF::ASSETCONVERTER::CIAssetCooker
     virtual GUCEF::CORE::CString GetTargetName( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual GUCEF::UInt32 GetVersion( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual GUCEF::UInt32 GetMaxBonesPerSubMesh( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool SupportsRule( const GUCEF::CORE::CString& ruleName ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual bool Cook( const GUCEF::CORE::CString& intermediateDir, const GUCEF::CORE::CString& outDir, const GUCEF::ASSETCONVERTER::CCookSettings& settings, GUCEF::ASSETCONVERTER::CConversionReport& report ) GUCEF_VIRTUAL_OVERRIDE;
 
     private:

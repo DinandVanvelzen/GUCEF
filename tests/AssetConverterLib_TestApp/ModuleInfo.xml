@@ -12,6 +12,23 @@
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="gucefAUDIO" />
             <Dependency Name="gucefMATERIAL" />
+            <Dependency Name="gucefGUPPACK" />
+            <Dependency Name="gucefVIDEO" />
+            <!-- loaded at run time: named here too, so that building the test builds them; those of a newer C++ standard are not, they would raise that of the test -->
+            <Dependency Name="dstorepluginJSONPARSER" />
+            <Dependency Name="codecspluginZLIB" />
+            <Dependency Name="vfspluginZIP" />
+            <Dependency Name="imgcompresspluginSQUISH" />
+            <Dependency Name="dstorepluginPARSIFALXML" />
+            <Dependency Name="codecspluginZSTD" />
+            <Dependency Name="codecspluginLZ4" />
+            <Dependency Name="codecspluginMONOCYPHER" />
+            <Dependency Name="vfspluginGUPPACK" />
+            <Dependency Name="audiocodecpluginFLAC" />
+            <Dependency Name="audiocodecpluginOGG" />
+            <Dependency Name="audiocodecpluginMP3" />
+            <Dependency Name="fontpluginFREETYPE" />
+            <Dependency Name="assetpluginGLTF" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -24,6 +41,8 @@
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="gucefAUDIO" />
             <Dependency Name="gucefMATERIAL" />
+            <Dependency Name="gucefGUPPACK" />
+            <Dependency Name="gucefVIDEO" />
         </Linker>
         <Preprocessor>
             <Define String="ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE" />
@@ -38,6 +57,20 @@
             <RuntimeDependency Name="imgcompresspluginBC7ENC" />
             <RuntimeDependency Name="imgcompresspluginETCPAK" />
             <RuntimeDependency Name="imgcompresspluginASTCENC" />
+            <RuntimeDependency Name="dstorepluginPARSIFALXML" />
+            <RuntimeDependency Name="codecspluginZSTD" />
+            <RuntimeDependency Name="codecspluginLZ4" />
+            <RuntimeDependency Name="codecspluginMONOCYPHER" />
+            <RuntimeDependency Name="vfspluginGUPPACK" />
+            <RuntimeDependency Name="audiocodecpluginFLAC" />
+            <RuntimeDependency Name="audiocodecpluginOGG" />
+            <RuntimeDependency Name="audiocodecpluginMP3" />
+            <RuntimeDependency Name="videocodecpluginWEBM" />
+            <RuntimeDependency Name="fontpluginFREETYPE" />
+            <RuntimeDependency Name="assetpluginGLTF" />
+            <RuntimeDependency Name="assetcookerOGRE" />
+            <RuntimeDependency Name="assetcookerOGRENEXT" />
+            <RuntimeDependency Name="OgreNextRenderSystem_NULL" />
         </RuntimeDependencies>
     </Module>
 </ModuleInfoEntry>

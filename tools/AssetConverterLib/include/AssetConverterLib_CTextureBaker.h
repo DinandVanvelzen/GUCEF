@@ -30,6 +30,11 @@
 #define GUCEF_MT_CMUTEX_H
 #endif /* GUCEF_MT_CMUTEX_H ? */
 
+#ifndef GUCEF_CORE_CIOACCESS_H
+#include "CIOAccess.h"
+#define GUCEF_CORE_CIOACCESS_H
+#endif /* GUCEF_CORE_CIOACCESS_H ? */
+
 #ifndef GUCEF_IMAGE_CPIXELMAP_H
 #include "gucefIMAGE_CPixelMap.h"
 #define GUCEF_IMAGE_CPIXELMAP_H
@@ -121,6 +126,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureBaker
      */
     static bool LoadPicture( const CORE::CString& vfsPath, IMAGE::TPixelMapPtr& picture, CORE::CString& problem );
     static bool LoadPicture( const CORE::CString& vfsPath, IMAGE::TPixelMapPtr& picture );
+
+    /** As LoadPicture(), of the bytes of an image file that 'encoded' gives. 'extension' is the lower case one of the file, without a dot */
+    static bool DecodePicture( CORE::CIOAccess& encoded, const CORE::CString& extension, IMAGE::TPixelMapPtr& picture, CORE::CString& problem );
 
     /** Writes the picture as PNG (8 bits per channel) to the VFS */
     static bool SavePng( const CORE::CString& vfsPath, const IMAGE::CPixelMap& picture );

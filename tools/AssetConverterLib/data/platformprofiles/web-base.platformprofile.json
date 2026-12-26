@@ -1,0 +1,33 @@
+{
+    "architectures": [
+        "wasm32"
+    ],
+    "base": true,
+    "class": "web",
+    "defaults": {
+        "engine": "ogre"
+    },
+    "displayName": "Base: web browsers",
+    "extends": "media-base",
+    "facts": {
+        "gpu": {
+            "apis": [
+                "webgl-2"
+            ]
+        }
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "web-base",
+    "platforms": [
+        "wasm"
+    ],
+    "ratios": {
+        "colour": {
+            "bitsPerPixel": 4
+        },
+        "normal": {
+            "bitsPerPixel": 8
+        }
+    }
+}

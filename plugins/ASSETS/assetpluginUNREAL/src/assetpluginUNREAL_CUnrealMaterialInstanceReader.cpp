@@ -165,9 +165,34 @@ ColourOf( const CORE::CDataNode* node )
 
 /*-------------------------------------------------------------------------*/
 
-/** Applies the parameter arrays and base property overrides of an instance: what is set stays */
+/**
+ *  Applies the static switches of a static parameter set of an instance: what is set stays. The engine takes the value of
+ *  an entry only when its bOverride flag is set, the value of the parent otherwise.
+ */
 static void
-ApplyInstance( const CORE::CDataNode& root, const CUnrealObjectPathResolver& resolver, CUnrealResolvedMaterial& out )
+ApplyStaticSwitches( const CORE::CDataNode* parameterSet, CUnrealResolvedMaterial& out )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* switches = GUCEF_NULL != parameterSet ? parameterSet->FindChild( "StaticSwitchParameters" ) : GUCEF_NULL;
+    for ( UInt32 i=0; GUCEF_NULL != switches && i<switches->GetNrOfDirectChildNodes(); ++i )
+    {
+        const CORE::CDataNode* entry = switches->GetChildAtIndex( i );
+        const CORE::CString name = ParameterNameOf( *entry );
+        const CORE::CDataNode* value = entry->FindChild( "Value" );
+        // tagged properties leave out default values: a switch that is overridden without a stored value is off
+        if ( !name.IsNULLOrEmpty() && IsOverridden( *entry, "bOverride" ) && !out.HasSwitch( name ) )
+            out.switches[ name ] = GUCEF_NULL != value && value->GetValue().AsBool( false );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Applies the parameter arrays and base property overrides of an instance: what is set stays
+ *  @param editorData the properties of the editor-only data object of the instance, empty when it has none
+ */
+static void
+ApplyInstance( const CORE::CDataNode& root, const CORE::CDataNode& editorData, const CUnrealObjectPathResolver& resolver, CUnrealResolvedMaterial& out )
 {
     const CORE::CDataNode* scalars = root.FindChild( "ScalarParameterValues" );
     for ( UInt32 i=0; GUCEF_NULL != scalars && i<scalars->GetNrOfDirectChildNodes(); ++i )
@@ -211,17 +236,12 @@ ApplyInstance( const CORE::CDataNode& root, const CUnrealObjectPathResolver& res
         if ( !name.IsNULLOrEmpty() && !out.HasTexture( name ) )
             out.textures[ name ] = path;
     }
-    // the static switches: the runtime form of the static parameters, or the older direct array
+    // the static switches: UE 5.2 and later keep them in StaticParametersRuntime, UE 5.1 in StaticParameters of the
+    // editor-only data object of the instance, earlier versions in StaticParameters of the instance
     const CORE::CDataNode* runtime = root.FindChild( "StaticParametersRuntime" );
-    const CORE::CDataNode* switches = GUCEF_NULL != runtime ? runtime->FindChild( "StaticSwitchParameters" ) : root.FindChild( "StaticSwitchParameters" );
-    for ( UInt32 i=0; GUCEF_NULL != switches && i<switches->GetNrOfDirectChildNodes(); ++i )
-    {
-        const CORE::CDataNode* entry = switches->GetChildAtIndex( i );
-        const CORE::CString name = ParameterNameOf( *entry );
-        const CORE::CDataNode* value = entry->FindChild( "Value" );
-        if ( !name.IsNULLOrEmpty() && GUCEF_NULL != value && !out.HasSwitch( name ) )
-            out.switches[ name ] = value->GetValue().AsBool();
-    }
+    ApplyStaticSwitches( runtime, out );
+    ApplyStaticSwitches( root.FindChild( "StaticParameters" ), out );
+    ApplyStaticSwitches( editorData.FindChild( "StaticParameters" ), out );
     // the material layer stack of the instance (FMaterialLayersFunctionsRuntimeData); the nearest instance that has one decides
     const CORE::CDataNode* layers = GUCEF_NULL != runtime ? runtime->FindChild( "MaterialLayers" ) : GUCEF_NULL;
     if ( GUCEF_NULL != layers && out.layerStack.IsEmpty() )
@@ -289,11 +309,11 @@ FindEditorOnlyData( CUnrealPackage& package, UInt32 masterExport, const CORE::CD
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The visibility of the layers of the stack an instance holds (FMaterialLayersFunctionsEditorOnlyData::LayerStates): it is
- *  kept in the editor-only data object of the instance, the export that has the instance as its outer.
+ *  The properties of the editor-only data object of an instance (UE 5.1 and later), the export that has the instance as its
+ *  outer. The node stays empty when the instance has none; false when it cannot be read.
  */
-static void
-ReadLayerStates( CUnrealPackage& package, UInt32 instanceExport, CUnrealResolvedMaterial& out )
+static bool
+ReadInstanceEditorOnlyData( CUnrealPackage& package, UInt32 instanceExport, CORE::CDataNode& data )
 {GUCEF_TRACE;
 
     const CUnrealPackage::TExportVector& exports = package.GetExports();
@@ -305,17 +325,24 @@ ReadLayerStates( CUnrealPackage& package, UInt32 instanceExport, CUnrealResolved
         if ( className.HasSubstr( "EditorOnlyData" ) < 0 )
             continue;
         CUnrealArchiveReader reader;
-        CORE::CDataNode data( "root" );
         CUnrealPropertyReader properties( package );
-        if ( !package.OpenExportRange( (UInt32) e, reader ) || !properties.ReadExport( reader, data, className ) )
-            return;
-        const CORE::CDataNode* parameters = data.FindChild( "StaticParameters" );
-        const CORE::CDataNode* layers = GUCEF_NULL != parameters ? parameters->FindChild( "MaterialLayers" ) : GUCEF_NULL;
-        const CORE::CDataNode* states = GUCEF_NULL != layers ? layers->FindChild( "LayerStates" ) : GUCEF_NULL;
-        for ( UInt32 i=0; GUCEF_NULL != states && i<states->GetNrOfDirectChildNodes(); ++i )
-            out.layerStack.visible.push_back( states->GetChildAtIndex( i )->GetValue().AsBool( true ) );
-        return;
+        return package.OpenExportRange( (UInt32) e, reader ) && properties.ReadExport( reader, data, className );
     }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The visibility of the layers of the stack an instance holds (FMaterialLayersFunctionsEditorOnlyData::LayerStates) */
+static void
+ReadLayerStates( const CORE::CDataNode& editorData, CUnrealResolvedMaterial& out )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* parameters = editorData.FindChild( "StaticParameters" );
+    const CORE::CDataNode* layers = GUCEF_NULL != parameters ? parameters->FindChild( "MaterialLayers" ) : GUCEF_NULL;
+    const CORE::CDataNode* states = GUCEF_NULL != layers ? layers->FindChild( "LayerStates" ) : GUCEF_NULL;
+    for ( UInt32 i=0; GUCEF_NULL != states && i<states->GetNrOfDirectChildNodes(); ++i )
+        out.layerStack.visible.push_back( states->GetChildAtIndex( i )->GetValue().AsBool( true ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -598,9 +625,12 @@ CUnrealMaterialInstanceReader::Resolve( const CORE::CString& materialPath, const
         }
 
         const bool hadStack = !out.layerStack.IsEmpty();
-        ApplyInstance( root, resolver, out );
+        CORE::CDataNode editorData( "root" );
+        if ( !ReadInstanceEditorOnlyData( package, (UInt32) materialExport, editorData ) )
+            out.problems.push_back( "The editor-only data of " + package.GetExports()[ (size_t) materialExport ].objectName + " cannot be read: static switches it holds are not known" );
+        ApplyInstance( root, editorData, resolver, out );
         if ( !hadStack && !out.layerStack.IsEmpty() && out.layerStack.visible.empty() )
-            ReadLayerStates( package, (UInt32) materialExport, out );
+            ReadLayerStates( editorData, out );
         const CORE::CString parentPath = ObjectPathOf( root.FindChild( "Parent" ) );
         if ( parentPath.IsNULLOrEmpty() )
         {

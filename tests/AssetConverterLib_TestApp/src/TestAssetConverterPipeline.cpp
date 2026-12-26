@@ -190,7 +190,7 @@ PerformAssetConverterPipelineTests( void )
         ASSERT_TRUE( CCanonicalJson::Load( inter + "/props/rock.gltf", exported ) );
         CORE::CString::StringVector images;
         exported.GetValuesOfChildByName( "images", images );
-        ASSERT_TRUE( 1 == images.size() && VfsFileExists( images[ 0 ] ) && "work/cachehit/intermediate/textures" == CVfsPaths::FolderOf( images[ 0 ] ) );
+        ASSERT_TRUE( 1 == images.size() && "../textures" == CVfsPaths::FolderOf( images[ 0 ] ) && VfsFileExists( "work/cachehit/intermediate/" + images[ 0 ].CutChars( 3, true ) ) );
 
         // the sidecar: provenance, licence, settings, normalisation, materials with their source, summary, dependencies
         CORE::CDataNode sidecar;
@@ -367,6 +367,71 @@ PerformAssetConverterPipelineTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Pipeline: a rule for the cookers is refused in a run without a cooker for it, reported when another target has it, and an error in presets and overrides" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
+    try
+    {
+        static const char* const values[ 3 ] = { "[ { \"name\": \"set\", \"layers\": [ { \"material\": \"RockMaterial\" } ] } ]", "[]", "\"set\"" };
+        for ( UInt32 v=0; v<3; ++v )
+        {
+            const CORE::CString manifest = WriteStandardPack( "cookerrule" + CORE::UInt32ToString( v ), CORE::CString( "\"rules\": { \"layerArrays\": " ) + values[ v ] + " }" );
+            CAssetPipeline pipeline;
+            // no cooker of the run knows the rule: nothing is converted
+            const UInt32 importsBefore = GetStubImporter().importCount;
+            CConversionReport refused;
+            ASSERT_FALSE( RunPack( manifest, pipeline, refused ) );
+            ASSERT_TRUE( refused.GetItemCount( REPORTITEM_ERROR ) >= 1 && importsBefore == GetStubImporter().importCount );
+            // without cooking the rule has no effect
+            CAssetPipelineOptions noCook;
+            noCook.noCook = true;
+            CConversionReport intermediateOnly;
+            ASSERT_TRUE( RunPack( manifest, pipeline, intermediateOnly, noCook ) );
+            // a cooker that knows it gets it
+            GetStubCooker().supportedRule = "layerArrays";
+            CConversionReport cooked;
+            ASSERT_TRUE( RunPack( manifest, pipeline, cooked ) );
+            ASSERT_TRUE( 0 == cooked.GetItemCount( REPORTITEM_ERROR ) );
+            GetStubCooker().supportedRule.Clear();
+        }
+
+        // the manifest has a target that this build has no cooker for, and the run leaves it out: a warning
+        {
+            const CORE::CString manifest = WriteStandardPack( "cookerruleother", CORE::CString( "\"rules\": { \"layerArrays\": " ) + values[ 0 ] + " }" );
+            const CORE::CString text = ReadVfsText( manifest ).ReplaceSubstr( "[ \"stubcook\" ]", "[ \"stubcook\", \"othercook\" ]" );
+            ASSERT_TRUE( WriteWorkFile( "cookerruleother/pack.assetpack.json", text ) );
+            CAssetPipeline pipeline;
+            CAssetPipelineOptions options;
+            options.cookTargets.push_back( "stubcook" );
+            CConversionReport report;
+            ASSERT_TRUE( RunPack( manifest, pipeline, report, options ) );
+            ASSERT_TRUE( report.GetItemCount( REPORTITEM_WARNING ) >= 1 && 0 == report.GetItemCount( REPORTITEM_ERROR ) );
+        }
+
+        // a preset and an override give the rule for one asset, which no cooker sees
+        GetStubCooker().supportedRule = "layerArrays";
+        for ( UInt32 v=0; v<2; ++v )
+        {
+            const CORE::CString name = "cookerruleasset" + CORE::UInt32ToString( v );
+            const CORE::CString rule = CORE::CString( "{ \"layerArrays\": " ) + values[ 0 ] + " }";
+            const CORE::CString manifest = WriteStandardPack( name, 0 == v ? "\"presets\": [ { \"match\": \"**/rock*\", \"settings\": " + rule + " } ]" : CORE::CString::Empty );
+            if ( 1 == v )
+                ASSERT_TRUE( WriteWorkFile( name + "/overrides/props/rock.stub.import.json", rule ) );
+            CAssetPipeline pipeline;
+            CConversionReport report;
+            RunPack( manifest, pipeline, report );
+            const CConversionReportEntry* rock = report.FindEntry( "props/rock.stub" );
+            const CConversionReportEntry* crate = report.FindEntry( "props/crate.stub" );
+            ASSERT_TRUE( GUCEF_NULL != rock && rock->HasErrors() && GUCEF_NULL != crate && !crate->HasErrors() );
+        }
+        GetStubCooker().supportedRule.Clear();
+    }
+    catch ( ... )
+    {
+        GetStubCooker().supportedRule.Clear();
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Pipeline: the post-processor stack runs in the order of the manifest per source format, \"*\" for the others" )
     GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
@@ -503,6 +568,8 @@ PerformAssetConverterPipelineTests( void )
         CORE::CString::StringVector images;
         exported.GetValuesOfChildByName( "images", images );
         ASSERT_TRUE( 1 == images.size() );
+        if ( !images.empty() )
+            images[ 0 ] = "work/determinism/intermediate/" + images[ 0 ].CutChars( 3, true );
         const CORE::CString bakedHash = images.empty() ? CORE::CString::Empty : CContentHash::HashFile( images[ 0 ] );
 
         // the baked texture is written anew too: it is removed first

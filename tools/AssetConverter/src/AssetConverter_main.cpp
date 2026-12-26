@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <stdio.h>
+
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
 #define GUCEF_CORE_H
@@ -52,10 +54,30 @@
 #define ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
 #endif /* ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H ? */
 
+#ifndef ASSETCONVERTERLIB_CPACKPROJECTCOMMANDLINE_H
+#include "AssetConverterLib_CPackProjectCommandLine.h"
+#define ASSETCONVERTERLIB_CPACKPROJECTCOMMANDLINE_H
+#endif /* ASSETCONVERTERLIB_CPACKPROJECTCOMMANDLINE_H ? */
+
 #ifndef ASSETCONVERTERLIB_CASSETCONVERTERAPP_H
 #include "AssetConverterLib_CAssetConverterApp.h"
 #define ASSETCONVERTERLIB_CASSETCONVERTERAPP_H
 #endif /* ASSETCONVERTERLIB_CASSETCONVERTERAPP_H ? */
+
+#ifndef ASSETSTORECONVERTERHOOK_CSTOREPACKCONNECTION_H
+#include "AssetStoreConverterHook_CStorePackConnection.h"
+#define ASSETSTORECONVERTERHOOK_CSTOREPACKCONNECTION_H
+#endif /* ASSETSTORECONVERTERHOOK_CSTOREPACKCONNECTION_H ? */
+
+#ifndef GUCEF_CORE_CSTANDARDOUTPUTWRITER_H
+#include "gucefCORE_CStandardOutputWriter.h"
+#define GUCEF_CORE_CSTANDARDOUTPUTWRITER_H
+#endif /* GUCEF_CORE_CSTANDARDOUTPUTWRITER_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#include "gucefASSETSTORE_CAssetStoreGlobal.h"
+#define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -90,6 +112,114 @@ LookForConfigFile( const GUCEF::CORE::CString& given, const GUCEF::CORE::CString
     return GUCEF::CORE::CString::Empty;
 }
 
+/*-------------------------------------------------------------------------*/
+
+/** Loads the plugins of the bootstrap file and the settings file */
+bool
+LoadConfiguration( const GUCEF::CORE::CString& bootstrapFile, const GUCEF::CORE::CString& configFile )
+{GUCEF_TRACE;
+
+    #ifdef GUCEF_DEBUG_MODE
+    const GUCEF::CORE::CString bootstrapName = GUCEF::ASSETCONVERTER::CAssetConverterApp::AppName + "_bootstrap_d.ini";
+    #else
+    const GUCEF::CORE::CString bootstrapName = GUCEF::ASSETCONVERTER::CAssetConverterApp::AppName + "_bootstrap.ini";
+    #endif
+    GUCEF::CORE::CConfigStore& configStore = GUCEF::CORE::CCoreGlobal::Instance()->GetConfigStore();
+    const GUCEF::CORE::CString bootstrapPath = LookForConfigFile( bootstrapFile, bootstrapName );
+    const GUCEF::CORE::CString configPath = configFile.IsNULLOrEmpty() ? GUCEF::CORE::CString::Empty : LookForConfigFile( configFile, GUCEF::ASSETCONVERTER::CAssetConverterApp::AppName + ".json" );
+    if ( !bootstrapPath.IsNULLOrEmpty() )
+        configStore.SetBootstrapConfigFile( bootstrapPath );
+    else
+        GUCEF_WARNING_LOG( GUCEF::CORE::LOGLEVEL_IMPORTANT, GUCEF::ASSETCONVERTER::CAssetConverterApp::AppName << ": There is no " << bootstrapName << ", no plugins are loaded" );
+    if ( !configPath.IsNULLOrEmpty() )
+        configStore.SetConfigFile( configPath );
+    if ( configStore.LoadConfig() )
+        return true;
+    GUCEF_CONSOLE_LOG( GUCEF::CORE::LOGLEVEL_IMPORTANT, "The config of the converter could not be loaded (" << bootstrapPath << ", " << configPath << ")" );
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** What a verb gives, whole and alone: standard output is not used for anything else */
+void
+WriteOutput( const GUCEF::CORE::CString& text )
+{GUCEF_TRACE;
+
+    fwrite( text.C_String(), 1, text.ByteSize() > 0 ? text.ByteSize() - 1 : 0, stdout );
+    if ( !text.EndsWith( "\n" ) )
+        fwrite( "\n", 1, 1, stdout );
+    fflush( stdout );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The verbs of the pack projects. The log goes to standard error */
+GUCEF::Int32
+RunPackCommand( int argc, char** argv )
+{GUCEF_TRACE;
+
+    using namespace GUCEF;
+
+    CORE::CStandardOutputWriter::ClaimExclusive();
+    CORE::CPlatformNativeConsoleLogger console;
+    CORE::CCoreGlobal::Instance()->GetLogManager().AddLogger( console.GetLogger() );
+    CORE::CStandardOutputWriter::ReleaseClaim();
+
+    ASSETCONVERTER::CPackProjectCommandLine command;
+    CORE::CString reason;
+    CORE::CString output;
+    Int32 exitCode = ASSETCONVERTER::CPackProjectCommandLine::ExitUsage;
+    CORE::CFileAccess* logAccess = GUCEF_NULL;
+    CORE::CStdLogger* logger = GUCEF_NULL;
+    if ( !command.Parse( argc, argv, reason ) )
+    {
+        GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, reason << "\n" << ASSETCONVERTER::CPackProjectCommandLine::GetUsage() );
+        CORE::CCoreGlobal::Instance()->GetLogManager().FlushBootstrapLogEntriesToLogs();
+    }
+    else
+    {
+        CORE::CCoreGlobal::Instance()->GetLogManager().SetMinLogLevel( command.GetMinimalLogLevel() );
+        if ( !command.GetLogFile().IsNULLOrEmpty() )
+        {
+            logAccess = new CORE::CFileAccess( CORE::RelativePath( command.GetLogFile() ), "w" );
+            logger = new CORE::CStdLogger( *logAccess );
+            CORE::CCoreGlobal::Instance()->GetLogManager().AddLogger( logger );
+        }
+        CORE::CCoreGlobal::Instance()->GetLogManager().FlushBootstrapLogEntriesToLogs();
+        if ( !command.GetStore().IsNULLOrEmpty() )
+            ASSETSTORE::CAssetStoreGlobal::Instance();
+        if ( !LoadConfiguration( command.GetBootstrapFile(), command.GetConfigFile() ) )
+            exitCode = ASSETCONVERTER::CPackProjectCommandLine::ExitUnreadable;
+        else
+        {
+            CORE::CCoreGlobal::Instance()->GetApplication().main( argc, argv, false );
+            ASSETSTORECONVERTER::CStorePackConnection store;
+            if ( !command.GetStore().IsNULLOrEmpty() && !store.Open( command.GetStore(), command.GetStoreSettingsFile(), reason ) )
+            {
+                GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, reason );
+                exitCode = ASSETCONVERTER::CPackProjectCommandLine::ExitUnreadable;
+            }
+            else
+            {
+                command.SetStoreSource( command.GetStore().IsNULLOrEmpty() ? GUCEF_NULL : &store );
+                exitCode = command.RunWithPulses( output );
+                WriteOutput( output );
+            }
+            store.Close();
+            CORE::CCoreGlobal::Instance()->GetApplication().Stop();
+        }
+    }
+    if ( GUCEF_NULL != logger )
+    {
+        CORE::CCoreGlobal::Instance()->GetLogManager().RemoveLogger( logger );
+        delete logger;
+        delete logAccess;
+    }
+    CORE::CCoreGlobal::Instance()->GetLogManager().RemoveLogger( console.GetLogger() );
+    return exitCode;
+}
+
 }
 
 /*-------------------------------------------------------------------------*/
@@ -104,6 +234,9 @@ GUCEF_OSMAIN_BEGIN
     GUCEF::AUDIO::CAudioGlobal::Instance();
     GUCEF::ASSETCONVERTER::CAssetConverterGlobal::Instance();
 
+    if ( GUCEF::ASSETCONVERTER::CPackProjectCommandLine::IsPackCommandLine( argc, argv ) )
+        return RunPackCommand( argc, argv );
+
     // the console, as the GUCEF_CONSOLE_LOGGER environment variable allows
     GUCEF::CORE::CPlatformNativeConsoleLogger console;
     GUCEF::CORE::CCoreGlobal::Instance()->GetLogManager().AddLogger( console.GetLogger() );
@@ -114,29 +247,15 @@ GUCEF_OSMAIN_BEGIN
         if ( !converter.ParseCommandLine() )
         {
             GUCEF::ASSETCONVERTER::CAssetConverterApp::LogUsage();
+            GUCEF_CONSOLE_LOG( GUCEF::CORE::LOGLEVEL_IMPORTANT, GUCEF::ASSETCONVERTER::CPackProjectCommandLine::GetUsage() );
             GUCEF::CORE::CCoreGlobal::Instance()->GetLogManager().FlushBootstrapLogEntriesToLogs();
             GUCEF::CORE::CCoreGlobal::Instance()->GetLogManager().RemoveLogger( console.GetLogger() );
             return exitCode;
         }
 
         // the plugins and the settings
-        #ifdef GUCEF_DEBUG_MODE
-        const GUCEF::CORE::CString bootstrapName = GUCEF::ASSETCONVERTER::CAssetConverterApp::AppName + "_bootstrap_d.ini";
-        #else
-        const GUCEF::CORE::CString bootstrapName = GUCEF::ASSETCONVERTER::CAssetConverterApp::AppName + "_bootstrap.ini";
-        #endif
-        GUCEF::CORE::CConfigStore& configStore = GUCEF::CORE::CCoreGlobal::Instance()->GetConfigStore();
-        const GUCEF::CORE::CString bootstrapPath = LookForConfigFile( converter.GetBootstrapConfigFile(), bootstrapName );
-        const GUCEF::CORE::CString configPath = converter.GetConfigFile().IsNULLOrEmpty() ? GUCEF::CORE::CString::Empty : LookForConfigFile( converter.GetConfigFile(), GUCEF::ASSETCONVERTER::CAssetConverterApp::AppName + ".json" );
-        if ( !bootstrapPath.IsNULLOrEmpty() )
-            configStore.SetBootstrapConfigFile( bootstrapPath );
-        else
-            GUCEF_WARNING_LOG( GUCEF::CORE::LOGLEVEL_IMPORTANT, GUCEF::ASSETCONVERTER::CAssetConverterApp::AppName << ": There is no " << bootstrapName << ", no plugins are loaded" );
-        if ( !configPath.IsNULLOrEmpty() )
-            configStore.SetConfigFile( configPath );
-        if ( !configStore.LoadConfig() )
+        if ( !LoadConfiguration( converter.GetBootstrapConfigFile(), converter.GetConfigFile() ) )
         {
-            GUCEF_CONSOLE_LOG( GUCEF::CORE::LOGLEVEL_IMPORTANT, "The config of the converter could not be loaded (" << bootstrapPath << ", " << configPath << ")" );
             GUCEF::CORE::CCoreGlobal::Instance()->GetLogManager().RemoveLogger( console.GetLogger() );
             return GUCEF::ASSETCONVERTER::CAssetConverterApp::ExitConfig;
         }

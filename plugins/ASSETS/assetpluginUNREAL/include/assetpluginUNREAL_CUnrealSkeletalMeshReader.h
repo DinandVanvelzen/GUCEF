@@ -92,6 +92,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSkeletalMeshReader
         bool sectionRecomputeMask;  /**< sections have the vertex colour channel of the recompute tangent mask (RecomputeTangentCustomVersion 2) */
         bool bulkDataLodTail;       /**< the releases before 4.25: raw point indices and the raw mesh are bulk data, no imported mesh infos */
         bool rawPointsBulkData;     /**< the raw point indices are legacy bulk data (UE 4), else an array (UE 5) */
+        bool clothMappingPerLod;    /**< sections have a list of cloth mapping data per LOD of the cloth (UE 5), else one list */
         bool importedMeshInfos;     /**< LOD models have the imported mesh infos (UE 5 releases; UE 4 has none) */
         bool legacyMaterialSlots;   /**< material slots are the material and the shadow casting flag (the releases before the slot names) */
         bool chunkClothFields;      /**< the chunked layout: sections and chunks have the APEX cloth fields */

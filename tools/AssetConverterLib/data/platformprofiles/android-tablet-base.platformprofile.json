@@ -1,0 +1,26 @@
+{
+    "base": true,
+    "class": "tablet",
+    "displayName": "Base: Android tablets",
+    "extends": "mobile-base",
+    "facts": {
+        "gpu": {
+            "apis": [
+                "vulkan-1.3",
+                "gles-3.2"
+            ]
+        }
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "android-tablet-base",
+    "platforms": [
+        "android"
+    ],
+    "sources": {
+        "facts.gpu.textureFamilies": {
+            "kind": "source",
+            "ref": "https://developer.android.com/guide/playcore/asset-delivery/texture-compression"
+        }
+    }
+}

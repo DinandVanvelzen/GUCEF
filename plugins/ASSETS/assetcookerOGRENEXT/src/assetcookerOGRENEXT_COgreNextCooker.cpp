@@ -87,6 +87,11 @@
 #define GUCEF_ASSETCOOKER_OGRENEXT_CASSETCOOK_H
 #endif /* GUCEF_ASSETCOOKER_OGRENEXT_CASSETCOOK_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRENEXT_CLAYERARRAYCOOK_H
+#include "assetcookerOGRENEXT_CLayerArrayCook.h"
+#define GUCEF_ASSETCOOKER_OGRENEXT_CLAYERARRAYCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRENEXT_CLAYERARRAYCOOK_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRENEXT_CMATERIALTEXTUREDERIVER_H
 #include "assetcookerOGRENEXT_CMaterialTextureDeriver.h"
 #define GUCEF_ASSETCOOKER_OGRENEXT_CMATERIALTEXTUREDERIVER_H
@@ -117,7 +122,7 @@ namespace OGRENEXT {
 
 const CORE::CString COgreNextCooker::TargetName = "ogrenext";
 const CORE::CString COgreNextCooker::CookedAreaName = "gucef-ogrenext";
-const UInt32 COgreNextCooker::Version = 13;    /**< 3: levels of detail, morph targets; 4: block compressed textures with their mipmaps; 5: welded, ordered and packed vertices, occlusion maps, texture names by content, the whole animation of sprite sheets; 6: tangents by the rules of MikkTSpace, keys within the tolerance of the profile, the particle scale of the profile, generated levels that save enough; 7: material graphs, sequences, looks, baked lighting, foliage, instance batch files, virtual texture volumes, decals; 8: vertex colours of the base colour; 9: impostors; 10: the ambient light times pi; 11: the look names the ground sphere of the atmosphere; 12: light in BC6H, cubes of floating point faces in one file; 13: a slice of a decal graph for each node, tracks of material factors, the body of an impostor */
+const UInt32 COgreNextCooker::Version = 15;    /**< 3: levels of detail, morph targets; 4: block compressed textures with their mipmaps; 5: welded, ordered and packed vertices, occlusion maps, texture names by content, the whole animation of sprite sheets; 6: tangents by the rules of MikkTSpace, keys within the tolerance of the profile, the particle scale of the profile, generated levels that save enough; 7: material graphs, sequences, looks, baked lighting, foliage, instance batch files, virtual texture volumes, decals; 8: vertex colours of the base colour; 9: impostors; 10: the ambient light times pi; 11: the look names the ground sphere of the atmosphere; 12: light in BC6H, cubes of floating point faces in one file; 13: a slice of a decal graph for each node, tracks of material factors, the body of an impostor; 14: the texture coordinates of the generated levels; 15: generated levels of the simplifier */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -165,6 +170,15 @@ COgreNextCooker::GetMaxBonesPerSubMesh( void ) const
 {GUCEF_TRACE;
 
     return 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextCooker::SupportsRule( const CORE::CString& ruleName ) const
+{GUCEF_TRACE;
+
+    return CLayerArrayCook::SettingName == ruleName;
 }
 
 /*-------------------------------------------------------------------------*/

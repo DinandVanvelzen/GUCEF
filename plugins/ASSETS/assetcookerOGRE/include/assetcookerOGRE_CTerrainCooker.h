@@ -60,10 +60,15 @@
 #define GUCEF_PLUGINGLUE_OGRE_CTERRAINDEFINITION_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CTERRAINDEFINITION_H ? */
 
-#ifndef GUCEF_ASSETCOOKER_OGRE_MACROS_H
-#include "assetcookerOGRE_macros.h"
-#define GUCEF_ASSETCOOKER_OGRE_MACROS_H
-#endif /* GUCEF_ASSETCOOKER_OGRE_MACROS_H ? */
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CISCENEPROPERTYSINK_H
+#include "assetcookerOGRECOMMON_CIScenePropertySink.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CISCENEPROPERTYSINK_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CISCENEPROPERTYSINK_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRE_OGRELINE_H
+#include "assetcookerOGRE_ogreline.h"
+#define GUCEF_ASSETCOOKER_OGRE_OGRELINE_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_OGRELINE_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -73,7 +78,7 @@
 
 namespace GUCEF {
 namespace ASSETCOOKER {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -83,7 +88,7 @@ namespace OGRE {
 
 /**
  *  Cooks one terrain of the intermediate (lengths in metres, as the normaliser leaves them) into the files the runtime
- *  builds an Ogre terrain from (PLUGINGLUE::OGRE::CTerrainDefinition):
+ *  builds a terrain from (CTerrainDefinition of the support library of the Ogre line):
  *
  *    - <stem>.<terrain>.gupterrain.json: the definition (version 2);
  *    - a raw height file of the padded grid (16 bit little endian, row major): the grid is cut into square pages of
@@ -135,14 +140,16 @@ namespace OGRE {
  *  file is the "materialGraph" of the layer, its textures and collection files are referenced by the definition, and the pictures of the
  *  layer stay (the composite map and the refusal use them). What the stage refuses is reported with the reason.
  *
- *  The grass links of the layers and the grass maps are members of the definition (SLayer::grass, grassMaps), written with it.
+ *  The grass links of the layers and the grass maps are members of the definition (CLayer::GetGrass(), grassMaps), written with it.
+ *
+ *  The cookers of both Ogre lines compile this class. The terrain of OgreNext has no composite pictures, and its cook writes none.
  *
  *  Per page a composite picture (RGBA, compositeTexelsPerQuad texels per quad, the cook setting terrainCompositeTexelsPerQuad, 2 by
  *  default, 0 for none) is blended from the cooked layer pictures and blend images with CTerrainMeshBuilder::ComposePage(), the rules
  *  the mesh terrain applies at run time; a page whose pictures cannot be read has none and the runtime blends it. The level of
  *  detail values of the terrain (CAssetTerrain::lod0ScreenSize, lod0Distribution, lodDistribution) are written as "lod".
  *
- *  The cook setting terrainFormatVersion 1 writes a version 1 document (PLUGINGLUE::OGRE::CTerrainDefinition): the heights, the layers
+ *  The cook setting terrainFormatVersion 1 writes a version 1 document (CTerrainDefinition): the heights, the layers
  *  with their textures and repeat length and the pages with their blend images. Everything else the terrain has is left out and
  *  reported by name as an approximation (CTerrainDefinition::GetVersion2Features()); no composite pictures are written then.
  *
@@ -150,7 +157,7 @@ namespace OGRE {
  *  { heightTexture (index into the textures of the scene), heightChannel (0..3, default 0), heightConstant (0..1) }: the texture
  *  channel, or the constant when the extension has no texture, goes into the A channel of the normal_height texture.
  */
-class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTerrainCooker
+class GUCEF_ASSETCOOKER_OGRELINE_EXPORT_CPP CTerrainCooker
 {
     public:
 
@@ -207,6 +214,24 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTerrainCooker
                TFileCallback addFile                                                        ,
                TReferenceCallback addReference                                              ,
                void* context                                                                );
+
+    /** The settings of a cook: terrainMaxLayers, terrainTextureArraySize, terrainLayerSlices, terrainCompositeTexelsPerQuad, terrainFormatVersion and the data codec */
+    void SetSettings( const CORE::CDataNode& settings );
+
+    /**
+     *  Cooks the terrains of the sidecar, else those of the scene, each with Cook(), and names the definition in the property "terrain" of its node;
+     *  the properties "terrainOffsetX" and "terrainOffsetZ" are there when GetOffset() is not 0. The definitions are added to 'definitions'.
+     *  False, reported, when one of them cannot be cooked
+     */
+    bool CookScene( const ASSETCONVERTER::CAssetScene& scene                                    ,
+                    const CORE::CDataNode& sidecar                                              ,
+                    const CORE::CString& foliageFile                                            ,
+                    const ASSETCONVERTER::CAssetGrassType::TGrassTypeVector& grassTypes         ,
+                    OGRECOMMON::CIScenePropertySink& properties                                 ,
+                    CORE::CString::StringVector& definitions                                    ,
+                    TFileCallback addFile                                                       ,
+                    TReferenceCallback addReference                                             ,
+                    void* context                                                               );
 
     /** The offset of the origin of the cooked grid from the origin of the node (x, z): not 0 for a terrain read mirrored; of the last Cook() */
     const Float32* GetOffset( void ) const;
@@ -309,10 +334,10 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTerrainCooker
 
     /** Writes the composite picture of every page and names it in the page; pages whose pictures cannot be read are reported and keep none */
     /** The slices of the pictures of all layers, see SetWriteSlices() */
-    bool CookSlices( PLUGINGLUE::OGRE::CTerrainDefinition& definition, const CORE::CString& subject, TReferenceCallback addReference, void* context,
+    bool CookSlices( PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CTerrainDefinition& definition, const CORE::CString& subject, TReferenceCallback addReference, void* context,
                      CORE::CString::StringVector& references, CORE::CString::StringVector& files );
 
-    bool CookComposites( PLUGINGLUE::OGRE::CTerrainDefinition& definition, const CORE::CString& subject, TReferenceCallback addReference, void* context,
+    bool CookComposites( PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::CTerrainDefinition& definition, const CORE::CString& subject, TReferenceCallback addReference, void* context,
                          CORE::CString::StringVector& references, CORE::CString::StringVector& files );
 
     bool MakeFlatTextures( const ASSETCONVERTER::CAssetMaterial* material, SLayerTextures& textures );
@@ -366,7 +391,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CTerrainCooker
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace ASSETCOOKER */
 }; /* namespace GUCEF */
 

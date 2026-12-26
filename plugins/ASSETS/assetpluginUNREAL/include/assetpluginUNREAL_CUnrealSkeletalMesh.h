@@ -96,6 +96,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSkeletalMesh
         UInt32 triangleCount;
         UInt32 baseVertexIndex;     /**< the indices of the LOD count vertices from the start of the first section */
         UInt32 maxInfluences;
+        UInt32 clothVertexCount;    /**< vertices a cloth simulation of the source moves, 0 for a section without cloth; the bone weights hold for them as well */
         bool castShadow;
         bool disabled;
         TVertexVector vertices;
@@ -135,23 +136,71 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealSkeletalMesh
 
     void Clear( void );
 
-    CORE::CString name;
-    Float64 boundsOrigin[ 3 ];
-    Float64 boundsExtent[ 3 ];
-    Float64 boundsRadius;
-    TMaterialSlotVector materialSlots;
-    CUnrealReferenceSkeleton skeleton;
-    TLodVector lods;
-    CUnrealPackageIndex skeletonAsset;      /**< the Skeleton object the mesh uses, null when the package does not say */
-    CUnrealPackageIndex lodSettingsAsset;   /**< the SkeletalMeshLODSettings object the mesh names (the property LODSettings), null for none */
-    UInt32 morphTargetCount;                /**< morph targets the mesh declares (the MorphTargets property) */
-    GUCEF::vector< CUnrealPackageIndex > morphTargetObjects;    /**< the MorphTargets property, in order */
-    TMorphTargetVector morphTargets;        /**< the morph targets that were read, see CUnrealMorphTargetReader */
-    UInt32 socketCount;
-
     UInt32 GetVertexCount( UInt32 lod ) const;
 
     UInt32 GetTriangleCount( UInt32 lod ) const;
+
+    const CORE::CString& GetName( void ) const { return m_name; }
+    void SetName( const CORE::CString& value ) { m_name = value; }
+
+    Float64 GetBoundsOrigin( UInt32 index ) const { return m_boundsOrigin[ index ]; }
+    void SetBoundsOrigin( UInt32 index, Float64 value ) { m_boundsOrigin[ index ] = value; }
+
+    Float64 GetBoundsExtent( UInt32 index ) const { return m_boundsExtent[ index ]; }
+    void SetBoundsExtent( UInt32 index, Float64 value ) { m_boundsExtent[ index ] = value; }
+
+    Float64 GetBoundsRadius( void ) const { return m_boundsRadius; }
+    void SetBoundsRadius( Float64 value ) { m_boundsRadius = value; }
+
+    const TMaterialSlotVector& GetMaterialSlots( void ) const { return m_materialSlots; }
+    TMaterialSlotVector& GetMaterialSlots( void ) { return m_materialSlots; }
+
+    const CUnrealReferenceSkeleton& GetSkeleton( void ) const { return m_skeleton; }
+    CUnrealReferenceSkeleton& GetSkeleton( void ) { return m_skeleton; }
+    void SetSkeleton( const CUnrealReferenceSkeleton& value ) { m_skeleton = value; }
+
+    const TLodVector& GetLods( void ) const { return m_lods; }
+    TLodVector& GetLods( void ) { return m_lods; }
+
+    /** The Skeleton object the mesh uses, null when the package does not say */
+    const CUnrealPackageIndex& GetSkeletonAsset( void ) const { return m_skeletonAsset; }
+    void SetSkeletonAsset( const CUnrealPackageIndex& value ) { m_skeletonAsset = value; }
+
+    /** The SkeletalMeshLODSettings object the mesh names (the property LODSettings), null for none */
+    const CUnrealPackageIndex& GetLodSettingsAsset( void ) const { return m_lodSettingsAsset; }
+    void SetLodSettingsAsset( const CUnrealPackageIndex& value ) { m_lodSettingsAsset = value; }
+
+    /** Morph targets the mesh declares (the MorphTargets property) */
+    UInt32 GetMorphTargetCount( void ) const { return m_morphTargetCount; }
+    void SetMorphTargetCount( UInt32 value ) { m_morphTargetCount = value; }
+
+    /** The MorphTargets property, in order */
+    const GUCEF::vector< CUnrealPackageIndex >& GetMorphTargetObjects( void ) const { return m_morphTargetObjects; }
+    GUCEF::vector< CUnrealPackageIndex >& GetMorphTargetObjects( void ) { return m_morphTargetObjects; }
+
+    /** The morph targets that were read, see CUnrealMorphTargetReader */
+    const TMorphTargetVector& GetMorphTargets( void ) const { return m_morphTargets; }
+    TMorphTargetVector& GetMorphTargets( void ) { return m_morphTargets; }
+    void SetMorphTargets( const TMorphTargetVector& value ) { m_morphTargets = value; }
+
+    UInt32 GetSocketCount( void ) const { return m_socketCount; }
+    void SetSocketCount( UInt32 value ) { m_socketCount = value; }
+
+    private:
+
+    CORE::CString m_name;
+    Float64 m_boundsOrigin[ 3 ];
+    Float64 m_boundsExtent[ 3 ];
+    Float64 m_boundsRadius;
+    TMaterialSlotVector m_materialSlots;
+    CUnrealReferenceSkeleton m_skeleton;
+    TLodVector m_lods;
+    CUnrealPackageIndex m_skeletonAsset;
+    CUnrealPackageIndex m_lodSettingsAsset;
+    UInt32 m_morphTargetCount;
+    GUCEF::vector< CUnrealPackageIndex > m_morphTargetObjects;
+    TMorphTargetVector m_morphTargets;
+    UInt32 m_socketCount;
 };
 
 /*-------------------------------------------------------------------------*/

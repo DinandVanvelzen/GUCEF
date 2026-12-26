@@ -1,0 +1,36 @@
+{
+    "architectures": [
+        "x86_64",
+        "arm64"
+    ],
+    "class": "headless",
+    "defaults": {
+        "engine": "none"
+    },
+    "displayName": "No display: data, services and tools",
+    "extends": "media-base",
+    "facts": {
+        "gpu": {
+            "textureFamilies": [
+                "bptc",
+                "s3tc"
+            ]
+        }
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "headless",
+    "platforms": [
+        "windows",
+        "linux",
+        "macos"
+    ],
+    "ratios": {
+        "colour": {
+            "bitsPerPixel": 8
+        },
+        "normal": {
+            "bitsPerPixel": 8
+        }
+    }
+}

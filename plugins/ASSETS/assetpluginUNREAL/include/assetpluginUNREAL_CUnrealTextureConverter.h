@@ -71,7 +71,9 @@ namespace UNREAL {
  *  as the other importers do with their textures, and adds it to the scene. The source forms:
  *
  *   - TSCF_PNG and TSCF_JPEG: the file as it is stored (its sizes and channels are read from its header; the texture baker decodes it
- *     with the image codecs of gucefIMAGE).
+ *     with the image codecs of gucefIMAGE), except the PNG file of a TSF_BGRA8 source, which holds red and blue exchanged (see
+ *     CUnrealTextureReader::STextureSource::HasSwappedRedAndBlue()): it is decoded with the image codecs and written with red first.
+ *     One whose red and blue are equal in every pixel is kept as it is stored. Without a codec for PNG it is not converted.
  *   - TSCF_None with the formats TSF_G8, TSF_BGRA8, TSF_RGBA8, TSF_RGBA16, TSF_G16, TSF_RGBA16F, TSF_BGRE8 and TSF_RGBE8: raw pixels,
  *     written as a PNG file; 16 bit and shared exponent channels are reduced to 8 bits (values above 1 are clipped) and the
  *     report says so. TSF_RGBA16F (curve atlases) is written as a half float DDS file that holds every value (SResult::halfFloat);
@@ -143,6 +145,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealTextureConverter
      *  Failures go to the report of the asset; the texture index is -1 then. The first Texture2D of the package is used when exportIndex is -1.
      *  A source that cannot be read is a warning (a texture a material names), or an error with 'readFailureIsError' (the texture is
      *  the asset itself); a source form that is not supported and a missing provider are skips either way.
+     *  'channels' receives the number of channels of the image file when given.
      */
     static bool AddToScene( CUnrealPackage& package                    ,
                             Int32 exportIndex                          ,
@@ -151,20 +154,22 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealTextureConverter
                             ASSETCONVERTER::CAssetScene& scene         ,
                             ASSETCONVERTER::CConversionReport& report  ,
                             Int32& textureIndex                        ,
-                            bool readFailureIsError = false            );
+                            bool readFailureIsError = false            ,
+                            UInt32* channels = GUCEF_NULL              );
 
-    /**
-     *  Gives the materials of the scene the textures their parameters name: every texture parameter that the material mapper recorded
-     *  (an object path and the slot it is meant for) is resolved in the pack, converted once and set in the slot: base colour, normal
-     *  (the green flip of the DirectX convention is the normaliser's), the packed occlusion roughness metallic map as occlusion and
-     *  metallic-roughness texture, and emissive. A texture that cannot be read leaves the slot empty and is reported.
-     *  An entry with the slot MaterialGraphSlot is a texture of the material graph (attribute "graphTexture": its name in
-     *  the graph): it is added to the textureBindings of the GUCEF_material_graph extension ({ "name", "texture" }).
-     *  @return the number of slots that were filled
-     */
     /** The slot of a source texture entry that is a texture of the material graph */
     static const char* const MaterialGraphSlot;
 
+    /**
+     *  Gives the materials of the scene the textures the material mapper recorded: an object path and the slot or slots it is
+     *  meant for (baseColorTexture, normalTexture, whose green flip is the normaliser's, emissiveTexture, occlusionTexture,
+     *  metallicRoughnessTexture). A texture is resolved in the pack and converted once. An entry with "channels" is a texture
+     *  built from channels of others ({ "target", "object", "channel", "scale", "bias" }, a channel without an object is the
+     *  constant "bias"). A texture that cannot be read leaves the slot empty, or is 1 in a built texture, and is reported.
+     *  An entry with the slot MaterialGraphSlot is a texture of the material graph (attribute "graphTexture": its name in
+     *  the graph): it is added to the textureBindings of the GUCEF_material_graph extension ({ "name", "texture" }).
+     *  @return the number of entries that got a texture
+     */
     static UInt32 AttachToMaterials( const CUnrealObjectPathResolver& resolver ,
                                      CIUnrealOodleProvider* provider           ,
                                      const CORE::CString& folder               ,

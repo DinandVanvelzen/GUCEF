@@ -90,6 +90,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CIAssetCooker
     /** The most bones a submesh may use with the hardware skinning of the target, for the BoneLimit validator; 0 for no limit (the default) */
     virtual UInt32 GetMaxBonesPerSubMesh( void ) const;
 
+    /**
+     *  Whether Cook() carries out the rule, one of CAssetPackManifest::GetCookerRules(); false is the default. A run whose manifest
+     *  has such a rule and whose cookers all answer false is refused
+     */
+    virtual bool SupportsRule( const CORE::CString& ruleName ) const;
+
     virtual bool Cook( const CORE::CString& intermediateDir, const CORE::CString& outDir, const CCookSettings& settings, CConversionReport& report ) = 0;
 
     /**

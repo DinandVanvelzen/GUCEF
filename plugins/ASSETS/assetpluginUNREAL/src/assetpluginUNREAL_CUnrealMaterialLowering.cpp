@@ -476,6 +476,11 @@ CUnrealMaterialLowering::StaticValue( Int32 frame, const N& node, const char* in
             value = SwitchValue( *source, frame );
             return true;
         }
+        if ( "NamedRerouteUsage" == c )
+        {
+            source = m_frames[ frame ].graph->FindNode( m_frames[ frame ].graph->FindNamedReroute( *source ) );
+            continue;
+        }
         if ( "Reroute" == c || "NamedRerouteDeclaration" == c )
         {
             CUnrealMaterialGraph::TLinkMap::const_iterator next = source->inputs.find( "Input" );
@@ -1384,10 +1389,9 @@ CUnrealMaterialLowering::Expression( Int32 frame, const N& node, Int32 outputInd
         return Input( frame, node, "Input", -1 );
     if ( "NamedRerouteUsage" == c )
     {
-        const CORE::CString path = PathProperty( node, "Declaration" );
-        for ( CUnrealMaterialGraph::TNodeMap::const_iterator i = m_frames[ frame ].graph->nodes.begin(); i != m_frames[ frame ].graph->nodes.end(); ++i )
-            if ( "NamedRerouteDeclaration" == (*i).second.className && path.HasSubstr( (*i).second.name ) >= 0 )
-                return Node( frame, (*i).first, 0 );
+        const Int32 declaration = m_frames[ frame ].graph->FindNamedReroute( node );
+        if ( declaration >= 0 )
+            return Node( frame, declaration, 0 );
         Unsupported( "a named reroute without its declaration" );
         return -1;
     }
@@ -1997,6 +2001,19 @@ CUnrealMaterialLowering::AttributeOf( Int32 frame, const CUnrealMaterialGraph::S
             const Int32 a = AttributeOf( frame, linkA, attribute );
             const Int32 b = AttributeOf( frame, linkB, attribute );
             result = Op( "lerp", a, b, Input( frame, *node, "Alpha", Constant( 0.0f ) ) );
+        }
+    }
+    else
+    if ( "NamedRerouteUsage" == c )
+    {
+        const Int32 declaration = m_frames[ frame ].graph->FindNamedReroute( *node );
+        if ( declaration < 0 )
+            Unsupported( "a named reroute without its declaration" );
+        else
+        {
+            CUnrealMaterialGraph::SLink declared;
+            declared.node = declaration;
+            result = AttributeOf( frame, declared, attribute );
         }
     }
     else

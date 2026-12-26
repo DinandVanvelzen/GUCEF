@@ -320,7 +320,7 @@ CheckAlphaRoundTrip( const CORE::CString& caseFolder, UInt32 alphaLayer, bool no
     PLUGINGLUE::OGRE::CTerrainDefinition definition;
     CORE::CString name;
     if ( !LoadCooked( caseFolder, sceneText, definition, name ) || 3 != definition.layers.size() || 1 != definition.pages.size() ||
-         3 != definition.pages[ 0 ].layers.size() || 2 != definition.pages[ 0 ].blend.size() )
+         3 != definition.pages[ 0 ].GetLayers().size() || 2 != definition.pages[ 0 ].GetBlend().size() )
     {
         problem = "the cooked definition has no 3 layers on one page";
         return false;
@@ -331,12 +331,12 @@ CheckAlphaRoundTrip( const CORE::CString& caseFolder, UInt32 alphaLayer, bool no
     for ( UInt32 l=0; l<3; ++l )
     {
         const bool isAlpha = l == alphaLayer;
-        if ( isAlpha != ( PLUGINGLUE::OGRE::CTerrainDefinition::BlendAlpha == definition.layers[ l ].blend ) )
+        if ( isAlpha != ( PLUGINGLUE::OGRE::CTerrainDefinition::BlendAlpha == definition.layers[ l ].GetBlend() ) )
         {
-            problem = "the blend name of layer " + CORE::UInt32ToString( l ) + " is " + definition.layers[ l ].blend;
+            problem = "the blend name of layer " + CORE::UInt32ToString( l ) + " is " + definition.layers[ l ].GetBlend();
             return false;
         }
-        modes[ l ] = PLUGINGLUE::OGRE::CGupTerrainSurface::GetBlendMode( definition.layers[ l ].blend );
+        modes[ l ] = PLUGINGLUE::OGRE::CGupTerrainSurface::GetBlendMode( definition.layers[ l ].GetBlend() );
     }
     for ( UInt32 row=0; row<9; ++row )
     {
@@ -346,7 +346,7 @@ CheckAlphaRoundTrip( const CORE::CString& caseFolder, UInt32 alphaLayer, bool no
             for ( UInt32 k=1; k<3; ++k )
             {
                 UInt8 texel = 0;
-                if ( !ReadTexel( GetProfileDir( caseFolder ) + "/" + definition.pages[ 0 ].blend[ k - 1 ], 9, column, row, texel ) )
+                if ( !ReadTexel( GetProfileDir( caseFolder ) + "/" + definition.pages[ 0 ].GetBlend()[ k - 1 ], 9, column, row, texel ) )
                 {
                     problem = "a blend image cannot be read";
                     return false;
@@ -626,9 +626,9 @@ PerformCookerTerrainTests( void )
         ASSERT_TRUE( 8 == definition.pageQuads && 1 == definition.pagesX && 1 == definition.pagesZ && 1 == definition.pages.size() );
         ASSERT_TRUE( 9 == definition.columns && 9 == definition.rows && Near( definition.spacing, 2.0f, 1.0e-6f ) );
         ASSERT_TRUE( Near( definition.heightScale, 0.01f, 1.0e-6f ) && Near( definition.heightBias, -327.68f, 1.0e-3f ) );
-        ASSERT_TRUE( 3 == definition.layers.size() && "L0" == definition.layers[ 0 ].name && Near( definition.layers[ 0 ].repeat, 4.0f, 1.0e-6f ) );
-        ASSERT_TRUE( 2 == definition.pages[ 0 ].layers.size() && 0 == definition.pages[ 0 ].layers[ 0 ] && 1 == definition.pages[ 0 ].layers[ 1 ] );
-        ASSERT_TRUE( 1 == definition.pages[ 0 ].blend.size() );
+        ASSERT_TRUE( 3 == definition.layers.size() && "L0" == definition.layers[ 0 ].GetName() && Near( definition.layers[ 0 ].GetRepeat(), 4.0f, 1.0e-6f ) );
+        ASSERT_TRUE( 2 == definition.pages[ 0 ].GetLayers().size() && 0 == definition.pages[ 0 ].GetLayers()[ 0 ] && 1 == definition.pages[ 0 ].GetLayers()[ 1 ] );
+        ASSERT_TRUE( 1 == definition.pages[ 0 ].GetBlend().size() );
         ASSERT_FALSE( ReportHas( report, REPORTITEM_APPROXIMATION, "left out of pages" ) );
 
         // the heights: copied, little endian, the height of a vertex is its column
@@ -639,7 +639,7 @@ PerformCookerTerrainTests( void )
         ASSERT_TRUE( ReadSample( heights, 9, 9, 0, 8, sample ) && 32768 == sample );
 
         // the blend image of the second layer: 255 where it is painted
-        const CORE::CString blend = GetProfileDir( "terrain" ) + "/" + definition.pages[ 0 ].blend[ 0 ];
+        const CORE::CString blend = GetProfileDir( "terrain" ) + "/" + definition.pages[ 0 ].GetBlend()[ 0 ];
         UInt8 texel = 99;
         ASSERT_TRUE( ReportHasFile( report, blend ) );
         ASSERT_TRUE( ReadTexel( blend, 9, 3, 0, texel ) && 0 == texel );
@@ -650,14 +650,14 @@ PerformCookerTerrainTests( void )
         // the layer textures: albedo with the specular (1 - roughness 0.25) in alpha, and the normal map
         UInt32 width = 0, height = 0;
         UInt8 first[ 4 ] = { 0, 0, 0, 0 };
-        ASSERT_TRUE( ReadTestPicture( GetProfileDir( "terrain" ) + "/" + definition.layers[ 1 ].albedoSpecular, width, height, first ) );
+        ASSERT_TRUE( ReadTestPicture( GetProfileDir( "terrain" ) + "/" + definition.layers[ 1 ].GetAlbedoSpecular(), width, height, first ) );
         ASSERT_TRUE( 4 == width && 4 == height && 60 == first[ 0 ] && 100 == first[ 1 ] && 150 == first[ 2 ] && ( first[ 3 ] >= 190 && first[ 3 ] <= 192 ) );
-        ASSERT_TRUE( ReadTestPicture( GetProfileDir( "terrain" ) + "/" + definition.layers[ 1 ].normalHeight, width, height, first ) );
+        ASSERT_TRUE( ReadTestPicture( GetProfileDir( "terrain" ) + "/" + definition.layers[ 1 ].GetNormalHeight(), width, height, first ) );
         ASSERT_TRUE( 128 == first[ 0 ] && 128 == first[ 1 ] && 255 == first[ 2 ] && 255 == first[ 3 ] );
 
         // the grass type of the layer is linked by name to the foliage definition of the asset
         ASSERT_TRUE( !definition.foliageFile.IsNULLOrEmpty() && VfsFileExists( GetProfileDir( "terrain" ) + "/" + definition.foliageFile ) );
-        ASSERT_TRUE( 1 == definition.layers[ 1 ].grassTypes.size() && "GT_Meadow" == definition.layers[ 1 ].grassTypes[ 0 ] && definition.layers[ 0 ].grassTypes.empty() );
+        ASSERT_TRUE( 1 == definition.layers[ 1 ].GetGrassTypes().size() && "GT_Meadow" == definition.layers[ 1 ].GetGrassTypes()[ 0 ] && definition.layers[ 0 ].GetGrassTypes().empty() );
         ASSERT_TRUE( ReportHas( report, REPORTITEM_INFO, "9 by 9 vertices, 8 quads per page, 1 by 1 page(s), 3 layer(s)" ) );
     }
     catch ( ... )
@@ -685,8 +685,8 @@ PerformCookerTerrainTests( void )
         CORE::CString name;
         ASSERT_TRUE( LoadCooked( "terraincap", sceneText, definition, name ) );
         ASSERT_TRUE( 7 == definition.layers.size() && 1 == definition.pages.size() );
-        ASSERT_TRUE( 5 == definition.pages[ 0 ].layers.size() && 4 == definition.pages[ 0 ].blend.size() );
-        ASSERT_TRUE( 4 == definition.pages[ 0 ].layers[ 4 ] );
+        ASSERT_TRUE( 5 == definition.pages[ 0 ].GetLayers().size() && 4 == definition.pages[ 0 ].GetBlend().size() );
+        ASSERT_TRUE( 4 == definition.pages[ 0 ].GetLayers()[ 4 ] );
         ASSERT_TRUE( 1 == definition.approximations.size() && definition.approximations[ 0 ].HasSubstr( "L5, L6" ) >= 0 );
         UInt32 reported = 0;
         const CConversionReport::TEntryVector& entries = report.GetEntries();
@@ -699,7 +699,7 @@ PerformCookerTerrainTests( void )
         ASSERT_TRUE( ReportHas( report, REPORTITEM_WARNING, "has no material" ) );
         UInt32 width = 0, height = 0;
         UInt8 first[ 4 ] = { 0, 0, 0, 0 };
-        ASSERT_TRUE( ReadTestPicture( GetProfileDir( "terraincap" ) + "/" + definition.layers[ 0 ].normalHeight, width, height, first ) );
+        ASSERT_TRUE( ReadTestPicture( GetProfileDir( "terraincap" ) + "/" + definition.layers[ 0 ].GetNormalHeight(), width, height, first ) );
         ASSERT_TRUE( 128 == first[ 0 ] && 255 == first[ 2 ] );
     }
     catch ( ... )
@@ -726,7 +726,7 @@ PerformCookerTerrainTests( void )
         CORE::CString name;
         ASSERT_TRUE( LoadCooked( "terrainnocap", sceneText, definition, name ) );
         ASSERT_TRUE( 7 == definition.layers.size() && 1 == definition.pages.size() );
-        ASSERT_TRUE( 7 == definition.pages[ 0 ].layers.size() && 6 == definition.pages[ 0 ].blend.size() );
+        ASSERT_TRUE( 7 == definition.pages[ 0 ].GetLayers().size() && 6 == definition.pages[ 0 ].GetBlend().size() );
         ASSERT_TRUE( definition.approximations.empty() );
         ASSERT_FALSE( ReportHas( report, REPORTITEM_APPROXIMATION, "left out of pages" ) );
         ASSERT_TRUE( 0 == definition.textureArraySize );
@@ -765,15 +765,15 @@ PerformCookerTerrainTests( void )
         CORE::CString name;
         ASSERT_TRUE( LoadCooked( "terrainalpha", sceneText, definition, name ) );
         ASSERT_TRUE( 64 == definition.textureArraySize );
-        ASSERT_TRUE( 3 == definition.layers.size() && 3 == definition.pages[ 0 ].layers.size() );
-        ASSERT_TRUE( PLUGINGLUE::OGRE::CTerrainDefinition::BlendWeight == definition.layers[ 0 ].blend );
-        ASSERT_TRUE( PLUGINGLUE::OGRE::CTerrainDefinition::BlendHeight == definition.layers[ 1 ].blend );
-        ASSERT_TRUE( PLUGINGLUE::OGRE::CTerrainDefinition::BlendAlpha == definition.layers[ 2 ].blend );
+        ASSERT_TRUE( 3 == definition.layers.size() && 3 == definition.pages[ 0 ].GetLayers().size() );
+        ASSERT_TRUE( PLUGINGLUE::OGRE::CTerrainDefinition::BlendWeight == definition.layers[ 0 ].GetBlend() );
+        ASSERT_TRUE( PLUGINGLUE::OGRE::CTerrainDefinition::BlendHeight == definition.layers[ 1 ].GetBlend() );
+        ASSERT_TRUE( PLUGINGLUE::OGRE::CTerrainDefinition::BlendAlpha == definition.layers[ 2 ].GetBlend() );
 
         // the alpha layer: its painted value, 16 c; the second layer: 28 c over the two non alpha layers = 28 c / 255 of the sequential blend
         UInt8 texel = 0;
-        const CORE::CString second = GetProfileDir( "terrainalpha" ) + "/" + definition.pages[ 0 ].blend[ 0 ];
-        const CORE::CString alphaImage = GetProfileDir( "terrainalpha" ) + "/" + definition.pages[ 0 ].blend[ 1 ];
+        const CORE::CString second = GetProfileDir( "terrainalpha" ) + "/" + definition.pages[ 0 ].GetBlend()[ 0 ];
+        const CORE::CString alphaImage = GetProfileDir( "terrainalpha" ) + "/" + definition.pages[ 0 ].GetBlend()[ 1 ];
         ASSERT_TRUE( ReadTexel( alphaImage, 9, 5, 2, texel ) && 80 == texel );
         ASSERT_TRUE( ReadTexel( alphaImage, 9, 0, 2, texel ) && 0 == texel );
         ASSERT_TRUE( ReadTexel( alphaImage, 9, 8, 8, texel ) && 128 == texel );
@@ -817,21 +817,21 @@ PerformCookerTerrainTests( void )
                 continue;
             for ( size_t l=0; l<definition.layers.size(); ++l )
             {
-                const PLUGINGLUE::OGRE::CTerrainDefinition::SLayer& layer = definition.layers[ l ];
-                ASSERT_TRUE( ( 1 == run ) == layer.albedoSpecularSlice.IsNULLOrEmpty() && ( 1 == run ) == layer.normalHeightSlice.IsNULLOrEmpty() );
-                ASSERT_TRUE( ( 1 == run || layer.surface.IsNULLOrEmpty() ) == layer.surfaceSlice.IsNULLOrEmpty() && VfsFileExists( profileDir + "/" + layer.albedoSpecular ) );
+                const PLUGINGLUE::OGRE::CTerrainDefinition::CLayer& layer = definition.layers[ l ];
+                ASSERT_TRUE( ( 1 == run ) == layer.GetAlbedoSpecularSlice().IsNULLOrEmpty() && ( 1 == run ) == layer.GetNormalHeightSlice().IsNULLOrEmpty() );
+                ASSERT_TRUE( ( 1 == run || layer.GetSurface().IsNULLOrEmpty() ) == layer.GetSurfaceSlice().IsNULLOrEmpty() && VfsFileExists( profileDir + "/" + layer.GetAlbedoSpecular() ) );
                 if ( 1 == run )
                     continue;
-                ASSERT_TRUE( ReportHasFile( report, profileDir + "/" + layer.albedoSpecularSlice ) );
+                ASSERT_TRUE( ReportHasFile( report, profileDir + "/" + layer.GetAlbedoSpecularSlice() ) );
                 CORE::CDynamicBuffer bytes;
-                ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( bytes, profileDir + "/" + layer.albedoSpecularSlice, "rb" ) );
+                ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( bytes, profileDir + "/" + layer.GetAlbedoSpecularSlice(), "rb" ) );
                 CORE::CDynamicBufferAccess access( &bytes, false );
                 IMAGE::CDdsFile dds;
                 ASSERT_TRUE( dds.Load( access ) && 32 == dds.GetWidth() && 32 == dds.GetHeight() && 6 == dds.GetMipCount() );
                 ASSERT_TRUE( IMAGE::CDdsFile::FORMAT_BC3_SRGB == dds.GetFormat() );
             }
             if ( 0 == run )
-                ASSERT_TRUE( definition.layers[ 0 ].albedoSpecularSlice != definition.layers[ 1 ].albedoSpecularSlice );
+                ASSERT_TRUE( definition.layers[ 0 ].GetAlbedoSpecularSlice() != definition.layers[ 1 ].GetAlbedoSpecularSlice() );
         }
     }
     catch ( ... )
@@ -1007,27 +1007,27 @@ PerformCookerTerrainTests( void )
         ASSERT_TRUE( LoadCooked( "terrainsurface", sceneText, definition, name ) );
         ASSERT_TRUE( name.HasSubstr( ".gupterrain.json" ) > 0 );
         ASSERT_TRUE( 2 == definition.layers.size() );
-        const PLUGINGLUE::OGRE::CTerrainDefinition::SLayer& cooked = definition.layers[ 1 ];
-        ASSERT_TRUE( cooked.blend == PLUGINGLUE::OGRE::CTerrainDefinition::BlendHeightTransition && Near( cooked.heightTransition, 0.2f ) );
-        ASSERT_TRUE( Near( cooked.offset[ 0 ], 1.5f ) && Near( cooked.repeat, 4.0f ) && Near( cooked.repeatZ, 6.0f ) );
-        ASSERT_TRUE( definition.layers[ 0 ].surface.IsNULLOrEmpty() );
-        ASSERT_FALSE( cooked.surface.IsNULLOrEmpty() );
+        const PLUGINGLUE::OGRE::CTerrainDefinition::CLayer& cooked = definition.layers[ 1 ];
+        ASSERT_TRUE( cooked.GetBlend() == PLUGINGLUE::OGRE::CTerrainDefinition::BlendHeightTransition && Near( cooked.GetHeightTransition(), 0.2f ) );
+        ASSERT_TRUE( Near( cooked.GetOffset( 0 ), 1.5f ) && Near( cooked.GetRepeat(), 4.0f ) && Near( cooked.GetRepeatZ(), 6.0f ) );
+        ASSERT_TRUE( definition.layers[ 0 ].GetSurface().IsNULLOrEmpty() );
+        ASSERT_FALSE( cooked.GetSurface().IsNULLOrEmpty() );
 
         // the specular of albedo_specular is 1 - roughness = the remapped smoothness of the mask
         UInt32 width = 0, height = 0;
         GUCEF::vector< UInt8 > rgba;
-        ASSERT_TRUE( ReadRgba( profile + cooked.albedoSpecular, width, height, rgba ) && 2 == width && 2 == height );
+        ASSERT_TRUE( ReadRgba( profile + cooked.GetAlbedoSpecular(), width, height, rgba ) && 2 == width && 2 == height );
         ASSERT_TRUE( NearByte( rgba[ 3 ], 51, 1 ) && NearByte( rgba[ 7 ], 77, 1 ) && NearByte( rgba[ 11 ], 102, 1 ) && NearByte( rgba[ 15 ], 153, 1 ) );
         ASSERT_TRUE( 60 == rgba[ 0 ] && 100 == rgba[ 1 ] && 150 == rgba[ 2 ] );
 
         // the surface: R metallic, G roughness, B occlusion
-        ASSERT_TRUE( ReadRgba( profile + cooked.surface, width, height, rgba ) && 2 == width && 2 == height );
+        ASSERT_TRUE( ReadRgba( profile + cooked.GetSurface(), width, height, rgba ) && 2 == width && 2 == height );
         ASSERT_TRUE( 0 == rgba[ 0 ] && 100 == rgba[ 4 ] && 200 == rgba[ 8 ] && 255 == rgba[ 12 ] );
         ASSERT_TRUE( NearByte( rgba[ 1 ], 255 - 51, 1 ) && NearByte( rgba[ 13 ], 255 - 153, 1 ) );
         ASSERT_TRUE( 200 == rgba[ 2 ] && 200 == rgba[ 14 ] );
 
         // normal_height: x flipped by the normal scale -1, y and z kept, the height in A
-        ASSERT_TRUE( ReadRgba( profile + cooked.normalHeight, width, height, rgba ) && 2 == width && 2 == height );
+        ASSERT_TRUE( ReadRgba( profile + cooked.GetNormalHeight(), width, height, rgba ) && 2 == width && 2 == height );
         ASSERT_TRUE( NearByte( rgba[ 0 ], 55, 1 ) && NearByte( rgba[ 1 ], 128, 1 ) && 77 == rgba[ 3 ] );
         ASSERT_TRUE( rgba[ 2 ] > 200 );
     }
@@ -1166,19 +1166,19 @@ PerformCookerTerrainTests( void )
         ASSERT_TRUE( LoadCooked( "terrainholes", sceneText, definition, name ) );
         ASSERT_TRUE( definition.Validate( problem ) );
         ASSERT_TRUE( definition.holesPerQuad && !definition.castShadows && Near( definition.maxPixelError, 5.0f ) && Near( definition.compositeMapDistance, 1000.0f ) );
-        ASSERT_TRUE( 1 == definition.pages.size() && !definition.pages[ 0 ].holes.IsNULLOrEmpty() );
-        ASSERT_TRUE( ReportHasFile( report, profile + definition.pages[ 0 ].holes ) );
+        ASSERT_TRUE( 1 == definition.pages.size() && !definition.pages[ 0 ].GetHoles().IsNULLOrEmpty() );
+        ASSERT_TRUE( ReportHasFile( report, profile + definition.pages[ 0 ].GetHoles() ) );
         UInt8 texel = 0;
-        ASSERT_TRUE( ReadTexel( profile + definition.pages[ 0 ].holes, 8, 3, 5, texel ) && 255 == texel );
-        ASSERT_TRUE( ReadTexel( profile + definition.pages[ 0 ].holes, 8, 4, 5, texel ) && 0 == texel );
+        ASSERT_TRUE( ReadTexel( profile + definition.pages[ 0 ].GetHoles(), 8, 3, 5, texel ) && 255 == texel );
+        ASSERT_TRUE( ReadTexel( profile + definition.pages[ 0 ].GetHoles(), 8, 4, 5, texel ) && 0 == texel );
 
         ASSERT_TRUE( 1 == definition.details.size() );
-        const PLUGINGLUE::OGRE::CTerrainDefinition::SDetail& cooked = definition.details[ 0 ];
-        ASSERT_TRUE( "GT_Meadow" == cooked.grassType && 4 == cooked.resolution && cooked.mode == PLUGINGLUE::OGRE::CTerrainDefinition::DensityCoverage );
-        ASSERT_TRUE( Near( cooked.extent[ 0 ], 16.0f ) && Near( cooked.extent[ 1 ], 16.0f ) && Near( cooked.densityScale, 0.5f ) && Near( cooked.visibleTo, 50.0f ) );
-        ASSERT_TRUE( ReportHasFile( report, profile + cooked.density ) );
-        ASSERT_TRUE( ReadTexel( profile + cooked.density, 4, 1, 2, texel ) && 21 == texel );
-        ASSERT_TRUE( ReadVfsText( profile + name ).HasSubstr( cooked.density ) >= 0 );
+        const PLUGINGLUE::OGRE::CTerrainDefinition::CDetail& cooked = definition.details[ 0 ];
+        ASSERT_TRUE( "GT_Meadow" == cooked.GetGrassType() && 4 == cooked.GetResolution() && cooked.GetMode() == PLUGINGLUE::OGRE::CTerrainDefinition::DensityCoverage );
+        ASSERT_TRUE( Near( cooked.GetExtent( 0 ), 16.0f ) && Near( cooked.GetExtent( 1 ), 16.0f ) && Near( cooked.GetDensityScale(), 0.5f ) && Near( cooked.GetVisibleTo(), 50.0f ) );
+        ASSERT_TRUE( ReportHasFile( report, profile + cooked.GetDensity() ) );
+        ASSERT_TRUE( ReadTexel( profile + cooked.GetDensity(), 4, 1, 2, texel ) && 21 == texel );
+        ASSERT_TRUE( ReadVfsText( profile + name ).HasSubstr( cooked.GetDensity() ) >= 0 );
     }
     catch ( ... )
     {
@@ -1311,8 +1311,8 @@ PerformCookerTerrainTests( void )
         ASSERT_TRUE( definition.Validate( problem ) );
 
         // the runtime reads the definition as before: the grass keys it does not know do not disturb it
-        ASSERT_TRUE( 3 == definition.layers.size() && 1 == definition.pages.size() && 2 == definition.pages[ 0 ].layers.size() );
-        ASSERT_TRUE( 1 == definition.layers[ 1 ].grassTypes.size() && "GT_Meadow" == definition.layers[ 1 ].grassTypes[ 0 ] );
+        ASSERT_TRUE( 3 == definition.layers.size() && 1 == definition.pages.size() && 2 == definition.pages[ 0 ].GetLayers().size() );
+        ASSERT_TRUE( 1 == definition.layers[ 1 ].GetGrassTypes().size() && "GT_Meadow" == definition.layers[ 1 ].GetGrassTypes()[ 0 ] );
 
         CORE::CDataNode document;
         ASSERT_TRUE( LoadCookedDocument( "terrainmaps", name, document ) );
@@ -1489,13 +1489,13 @@ PerformCookerTerrainTests( void )
         UInt32 width = 0, height = 0;
         GUCEF::vector< UInt8 > rgba;
         // the constant: 0.3 * 255 = 76.5, the normal of the texture stays
-        ASSERT_TRUE( ReadRgba( profile + definition.layers[ 0 ].normalHeight, width, height, rgba ) && width > 0 && height > 0 );
+        ASSERT_TRUE( ReadRgba( profile + definition.layers[ 0 ].GetNormalHeight(), width, height, rgba ) && width > 0 && height > 0 );
         ASSERT_TRUE( NearByte( rgba[ 3 ], 77, 1 ) && NearByte( rgba[ 0 ], 128, 1 ) && rgba[ 2 ] > 200 );
         // the G channel of the picture: 10, 100, 200, 250 (texels read in the order of the picture); no normal texture: a flat normal
-        ASSERT_TRUE( ReadRgba( profile + definition.layers[ 1 ].normalHeight, width, height, rgba ) && width > 0 && height > 0 );
+        ASSERT_TRUE( ReadRgba( profile + definition.layers[ 1 ].GetNormalHeight(), width, height, rgba ) && width > 0 && height > 0 );
         ASSERT_TRUE( 2 == width && 2 == height && NearByte( rgba[ 3 ], 10, 1 ) && NearByte( rgba[ 7 ], 100, 1 ) && NearByte( rgba[ 11 ], 200, 1 ) && NearByte( rgba[ 15 ], 250, 1 ) );
         // a constant without a normal texture: a flat normal with the constant height
-        ASSERT_TRUE( ReadRgba( profile + definition.layers[ 2 ].normalHeight, width, height, rgba ) );
+        ASSERT_TRUE( ReadRgba( profile + definition.layers[ 2 ].GetNormalHeight(), width, height, rgba ) );
         ASSERT_TRUE( NearByte( rgba[ 3 ], 128, 1 ) && NearByte( rgba[ 0 ], 128, 1 ) && rgba[ 2 ] > 250 );
     }
     catch ( ... )
@@ -1545,10 +1545,10 @@ PerformCookerTerrainTests( void )
         CORE::CString name, problem;
         ASSERT_TRUE( LoadCooked( "terrainholethreshold", sceneText, definition, name ) );
         ASSERT_TRUE( definition.Validate( problem ) && Near( definition.holeThreshold, 0.667f ) );
-        ASSERT_TRUE( 1 == definition.pages.size() && !definition.pages[ 0 ].holes.IsNULLOrEmpty() );
+        ASSERT_TRUE( 1 == definition.pages.size() && !definition.pages[ 0 ].GetHoles().IsNULLOrEmpty() );
         UInt8 texel = 0;
-        ASSERT_TRUE( ReadTexel( profile + definition.pages[ 0 ].holes, 8, 3, 5, texel ) && 200 == texel );
-        ASSERT_TRUE( ReadTexel( profile + definition.pages[ 0 ].holes, 8, 6, 1, texel ) && 120 == texel );
+        ASSERT_TRUE( ReadTexel( profile + definition.pages[ 0 ].GetHoles(), 8, 3, 5, texel ) && 200 == texel );
+        ASSERT_TRUE( ReadTexel( profile + definition.pages[ 0 ].GetHoles(), 8, 6, 1, texel ) && 120 == texel );
 
         // above every weight: no hole, no picture
         terrain.holeThreshold = 0.9f;
@@ -1571,7 +1571,7 @@ PerformCookerTerrainTests( void )
         PLUGINGLUE::OGRE::CTerrainDefinition definitionHigh;
         CORE::CString nameHigh;
         ASSERT_TRUE( LoadCooked( "terrainholethresholdhigh", ReadVfsText( profileHigh + LevelFolder + "Level.scene" ), definitionHigh, nameHigh ) );
-        ASSERT_TRUE( Near( definitionHigh.holeThreshold, 0.9f ) && 1 == definitionHigh.pages.size() && definitionHigh.pages[ 0 ].holes.IsNULLOrEmpty() );
+        ASSERT_TRUE( Near( definitionHigh.holeThreshold, 0.9f ) && 1 == definitionHigh.pages.size() && definitionHigh.pages[ 0 ].GetHoles().IsNULLOrEmpty() );
     }
     catch ( ... )
     {
@@ -1653,15 +1653,15 @@ PerformCookerTerrainTests( void )
         ASSERT_TRUE( definition.Validate( problem ) && 2 == definition.layers.size() );
 
         // layer 0: the graph file written, its texture cooked and named by its resource, the pictures stay
-        ASSERT_TRUE( !definition.layers[ 0 ].materialGraph.IsNULLOrEmpty() && definition.layers[ 0 ].materialGraph.HasSubstr( ".gupmatgraph." ) >= 0 );
-        ASSERT_TRUE( ReportHasFile( report, profile + definition.layers[ 0 ].materialGraph ) );
-        const CORE::CString graphText = ReadVfsText( profile + definition.layers[ 0 ].materialGraph );
+        ASSERT_TRUE( !definition.layers[ 0 ].GetMaterialGraph().IsNULLOrEmpty() && definition.layers[ 0 ].GetMaterialGraph().HasSubstr( ".gupmatgraph." ) >= 0 );
+        ASSERT_TRUE( ReportHasFile( report, profile + definition.layers[ 0 ].GetMaterialGraph() ) );
+        const CORE::CString graphText = ReadVfsText( profile + definition.layers[ 0 ].GetMaterialGraph() );
         ASSERT_TRUE( graphText.HasSubstr( "layerHeight" ) >= 0 && graphText.HasSubstr( "\"default\"" ) >= 0 );
-        ASSERT_TRUE( !definition.layers[ 0 ].albedoSpecular.IsNULLOrEmpty() && !definition.layers[ 0 ].normalHeight.IsNULLOrEmpty() );
-        ASSERT_TRUE( ReadVfsText( profile + name ).HasSubstr( definition.layers[ 0 ].materialGraph ) >= 0 );
+        ASSERT_TRUE( !definition.layers[ 0 ].GetAlbedoSpecular().IsNULLOrEmpty() && !definition.layers[ 0 ].GetNormalHeight().IsNULLOrEmpty() );
+        ASSERT_TRUE( ReadVfsText( profile + name ).HasSubstr( definition.layers[ 0 ].GetMaterialGraph() ) >= 0 );
 
         // layer 1: refused with the reason, no graph, the pictures
-        ASSERT_TRUE( definition.layers[ 1 ].materialGraph.IsNULLOrEmpty() && !definition.layers[ 1 ].albedoSpecular.IsNULLOrEmpty() );
+        ASSERT_TRUE( definition.layers[ 1 ].GetMaterialGraph().IsNULLOrEmpty() && !definition.layers[ 1 ].GetAlbedoSpecular().IsNULLOrEmpty() );
         ASSERT_TRUE( ReportHas( report, REPORTITEM_APPROXIMATION, "the layer keeps its pictures" ) );
 
         // the graphs of terrain layers are not cooked as the surface of a material
@@ -1693,14 +1693,14 @@ PerformCookerTerrainTests( void )
         CORE::CString name, problem;
         ASSERT_TRUE( LoadCooked( "terraincomposite", sceneText, definition, name ) );
         ASSERT_TRUE( definition.Validate( problem ) && 2 == definition.formatVersion );
-        ASSERT_TRUE( 2 == definition.compositeTexelsPerQuad && 1 == definition.pages.size() && !definition.pages[ 0 ].composite.IsNULLOrEmpty() );
-        ASSERT_TRUE( ReportHasFile( report, profile + definition.pages[ 0 ].composite ) );
-        ASSERT_TRUE( ReadVfsText( profile + name ).HasSubstr( definition.pages[ 0 ].composite ) >= 0 );
+        ASSERT_TRUE( 2 == definition.compositeTexelsPerQuad && 1 == definition.pages.size() && !definition.pages[ 0 ].GetComposite().IsNULLOrEmpty() );
+        ASSERT_TRUE( ReportHasFile( report, profile + definition.pages[ 0 ].GetComposite() ) );
+        ASSERT_TRUE( ReadVfsText( profile + name ).HasSubstr( definition.pages[ 0 ].GetComposite() ) >= 0 );
 
         // 8 quads of 2 texels: 16 by 16; the left of the page is the colour of layer 0, the right that of layer 1 (the weights flip at column 4)
         UInt32 width = 0, height = 0;
         GUCEF::vector< UInt8 > cooked;
-        ASSERT_TRUE( ReadRgba( profile + definition.pages[ 0 ].composite, width, height, cooked ) );
+        ASSERT_TRUE( ReadRgba( profile + definition.pages[ 0 ].GetComposite(), width, height, cooked ) );
         ASSERT_TRUE( 16 == width && 16 == height );
         ASSERT_TRUE( NearByte( cooked[ ( 5 * 16 + 0 ) * 4 + 0 ], 20, 2 ) && NearByte( cooked[ ( 5 * 16 + 0 ) * 4 + 1 ], 100, 2 ) && NearByte( cooked[ ( 5 * 16 + 0 ) * 4 + 2 ], 150, 2 ) );
         ASSERT_TRUE( NearByte( cooked[ ( 5 * 16 + 15 ) * 4 + 0 ], 60, 2 ) && NearByte( cooked[ ( 5 * 16 + 15 ) * 4 + 1 ], 100, 2 ) && NearByte( cooked[ ( 5 * 16 + 15 ) * 4 + 2 ], 150, 2 ) );
@@ -1731,8 +1731,8 @@ PerformCookerTerrainTests( void )
         ASSERT_TRUE( CookIntermediate( "terraincomposite4", settings4, report4 ) );
         PLUGINGLUE::OGRE::CTerrainDefinition definition4;
         ASSERT_TRUE( LoadCooked( "terraincomposite4", ReadVfsText( GetProfileDir( "terraincomposite4" ) + "/" + LevelFolder + "Level.scene" ), definition4, name ) );
-        ASSERT_TRUE( 4 == definition4.compositeTexelsPerQuad && !definition4.pages[ 0 ].composite.IsNULLOrEmpty() );
-        ASSERT_TRUE( ReadRgba( GetProfileDir( "terraincomposite4" ) + "/" + definition4.pages[ 0 ].composite, width, height, cooked ) && 32 == width && 32 == height );
+        ASSERT_TRUE( 4 == definition4.compositeTexelsPerQuad && !definition4.pages[ 0 ].GetComposite().IsNULLOrEmpty() );
+        ASSERT_TRUE( ReadRgba( GetProfileDir( "terraincomposite4" ) + "/" + definition4.pages[ 0 ].GetComposite(), width, height, cooked ) && 32 == width && 32 == height );
 
         // 0: no composite picture, the runtime blends
         MakeWorkFolder( "terraincomposite0" );
@@ -1747,7 +1747,7 @@ PerformCookerTerrainTests( void )
         ASSERT_TRUE( CookIntermediate( "terraincomposite0", settings0, report0 ) );
         PLUGINGLUE::OGRE::CTerrainDefinition definition0;
         ASSERT_TRUE( LoadCooked( "terraincomposite0", ReadVfsText( GetProfileDir( "terraincomposite0" ) + "/" + LevelFolder + "Level.scene" ), definition0, name ) );
-        ASSERT_TRUE( 0 == definition0.compositeTexelsPerQuad && definition0.pages[ 0 ].composite.IsNULLOrEmpty() );
+        ASSERT_TRUE( 0 == definition0.compositeTexelsPerQuad && definition0.pages[ 0 ].GetComposite().IsNULLOrEmpty() );
     }
     catch ( ... )
     {
@@ -1808,13 +1808,13 @@ PerformCookerTerrainTests( void )
         ASSERT_TRUE( definition.Validate( problem ) && 1 == definition.formatVersion );
 
         // the version 1 members stay: the heights, the layers with the names of their grass types, the foliage file, the pages with blend images
-        ASSERT_TRUE( 2 == definition.layers.size() && 1 == definition.pages.size() && 1 == definition.pages[ 0 ].blend.size() );
-        ASSERT_TRUE( !definition.foliageFile.IsNULLOrEmpty() && 1 == definition.layers[ 1 ].grassTypes.size() && "GT_Meadow" == definition.layers[ 1 ].grassTypes[ 0 ] );
+        ASSERT_TRUE( 2 == definition.layers.size() && 1 == definition.pages.size() && 1 == definition.pages[ 0 ].GetBlend().size() );
+        ASSERT_TRUE( !definition.foliageFile.IsNULLOrEmpty() && 1 == definition.layers[ 1 ].GetGrassTypes().size() && "GT_Meadow" == definition.layers[ 1 ].GetGrassTypes()[ 0 ] );
 
         // the members of version 2 read their defaults
-        ASSERT_TRUE( definition.details.empty() && definition.grassMaps.empty() && definition.pages[ 0 ].holes.IsNULLOrEmpty() && definition.pages[ 0 ].composite.IsNULLOrEmpty() );
+        ASSERT_TRUE( definition.details.empty() && definition.grassMaps.empty() && definition.pages[ 0 ].GetHoles().IsNULLOrEmpty() && definition.pages[ 0 ].GetComposite().IsNULLOrEmpty() );
         ASSERT_TRUE( !definition.holesPerQuad && Near( definition.holeThreshold, 0.5f ) && definition.castShadows && Near( definition.maxPixelError, 0.0f ) && Near( definition.lod0ScreenSize, 0.0f ) );
-        ASSERT_TRUE( 0 == definition.compositeTexelsPerQuad && definition.layers[ 1 ].grass.empty() );
+        ASSERT_TRUE( 0 == definition.compositeTexelsPerQuad && definition.layers[ 1 ].GetGrass().empty() );
         const CORE::CString text = ReadVfsText( profile + name );
         ASSERT_TRUE( text.HasSubstr( "\"details\"" ) < 0 && text.HasSubstr( "\"grassMaps\"" ) < 0 && text.HasSubstr( "composite" ) < 0 && text.HasSubstr( "holeThreshold" ) < 0 );
 
@@ -1838,8 +1838,8 @@ PerformCookerTerrainTests( void )
         ASSERT_FALSE( ReportHas( report2, REPORTITEM_APPROXIMATION, "terrainFormatVersion" ) );
         PLUGINGLUE::OGRE::CTerrainDefinition definition2;
         ASSERT_TRUE( LoadCooked( "terrainv2", ReadVfsText( GetProfileDir( "terrainv2" ) + "/" + LevelFolder + "Level.scene" ), definition2, name ) );
-        ASSERT_TRUE( 2 == definition2.formatVersion && 1 == definition2.details.size() && !definition2.pages[ 0 ].holes.IsNULLOrEmpty() && !definition2.castShadows );
-        ASSERT_TRUE( Near( definition2.holeThreshold, 0.9f ) && Near( definition2.lod0ScreenSize, 0.5f ) && 1 == definition2.layers[ 1 ].grass.size() );
+        ASSERT_TRUE( 2 == definition2.formatVersion && 1 == definition2.details.size() && !definition2.pages[ 0 ].GetHoles().IsNULLOrEmpty() && !definition2.castShadows );
+        ASSERT_TRUE( Near( definition2.holeThreshold, 0.9f ) && Near( definition2.lod0ScreenSize, 0.5f ) && 1 == definition2.layers[ 1 ].GetGrass().size() );
     }
     catch ( ... )
     {
@@ -1899,8 +1899,8 @@ PerformCookerTerrainTests( void )
         ASSERT_TRUE( LoadCooked( "terrainchain", ReadVfsText( profile + LevelFolder + "Level.scene" ), definition, name ) );
         ASSERT_TRUE( definition.Validate( problem ) );
         ASSERT_TRUE( Near( definition.lod0ScreenSize, 0.5f ) && Near( definition.lod0Distribution, 2.0f ) && Near( definition.lodDistribution, 3.0f ) );
-        ASSERT_TRUE( 230 == definition.GetHoleMinimum() && 1 == definition.details.size() && PLUGINGLUE::OGRE::CTerrainDefinition::DensityInstanceCount == definition.details[ 0 ].mode );
-        ASSERT_TRUE( 1 == definition.layers[ 1 ].grass.size() && "GT_Meadow" == definition.layers[ 1 ].grass[ 0 ].grassType && definition.layers[ 1 ].grass[ 0 ].foliage == definition.foliageFile );
+        ASSERT_TRUE( 230 == definition.GetHoleMinimum() && 1 == definition.details.size() && PLUGINGLUE::OGRE::CTerrainDefinition::DensityInstanceCount == definition.details[ 0 ].GetMode() );
+        ASSERT_TRUE( 1 == definition.layers[ 1 ].GetGrass().size() && "GT_Meadow" == definition.layers[ 1 ].GetGrass()[ 0 ].GetGrassType() && definition.layers[ 1 ].GetGrass()[ 0 ].GetFoliage() == definition.foliageFile );
 
         // the sources of the runtime grass: the grass of the layer and the detail layer
         PLUGINGLUE::OGRE::CGrassField::TSourceVector sources;
@@ -1916,8 +1916,8 @@ PerformCookerTerrainTests( void )
         ASSERT_TRUE( CAssetTerrain::ReadHeights( profile + definition.heightFile, definition.columns, definition.rows, samples ) );
         GUCEF::vector< UInt8 > density, holes;
         UInt32 size = 0;
-        ASSERT_TRUE( ReadGreyBytes( profile + definition.details[ 0 ].density, density, size ) && 4 == size && 40 == density[ 2 * 4 + 1 ] );
-        ASSERT_TRUE( ReadGreyBytes( profile + definition.pages[ 0 ].holes, holes, size ) && 8 == size );
+        ASSERT_TRUE( ReadGreyBytes( profile + definition.details[ 0 ].GetDensity(), density, size ) && 4 == size && 40 == density[ 2 * 4 + 1 ] );
+        ASSERT_TRUE( ReadGreyBytes( profile + definition.pages[ 0 ].GetHoles(), holes, size ) && 8 == size );
 
         // the cell (2,1) has no hole: its count
         PLUGINGLUE::OGRE::CGrassCellJob job;

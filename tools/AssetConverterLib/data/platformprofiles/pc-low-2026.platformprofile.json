@@ -1,0 +1,83 @@
+{
+    "defaults": {
+        "audio": {
+            "effect": {
+                "format": "ogg",
+                "quality": 0.3
+            }
+        },
+        "cookProfile": "desktop-legacy",
+        "engine": "ogre",
+        "image": {
+            "maxSize": 2048
+        },
+        "video": {
+            "format": "webm:vp9",
+            "maxFps": 30,
+            "maxHeight": 720,
+            "maxWidth": 1280
+        }
+    },
+    "displayName": "PC, low end",
+    "extends": "pc-base",
+    "facts": {
+        "cpu": {
+            "cores": 4,
+            "maxClockMHz": 3400,
+            "threads": 8
+        },
+        "display": {
+            "height": 1080,
+            "refreshHz": 60,
+            "width": 1920
+        },
+        "gpu": {
+            "apis": [
+                "gl-3.3",
+                "d3d11"
+            ],
+            "textureFamilies": [
+                "s3tc"
+            ]
+        },
+        "memory": {
+            "applicationMiB": 4096,
+            "totalMiB": 8192,
+            "unified": false,
+            "videoMiB": 2048
+        },
+        "storage": {
+            "installBudgetMiB": 20480,
+            "readMiBPerSecond": 150
+        },
+        "videoDecoders": [
+            {
+                "codec": "vp8",
+                "hardware": false,
+                "maxFps": 30,
+                "maxHeight": 720,
+                "maxWidth": 1280
+            },
+            {
+                "codec": "vp9",
+                "hardware": false,
+                "maxFps": 30,
+                "maxHeight": 720,
+                "maxWidth": 1280
+            }
+        ]
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "pc-low-2026",
+    "ratios": {
+        "colour": {
+            "bitsPerPixel": 4
+        },
+        "video": {
+            "kilobitsPerSecond": 2500
+        }
+    },
+    "tier": "low",
+    "year": 2026
+}

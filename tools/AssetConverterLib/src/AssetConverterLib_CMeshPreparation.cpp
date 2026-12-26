@@ -324,6 +324,32 @@ AppendCopies( GUCEF::vector< T >& stream, size_t vertexCount, const CMeshPrepara
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+void
+CMeshPreparation::AppendVertexCopies( CAssetSubMesh& subMesh, const TUInt32Vector& sources )
+{GUCEF_TRACE;
+
+    const UInt32 vertexCount = subMesh.GetVertexCount();
+    if ( 0 == vertexCount )
+        return;
+    AppendCopies( subMesh.positions, vertexCount, sources );
+    AppendCopies( subMesh.normals, vertexCount, sources );
+    AppendCopies( subMesh.tangents, vertexCount, sources );
+    for ( UInt32 u=0; u<CAssetSubMesh::MaxUvSets; ++u )
+        AppendCopies( subMesh.uvSets[ u ], vertexCount, sources );
+    AppendCopies( subMesh.colours, vertexCount, sources );
+    AppendCopies( subMesh.masks, vertexCount, sources );
+    AppendCopies( subMesh.joints, vertexCount, sources );
+    AppendCopies( subMesh.weights, vertexCount, sources );
+    for ( size_t t=0; t<subMesh.morphTargets.size(); ++t )
+    {
+        AppendCopies( subMesh.morphTargets[ t ].positionDeltas, vertexCount, sources );
+        AppendCopies( subMesh.morphTargets[ t ].normalDeltas, vertexCount, sources );
+        AppendCopies( subMesh.morphTargets[ t ].tangentDeltas, vertexCount, sources );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt32
 CMeshPreparation::AppendSubMesh( CAssetSubMesh& target, const CAssetSubMesh& source )
 {GUCEF_TRACE;
@@ -619,20 +645,7 @@ CMeshPreparation::GenerateTangents( CAssetSubMesh& subMesh, UInt32 uvSet, bool c
     CAssetSubMesh::TFloatVector tangents;
     tangents.swap( subMesh.tangents );
     tangents.insert( tangents.end(), added.begin(), added.end() );
-    AppendCopies( subMesh.positions, vertexCount, sources );
-    AppendCopies( subMesh.normals, vertexCount, sources );
-    for ( UInt32 u=0; u<CAssetSubMesh::MaxUvSets; ++u )
-        AppendCopies( subMesh.uvSets[ u ], vertexCount, sources );
-    AppendCopies( subMesh.colours, vertexCount, sources );
-    AppendCopies( subMesh.masks, vertexCount, sources );
-    AppendCopies( subMesh.joints, vertexCount, sources );
-    AppendCopies( subMesh.weights, vertexCount, sources );
-    for ( size_t t=0; t<subMesh.morphTargets.size(); ++t )
-    {
-        AppendCopies( subMesh.morphTargets[ t ].positionDeltas, vertexCount, sources );
-        AppendCopies( subMesh.morphTargets[ t ].normalDeltas, vertexCount, sources );
-        AppendCopies( subMesh.morphTargets[ t ].tangentDeltas, vertexCount, sources );
-    }
+    AppendVertexCopies( subMesh, sources );
     subMesh.tangents.swap( tangents );
     if ( GUCEF_NULL != addedVertices )
         *addedVertices = (UInt32) sources.size();

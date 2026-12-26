@@ -402,11 +402,27 @@ CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelN
         ASSETCONVERTER::CAssetLodGroup::TGeneratedVector generated;
         const OGRECOMMON::CAssetLodPlan::TGeneration generation = m_lodPlan.GetGeneration( mesh, scene.meshes[ mesh ].name, !manualLevelNodes.empty(), vertices, triangles, sourceLevels, method, generated );
         const OGRECOMMON::CLodGeneratorSettings generatorSettings( m_settings.lodSettings, scene, scene.meshes[ mesh ] );
+        bool isComplete = true;
+        const bool isSimplified = OGRECOMMON::CAssetLodPlan::GENERATION_NONE != generation && !generatorSettings.UsesEngineGenerator() &&
+                                  !( OGRECOMMON::CAssetLodPlan::GENERATION_TABLE == generation && ( method.Equals( "constant", false ) || method.Equals( "collapseCost", false ) ) );
+        if ( isSimplified )
+        {
+            if ( OGRECOMMON::CAssetLodPlan::GENERATION_TABLE == generation )
+                generated.clear();
+            isComplete = cooker.SimplifyLevels( generated, generatorSettings, 100.0f, m_settings.profile.lodBias, sourceLevels, lodLevels );
+        }
+        else
         if ( OGRECOMMON::CAssetLodPlan::GENERATION_TABLE == generation )
             lodLevels = CLodCooker::GenerateLevels( cooker.GetMesh(), sourceLevels, method, generatorSettings, m_settings.profile.lodBias, m_report );
         else
         if ( OGRECOMMON::CAssetLodPlan::GENERATION_SETTINGS == generation )
             lodLevels = CLodCooker::GenerateFromSettings( cooker.GetMesh(), generated, generatorSettings, 100.0f, m_settings.profile.lodBias, sourceLevels, m_report );
+        if ( !isComplete || ( lodLevels > 0 && !isSimplified && !cooker.FitLevels() ) )
+        {
+            m_ok = false;
+            m_meshes[ cookedIndex ].name.Clear();
+            return CORE::CString::Empty;
+        }
         const UInt32 startLevel = lodLevels > 0 ? m_lodPlan.GetGeneratedStartLevel() : 0;
         if ( startLevel > 0 )
         {
@@ -1063,62 +1079,10 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     // the terrains: a definition with its heights, blend images and layer textures each, named by the property "terrain" of their node
     CORE::CString::StringVector terrainFiles;
     {
-        GUCEF::vector< ASSETCONVERTER::CAssetTerrain > terrains;
-        GUCEF::vector< Int32 > terrainNodes;
-        if ( !ASSETCONVERTER::CConversionSidecar::ReadTerrains( sidecar, terrains, terrainNodes ) )
-            m_report.AddWarning( SourceName, stem, "a terrain of the sidecar cannot be read" );
-        if ( terrains.empty() && !scene.terrains.empty() )
-        {
-            terrains = scene.terrains;
-            terrainNodes.assign( terrains.size(), -1 );
-        }
-        if ( !terrains.empty() )
-        {
-            CTerrainCooker terrainCook( m_names, m_textures, m_settings.resourcePath, m_report );
-            terrainCook.SetMaxLayers( m_settings.settings.GetAttributeValueOrChildValueByName( "terrainMaxLayers" ).AsUInt32( CTerrainCooker::DefaultMaxLayers ) );
-            terrainCook.SetTextureArraySize( m_settings.settings.GetAttributeValueOrChildValueByName( "terrainTextureArraySize" ).AsUInt32( 0 ) );
-            terrainCook.SetWriteSlices( m_settings.settings.GetAttributeValueOrChildValueByName( "terrainLayerSlices" ).AsBool( true ) );
-            terrainCook.SetCompositeTexelsPerQuad( m_settings.settings.GetAttributeValueOrChildValueByName( "terrainCompositeTexelsPerQuad" ).AsUInt32( 2 ) );
-            terrainCook.SetFormatVersion( m_settings.settings.GetAttributeValueOrChildValueByName( "terrainFormatVersion" ).AsUInt32( 2 ) );
-            terrainCook.SetGraphCodec( m_settings.settings.GetAttributeValueOrChildValueByName( OGRECOMMON::CDataObjectCook::CodecSetting ).AsString( OGRECOMMON::CDataObjectCook::DefaultCodec ) );
-            if ( scene.parameterCollections.empty() )
-            {
-                GUCEF::vector< ASSETCONVERTER::CAssetParameterCollection > collections;
-                if ( ASSETCONVERTER::CConversionSidecar::ReadParameterCollections( sidecar, collections ) )
-                    terrainCook.SetParameterCollections( collections );
-            }
-            for ( size_t t=0; t<terrains.size(); ++t )
-            {
-                Int32 node = terrainNodes[ t ];
-                if ( node < 0 || (size_t) node >= scene.nodes.size() )
-                {
-                    node = -1;
-                    for ( size_t n=0; n<scene.nodes.size() && node < 0; ++n )
-                        if ( scene.nodes[ n ].terrain == (Int32) t )
-                            node = (Int32) n;
-                }
-                CORE::CString definitionName;
-                CORE::CString::StringVector files;
-                if ( !terrainCook.Cook( terrains[ t ], scene, foliage.GetFoliageFile(), foliage.GetGrassTypes(), definitionName, files,
-                                        &CAssetCook::WriteFoliageFile, &CAssetCook::ReportFile, this ) )
-                {
-                    m_ok = false;
-                    continue;
-                }
-                terrainFiles.push_back( definitionName );
-                if ( node < 0 )
-                {
-                    m_report.AddWarning( SourceName, terrains[ t ].name, "the node of the terrain is not in the intermediate: the DotScene does not name its definition" );
-                    continue;
-                }
-                dotScene.SetNodeProperty( (UInt32) node, "str", "terrain", definitionName );
-                const Float32* offset = terrainCook.GetOffset();
-                if ( 0.0f != offset[ 0 ] )
-                    dotScene.SetNodeProperty( (UInt32) node, "float", "terrainOffsetX", CORE::FloatToString( offset[ 0 ] ) );
-                if ( 0.0f != offset[ 1 ] )
-                    dotScene.SetNodeProperty( (UInt32) node, "float", "terrainOffsetZ", CORE::FloatToString( offset[ 1 ] ) );
-            }
-        }
+        CTerrainCooker terrainCook( m_names, m_textures, m_settings.resourcePath, m_report );
+        terrainCook.SetSettings( m_settings.settings );
+        if ( !terrainCook.CookScene( scene, sidecar, foliage.GetFoliageFile(), foliage.GetGrassTypes(), dotScene, terrainFiles, &CAssetCook::WriteFoliageFile, &CAssetCook::ReportFile, this ) )
+            m_ok = false;
     }
 
     // the scene of the asset and of its prefabs

@@ -178,6 +178,11 @@
 #define GUCEF_ASSETCOOKER_OGRENEXT_CDECALARRAYCOOK_H
 #endif /* GUCEF_ASSETCOOKER_OGRENEXT_CDECALARRAYCOOK_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRENEXT_CLAYERARRAYCOOK_H
+#include "assetcookerOGRENEXT_CLayerArrayCook.h"
+#define GUCEF_ASSETCOOKER_OGRENEXT_CLAYERARRAYCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRENEXT_CLAYERARRAYCOOK_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRENEXT_CLINEARLIGHTMAPCOOK_H
 #include "assetcookerOGRENEXT_CLinearLightmapCook.h"
 #define GUCEF_ASSETCOOKER_OGRENEXT_CLINEARLIGHTMAPCOOK_H
@@ -197,6 +202,11 @@
 #include "assetcookerOGRECOMMON_CHairCook.h"
 #define GUCEF_ASSETCOOKER_OGRECOMMON_CHAIRCOOK_H
 #endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CHAIRCOOK_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRE_CTERRAINCOOKER_H
+#include "assetcookerOGRE_CTerrainCooker.h"
+#define GUCEF_ASSETCOOKER_OGRE_CTERRAINCOOKER_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CTERRAINCOOKER_H ? */
 
 #include "assetcookerOGRENEXT_CAssetCook.h"
 
@@ -270,6 +280,8 @@ CAssetCook::CAssetCook( const COgreNextCookEnvironment& environment             
     , m_meshes()
     , m_particleMeshes()
     , m_particleCount( 0 )
+    , m_foliageFile()
+    , m_grassTypes()
     , m_dataFiles()
     , m_cookedAudio()
     , m_environmentOfScene()
@@ -985,6 +997,9 @@ CAssetCook::CookScenes( const CORE::CDataNode& sidecar, CSceneFormatWriter& form
     extras.SetDecals( decals, decalArrays );
     CORE::CString::StringVector decalFiles;
     decalArrays.GetFiles( decalFiles );
+    CLayerArrayCook layerArrays( scene, m_names, m_settings.profile, m_report );
+    if ( !layerArrays.Cook( m_settings.settings, stem, &CAssetCook::WriteDataFile, this ) )
+        m_ok = false;
 
     ASSETCONVERTER::CAssetSocket::TSocketVector sockets( scene.sockets );
     if ( sockets.empty() && !ASSETCONVERTER::CConversionSidecar::ReadSockets( sidecar, scene, sockets ) )
@@ -1141,6 +1156,8 @@ CAssetCook::CookFoliage( const CORE::CDataNode& sidecar, CSceneExtrasWriter& ext
     if ( !foliage.Cook( m_materialNames, extras, &CAssetCook::WriteDataFile, this ) )
         m_ok = false;
     m_dataFiles.insert( m_dataFiles.end(), foliage.GetFiles().begin(), foliage.GetFiles().end() );
+    m_foliageFile = foliage.GetFoliageFile();
+    m_grassTypes = foliage.GetGrassTypes();
     return !isBatchesOnly;
 }
 
@@ -1426,16 +1443,20 @@ CAssetCook::CookColliders( const CORE::CString& sceneName, const CSceneFormatWri
 
 /*-------------------------------------------------------------------------*/
 
+/** The layers that a page of a terrain can have in OgreNextPlugin_GucefTerrain */
+static const UInt32 MaxTerrainLayers = 8;
+
 void
-CAssetCook::ReportNotCooked( const CORE::CDataNode& sidecar )
+CAssetCook::CookTerrains( const CORE::CDataNode& sidecar, CSceneExtrasWriter& extras )
 {GUCEF_TRACE;
 
-    const ASSETCONVERTER::CAssetScene& scene = *m_scene;
-    CORE::CString::StringVector kinds;
-    if ( !scene.terrains.empty() || GUCEF_NULL != sidecar.FindChild( "terrains" ) )
-        kinds.push_back( "terrains" );
-    for ( size_t i=0; i<kinds.size(); ++i )
-        m_report.AddSkipped( COgreNextCooker::TargetName, m_names.GetAssetStem(), kinds[ i ] + ": not cooked for the target " + COgreNextCooker::TargetName );
+    CTerrainCooker terrains( m_names, m_textures, m_settings.resourcePath, m_report );
+    terrains.SetSettings( m_settings.settings );
+    // the shader blends this many: the layers with the least weight are left out here, where the report names them
+    const UInt32 wanted = m_settings.settings.GetAttributeValueOrChildValueByName( "terrainMaxLayers" ).AsUInt32( MaxTerrainLayers );
+    terrains.SetMaxLayers( 0 == wanted || wanted > MaxTerrainLayers ? MaxTerrainLayers : wanted );
+    if ( !terrains.CookScene( *m_scene, sidecar, m_foliageFile, m_grassTypes, extras, m_dataFiles, &CAssetCook::WriteDataFile, &CAssetCook::ReportFile, this ) )
+        m_ok = false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1512,9 +1533,9 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
 
     if ( CookFoliage( sidecar, extras ) )
         CookInstances( sidecar, format );
+    CookTerrains( sidecar, extras );
     CookRuntimeData( sidecar, extras );
     CookScenes( sidecar, format, extras );
-    ReportNotCooked( sidecar );
 
     UInt32 meshCount = 0;
     for ( size_t i=0; i<m_meshes.size(); ++i )

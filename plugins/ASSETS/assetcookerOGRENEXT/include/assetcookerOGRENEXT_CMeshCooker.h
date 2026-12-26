@@ -118,6 +118,8 @@ class CAuthoredLodMesh;
  *  - The elements of a vertex have small types (CVertexPacker), except in a mesh with morph targets.
  *  - Levels of detail are index buffers of the mesh: generated ones (CLodCooker), or the authored meshes of the levels, whose
  *    vertices become part of the mesh (CAuthoredLodMesh).
+ *  - Triangles of generated levels that lie over seams of the texture coordinates are fitted to one island each, with a few vertices more
+ *    for them (ASSETCONVERTER::CLevelTextureFitter).
  *  - Weights of morph targets at rest are added to the shape when no clip animates them. A mesh with morph targets is written with
  *    the v1 MeshSerializer, as the v2 mesh file has no place for poses: the application imports it with
  *    MeshManager::createByImportingV1(), which makes the poses that the HLMS blends on the graphics card. The weights over time are
@@ -250,6 +252,35 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CMeshCooker
 
     /** The submeshes with what the levels of the mesh from 'level' on use, and the levels behind that one per submesh; false when 'level' cannot be the first */
     static bool KeepLevelsFrom( const ASSETCONVERTER::CAssetMesh& source, const Ogre::v1::Mesh& mesh, UInt32 level, ASSETCONVERTER::CAssetMesh& reduced, GUCEF::vector< GUCEF::vector< TUInt32Vector > >& levels );
+
+    /**
+     *  Gives the triangles of the generated levels of the mesh corners that belong together in the texture (ASSETCONVERTER::CLevelTextureFitter).
+     *  False when they have them already; else 'fitted' has the submeshes with the added vertices, and 'levels' the levels per submesh
+     */
+    bool FitLevels( const ASSETCONVERTER::CAssetMesh& source, const Ogre::v1::Mesh& mesh, ASSETCONVERTER::CAssetMesh& fitted, GUCEF::vector< GUCEF::vector< TUInt32Vector > >& levels );
+
+    /** Builds a mesh again under its name, with these levels in the place of the generated ones behind the levels up to 'level' */
+    bool RebuildV1Mesh( const ASSETCONVERTER::CAssetMesh& source                                ,
+                        const GUCEF::vector< GUCEF::vector< TUInt32Vector > >& levels           ,
+                        UInt32 level                                                            ,
+                        const TUInt32VectorVector& morphTargets                                 ,
+                        const CORE::CString::StringVector& materialNames                        ,
+                        const CORE::CString& defaultMaterialName                                ,
+                        bool skinned                                                            );
+
+    /** Whether the simplifier makes the generated levels (OGRECOMMON::CSimplifiedLevels), not the mesh LOD generator */
+    bool UsesSimplifier( void ) const;
+
+    /** Builds the mesh with the levels that the simplifier makes; 'simplifiedMesh' receives the source with the vertices of the levels */
+    bool BuildSimplified( const ASSETCONVERTER::CAssetMesh& source             ,
+                          const TUInt32VectorVector& morphTargets              ,
+                          const CORE::CString::StringVector& materialNames     ,
+                          const CORE::CString& defaultMaterialName             ,
+                          bool skinned                                         ,
+                          ASSETCONVERTER::CAssetMesh& simplifiedMesh           );
+
+    /** Orders the triangles of the generated levels for the vertex cache when the profile asks for it; those of blended materials keep their order */
+    void OrderLevels( const ASSETCONVERTER::CAssetMesh& source, const TUInt32Vector& cookedSubMeshes, Ogre::v1::Mesh& mesh ) const;
 
     /** 'authored' is null for a mesh without authored levels, else 'source' is its mesh */
     bool BuildV1Mesh( const ASSETCONVERTER::CAssetMesh& source              ,

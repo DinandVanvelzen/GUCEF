@@ -51,7 +51,10 @@ static const Float32 DefaultMinimumSaving = 0.2f;
 //-------------------------------------------------------------------------*/
 
 CLodGeneratorSettings::CLodGeneratorSettings( void )
-    : m_preventsHoles( false )
+    : m_usesEngineGenerator( false )
+    , m_simplifySettings()
+    , m_problem()
+    , m_preventsHoles( false )
     , m_preventsBreakingLines( false )
     , m_outsideWeight( 0.0f )
     , m_outsideWalkAngle( 0.0f )
@@ -63,7 +66,10 @@ CLodGeneratorSettings::CLodGeneratorSettings( void )
 /*-------------------------------------------------------------------------*/
 
 CLodGeneratorSettings::CLodGeneratorSettings( const CORE::CDataNode& lodSettings, const ASSETCONVERTER::CAssetScene& scene, const ASSETCONVERTER::CAssetMesh& mesh )
-    : m_preventsHoles( HasThinParts( scene, mesh ) )
+    : m_usesEngineGenerator( false )
+    , m_simplifySettings()
+    , m_problem()
+    , m_preventsHoles( HasThinParts( scene, mesh ) )
     , m_preventsBreakingLines( false )
     , m_outsideWeight( 0.0f )
     , m_outsideWalkAngle( 0.0f )
@@ -80,6 +86,57 @@ CLodGeneratorSettings::CLodGeneratorSettings( const CORE::CDataNode& lodSettings
     m_outsideWeight = std::max( 0.0f, generator->GetAttributeValueOrChildValueByName( "outsideWeight" ).AsFloat32( 0.0f ) );
     m_outsideWalkAngle = std::min( 1.0f, std::max( -1.0f, generator->GetAttributeValueOrChildValueByName( "outsideWalkAngle" ).AsFloat32( 0.0f ) ) );
     m_minimumSaving = std::min( 1.0f, std::max( 0.0f, generator->GetAttributeValueOrChildValueByName( "minimumSaving" ).AsFloat32( DefaultMinimumSaving ) ) );
+
+    const CORE::CString method = generator->GetAttributeValueOrChildValueByName( "method" ).AsString();
+    static const char* const engineOptions[ 4 ] = { "preventHoles", "preventBreakingLines", "outsideWeight", "outsideWalkAngle" };
+    for ( UInt32 o=0; o<4; ++o )
+    {
+        const CORE::CVariant& option = generator->GetAttributeValueOrChildValueByName( engineOptions[ o ] );
+        m_usesEngineGenerator = m_usesEngineGenerator || ( !option.IsNULLOrEmpty() && !option.AsString().Equals( "auto", false ) );
+    }
+    if ( method.Equals( "engine", false ) )
+        m_usesEngineGenerator = true;
+    else
+    if ( method.Equals( "simplifier", false ) )
+        m_usesEngineGenerator = false;
+    else
+    if ( !method.IsNULLOrEmpty() && !method.Equals( "auto", false ) )
+        m_problem = "the method " + method + " is not known (auto, simplifier or engine): auto is used";
+
+    const CORE::CDataNode* simplifier = generator->FindChild( "simplifier" );
+    if ( GUCEF_NULL != simplifier )
+    {
+        CORE::CString problem;
+        if ( !m_simplifySettings.Deserialize( *simplifier, problem ) )
+            m_problem = m_problem.IsNULLOrEmpty() ? problem : m_problem + "; " + problem;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CLodGeneratorSettings::UsesEngineGenerator( void ) const
+{GUCEF_TRACE;
+
+    return m_usesEngineGenerator;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const ASSETCONVERTER::CMeshSimplifySettings&
+CLodGeneratorSettings::GetSimplifySettings( void ) const
+{GUCEF_TRACE;
+
+    return m_simplifySettings;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString&
+CLodGeneratorSettings::GetProblem( void ) const
+{GUCEF_TRACE;
+
+    return m_problem;
 }
 
 /*-------------------------------------------------------------------------*/

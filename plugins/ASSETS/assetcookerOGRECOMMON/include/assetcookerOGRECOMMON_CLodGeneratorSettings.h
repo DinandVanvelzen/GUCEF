@@ -35,6 +35,11 @@
 #define ASSETCONVERTERLIB_CASSETSCENE_H
 #endif /* ASSETCONVERTERLIB_CASSETSCENE_H ? */
 
+#ifndef ASSETCONVERTERLIB_CMESHSIMPLIFYSETTINGS_H
+#include "AssetConverterLib_CMeshSimplifySettings.h"
+#define ASSETCONVERTERLIB_CMESHSIMPLIFYSETTINGS_H
+#endif /* ASSETCONVERTERLIB_CMESHSIMPLIFYSETTINGS_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CLODTABLE_H
 #include "assetcookerOGRECOMMON_CLodTable.h"
 #define GUCEF_ASSETCOOKER_OGRECOMMON_CLODTABLE_H
@@ -62,11 +67,16 @@ namespace OGRECOMMON {
 //-------------------------------------------------------------------------*/
 
 /**
- *  How the mesh LOD generators of the engines reduce a mesh, the "generator" node of the "lod" rules:
+ *  How the levels of detail of a mesh are generated, the "generator" node of the "lod" rules:
  *
- *      "lod": { "generator": { "preventHoles": "auto", "preventBreakingLines": false, "outsideWeight": 0, "outsideWalkAngle": 0,
- *               "minimumSaving": 0.2 } }
+ *      "lod": { "generator": { "method": "auto", "simplifier": { "uvWeight": 1 }, "minimumSaving": 0.2,
+ *               "preventHoles": "auto", "preventBreakingLines": false, "outsideWeight": 0, "outsideWalkAngle": 0 } }
  *
+ *  - method: "simplifier" makes them with the simplifier of the asset converter (CSimplifiedLevels), "engine" with the mesh LOD generator of
+ *    the engine. "auto" (the default) takes the simplifier, unless one of the options that only the generator of the engine has is given:
+ *    preventHoles, preventBreakingLines, outsideWeight or outsideWalkAngle. The reduction methods "constant" and "collapseCost" of a
+ *    table are of the engine too.
+ *  - simplifier: the weights and switches of ASSETCONVERTER::CMeshSimplifySettings. Its triangles and ratio do not count here.
  *  - preventHoles: no edge is collapsed that takes triangles away without closing the gap. "auto" (the default) does so for a mesh
  *    with a material that is masked or drawn from both sides: leaves, fences, cloth, whose thin parts get holes otherwise. true
  *    and false hold for every mesh.
@@ -91,6 +101,18 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CLodGeneratorSettings
     /** Whether the mesh has a material that is masked or drawn from both sides */
     static bool HasThinParts( const ASSETCONVERTER::CAssetScene& scene, const ASSETCONVERTER::CAssetMesh& mesh );
 
+    /**
+     *  Whether the generator of the engine makes the levels instead of the simplifier (CSimplifiedLevels): asked for with the "method" "engine",
+     *  or without a method by an option that only the generator of the engine has (all but minimumSaving and simplifier)
+     */
+    bool UsesEngineGenerator( void ) const;
+
+    /** The settings of the simplifier, the "simplifier" of the generator: how it weighs what; the targets are those of the levels */
+    const ASSETCONVERTER::CMeshSimplifySettings& GetSimplifySettings( void ) const;
+
+    /** What is wrong with the settings, empty when nothing is */
+    const CORE::CString& GetProblem( void ) const;
+
     bool PreventsHoles( void ) const;
     bool PreventsBreakingLines( void ) const;
     Float32 GetOutsideWeight( void ) const;
@@ -114,6 +136,9 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CLodGeneratorSettings
 
     private:
 
+    bool m_usesEngineGenerator;
+    ASSETCONVERTER::CMeshSimplifySettings m_simplifySettings;
+    CORE::CString m_problem;
     bool m_preventsHoles;
     bool m_preventsBreakingLines;
     Float32 m_outsideWeight;

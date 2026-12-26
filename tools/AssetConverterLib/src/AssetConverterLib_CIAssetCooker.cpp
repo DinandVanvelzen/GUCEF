@@ -63,6 +63,15 @@ CIAssetCooker::GetMaxBonesPerSubMesh( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+CIAssetCooker::SupportsRule( const CORE::CString& /* ruleName */ ) const
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CIAssetCooker::BuildInMemory( const CAssetScene& scene, const CORE::CDataNode& options, CORE::CDataNode& built, CConversionReport& report )
 {GUCEF_TRACE;
 

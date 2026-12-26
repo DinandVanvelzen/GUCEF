@@ -623,7 +623,7 @@ WriteMuscleClips( SSkeletonRun& run )
         CAssetClipBuilder::AddEvents( source, clip, run.report );
         CAssetClipBuilder::AddExtras( source, clip );
         CAssetRootMotionExtractor::ExtractFromRoleClip( *builder.GetProfile(), builder.GetRootPlace(), run.settings->rootMotion, clip );
-        const UInt32 feet = CAssetHumanoidGoals::AddFootGoals( builder, clip );
+        const UInt32 feet = CAssetHumanoidGoals::RemoveRootMotion( builder.GetRootPlace(), clip );
         if ( feet > 0 )
             run.report->AddInfo( ExporterSource, takeName, "foot IK goals of " + CORE::UInt32ToString( feet ) + " foot/feet are carried as the scalar tracks " + ANIMATION::CHumanoidFootIk::LeftFootGoalName + " and " + ANIMATION::CHumanoidFootIk::RightFootGoalName );
 
@@ -644,9 +644,10 @@ WriteMuscleClips( SSkeletonRun& run )
         facts->SetAttribute( "decode", CORE::CString( builder.HasAvatar() ? "avatarLimits" : "defaultLimits" ) );
         if ( builder.HasAvatar() )
             run.report->AddApproximation( ExporterSource, takeName, "muscle space clip decoded with the limits of the avatar (" + CORE::UInt32ToString( builder.GetAvatarLimitCount() ) +
-                                          " muscle(s) with limits of their own) and the muscle axes of the muscle table: an approximation that is not validated against a reference" );
+                                          " muscle(s) with limits of their own) and " + ( builder.HasAvatarPose() ? "its pose" : "the body of the muscle table" ) +
+                                          ": twists are not spread over the next bone, stretched limbs and translated bones are left out" );
         else
-            run.report->AddApproximation( ExporterSource, takeName, "muscle space clip decoded without an avatar, with the default limits and axes of the muscle table: it only approximates the playback of the source" );
+            run.report->AddApproximation( ExporterSource, takeName, "muscle space clip decoded without an avatar, with the limits and the body of the muscle table: the avatar the clip was made on may differ from them" );
         if ( !scalarCurves.empty() )
             run.report->AddInfo( ExporterSource, takeName, CORE::UInt32ToString( (UInt32) scalarCurves.size() ) + " curve(s) that turn no muscle (goals and other values) are kept as scalar curves" );
     }

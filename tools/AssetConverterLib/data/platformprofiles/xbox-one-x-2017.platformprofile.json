@@ -1,0 +1,59 @@
+{
+    "defaults": {
+        "video": {
+            "format": "webm:vp9",
+            "maxFps": 30,
+            "maxHeight": 1080,
+            "maxWidth": 1920
+        }
+    },
+    "displayName": "Xbox One X",
+    "extends": "console-base",
+    "facts": {
+        "cpu": {
+            "cores": 8,
+            "maxClockMHz": 2300,
+            "threads": 8
+        },
+        "display": {
+            "height": 2160,
+            "refreshHz": 60,
+            "width": 3840
+        },
+        "gpu": {
+            "apis": [
+                "d3d11",
+                "d3d12"
+            ]
+        },
+        "memory": {
+            "applicationMiB": 9216,
+            "totalMiB": 12288
+        },
+        "storage": {
+            "installBudgetMiB": 51200,
+            "readMiBPerSecond": 150
+        },
+        "videoDecoders": [
+            {
+                "codec": "vp9",
+                "hardware": false,
+                "maxFps": 30,
+                "maxHeight": 1080,
+                "maxWidth": 1920
+            }
+        ]
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "xbox-one-x-2017",
+    "platforms": [
+        "xboxone"
+    ],
+    "ratios": {
+        "video": {
+            "kilobitsPerSecond": 6000
+        }
+    },
+    "year": 2017
+}

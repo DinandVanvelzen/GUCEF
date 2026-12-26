@@ -1,0 +1,55 @@
+{
+    "class": "phone",
+    "defaults": {
+        "video": {
+            "format": "webm:vp9",
+            "maxFps": 30,
+            "maxHeight": 1080,
+            "maxWidth": 1920
+        }
+    },
+    "displayName": "iPhone",
+    "extends": "ios-base",
+    "facts": {
+        "cpu": {
+            "cores": 6,
+            "maxClockMHz": 3800,
+            "performanceCores": 2,
+            "threads": 6
+        },
+        "display": {
+            "height": 2622,
+            "refreshHz": 120,
+            "width": 1206
+        },
+        "memory": {
+            "applicationMiB": 3072,
+            "totalMiB": 8192
+        },
+        "storage": {
+            "installBudgetMiB": 4096,
+            "readMiBPerSecond": 1500
+        },
+        "videoDecoders": [
+            {
+                "codec": "vp9",
+                "hardware": false,
+                "maxFps": 30,
+                "maxHeight": 1080,
+                "maxWidth": 1920
+            }
+        ]
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "ios-phone-2026",
+    "platforms": [
+        "ios"
+    ],
+    "ratios": {
+        "video": {
+            "kilobitsPerSecond": 6000
+        }
+    },
+    "year": 2026
+}

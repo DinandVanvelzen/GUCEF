@@ -1,0 +1,61 @@
+{
+    "class": "tablet",
+    "defaults": {
+        "video": {
+            "format": "webm:vp9",
+            "maxFps": 30,
+            "maxHeight": 1080,
+            "maxWidth": 1920
+        }
+    },
+    "displayName": "iPad",
+    "extends": "ios-base",
+    "facts": {
+        "cpu": {
+            "cores": 8,
+            "maxClockMHz": 3500,
+            "performanceCores": 4,
+            "threads": 8
+        },
+        "display": {
+            "height": 2360,
+            "refreshHz": 60,
+            "width": 1640
+        },
+        "memory": {
+            "applicationMiB": 4096,
+            "totalMiB": 8192
+        },
+        "storage": {
+            "installBudgetMiB": 4096,
+            "readMiBPerSecond": 1500
+        },
+        "videoDecoders": [
+            {
+                "codec": "vp9",
+                "hardware": false,
+                "maxFps": 30,
+                "maxHeight": 1080,
+                "maxWidth": 1920
+            }
+        ]
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "ios-tablet-2026",
+    "platforms": [
+        "ipados"
+    ],
+    "ratios": {
+        "colour": {
+            "bitsPerPixel": 5.12
+        },
+        "normal": {
+            "bitsPerPixel": 8
+        },
+        "video": {
+            "kilobitsPerSecond": 6000
+        }
+    },
+    "year": 2026
+}

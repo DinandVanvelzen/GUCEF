@@ -27,6 +27,21 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef ASSETCONVERTERLIB_CCANONICALJSON_H
+#include "AssetConverterLib_CCanonicalJson.h"
+#define ASSETCONVERTERLIB_CCANONICALJSON_H
+#endif /* ASSETCONVERTERLIB_CCANONICALJSON_H ? */
+
+#ifndef ASSETCONVERTERLIB_CCONVERSIONSIDECAR_H
+#include "AssetConverterLib_CConversionSidecar.h"
+#define ASSETCONVERTERLIB_CCONVERSIONSIDECAR_H
+#endif /* ASSETCONVERTERLIB_CCONVERSIONSIDECAR_H ? */
+
+#ifndef ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
+#include "AssetConverterLib_CSimplifyMeshesPostProcessor.h"
+#define ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H ? */
+
 #include "TestAssetConverterSupport.h"
 #include "TestAssetConverterCli.h"
 
@@ -222,6 +237,31 @@ PerformAssetConverterCliTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "CLI: --intermediate replaces the folder of the intermediate the manifest names" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
+    try
+    {
+        WriteStandardPack( "cliinter", CORE::CString::Empty );
+        const CORE::CString outFolder = WorkDiskPath( "cliinter/cooked" );
+        const CORE::CString ownFolder = WorkDiskPath( "cliinter/own" );
+        CCommandLine commandLine;
+        commandLine.Add( "--manifest" ).Add( WorkDiskPath( "cliinter/pack.assetpack.json" ) ).Add( "--out" ).Add( outFolder ).Add( "--intermediate" ).Add( ownFolder );
+        CConversionReport report;
+        ASSERT_TRUE( CAssetConverterApp::ExitSuccess == RunCommandLine( commandLine, &report ) && 2 == report.GetAssetCount( ASSETSTATUS_CONVERTED ) );
+        ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( ownFolder, "props/rock.gltf" ) ) && CORE::FileExists( CORE::CombinePath( ownFolder, "props/rock.conversion.json" ) ) );
+        ASSERT_FALSE( CORE::DirExists( WorkDiskPath( "cliinter/intermediate" ) ) );
+        ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( outFolder, "cliinter/rock.mesh" ) ) );
+        ASSERT_FALSE( VFS::CVfsGlobal::Instance()->GetVfs().IsMountedArchive( "intermediate" ) );
+
+        // again: from the cache of that folder
+        ASSERT_TRUE( CAssetConverterApp::ExitSuccess == RunCommandLine( commandLine, &report ) && 2 == report.GetAssetCount( ASSETSTATUS_CACHED ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "CLI: --target-out puts the cooked files of a target into a folder of its own, instead of the one of the manifest" )
     GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
@@ -243,6 +283,76 @@ PerformAssetConverterCliTests( void )
         ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( ownFolder, "clitarget/rock.mesh" ) ) && CORE::FileExists( CORE::CombinePath( ownFolder, "references.json" ) ) );
         ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( outFolder, "clitarget/rock.mesh" ) ) );
         ASSERT_FALSE( VFS::CVfsGlobal::Instance()->GetVfs().IsMountedArchive( "out-stubcook" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "CLI: --simplify, --simplify-error and --simplify-set reduce the meshes that are converted, the sources stay as they are, and values that are not allowed are refused" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
+    try
+    {
+        const char* const bad[][ 2 ] = { { "--simplify", "0" }, { "--simplify", "many" }, { "--simplify", "150%" }, { "--simplify-error", "-1" }, { "--simplify-set", "foliage" }, { "--simplify-set", "foliage=perhaps" } };
+        for ( UInt32 b=0; b<6; ++b )
+        {
+            CCommandLine refused;
+            refused.Add( "--manifest" ).Add( "none.assetpack.json" ).Add( bad[ b ][ 0 ] ).Add( bad[ b ][ 1 ] );
+            ASSERT_FALSE( Parses( refused ) );
+        }
+
+        WriteStandardPack( "clisimplify", CORE::CString::Empty );
+        const CORE::CString source = "{ \"nodes\": [ { \"name\": \"Sheet\", \"mesh\": true, \"grid\": 40, \"material\": 0 } ], \"materials\": [ { \"name\": \"SheetMaterial\", \"baseColor\": \"rock.png\" } ] }";
+        WriteWorkFile( "clisimplify/src/props/sheet.stub", source );
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        const CORE::CString sourceHash = vfs.GetFileHash( "work/clisimplify/src/props/sheet.stub" );
+        const char* const names[ 3 ] = { "whole", "part", "flat" };
+        CORE::CString messages[ 3 ];
+        UInt32 triangles[ 3 ] = { 0, 0, 0 };
+        for ( UInt32 r=0; r<3; ++r )
+        {
+            CCommandLine commandLine;
+            commandLine.Add( "--manifest" ).Add( WorkDiskPath( "clisimplify/pack.assetpack.json" ) ).Add( "--out" ).Add( WorkDiskPath( "clisimplify/cooked" ) ).Add( "--intermediate" ).Add( WorkDiskPath( "clisimplify/" + CORE::CString( names[ r ] ) ) );
+            if ( 1 == r )
+                commandLine.Add( "--simplify" ).Add( "25%" ).Add( "--simplify-set" ).Add( "lockBorders=true" );
+            if ( 2 == r )
+                commandLine.Add( "--simplify-error" ).Add( "0.001" );
+            CConversionReport report;
+            ASSERT_TRUE( CAssetConverterApp::ExitSuccess == RunCommandLine( commandLine, &report ) );
+            for ( size_t e=0; e<report.GetEntries().size(); ++e )
+            {
+                const CConversionReportEntry& entry = report.GetEntries()[ e ];
+                for ( size_t i=0; "props/sheet.stub" == entry.assetPath && i<entry.items.size(); ++i )
+                    if ( CSimplifyMeshesPostProcessor::TypeName == entry.items[ i ].source )
+                        messages[ r ] = entry.items[ i ].message;
+            }
+            CORE::CDataNode written;
+            ASSERT_TRUE( CCanonicalJson::Load( "work/clisimplify/" + CORE::CString( names[ r ] ) + "/props/sheet.gltf", written ) );
+            const CORE::CDataNode* meshes = written.FindChild( "meshes" );
+            ASSERT_TRUE( GUCEF_NULL != meshes && GUCEF_NULL != meshes->GetFirstChild() );
+            triangles[ r ] = meshes->GetFirstChild()->GetAttributeValue( "triangles" ).AsUInt32();
+        }
+        ASSERT_TRUE( messages[ 0 ].IsNULLOrEmpty() && !messages[ 1 ].IsNULLOrEmpty() && !messages[ 2 ].IsNULLOrEmpty() );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CLI reduction: " << messages[ 1 ] << " / " << messages[ 2 ] << ", triangles " << triangles[ 0 ] << " / " << triangles[ 1 ] << " / " << triangles[ 2 ] );
+        // a quarter of the triangles with the border held, and a flat sheet that needs next to none
+        ASSERT_TRUE( 3200 == triangles[ 0 ] && triangles[ 1 ] > 700 && triangles[ 1 ] <= 800 && triangles[ 2 ] >= 2 && triangles[ 2 ] <= 8 );
+        ASSERT_TRUE( !sourceHash.IsNULLOrEmpty() && sourceHash == vfs.GetFileHash( "work/clisimplify/src/props/sheet.stub" ) );
+        // the sidecar says what was reduced, that of the whole model says nothing
+        CORE::CDataNode reducedSidecar, wholeSidecar;
+        ASSERT_TRUE( CCanonicalJson::Load( CConversionSidecar::GetPath( "work/clisimplify/part", "props/sheet.stub" ), reducedSidecar ) );
+        ASSERT_TRUE( CCanonicalJson::Load( CConversionSidecar::GetPath( "work/clisimplify/whole", "props/sheet.stub" ), wholeSidecar ) );
+        const CORE::CDataNode* extras = reducedSidecar.FindChild( "extras" );
+        const CORE::CDataNode* list = GUCEF_NULL == extras ? GUCEF_NULL : extras->FindChild( CSimplifyMeshesPostProcessor::ExtrasName );
+        ASSERT_TRUE( GUCEF_NULL != list && GUCEF_NULL != list->GetFirstChild() );
+        if ( GUCEF_NULL != list && GUCEF_NULL != list->GetFirstChild() )
+        {
+            const CORE::CDataNode& made = *list->GetFirstChild();
+            ASSERT_TRUE( 3200 == made.GetAttributeValue( "sourceTriangles" ).AsUInt32() && triangles[ 1 ] == made.GetAttributeValue( "triangles" ).AsUInt32() );
+            ASSERT_TRUE( messages[ 1 ] == made.GetAttributeValue( "result" ).AsString() );
+        }
+        extras = wholeSidecar.FindChild( "extras" );
+        ASSERT_TRUE( GUCEF_NULL == extras || GUCEF_NULL == extras->FindChild( CSimplifyMeshesPostProcessor::ExtrasName ) );
     }
     catch ( ... )
     {

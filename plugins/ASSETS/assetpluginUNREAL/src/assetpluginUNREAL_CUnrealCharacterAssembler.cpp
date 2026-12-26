@@ -297,7 +297,7 @@ CUnrealCharacterAssembler::Assemble( const CORE::CString& characterName       ,
 {GUCEF_TRACE;
 
     result = SResult();
-    if ( GUCEF_NULL == body.mesh || GUCEF_NULL == body.slotMaterials || body.mesh->lods.empty() || body.mesh->skeleton.GetBones().empty() )
+    if ( GUCEF_NULL == body.mesh || GUCEF_NULL == body.slotMaterials || body.mesh->GetLods().empty() || body.mesh->GetSkeleton().GetBones().empty() )
     {
         report.AddError( SourceName, characterName, "The body of the character has no LOD models or no bones" );
         return false;
@@ -305,17 +305,17 @@ CUnrealCharacterAssembler::Assemble( const CORE::CString& characterName       ,
 
     result.rootNode = scene.AddNode( characterName );
     UInt32 skinIndex = 0;
-    if ( !CUnrealSkeletalMeshConverter::AddSkeleton( body.mesh->skeleton, characterName, (Int32) result.rootNode, scene, skinIndex, result.jointNodes ) )
+    if ( !CUnrealSkeletalMeshConverter::AddSkeleton( body.mesh->GetSkeleton(), characterName, (Int32) result.rootNode, scene, skinIndex, result.jointNodes ) )
         return false;
     result.skinIndex = skinIndex;
 
     // joint of the skin by bone name
     GUCEF::map< CORE::CString, UInt32 > jointByName;
-    const CUnrealReferenceSkeleton::TBoneVector& bodyBones = body.mesh->skeleton.GetBones();
+    const CUnrealReferenceSkeleton::TBoneVector& bodyBones = body.mesh->GetSkeleton().GetBones();
     for ( size_t b=0; b<bodyBones.size(); ++b )
         jointByName[ bodyBones[ b ].name.Lowercase() ] = (UInt32) b;
 
-    result.bodyHolderNode = scene.AddNode( body.mesh->name, (Int32) result.rootNode );
+    result.bodyHolderNode = scene.AddNode( body.mesh->GetName(), (Int32) result.rootNode );
     scene.nodes[ result.bodyHolderNode ].extras.SetAttribute( ASSETCONVERTER::CLayerPenetrationValidator::PartAttribute, ASSETCONVERTER::CLayerPenetrationValidator::BodyPart );
     result.bodyMeshFirst = (UInt32) scene.meshes.size();
     CUnrealSkeletalMeshConverter::AddMeshNodes( *body.mesh, *body.slotMaterials, GUCEF_NULL, (Int32) skinIndex, result.bodyHolderNode, scene, report );
@@ -323,10 +323,10 @@ CUnrealCharacterAssembler::Assemble( const CORE::CString& characterName       ,
     for ( size_t g=0; g<garments.size(); ++g )
     {
         const CUnrealSkeletalMesh& garment = *garments[ g ].mesh;
-        const CUnrealReferenceSkeleton::TBoneVector& bones = garment.skeleton.GetBones();
-        if ( garment.lods.empty() || bones.empty() || GUCEF_NULL == garments[ g ].slotMaterials )
+        const CUnrealReferenceSkeleton::TBoneVector& bones = garment.GetSkeleton().GetBones();
+        if ( garment.GetLods().empty() || bones.empty() || GUCEF_NULL == garments[ g ].slotMaterials )
         {
-            report.AddWarning( SourceName, garment.name, "The garment has no LOD models or no bones: it is left out of the character" );
+            report.AddWarning( SourceName, garment.GetName(), "The garment has no LOD models or no bones: it is left out of the character" );
             result.garmentHolderNodes.push_back( 0 );
             result.garmentMeshFirst.push_back( 0 );
             continue;
@@ -335,16 +335,16 @@ CUnrealCharacterAssembler::Assemble( const CORE::CString& characterName       ,
         // what does not match the body
         UInt32 missing = 0;
         CORE::CString::StringVector texts;
-        const UInt32 differing = CompareSkeletons( body.mesh->skeleton, garment.skeleton, missing, texts );
+        const UInt32 differing = CompareSkeletons( body.mesh->GetSkeleton(), garment.GetSkeleton(), missing, texts );
         result.mismatches += differing;
         for ( size_t t=0; t<texts.size(); ++t )
         {
             if ( result.mismatchTexts.size() < MaxMismatchTexts )
-                result.mismatchTexts.push_back( garment.name + ": " + texts[ t ] );
-            report.AddWarning( SourceName, garment.name, texts[ t ] );
+                result.mismatchTexts.push_back( garment.GetName() + ": " + texts[ t ] );
+            report.AddWarning( SourceName, garment.GetName(), texts[ t ] );
         }
         if ( differing > texts.size() )
-            report.AddWarning( SourceName, garment.name, CORE::UInt32ToString( differing - (UInt32) texts.size() ) + " more bones differ from the body" );
+            report.AddWarning( SourceName, garment.GetName(), CORE::UInt32ToString( differing - (UInt32) texts.size() ) + " more bones differ from the body" );
 
         // the joint of every bone: the body's by name, an extra joint for a bone the body does not have
         GUCEF::vector< UInt32 > jointMap( bones.size(), 0 );
@@ -370,7 +370,7 @@ CUnrealCharacterAssembler::Assemble( const CORE::CString& characterName       ,
         }
         result.extraJoints += added;
 
-        const UInt32 holder = scene.AddNode( garment.name, (Int32) result.rootNode );
+        const UInt32 holder = scene.AddNode( garment.GetName(), (Int32) result.rootNode );
         scene.nodes[ holder ].extras.SetAttribute( ASSETCONVERTER::CLayerPenetrationValidator::PartAttribute, ASSETCONVERTER::CLayerPenetrationValidator::GarmentPart );
         result.garmentHolderNodes.push_back( holder );
         result.garmentMeshFirst.push_back( (UInt32) scene.meshes.size() );
@@ -385,17 +385,17 @@ CUnrealCharacterAssembler::Assemble( const CORE::CString& characterName       ,
             Float32 largestMove = 0.0f;
             for ( size_t m=result.garmentMeshFirst.back(); m<scene.meshes.size(); ++m )
                 for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
-                    moved += MoveIntoSharedBindPose( garment.skeleton, jointMap, result, scene, scene.meshes[ m ].subMeshes[ s ], largestMove );
+                    moved += MoveIntoSharedBindPose( garment.GetSkeleton(), jointMap, result, scene, scene.meshes[ m ].subMeshes[ s ], largestMove );
             if ( moved > 0 )
             {
-                report.AddInfo( SourceName, garment.name, CORE::UInt32ToString( moved ) + " vertices moved from the bind pose of the garment into that of the body (up to " + CORE::ToString( largestMove ) + " cm), as the engine places a garment that follows the pose of the body" );
+                report.AddInfo( SourceName, garment.GetName(), CORE::UInt32ToString( moved ) + " vertices moved from the bind pose of the garment into that of the body (up to " + CORE::ToString( largestMove ) + " cm), as the engine places a garment that follows the pose of the body" );
             }
         }
-        report.AddInfo( SourceName, garment.name, "Garment skinned onto the skeleton of " + body.mesh->name + " by joint name: " + CORE::UInt64ToString( bones.size() - missing ) + " of " + CORE::UInt64ToString( bones.size() ) + " bones matched, " +
+        report.AddInfo( SourceName, garment.GetName(), "Garment skinned onto the skeleton of " + body.mesh->GetName() + " by joint name: " + CORE::UInt64ToString( bones.size() - missing ) + " of " + CORE::UInt64ToString( bones.size() ) + " bones matched, " +
             CORE::UInt32ToString( added ) + " extra joints, " + CORE::UInt32ToString( differing ) + " bones with another parent or bind pose" );
     }
 
-    report.AddInfo( SourceName, characterName, "Character assembled from " + body.mesh->name + " and " + CORE::UInt64ToString( garments.size() ) + " garments on one skeleton of " + CORE::UInt64ToString( result.jointNodes.size() ) + " joints" );
+    report.AddInfo( SourceName, characterName, "Character assembled from " + body.mesh->GetName() + " and " + CORE::UInt64ToString( garments.size() ) + " garments on one skeleton of " + CORE::UInt64ToString( result.jointNodes.size() ) + " joints" );
     return true;
 }
 

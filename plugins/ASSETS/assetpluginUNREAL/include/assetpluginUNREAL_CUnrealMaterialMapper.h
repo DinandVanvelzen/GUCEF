@@ -57,13 +57,24 @@ namespace UNREAL {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The rule table that turns the parameters of a material into the values of a glTF material. Names of parameters are
- *  matched without case, spaces, underscores and dashes ("BaseColor_Tint" is "base color tint"). The rules cover the base
- *  colour (tint, brightness and saturation), roughness (also from a minimum and a maximum), metallic with the static
- *  switch that selects it from a packed texture, normal and occlusion strength, specular, emission, opacity, and the base
- *  properties blend mode, mask clip value and two sidedness. Texture parameters are recorded with the slot they belong to
- *  (CUnrealTextureConverter::AttachToMaterials() reads the textures and fills the slots). Everything that no rule consumed goes to the source material of the result, and one
- *  report entry names it.
+ *  Turns the outputs and parameters of a material into the values of a glTF material.
+ *
+ *  Which texture belongs to which slot, and the factor of it, comes from the material graph where it can be evaluated
+ *  (CUnrealMaterialSlotProbe): the base colour, normal, emission, roughness, metallic, occlusion and opacity. A colour
+ *  parameter is a factor only when the graph makes it one. Roughness and metallic that are no green and blue channel of
+ *  one texture, and an opacity that is not the alpha of the base colour, are recorded as a texture to build from channels.
+ *
+ *  Where the graph is not in the pack or has an expression that is not evaluated the names of the parameters tell, matched
+ *  without case, spaces, underscores and dashes ("BaseColor_Tint" is "base color tint"): the base colour (tint, brightness
+ *  and saturation), roughness (also from a minimum and a maximum), metallic with the static switch that selects it from a
+ *  packed texture, normal and occlusion strength, specular, emission, opacity, and the textures with the channel orders
+ *  occlusion-roughness-metallic, roughness-metallic-occlusion and metallic-roughness-occlusion or one texture per value.
+ *  Effect materials (unlit or additive) always go by the names. The base properties blend mode, mask clip value and two
+ *  sidedness are taken over.
+ *
+ *  Texture parameters are recorded with their slot (CUnrealTextureConverter::AttachToMaterials() reads the textures and
+ *  fills the slots). Everything that no rule consumed goes to the source material of the result, and one report entry
+ *  names it; another names the textures without a slot.
  */
 class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialMapper
 {

@@ -698,16 +698,16 @@ PerformUnrealChaosClothTests( void )
             CUnrealSkeletalMesh garment;
             CORE::CString::StringVector notes;
             ASSERT_TRUE( CUnrealOutfitConverter::ToGarment( reader, 0, garment, notes, error ) );
-            ASSERT_TRUE( garment.lods.size() == 1 && garment.lods[ 0 ].sections.size() == 2 && garment.GetVertexCount( 0 ) == 6 && garment.GetTriangleCount( 0 ) == 2 );
-            const CUnrealSkeletalMesh::SSection& second = garment.lods[ 0 ].sections[ 1 ];
-            ASSERT_TRUE( 1 == garment.lods[ 0 ].sections[ 0 ].materialIndex && 0 == second.materialIndex && 3 == second.baseVertexIndex );
-            ASSERT_TRUE( garment.lods[ 0 ].indices.size() == 6 && garment.lods[ 0 ].indices[ 4 ] == 5 && garment.lods[ 0 ].indices[ 5 ] == 4 );
-            ASSERT_TRUE( second.maxInfluences == Influences && second.boneMap.size() == Influences && garment.lods[ 0 ].uvSetCount == 2 );
+            ASSERT_TRUE( garment.GetLods().size() == 1 && garment.GetLods()[ 0 ].sections.size() == 2 && garment.GetVertexCount( 0 ) == 6 && garment.GetTriangleCount( 0 ) == 2 );
+            const CUnrealSkeletalMesh::SSection& second = garment.GetLods()[ 0 ].sections[ 1 ];
+            ASSERT_TRUE( 1 == garment.GetLods()[ 0 ].sections[ 0 ].materialIndex && 0 == second.materialIndex && 3 == second.baseVertexIndex );
+            ASSERT_TRUE( garment.GetLods()[ 0 ].indices.size() == 6 && garment.GetLods()[ 0 ].indices[ 4 ] == 5 && garment.GetLods()[ 0 ].indices[ 5 ] == 4 );
+            ASSERT_TRUE( second.maxInfluences == Influences && second.boneMap.size() == Influences && garment.GetLods()[ 0 ].uvSetCount == 2 );
             UInt32 sum = 0;
             for ( UInt32 n=0; n<Influences; ++n )
                 sum += second.vertices[ 0 ].weights[ n ];
             ASSERT_TRUE( 65535 == sum && second.boneMap[ second.vertices[ 0 ].bones[ 11 ] ] == 12 );
-            ASSERT_TRUE( second.vertices[ 2 ].position[ 2 ] == 105.0f && second.vertices[ 0 ].colour[ 1 ] == 128 && garment.lods[ 0 ].sections[ 0 ].vertices[ 0 ].uv[ 1 ][ 0 ] == 0.5f );
+            ASSERT_TRUE( second.vertices[ 2 ].position[ 2 ] == 105.0f && second.vertices[ 0 ].colour[ 1 ] == 128 && garment.GetLods()[ 0 ].sections[ 0 ].vertices[ 0 ].uv[ 1 ][ 0 ] == 0.5f );
         }
         catch ( ... )
         {
@@ -760,8 +760,8 @@ PerformUnrealChaosClothTests( void )
             CUnrealSkeletalMesh garment;
             CORE::CString::StringVector notes;
             ASSERT_TRUE( CUnrealOutfitConverter::ToGarment( reader, 0, garment, notes, error ) );
-            ASSERT_TRUE( "OA_Test" == garment.name && 1 == garment.lods.size() && 1 == garment.lods[ 0 ].sections.size() && 4 == garment.GetVertexCount( 0 ) && 2 == garment.GetTriangleCount( 0 ) );
-            ASSERT_TRUE( 0 == garment.lods[ 0 ].sections[ 0 ].materialIndex && 2 == garment.lods[ 0 ].sections[ 0 ].maxInfluences );
+            ASSERT_TRUE( "OA_Test" == garment.GetName() && 1 == garment.GetLods().size() && 1 == garment.GetLods()[ 0 ].sections.size() && 4 == garment.GetVertexCount( 0 ) && 2 == garment.GetTriangleCount( 0 ) );
+            ASSERT_TRUE( 0 == garment.GetLods()[ 0 ].sections[ 0 ].materialIndex && 2 == garment.GetLods()[ 0 ].sections[ 0 ].maxInfluences );
 
             // imported on its own: the garment on its own skeleton with its cloth
             CAssetScene scene;
@@ -956,9 +956,10 @@ PerformUnrealChaosClothTests( void )
             bones[ 0 ].rotation[ 3 ] = 1.0;
             bones[ 0 ].scale[ 0 ] = bones[ 0 ].scale[ 1 ] = bones[ 0 ].scale[ 2 ] = 1.0;
             CUnrealSkeletalMesh same, other;
-            same.name = other.name = "SKM_Body";
-            same.skeleton.SetBones( bones );
-            other.skeleton.SetBones( bones );
+            same.SetName( "SKM_Body" );
+            other.SetName( "SKM_Body" );
+            same.GetSkeleton().SetBones( bones );
+            other.GetSkeleton().SetBones( bones );
             CUnrealSkeletalMesh::SLod lod;
             lod.sections.resize( 1 );
             lod.sections[ 0 ].boneMap.push_back( 0 );
@@ -978,21 +979,21 @@ PerformUnrealChaosClothTests( void )
                     vertex.position[ c ] = (Float32) t[ c ];
                 lodOther.sections[ 0 ].vertices.push_back( vertex );
             }
-            same.lods.push_back( lod );
-            other.lods.push_back( lodOther );
+            same.GetLods().push_back( lod );
+            other.GetLods().push_back( lodOther );
 
             CUnrealOutfitConverter::CResizeField field;
             CUnrealOutfitResizer::SPlan plan;
             CORE::CString refusal;
-            ASSERT_TRUE( CUnrealOutfitResizer::Prepare( reader.GetOutfitCollection(), false, same, same.skeleton, field, plan, refusal ) );
+            ASSERT_TRUE( CUnrealOutfitResizer::Prepare( reader.GetOutfitCollection(), false, same, same.GetSkeleton(), field, plan, refusal ) );
             ASSERT_TRUE( !plan.resize && 6 == plan.sampleCount && plan.largestDisplacement < 1e-4 && 0 == plan.bodyPart );
-            ASSERT_TRUE( CUnrealOutfitResizer::Prepare( reader.GetOutfitCollection(), false, other, other.skeleton, field, plan, refusal ) );
+            ASSERT_TRUE( CUnrealOutfitResizer::Prepare( reader.GetOutfitCollection(), false, other, other.GetSkeleton(), field, plan, refusal ) );
             ASSERT_TRUE( plan.resize && plan.largestDisplacement > 1.0 );
 
             // a garment vertex at a corner of the body with the normal up and tangents along x and y
             CUnrealSkeletalMesh garment;
-            garment.name = "G";
-            garment.skeleton.SetBones( bones );
+            garment.SetName( "G" );
+            garment.GetSkeleton().SetBones( bones );
             CUnrealSkeletalMesh::SLod garmentLod;
             garmentLod.sections.resize( 1 );
             CUnrealSkeletalMesh::SVertex vertex;
@@ -1003,9 +1004,9 @@ PerformUnrealChaosClothTests( void )
             vertex.tangentZ[ 2 ] = 1.0f;
             vertex.tangentZ[ 3 ] = 1.0f;
             garmentLod.sections[ 0 ].vertices.push_back( vertex );
-            garment.lods.push_back( garmentLod );
+            garment.GetLods().push_back( garmentLod );
             CUnrealOutfitResizer::ResizeGarment( field, garment );
-            const CUnrealSkeletalMesh::SVertex& moved = garment.lods[ 0 ].sections[ 0 ].vertices[ 0 ];
+            const CUnrealSkeletalMesh::SVertex& moved = garment.GetLods()[ 0 ].sections[ 0 ].vertices[ 0 ];
             Float64 expected[ 3 ], at[ 3 ] = { 5.0, 5.0, 105.0 };
             TargetOf( at, expected );
             for ( UInt32 c=0; c<3; ++c )
@@ -1017,14 +1018,14 @@ PerformUnrealChaosClothTests( void )
             ASSERT_TRUE( Near( moved.tangentZ[ 0 ], -0.09 / normalLength, 1e-3 ) && Near( moved.tangentZ[ 1 ], 0.0, 1e-3 ) && Near( moved.tangentZ[ 2 ], 0.99 / normalLength, 1e-3 ) && Near( moved.tangentZ[ 3 ], 1.0, 1e-6 ) );
 
             // refusals by name
-            ASSERT_FALSE( CUnrealOutfitResizer::Prepare( reader.GetOutfitCollection(), true, other, other.skeleton, field, plan, refusal ) );
+            ASSERT_FALSE( CUnrealOutfitResizer::Prepare( reader.GetOutfitCollection(), true, other, other.GetSkeleton(), field, plan, refusal ) );
             ASSERT_TRUE( refusal.HasSubstr( "custom resizing" ) >= 0 );
             CUnrealManagedArrayCollection empty;
-            ASSERT_FALSE( CUnrealOutfitResizer::Prepare( empty, false, other, other.skeleton, field, plan, refusal ) );
+            ASSERT_FALSE( CUnrealOutfitResizer::Prepare( empty, false, other, other.GetSkeleton(), field, plan, refusal ) );
             ASSERT_TRUE( refusal.HasSubstr( "no body part" ) >= 0 );
             CUnrealSkeletalMesh smaller = other;
-            smaller.lods[ 0 ].sections[ 0 ].vertices.resize( 4 );
-            ASSERT_FALSE( CUnrealOutfitResizer::Prepare( reader.GetOutfitCollection(), false, smaller, smaller.skeleton, field, plan, refusal ) );
+            smaller.GetLods()[ 0 ].sections[ 0 ].vertices.resize( 4 );
+            ASSERT_FALSE( CUnrealOutfitResizer::Prepare( reader.GetOutfitCollection(), false, smaller, smaller.GetSkeleton(), field, plan, refusal ) );
             ASSERT_TRUE( refusal.HasSubstr( "another topology" ) >= 0 );
 
             // the part is the one whose skeletal mesh names the body, else the first

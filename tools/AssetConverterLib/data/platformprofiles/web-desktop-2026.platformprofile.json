@@ -1,0 +1,64 @@
+{
+    "defaults": {
+        "cookProfile": "web",
+        "image": {
+            "maxSize": 2048
+        },
+        "video": {
+            "format": "webm:vp9",
+            "maxFps": 30,
+            "maxHeight": 1080,
+            "maxWidth": 1920
+        }
+    },
+    "displayName": "Web browser on a PC",
+    "extends": "web-base",
+    "facts": {
+        "cpu": {
+            "cores": 4,
+            "threads": 8
+        },
+        "display": {
+            "height": 1080,
+            "refreshHz": 60,
+            "width": 1920
+        },
+        "gpu": {
+            "textureFamilies": [
+                "s3tc"
+            ]
+        },
+        "memory": {
+            "applicationMiB": 2048,
+            "totalMiB": 8192
+        },
+        "storage": {
+            "installBudgetMiB": 512,
+            "readMiBPerSecond": 10
+        },
+        "videoDecoders": [
+            {
+                "codec": "vp9",
+                "hardware": false,
+                "maxFps": 30,
+                "maxHeight": 1080,
+                "maxWidth": 1920
+            }
+        ]
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "web-desktop-2026",
+    "ratios": {
+        "video": {
+            "kilobitsPerSecond": 6000
+        }
+    },
+    "sources": {
+        "facts.gpu.textureFamilies": {
+            "kind": "source",
+            "ref": "https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/Using_Extensions"
+        }
+    },
+    "year": 2026
+}

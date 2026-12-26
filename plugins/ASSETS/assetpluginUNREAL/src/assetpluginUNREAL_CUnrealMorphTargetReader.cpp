@@ -293,15 +293,15 @@ CUnrealMorphTargetReader::ReadAll( CUnrealPackage& package, UInt32 meshExportInd
 
     m_error = CORE::CString();
     m_notes.clear();
-    mesh.morphTargets.clear();
+    mesh.GetMorphTargets().clear();
     if ( !package.IsExportRangeValid( meshExportIndex ) )
         return 0;
 
     GUCEF::vector< UInt32 > exportIndices;
     UInt32 external = 0;
-    for ( size_t i=0; i<mesh.morphTargetObjects.size(); ++i )
+    for ( size_t i=0; i<mesh.GetMorphTargetObjects().size(); ++i )
     {
-        const CUnrealPackageIndex& reference = mesh.morphTargetObjects[ i ];
+        const CUnrealPackageIndex& reference = mesh.GetMorphTargetObjects()[ i ];
         if ( reference.IsExport() && package.IsExportRangeValid( reference.ToExportIndex() ) )
             exportIndices.push_back( reference.ToExportIndex() );
         else
@@ -329,7 +329,7 @@ CUnrealMorphTargetReader::ReadAll( CUnrealPackage& package, UInt32 meshExportInd
         }
         if ( target.lods.empty() )
             continue;
-        mesh.morphTargets.push_back( target );
+        mesh.GetMorphTargets().push_back( target );
         ++read;
     }
     m_error = CORE::CString();

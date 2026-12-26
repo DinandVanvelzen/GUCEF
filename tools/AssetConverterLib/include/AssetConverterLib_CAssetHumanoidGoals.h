@@ -30,10 +30,10 @@
 #define GUCEF_ANIMATION_CANIMATIONCLIP_H
 #endif /* GUCEF_ANIMATION_CANIMATIONCLIP_H ? */
 
-#ifndef ASSETCONVERTERLIB_CASSETMUSCLECLIPBUILDER_H
-#include "AssetConverterLib_CAssetMuscleClipBuilder.h"
-#define ASSETCONVERTERLIB_CASSETMUSCLECLIPBUILDER_H
-#endif /* ASSETCONVERTERLIB_CASSETMUSCLECLIPBUILDER_H ? */
+#ifndef ASSETCONVERTERLIB_MACROS_H
+#include "AssetConverterLib_macros.h"
+#define ASSETCONVERTERLIB_MACROS_H
+#endif /* ASSETCONVERTERLIB_MACROS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -51,33 +51,27 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Makes the foot goal tracks of a role space clip made of a Unity humanoid muscle space clip.
+ *  Carries the foot goal tracks of a role space clip made of a humanoid muscle space clip through the root motion
+ *  extraction.
  *
- *  The scalar tracks "LeftFootT.x", ".y", ".z" (and the right foot's) that the muscle decode keeps are positions of the
- *  feet in the space of the body position of the Animator, in units of the height of the source. The role space clip
- *  stores the translation of its root role relative to the place of that role in the reference pose, in the profile
- *  frame, and a clip that has the motion of its root extracted (CAssetRootMotionExtractor) stores what is left. A goal
- *  is carried the same way: its position in the profile frame, the extracted motion taken out (turned by the extracted
- *  yaw and moved by the extracted translation), minus the place of the root role. The result is written as the scalar
- *  tracks "LeftFootGoal.x" .. "RightFootGoal.z" that ANIMATION::CHumanoidFootIk puts the feet on. The tracks the muscle
- *  decode kept stay in the clip.
- *
- *  Unity does not document the space of the goals; this reading (the space of the body position) has not been
- *  validated against a reference.
+ *  The muscle decode (ANIMATION::CMuscleSpaceDecoder) writes the goals of a foot as the scalar tracks
+ *  "LeftFootGoal.x" .. "RightFootGoal.z" that ANIMATION::CHumanoidFootIk puts the feet on: offsets of the foot joint
+ *  from the reference position of the root role, as the translation of that role is one. A clip that has the motion of
+ *  its root extracted (CAssetRootMotionExtractor) stores what is left of that translation, and the goals have to lose
+ *  the same motion: turned back by the extracted yaw and moved back by the extracted translation.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CAssetHumanoidGoals
 {
     public:
 
     /**
-     *  Adds the goal tracks of the feet that have all three position curves in the clip. Call it with the clip as the
-     *  root motion extraction left it.
+     *  Takes the extracted root motion of the clip out of its foot goal tracks. Call it with the clip as the root motion
+     *  extraction left it, once.
      *
-     *  @param builder  the builder that made the clip: the mirror of the muscle space and the place of the root role
-     *  @param clip     the role space clip, receives the goal tracks
-     *  @return the number of feet that got goal tracks
+     *  @param rootPlace    the place of the root role in the reference pose, in the profile frame and in units of its height
+     *  @return the number of feet that have goal tracks
      */
-    static UInt32 AddFootGoals( const CAssetMuscleClipBuilder& builder, ANIMATION::CAnimationClip& clip );
+    static UInt32 RemoveRootMotion( const MATH::TFloat32Vector3D& rootPlace, ANIMATION::CAnimationClip& clip );
 
     private:
 

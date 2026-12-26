@@ -1,0 +1,72 @@
+{
+    "defaults": {
+        "video": {
+            "format": "webm:vp9",
+            "maxFps": 30,
+            "maxHeight": 1440,
+            "maxWidth": 2560
+        }
+    },
+    "displayName": "Xbox Series S",
+    "extends": "console-base",
+    "facts": {
+        "cpu": {
+            "cores": 8,
+            "maxClockMHz": 3600,
+            "threads": 16
+        },
+        "display": {
+            "height": 1440,
+            "refreshHz": 120,
+            "width": 2560
+        },
+        "gpu": {
+            "apis": [
+                "d3d12"
+            ]
+        },
+        "memory": {
+            "applicationMiB": 8192,
+            "totalMiB": 10240
+        },
+        "storage": {
+            "installBudgetMiB": 51200,
+            "readMiBPerSecond": 2400
+        },
+        "videoDecoders": [
+            {
+                "codec": "vp9",
+                "hardware": false,
+                "maxFps": 30,
+                "maxHeight": 1440,
+                "maxWidth": 2560
+            }
+        ]
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "xbox-series-s-2020",
+    "platforms": [
+        "xboxseries"
+    ],
+    "ratios": {
+        "video": {
+            "kilobitsPerSecond": 12000
+        }
+    },
+    "sources": {
+        "facts.display.height": {
+            "kind": "source",
+            "ref": "https://www.xbox.com/en-us/consoles/xbox-series-s"
+        },
+        "facts.display.width": {
+            "kind": "source",
+            "ref": "https://www.xbox.com/en-us/consoles/xbox-series-s"
+        },
+        "facts.memory.totalMiB": {
+            "kind": "source",
+            "ref": "https://www.xbox.com/en-us/consoles/xbox-series-s"
+        }
+    },
+    "year": 2020
+}

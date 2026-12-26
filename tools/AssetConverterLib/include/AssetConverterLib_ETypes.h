@@ -115,6 +115,8 @@ enum EAssetKind
     ASSETKIND_RETARGETER     ,   /**< a retargeter between two IK rigs: "<name>.retargeter.<codec>", "format": "retargeter" */
     ASSETKIND_RIG_PROGRAM    ,   /**< a rig program (a compiled control rig): "<name>.rigprogram.<codec>", "format": "rigprogram" */
     ASSETKIND_PHYSICAL_MATERIAL ,   /**< a physical material: "<name>.gupphysmat.<codec>", "format": "gupphysmat" */
+    ASSETKIND_VIDEO             ,   /**< moving pictures, with or without sound: webm, mkv, mp4, ogv and others */
+    ASSETKIND_VECTOR            ,   /**< a vector drawing: .gupvgfx, svg */
 
     ASSETKIND_COUNT
 };

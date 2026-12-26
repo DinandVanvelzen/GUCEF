@@ -1,0 +1,38 @@
+{
+    "format": "gucef-pack-script",
+    "formatVersion": 1,
+    "parameters": {
+        "project": "example.packproject.json",
+        "variant": "desktop/modern"
+    },
+    "steps": [
+        {
+            "op": "packproject_csv_import",
+            "with": {
+                "apply": true,
+                "file": "needs.csv",
+                "project": "${project}"
+            }
+        },
+        {
+            "id": "plan",
+            "op": "packproject_plan",
+            "with": {
+                "project": "${project}",
+                "variants": [
+                    "${variant}"
+                ]
+            }
+        },
+        {
+            "op": "packproject_build",
+            "unless": "${plan.problemCount}",
+            "with": {
+                "project": "${project}",
+                "variants": [
+                    "${variant}"
+                ]
+            }
+        }
+    ]
+}

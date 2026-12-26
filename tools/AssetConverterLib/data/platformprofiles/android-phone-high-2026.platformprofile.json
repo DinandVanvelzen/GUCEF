@@ -1,0 +1,52 @@
+{
+    "defaults": {
+        "video": {
+            "format": "webm:vp9",
+            "maxFps": 30,
+            "maxHeight": 1080,
+            "maxWidth": 1920
+        }
+    },
+    "displayName": "Android phone, high end",
+    "extends": "android-phone-base",
+    "facts": {
+        "cpu": {
+            "cores": 8,
+            "maxClockMHz": 3300,
+            "performanceCores": 4,
+            "threads": 8
+        },
+        "display": {
+            "height": 2400,
+            "refreshHz": 120,
+            "width": 1080
+        },
+        "memory": {
+            "applicationMiB": 4096,
+            "totalMiB": 12288
+        },
+        "storage": {
+            "installBudgetMiB": 4096,
+            "readMiBPerSecond": 1500
+        },
+        "videoDecoders": [
+            {
+                "codec": "vp9",
+                "hardware": true,
+                "maxFps": 60,
+                "maxHeight": 2160,
+                "maxWidth": 3840
+            }
+        ]
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "android-phone-high-2026",
+    "ratios": {
+        "video": {
+            "kilobitsPerSecond": 6000
+        }
+    },
+    "tier": "high",
+    "year": 2026
+}

@@ -1,0 +1,134 @@
+/*
+ *  AssetConverterLib: how a mesh is reduced to fewer triangles
+ *
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+#ifndef ASSETCONVERTERLIB_CMESHSIMPLIFYSETTINGS_H
+#define ASSETCONVERTERLIB_CMESHSIMPLIFYSETTINGS_H
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      INCLUDES                                                           //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+#ifndef GUCEF_CORE_CDATANODE_H
+#include "CDataNode.h"
+#define GUCEF_CORE_CDATANODE_H
+#endif /* GUCEF_CORE_CDATANODE_H ? */
+
+#ifndef ASSETCONVERTERLIB_MACROS_H
+#include "AssetConverterLib_macros.h"
+#define ASSETCONVERTERLIB_MACROS_H
+#endif /* ASSETCONVERTERLIB_MACROS_H ? */
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace GUCEF {
+namespace ASSETCONVERTER {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      CLASSES                                                            //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+/**
+ *  How CMeshSimplifier reduces a mesh. As settings ("SimplifyMeshes" in the rules, the presets and the overrides of a pack):
+ *
+ *      "SimplifyMeshes": { "ratio": 0.25, "maxDeviation": 0.01, "foliage": "auto" }
+ *
+ *  What ends the reduction, of which one has to be given; the first that is met counts:
+ *  - triangles: the triangles that the whole asset may have; every mesh gets its share.
+ *  - ratio: the part of the triangles of every mesh that stays, above 0 and below 1.
+ *  - maxDeviation: how far the surface may move, as a part of the largest side of the mesh; normals and texture count too. For the cards of foliage it is the
+ *    distance between two cards that become one.
+ *
+ *  What it takes care of:
+ *  - minTriangles: a mesh with fewer triangles stays as it is.
+ *  - normalWeight, uvWeight, colourWeight, skinWeight, morphWeight: what a change of the shading, of the place of the texture, of the
+ *    vertex colours, of the influences of the joints and of the shape of the morph targets costs in proportion to one of the surface.
+ *  - lockBorders: the vertices of open edges stay where they are: for the parts of something that has to fit together.
+ *  - removeParts: small loose parts may go.
+ *  - crossSeams: hard edges and seams of the texture may go when the target is not met or costs much more otherwise. The triangles over a
+ *    seam get texture coordinates of one side of it (CLevelTextureFitter).
+ *  - foliage: "auto" reduces submeshes of many small loose cards with a masked, blended or double sided material as leaves, "on" all submeshes
+ *    of loose cards, "off" none. Two leaves become a larger one, so that the crown stays as dense; without it leaves
+ *    would only go. For fences and signs of loose cards "off" is right.
+ *  - maxCardScale: how much larger a leaf may get than it was.
+ */
+class ASSETCONVERTERLIB_PUBLIC_CPP CMeshSimplifySettings
+{
+    public:
+
+    enum EFoliage
+    {
+        FOLIAGE_AUTO = 0,
+        FOLIAGE_ON,
+        FOLIAGE_OFF
+    };
+    typedef enum EFoliage TFoliage;
+
+    UInt32 triangles;           /**< 0: not given */
+    Float32 ratio;              /**< 0: not given */
+    Float32 maxDeviation;       /**< 0: not given */
+    UInt32 minTriangles;
+    Float32 normalWeight;
+    Float32 uvWeight;
+    Float32 colourWeight;
+    Float32 skinWeight;
+    Float32 morphWeight;
+    bool lockBorders;
+    bool removeParts;
+    bool crossSeams;
+    TFoliage foliage;
+    Float32 maxCardScale;
+
+    CMeshSimplifySettings( void );
+
+    ~CMeshSimplifySettings();
+
+    /** Whether something ends the reduction: without it there is none */
+    bool HasTarget( void ) const;
+
+    /** The triangles that stay of a mesh with 'meshTriangles' of the 'assetTriangles' of its asset; 0 when only the deviation ends the reduction */
+    UInt32 GetTargetTriangles( UInt32 meshTriangles, UInt32 assetTriangles ) const;
+
+    void Serialize( CORE::CDataNode& node ) const;
+
+    /** Reads what the node has over the values there are; false, with the problem, for a value that is not allowed. The values are the allowed ones then */
+    bool Deserialize( const CORE::CDataNode& node, CORE::CString& problem );
+
+    static CORE::CString FoliageToString( TFoliage foliage );
+    static bool StringToFoliage( const CORE::CString& text, TFoliage& foliage );
+};
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+}; /* namespace ASSETCONVERTER */
+}; /* namespace GUCEF */
+
+/*-------------------------------------------------------------------------*/
+
+#endif /* ASSETCONVERTERLIB_CMESHSIMPLIFYSETTINGS_H ? */

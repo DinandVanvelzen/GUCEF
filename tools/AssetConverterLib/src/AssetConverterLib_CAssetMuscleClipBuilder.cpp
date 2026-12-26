@@ -27,10 +27,25 @@
 #define GUCEF_ANIMATION_CANIMATIONCLIP_H
 #endif /* GUCEF_ANIMATION_CANIMATIONCLIP_H ? */
 
+#ifndef GUCEF_ANIMATION_CREFERENCEPOSESOLVER_H
+#include "gucefANIMATION_CReferencePoseSolver.h"
+#define GUCEF_ANIMATION_CREFERENCEPOSESOLVER_H
+#endif /* GUCEF_ANIMATION_CREFERENCEPOSESOLVER_H ? */
+
+#ifndef GUCEF_ANIMATION_CRIGMAPPING_H
+#include "gucefANIMATION_CRigMapping.h"
+#define GUCEF_ANIMATION_CRIGMAPPING_H
+#endif /* GUCEF_ANIMATION_CRIGMAPPING_H ? */
+
 #ifndef GUCEF_ANIMATION_CRIGPROFILE_H
 #include "gucefANIMATION_CRigProfile.h"
 #define GUCEF_ANIMATION_CRIGPROFILE_H
 #endif /* GUCEF_ANIMATION_CRIGPROFILE_H ? */
+
+#ifndef GUCEF_ANIMATION_CSKELETONDEFINITIONBUILDER_H
+#include "gucefANIMATION_CSkeletonDefinitionBuilder.h"
+#define GUCEF_ANIMATION_CSKELETONDEFINITIONBUILDER_H
+#endif /* GUCEF_ANIMATION_CSKELETONDEFINITIONBUILDER_H ? */
 
 #include "AssetConverterLib_CAssetMuscleClipBuilder.h"
 
@@ -64,6 +79,9 @@ typedef ANIMATION::CMuscleSpaceDecoder::TFloat32Vector TNumberVector;
 
 /** Times closer than this are the same time */
 const Float32 TimeTolerance = 1.0e-5f;
+
+/** The cosine of the angle within which a bone points along the direction of its role */
+const Float32 AlongDirection = 0.99999f;
 
 bool
 IsFiniteNumber( Float32 value )
@@ -159,6 +177,65 @@ void
 CopyKey( const TCurve& source, UInt32 key, Float32 time, TCurve& result )
 {
     PushKey( result, time, source.values[ key ], source.inSlopes[ key ], source.outSlopes[ key ], source.IsStepped( key ) );
+}
+
+/** Three finite numbers of a member; false, leaving 'numbers' unchanged, for anything else */
+bool
+ReadNumbers( const CORE::CDataNode& node, const char* name, Float32* numbers, UInt32 count )
+{GUCEF_TRACE;
+
+    TNumberVector read;
+    ReadNumberArray( node.FindChild( name ), read );
+    if ( read.size() != count )
+        return false;
+    for ( UInt32 i=0; i<count; ++i )
+        if ( !IsFiniteNumber( read[ i ] ) )
+            return false;
+    for ( UInt32 i=0; i<count; ++i )
+        numbers[ i ] = read[ i ];
+    return true;
+}
+
+/** The role a bone entry of an avatar states, or else the hint of the scene for the bone */
+CORE::CString
+RoleOfBone( const CORE::CDataNode& bone, const CORE::CDataNode* roleHints )
+{GUCEF_TRACE;
+
+    const CORE::CString role = bone.GetAttributeValueOrChildValueByName( "role" ).AsString();
+    if ( !role.IsNULLOrEmpty() || GUCEF_NULL == roleHints )
+        return role;
+    return roleHints->GetAttributeValueOrChildValueByName( bone.GetAttributeValueOrChildValueByName( "bone" ).AsString() ).AsString();
+}
+
+/** The pose of an avatar as a skeleton in the right-handed space whose X axis is mirrored against the source */
+bool
+ReadAvatarSkeleton( const CORE::CDataNode& entries, ANIMATION::CSkeletonDefinition& skeleton )
+{GUCEF_TRACE;
+
+    typedef GUCEF::map< CORE::CString, UInt32 > TNameMap;
+    TNameMap indices;
+    UInt32 count = 0;
+    for ( CORE::CDataNode::const_iterator e = entries.ConstBegin(); e != entries.ConstEnd(); ++e, ++count )
+        if ( !indices.insert( TNameMap::value_type( (*e)->GetAttributeValueOrChildValueByName( "name" ).AsString(), count ) ).second )
+            return false;
+    ANIMATION::CSkeletonDefinitionBuilder builder;
+    builder.SetId( "avatar" );
+    for ( CORE::CDataNode::const_iterator e = entries.ConstBegin(); e != entries.ConstEnd(); ++e )
+    {
+        Float32 position[ 3 ];
+        Float32 rotation[ 4 ];
+        Float32 scale[ 3 ] = { 1.0f, 1.0f, 1.0f };
+        if ( !ReadNumbers( *(*e), "position", position, 3 ) || !ReadNumbers( *(*e), "rotation", rotation, 4 ) )
+            return false;
+        ReadNumbers( *(*e), "scale", scale, 3 );
+        MATH::TFloat32Transform3D local;
+        local.position = MATH::TFloat32Vector3D( -position[ 0 ], position[ 1 ], position[ 2 ] );
+        local.rotation = MATH::TFloat32Quaternion::FromXYZW( rotation[ 0 ], -rotation[ 1 ], -rotation[ 2 ], rotation[ 3 ] );
+        local.scale = MATH::TFloat32Vector3D( scale[ 0 ], scale[ 1 ], scale[ 2 ] );
+        TNameMap::const_iterator parent = indices.find( (*e)->GetAttributeValueOrChildValueByName( "parent" ).AsString() );
+        builder.AddBone( (*e)->GetAttributeValueOrChildValueByName( "name" ).AsString(), parent != indices.end() ? (Int32) (*parent).second : -1, local );
+    }
+    return builder.Build( skeleton );
 }
 
 /** Whether the curve of a name turns a muscle or places the body */
@@ -257,6 +334,7 @@ CAssetMuscleClipBuilder::CAssetMuscleClipBuilder( void )
     , m_profile()
     , m_avatarLimits( 0 )
     , m_hasAvatar( false )
+    , m_hasAvatarPose( false )
 {GUCEF_TRACE;
 
 }
@@ -271,6 +349,7 @@ CAssetMuscleClipBuilder::Bind( const CAssetScene& scene                         
 
     m_avatarLimits = 0;
     m_hasAvatar = false;
+    m_hasAvatarPose = false;
     m_profile = ANIMATION::TRigProfilePtr();
 
     ANIMATION::CMuscleTable table;
@@ -301,15 +380,14 @@ CAssetMuscleClipBuilder::Bind( const CAssetScene& scene                         
     if ( GUCEF_NULL == bones )
         return true;
     const CORE::CDataNode* roleHints = scene.rig.FindChild( "roles" );
+    m_hasAvatarPose = BindAvatarPose( *avatar, roleHints, profiles );
     for ( CORE::CDataNode::const_iterator b = bones->ConstBegin(); b != bones->ConstEnd(); ++b )
     {
         const CORE::CDataNode& bone = *(*b);
         const CORE::CDataNode* limit = bone.FindChild( "limit" );
         if ( GUCEF_NULL == limit )
             continue;
-        CORE::CString role = bone.GetAttributeValueOrChildValueByName( "role" ).AsString();
-        if ( role.IsNULLOrEmpty() && GUCEF_NULL != roleHints )
-            role = roleHints->GetAttributeValueOrChildValueByName( bone.GetAttributeValueOrChildValueByName( "bone" ).AsString() ).AsString();
+        const CORE::CString role = RoleOfBone( bone, roleHints );
         TNumberVector minimum, maximum, center;
         ReadNumberArray( limit->FindChild( "min" ), minimum );
         ReadNumberArray( limit->FindChild( "max" ), maximum );
@@ -331,6 +409,87 @@ CAssetMuscleClipBuilder::Bind( const CAssetScene& scene                         
         }
     }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetMuscleClipBuilder::BindAvatarPose( const CORE::CDataNode& avatar                   ,
+                                         const CORE::CDataNode* roleHints                ,
+                                         const ANIMATION::CRigProfileRegistry& profiles  )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* entries = avatar.FindChild( "skeleton" );
+    const CORE::CDataNode* bones = avatar.FindChild( "bones" );
+    ANIMATION::CSkeletonDefinition skeleton;
+    if ( GUCEF_NULL == entries || GUCEF_NULL == bones || !entries->HasChildren() || !ReadAvatarSkeleton( *entries, skeleton ) )
+        return false;
+
+    ANIMATION::CRigMapping mapping;
+    ANIMATION::CRigMapping::SBinding& binding = mapping.GetOrAddBinding( m_profile->id );
+    binding.partial = true;
+    for ( CORE::CDataNode::const_iterator b = bones->ConstBegin(); b != bones->ConstEnd(); ++b )
+    {
+        const CORE::CString bone = (*b)->GetAttributeValueOrChildValueByName( "bone" ).AsString();
+        const CORE::CString role = RoleOfBone( *(*b), roleHints );
+        if ( m_profile->FindRole( role ) >= 0 && skeleton.FindBone( bone ) >= 0 )
+            binding.roles[ role ] = bone;
+    }
+    ANIMATION::CReferencePoseSolver::SAxes axes;
+    if ( binding.roles.empty() || !ANIMATION::CReferencePoseSolver().Solve( skeleton, profiles, axes, mapping ) )
+        return false;
+    ANIMATION::CReferencePoseSolver::TTransformVector bind;
+    ANIMATION::CReferencePoseSolver::TTransformVector model;
+    ANIMATION::CReferencePoseSolver::GetReferenceModelPose( skeleton, ANIMATION::CRigMapping::TCorrectionMap(), bind );
+    ANIMATION::CReferencePoseSolver::GetReferenceModelPose( skeleton, mapping.referenceCorrections, model );
+
+    // roles come parent-first: a role without a bone keeps the turn of the role above it
+    const UInt32 roleCount = m_profile->GetRoleCount();
+    ANIMATION::CMuscleBodyModel::TReferenceVector reference( roleCount );
+    GUCEF::vector< Int32 > boneOfRole( roleCount, -1 );
+    const ANIMATION::CRigMapping::TRoleToBoneMap& roles = mapping.bindings[ 0 ].roles;
+    for ( UInt32 r=0; r<roleCount; ++r )
+    {
+        const ANIMATION::CRigRole& role = m_profile->GetRole( r );
+        const Int32 above = role.parent.IsNULLOrEmpty() ? -1 : m_profile->FindRole( role.parent );
+        ANIMATION::CRigMapping::TRoleToBoneMap::const_iterator mapped = roles.find( role.id );
+        if ( mapped == roles.end() )
+        {
+            if ( above >= 0 )
+                reference[ r ].SetAlignment( reference[ above ].GetAlignment() );
+            continue;
+        }
+        const UInt32 bone = (UInt32) skeleton.FindBone( (*mapped).second );
+        boneOfRole[ r ] = (Int32) bone;
+        reference[ r ].SetIsKnown( true );
+        reference[ r ].SetPosition( MATH::TFloat32Vector3D( bind[ bone ].position.x, bind[ bone ].position.y, bind[ bone ].position.z ) );
+        reference[ r ].SetAlignment( ( model[ bone ].rotation * bind[ bone ].rotation.Inverse() ).Normalized() );
+        reference[ r ].SetIsAimed( mapping.referenceCorrections.find( (*mapped).second ) != mapping.referenceCorrections.end() );
+
+        // a bone that needs no turn of its own has no correction, yet the bone above it points along its role
+        for ( Int32 a = above; a >= 0; a = m_profile->GetRole( (UInt32) a ).parent.IsNULLOrEmpty() ? -1 : m_profile->FindRole( m_profile->GetRole( (UInt32) a ).parent ) )
+        {
+            if ( boneOfRole[ a ] < 0 )
+                continue;
+            const MATH::TFloat32Vector3D& from = model[ boneOfRole[ a ] ].position;
+            const MATH::TFloat32Vector3D& to = model[ bone ].position;
+            const MATH::TFloat32Vector3D pointing( to.x - from.x, to.y - from.y, to.z - from.z );
+            const MATH::TFloat32Vector3D& direction = m_profile->GetRole( (UInt32) a ).direction;
+            if ( pointing.Dot( direction ) > AlongDirection * pointing.GetLength() * direction.GetLength() )
+                reference[ a ].SetIsAimed( true );
+            break;
+        }
+    }
+    return m_decoder.SetReferencePose( reference );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetMuscleClipBuilder::HasAvatarPose( void ) const
+{GUCEF_TRACE;
+
+    return m_hasAvatarPose;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -370,18 +529,6 @@ CAssetMuscleClipBuilder::GetRootPlace( void ) const
     if ( m_decoder.GetTable().GetMirrorX() )
         place.x = -place.x;
     return place;
-}
-
-/*-------------------------------------------------------------------------*/
-
-MATH::TFloat32Vector3D
-CAssetMuscleClipBuilder::GetRolePosition( const MATH::TFloat32Vector3D& musclePosition ) const
-{GUCEF_TRACE;
-
-    MATH::TFloat32Vector3D position = musclePosition;
-    if ( m_decoder.GetTable().GetMirrorX() )
-        position.x = -position.x;
-    return position;
 }
 
 /*-------------------------------------------------------------------------*/

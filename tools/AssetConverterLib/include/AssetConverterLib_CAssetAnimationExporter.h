@@ -96,7 +96,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetAnimationExporter
     static const CORE::CString FactsName;           /**< "animation": the member of CAssetScene::rig and of "rig" in the sidecar */
     static const CORE::CString SkeletonSuffix;      /**< ".gucskel.json" */
     static const CORE::CString ClipFolderSuffix;    /**< ".clips" */
-    static const UInt32 Version = 4;
+    static const UInt32 Version = 5;
 
     struct ASSETCONVERTERLIB_PUBLIC_CPP SSettings
     {

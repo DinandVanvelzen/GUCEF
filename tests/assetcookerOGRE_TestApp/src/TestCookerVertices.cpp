@@ -38,6 +38,11 @@
 #define ASSETCONVERTERLIB_CINDEXORDEROPTIMISER_H
 #endif /* ASSETCONVERTERLIB_CINDEXORDEROPTIMISER_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRE_CMESHCOOKER_H
+#include "assetcookerOGRE_CMeshCooker.h"
+#define GUCEF_ASSETCOOKER_OGRE_CMESHCOOKER_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CMESHCOOKER_H ? */
+
 #include "TestCookerScenes.h"
 #include "TestCookerSupport.h"
 #include "TestCookerVertices.h"
@@ -64,6 +69,31 @@ using namespace GUCEF::ASSETCONVERTER;
 namespace {
 
 const Ogre::String VertexGroup = "CookerVertices";
+
+/*-------------------------------------------------------------------------*/
+
+/** A vertex declaration that COwnBuffers made */
+class COwnDeclaration : public Ogre::VertexDeclaration
+{
+    public:
+
+    COwnDeclaration( void ) {}
+    virtual ~COwnDeclaration() {}
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** Buffers in memory whose vertex declarations can be told from those of other managers */
+class COwnBuffers : public Ogre::DefaultHardwareBufferManagerBase
+{
+    protected:
+
+    virtual Ogre::VertexDeclaration* createVertexDeclarationImpl( void ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        return OGRE_NEW COwnDeclaration();
+    }
+};
 
 /*-------------------------------------------------------------------------*/
 
@@ -319,6 +349,28 @@ PerformCookerVerticesTests( void )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Cooked vertices: " << e.getFullDescription() );
         ERRORHERE;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Vertices: the vertex declaration of a mesh belongs to the buffer manager that destroys it with the mesh" )
+    try
+    {
+        CAssetScene scene;
+        BuildBumpyScene( scene, "work/vertices/src/bumps.png", 2, 0.0f, 1.0f );
+        CConversionReport report;
+        COwnBuffers buffers;
+        {
+            ASSETCOOKER::OGRE::CMeshCooker cooker( scene, report );
+            cooker.SetBufferManager( &buffers );
+            const bool isBuilt = cooker.Build( 0, "OwnDeclaration.mesh", CORE::CString::StringVector( 1, "Bumpy" ), "Default", -1, Ogre::SkeletonPtr(), ASSETCOOKER::OGRE::CMeshCooker::TUInt32Vector() );
+            ASSERT_TRUE( isBuilt );
+            if ( isBuilt )
+                ASSERT_TRUE( GUCEF_NULL != dynamic_cast< const COwnDeclaration* >( cooker.GetMesh()->getSubMesh( 0 )->vertexData->vertexDeclaration ) );
+        }
     }
     catch ( ... )
     {

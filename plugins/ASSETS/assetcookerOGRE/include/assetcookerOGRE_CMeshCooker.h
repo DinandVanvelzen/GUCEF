@@ -49,6 +49,16 @@
 #define ASSETCONVERTERLIB_CMESHPREPARATION_H
 #endif /* ASSETCONVERTERLIB_CMESHPREPARATION_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CLODGENERATORSETTINGS_H
+#include "assetcookerOGRECOMMON_CLodGeneratorSettings.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CLODGENERATORSETTINGS_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CLODGENERATORSETTINGS_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CLODTABLE_H
+#include "assetcookerOGRECOMMON_CLodTable.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CLODTABLE_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CLODTABLE_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRE_MACROS_H
 #include "assetcookerOGRE_macros.h"
 #define GUCEF_ASSETCOOKER_OGRE_MACROS_H
@@ -100,6 +110,8 @@ namespace OGRE {
  *    the nodes that use the mesh agree; otherwise they are reported: Ogre has no base weights.
  *  - Order and size (with a profile): equal vertices are made one, triangles and vertices are put in the order that a GPU draws fast
  *    (CIndexOrderOptimiser), and Finish() gives the vertices smaller types (CVertexPacker).
+ *  - Triangles of generated levels that lie over seams of the texture coordinates are fitted to one island each, with a few vertices more
+ *    for them (FitLevels()).
  *  - Bounds: the box and sphere of the positions, with the morph offsets added.
  *
  *  Submeshes get their material by name: a material of that name that does not exist yet is made empty in the
@@ -176,6 +188,23 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMeshCooker
     void SetBufferManager( Ogre::HardwareBufferManagerBase* bufferManager );
 
     /**
+     *  Gives the triangles of the generated levels of the mesh corners that belong together in the texture (ASSETCONVERTER::CLevelTextureFitter),
+     *  after the levels are generated, before the first ones are left out and before Finish(). Submeshes without such triangles stay as they are;
+     *  a mesh with manual levels too. False, reported, when the mesh cannot be changed: it is not complete then
+     */
+    bool FitLevels( void );
+
+    /**
+     *  Generates the levels of detail with the simplifier (OGRECOMMON::CSimplifiedLevels), after Build(): those that a source describes, or with
+     *  'generated' empty those of the table.
+     *  @param levels the table; receives the levels of 'generated'
+     *  @param levelCount receives the number of levels
+     *  @return false, reported, when the mesh cannot be changed: it is not complete then
+     */
+    bool SimplifyLevels( const ASSETCONVERTER::CAssetLodGroup::TGeneratedVector& generated, const OGRECOMMON::CLodGeneratorSettings& settings,
+                         Float32 unitsToCentimetres, Float32 lodBias, OGRECOMMON::CLodTable::TLevelVector& levels, UInt32& levelCount );
+
+    /**
      *  The last step of a mesh that is written, after its levels of detail are made: orders the triangles of the generated levels
      *  and packs the vertices, as the profile asks (CLodCooker::OrderLevels, CVertexPacker)
      */
@@ -238,6 +267,15 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMeshCooker
 
     bool BuildSubMesh( const ASSETCONVERTER::CAssetSubMesh& source, UInt32 index, const CORE::CString& materialName, bool skinned, const SSkinningPlan& plan, Ogre::AxisAlignedBox& bounds );
 
+    /** The vertex data and the bone assignments of a submesh, which has neither */
+    bool BuildVertices( const ASSETCONVERTER::CAssetSubMesh& source, UInt32 index, bool skinned, const SSkinningPlan& plan, Ogre::SubMesh& subMesh, Ogre::AxisAlignedBox& bounds );
+
+    /** Makes the vertices of a submesh again, with those that were added to its source behind the first 'vertexCount', and their pose offsets */
+    bool ExtendVertices( UInt32 subMeshIndex, UInt32 vertexCount );
+
+    /** Gives a pose the offsets of the vertices of the submesh from 'firstVertex' on, and the bounds the places that they move to */
+    static void AddPoseVertices( Ogre::Pose& pose, const ASSETCONVERTER::CAssetSubMesh& subMesh, const ASSETCONVERTER::CAssetMorphTarget& target, UInt32 firstVertex, Ogre::AxisAlignedBox& bounds );
+
     void BuildPoses( const ASSETCONVERTER::CAssetMesh& mesh, const TUInt32Vector& animatedNodes, bool restWeightsUnbaked );
 
     void UseMaterial( Ogre::SubMesh* subMesh, const CORE::CString& materialName );
@@ -255,6 +293,9 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMeshCooker
     CORE::CString m_name;
     ASSETCONVERTER::CCookProfile m_profile;
     GUCEF::vector< bool > m_keepsOrder;             /**< per Ogre submesh: blended, the order of its triangles shows */
+    ASSETCONVERTER::CAssetMesh m_built;             /**< what the Ogre submeshes are made of */
+    TSkinningPlanVector m_builtPlans;               /**< per Ogre submesh */
+    bool m_isSkinned;
 };
 
 /*-------------------------------------------------------------------------//

@@ -60,6 +60,7 @@
 #include "TestCookRigLogic.h"
 #include "TestCookClothHair.h"
 #include "TestCookLodAuto.h"
+#include "TestCookLevelTextures.h"
 #include "TestCookPlan.h"
 #include "TestCookImpostorBaker.h"
 #include "TestCookImpostorCook.h"
@@ -140,6 +141,7 @@ GUCEF_OSMAIN_BEGIN
             PerformCookRigLogicTests();
             PerformCookClothHairTests();
             PerformCookLodAutoTests();
+            PerformCookLevelTextureTests();
             PerformCookPlanTests();
             PerformCookImpostorBakerTests();
             PerformCookImpostorCookTests();

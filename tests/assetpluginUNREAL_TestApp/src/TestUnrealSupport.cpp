@@ -78,6 +78,8 @@ SetUpUnrealTests( void )
     loaded = LoadTestPlugin( "assetpluginUNREAL" ) && loaded;
     // the zlib codec inflates the chunked payloads of the UE 4 packages
     loaded = LoadTestPlugin( "codecspluginZLIB" ) && loaded;
+    // the image codecs decode the PNG sources whose red and blue are exchanged; the plugin is built with C++14 or later
+    LoadTestPlugin( "imgpluginFreeImage" );
     if ( !loaded )
         return false;
 

@@ -55,6 +55,11 @@
 #include "assetcookerOGRE_COgreCookEnvironment.h"
 #include "assetcookerOGRE_CVertexPacker.h"
 
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CSIMPLIFIEDLEVELS_H
+#include "assetcookerOGRECOMMON_CSimplifiedLevels.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CSIMPLIFIEDLEVELS_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CSIMPLIFIEDLEVELS_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CHIDDENFACENAMES_H
 #include "assetcookerOGRECOMMON_CHiddenFaceNames.h"
 #define GUCEF_ASSETCOOKER_OGRECOMMON_CHIDDENFACENAMES_H
@@ -69,6 +74,11 @@
 #include "AssetConverterLib_CIndexOrderOptimiser.h"
 #define ASSETCONVERTERLIB_CINDEXORDEROPTIMISER_H
 #endif /* ASSETCONVERTERLIB_CINDEXORDEROPTIMISER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CLEVELTEXTUREFITTER_H
+#include "AssetConverterLib_CLevelTextureFitter.h"
+#define ASSETCONVERTERLIB_CLEVELTEXTUREFITTER_H
+#endif /* ASSETCONVERTERLIB_CLEVELTEXTUREFITTER_H ? */
 
 #ifndef ASSETCONVERTERLIB_CWEIGHTCHANNELSAMPLER_H
 #include "AssetConverterLib_CWeightChannelSampler.h"
@@ -436,6 +446,9 @@ CMeshCooker::CMeshCooker( const ASSETCONVERTER::CAssetScene& scene, ASSETCONVERT
     , m_name()
     , m_profile()
     , m_keepsOrder()
+    , m_built()
+    , m_builtPlans()
+    , m_isSkinned( false )
 {GUCEF_TRACE;
 
     m_profile.hardwareSkinning = false;
@@ -510,6 +523,9 @@ CMeshCooker::Destroy( void )
 {GUCEF_TRACE;
 
     m_keepsOrder.clear();
+    m_built = ASSETCONVERTER::CAssetMesh();
+    m_builtPlans.clear();
+    m_isSkinned = false;
     if ( m_mesh && GUCEF_NULL != Ogre::MeshManager::getSingletonPtr() )
         Ogre::MeshManager::getSingleton().remove( m_mesh );
     m_mesh.reset();
@@ -538,6 +554,8 @@ CMeshCooker::Keep( void )
 
     m_mesh.reset();
     m_madeMaterials.clear();
+    m_built = ASSETCONVERTER::CAssetMesh();
+    m_builtPlans.clear();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -624,10 +642,39 @@ CMeshCooker::BuildSubMesh( const ASSETCONVERTER::CAssetSubMesh& source, UInt32 i
     subMesh->operationType = Ogre::RenderOperation::OT_TRIANGLE_LIST;
     UseMaterial( subMesh, materialName );
 
+    if ( !BuildVertices( source, index, skinned, plan, *subMesh, bounds ) )
+        return false;
+
+    // the indices
+    const bool wide = vertexCount > 65535;
+    Ogre::IndexData* indexData = subMesh->indexData;
+    indexData->indexStart = 0;
+    indexData->indexCount = source.indices.size();
+    indexData->indexBuffer = m_mesh->getHardwareBufferManager()->createIndexBuffer( wide ? Ogre::HardwareIndexBuffer::IT_32BIT : Ogre::HardwareIndexBuffer::IT_16BIT, source.indices.size(), Ogre::HBU_GPU_ONLY, true );
+    if ( wide )
+    {
+        indexData->indexBuffer->writeData( 0, source.indices.size() * sizeof( UInt32 ), &source.indices[ 0 ], true );
+    }
+    else
+    {
+        GUCEF::vector< UInt16 > narrow( source.indices.begin(), source.indices.end() );
+        indexData->indexBuffer->writeData( 0, narrow.size() * sizeof( UInt16 ), &narrow[ 0 ], true );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMeshCooker::BuildVertices( const ASSETCONVERTER::CAssetSubMesh& source, UInt32 index, bool skinned, const SSkinningPlan& plan, Ogre::SubMesh& subMesh, Ogre::AxisAlignedBox& bounds )
+{GUCEF_TRACE;
+
+    const UInt32 vertexCount = source.GetVertexCount();
+
     // the vertex streams, interleaved in one buffer, then laid out as Ogre wants them for the animation of the mesh
     Ogre::HardwareBufferManagerBase& buffers = *m_mesh->getHardwareBufferManager();
     Ogre::VertexData* data = OGRE_NEW Ogre::VertexData( &buffers );
-    subMesh->vertexData = data;
+    subMesh.vertexData = data;
     data->vertexCount = vertexCount;
     Ogre::VertexDeclaration* declaration = data->vertexDeclaration;
     size_t offset = 0;
@@ -747,24 +794,11 @@ CMeshCooker::BuildSubMesh( const ASSETCONVERTER::CAssetSubMesh& source, UInt32 i
         hasPoseNormals = hasPoseNormals || source.morphTargets[ t ].normalDeltas.size() >= (size_t) vertexCount * 3;
     if ( groups == 0 )
     {
-        Ogre::VertexDeclaration* organised = declaration->getAutoOrganisedDeclaration( skinned, !source.morphTargets.empty(), hasPoseNormals && normals );
+        // Ogre makes the organised declaration in its global manager; the vertex data destroys its declaration in the manager of the mesh
+        Ogre::VertexDeclaration* automatic = declaration->getAutoOrganisedDeclaration( skinned, !source.morphTargets.empty(), hasPoseNormals && normals );
+        Ogre::VertexDeclaration* organised = automatic->clone( &buffers );
+        Ogre::HardwareBufferManager::getSingleton().destroyVertexDeclaration( automatic );
         data->reorganiseBuffers( organised, &buffers );
-    }
-
-    // the indices
-    const bool wide = vertexCount > 65535;
-    Ogre::IndexData* indexData = subMesh->indexData;
-    indexData->indexStart = 0;
-    indexData->indexCount = source.indices.size();
-    indexData->indexBuffer = buffers.createIndexBuffer( wide ? Ogre::HardwareIndexBuffer::IT_32BIT : Ogre::HardwareIndexBuffer::IT_16BIT, source.indices.size(), Ogre::HBU_GPU_ONLY, true );
-    if ( wide )
-    {
-        indexData->indexBuffer->writeData( 0, source.indices.size() * sizeof( UInt32 ), &source.indices[ 0 ], true );
-    }
-    else
-    {
-        GUCEF::vector< UInt16 > narrow( source.indices.begin(), source.indices.end() );
-        indexData->indexBuffer->writeData( 0, narrow.size() * sizeof( UInt16 ), &narrow[ 0 ], true );
     }
 
     // the weights: the strongest four, renormalised
@@ -785,11 +819,46 @@ CMeshCooker::BuildSubMesh( const ASSETCONVERTER::CAssetSubMesh& source, UInt32 i
                 assignment.vertexIndex = v;
                 assignment.boneIndex = (unsigned short) influences[ i ].GetJoint();
                 assignment.weight = total > 0.0f ? influences[ i ].GetWeight() / total : 0.0f;
-                subMesh->addBoneAssignment( assignment );
+                subMesh.addBoneAssignment( assignment );
             }
         }
     }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMeshCooker::AddPoseVertices( Ogre::Pose& pose, const ASSETCONVERTER::CAssetSubMesh& subMesh, const ASSETCONVERTER::CAssetMorphTarget& target, UInt32 firstVertex, Ogre::AxisAlignedBox& bounds )
+{GUCEF_TRACE;
+
+    const UInt32 vertexCount = subMesh.GetVertexCount();
+    const bool withNormals = target.normalDeltas.size() >= (size_t) vertexCount * 3 && subMesh.HasNormals();
+    for ( UInt32 v=firstVertex; v<vertexCount; ++v )
+    {
+        Ogre::Vector3f offset( 0, 0, 0 );
+        if ( target.positionDeltas.size() >= (size_t) ( v + 1 ) * 3 )
+            offset = Ogre::Vector3f( target.positionDeltas[ v*3 ], target.positionDeltas[ v*3+1 ], target.positionDeltas[ v*3+2 ] );
+        if ( withNormals )
+        {
+            // Ogre takes the normal of the moved vertex, not a difference: it blends the normals of the poses with the normal of
+            // the mesh. A vertex that the target leaves alone is not in the pose, its normal would weigh in with other targets
+            const Ogre::Vector3f change( target.normalDeltas[ v*3 ], target.normalDeltas[ v*3+1 ], target.normalDeltas[ v*3+2 ] );
+            if ( offset != Ogre::Vector3f( 0, 0, 0 ) || change != Ogre::Vector3f( 0, 0, 0 ) )
+            {
+                const Ogre::Vector3f rest( subMesh.normals[ v*3 ], subMesh.normals[ v*3+1 ], subMesh.normals[ v*3+2 ] );
+                const Ogre::Vector3f moved = rest + change;
+                pose.addVertex( v, offset, moved.squaredLength() > 1e-12f ? moved.normalisedCopy() : rest );
+            }
+        }
+        else
+        if ( offset != Ogre::Vector3f( 0, 0, 0 ) )
+        {
+            pose.addVertex( v, offset );
+        }
+        if ( offset != Ogre::Vector3f( 0, 0, 0 ) )
+            bounds.merge( Ogre::Vector3( subMesh.positions[ v*3 ] + offset.x, subMesh.positions[ v*3+1 ] + offset.y, subMesh.positions[ v*3+2 ] + offset.z ) );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -806,7 +875,6 @@ CMeshCooker::BuildPoses( const ASSETCONVERTER::CAssetMesh& mesh, const TUInt32Ve
     for ( size_t s=0; s<mesh.subMeshes.size() && s<m_mesh->getNumSubMeshes(); ++s )
     {
         const ASSETCONVERTER::CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-        const UInt32 vertexCount = subMesh.GetVertexCount();
         if ( subMesh.morphTargets.size() > targetCount )
             targetCount = (UInt32) subMesh.morphTargets.size();
         for ( size_t t=0; t<subMesh.morphTargets.size(); ++t )
@@ -816,32 +884,7 @@ CMeshCooker::BuildPoses( const ASSETCONVERTER::CAssetMesh& mesh, const TUInt32Ve
             const CORE::CString name = target.name.IsNULLOrEmpty() ? "target" + CORE::UInt32ToString( (UInt32) t ) : target.name;
             Ogre::Pose* pose = m_mesh->createPose( (unsigned short) ( s + 1 ), name.STL_String() );
             poseIndex[ s ].push_back( (Int32) m_mesh->getPoseCount() - 1 );
-            const bool withNormals = target.normalDeltas.size() >= (size_t) vertexCount * 3 && subMesh.HasNormals();
-            for ( UInt32 v=0; v<vertexCount; ++v )
-            {
-                Ogre::Vector3f offset( 0, 0, 0 );
-                if ( target.positionDeltas.size() >= (size_t) ( v + 1 ) * 3 )
-                    offset = Ogre::Vector3f( target.positionDeltas[ v*3 ], target.positionDeltas[ v*3+1 ], target.positionDeltas[ v*3+2 ] );
-                if ( withNormals )
-                {
-                    // Ogre takes the normal of the moved vertex, not a difference: it blends the normals of the poses with the normal of
-                    // the mesh. A vertex that the target leaves alone is not in the pose, its normal would weigh in with other targets
-                    const Ogre::Vector3f change( target.normalDeltas[ v*3 ], target.normalDeltas[ v*3+1 ], target.normalDeltas[ v*3+2 ] );
-                    if ( offset != Ogre::Vector3f( 0, 0, 0 ) || change != Ogre::Vector3f( 0, 0, 0 ) )
-                    {
-                        const Ogre::Vector3f rest( subMesh.normals[ v*3 ], subMesh.normals[ v*3+1 ], subMesh.normals[ v*3+2 ] );
-                        const Ogre::Vector3f moved = rest + change;
-                        pose->addVertex( v, offset, moved.squaredLength() > 1e-12f ? moved.normalisedCopy() : rest );
-                    }
-                }
-                else
-                if ( offset != Ogre::Vector3f( 0, 0, 0 ) )
-                {
-                    pose->addVertex( v, offset );
-                }
-                if ( offset != Ogre::Vector3f( 0, 0, 0 ) )
-                    bounds.merge( Ogre::Vector3( subMesh.positions[ v*3 ] + offset.x, subMesh.positions[ v*3+1 ] + offset.y, subMesh.positions[ v*3+2 ] + offset.z ) );
-            }
+            AddPoseVertices( *pose, subMesh, target, 0, bounds );
         }
     }
     if ( 0 == targetCount )
@@ -931,8 +974,8 @@ CMeshCooker::Build( UInt32 meshIndex                                ,
         if ( GUCEF_NULL != m_bufferManager )
             m_mesh->setHardwareBufferManager( m_bufferManager );
         Ogre::AxisAlignedBox bounds;
-        ASSETCONVERTER::CAssetMesh built;
-        built.name = mesh.name;
+        m_built.name = mesh.name;
+        m_isSkinned = skinned;
         for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
         {
             const Int32 material = mesh.subMeshes[ s ].materialIndex;
@@ -944,7 +987,8 @@ CMeshCooker::Build( UInt32 meshIndex                                ,
                 materialName = GetHiddenFaceMaterialName( materialName, m_scene, hiddenBy );
             if ( BuildSubMesh( mesh.subMeshes[ s ], (UInt32) s, materialName, skinned, plans[ s ], bounds ) )
             {
-                built.subMeshes.push_back( mesh.subMeshes[ s ] );
+                m_built.subMeshes.push_back( mesh.subMeshes[ s ] );
+                m_builtPlans.push_back( plans[ s ] );
                 m_keepsOrder.push_back( material >= 0 && (size_t) material < m_scene.materials.size() && ASSETCONVERTER::ALPHAMODE_BLEND == m_scene.materials[ (size_t) material ].alphaMode );
                 if ( 0 != hiddenBy )
                     m_mesh->nameSubMesh( GetHiddenFaceSubMeshName( m_scene, hiddenBy, (UInt32) ( m_mesh->getNumSubMeshes() - 1 ) ).STL_String(), (unsigned short) ( m_mesh->getNumSubMeshes() - 1 ) );
@@ -963,7 +1007,7 @@ CMeshCooker::Build( UInt32 meshIndex                                ,
 
         if ( skinned )
             m_mesh->_notifySkeleton( skeleton );
-        BuildPoses( built, animatedNodes, restWeightsUnbaked );
+        BuildPoses( m_built, animatedNodes, restWeightsUnbaked );
     }
     catch ( const Ogre::Exception& e )
     {
@@ -971,6 +1015,121 @@ CMeshCooker::Build( UInt32 meshIndex                                ,
         Destroy();
         return false;
     }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMeshCooker::ExtendVertices( UInt32 subMeshIndex, UInt32 vertexCount )
+{GUCEF_TRACE;
+
+    const ASSETCONVERTER::CAssetSubMesh& source = m_built.subMeshes[ subMeshIndex ];
+    Ogre::SubMesh* subMesh = m_mesh->getSubMesh( (unsigned short) subMeshIndex );
+    OGRE_DELETE subMesh->vertexData;
+    subMesh->vertexData = GUCEF_NULL;
+    subMesh->clearBoneAssignments();
+    Ogre::AxisAlignedBox bounds;
+    if ( !BuildVertices( source, subMeshIndex, m_isSkinned, m_builtPlans[ subMeshIndex ], *subMesh, bounds ) )
+        return false;
+    size_t target = 0;
+    for ( size_t p=0; p<m_mesh->getPoseCount(); ++p )
+    {
+        Ogre::Pose* pose = m_mesh->getPose( p );
+        if ( subMeshIndex + 1 == pose->getTarget() && target < source.morphTargets.size() )
+            AddPoseVertices( *pose, source, source.morphTargets[ target++ ], vertexCount, bounds );
+    }
+    if ( vertexCount <= 65535 && source.GetVertexCount() > 65535 )
+        CLodCooker::WriteLevelIndices( *m_mesh, subMeshIndex, 0, source.indices );
+
+    // cards that were enlarged can reach out of the mesh
+    if ( !bounds.isNull() )
+    {
+        bounds.merge( m_mesh->getBounds() );
+        m_mesh->_setBounds( bounds, false );
+        m_mesh->_setBoundingSphereRadius( std::max( bounds.getMaximum().length(), bounds.getMinimum().length() ) );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMeshCooker::SimplifyLevels( const ASSETCONVERTER::CAssetLodGroup::TGeneratedVector& generated, const OGRECOMMON::CLodGeneratorSettings& settings,
+                             Float32 unitsToCentimetres, Float32 lodBias, OGRECOMMON::CLodTable::TLevelVector& levels, UInt32& levelCount )
+{GUCEF_TRACE;
+
+    levelCount = 0;
+    if ( !m_mesh || m_built.subMeshes.size() != m_mesh->getNumSubMeshes() )
+        return true;
+    OGRECOMMON::CSimplifiedLevels simplified( m_scene, m_built, settings, SourceName, m_name, m_report );
+    const UInt32 made = generated.empty() ? simplified.MakeTable( levels, lodBias ) : simplified.MakeGenerated( generated, unitsToCentimetres, lodBias, levels );
+    if ( 0 == made )
+        return true;
+    try
+    {
+        for ( UInt32 s=0; s<m_built.subMeshes.size(); ++s )
+        {
+            const UInt32 vertexCount = m_built.subMeshes[ s ].GetVertexCount();
+            if ( simplified.GetMesh().subMeshes[ s ].GetVertexCount() == vertexCount )
+                continue;
+            m_built.subMeshes[ s ] = simplified.GetMesh().subMeshes[ s ];
+            if ( !ExtendVertices( s, vertexCount ) )
+                return false;
+        }
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        m_report.AddError( SourceName, m_name, "the vertices of the levels of detail cannot be added: " + CORE::CString( e.getDescription() ) );
+        return false;
+    }
+    if ( !CLodCooker::SetLevels( *m_mesh, simplified.GetValues(), simplified.GetLevels(), m_report ) )
+        return false;
+    levelCount = made;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMeshCooker::FitLevels( void )
+{GUCEF_TRACE;
+
+    if ( !m_mesh || m_mesh->hasManualLodLevel() || m_built.subMeshes.size() != m_mesh->getNumSubMeshes() )
+        return true;
+    const UInt32 levelCount = m_mesh->getNumLodLevels();
+    UInt32 changed = 0, added = 0;
+    try
+    {
+        for ( UInt32 s=0; s<m_built.subMeshes.size() && levelCount > 1; ++s )
+        {
+            ASSETCONVERTER::CAssetSubMesh& source = m_built.subMeshes[ s ];
+            const UInt32 vertexCount = source.GetVertexCount();
+            ASSETCONVERTER::CLevelTextureFitter fitter( source );
+            GUCEF::vector< TUInt32Vector > levels( levelCount );
+            UInt32 changedHere = 0;
+            for ( UInt32 l=1; l<levelCount; ++l )
+                if ( CLodCooker::ReadLevelIndices( *m_mesh, s, l, levels[ l ] ) )
+                    changedHere += fitter.FitLevel( levels[ l ] );
+            if ( 0 == changedHere )
+                continue;
+            const UInt32 addedHere = fitter.Apply();
+            if ( addedHere > 0 && !ExtendVertices( s, vertexCount ) )
+                return false;
+            for ( UInt32 l=1; l<levelCount; ++l )
+                CLodCooker::WriteLevelIndices( *m_mesh, s, l, levels[ l ] );
+            changed += changedHere;
+            added += addedHere;
+        }
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        m_report.AddError( SourceName, m_name, "the texture coordinates of the levels of detail cannot be fitted: " + CORE::CString( e.getDescription() ) );
+        return false;
+    }
+    if ( changed > 0 )
+        m_report.AddInfo( SourceName, m_name, CORE::UInt32ToString( changed ) + " triangle(s) of the generated levels lay over seams of the texture coordinates: fitted to one island each, " +
+                                              CORE::UInt32ToString( added ) + " vertices are added for them" );
     return true;
 }
 

@@ -1,0 +1,28 @@
+{
+    "displayName": "Xbox Series S, UWP programme",
+    "extends": "xbox-series-s-2020",
+    "facts": {
+        "gpu": {
+            "apis": [
+                "d3d11"
+            ]
+        },
+        "memory": {
+            "applicationMiB": 5120
+        }
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "xbox-series-s-uwp-2020",
+    "sources": {
+        "facts.gpu.apis": {
+            "kind": "source",
+            "ref": "https://learn.microsoft.com/en-us/previous-versions/windows/uwp/xbox-apps/system-resource-allocation"
+        },
+        "facts.memory.applicationMiB": {
+            "kind": "source",
+            "ref": "https://learn.microsoft.com/en-us/previous-versions/windows/uwp/xbox-apps/system-resource-allocation"
+        }
+    },
+    "year": 2020
+}

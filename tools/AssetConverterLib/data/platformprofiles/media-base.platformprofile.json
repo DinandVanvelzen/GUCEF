@@ -1,0 +1,56 @@
+{
+    "base": true,
+    "defaults": {
+        "audio": {
+            "effect": {
+                "format": "ogg",
+                "quality": 0.5,
+                "sampleRate": 44100
+            },
+            "music": {
+                "format": "opus",
+                "sampleRate": 48000
+            },
+            "speech": {
+                "channels": 1,
+                "format": "opus",
+                "sampleRate": 24000
+            }
+        },
+        "image": {
+            "photo": "auto",
+            "ui": "png"
+        },
+        "pack": {
+            "blockSizeLog2": 16,
+            "codec": "zstd",
+            "level": 19
+        }
+    },
+    "displayName": "Base: media and packs",
+    "facts": {
+        "runtimeCodecs": [
+            "png",
+            "dds",
+            "ktx",
+            "wav",
+            "ogg",
+            "opus",
+            "webm",
+            "zstd",
+            "lz4",
+            "zlib"
+        ]
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "media-base",
+    "ratios": {
+        "music": {
+            "kilobitsPerSecond": 96
+        },
+        "speech": {
+            "kilobitsPerSecond": 32
+        }
+    }
+}

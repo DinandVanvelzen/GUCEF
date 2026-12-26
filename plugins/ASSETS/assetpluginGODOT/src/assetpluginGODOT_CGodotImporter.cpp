@@ -208,7 +208,7 @@ CGodotImporter::GetFileKinds( ASSETCONVERTER::TAssetFileKindVector& kinds ) cons
     kinds.push_back( ASSETCONVERTER::CAssetFileKind( "godot", ASSETCONVERTER::ASSETKIND_DATA ) );
     kinds.push_back( ASSETCONVERTER::CAssetFileKind( "pck", ASSETCONVERTER::ASSETKIND_PACKAGE ) );
     kinds.push_back( ASSETCONVERTER::CAssetFileKind( "svg", ASSETCONVERTER::ASSETKIND_IMAGE ) );
-    kinds.push_back( ASSETCONVERTER::CAssetFileKind( "ogv", ASSETCONVERTER::ASSETKIND_DATA ) );
+    kinds.push_back( ASSETCONVERTER::CAssetFileKind( "ogv", ASSETCONVERTER::ASSETKIND_VIDEO ) );
     kinds.push_back( ASSETCONVERTER::CAssetFileKind( "fnt", ASSETCONVERTER::ASSETKIND_FONT ) );
     kinds.push_back( ASSETCONVERTER::CAssetFileKind( "fontdata", ASSETCONVERTER::ASSETKIND_FONT ) );
     // "script.gd.uid" belongs to "script.gd"

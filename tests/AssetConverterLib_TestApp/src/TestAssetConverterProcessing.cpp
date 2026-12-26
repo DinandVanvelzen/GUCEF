@@ -707,6 +707,8 @@ TestAssetKinds( void )
         ASSERT_TRUE( ASSETKIND_FONT == kinds.GetKindOfPath( "f.ttf" ) && ASSETKIND_DOCUMENT == kinds.GetKindOfPath( "readme.txt" ) && ASSETKIND_DATA == kinds.GetKindOfPath( "d.json" ) );
         ASSERT_TRUE( ASSETKIND_PACKAGE == kinds.GetKindOfPath( "a.zip" ) && ASSETKIND_PACKAGE == kinds.GetKindOfPath( "a.unitypackage" ) && ASSETKIND_PACKAGE == kinds.GetKindOfPath( "a.mhpkg" ) );
         ASSERT_TRUE( ASSETKIND_METADATA == kinds.GetKindOfPath( "a.png.meta" ) && ASSETKIND_METADATA == kinds.GetKindOfPath( "a.png.import" ) && ASSETKIND_METADATA == kinds.GetKindOfPath( "a.UEXP" ) );
+        ASSERT_TRUE( ASSETKIND_VIDEO == kinds.GetKindOfPath( "clips/intro.webm" ) && ASSETKIND_VIDEO == kinds.GetKindOfPath( "intro.OGV" ) && ASSETKIND_VECTOR == kinds.GetKindOfPath( "ui/frame.gupvgfx" ) && ASSETKIND_VECTOR == kinds.GetKindOfPath( "ui/frame.svg" ) );
+        ASSERT_TRUE( "video" == CAssetKindRegistry::GetKindId( ASSETKIND_VIDEO ) && "vector" == CAssetKindRegistry::GetKindId( ASSETKIND_VECTOR ) );
         // effect definitions and socket sets: the compound extension goes before the last one, nothing else changes
         ASSERT_TRUE( ASSETKIND_EFFECT == kinds.GetKindOfPath( "fx/glow.gupvfx" ) && ASSETKIND_EFFECT == kinds.GetKindOfPath( "GLOW.GUPVFX" ) );
         ASSERT_TRUE( ASSETKIND_SOCKETS == kinds.GetKindOfPath( "a.sockets.json" ) && ASSETKIND_SOCKETS == kinds.GetKindOfPath( "dir.d/A.Sockets.JSON" ) && ASSETKIND_DATA == kinds.GetKindOfPath( "sockets.json" ) );

@@ -265,9 +265,18 @@ CTextureBaker::LoadPicture( const CORE::CString& vfsPath, IMAGE::TPixelMapPtr& p
         problem = "the file cannot be opened";
         return false;
     }
-    const CORE::CString extension = CVfsPaths::ExtensionOf( vfsPath ).Lowercase();
+    return DecodePicture( *resource->GetAccess(), CVfsPaths::ExtensionOf( vfsPath ).Lowercase(), picture, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTextureBaker::DecodePicture( CORE::CIOAccess& encoded, const CORE::CString& extension, IMAGE::TPixelMapPtr& picture, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    problem.Clear();
     IMAGE::CImage image;
-    if ( !image.Load( *resource->GetAccess(), extension, true, false ) || !image.HasFrames() )
+    if ( !image.Load( encoded, extension, true, false ) || !image.HasFrames() )
     {
         // CImage::Load uses a codec of the image codec registry, else one of the image codec family of the codec registry
         // (a plugin loaded on the basic codec interface): with a codec in either, the file is one the codec cannot decode

@@ -1,0 +1,361 @@
+{
+    "format": "gucef-pack-project",
+    "formatVersion": 1,
+    "indexes": [
+        {
+            "codec": "json",
+            "id": "resources",
+            "item": "resources",
+            "onMissing": "error",
+            "references": [
+                {
+                    "form": "{root}:{path}",
+                    "select": "pictures/*/file"
+                },
+                {
+                    "form": "{root}:{path}",
+                    "select": "sounds/*/file"
+                }
+            ],
+            "roots": {
+                "articles": {
+                    "pack": "",
+                    "source": "articles:/"
+                }
+            }
+        }
+    ],
+    "items": [
+        {
+            "id": "checker",
+            "link": {
+                "original": {
+                    "assetPath": "pictures/checker.png",
+                    "mount": "articles",
+                    "sha256": "916b90ba7b90efeafd8a6ea322be2451d83bea21f51e701c1a67e6920fc1636a"
+                },
+                "picked": {
+                    "path": "pictures/checker.png",
+                    "stage": "original"
+                }
+            },
+            "placements": [
+                {
+                    "format": "auto",
+                    "pack": "base",
+                    "path": "pictures/checker.dds"
+                }
+            ],
+            "type": "image"
+        },
+        {
+            "id": "click",
+            "link": {
+                "original": {
+                    "assetPath": "sounds/click.wav",
+                    "mount": "articles",
+                    "sha256": "ae5e48a32b79afe9264adc489ee0c98c5fb3a244423fb5f5329a28bd73953a8a"
+                },
+                "picked": {
+                    "path": "sounds/click.wav",
+                    "stage": "original"
+                }
+            },
+            "placements": [
+                {
+                    "format": "auto",
+                    "pack": "base",
+                    "path": "sounds/click.ogg"
+                }
+            ],
+            "type": "audio",
+            "usage": "effect"
+        },
+        {
+            "id": "cube",
+            "link": {
+                "original": {
+                    "assetPath": "models/cube.gltf",
+                    "mount": "articles",
+                    "sha256": "d254e77018bccf17b5e4152b419f16ec9a529d158277b072756e8cd9267b75c3"
+                },
+                "picked": {
+                    "path": "models/cube.gltf",
+                    "stage": "original"
+                }
+            },
+            "placements": [
+                {
+                    "format": "auto",
+                    "pack": "base",
+                    "path": "models/cube.mesh"
+                }
+            ],
+            "type": "model",
+            "workflow": {
+                "branches": [
+                    {
+                        "steps": [
+                            {
+                                "cookProfile": "desktop",
+                                "engine": "ogrenext",
+                                "id": "a1",
+                                "in": [
+                                    "s2"
+                                ],
+                                "op": "cook"
+                            },
+                            {
+                                "id": "a2",
+                                "in": [
+                                    "a1"
+                                ],
+                                "op": "pack",
+                                "path": "models/cube.mesh"
+                            }
+                        ],
+                        "variants": [
+                            "desktop/modern"
+                        ]
+                    },
+                    {
+                        "steps": [
+                            {
+                                "cookProfile": "desktop",
+                                "engine": "ogre",
+                                "id": "b1",
+                                "in": [
+                                    "s2"
+                                ],
+                                "op": "cook"
+                            },
+                            {
+                                "id": "b2",
+                                "in": [
+                                    "b1"
+                                ],
+                                "op": "pack",
+                                "path": "models/cube.mesh"
+                            }
+                        ],
+                        "variants": [
+                            "desktop/legacy"
+                        ]
+                    }
+                ],
+                "plannerVersion": 1,
+                "trunk": [
+                    {
+                        "id": "s1",
+                        "op": "source"
+                    },
+                    {
+                        "id": "s2",
+                        "in": [
+                            "s1"
+                        ],
+                        "op": "convert",
+                        "to": "gltf"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "frame",
+            "link": {
+                "original": {
+                    "assetPath": "pictures/frame.png",
+                    "mount": "articles",
+                    "sha256": "f51db22b7469322dbef20b7e2a7d83806896e8d5dc05ef204f0ee61ef580390a"
+                },
+                "picked": {
+                    "path": "pictures/frame.png",
+                    "stage": "original"
+                }
+            },
+            "placements": [
+                {
+                    "format": "png",
+                    "pack": "base",
+                    "path": "pictures/frame.png"
+                }
+            ],
+            "type": "image",
+            "usage": "ui"
+        },
+        {
+            "id": "intro",
+            "notes": "open: a short clip, nothing is chosen for it",
+            "placements": [
+                {
+                    "format": "auto",
+                    "pack": "base",
+                    "path": "clips/intro.webm"
+                },
+                {
+                    "exclude": true,
+                    "pack": "base",
+                    "path": "clips/intro.webm",
+                    "variants": [
+                        "desktop/legacy"
+                    ]
+                }
+            ],
+            "required": false,
+            "type": "video"
+        },
+        {
+            "id": "readme",
+            "link": {
+                "original": {
+                    "assetPath": "texts/readme.txt",
+                    "mount": "articles",
+                    "sha256": "2462d4f8949bb26f6e44419a34e82ef7994f9cdee2ce92dff5445a694e7774f7"
+                },
+                "picked": {
+                    "path": "texts/readme.txt",
+                    "stage": "original"
+                }
+            },
+            "placements": [
+                {
+                    "format": "copy",
+                    "pack": "base",
+                    "path": "texts/readme.txt"
+                }
+            ],
+            "type": "document"
+        },
+        {
+            "id": "resources",
+            "link": {
+                "original": {
+                    "assetPath": "tables/resources.json",
+                    "mount": "articles",
+                    "sha256": "36e1a147e32ff4f33b540c1f4dd6458bc2b158c2680617288ee4d9c5b8de1d1d"
+                },
+                "picked": {
+                    "path": "tables/resources.json",
+                    "stage": "original"
+                }
+            },
+            "placements": [
+                {
+                    "format": "copy",
+                    "pack": "base",
+                    "path": "tables/resources.json"
+                }
+            ],
+            "type": "data"
+        },
+        {
+            "id": "tone",
+            "link": {
+                "original": {
+                    "assetPath": "sounds/tone.wav",
+                    "mount": "articles",
+                    "sha256": "9638fc0904c7a53dbe6a07219841240c46295a92900c3e41acd3d4c7d49760ee"
+                },
+                "picked": {
+                    "path": "sounds/tone.wav",
+                    "stage": "original"
+                }
+            },
+            "placements": [
+                {
+                    "format": "auto",
+                    "pack": "base",
+                    "path": "sounds/tone.ogg"
+                }
+            ],
+            "type": "audio",
+            "usage": "music"
+        }
+    ],
+    "mounts": [
+        {
+            "kind": "folder",
+            "name": "articles",
+            "path": "articles"
+        }
+    ],
+    "name": "example",
+    "packs": [
+        {
+            "configuration": {
+                "compression": {
+                    "codec": "zstd",
+                    "level": 9,
+                    "rules": [
+                        {
+                            "codec": "store",
+                            "types": [
+                                "audio"
+                            ]
+                        }
+                    ]
+                },
+                "extends": "open"
+            },
+            "id": "base",
+            "outputName": "{project}-{pack}-{target}-{variant}.guppack",
+            "outputs": {
+                "desktop/legacy": {
+                    "generation": 1,
+                    "packId": "1a0f6f0de2ce4b8c8a58e2b0b9a1c001"
+                },
+                "desktop/modern": {
+                    "generation": 1,
+                    "packId": "1a0f6f0de2ce4b8c8a58e2b0b9a1c002"
+                }
+            },
+            "variants": [
+                "desktop/*"
+            ]
+        }
+    ],
+    "saved": [
+        {
+            "id": "checker-later",
+            "link": {
+                "original": {
+                    "assetPath": "pictures/checker.png",
+                    "mount": "articles",
+                    "sha256": "916b90ba7b90efeafd8a6ea322be2451d83bea21f51e701c1a67e6920fc1636a"
+                },
+                "picked": {
+                    "path": "pictures/checker.png",
+                    "stage": "original"
+                }
+            },
+            "note": "for a second surface",
+            "types": [
+                "image"
+            ]
+        }
+    ],
+    "targets": [
+        {
+            "id": "desktop",
+            "variants": [
+                {
+                    "id": "legacy",
+                    "overrides": {
+                        "audio": {
+                            "music": {
+                                "format": "ogg",
+                                "quality": 0.25
+                            }
+                        }
+                    },
+                    "profile": "example-desktop-low-2026"
+                },
+                {
+                    "id": "modern",
+                    "profile": "example-desktop-2026"
+                }
+            ]
+        }
+    ],
+    "titleId": "7d0c8b5e41a94f2c9b3e6a1d2f4c8e70"
+}

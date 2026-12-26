@@ -1,0 +1,58 @@
+{
+    "architectures": [
+        "x86_64",
+        "arm64"
+    ],
+    "base": true,
+    "class": "pc",
+    "defaults": {
+        "cookProfile": "desktop",
+        "engine": "ogrenext",
+        "image": {
+            "maxSize": 4096
+        },
+        "pack": {
+            "blockSizeLog2": 17
+        }
+    },
+    "displayName": "Base: PC",
+    "extends": "media-base",
+    "facts": {
+        "runtimeCodecs": [
+            "png",
+            "dds",
+            "ktx",
+            "wav",
+            "ogg",
+            "opus",
+            "webm",
+            "zstd",
+            "lz4",
+            "zlib",
+            "jpg",
+            "tga",
+            "bmp",
+            "flac",
+            "mp3"
+        ]
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "pc-base",
+    "platforms": [
+        "windows",
+        "linux",
+        "macos"
+    ],
+    "ratios": {
+        "colour": {
+            "bitsPerPixel": 8
+        },
+        "music": {
+            "kilobitsPerSecond": 160
+        },
+        "normal": {
+            "bitsPerPixel": 8
+        }
+    }
+}

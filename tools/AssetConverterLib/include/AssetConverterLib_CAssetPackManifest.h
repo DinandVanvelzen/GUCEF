@@ -80,7 +80,9 @@ namespace ASSETCONVERTER {
  *    "unitsPerMetre" overrides, "lod" { "policy": "auto", "source", "generate" or "none", ...,
  *    "impostor": { "enabled" (default false), "minRadius", "screenRelativeHeight", "framesPerSide", "atlasSize", "mapping", "dilation" }: an impostor as the last
  *    LOD level of meshes above the radius, see CImpostorCook of assetcookerOGRE }, "colliders" { "policy" },
- *    "animationClips"), and "nameHints" ("unreal", "godot", "both", "none" or "auto");
+ *    "animationClips", "layerArrays": array textures of the materials of an asset, see CLayerArrayCook of assetcookerOGRENEXT),
+ *    and "nameHints" ("unreal", "godot", "both", "none" or "auto"). The rules of GetCookerRules() are read here only, not in
+ *    presets and overrides, and a run without a cooker for them is refused;
  *  - "presets": [ { "match", "importer", "settings" } ], top to bottom; "overrides": the folder of the per-asset
  *    overrides <overrides>/<asset path>.import.json;
  *  - "postProcessors": { "<source format>": [ entries ], "*": [ entries ] }; "validators": [ entries ] (without the
@@ -175,6 +177,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetPackManifest
 
     /** The pack-wide settings layer of every asset: the rules, plus "nameHints" */
     void GetPackSettings( CORE::CDataNode& settings ) const;
+
+    /** The names of the rules that are for the cookers alone: a cooker says whether it carries one out (CIAssetCooker::SupportsRule()) */
+    static void GetCookerRules( CORE::CString::StringVector& names );
+
+    /** Whether the settings have the rule, as a value or as an object or array */
+    static bool HasRule( const CORE::CDataNode& settings, const CORE::CString& ruleName );
 
     /** The settings of the manifest that change the processing of every asset (stacks, validators, exporter, cooking), for the cache key */
     void GetProcessingSettings( CORE::CDataNode& settings ) const;

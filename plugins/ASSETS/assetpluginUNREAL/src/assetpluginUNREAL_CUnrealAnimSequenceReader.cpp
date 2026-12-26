@@ -122,6 +122,104 @@ ReadRawTrack( CUnrealArchiveReader& reader, CUnrealAnimSequence::STrack& track, 
 
 /*-------------------------------------------------------------------------*/
 
+/** The bytes of one element of a key array: components of 4 or 8 bytes each; 0 for another size */
+static UInt32
+KeyComponentSize( Int64 elementSize, UInt32 components )
+{GUCEF_TRACE;
+
+    return elementSize == (Int64) components * 4 ? 4 : ( elementSize == (Int64) components * 8 ? 8 : 0 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The value of an array property of vectors or quaternions: a count, in the classic layout the tag of the elements, and the components */
+static bool
+ReadTaggedKeys( CUnrealArchiveReader& reader, CUnrealPackage& package, const CUnrealPropertyTag& tag, UInt32 components, GUCEF::vector< Float32 >& values )
+{GUCEF_TRACE;
+
+    values.clear();
+    const Int32 count = reader.ReadInt32();
+    if ( reader.HasError() || count < 0 )
+        return reader.HasError() ? false : reader.SetError( "The number of keys of " + tag.name + " is negative" );
+    if ( tag.isClassic && reader.GetRemaining() > 0 )
+    {
+        CUnrealPropertyTag innerTag;
+        bool innerNone = false;
+        if ( !innerTag.Read( reader, package.GetNames(), package.GetVersions(), package.GetLimits(), innerNone ) || innerNone )
+            return reader.HasError() ? false : reader.SetError( "The tag of the keys of " + tag.name + " is not valid" );
+    }
+    if ( 0 == count )
+        return true;
+    const Int64 remaining = (Int64) reader.GetRemaining();
+    const UInt32 componentSize = 0 == remaining % count ? KeyComponentSize( remaining / count, components ) : 0;
+    if ( 0 == componentSize )
+        return reader.SetError( CORE::Int32ToString( count ) + " keys of " + tag.name + " do not fit the " + CORE::Int64ToString( remaining ) + " bytes of their array" );
+    if ( !reader.CheckCount( (UInt64) count, (UInt64) components * componentSize, "animation keys" ) )
+        return false;
+    values.resize( (size_t) count * components );
+    for ( size_t i=0; i<values.size(); ++i )
+        values[ i ] = 4 == componentSize ? reader.ReadFloat32() : (Float32) reader.ReadFloat64();
+    return !reader.HasError();
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether the track data that starts here is a list of tagged properties: a property name of the track or the end of the list */
+static bool
+IsTaggedTrack( CUnrealArchiveReader& reader, CUnrealPackage& package )
+{GUCEF_TRACE;
+
+    const UInt64 begin = reader.GetPosition();
+    const CUnrealNameTable& names = package.GetNames();
+    CORE::CString name;
+    CORE::CString type;
+    bool tagged = false;
+    if ( reader.GetRemaining() >= 16 && names.ReadName( reader, name ) && ( "PosKeys" == name || "RotKeys" == name || "ScaleKeys" == name ) )
+        tagged = names.ReadName( reader, type ) && "ArrayProperty" == type;
+    else
+        tagged = 8 == reader.GetEnd() - begin && "None" == name;
+    if ( reader.HasError() )
+        reader.ClearError();
+    reader.Seek( begin );
+    return tagged;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** One FRawAnimSequenceTrack as tagged properties: the arrays PosKeys, RotKeys and ScaleKeys, any of which may be absent */
+static bool
+ReadTaggedTrack( CUnrealArchiveReader& reader, CUnrealPackage& package, CUnrealAnimSequence::STrack& track )
+{GUCEF_TRACE;
+
+    CUnrealPropertyTag tag;
+    bool isNone = false;
+    while ( tag.Read( reader, package.GetNames(), package.GetVersions(), package.GetLimits(), isNone ) && !isNone )
+    {
+        if ( tag.size < 0 || (UInt64) tag.size > reader.GetRemaining() )
+            return reader.SetError( "The property " + tag.name + " of an animation track exceeds its container" );
+        const UInt64 dataEnd = reader.GetPosition() + (UInt64) tag.size;
+        const UInt64 previousEnd = reader.NarrowEnd( dataEnd );
+        bool read = true;
+        if ( "PosKeys" == tag.name )
+            read = ReadTaggedKeys( reader, package, tag, 3, track.positions );
+        else
+        if ( "RotKeys" == tag.name )
+            read = ReadTaggedKeys( reader, package, tag, 4, track.rotations );
+        else
+        if ( "ScaleKeys" == tag.name )
+            read = ReadTaggedKeys( reader, package, tag, 3, track.scales );
+        reader.RestoreEnd( previousEnd );
+        if ( !read )
+            return false;
+        reader.Seek( dataEnd );
+    }
+    if ( !reader.HasError() && !isNone )
+        reader.SetError( "The properties of an animation track have no end" );
+    return !reader.HasError();
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** The raw tracks of the UE 4 layout: a count and then the tracks */
 static bool
 ReadRawTrackArray( CUnrealArchiveReader& reader, CUnrealAnimSequence::TTrackVector& tracks )
@@ -318,7 +416,8 @@ LongestTrack( const CUnrealAnimSequence& sequence )
 
 /**
  *  The tracks of the AnimDataModel: the track list is walked tag by tag because the track data of a bone (InternalTrackData) is a
- *  struct with a binary form that the property reader cannot keep. Per element: the bone tree index, the bone name and the keys.
+ *  struct whose binary form (three bulk arrays) the property reader cannot keep. Files of engine 5.0 and 5.1 store it as tagged
+ *  properties instead. Per element: the bone tree index, the bone name and the keys.
  */
 static bool
 ReadModelTracks( CUnrealPackage& package, UInt32 modelExport, CUnrealAnimSequence& out, CORE::CString& error )
@@ -391,9 +490,13 @@ ReadModelTracks( CUnrealPackage& package, UInt32 modelExport, CUnrealAnimSequenc
                 if ( "InternalTrackData" == elementTag.name )
                 {
                     const UInt64 trackEnd = reader.NarrowEnd( elementEnd );
-                    haveKeys = ReadRawTrack( reader, track, true );
+                    const bool tagged = IsTaggedTrack( reader, package );
+                    bool read = tagged ? ReadTaggedTrack( reader, package, track ) : ReadRawTrack( reader, track, true );
+                    haveKeys = !track.positions.empty() || !track.rotations.empty() || !track.scales.empty();
+                    if ( read && !tagged && !haveKeys && reader.GetRemaining() > 0 )
+                        read = reader.SetError( "the track data has a form that is not known" );
                     reader.RestoreEnd( trackEnd );
-                    if ( !haveKeys )
+                    if ( !read )
                     {
                         error = "The keys of track " + CORE::Int32ToString( i ) + " cannot be read: " + reader.GetError();
                         return false;

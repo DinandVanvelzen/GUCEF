@@ -333,7 +333,7 @@ static void
 MakeBodyMesh( UInt32 headVertices, CUnrealSkeletalMesh& mesh )
 {
     mesh.Clear();
-    mesh.name = "SKM_Testy_CombinedBody";
+    mesh.SetName( "SKM_Testy_CombinedBody" );
     CUnrealReferenceSkeleton::TBoneVector bones( 3 );
     const char* names[] = { "pelvis_root", "pelvis", "head" };
     const Int32 parents[] = { -1, 0, 1 };
@@ -348,7 +348,7 @@ MakeBodyMesh( UInt32 headVertices, CUnrealSkeletalMesh& mesh )
         bones[ b ].translation[ 2 ] = heights[ b ];
         bones[ b ].scale[ 0 ] = bones[ b ].scale[ 1 ] = bones[ b ].scale[ 2 ] = 1.0;
     }
-    mesh.skeleton.SetBones( bones );
+    mesh.GetSkeleton().SetBones( bones );
     CUnrealSkeletalMesh::SLod lod;
     lod.uvSetCount = 1;
     lod.screenSize = 1.0f;
@@ -384,8 +384,8 @@ MakeBodyMesh( UInt32 headVertices, CUnrealSkeletalMesh& mesh )
     for ( UInt32 i=0; i<section.triangleCount * 3; ++i )
         lod.indices.push_back( i );
     lod.sections.push_back( section );
-    mesh.lods.push_back( lod );
-    mesh.materialSlots.resize( 1 );
+    mesh.GetLods().push_back( lod );
+    mesh.GetMaterialSlots().resize( 1 );
 }
 
 /*-------------------------------------------------------------------------*/

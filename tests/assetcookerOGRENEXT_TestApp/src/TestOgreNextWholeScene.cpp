@@ -23,12 +23,14 @@
 //-------------------------------------------------------------------------*/
 
 #include "OgreCamera.h"
+#include "OgreControllerManager.h"
 #include "OgreHlmsManager.h"
 #include "OgreHlmsPbs.h"
 #include "OgreHlmsUnlit.h"
 #include "OgreImage2.h"
 #include "OgreMeshManager.h"
 #include "OgreMeshManager2.h"
+#include "OgreParticleSystem.h"
 #include "OgreParticleSystemManager.h"
 #include "OgreRenderSystem.h"
 #include "OgreResourceGroupManager.h"
@@ -254,6 +256,34 @@ ColourAt( const Ogre::Image2& image, Float32 x, Float32 y )
 
 /*-------------------------------------------------------------------------*/
 
+/** Draws a frame that is 'seconds' after the last one, for the binder and for what runs on the frame time of OgreNext: particle systems, the time of material
+ *  graphs. That frame time is the wall clock by default: when the first frames are slow, because shaders are compiled, particles fly in front of the
+ *  places that are compared */
+void
+DrawFrameAfter( TBinder& binder, const Ogre::Camera* camera, Float32 seconds )
+{GUCEF_TRACE;
+
+    Ogre::ControllerManager::getSingleton().setFrameDelay( seconds );
+    binder.Update( camera, seconds );
+    Ogre::Root::getSingleton().renderOneFrame();
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The particles that are in the air */
+UInt32
+CountParticles( Ogre::SceneManager& sceneManager )
+{GUCEF_TRACE;
+
+    UInt32 count = 0;
+    Ogre::SceneManager::MovableObjectIterator i = sceneManager.getMovableObjectIterator( Ogre::ParticleSystemFactory::FACTORY_TYPE_NAME );
+    while ( i.hasMoreElements() )
+        count += (UInt32) static_cast< Ogre::ParticleSystem* >( i.getNext() )->getNumParticles();
+    return count;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Loads the scene, draws it, and takes it down again. The first picture is kept, the others are compared with it */
 void
 DrawWholeScene( const CORE::CString& sceneName, bool isFirst, GUCEF::vector< Ogre::ColourValue >& pictures )
@@ -297,10 +327,10 @@ DrawWholeScene( const CORE::CString& sceneName, bool isFirst, GUCEF::vector< Ogr
         ASSERT_TRUE( 1 == PLUGINGLUE::OGRENEXT::COgreNextHlmsPbs::Get( ogreRoot.getHlmsManager() )->GetDecals().GetCount() );
         for ( UInt32 frame=0; frame<4; ++frame )
         {
-            binder.Update( camera, 0.0f );
-            ogreRoot.renderOneFrame();
+            DrawFrameAfter( binder, camera, 0.0f );
             textures->waitForStreamingCompletion();
         }
+        ASSERT_TRUE( 1 == binder.GetExtras().GetParticleSystemCount() && 0 == CountParticles( *sceneManager ) );
         Ogre::Image2 image;
         image.convertFromTexture( view, 0, 0 );
         const Float32 places[ 8 ][ 2 ] = { { -2.0f, 1.2f }, { 1.6f, 1.2f }, { 2.0f, 1.2f }, { 0.0f, 2.6f }, { -2.0f, -1.5f }, { 3.0f, 3.0f }, { 0.0f, 0.3f }, { -3.2f, 0.0f } };
@@ -326,16 +356,16 @@ DrawWholeScene( const CORE::CString& sceneName, bool isFirst, GUCEF::vector< Ogr
         }
         // the clocks run: clips, particles, the sequence and the clouds
         for ( UInt32 frame=0; frame<8; ++frame )
-        {
-            binder.Update( camera, 0.25f );
-            ogreRoot.renderOneFrame();
-        }
+            DrawFrameAfter( binder, camera, 0.25f );
+        ASSERT_TRUE( CountParticles( *sceneManager ) > 0 );
         binder.Clear();
     }
     sceneManager->clearScene( true );
     ogreRoot.destroySceneManager( sceneManager );
     textures->destroyTexture( view );
     TBinder::DestroyResourceGroup( WholeImportGroup );
+    // the warm up of the next load moves its particles by the time of the last frame
+    Ogre::ControllerManager::getSingleton().setFrameDelay( 0.0f );
     ogreRoot.renderOneFrame();
     ogreRoot.renderOneFrame();
 }

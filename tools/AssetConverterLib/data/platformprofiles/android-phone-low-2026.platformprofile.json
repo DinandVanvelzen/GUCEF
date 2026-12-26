@@ -1,0 +1,90 @@
+{
+    "defaults": {
+        "audio": {
+            "effect": {
+                "format": "ogg",
+                "quality": 0.3
+            }
+        },
+        "cookProfile": "mobile-es3",
+        "image": {
+            "maxSize": 1024
+        },
+        "video": {
+            "format": "webm:vp9",
+            "maxFps": 30,
+            "maxHeight": 720,
+            "maxWidth": 1280
+        }
+    },
+    "displayName": "Android phone, low end",
+    "extends": "android-phone-base",
+    "facts": {
+        "cpu": {
+            "cores": 8,
+            "maxClockMHz": 2000,
+            "performanceCores": 2,
+            "threads": 8
+        },
+        "display": {
+            "height": 1600,
+            "refreshHz": 60,
+            "width": 720
+        },
+        "gpu": {
+            "apis": [
+                "vulkan-1.1",
+                "gles-3.2"
+            ],
+            "textureFamilies": [
+                "etc2"
+            ]
+        },
+        "memory": {
+            "applicationMiB": 1536,
+            "totalMiB": 4096
+        },
+        "storage": {
+            "installBudgetMiB": 1024,
+            "readMiBPerSecond": 250
+        },
+        "videoDecoders": [
+            {
+                "codec": "vp8",
+                "hardware": false,
+                "maxFps": 30,
+                "maxHeight": 720,
+                "maxWidth": 1280
+            },
+            {
+                "codec": "vp9",
+                "hardware": false,
+                "maxFps": 30,
+                "maxHeight": 720,
+                "maxWidth": 1280
+            }
+        ]
+    },
+    "format": "gucef-platform-profile",
+    "formatVersion": 1,
+    "id": "android-phone-low-2026",
+    "ratios": {
+        "colour": {
+            "bitsPerPixel": 4
+        },
+        "normal": {
+            "bitsPerPixel": 8
+        },
+        "video": {
+            "kilobitsPerSecond": 2500
+        }
+    },
+    "sources": {
+        "facts.gpu.textureFamilies": {
+            "kind": "source",
+            "ref": "https://developer.android.com/guide/playcore/asset-delivery/texture-compression"
+        }
+    },
+    "tier": "low",
+    "year": 2026
+}

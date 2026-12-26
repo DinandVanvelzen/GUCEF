@@ -93,6 +93,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraphEvaluator
 
     void SetParticleColour( const Float32 rgba[ 4 ] );
 
+    /** The world normal of the evaluated surface, which VertexNormalWS and PixelNormalWS give; ( 0, 0, 1 ), up, by default */
+    void SetSurfaceNormal( const Float32 normal[ 3 ] );
+
     /** The values of the dynamic parameters of a group (0..3), which Niagara sets per particle */
     void SetDynamicParameters( UInt32 group, const Float32 values[ 4 ] );
 
@@ -245,6 +248,7 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealMaterialGraphEvaluator
     CORE::CString::StringVector m_landscapeWeightNames;    /**< the layers of the landscape weights mode, empty: not in that mode */
     GUCEF::vector< Float32 > m_landscapeWeights;
     Float32 m_particleColour[ 4 ];
+    Float32 m_surfaceNormal[ 3 ];
     Float32 m_dynamic[ 4 ][ 4 ];
     TCache m_cache;
     TStackCache m_stackCache;

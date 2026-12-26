@@ -1,0 +1,21 @@
+{
+    "note": "kept as it is",
+    "pictures": [
+        {
+            "file": "articles:pictures/frame.png",
+            "id": "frame"
+        }
+    ],
+    "sounds": [
+        {
+            "file": "articles:sounds/click.wav",
+            "id": "click",
+            "volume": 0.8
+        },
+        {
+            "file": "articles:sounds/tone.wav",
+            "id": "tone",
+            "volume": 0.5
+        }
+    ]
+}

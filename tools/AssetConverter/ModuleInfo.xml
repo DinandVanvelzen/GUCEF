@@ -21,6 +21,14 @@
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="AssetConverterLib" />
+            <Dependency Name="gucefVIDEO" />
+            <Dependency Name="gucefGUPPACK" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefWEB" />
+            <Dependency Name="gucefAUTH" />
+            <Dependency Name="gucefASSETSTORE" />
+            <Dependency Name="AssetStoreConverterHook" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -31,6 +39,14 @@
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="AssetConverterLib" />
+            <Dependency Name="gucefVIDEO" />
+            <Dependency Name="gucefGUPPACK" />
+            <Dependency Name="gucefCOMCORE" />
+            <Dependency Name="gucefCOM" />
+            <Dependency Name="gucefWEB" />
+            <Dependency Name="gucefAUTH" />
+            <Dependency Name="gucefASSETSTORE" />
+            <Dependency Name="AssetStoreConverterHook" />
         </Linker>
         <Preprocessor>
             <Define String="ASSETCONVERTER_BUILD_MODULE" />
@@ -65,6 +81,15 @@
             <RuntimeDependency Name="assetcookerOGRE" />
             <RuntimeDependency Name="assetcookerOGRENEXT" />
             <RuntimeDependency Name="ooz_extract" />
+            <RuntimeDependency Name="dstorepluginPARSIFALXML" />
+            <RuntimeDependency Name="codecspluginMONOCYPHER" />
+            <RuntimeDependency Name="vfspluginGUPPACK" />
+            <RuntimeDependency Name="vfspluginDRN" />
+            <RuntimeDependency Name="dbpluginVFSTABLES" />
+            <RuntimeDependency Name="tablecodecpluginPARQUET" />
+            <RuntimeDependency Name="dbpluginPOSTGRESQL" />
+            <RuntimeDependency Name="audiocodecpluginMP3" />
+            <RuntimeDependency Name="videocodecpluginWEBM" />
         </RuntimeDependencies>
     </Module>
 </ModuleInfoEntry>
