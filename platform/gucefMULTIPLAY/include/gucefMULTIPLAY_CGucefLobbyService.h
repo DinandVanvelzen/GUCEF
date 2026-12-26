@@ -188,6 +188,9 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CGucefLobbyService : public CILobbyService
     void OnLobbyGranted( TPendingRequest& request, const CORE::CVariant* args );
     void OnChannelEntries( DRN::CDRNDataStream& stream );
     void CompleteBrowses( void );
+
+    /** The endpoint of the server that the directory was reached at, with the key that the server proved; empty when not connected */
+    CORE::CString GetReachedEndpoint( CORE::CString& nodeKey ) const;
     void FailPending( const CORE::CString& reason );
     CORE::CVariant MakeIntegrityBlob( void );
 

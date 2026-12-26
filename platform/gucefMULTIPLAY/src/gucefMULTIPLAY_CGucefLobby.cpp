@@ -264,6 +264,18 @@ CGucefLobby::GetLobbyId( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+CORE::CString
+CGucefLobby::GetReachedEndpoint( void ) const
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_session || !m_session->IsActive() )
+        return CORE::CString::Empty;
+    DRN::CDRNPeerLinkPtr link = m_session->GetLinkToMember( m_session->GetSequencerPeerId() );
+    return link.IsNULL() ? CORE::CString::Empty : link->GetRemoteEndpoint().ToString();
+}
+
+/*-------------------------------------------------------------------------*/
+
 const CLobbyState&
 CGucefLobby::GetState( void ) const
 {GUCEF_TRACE;

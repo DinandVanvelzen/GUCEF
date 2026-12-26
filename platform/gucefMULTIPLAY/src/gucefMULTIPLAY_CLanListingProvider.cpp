@@ -355,7 +355,7 @@ CLanListingProvider::EntryToListing( const COMCORE::CIDiscoveryEntry& entry, CGa
     {
         COMCORE::CHostAddress host;
         if ( entry.GetHost( host ) && 0 != host.GetPortInHostByteOrder() )
-            listing.endpoints.push_back( CGameListingEntry::MakeEndpoint( "udp", host.GetFirstAddressAsString(), host.GetPortInHostByteOrder() ) );
+            listing.endpoints.push_back( CGameListingEntry::MakeEndpoint( entry.GetServiceType().Lowercase().EndsWith( "._tcp" ) ? "tcp" : "udp", host.GetFirstAddressAsString(), host.GetPortInHostByteOrder() ) );
     }
     if ( listing.hostName.IsNULLOrEmpty() )
     {
@@ -413,6 +413,23 @@ CLanListingProvider::ListingToEntry( const CGameListingEntry& listing, const COR
 
 /*-------------------------------------------------------------------------*/
 
+void
+CLanListingProvider::GetHeardEndpoints( const TClientEndpointsMap& heard, CORE::CString::StringVector& endpoints )
+{GUCEF_TRACE;
+
+    endpoints.clear();
+    for ( size_t c=0; c<m_clients.size(); ++c )
+    {
+        TClientEndpointsMap::const_iterator i = heard.find( m_clients[ c ].GetPointerAlways() );
+        if ( i == heard.end() )
+            continue;
+        for ( size_t e=0; e<(*i).second.size(); ++e )
+            CGameListingEntry::AddEndpoint( endpoints, (*i).second[ e ] );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CLanListingProvider::OnEntryFound( COMCORE::CIDiscoveryClient* client, const COMCORE::CIDiscoveryEntry& entry )
 {GUCEF_TRACE;
@@ -425,7 +442,9 @@ CLanListingProvider::OnEntryFound( COMCORE::CIDiscoveryClient* client, const COM
         return true;
     listing.backendName = ProviderName;
 
-    m_sources[ listing.listingId ].insert( client );
+    TClientEndpointsMap& heard = m_sources[ listing.listingId ];
+    heard[ client ] = listing.endpoints;
+    GetHeardEndpoints( heard, listing.endpoints );
     return UpsertListing( listing );
 }
 
@@ -447,7 +466,13 @@ CLanListingProvider::OnEntryLost( COMCORE::CIDiscoveryClient* client, const COMC
     {
         (*i).second.erase( client );
         if ( !(*i).second.empty() )
-            return true;
+        {
+            CGameListingEntry remaining;
+            if ( !GetListing( listing.listingId, remaining ) )
+                return true;
+            GetHeardEndpoints( (*i).second, remaining.endpoints );
+            return UpsertListing( remaining );
+        }
         m_sources.erase( i );
     }
     return RemoveListing( listing.listingId );

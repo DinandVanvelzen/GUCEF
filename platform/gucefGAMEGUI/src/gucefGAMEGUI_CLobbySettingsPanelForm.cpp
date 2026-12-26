@@ -398,8 +398,13 @@ CLobbySettingsPanelForm::AddBlockNodes( CORE::CDataNode& parent, UInt32 first, U
     }
     CORE::CDataNode* groupNode = GUI::CFormLayout::AddWidgetNode( parent, "GroupBox", "Group" + CORE::UInt32ToString( groupCount++ ), "0,0 0,0", "1,0 0,0" );
     GUI::CFormLayout::SetWidgetNodeProperty( *groupNode, GUI::EWidgetProperty_Caption, m_controls[ first ].def.group );
-    for ( UInt32 i=first; i<first+count; ++i )
+    for ( UInt32 i=first; count > 0; ++i )
+    {
+        if ( m_controls[ i ].def.IsHidden() )
+            continue;
         AddControlNodes( *groupNode, i );
+        --count;
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -417,11 +422,14 @@ CLobbySettingsPanelForm::BuildLayout( CORE::CDataNode& layout )
         GUI::CFormLayout::SetWidgetNodeProperty( *parent, GUI::EWidgetProperty_BottomPadding, "4" );
     }
 
-    // consecutive settings of one group share a group box: the blocks are those boxes and the settings that are in none
+    // consecutive settings of one group share a group box: the blocks are those boxes and the settings that are in none.
+    // A hidden setting is in no block and does not end one, the count of a block is that of its rows
     typedef GUCEF::vector< SBlock > TBlockVector;
     TBlockVector blocks;
     for ( UInt32 i=0; i<(UInt32)m_controls.size(); ++i )
     {
+        if ( m_controls[ i ].def.IsHidden() )
+            continue;
         const CORE::CString& group = m_controls[ i ].def.group;
         if ( group.IsNULLOrEmpty() )
         {

@@ -62,6 +62,8 @@ const char* const CGameListingEntry::ExtraCanSpectate = "canSpectate";
 const char* const CGameListingEntry::ExtraGroup = "group";
 const char* const CGameListingEntry::ExtraAttention = "attention";
 const char* const CGameListingEntry::ExtraDeadline = "deadline";
+const char* const CGameListingEntry::ExtraLobbyService = "lobbyService";
+const char* const CGameListingEntry::ExtraReachedAt = "reachedAt";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -187,6 +189,55 @@ CGameListingEntry::SharesEndpointWith( const CGameListingEntry& other ) const
             if ( endpoints[ i ] == other.endpoints[ n ] )
                 return true;
     return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGameListingEntry::PutEndpointFirst( CORE::CString::StringVector& endpoints, const CORE::CString& endpoint )
+{GUCEF_TRACE;
+
+    const CORE::CString address = endpoint.SubstrToChar( '?', true );
+    CORE::CString::StringVector ordered;
+    ordered.push_back( endpoint );
+    for ( size_t i=0; i<endpoints.size(); ++i )
+        if ( endpoints[ i ].SubstrToChar( '?', true ) != address )
+            ordered.push_back( endpoints[ i ] );
+    endpoints.swap( ordered );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGameListingEntry::AddEndpoint( CORE::CString::StringVector& endpoints, const CORE::CString& endpoint )
+{GUCEF_TRACE;
+
+    const bool hasParams = endpoint.HasChar( '?' ) >= 0;
+    const CORE::CString address = endpoint.SubstrToChar( '?', true );
+    for ( size_t i=0; i<endpoints.size(); ++i )
+    {
+        if ( endpoints[ i ] == endpoint )
+            return;
+        if ( endpoints[ i ].SubstrToChar( '?', true ) != address )
+            continue;
+        if ( !hasParams )
+            return;
+        if ( endpoints[ i ].HasChar( '?' ) < 0 )
+        {
+            endpoints[ i ] = endpoint;
+            return;
+        }
+    }
+    endpoints.push_back( endpoint );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGameListingEntry::IsOnLobbyService( void ) const
+{GUCEF_TRACE;
+
+    return !extra.GetValueAlways( ExtraLobbyService ).AsString().IsNULLOrEmpty();
 }
 
 /*-------------------------------------------------------------------------*/

@@ -48,6 +48,16 @@ namespace MULTIPLAY {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
+//      GLOBAL VARS                                                        //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+const char* const CLobbySettingDef::HiddenUiHint = "hidden";
+const char* const CLobbySettingsSchema::MapSettingKey = "map";
+const char* const CLobbySettingsSchema::ModeSettingKey = "mode";
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
 //      UTILITIES                                                          //
 //                                                                         //
 //-------------------------------------------------------------------------*/
@@ -212,6 +222,15 @@ CLobbySettingDef::IsSameValue( const CORE::CString& a, const CORE::CString& b ) 
         default:
             return a == b;
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CLobbySettingDef::IsHidden( void ) const
+{GUCEF_TRACE;
+
+    return HiddenUiHint == uiHint;
 }
 
 /*-------------------------------------------------------------------------*/

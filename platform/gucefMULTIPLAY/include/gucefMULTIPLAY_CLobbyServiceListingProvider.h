@@ -64,6 +64,8 @@ namespace MULTIPLAY {
  *  Lists the lobbies and games of a lobby service through CILobbyService::Browse(), again every refresh interval.
  *  The service is either given with SetLobbyService() (shared with the rest of the application) or made from the
  *  lobby service factory of CMultiplayGlobal by its name.
+ *  With an identity (SetIdentity()) the provider connects a service that is not connected, again every refresh interval,
+ *  and disconnects it in Stop(). Without one it lists only what a service lists that somebody else connects.
  *
  *  Config: service (the name in the factory), refreshIntervalInSecs (default 10), a "ServiceConfig" child given to
  *  the service it makes
@@ -92,6 +94,9 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyServiceListingProvider : public CIGameLis
 
     CILobbyServicePtr GetLobbyService( void ) const;
 
+    /** The player that a service is connected as when it is not connected. It is not part of the config, it can hold a private key */
+    void SetIdentity( const CPlayerIdentity& identity );
+
     void SetRefreshIntervalInSecs( UInt32 seconds );
 
     virtual bool SaveConfig( CORE::CDataNode& config ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -115,6 +120,8 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyServiceListingProvider : public CIGameLis
                         const CORE::CEvent& eventId  ,
                         CORE::CICloneable* eventData );
     bool OnBrowseDone( void );
+    bool OnConnectDone( void );
+    void ForgetListings( void );
 
     private:
 
@@ -124,6 +131,11 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyServiceListingProvider : public CIGameLis
     CORE::CTimer m_timer;
     CORE::CFutureResult m_browseFuture;
     bool m_browsing;
+    CPlayerIdentity m_identity;
+    bool m_hasIdentity;
+    CORE::CFutureResult m_connectFuture;
+    bool m_connecting;
+    bool m_madeConnection;      /**< the connection of the service is this provider's: Stop() ends it */
     UInt64 m_nextBrowseInMs;
     UInt32 m_refreshIntervalInSecs;
     bool m_active;

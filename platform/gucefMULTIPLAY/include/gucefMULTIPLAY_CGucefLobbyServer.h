@@ -165,6 +165,9 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CGucefLobbyServerSettings : public CORE::CIConf
  *  voted on with DRN's PROPOSAL_VOTE. The server issues the tokens of the lobby sessions and of the game
  *  sessions it hands over, offers the relay when its node settings ask for it and advertises its lobbies on the
  *  LAN when advertiseOnLan is set.
+ *  A lobby id is unique among servers and runs of a server, and opaque: "lobby-<number>-<random>". The listing of a
+ *  lobby shows the settings CLobbySettingsSchema::MapSettingKey and ModeSettingKey as its map and mode, at most 64
+ *  characters of each.
  *  The relay is a DRN node of its own, of the service of the game sessions: their nodes bind at it with the tokens
  *  of their launch descriptions (see CGucefLobbyRelayAuthenticator), launch.relay names it.
  */
@@ -325,6 +328,12 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CGucefLobbyServer : public CORE::CObservingNoti
     bool LoadKeys( void );
     void LoadReports( void );
     bool AddReport( const CPlayerReport& report );
+    /**
+     *  The name a user has on this server: the one given, with a number behind it when another user has it. The names of
+     *  the members of a channel are a set and a direct message can go to a name, so two users cannot share one
+     */
+    CORE::CString MakeUniqueName( const CORE::CString& userId, const CORE::CString& name ) const;
+
     TDirectoryClient* FindClientOfUser( const CORE::CString& userId, UInt32* peerId = GUCEF_NULL );
     bool IsBannedByAccount( const CORE::CString& userId, const CORE::CString::StringVector& accounts, DRN::CDRNBanEntry& ban );
     void BanAccountsOfProfile( const CORE::CString& userId, const CORE::CString& reason, UInt64 expiryUnixSeconds );

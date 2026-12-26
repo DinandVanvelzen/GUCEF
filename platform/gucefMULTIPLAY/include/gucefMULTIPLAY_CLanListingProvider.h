@@ -83,7 +83,8 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CDiscoveryClientList
  *  The attributes of a discovery entry carry the listing: kind ("lobby" / "game"), game, ver, map, mode, pl, max,
  *  spec, pw ("1" / "0"), id and host (the host name); the other attributes become the extra values of the listing.
  *  The listing id is the attribute "id", else the key of the entry. A listing found by several clients is one
- *  listing, removed when the last client loses it.
+ *  listing with the endpoints all of them heard, in the order of the clients, removed when the last client loses it.
+ *  An entry without endpoints gets one of its host, when that has a port, with the protocol of the service type.
  *
  *  Config: serviceType (default "_gucef-game._udp"), discoveryClients (default "broadcast,multicast,mdns") or
  *  "DiscoveryClient" children, see CDiscoveryClientList
@@ -140,8 +141,8 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLanListingProvider : public CIGameListingProvi
 
     private:
 
-    typedef GUCEF::set< COMCORE::CIDiscoveryClient* > TClientSet;
-    typedef GUCEF::map< CORE::CString, TClientSet > TListingSourceMap;
+    typedef GUCEF::map< COMCORE::CIDiscoveryClient*, CORE::CString::StringVector > TClientEndpointsMap;
+    typedef GUCEF::map< CORE::CString, TClientEndpointsMap > TListingSourceMap;
 
     CLanListingProvider( const CLanListingProvider& src );
     CLanListingProvider& operator=( const CLanListingProvider& src );
@@ -150,6 +151,7 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLanListingProvider : public CIGameListingProvi
     bool OnEntryFound( COMCORE::CIDiscoveryClient* client, const COMCORE::CIDiscoveryEntry& entry );
     bool OnEntryLost( COMCORE::CIDiscoveryClient* client, const COMCORE::CIDiscoveryEntry& entry );
     bool EnsureClients( void );
+    void GetHeardEndpoints( const TClientEndpointsMap& heard, CORE::CString::StringVector& endpoints );
 
     private:
 
@@ -158,7 +160,7 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLanListingProvider : public CIGameListingProvi
     CORE::CDataNode m_clientConfig;
     bool m_clientsCreated;
     bool m_active;
-    TListingSourceMap m_sources;
+    TListingSourceMap m_sources;        /**< per listing the clients that hear it, with the endpoints each of them heard */
 };
 
 /*-------------------------------------------------------------------------*/

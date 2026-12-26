@@ -87,6 +87,9 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CGucefLobby : public CILobby
 
     const CORE::CString& GetLobbyId( void ) const;
 
+    /** The endpoint at which this client reached the server for the lobby, empty when it has no link */
+    CORE::CString GetReachedEndpoint( void ) const;
+
     virtual const CLobbyState& GetState( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual const CLobbySettingsSchema& GetSchema( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual const CORE::CString& GetLocalMemberId( void ) const GUCEF_VIRTUAL_OVERRIDE;

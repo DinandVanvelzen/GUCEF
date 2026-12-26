@@ -319,7 +319,7 @@ void
 CGameBrowser::Rebuild( void )
 {GUCEF_TRACE;
 
-    // Merge: the same id, else a shared endpoint, is the same listing
+    // Merge: the same id, else a shared endpoint, is the same listing. Lobbies of a lobby service share the endpoints of the service
     TMergedVector merged;
     TIndexMap byId;
     TIndexMap byEndpoint;
@@ -339,7 +339,7 @@ CGameBrowser::Rebuild( void )
                 for ( size_t e=0; e<listing.endpoints.size() && index == merged.size(); ++e )
                 {
                     found = byEndpoint.find( listing.endpoints[ e ] );
-                    if ( found != byEndpoint.end() )
+                    if ( found != byEndpoint.end() && !( listing.IsOnLobbyService() && merged[ (*found).second ].entry.IsOnLobbyService() ) )
                         index = (*found).second;
                 }
                 if ( index == merged.size() )
@@ -347,9 +347,20 @@ CGameBrowser::Rebuild( void )
                     TMergedListing newListing;
                     newListing.entry = listing;
                     newListing.visible = false;
-                    if ( !listing.endpoints.empty() )
-                        newListing.pingTarget = listing.endpoints[ 0 ];
                     merged.push_back( newListing );
+                }
+                else
+                {
+                    // What either knows of the ways to it. The one that a provider reached the server at goes first
+                    CGameListingEntry& known = merged[ index ].entry;
+                    for ( size_t e=0; e<listing.endpoints.size(); ++e )
+                        CGameListingEntry::AddEndpoint( known.endpoints, listing.endpoints[ e ] );
+                    const CORE::CString reachedAt = listing.extra.GetValueAlways( CGameListingEntry::ExtraReachedAt ).AsString( CORE::CString::Empty, true );
+                    if ( !reachedAt.IsNULLOrEmpty() && !known.extra.HasKey( CGameListingEntry::ExtraReachedAt ) )
+                    {
+                        CGameListingEntry::PutEndpointFirst( known.endpoints, reachedAt );
+                        known.extra.Set( CGameListingEntry::ExtraReachedAt, reachedAt );
+                    }
                 }
                 if ( byId.find( listing.listingId ) == byId.end() )
                     byId[ listing.listingId ] = index;
@@ -365,6 +376,8 @@ CGameBrowser::Rebuild( void )
     for ( size_t i=0; i<merged.size(); ++i )
     {
         TMergedListing& listing = merged[ i ];
+        if ( !listing.entry.endpoints.empty() )
+            listing.pingTarget = listing.entry.endpoints[ 0 ];
         if ( m_pingEnabled && !listing.pingTarget.IsNULLOrEmpty() )
         {
             if ( m_pingService.AddTarget( listing.pingTarget ) )

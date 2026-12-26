@@ -82,6 +82,11 @@ CLobbyServiceListingProvider::CLobbyServiceListingProvider( void )
     , m_timer( GUCEF_MULTIPLAY_LOBBYSERVICELISTING_POLL_MS )
     , m_browseFuture( CORE::TASKSTATUS_UNDEFINED )
     , m_browsing( false )
+    , m_identity()
+    , m_hasIdentity( false )
+    , m_connectFuture( CORE::TASKSTATUS_UNDEFINED )
+    , m_connecting( false )
+    , m_madeConnection( false )
     , m_nextBrowseInMs( 0 )
     , m_refreshIntervalInSecs( 10 )
     , m_active( false )
@@ -98,6 +103,8 @@ CLobbyServiceListingProvider::~CLobbyServiceListingProvider()
 
     UnsubscribeAllFromObserver();
     m_timer.SetEnabled( false );
+    if ( m_madeConnection && !m_service.IsNULL() )
+        m_service->Disconnect();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -128,8 +135,23 @@ bool
 CLobbyServiceListingProvider::StartBrowse( void )
 {GUCEF_TRACE;
 
-    if ( m_browsing )
+    if ( m_browsing || m_connecting )
         return true;
+
+    if ( m_hasIdentity && !m_service.IsNULL() && !m_service->IsConnected() )
+    {
+        m_connectFuture = CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED );
+        if ( !m_service->Connect( m_identity, m_connectFuture ) )
+        {
+            m_nextBrowseInMs = CORE::CSystemMonotonicClock::Instance().GetMonotonicTimeInMs() + m_refreshIntervalInSecs * 1000;
+            ReportProviderError( "The lobby service cannot connect" );
+            return false;
+        }
+        m_connecting = true;
+        m_madeConnection = true;
+        m_timer.SetEnabled( true );
+        return true;
+    }
 
     m_browseFuture = CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED );
     if ( m_service.IsNULL() || !m_service->Browse( GetFilter(), m_browseFuture ) )
@@ -150,7 +172,7 @@ CLobbyServiceListingProvider::Start( const CGameListingFilter& filter )
 {GUCEF_TRACE;
 
     if ( m_active )
-        Stop();
+        ForgetListings();
     if ( !EnsureService() )
     {
         ReportProviderError( "No lobby service is set" );
@@ -168,6 +190,20 @@ CLobbyServiceListingProvider::Start( const CGameListingFilter& filter )
 
 void
 CLobbyServiceListingProvider::Stop( void )
+{GUCEF_TRACE;
+
+    if ( m_madeConnection && !m_service.IsNULL() )
+        m_service->Disconnect();
+    m_madeConnection = false;
+    m_connecting = false;
+    m_connectFuture = CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED );
+    ForgetListings();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLobbyServiceListingProvider::ForgetListings( void )
 {GUCEF_TRACE;
 
     m_active = false;
@@ -212,6 +248,10 @@ void
 CLobbyServiceListingProvider::SetLobbyService( CILobbyServicePtr service )
 {GUCEF_TRACE;
 
+    if ( m_madeConnection && !m_service.IsNULL() )
+        m_service->Disconnect();
+    m_madeConnection = false;
+    m_connecting = false;
     m_service = service;
 }
 
@@ -227,10 +267,42 @@ CLobbyServiceListingProvider::GetLobbyService( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
+CLobbyServiceListingProvider::SetIdentity( const CPlayerIdentity& identity )
+{GUCEF_TRACE;
+
+    m_identity = identity;
+    m_hasIdentity = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CLobbyServiceListingProvider::SetRefreshIntervalInSecs( UInt32 seconds )
 {GUCEF_TRACE;
 
     m_refreshIntervalInSecs = seconds;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CLobbyServiceListingProvider::OnConnectDone( void )
+{GUCEF_TRACE;
+
+    m_connecting = false;
+    if ( m_service->IsConnected() )
+    {
+        StartBrowse();
+        return true;
+    }
+
+    // What is listed is of a server that cannot be reached
+    m_nextBrowseInMs = CORE::CSystemMonotonicClock::Instance().GetMonotonicTimeInMs() + m_refreshIntervalInSecs * 1000;
+    CORE::CTaskPtr task = m_connectFuture.GetResult( 0 );
+    const CORE::CString reason = task.IsNULL() ? CORE::CString( "unknown" ) : CORE::CString( task->GetTaskStatusExtraInfo() );
+    if ( !RemoveAllListings() )
+        return false;
+    return ReportProviderError( "Connecting to the lobby service failed: " + reason );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -276,9 +348,15 @@ CLobbyServiceListingProvider::OnTimer( void )
         m_timer.SetEnabled( false );
         return;
     }
+    if ( m_connecting )
+    {
+        if ( m_connectFuture.IsReady() )
+            OnConnectDone();
+        return;
+    }
     if ( m_browsing )
     {
-        if ( m_browseFuture.HasAFuture() && m_browseFuture.IsReady() )
+        if ( m_browseFuture.IsReady() )     // also when it failed
             OnBrowseDone();
         return;
     }

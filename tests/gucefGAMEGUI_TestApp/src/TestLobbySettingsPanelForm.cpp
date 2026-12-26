@@ -166,6 +166,60 @@ PerformLobbySettingsPanelFormTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "SettingsPanel: A hidden setting has no control, and keeps its value" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateFormContext();
+        GUI::CGUIContext* context = ContextOf( contextPtr );
+        ASSERT_TRUE( GUCEF_NULL != context );
+        if ( GUCEF_NULL == context )
+            return;
+
+        // one in the middle of a group, one alone in a group, and one outside
+        MULTIPLAY::CLobbySettingsSchema schema;
+        const char* const keys[] = { "map", "data", "lives", "version", "secret" };
+        const char* const groups[] = { "Match", "Match", "Match", "Machine", "" };
+        for ( UInt32 i=0; i<5; ++i )
+        {
+            MULTIPLAY::CLobbySettingDef setting;
+            setting.key = keys[ i ];
+            setting.group = groups[ i ];
+            setting.type = MULTIPLAY::CLobbySettingDef::TYPE_STRING;
+            setting.defaultValue = CORE::CString( keys[ i ] ) + "=1;";
+            if ( 1 == i || i > 2 )
+                setting.uiHint = MULTIPLAY::CLobbySettingDef::HiddenUiHint;
+            schema.AddSetting( setting );
+        }
+        GAMEGUI::CLobbySettingsPanelForm panel;
+        panel.SetSchema( schema );
+        ASSERT_TRUE( panel.Build( MakeHolder( context, "Holder" ) ) );
+        ASSERT_TRUE( GUCEF_NULL != panel.GetControl( "map" ) && GUCEF_NULL != panel.GetControl( "lives" ) );
+        ASSERT_TRUE( GUCEF_NULL == panel.GetControl( "data" ) && GUCEF_NULL == panel.GetControl( "version" ) && GUCEF_NULL == panel.GetControl( "secret" ) );
+        ASSERT_TRUE( GUCEF_NULL != panel.GetWidget( "Group0" ) && GUCEF_NULL == panel.GetWidget( "Group1" ) );
+        ASSERT_TRUE( panel.GetControl( "lives" )->GetParentWidget()->GetParentWidget() == panel.GetWidget( "Group0" ) );
+
+        CORE::CValueList values;
+        panel.GetValues( values );
+        ASSERT_TRUE( 5 == values.GetKeyCount() && "data=1;" == values.GetValueAlways( "data" ).AsString() && "secret=1;" == panel.GetValue( "secret" ) );
+        CORE::CValueList given;
+        given.SetAllowMultipleValues( false );
+        given.Set( "data", "data=2;" );
+        given.Set( "map", "ice" );
+        panel.SetValues( given );
+        ASSERT_TRUE( "data=2;" == panel.GetValue( "data" ) && "ice" == panel.GetValue( "map" ) );
+
+        // the hint travels with the schema
+        CORE::CDataNode node( "schema" );
+        MULTIPLAY::CLobbySettingsSchema loaded;
+        ASSERT_TRUE( schema.SaveConfig( node ) && loaded.LoadConfig( node ) );
+        ASSERT_TRUE( GUCEF_NULL != loaded.FindSetting( "data" ) && loaded.FindSetting( "data" )->IsHidden() && !loaded.FindSetting( "map" )->IsHidden() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "SettingsPanel: The changes of the player are notified and kept, without a lobby" )
     try
     {

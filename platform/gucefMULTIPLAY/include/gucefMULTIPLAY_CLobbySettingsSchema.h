@@ -57,6 +57,12 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbySettingDef
 {
     public:
 
+    /**
+     *  uiHint of a setting that is not for the eyes of a player, such as a version or data of the game in text: it is a setting like
+     *  any other, kept, checked and sent, and a form leaves it out
+     */
+    static const char* const HiddenUiHint;      /**< "hidden" */
+
     enum EType
     {
         TYPE_BOOL   = 0 ,
@@ -101,6 +107,9 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbySettingDef
     /** Whether two values of this setting are the same value: "true" and "1" are for a yes or no, "4" and "4.0" for a number */
     bool IsSameValue( const CORE::CString& a, const CORE::CString& b ) const;
 
+    /** Whether a form leaves the setting out, see HiddenUiHint */
+    bool IsHidden( void ) const;
+
     /** Whether the setting depends on the value of another setting */
     bool HasEnabledBy( void ) const;
 
@@ -127,6 +136,13 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbySettingDef
 class GUCEF_MULTIPLAY_EXPORT_CPP CLobbySettingsSchema : public CORE::CIConfigurable
 {
     public:
+
+    /**
+     *  The keys of the settings that name the map and the mode of the game. The listing of a lobby shows their values;
+     *  a game whose settings have other keys has no map or mode in the list
+     */
+    static const char* const MapSettingKey;     /**< "map" */
+    static const char* const ModeSettingKey;    /**< "mode" */
 
     typedef GUCEF::vector< CLobbySettingDef > TSettingDefVector;
 

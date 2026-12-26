@@ -469,6 +469,32 @@ CGucefLobbyService::Browse( const CGameListingFilter& filter, CORE::CFutureResul
 
 /*-------------------------------------------------------------------------*/
 
+CORE::CString
+CGucefLobbyService::GetReachedEndpoint( CORE::CString& nodeKey ) const
+{GUCEF_TRACE;
+
+    nodeKey.Clear();
+    if ( GUCEF_NULL == m_directory || !m_directory->IsActive() )
+        return CORE::CString::Empty;
+    DRN::CDRNPeerLinkPtr link = m_directory->GetLinkToMember( m_directory->GetSequencerPeerId() );
+    if ( link.IsNULL() )
+        return CORE::CString::Empty;
+    DRN::CDRNEndpoint reached = link->GetRemoteEndpoint();
+    if ( !reached.IsValid() )
+        return CORE::CString::Empty;
+    const UInt8* key = link->GetPeerStaticKey();
+    if ( GUCEF_NULL != key )
+    {
+        // The key that the server proved on this link
+        nodeKey = CORE::ConvertBytesToLowerHexString( key, DRN::DRN_HANDSHAKE_KEY_SIZE );
+        reached.GetParams().SetAllowMultipleValues( false );
+        reached.GetParams().Set( "key", nodeKey );
+    }
+    return reached.ToString();
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CGucefLobbyService::CompleteBrowses( void )
 {GUCEF_TRACE;
@@ -476,6 +502,8 @@ CGucefLobbyService::CompleteBrowses( void )
     if ( m_pendingBrowses.empty() || GUCEF_NULL == m_listings )
         return;
 
+    CORE::CString nodeKey;
+    const CORE::CString reachedAt = GetReachedEndpoint( nodeKey );
     GUCEF::vector< CGameListingEntry > all;
     GUCEF::vector< CORE::CVariant > keys;
     m_listings->GetKeys( keys );
@@ -486,7 +514,17 @@ CGucefLobbyService::CompleteBrowses( void )
         CGameListingEntry listing;
         if ( m_listings->GetValue( keys[ i ], value ) && CGucefLobbyProtocol::VariantToDataTree( value, tree ) &&
              listing.Deserialize( tree, CORE::CDataNodeSerializableSettings() ) )
+        {
+            // A lobby of this very server is reached the way the server itself was. What others publish here is elsewhere
+            listing.extra.Delete( CGameListingEntry::ExtraReachedAt );
+            if ( !reachedAt.IsNULLOrEmpty() && !nodeKey.IsNULLOrEmpty() && listing.IsOnLobbyService() &&
+                 nodeKey.Equals( listing.extra.GetValueAlways( "nodeKey" ).AsString( CORE::CString::Empty, true ), false ) )
+            {
+                CGameListingEntry::PutEndpointFirst( listing.endpoints, reachedAt );
+                listing.extra.Set( CGameListingEntry::ExtraReachedAt, reachedAt );
+            }
             all.push_back( listing );
+        }
     }
 
     TFutureSourceVector browses;
@@ -619,10 +657,21 @@ CGucefLobbyService::OnLobbyGranted( TPendingRequest& request, const CORE::CVaria
 
     CORE::CString lobbyId = args[ 0 ].AsString( CORE::CString::Empty, true );
     CORE::CString token = args[ 1 ].AsString( CORE::CString::Empty, true );
+    // The lobby is on the server of the directory: the endpoint that works goes before those that the server announces
+    DRN::CDRNEndpointList announced;
+    announced.FromString( args[ 2 ].AsString( CORE::CString::Empty, true ) );
+    if ( announced.IsEmpty() )
+        announced = m_serverEndpoints;
+    CORE::CString::StringVector ordered;
+    for ( UInt32 i=0; i<announced.GetCount(); ++i )
+        ordered.push_back( announced.Get( i ).ToString() );
+    CORE::CString nodeKey;
+    const CORE::CString reachedAt = GetReachedEndpoint( nodeKey );
+    if ( !reachedAt.IsNULLOrEmpty() )
+        CGameListingEntry::PutEndpointFirst( ordered, reachedAt );
     DRN::CDRNEndpointList endpoints;
-    endpoints.FromString( args[ 2 ].AsString( CORE::CString::Empty, true ) );
-    if ( endpoints.IsEmpty() )
-        endpoints = m_serverEndpoints;
+    for ( size_t i=0; i<ordered.size(); ++i )
+        endpoints.Add( DRN::CDRNEndpoint( ordered[ i ] ) );
 
     m_retiredLobbies.clear();
     CGucefLobby* lobby = GUCEF_NEW CGucefLobby( lobbyId, m_identity.userId );
@@ -664,6 +713,10 @@ CGucefLobbyService::OnReply( UInt32 requestId, bool ok, const CORE::CString& rea
             CORE::CString userId = args[ 0 ].AsString( CORE::CString::Empty, true );
             if ( !userId.IsNULLOrEmpty() )
                 m_identity.userId = userId;
+            // and by the name it gave the player, which differs when somebody else has that name
+            CORE::CString name = args[ 1 ].AsString( CORE::CString::Empty, true );
+            if ( !name.IsNULLOrEmpty() )
+                m_identity.displayName = name;
             m_connected = true;
             CPlayerIdentity identity( m_identity.GetPublicIdentity() );
             m_connectResult.Complete( identity );

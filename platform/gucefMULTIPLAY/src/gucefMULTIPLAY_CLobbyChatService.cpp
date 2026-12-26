@@ -176,6 +176,7 @@ CLobbyChatService::Connect( const CPlayerIdentity& identity, CORE::CFutureResult
         return false;
     if ( service->IsConnected() )
     {
+        UseNameOfService();
         CORE::CFutureResultSource done;
         done.Complete( service->GetIdentity() );
         future = done.GetFuture();
@@ -209,7 +210,7 @@ CLobbyChatService::IsConnected( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
-CLobbyChatService::UpdateLobbyMembers( void )
+CLobbyChatService::UpdateLobbyMembers( bool notify )
 {GUCEF_TRACE;
 
     if ( m_lobby.IsNULL() )
@@ -218,10 +219,51 @@ CLobbyChatService::UpdateLobbyMembers( void )
     TChannelMap::iterator i = m_channels.find( LobbyChannelPrefix + lobby->GetLobbyId() );
     if ( i == m_channels.end() )
         return;
-    (*i).second.members.clear();
+    CORE::CString::StringSet members;
     const CLobbyState& state = lobby->GetState();
     for ( size_t m=0; m<state.members.size(); ++m )
-        (*i).second.members.insert( state.members[ m ].name );
+        members.insert( state.members[ m ].name );
+    CORE::CString::StringSet before;
+    before.swap( (*i).second.members );
+    (*i).second.members = members;
+    if ( !notify )
+        return;
+
+    // An observer can leave the channel, or end this service
+    const CORE::CString channel = (*i).first;
+    CORE::CString::StringSet::const_iterator n = members.begin();
+    while ( n != members.end() )
+    {
+        if ( before.find( (*n) ) == before.end() )
+        {
+            CChatPresenceEventData presence( channel, (*n), CChatPresenceEventData::PRESENCE_JOINED, CORE::CString::Empty );
+            if ( !NotifyObservers( ChatPresenceEvent, &presence ) )
+                return;
+        }
+        ++n;
+    }
+    n = before.begin();
+    while ( n != before.end() )
+    {
+        if ( members.find( (*n) ) == members.end() )
+        {
+            CChatPresenceEventData presence( channel, (*n), CChatPresenceEventData::PRESENCE_LEFT, CORE::CString::Empty );
+            if ( !NotifyObservers( ChatPresenceEvent, &presence ) )
+                return;
+        }
+        ++n;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLobbyChatService::UseNameOfService( void )
+{GUCEF_TRACE;
+
+    CGucefLobbyService* service = GetGucefService();
+    if ( GUCEF_NULL != service && !service->GetIdentity().displayName.IsNULLOrEmpty() )
+        m_localUserName = service->GetIdentity().displayName;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -235,7 +277,7 @@ CLobbyChatService::JoinChannel( const CORE::CString& channel )
     if ( IsLobbyChannel( channel ) )
     {
         m_channels[ channel ] = CChatChannel( channel );
-        UpdateLobbyMembers();
+        UpdateLobbyMembers( false );
         return true;
     }
     if ( 0 == channel.HasSubstr( LobbyChannelPrefix, true ) )
@@ -378,7 +420,12 @@ CLobbyChatService::OnNotify( CORE::CNotifier* notifier                 ,
     }
     if ( CILobby::MemberJoinedEvent == eventId || CILobby::MemberLeftEvent == eventId )
     {
-        UpdateLobbyMembers();
+        UpdateLobbyMembers( true );
+        return;
+    }
+    if ( CILobbyService::ServiceConnectedEvent == eventId )
+    {
+        UseNameOfService();
         return;
     }
 

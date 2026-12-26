@@ -158,6 +158,7 @@ const CORE::CEvent CGucefLobbyServer::PlayerReportedEvent = "GUCEF::MULTIPLAY::C
 #define GUCEF_MULTIPLAY_LOBBYSERVER_CLOSE_MS    200
 #define GUCEF_MULTIPLAY_LOBBYSERVER_MAX_REPORTS 10000
 #define GUCEF_MULTIPLAY_LOBBYSERVER_MAX_REASON  500
+#define GUCEF_MULTIPLAY_LOBBYSERVER_MAX_LISTED  64
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -263,6 +264,31 @@ CheckIntegrity( const CORE::CValueList& expected, const CORE::CValueList& report
         return true;
     reason = "The game files differ: " + differing;
     return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The id of a new lobby. It is the listing id too, so it has to differ from those of the other servers on the LAN,
+ *  and from those of an earlier run of this server, whose tokens can still be valid. Short enough for a channel name.
+ */
+CORE::CString
+MakeLobbyId( UInt32 lobbyNumber )
+{GUCEF_TRACE;
+
+    const CORE::CString guid = CPlayerIdentity::MakeGuid();
+    return "lobby-" + CORE::ToString( lobbyNumber ) + "-" + guid.SubstrToIndex( 8, true ) + guid.CutChars( 24, true, 0 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The value of a setting as a listing shows it: a listing has to fit in one datagram, a setting can be of any length */
+CORE::CString
+GetListedSetting( const CLobbyState& state, const char* key )
+{GUCEF_TRACE;
+
+    const CORE::CString value = state.GetSetting( key );
+    return value.Length() > GUCEF_MULTIPLAY_LOBBYSERVER_MAX_LISTED ? value.SubstrToIndex( GUCEF_MULTIPLAY_LOBBYSERVER_MAX_LISTED, true ) : value;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1191,6 +1217,8 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
         listing.name = m_state.name;
         listing.gameId = m_params.gameId;
         listing.gameVersion = m_params.gameVersion;
+        listing.mapName = GetListedSetting( m_state, CLobbySettingsSchema::MapSettingKey );
+        listing.modeName = GetListedSetting( m_state, CLobbySettingsSchema::ModeSettingKey );
         listing.players = m_state.GetPlayerCount();
         listing.maxPlayers = m_rules.maxPlayers;
         listing.spectators = m_state.GetSpectatorCount();
@@ -1201,7 +1229,7 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
             listing.endpoints.push_back( endpoints.Get( i ).ToString() );
         listing.backendName = CGucefLobbyProtocol::ServiceName;
         listing.extra.SetAllowMultipleValues( false );
-        listing.extra.Set( "lobbyService", CGucefLobbyProtocol::ServiceName );
+        listing.extra.Set( CGameListingEntry::ExtraLobbyService, CGucefLobbyProtocol::ServiceName );
         // For pinning: the key of the server's node (also the "key" parameter of the endpoints) and the token key
         listing.extra.Set( "serverKey", m_server.GetPublicKey() );
         listing.extra.Set( "nodeKey", m_server.GetNodePublicKey() );
@@ -2149,6 +2177,25 @@ CGucefLobbyServer::GetBanList( void )
 
 /*-------------------------------------------------------------------------*/
 
+CORE::CString
+CGucefLobbyServer::MakeUniqueName( const CORE::CString& userId, const CORE::CString& name ) const
+{GUCEF_TRACE;
+
+    CORE::CString uniqueName = name;
+    bool isTaken = true;
+    for ( UInt32 number=2; isTaken; ++number )
+    {
+        isTaken = false;
+        for ( TClientMap::const_iterator i = m_clients.begin(); i != m_clients.end() && !isTaken; ++i )
+            isTaken = (*i).second.userId != userId && (*i).second.name == uniqueName;
+        if ( isTaken )
+            uniqueName = name + " (" + CORE::ToString( number ) + ")";
+    }
+    return uniqueName;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CGucefLobbyServer::TDirectoryClient*
 CGucefLobbyServer::FindClientOfUser( const CORE::CString& userId, UInt32* peerId )
 {GUCEF_TRACE;
@@ -2177,16 +2224,20 @@ CGucefLobbyServer::KickAndBan( const CORE::CString& userId, const CORE::CString&
         return false;
 
     m_banList.Ban( DRN::DRN_BAN_USER_ID, userId, expiryUnixSeconds, reason );
-    UInt32 peerId = 0;
-    TDirectoryClient* client = FindClientOfUser( userId, &peerId );
-    if ( GUCEF_NULL != client )
+    // A user can have several connections: one that browses beside the one of its lobby
+    GUCEF::vector< UInt32 > peerIds;
+    for ( TClientMap::const_iterator c = m_clients.begin(); c != m_clients.end(); ++c )
     {
-        if ( !client->publicKey.IsNULLOrEmpty() )
-            m_banList.Ban( DRN::DRN_BAN_PUBLIC_KEY, client->publicKey.Lowercase(), expiryUnixSeconds, reason );
-        if ( byAddress && !client->address.IsNULLOrEmpty() )
-            m_banList.Ban( DRN::DRN_BAN_ADDRESS, client->address, expiryUnixSeconds, reason );
-        for ( size_t a=0; a<client->accounts.size(); ++a )
-            m_banList.Ban( DRN::DRN_BAN_ACCOUNT, client->accounts[ a ], expiryUnixSeconds, reason );
+        const TDirectoryClient& client = (*c).second;
+        if ( client.userId != userId )
+            continue;
+        peerIds.push_back( (*c).first );
+        if ( !client.publicKey.IsNULLOrEmpty() )
+            m_banList.Ban( DRN::DRN_BAN_PUBLIC_KEY, client.publicKey.Lowercase(), expiryUnixSeconds, reason );
+        if ( byAddress && !client.address.IsNULLOrEmpty() )
+            m_banList.Ban( DRN::DRN_BAN_ADDRESS, client.address, expiryUnixSeconds, reason );
+        for ( size_t a=0; a<client.accounts.size(); ++a )
+            m_banList.Ban( DRN::DRN_BAN_ACCOUNT, client.accounts[ a ], expiryUnixSeconds, reason );
     }
     BanAccountsOfProfile( userId, reason, expiryUnixSeconds );
 
@@ -2198,9 +2249,9 @@ CGucefLobbyServer::KickAndBan( const CORE::CString& userId, const CORE::CString&
             (*i).second->KickMember( userId, "You were banned: " + reason, true );
         ++i;
     }
-    if ( GUCEF_NULL != client && GUCEF_NULL != m_directory )
+    for ( size_t p=0; p<peerIds.size() && GUCEF_NULL != m_directory; ++p )
     {
-        DRN::CDRNPeerLinkPtr link = m_directory->GetLinkToMember( peerId );
+        DRN::CDRNPeerLinkPtr link = m_directory->GetLinkToMember( peerIds[ p ] );
         if ( !link.IsNULL() )
             link->Close( DRN::DRN_LINKREASON_CLOSED_BY_APP, "banned: " + reason );
     }
@@ -2629,14 +2680,15 @@ CGucefLobbyServer::OnRequest( UInt32 peerId, UInt32 requestId, const CORE::CStri
         }
         TDirectoryClient& client = m_clients[ peerId ];
         client.userId = userId;
-        client.name = name.IsNULLOrEmpty() ? userId : name;
+        client.name = MakeUniqueName( userId, name.IsNULLOrEmpty() ? userId : name );
         client.publicKey = publicKey;
         client.accounts = auth.accounts;
         client.address = GetAddressOfLink( *link );
         client.requests.SetRate( m_settings.requestsPerSecond, m_settings.requestsBurst );
         client.chat.SetRate( m_settings.chatMessagesPerSecond, m_settings.chatBurst );
         CORE::CVariant userIdArg( userId );
-        Reply( peerId, requestId, true, CORE::CString::Empty, &userIdArg );
+        CORE::CVariant nameArg( client.name );
+        Reply( peerId, requestId, true, CORE::CString::Empty, &userIdArg, &nameArg );
         return;
     }
 
@@ -2686,7 +2738,7 @@ CGucefLobbyServer::OnRequest( UInt32 peerId, UInt32 requestId, const CORE::CStri
             return;
         }
 
-        CORE::CString lobbyId = "lobby-" + CORE::ToString( ++m_lobbyCount );
+        CORE::CString lobbyId = MakeLobbyId( ++m_lobbyCount );
         CHostedLobby* lobby = GUCEF_NEW CHostedLobby( *this, lobbyId, params );
         CORE::CString reason;
         if ( !lobby->Start() || !lobby->Admit( client.userId, client.name, CORE::CString::Empty, false, SplitStrings( endpoints ), client.publicKey, integrity, true, reason ) )
@@ -2824,10 +2876,11 @@ CGucefLobbyServer::OnRequest( UInt32 peerId, UInt32 requestId, const CORE::CStri
             Reply( peerId, requestId, false, "Too many messages, wait a moment" );
             return;
         }
-        TClientMap::iterator t = m_clients.begin();
-        while ( t != m_clients.end() && (*t).second.name != to && (*t).second.userId != to )
-            ++t;
-        if ( t == m_clients.end() )
+        CORE::CString toUserId;
+        for ( TClientMap::const_iterator t = m_clients.begin(); t != m_clients.end() && toUserId.IsNULLOrEmpty(); ++t )
+            if ( (*t).second.name == to || (*t).second.userId == to )
+                toUserId = (*t).second.userId;
+        if ( toUserId.IsNULLOrEmpty() )
         {
             Reply( peerId, requestId, false, "There is no user " + to );
             return;
@@ -2839,7 +2892,10 @@ CGucefLobbyServer::OnRequest( UInt32 peerId, UInt32 requestId, const CORE::CStri
         writer.WriteString( text );
         writer.WriteVarUInt64( CGucefLobbyProtocol::GetUnixTimeInMs() );
         writer.WriteString( "d" + CORE::ToString( ++m_messageCount ) );
-        m_directory->SendAppMessage( (*t).first, DRN::DRN_LANE_RELIABLE_ORDERED, buffer.GetConstBufferPtr(), writer.GetOffset() );
+        // To every connection of the user: which of them has the chat is not known here
+        for ( TClientMap::const_iterator t = m_clients.begin(); t != m_clients.end(); ++t )
+            if ( (*t).second.userId == toUserId )
+                m_directory->SendAppMessage( (*t).first, DRN::DRN_LANE_RELIABLE_ORDERED, buffer.GetConstBufferPtr(), writer.GetOffset() );
         Reply( peerId, requestId, true, CORE::CString::Empty );
         return;
     }

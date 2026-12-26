@@ -101,6 +101,12 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CGameListingEntry : public CORE::CIDataNodeSeri
     static const char* const ExtraAttention;
     static const char* const ExtraDeadline;
 
+    /** Key of 'extra': the lobby service the listing is a lobby of. Its endpoints are those of the service then, which all of its lobbies share */
+    static const char* const ExtraLobbyService;
+
+    /** Key of 'extra': the endpoint at which the provider of the listing reached its server. It is known to work from here, which an endpoint that a server announces need not */
+    static const char* const ExtraReachedAt;
+
     CORE::CString listingId;
     TKind kind;
     CORE::CString name;
@@ -132,6 +138,15 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CGameListingEntry : public CORE::CIDataNodeSeri
 
     /** Whether the two share an endpoint */
     bool SharesEndpointWith( const CGameListingEntry& other ) const;
+
+    /** Puts an endpoint before all others, in the place of the one with the same address when there is one: what is in front is tried first */
+    static void PutEndpointFirst( CORE::CString::StringVector& endpoints, const CORE::CString& endpoint );
+
+    /** Adds an endpoint that is not there yet. Of an endpoint with and without its parameters, such as the key of the server, the one with them stays */
+    static void AddEndpoint( CORE::CString::StringVector& endpoints, const CORE::CString& endpoint );
+
+    /** Whether it is a lobby of a lobby service: the listing id tells the lobby, the endpoints do not */
+    bool IsOnLobbyService( void ) const;
 
     bool IsFull( void ) const;
 

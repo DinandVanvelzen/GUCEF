@@ -114,7 +114,12 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyChatService : public CIChatService
 
     CGucefLobbyService* GetGucefService( void ) const;
     bool IsLobbyChannel( const CORE::CString& channel ) const;
-    void UpdateLobbyMembers( void );
+
+    /** Takes the members of the lobby channel from the lobby; notify tells the observers who came and who left */
+    void UpdateLobbyMembers( bool notify );
+
+    /** The name the lobby server knows the player by, which it can have made different from that of another player */
+    void UseNameOfService( void );
 
     private:
 

@@ -88,6 +88,11 @@
 #define GUCEF_MULTIPLAY_CGAMEBROWSER_H
 #endif /* GUCEF_MULTIPLAY_CGAMEBROWSER_H ? */
 
+#ifndef GUCEF_COMCORE_CDISCOVERYCLIENTBASE_H
+#include "gucefCOMCORE_CDiscoveryClientBase.h"
+#define GUCEF_COMCORE_CDISCOVERYCLIENTBASE_H
+#endif /* GUCEF_COMCORE_CDISCOVERYCLIENTBASE_H ? */
+
 #ifndef GUCEF_CORE_CFUTURERESULTSOURCE_H
 #include "gucefCORE_CFutureResultSource.h"
 #define GUCEF_CORE_CFUTURERESULTSOURCE_H
@@ -160,6 +165,22 @@ struct SLoopbackPorts
 //      CLASSES                                                            //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+/** A lobby service whose browses are taken and then fail, as those do that are under way when the connection is lost */
+class CFailingLobbyService : public CTestLobbyService
+{
+    public:
+
+    virtual bool Browse( const MULTIPLAY::CGameListingFilter& filter, CORE::CFutureResult& future ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        CORE::CFutureResultSource result;
+        future = result.GetFuture();
+        result.Fail( CORE::TASKSTATUS_STARTUP_FAILED, "Disconnected" );
+        return true;
+    }
+};
+
+/*-------------------------------------------------------------------------*/
 
 /** Counts what a listing provider reports */
 class CListingRecorder : public CORE::CObserver
@@ -295,6 +316,32 @@ class CStaticListingProvider : public MULTIPLAY::CIGameListingProvider
 
 const CORE::CString CStaticListingProvider::ProviderName = "static-test";
 typedef CORE::CTFactory< MULTIPLAY::CIGameListingProvider, CStaticListingProvider, MT::CMutex > TStaticListingProviderFactory;
+
+/*-------------------------------------------------------------------------*/
+
+/** A discovery client that hears what the test tells it */
+class CToldDiscoveryClient : public COMCORE::CDiscoveryClientBase
+{
+    public:
+
+    explicit CToldDiscoveryClient( const char* name ) : COMCORE::CDiscoveryClientBase( name, CORE::PulseGeneratorPtr() ) {}
+    virtual ~CToldDiscoveryClient() { StopAll(); }
+
+    void Hear( const COMCORE::CIDiscoveryEntry& entry ) { ProcessHeardEntry( entry ); }
+    void HearGoodbye( const CORE::CString& serviceType, const CORE::CString& instanceId ) { ProcessGoodbye( serviceType, instanceId ); }
+
+    virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        static const CORE::CString classTypeName = "CToldDiscoveryClient";
+        return classTypeName;
+    }
+
+    protected:
+
+    virtual bool OnBrowseStarted( const CORE::CString& serviceType ) GUCEF_VIRTUAL_OVERRIDE { return true; }
+    virtual bool OnAdvertised( const COMCORE::CIDiscoveryEntryPtr& entry ) GUCEF_VIRTUAL_OVERRIDE { return true; }
+    virtual bool OnWithdrawn( const COMCORE::CIDiscoveryEntryPtr& entry ) GUCEF_VIRTUAL_OVERRIDE { return true; }
+};
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -731,6 +778,32 @@ PerformListingTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test: The lobby-service provider browses again after a browse that failed" )
+        try
+        {
+            GUCEF::CORE::CTFactory< MULTIPLAY::CILobbyService, CFailingLobbyService, MT::CMutex > failingFactory;
+            MULTIPLAY::CMultiplayGlobal* multiplay = MULTIPLAY::CMultiplayGlobal::Instance();
+            multiplay->GetLobbyServiceFactory().RegisterConcreteFactory( "failing", &failingFactory );
+            MULTIPLAY::CILobbyServicePtr service = multiplay->GetLobbyServiceFactory().Create( "failing" );
+            REQUIRE_TRUE( !service.IsNULL() );
+            MULTIPLAY::CLobbyServiceListingProvider provider;
+            provider.SetLobbyService( service );
+            provider.SetRefreshIntervalInSecs( 1 );
+            CListingRecorder recorder;
+            recorder.SubscribeTo( &provider );
+            ASSERT_TRUE( provider.Start( MULTIPLAY::CGameListingFilter() ) );
+            ASSERT_TRUE( PumpUntilAtLeast( recorder.errors, 2, 5000 ) );
+            provider.Stop();
+            provider.SetLobbyService( MULTIPLAY::CILobbyServicePtr() );
+            service = MULTIPLAY::CILobbyServicePtr();
+            multiplay->GetLobbyServiceFactory().UnregisterConcreteFactory( "failing" );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Test: The ping service measures with the first method that answers and falls back to the next" )
         const SLoopbackPorts ports;
         try
@@ -868,6 +941,134 @@ PerformListingTests( void )
 
             browser.Stop();
             ASSERT_TRUE( 0 == browser.GetListingCount() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: Lobbies of one lobby service share its endpoint and are not merged, a game listed twice with one endpoint is" )
+        try
+        {
+            CORE::CTSharedPtr< CStaticListingProvider, MT::CMutex > lan( GUCEF_NEW CStaticListingProvider() );
+            MULTIPLAY::CIGameListingProviderPtr lanPtr( lan );
+            CORE::CTSharedPtr< CStaticListingProvider, MT::CMutex > directory( GUCEF_NEW CStaticListingProvider() );
+            MULTIPLAY::CIGameListingProviderPtr directoryPtr( directory );
+            MULTIPLAY::CGameBrowser browser;
+            browser.SetPingEnabled( false );
+            ASSERT_TRUE( browser.AddProvider( lanPtr ) && browser.AddProvider( directoryPtr ) );
+            ASSERT_TRUE( browser.Start() );
+
+            MULTIPLAY::CGameListingEntry first = MakeListing( "first", "First lobby", "tcp://127.0.0.1:1" );
+            first.extra.Set( "lobbyService", "gucef" );
+            MULTIPLAY::CGameListingEntry second = MakeListing( "second", "Second lobby", "tcp://127.0.0.1:1" );
+            second.extra.Set( "lobbyService", "gucef" );
+            lan->Put( first );
+            directory->Put( first );                                                                    // seen by both: one listing
+            directory->Put( second );
+            ASSERT_TRUE( 2 == browser.GetListingCount() );
+            MULTIPLAY::CGameListingEntry listing;
+            ASSERT_TRUE( browser.GetListing( "first", listing ) && "First lobby" == listing.name );
+            ASSERT_TRUE( browser.GetListing( "second", listing ) && "Second lobby" == listing.name );
+
+            lan->Put( MakeListing( "game", "A game", "udp://127.0.0.1:2" ) );
+            directory->Put( MakeListing( "game-elsewhere", "The same game", "udp://127.0.0.1:2" ) );
+            ASSERT_TRUE( 3 == browser.GetListingCount() && browser.GetListing( "game", listing ) );
+
+            // Each provider can know a way that the other does not
+            MULTIPLAY::CGameListingEntry elsewhere = first;
+            elsewhere.endpoints.push_back( "tcp://127.0.0.2:1" );
+            directory->Put( elsewhere );
+            ASSERT_TRUE( browser.GetListing( "first", listing ) && 2 == listing.endpoints.size() );
+            ASSERT_TRUE( 2 == listing.endpoints.size() && "tcp://127.0.0.1:1" == listing.endpoints[ 0 ] && "tcp://127.0.0.2:1" == listing.endpoints[ 1 ] );
+            browser.Stop();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: The endpoints of a LAN listing: the service type names the protocol when the entry has none, and nothing is made up" )
+        const SLoopbackPorts ports;
+        try
+        {
+            COMCORE::CDiscoveryEntry entry;
+            entry.SetApplicationInstanceId( "id-1" );
+            entry.SetInstanceName( "No endpoints" );
+            entry.SetHost( COMCORE::CHostAddress( "127.0.0.1", 7777 ) );
+            MULTIPLAY::CGameListingEntry listing;
+            entry.SetServiceType( "_test._tcp" );
+            ASSERT_TRUE( MULTIPLAY::CLanListingProvider::EntryToListing( entry, listing ) );
+            ASSERT_TRUE( 1 == listing.endpoints.size() && "tcp://127.0.0.1:7777" == listing.endpoints[ 0 ] );
+            entry.SetServiceType( "_test._udp" );
+            ASSERT_TRUE( MULTIPLAY::CLanListingProvider::EntryToListing( entry, listing ) );
+            ASSERT_TRUE( 1 == listing.endpoints.size() && "udp://127.0.0.1:7777" == listing.endpoints[ 0 ] );
+
+            // A beacon without endpoints comes from the discovery port of its sender, where no game listens
+            CORE::CDataNode advertiserConfig;
+            AddLoopbackClientConfig( advertiserConfig, ports.lanA, ports.lanB, "advertiser" );
+            MULTIPLAY::CGameAdvertiser advertiser;
+            ASSERT_TRUE( advertiser.LoadConfig( advertiserConfig ) );
+            CORE::CDataNode providerConfig;
+            AddLoopbackClientConfig( providerConfig, ports.lanB, ports.lanA, "browser" );
+            MULTIPLAY::CLanListingProvider provider;
+            ASSERT_TRUE( provider.LoadConfig( providerConfig ) );
+            CListingRecorder recorder;
+            recorder.SubscribeTo( &provider );
+            ASSERT_TRUE( provider.Start( MULTIPLAY::CGameListingFilter() ) );
+            ASSERT_TRUE( advertiser.Advertise( MakeListing( "", "Without endpoints", GUCEF_NULL ) ) );
+            ASSERT_TRUE( PumpUntilAtLeast( recorder.added, 1, 5000 ) );
+            ASSERT_TRUE( "Without endpoints" == recorder.last.name && recorder.last.endpoints.empty() );
+            provider.Stop();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A LAN listing found by several discovery clients has the endpoints of all of them, whichever is heard last" )
+        try
+        {
+            CORE::CTSharedPtr< CToldDiscoveryClient, MT::CMutex > exact( GUCEF_NEW CToldDiscoveryClient( "exact" ) );
+            COMCORE::CIDiscoveryClientPtr exactPtr( exact );
+            CORE::CTSharedPtr< CToldDiscoveryClient, MT::CMutex > guessing( GUCEF_NEW CToldDiscoveryClient( "guessing" ) );
+            COMCORE::CIDiscoveryClientPtr guessingPtr( guessing );
+            MULTIPLAY::CLanListingProvider provider;
+            ASSERT_TRUE( provider.AddDiscoveryClient( exactPtr ) && provider.AddDiscoveryClient( guessingPtr ) );
+            CListingRecorder recorder;
+            recorder.SubscribeTo( &provider );
+            ASSERT_TRUE( provider.Start( MULTIPLAY::CGameListingFilter() ) );
+
+            const CORE::CString& serviceType = MULTIPLAY::CLanListingProvider::DefaultServiceType;
+            COMCORE::CDiscoveryEntry told;
+            MULTIPLAY::CLanListingProvider::ListingToEntry( MakeListing( "id-1", "A lobby", "tcp://10.0.0.1:7777?key=ab" ), serviceType, told );
+            COMCORE::CDiscoveryEntry guessed;
+            MULTIPLAY::CLanListingProvider::ListingToEntry( MakeListing( "id-1", "A lobby", "udp://10.0.0.1:7777" ), serviceType, guessed );
+            guessed.GetEndpoints().push_back( "tcp://10.0.0.1:7777" );                                  // the one of the other client, without the key
+
+            // The clients come in the order in which they were added, the endpoint that names the key wins
+            exact->Hear( told );
+            guessing->Hear( guessed );
+            MULTIPLAY::CGameListingEntry listing;
+            ASSERT_TRUE( 1 == provider.GetListingCount() && provider.GetListing( "id-1", listing ) );
+            ASSERT_TRUE( 2 == listing.endpoints.size() );
+            ASSERT_TRUE( listing.endpoints.size() > 0 && "tcp://10.0.0.1:7777?key=ab" == listing.endpoints[ 0 ] );
+            ASSERT_TRUE( listing.endpoints.size() > 1 && "udp://10.0.0.1:7777" == listing.endpoints[ 1 ] );
+
+            // What one client loses is what the other did not hear
+            guessing->HearGoodbye( serviceType, "id-1" );
+            ASSERT_TRUE( provider.GetListing( "id-1", listing ) && 0 == recorder.removed );
+            ASSERT_TRUE( 1 == listing.endpoints.size() && "tcp://10.0.0.1:7777?key=ab" == listing.endpoints[ 0 ] );
+            guessing->Hear( guessed );
+            exact->HearGoodbye( serviceType, "id-1" );
+            ASSERT_TRUE( provider.GetListing( "id-1", listing ) && 0 == recorder.removed );
+            ASSERT_TRUE( 2 == listing.endpoints.size() && "udp://10.0.0.1:7777" == listing.endpoints[ 0 ] );
+            guessing->HearGoodbye( serviceType, "id-1" );
+            ASSERT_TRUE( 0 == provider.GetListingCount() && 1 == recorder.removed );
+            provider.Stop();
         }
         catch ( ... )
         {

@@ -80,10 +80,11 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CBrowserListChange : public CORE::CICloneable
 /**
  *  The list a game shows to pick a game or lobby from: the listings of all its providers in one list.
  *
- *  Listings are merged when they have the same id or share an endpoint; the provider added first gives the
- *  content of a merged listing. The filter goes to the providers and the browser applies it too, the ping limit
- *  included: the browser pings the first endpoint of every listing with its CPingService. A listing whose ping is
- *  not known (yet) passes the ping limit.
+ *  Listings are merged when they have the same id or share an endpoint, except for two lobbies of a lobby service,
+ *  which share the endpoints of the service; the provider added first gives the content of a merged listing.
+ *  The filter goes to the providers and the browser applies it too, the ping limit included: the browser pings the
+ *  first endpoint of every listing with its CPingService. A listing whose ping is not known (yet) passes the ping
+ *  limit.
  *
  *  Config: "ListingProvider" children (attribute "type", the rest is the config of the provider), a "Filter"
  *  child, a "PingService" child, ping (default true)

@@ -43,6 +43,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_CORE_DVCPPOSWRAP_H
+#include "DVCPPOSWRAP.h"
+#define GUCEF_CORE_DVCPPOSWRAP_H
+#endif /* GUCEF_CORE_DVCPPOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
@@ -164,6 +169,32 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/**
+ *  Whether the test suite with the given Perform...Tests() function name should be run. By default all are; when the
+ *  environment variable GUCEF_TEST_ONLY_SUITES holds a comma separated list, only the Perform...Tests() functions
+ *  whose name contains one of the entries (case insensitive) are run. Without the variable, or empty, everything runs.
+ *      GUCEF_TEST_ONLY_SUITES=GucefLobby ./gucefMULTIPLAY_TestApp
+ */
+static bool
+IsSuiteEnabled( const char* suiteFunctionName )
+{GUCEF_TRACE;
+
+    static const GUCEF::CORE::CString filter = GUCEF::CORE::GetEnv( "GUCEF_TEST_ONLY_SUITES" ).Uppercase();
+    if ( filter.IsNULLOrEmpty() )
+        return true;
+
+    const GUCEF::CORE::CString name = GUCEF::CORE::CString( suiteFunctionName ).Uppercase();
+    GUCEF::CORE::CString::StringVector entries = filter.ParseElements( ',', false );
+    for ( size_t i=0; i<entries.size(); ++i )
+        if ( !entries[ i ].IsNULLOrEmpty() && name.HasSubstr( entries[ i ] ) >= 0 )
+            return true;
+    return false;
+}
+
+#define RUN_SUITE( suiteFunction )  if ( IsSuiteEnabled( #suiteFunction ) ) suiteFunction()
+
+/*-------------------------------------------------------------------------*/
+
 GUCEF_OSMAIN_BEGIN
 {GUCEF_TRACE;
 
@@ -206,22 +237,22 @@ GUCEF_OSMAIN_BEGIN
         GUCEF_TESTFW_INIT( "gucefMULTIPLAY_TestApp" );
         GUCEF_TESTFW_SET_CALLBACK( TESTFW::TestFrameworkLogCallback, GUCEF_NULL );
 
-        PerformPassiveUrlServerListProviderTests();
-        PerformServerListTests();
-        PerformListingTests();
-        PerformLobbyTests();
-        PerformIdentityTests();
-        PerformAuthIdentityTests();
-        PerformIrcChatTests();
-        PerformGucefLobbyTests();
-        PerformGucefLobbyAuthTests();
-        PerformMatchModelTests();
-        PerformMatchDecisionTests();
-        PerformMatchDraftTests();
-        PerformMatchContainerTests();
-        PerformMatchBookTests();
-        PerformMatchAlertTests();
-        PerformAsyncLobbyTests();
+        RUN_SUITE( PerformPassiveUrlServerListProviderTests );
+        RUN_SUITE( PerformServerListTests );
+        RUN_SUITE( PerformListingTests );
+        RUN_SUITE( PerformLobbyTests );
+        RUN_SUITE( PerformIdentityTests );
+        RUN_SUITE( PerformAuthIdentityTests );
+        RUN_SUITE( PerformIrcChatTests );
+        RUN_SUITE( PerformGucefLobbyTests );
+        RUN_SUITE( PerformGucefLobbyAuthTests );
+        RUN_SUITE( PerformMatchModelTests );
+        RUN_SUITE( PerformMatchDecisionTests );
+        RUN_SUITE( PerformMatchDraftTests );
+        RUN_SUITE( PerformMatchContainerTests );
+        RUN_SUITE( PerformMatchBookTests );
+        RUN_SUITE( PerformMatchAlertTests );
+        RUN_SUITE( PerformAsyncLobbyTests );
 
         // The factories of the plugins the tests loaded go away with them, before the global systems do
         CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( "test" );

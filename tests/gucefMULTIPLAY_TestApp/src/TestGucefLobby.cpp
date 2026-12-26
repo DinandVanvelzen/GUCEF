@@ -128,6 +128,16 @@
 #define GUCEF_MULTIPLAY_CLANLISTINGPROVIDER_H
 #endif /* GUCEF_MULTIPLAY_CLANLISTINGPROVIDER_H ? */
 
+#ifndef GUCEF_MULTIPLAY_CLOBBYSERVICELISTINGPROVIDER_H
+#include "gucefMULTIPLAY_CLobbyServiceListingProvider.h"
+#define GUCEF_MULTIPLAY_CLOBBYSERVICELISTINGPROVIDER_H
+#endif /* GUCEF_MULTIPLAY_CLOBBYSERVICELISTINGPROVIDER_H ? */
+
+#ifndef GUCEF_MULTIPLAY_CGAMEBROWSER_H
+#include "gucefMULTIPLAY_CGameBrowser.h"
+#define GUCEF_MULTIPLAY_CGAMEBROWSER_H
+#endif /* GUCEF_MULTIPLAY_CGAMEBROWSER_H ? */
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
@@ -783,6 +793,72 @@ RunLobbyServerOnly( const char* listenEndpoint )
         return 1;
     server.Stop();
     return 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Waits for a number of listings of a game browser */
+class CListingCount : public CCondition
+{
+    public:
+    const MULTIPLAY::CGameBrowser& m_browser;
+    UInt32 m_count;
+    CListingCount( const MULTIPLAY::CGameBrowser& browser, UInt32 count ) : m_browser( browser ), m_count( count ) {}
+    virtual bool IsMet( void ) GUCEF_VIRTUAL_OVERRIDE { return m_browser.GetListingCount() >= m_count; }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** Waits for the map a listing of a game browser shows */
+class CListedMap : public CCondition
+{
+    public:
+    const MULTIPLAY::CGameBrowser& m_browser;
+    CORE::CString m_listingId;
+    CORE::CString m_mapName;
+    CListedMap( const MULTIPLAY::CGameBrowser& browser, const CORE::CString& listingId, const CORE::CString& mapName )
+        : m_browser( browser ), m_listingId( listingId ), m_mapName( mapName ) {}
+    virtual bool IsMet( void ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        MULTIPLAY::CGameListingEntry listing;
+        return m_browser.GetListing( m_listingId, listing ) && m_mapName == listing.mapName;
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** The config of a broadcast discovery client that talks to the given port of loopback only */
+static void
+AddLoopbackDiscovery( CORE::CDataNode& config, UInt16 port, UInt16 otherPort )
+{
+    CORE::CDataNode* client = config.AddChild( "DiscoveryClient", GUCEF_DATATYPE_OBJECT );
+    client->SetAttribute( "type", CORE::CString( "broadcast" ) );
+    client->SetAttribute( "port", CORE::ToString( port ) );
+    client->SetAttribute( "extraTargets", "127.0.0.1:" + CORE::ToString( otherPort ) );
+    client->SetAttribute( "useLimitedBroadcast", CORE::CString( "false" ) );
+    client->SetAttribute( "useDirectedBroadcasts", CORE::CString( "false" ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The config of an mDNS discovery client on a port of the test */
+static void
+AddMdnsDiscovery( CORE::CDataNode& config, UInt16 port, const char* hostName )
+{
+    CORE::CDataNode* client = config.AddChild( "DiscoveryClient", GUCEF_DATATYPE_OBJECT );
+    client->SetAttribute( "type", CORE::CString( "mdns" ) );
+    client->SetAttribute( "port", CORE::ToString( port ) );
+    client->SetAttribute( "hostName", CORE::CString( hostName ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Starts a browser of the LAN with the discovery clients in the config of its provider */
+static bool
+StartLanBrowser( MULTIPLAY::CGameBrowser& browser, const CORE::CDataNode& providerConfig )
+{
+    browser.SetPingEnabled( false );
+    return browser.AddProvider( MULTIPLAY::CLanListingProvider::ProviderName, &providerConfig ) && browser.Start();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3043,6 +3119,396 @@ PerformGucefLobbyAuthTests( void )
             REQUIRE_TRUE( CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry().TryGetJsonCodec( codec ) );
             REQUIRE_TRUE( codec->BuildDataTree( &reset, configPath ) );
             ASSERT_TRUE( AUTH::CAuthGlobal::Instance()->GetManager().LoadConfig( reset ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: The lobbies of two servers on one LAN are both listed: no two servers give a lobby the same id" )
+        try
+        {
+            REQUIRE_TRUE( MakeIdentities() );
+            const UInt16 browserPort = NextUdpPort();
+            CGucefFixture hosts[ 2 ];
+            for ( UInt32 i=0; i<2; ++i )
+            {
+                hosts[ i ].serverSettings.advertiseOnLan = true;
+                AddLoopbackDiscovery( hosts[ i ].serverSettings.advertiserConfig, NextUdpPort(), browserPort );
+                hosts[ i ].params.name = 0 == i ? "The first host" : "The second host";
+                REQUIRE_TRUE( hosts[ i ].StartServer() );
+                REQUIRE_TRUE( hosts[ i ].Connect( i ) );
+            }
+
+            MULTIPLAY::CGameBrowser browser;
+            CORE::CDataNode providerConfig;
+            AddLoopbackDiscovery( providerConfig, browserPort, NextUdpPort() );
+            REQUIRE_TRUE( StartLanBrowser( browser, providerConfig ) );
+            for ( UInt32 i=0; i<2; ++i )
+                REQUIRE_TRUE( hosts[ i ].Enter( i, true, false ) );
+            ASSERT_TRUE( hosts[ 0 ].lobbyId != hosts[ 1 ].lobbyId );
+
+            CListingCount both( browser, 2 );
+            ASSERT_TRUE( PumpUntil( both, 5000 ) );
+            for ( UInt32 i=0; i<2; ++i )
+            {
+                MULTIPLAY::CGameListingEntry listing;
+                ASSERT_TRUE( browser.GetListing( hosts[ i ].lobbyId, listing ) );
+                ASSERT_TRUE( hosts[ i ].params.name == listing.name && Names[ i ] == listing.hostName );
+                ASSERT_TRUE( 1 == listing.endpoints.size() && hosts[ i ].server.GetPinnedEndpoints().ToString() == listing.endpoints[ 0 ] );
+            }
+            browser.Stop();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A lobby server that starts again does not use the lobby ids of its last run, for which it issued tokens" )
+        try
+        {
+            REQUIRE_TRUE( MakeIdentities() );
+            CGucefFixture fixture;
+            REQUIRE_TRUE( fixture.StartServer() && fixture.Connect( 0 ) && fixture.Enter( 0, true, false ) );
+            const CORE::CString before = fixture.lobbyId;
+            fixture.lobbies[ 0 ] = MULTIPLAY::CILobbyPtr();
+            fixture.services[ 0 ] = MULTIPLAY::CILobbyServicePtr();
+            fixture.server.Stop();
+
+            CGucefFixture again;
+            REQUIRE_TRUE( again.StartServer() && again.Connect( 0 ) && again.Enter( 0, true, false ) );
+            ASSERT_TRUE( !before.IsNULLOrEmpty() && before != again.lobbyId );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A browser lists every lobby of one server, although they share the endpoints of the server" )
+        try
+        {
+            REQUIRE_TRUE( MakeIdentities() );
+            const UInt16 browserPort = NextUdpPort();
+            CGucefFixture fixture;
+            fixture.serverSettings.advertiseOnLan = true;
+            AddLoopbackDiscovery( fixture.serverSettings.advertiserConfig, NextUdpPort(), browserPort );
+            REQUIRE_TRUE( fixture.StartServer() && fixture.Connect( 0 ) && fixture.Connect( 1 ) );
+
+            MULTIPLAY::CGameBrowser browser;
+            CORE::CDataNode providerConfig;
+            AddLoopbackDiscovery( providerConfig, browserPort, NextUdpPort() );
+            REQUIRE_TRUE( StartLanBrowser( browser, providerConfig ) );
+
+            REQUIRE_TRUE( fixture.Enter( 0, true, false ) );
+            const CORE::CString first = fixture.lobbyId;
+            CListingCount one( browser, 1 );
+            REQUIRE_TRUE( PumpUntil( one, 5000 ) );
+            REQUIRE_TRUE( fixture.Enter( 1, true, false ) );
+            const CORE::CString second = fixture.lobbyId;
+            ASSERT_TRUE( first != second );
+
+            CListingCount both( browser, 2 );
+            ASSERT_TRUE( PumpUntil( both, 5000 ) );
+            MULTIPLAY::CGameListingEntry listing;
+            ASSERT_TRUE( browser.GetListing( first, listing ) && "Alice" == listing.hostName );
+            ASSERT_TRUE( browser.GetListing( second, listing ) && "Bob" == listing.hostName );
+            browser.Stop();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: The listing of a lobby shows its map and mode, in the directory and on the LAN, and follows the settings" )
+        try
+        {
+            REQUIRE_TRUE( MakeIdentities() );
+            const UInt16 browserPort = NextUdpPort();
+            CGucefFixture fixture;
+            MULTIPLAY::CLobbySettingDef mode;
+            mode.key = "mode";
+            mode.type = MULTIPLAY::CLobbySettingDef::TYPE_STRING;
+            mode.defaultValue = "ffa";
+            fixture.params.schema.AddSetting( mode );
+            fixture.serverSettings.advertiseOnLan = true;
+            AddLoopbackDiscovery( fixture.serverSettings.advertiserConfig, NextUdpPort(), browserPort );
+            REQUIRE_TRUE( fixture.StartServer() && fixture.Connect( 0 ) );
+
+            MULTIPLAY::CGameBrowser browser;
+            CORE::CDataNode providerConfig;
+            AddLoopbackDiscovery( providerConfig, browserPort, NextUdpPort() );
+            REQUIRE_TRUE( StartLanBrowser( browser, providerConfig ) );
+            REQUIRE_TRUE( fixture.Enter( 0, true, false ) );
+
+            CListedMap dust( browser, fixture.lobbyId, "dust" );
+            ASSERT_TRUE( PumpUntil( dust, 5000 ) );
+            ASSERT_TRUE( fixture.lobbies[ 0 ]->SetSetting( "map", "ice" ) );
+            CListedMap ice( browser, fixture.lobbyId, "ice" );
+            ASSERT_TRUE( PumpUntil( ice, 5000 ) );
+            MULTIPLAY::CGameListingEntry listing;
+            ASSERT_TRUE( browser.GetListing( fixture.lobbyId, listing ) && "ffa" == listing.modeName );
+
+            // The directory reaches the client in its own time, a browse gives what is there
+            MULTIPLAY::CGameListingList list;
+            bool isCurrent = false;
+            for ( UInt32 attempt=0; attempt<250 && !isCurrent; ++attempt )
+            {
+                CORE::CFutureResult future( CORE::TASKSTATUS_UNDEFINED );
+                REQUIRE_TRUE( fixture.services[ 0 ]->Browse( MULTIPLAY::CGameListingFilter(), future ) );
+                CFutureReady ready( future );
+                REQUIRE_TRUE( PumpUntil( ready, 5000 ) );
+                REQUIRE_TRUE( MULTIPLAY::CGameListingList::TryGetFromFuture( future, list ) );
+                REQUIRE_TRUE( 1 == list.listings.size() );
+                ASSERT_TRUE( "ffa" == list.listings[ 0 ].modeName );
+                isCurrent = "ice" == list.listings[ 0 ].mapName;
+                if ( !isCurrent )
+                    PumpFor( 20 );
+            }
+            ASSERT_TRUE( isCurrent );
+
+            // A value of any length is a setting, the listing has to stay small enough to be announced
+            CORE::CString longMode;
+            for ( UInt32 i=0; i<200; ++i )
+                longMode += "0123456789";
+            ASSERT_TRUE( fixture.lobbies[ 0 ]->SetSetting( "mode", longMode ) );
+            ASSERT_TRUE( fixture.WaitForSetting( "mode", longMode, 1 ) );
+            ASSERT_TRUE( fixture.lobbies[ 0 ]->SetSetting( "map", "dust" ) );
+            CListedMap dustAgain( browser, fixture.lobbyId, "dust" );
+            ASSERT_TRUE( PumpUntil( dustAgain, 5000 ) );
+            ASSERT_TRUE( browser.GetListing( fixture.lobbyId, listing ) );
+            ASSERT_TRUE( listing.modeName.Length() >= 32 && longMode.StartsWith( listing.modeName ) );
+            browser.Stop();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A lobby server that listens on tcp only is found with mDNS, and joined with the endpoints of the listing" )
+        const UInt16 mdnsPort = NextUdpPort();
+        bool multicastWorks = false;
+        {
+            CORE::CDataNode probeConfig;
+            AddMdnsDiscovery( probeConfig, mdnsPort, "gucef-lobby-probe" );
+            MULTIPLAY::CGameBrowser probe;
+            multicastWorks = StartLanBrowser( probe, probeConfig );
+            probe.Stop();
+        }
+        GUCEF_TESTFW_SKIP_IF( !multicastWorks, "The mDNS group cannot be joined on this host" );
+        try
+        {
+            REQUIRE_TRUE( MakeIdentities() );
+            CGucefFixture fixture( "tcp" );
+            MULTIPLAY::CLobbySettingDef mode;
+            mode.key = "mode";
+            mode.type = MULTIPLAY::CLobbySettingDef::TYPE_STRING;
+            mode.defaultValue = "ffa";
+            fixture.params.schema.AddSetting( mode );
+            fixture.serverSettings.advertiseOnLan = true;
+            AddMdnsDiscovery( fixture.serverSettings.advertiserConfig, mdnsPort, "gucef-lobby-host" );
+            REQUIRE_TRUE( fixture.StartServer() && fixture.Connect( 0 ) );
+
+            MULTIPLAY::CGameBrowser browser;
+            CORE::CDataNode providerConfig;
+            AddMdnsDiscovery( providerConfig, mdnsPort, "gucef-lobby-browser" );
+            REQUIRE_TRUE( StartLanBrowser( browser, providerConfig ) );
+            REQUIRE_TRUE( fixture.Enter( 0, true, false ) );
+            CListingCount found( browser, 1 );
+            REQUIRE_TRUE( PumpUntil( found, 8000 ) );
+            MULTIPLAY::CGameListingEntry listing;
+            REQUIRE_TRUE( browser.GetListing( fixture.lobbyId, listing ) );
+            ASSERT_TRUE( 1 == listing.endpoints.size() && fixture.server.GetPinnedEndpoints().ToString() == listing.endpoints[ 0 ] );
+            ASSERT_TRUE( "dust" == listing.mapName && "ffa" == listing.modeName );
+
+            DRN::CDRNEndpointList listed;
+            for ( size_t i=0; i<listing.endpoints.size(); ++i )
+                listed.Add( DRN::CDRNEndpoint( listing.endpoints[ i ] ) );
+            ASSERT_TRUE( fixture.ConnectAs( 1, Identities[ 1 ], CORE::CString::Empty, listed ) );
+            ASSERT_TRUE( fixture.Enter( 1, false, false ) );
+            browser.Stop();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: The chat of a lobby tells its observers who comes and who leaves, and members with one name can be told apart" )
+        try
+        {
+            REQUIRE_TRUE( MakeIdentities() );
+            CGucefFixture fixture;
+            REQUIRE_TRUE( fixture.StartServer() && fixture.Connect( 0 ) && fixture.Enter( 0, true, false ) );
+            MULTIPLAY::CLobbyChatService hostChat;
+            REQUIRE_TRUE( hostChat.SetLobbyService( fixture.services[ 0 ] ) && hostChat.AttachLobby( fixture.lobbies[ 0 ] ) );
+            CChatEvents hostEvents;
+            hostEvents.SubscribeTo( &hostChat );
+            const CORE::CString channel = fixture.lobbies[ 0 ]->GetState().chatChannel;
+            REQUIRE_TRUE( hostChat.JoinChannel( channel ) );
+            ASSERT_TRUE( 1 == hostChat.GetChannel( channel )->GetMembers().size() && 0 == hostEvents.presenceCount );
+
+            // Another machine with the same account name: another identity, the same display name
+            MULTIPLAY::CPlayerIdentity namesake( Identities[ 1 ] );
+            namesake.displayName = Identities[ 0 ].displayName;
+            REQUIRE_TRUE( fixture.ConnectAs( 1, namesake, CORE::CString::Empty, fixture.server.GetEndpoints() ) && fixture.Enter( 1, false, false ) );
+            CCountAtLeast came( hostEvents.presenceCount, 1 );
+            ASSERT_TRUE( PumpUntil( came, 5000 ) );
+            const CORE::CString guestName = fixture.Service( 1 ).GetIdentity().displayName;
+            ASSERT_TRUE( guestName != Identities[ 0 ].displayName && guestName.StartsWith( Identities[ 0 ].displayName ) );
+            ASSERT_TRUE( 2 == hostChat.GetChannel( channel )->GetMembers().size() );
+            ASSERT_TRUE( HasMember( hostChat.GetChannel( channel ), Names[ 0 ] ) && HasMember( hostChat.GetChannel( channel ), guestName.C_String() ) );
+            MULTIPLAY::CLobbyChatService guestChat;
+            ASSERT_TRUE( guestChat.SetLobbyService( fixture.services[ 1 ] ) );
+            CORE::CFutureResult future( CORE::TASKSTATUS_UNDEFINED );
+            ASSERT_TRUE( guestChat.Connect( namesake, future ) && guestName == guestChat.GetLocalUserName() );
+
+            // It leaves, and the name is not kept from the one who has it first
+            fixture.lobbies[ 1 ]->Leave();
+            CCountAtLeast left( hostEvents.presenceCount, 2 );
+            ASSERT_TRUE( PumpUntil( left, 5000 ) );
+            ASSERT_TRUE( 1 == hostChat.GetChannel( channel )->GetMembers().size() && HasMember( hostChat.GetChannel( channel ), Names[ 0 ] ) );
+            ASSERT_TRUE( Identities[ 0 ].displayName == fixture.Service( 0 ).GetIdentity().displayName );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A user with two connections to the server keeps the name, gets a direct message on both and is banned on both" )
+        try
+        {
+            REQUIRE_TRUE( MakeIdentities() );
+            CGucefFixture fixture;
+            REQUIRE_TRUE( fixture.StartServer() && fixture.Connect( 0 ) );
+            REQUIRE_TRUE( fixture.Connect( 1 ) && fixture.ConnectAs( 2, Identities[ 1 ], CORE::CString::Empty, fixture.server.GetEndpoints() ) );
+            ASSERT_TRUE( Names[ 1 ] == fixture.Service( 1 ).GetIdentity().displayName && Names[ 1 ] == fixture.Service( 2 ).GetIdentity().displayName );
+            MULTIPLAY::CLobbyChatService chats[ 3 ];
+            CChatEvents events[ 3 ];
+            for ( UInt32 i=0; i<3; ++i )
+            {
+                REQUIRE_TRUE( chats[ i ].SetLobbyService( fixture.services[ i ] ) );
+                events[ i ].SubscribeTo( &chats[ i ] );
+            }
+            ASSERT_TRUE( chats[ 0 ].SendDirect( Names[ 1 ], "psst" ) );
+            for ( UInt32 i=1; i<3; ++i )
+            {
+                CChatMessageArrived direct( events[ i ], CORE::CString::Empty, Names[ 0 ], "psst", true );
+                ASSERT_TRUE( PumpUntil( direct, 5000 ) );
+            }
+            ASSERT_TRUE( fixture.server.KickAndBan( Ids[ 1 ], "cheating", false ) );
+            for ( UInt32 i=0; i<250 && ( fixture.services[ 1 ]->IsConnected() || fixture.services[ 2 ]->IsConnected() ); ++i )
+                PumpFor( 20 );
+            ASSERT_FALSE( fixture.services[ 1 ]->IsConnected() || fixture.services[ 2 ]->IsConnected() );
+            ASSERT_TRUE( fixture.services[ 0 ]->IsConnected() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: The endpoint a server was reached at goes before those it announces, in its listings and to its lobbies" )
+        try
+        {
+            REQUIRE_TRUE( MakeIdentities() );
+            CGucefFixture fixture;
+            const CORE::CString announcedFirst = "tcp://127.0.0.1:" + CORE::ToString( NextPort() );
+            const CORE::CString typed = "udp://127.0.0.1:" + CORE::ToString( NextPort() );
+            fixture.serverSettings.node.listenEndpoints.FromString( announcedFirst + ";" + typed );
+            fixture.serverSettings.advertiseOnLan = true;
+            const UInt16 browserPort = NextUdpPort();
+            AddLoopbackDiscovery( fixture.serverSettings.advertiserConfig, NextUdpPort(), browserPort );
+            MULTIPLAY::CGameBrowser browser;
+            CORE::CDataNode lanConfig;
+            AddLoopbackDiscovery( lanConfig, browserPort, NextUdpPort() );
+            REQUIRE_TRUE( StartLanBrowser( browser, lanConfig ) );
+            REQUIRE_TRUE( fixture.StartServer() && fixture.Connect( 0 ) && fixture.Enter( 0, true, false ) );
+            MULTIPLAY::CGameListingEntry elsewhere;
+            elsewhere.listingId = "elsewhere-1";
+            elsewhere.name = "Hosted elsewhere";
+            elsewhere.endpoints.push_back( "tcp://10.9.9.9:4000" );
+            elsewhere.extra.Set( MULTIPLAY::CGameListingEntry::ExtraReachedAt, CORE::CString( "tcp://10.8.8.8:1" ) );
+            ASSERT_TRUE( fixture.services[ 0 ]->PublishListing( elsewhere ) );
+
+            // The LAN finds the lobby with the announced endpoints first
+            CListingCount found( browser, 1 );
+            REQUIRE_TRUE( PumpUntil( found, 5000 ) );
+            MULTIPLAY::CGameListingEntry listing;
+            REQUIRE_TRUE( browser.GetListing( fixture.lobbyId, listing ) );
+            ASSERT_TRUE( 2 == listing.endpoints.size() && listing.endpoints[ 0 ].StartsWith( announcedFirst ) );
+
+            // A server given by address: the provider connects the service it makes, with the identity of the player
+            MULTIPLAY::CIGameListingProviderPtr provider = MULTIPLAY::CMultiplayGlobal::Instance()->GetListingProviderFactory().Create( MULTIPLAY::CLobbyServiceListingProvider::ProviderName );
+            REQUIRE_TRUE( !provider.IsNULL() );
+            MULTIPLAY::CLobbyServiceListingProvider* byAddress = static_cast< MULTIPLAY::CLobbyServiceListingProvider* >( provider.GetPointerAlways() );
+            CORE::CDataNode config;
+            config.SetAttribute( "service", MULTIPLAY::CGucefLobbyService::ServiceName );
+            config.AddChild( "ServiceConfig", GUCEF_DATATYPE_OBJECT )->SetAttribute( "server", typed );
+            REQUIRE_TRUE( provider->LoadConfig( config ) );
+            byAddress->SetIdentity( Identities[ 1 ] );
+            byAddress->SetRefreshIntervalInSecs( 1 );
+            ASSERT_TRUE( browser.AddProvider( provider ) );
+            for ( UInt32 i=0; i<500 && !( provider->GetListing( fixture.lobbyId, listing ) && provider->GetListing( "elsewhere-1", listing ) ); ++i )
+                PumpFor( 20 );
+            REQUIRE_TRUE( provider->GetListing( fixture.lobbyId, listing ) );
+            ASSERT_TRUE( 2 == listing.endpoints.size() && listing.endpoints[ 0 ].StartsWith( typed ) && listing.endpoints[ 1 ].StartsWith( announcedFirst ) );
+            ASSERT_TRUE( fixture.server.GetNodePublicKey() == DRN::CDRNEndpoint( listing.endpoints[ 0 ] ).GetParams().GetValueAlways( "key" ).AsString() );
+            REQUIRE_TRUE( browser.GetListing( fixture.lobbyId, listing ) );
+            ASSERT_TRUE( 2 == listing.endpoints.size() && listing.endpoints[ 0 ].StartsWith( typed ) );
+            REQUIRE_TRUE( browser.GetListing( "elsewhere-1", listing ) );
+            ASSERT_TRUE( 1 == listing.endpoints.size() && "tcp://10.9.9.9:4000" == listing.endpoints[ 0 ] );
+
+            // Another filter does not end the connection, stopping does
+            MULTIPLAY::CGameListingFilter filter;
+            filter.text = "Gucef";
+            browser.SetFilter( filter );
+            ASSERT_TRUE( byAddress->GetLobbyService()->IsConnected() );
+            browser.Stop();
+            ASSERT_FALSE( byAddress->GetLobbyService()->IsConnected() );
+
+            // The lobby session goes where the directory was reached
+            DRN::CDRNEndpointList typedList;
+            typedList.FromString( typed );
+            REQUIRE_TRUE( fixture.ConnectAs( 1, Identities[ 1 ], CORE::CString::Empty, typedList ) && fixture.Enter( 1, false, false ) );
+            ASSERT_TRUE( fixture.Lobby( 1 ).GetReachedEndpoint().StartsWith( typed ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A provider with an identity keeps trying a lobby server that is not there yet, and drops the lobbies of one that is gone" )
+        try
+        {
+            REQUIRE_TRUE( MakeIdentities() );
+            CGucefFixture fixture;
+            MULTIPLAY::CLobbyServiceListingProvider provider;
+            CORE::CDataNode config;
+            config.SetAttribute( "service", MULTIPLAY::CGucefLobbyService::ServiceName );
+            config.AddChild( "ServiceConfig", GUCEF_DATATYPE_OBJECT )->SetAttribute( "server", fixture.serverSettings.node.listenEndpoints.ToString() );
+            REQUIRE_TRUE( provider.LoadConfig( config ) );
+            provider.SetIdentity( Identities[ 1 ] );
+            provider.SetRefreshIntervalInSecs( 1 );
+            ASSERT_TRUE( provider.Start( MULTIPLAY::CGameListingFilter() ) );
+            PumpFor( 500 );
+            ASSERT_TRUE( 0 == provider.GetListingCount() );
+
+            REQUIRE_TRUE( fixture.StartServer() && fixture.Connect( 0 ) && fixture.Enter( 0, true, false ) );
+            for ( UInt32 i=0; i<750 && 0 == provider.GetListingCount(); ++i )
+                PumpFor( 20 );
+            ASSERT_TRUE( 1 == provider.GetListingCount() );
+            fixture.server.Stop();
+            for ( UInt32 i=0; i<750 && 0 != provider.GetListingCount(); ++i )
+                PumpFor( 20 );
+            ASSERT_TRUE( 0 == provider.GetListingCount() );
+            provider.Stop();
         }
         catch ( ... )
         {
