@@ -2,5 +2,20 @@
     <Module Name="zookeeper" Type="StaticLibrary" Platform="All">
         <Dependencies>
         </Dependencies>
+        <Preprocessor>
+            <Define String="THREADED" />
+            <Define String="USE_STATIC_LIB" />
+        </Preprocessor>
+    </Module>
+    <Module Platform="linux">
+        <Linker>
+            <Dependency Name="pthread" />
+            <Dependency Name="m" />
+        </Linker>
+    </Module>
+    <Module Platform="mswin">
+        <Linker>
+            <Dependency Name="ws2_32" />
+        </Linker>
     </Module>
 </ModuleInfoEntry>

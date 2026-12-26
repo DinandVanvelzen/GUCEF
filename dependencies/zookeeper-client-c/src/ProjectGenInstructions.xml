@@ -1,0 +1,9 @@
+<PROJECTGENERATOR>
+    <EXCLUDES PLATFORM="All">
+        <!-- the command line client and the load generator are programs, not part of the library -->
+        <ITEM NAME="cli.c" TYPE="FILE" />
+        <ITEM NAME="load_gen.c" TYPE="FILE" />
+        <!-- the library is the multi threaded one (mt_adaptor.c), st_adaptor.c defines the same functions -->
+        <ITEM NAME="st_adaptor.c" TYPE="FILE" />
+    </EXCLUDES>
+</PROJECTGENERATOR>
