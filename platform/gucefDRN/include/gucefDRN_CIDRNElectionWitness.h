@@ -50,6 +50,11 @@ class CDRNSession;
 /**
  *  A node outside of the session that has one vote per term in the election of a leader, when the number of members is
  *  even: a lobby server for instance (CDRNSession::SetElectionWitness()). The application reaches it in its own way.
+ *
+ *  The vote is on loan. A leader that needs it asks for the same term and digest every quarter of
+ *  CDRNLeaderElectionSettings::suspectAfterMs, and counts on the answer for suspectAfterMs from its question. A witness
+ *  gives it to a later term when nobody asked for the one it gave for that long, and gives no answer until then: else a
+ *  part of the session that cannot reach the leader takes the vote from it again and again.
  */
 class GUCEF_DRN_EXPORT_CPP CIDRNElectionWitness
 {

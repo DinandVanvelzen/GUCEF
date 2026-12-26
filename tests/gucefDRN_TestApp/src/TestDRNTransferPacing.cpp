@@ -174,13 +174,14 @@ class CTaker : public CORE::CObserver
     CORE::CString targetPath;
     DRN::CDRNBulkTransfer* incoming;
     bool accepted;
+    bool isAsked;               /**< it answers no offer by itself */
     UInt32 completed;
     UInt32 failed;
     UInt32 progress;
     CORE::CString lastFailure;
 
     explicit CTaker( const CORE::CString& target = CORE::CString::Empty )
-        : targetPath( target ), incoming( GUCEF_NULL ), accepted( false ), completed( 0 ), failed( 0 ), progress( 0 ), lastFailure()
+        : targetPath( target ), incoming( GUCEF_NULL ), accepted( false ), isAsked( false ), completed( 0 ), failed( 0 ), progress( 0 ), lastFailure()
     {}
 
     virtual ~CTaker() { SignalUpcomingObserverDestruction(); }
@@ -205,7 +206,7 @@ class CTaker : public CORE::CObserver
             const DRN::CDRNBulkTransferInfo& info = static_cast< DRN::CDRNBulkTransferEventData* >( eventdata )->GetData();
             incoming = static_cast< DRN::CDRNBulkTransferManager* >( notifier )->GetIncoming( info.peerId, info.transferId );
             Watch( incoming );
-            if ( GUCEF_NULL != incoming )
+            if ( GUCEF_NULL != incoming && !isAsked )
                 accepted = targetPath.IsNULLOrEmpty() ? incoming->Accept() : incoming->Accept( targetPath );
         }
         else
@@ -219,6 +220,47 @@ class CTaker : public CORE::CObserver
         {
             ++failed;
             lastFailure = static_cast< CORE::TCloneableString* >( eventdata )->GetData();
+        }
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** Releases a transfer in the event which tells that it failed, or cancels and releases it when it tells how far it is */
+class CReleaser : public CORE::CObserver
+{
+    public:
+
+    DRN::CDRNBulkTransferManager& manager;
+    bool endsOnProgress;
+    UInt32 failed;
+    UInt32 completed;
+    UInt32 released;
+
+    explicit CReleaser( DRN::CDRNBulkTransferManager& m, bool onProgress = false )
+        : manager( m ), endsOnProgress( onProgress ), failed( 0 ), completed( 0 ), released( 0 )
+    {}
+
+    virtual ~CReleaser() { SignalUpcomingObserverDestruction(); }
+
+    void Watch( DRN::CDRNBulkTransfer& transfer ) { SubscribeTo( &transfer ); }
+
+    protected:
+
+    virtual void OnNotify( CORE::CNotifier* notifier, const CORE::CEvent& eventid, CORE::CICloneable* /* eventdata */ = GUCEF_NULL ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        DRN::CDRNBulkTransfer* transfer = static_cast< DRN::CDRNBulkTransfer* >( notifier );
+        if ( DRN::CDRNBulkTransfer::CompletedEvent == eventid )
+            ++completed;
+        else
+        if ( DRN::CDRNBulkTransfer::ProgressEvent == eventid && endsOnProgress )
+            transfer->Cancel();
+        else
+        if ( DRN::CDRNBulkTransfer::FailedEvent == eventid )
+        {
+            ++failed;
+            if ( manager.Release( transfer ) )
+                ++released;
         }
     }
 };
@@ -243,7 +285,7 @@ class CFixedAllowance : public DRN::CDRNTransferWindow
     public:
     UInt64 allowance;
     explicit CFixedAllowance( UInt64 a ) : DRN::CDRNTransferWindow(), allowance( a ) {}
-    virtual UInt64 GetSendAllowance( const DRN::CDRNPeerLink& /* link */ ) const GUCEF_VIRTUAL_OVERRIDE { return allowance; }
+    virtual UInt64 GetFileAllowance( const DRN::CDRNPeerLink& /* link */ ) const GUCEF_VIRTUAL_OVERRIDE { return allowance; }
 };
 
 /*-------------------------------------------------------------------------*/
@@ -617,18 +659,46 @@ RunPresentTargetTests( void )
 /*-------------------------------------------------------------------------*/
 
 static void
-RunWindowTests( void )
+RunReleaseTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "Transfer window: 64 chunks without an allowance, otherwise what the allowance holds" )
+    GUCEF_TESTFW_TESTCASE( "Transfers released in the event of their failure: when the source is cut short, each of them fails and the others go on" )
     try
     {
-        typedef DRN::CDRNTransferWindow TWindow;
-        ASSERT_TRUE( 64 == TWindow::GetMaxUnackedChunks( 0 ) );
-        ASSERT_TRUE( 1 == TWindow::GetMaxUnackedChunks( 1 ) );
-        ASSERT_TRUE( 1 == TWindow::GetMaxUnackedChunks( Chunk ) );
-        ASSERT_TRUE( 10 == TWindow::GetMaxUnackedChunks( 10 * Chunk + 1 ) );
-        ASSERT_TRUE( 200 == TWindow::GetMaxUnackedChunks( 200 * Chunk ) );
-        ASSERT_TRUE( DRN::DRN_RELIABLE_LANE_WINDOW == TWindow::GetMaxUnackedChunks( GUCEF_UINT64MAX ) );
+        static const UInt32 Files = 5;
+        CTransferFolder folder( "released" );
+        const UInt32 size = 6 * 1024 * 1024;
+        CORE::CDynamicBuffer content;
+        Pattern( content, size, 61 );
+        CTaker takers[ Files ];
+        CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "released", "udp" );
+        REQUIRE_TRUE( group.Start( 2 ) );
+        CReleaser sender( group[ 0 ].GetBulkTransfers() );
+        for ( UInt32 i=0; i<Files; ++i )
+        {
+            CTaker offers;
+            offers.isAsked = true;
+            offers.Listen( group[ 1 ] );
+            const CORE::CString source = folder.File( "source" + CORE::ToString( i ) );
+            REQUIRE_TRUE( Put( source, content, size ) );
+            DRN::CDRNBulkTransfer* out = group[ 0 ].GetBulkTransfers().OfferFile( 2, "n", source );
+            REQUIRE_TRUE( GUCEF_NULL != out );
+            sender.Watch( *out );
+            CBytesDone offered( offers.incoming, 0 );
+            REQUIRE_TRUE( PumpUntil( offered, 30000 ) );
+            takers[ i ].incoming = offers.incoming;
+            takers[ i ].Watch( offers.incoming );
+        }
+
+        // the last one stays whole
+        for ( UInt32 i=0; i+1<Files; ++i )
+            REQUIRE_TRUE( CORE::TruncateFile( folder.File( "source" + CORE::ToString( i ) ), 1000 ) );
+        for ( UInt32 i=0; i<Files; ++i )
+            ASSERT_TRUE( takers[ i ].incoming->Accept() );
+        ASSERT_TRUE( PumpUntil( sender.failed, Files - 1, 30000 ) );
+        ASSERT_TRUE( PumpUntil( sender.completed, 1, 60000 ) );
+        ASSERT_TRUE( Files - 1 == sender.failed && Files - 1 == sender.released );
+        for ( UInt32 i=0; i<Files; ++i )
+            ASSERT_TRUE( PumpUntil( i+1 < Files ? takers[ i ].failed : takers[ i ].completed, 1, 10000 ) );
     }
     catch ( ... )
     {
@@ -636,11 +706,119 @@ RunWindowTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Transfer window: a sender keeps 64 chunks under way, and what a link allows when it says so" )
+    GUCEF_TESTFW_TESTCASE( "Transfers released in the event of their failure: when the member leaves or the session closes every one is told" )
+    try
+    {
+        for ( UInt32 closes=0; closes<2; ++closes )
+        {
+            CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "left", "udp" );
+            REQUIRE_TRUE( group.Start( 2 ) );
+            CReleaser sender( group[ 0 ].GetBulkTransfers() );
+            CORE::CDynamicBuffer content;
+            Pattern( content, 1000, 62 );
+            for ( UInt32 i=0; i<5; ++i )
+            {
+                DRN::CDRNBulkTransfer* out = group[ 0 ].GetBulkTransfers().OfferData( 2, "n", content );
+                REQUIRE_TRUE( GUCEF_NULL != out );
+                sender.Watch( *out );
+            }
+            group[ 0 != closes ? 0 : 1 ].Leave();
+            ASSERT_TRUE( PumpUntil( sender.failed, 5, 10000 ) );
+            ASSERT_TRUE( 5 == sender.failed && 5 == sender.released );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Transfer canceled and released in the event of its progress when its target was there already" )
+    try
+    {
+        CTransferFolder folder( "progress" );
+        const CORE::CString source = folder.File( "source" );
+        const CORE::CString target = folder.File( "target" );
+        CORE::CDynamicBuffer content;
+        Pattern( content, 100000, 63 );
+        REQUIRE_TRUE( Put( source, content, 100000 ) && Put( target, content, 100000 ) );
+        CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "progress", "udp" );
+        REQUIRE_TRUE( group.Start( 2 ) );
+        CTaker taker( target );
+        CReleaser releaser( group[ 1 ].GetBulkTransfers(), true );
+        taker.Listen( group[ 1 ] );
+        REQUIRE_TRUE( GUCEF_NULL != group[ 0 ].GetBulkTransfers().OfferFile( 2, "n", source ) );
+        REQUIRE_TRUE( PumpUntilFlag( taker.accepted, 30000 ) );
+        releaser.Watch( *taker.incoming );
+        ASSERT_TRUE( PumpUntil( releaser.failed, 1, 30000 ) );
+        PumpFor( 50 );
+        ASSERT_TRUE( 1 == releaser.released && 0 == releaser.completed && 0 == taker.completed );
+        ASSERT_TRUE( Holds( target, content, 100000 ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+RunMinorTests( void )
+{
+    GUCEF_TESTFW_TESTCASE( "Transfers both ways between nodes with and without the features of a link, over each channel and with loss" )
+    try
+    {
+        REQUIRE_TRUE( EnsureHashCodecPluginLoaded() );
+        static const char* const Channels[][ 2 ] = { { "udp", "" }, { "lossy-udp", "?loss=0.03&reorder=0.05&delay=5&seed=5" }, { "tcp", "" }, { "websocket", "" } };
+        CTransferFolder folder( "minors" );
+        const UInt32 size = 1200000;
+        CORE::CDynamicBuffer content;
+        Pattern( content, size, 71 );
+        const CORE::CString source = folder.File( "source" );
+        REQUIRE_TRUE( Put( source, content, size ) );
+        for ( UInt32 i=0; i<12; ++i )
+        {
+            const UInt32 mix = 1 + i % 3;
+            CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "minors", Channels[ i / 3 ][ 0 ], Channels[ i / 3 ][ 1 ] );
+            group.nodeSettings.protocolMinor = 0 != ( mix & 1 ) ? DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES : DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
+            REQUIRE_TRUE( group.Start( 1 ) );
+            group.nodeSettings.protocolMinor = 0 != ( mix & 2 ) ? DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES : DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
+            REQUIRE_TRUE( group.AddMember() );
+            CTaker takers[ 2 ];
+            CTaker senders[ 2 ];
+            for ( UInt32 e=0; e<2; ++e )
+            {
+                takers[ e ].targetPath = folder.File( "target" + CORE::ToString( i ) + "_" + CORE::ToString( e ) );
+                takers[ e ].Listen( group[ 1 - e ] );
+                DRN::CDRNBulkTransfer* out = group[ e ].GetBulkTransfers().OfferFile( group[ 1 - e ].GetLocalPeerId(), "n", source );
+                REQUIRE_TRUE( GUCEF_NULL != out );
+                senders[ e ].Watch( out );
+            }
+            for ( UInt32 e=0; e<2; ++e )
+            {
+                ASSERT_TRUE( PumpUntil( takers[ e ].completed, 1, 30000 ) && PumpUntil( senders[ e ].completed, 1, 10000 ) );
+                ASSERT_TRUE( Holds( takers[ e ].targetPath, content, size ) );
+            }
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+RunWindowTests( void )
+{
+    GUCEF_TESTFW_TESTCASE( "Transfer window: a sender keeps 64 packets under way, and the bytes a link allows when it says so" )
     try
     {
         const UInt64 allowances[ 3 ] = { 0, 256 * Chunk, 8 * Chunk };
-        const UInt32 expected[ 3 ] = { 64, 256, 8 };
         for ( UInt32 i=0; i<3; ++i )
         {
             CFixedAllowance window( allowances[ i ] );
@@ -661,10 +839,62 @@ RunWindowTests( void )
             PumpFor( 1000 );
             DRN::CDRNPeerLinkPtr link = group[ 0 ].GetLinkToMember( 2 );
             REQUIRE_TRUE( !link.IsNULL() );
-            const UInt32 unacked = link->GetUnackedCount();
-            // messages of the session wait there as well
-            ASSERT_TRUE( unacked >= expected[ i ] && unacked < expected[ i ] + 24 );
+            // messages of the session wait there as well, and the last chunk may go beyond
+            const UInt32 packets = link->GetUnackedCount();
+            const UInt64 bytes = link->GetKeptSendBytes();
+            const bool fits = 0 == allowances[ i ] ? packets >= 64 && packets < 64 + 40 : bytes >= allowances[ i ] && bytes < allowances[ i ] + 2 * Chunk;
+            ASSERT_TRUE( fits );
             out->Cancel();
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+RunTurnTests( void )
+{
+    GUCEF_TESTFW_TESTCASE( "Transfers over the same link take turns, to a member and through the host" )
+    try
+    {
+        // rate in bytes per second: the four of them have to share the line
+        for ( UInt32 throughHost=0; throughHost<2; ++throughHost )
+        {
+            CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "turns", "lossy-mem", "?delay=5&rate=2500000&queue=65536" );
+            REQUIRE_TRUE( group.Start( 3 ) );
+            const UInt32 from = throughHost;
+            const UInt32 to = 0 != throughHost ? 2 : 1;
+            CORE::CDynamicBuffer blob;
+            Pattern( blob, 1024 * 1024, 7 );
+            GUCEF::vector< DRN::CDRNBulkTransfer* > incoming;
+            CTaker takers[ 4 ];
+            for ( UInt32 i=0; i<4; ++i )
+            {
+                CTaker offered;
+                offered.Listen( group[ to ] );
+                REQUIRE_TRUE( GUCEF_NULL != group[ from ].GetBulkTransfers().OfferData( to + 1, "blob", blob ) );
+                CBytesDone started( offered.incoming, 0 );
+                REQUIRE_TRUE( PumpUntil( started, 20000 ) );
+                takers[ i ].Watch( offered.incoming );
+                incoming.push_back( offered.incoming );
+            }
+            UInt32 done = 0;
+            for ( const UInt64 end = DRN::CDRNClock::NowInMilliseconds() + 30000; 0 == done && DRN::CDRNClock::NowInMilliseconds() < end; )
+            {
+                PumpFor( 1 );
+                for ( UInt32 i=0; i<4; ++i )
+                    done += takers[ i ].completed;
+            }
+            REQUIRE_TRUE( done > 0 );
+
+            // the first one that is done leaves the others not far behind
+            for ( UInt32 i=0; i<4; ++i )
+                ASSERT_TRUE( incoming[ i ]->GetBytesDone() > 1024 * 1024 / 2 );
         }
     }
     catch ( ... )
@@ -1283,6 +1513,9 @@ PerformDRNTransferPacingTests( void )
     GUCEF_TESTFW_SUITE_SCOPE( "gucefDRN.TransferPacing" );
 
     RunWindowTests();
+    RunReleaseTests();
+    RunMinorTests();
+    RunTurnTests();
     RunMemoryTests();
     RunFileTests();
     RunPresentTargetTests();

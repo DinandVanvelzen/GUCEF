@@ -67,6 +67,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNPolicyLimits
 {
     public:
 
+    /** Enough for messages of 8 KB on a path of 100 Mbit and a round trip of 200 ms. An empty one takes less than 1 KB */
+    static const UInt32 DefaultMaxFragmentGroups = 512;
+
+    /** The default of nodes with a minor version before DRN_PROTOCOL_MINOR_LINK_FEATURES. The policy hash is the same with both defaults */
+    static const UInt32 OldDefaultMaxFragmentGroups = 64;
+
     UInt32 maxMessageSize;                      /**< largest message sent or received, default 16 MB */
     UInt32 maxPreAuthPacketSize;                /**< largest packet a stream channel takes before the link is operational, default 16 KB */
     UInt32 maxMessagesPerSecond;                /**< received per peer, default 20000 */
@@ -74,12 +80,19 @@ class GUCEF_DRN_EXPORT_CPP CDRNPolicyLimits
     UInt32 sustainedLimitSeconds;               /**< a peer over a receive limit in this many consecutive seconds is closed, default 5 */
     UInt32 maxPendingHandshakes;                /**< accepted links still in their handshake, per node, default 256 */
     UInt32 maxHandshakesPerAddressPerMinute;    /**< accepted channels per remote address per minute, default 120 */
-    UInt32 maxFragmentGroups;                   /**< messages being joined from fragments at once, per link, default 64 */
+    UInt32 maxFragmentGroups;                   /**< messages being joined from fragments at once, per link, default DefaultMaxFragmentGroups. A peer that speaks an older minor of the protocol than DRN_PROTOCOL_MINOR_LINK_FEATURES has 64 in place of the default */
     UInt32 maxFragmentBytes;                    /**< total size of the messages being joined, per link, default 32 MB */
     UInt32 maxGridKeys;                         /**< keys of a data grid taken from another member, per grid, default 65536 */
     UInt32 maxRelayRealms;                      /**< realms the relay service of the node keeps at once, default 1024 */
+    UInt32 maxSendBacklogBytes;                 /**< a link of this node with more than this waiting to go out or to be acknowledged closes, default 64 MB, 0 = no limit. Not in the policy hash: the nodes can differ. See CDRNLinkSettings::maxSendBacklogBytes */
 
     CDRNPolicyLimits( void );
+
+    /**
+     *  Messages in fragments that a peer with the same policy hash takes at once
+     *  @param peerHasLinkFeatures both sides speak DRN_PROTOCOL_MINOR_LINK_FEATURES
+     */
+    UInt32 GetPeerFragmentGroups( bool peerHasLinkFeatures ) const;
 
     bool operator==( const CDRNPolicyLimits& other ) const;
     bool operator!=( const CDRNPolicyLimits& other ) const;
@@ -160,8 +173,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNSecurityPolicy : public CORE::CIConfigurable
 
     /**
      *  Proposes the receive limits for links on which a peer sends up to this many bytes per second, for example
-     *  bulk transfers over a fast line: sets limits.maxBytesPerSecond to it, limits.maxMessagesPerSecond to what that
-     *  is in messages the size of a datagram (at least the default), and the flood threshold, unless it is off, to
+     *  bulk transfers over a fast line: sets limits.maxBytesPerSecond to it and a quarter more (a sender stays a tenth
+     *  below the limits of its peer), limits.maxMessagesPerSecond to what that is in messages the size of a datagram (at least the default), and the flood threshold, unless it is off, to
      *  twice that (at least the default). The result depends on the rate only.
      *
      *  This changes the policy and with it its hash: every node of the application has to hold the same policy, so

@@ -354,12 +354,12 @@ PerformDRNMachineryTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "A link does not announce the features that are defined" )
+    GUCEF_TESTFW_TESTCASE( "A link uses the features that both sides announce, and none with a node before them" )
     try
     {
-        ASSERT_TRUE( DRN::DRN_PROTOCOL_VERSION_MINOR < DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES );
+        ASSERT_TRUE( DRN::DRN_PROTOCOL_VERSION_MINOR >= DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES );
         DRN::CDRNLinkPlan plan;
-        DRN::CDRNPlanBuilder::Negotiate( DRN::DRN_FEATURE_ACK_RANGES, DRN::DRN_PROTOCOL_VERSION_MINOR, DRN::DRN_FEATURE_ACK_RANGES, plan );
+        DRN::CDRNPlanBuilder::Negotiate( DRN::DRN_FEATURE_ACK_RANGES, DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION, DRN::DRN_FEATURE_ACK_RANGES, plan );
         ASSERT_TRUE( !plan.HasFeature( DRN::DRN_FEATURE_ACK_RANGES ) );
         DRN::CDRNPlanBuilder::Negotiate( DRN::DRN_FEATURE_ACK_RANGES, DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES, DRN::DRN_FEATURE_ACK_RANGES | DRN::DRN_FEATURE_REPEAT, plan );
         ASSERT_TRUE( plan.HasFeature( DRN::DRN_FEATURE_ACK_RANGES ) && !plan.HasFeature( DRN::DRN_FEATURE_REPEAT ) );
@@ -687,7 +687,7 @@ PerformDRNMachineryTests( void )
                     bytes[ random.GetNext() % ( 0 == n % 2 ? 12 : writer.GetOffset() ) ] = (UInt8) random.GetNext();
                 DRN::CDRNWireReader reader( damaged.GetConstBufferPtr(), 0 == n % 3 ? random.GetNext() % writer.GetOffset() : writer.GetOffset() );
                 changed.clear();
-                if ( !replica->ReadChanges( reader, format, n + 1, false, false, 1, changed ) )
+                if ( !replica->ReadChanges( reader, format, n + 1, false, DRN::DRN_GRIDREVISIONS_NONE, 1, changed ) )
                     ++refused;
                 for ( size_t i=0; i<changed.size(); ++i )
                     if ( changed[ i ] >= KeyCount || changed[ i ] < ReliableKeyCount )
@@ -972,7 +972,7 @@ PerformDRNMachineryTests( void )
             ASSERT_TRUE( ( 0 == step ? 2 : 1 ) == store->WriteChanges( subscriber, 0, step + 1, false, 1000, writer ) );
             store->OnDelta( subscriber, step + 1, true );
             DRN::CDRNWireReader reader( body.GetConstBufferPtr(), writer.GetOffset() );
-            ASSERT_TRUE( replica->ReadChanges( reader, DRN::DRN_GRIDFORMAT_RUNS, step + 1, false, false, 1, changed ) );
+            ASSERT_TRUE( replica->ReadChanges( reader, DRN::DRN_GRIDFORMAT_RUNS, step + 1, false, DRN::DRN_GRIDREVISIONS_NONE, 1, changed ) );
             ASSERT_TRUE( replica->HasValue( 20 ) == ( 0 == step || 2 == step ) && replica->HasValue( 21 ) );
             ASSERT_TRUE( replica->IsNotVisible( 20 ) == ( 1 == step ) && replica->IsRemoved( 20 ) == ( 3 == step ) );
         }
@@ -1018,7 +1018,7 @@ PerformDRNMachineryTests( void )
             for ( UInt32 i=3; i>0; --i )
             {
                 DRN::CDRNWireReader reader( bodies[ i - 1 ].GetConstBufferPtr(), sizes[ i - 1 ] );
-                ASSERT_TRUE( replica->ReadChanges( reader, format, i, false, false, 1, changed ) );
+                ASSERT_TRUE( replica->ReadChanges( reader, format, i, false, DRN::DRN_GRIDREVISIONS_NONE, 1, changed ) );
             }
             CORE::CVariant value;
             ASSERT_TRUE( 3 == changed.size() && replica->HasValue( 30 ) && replica->HasValue( 31 ) );

@@ -69,6 +69,11 @@
 #define GUCEF_DRN_CDRNGLOBAL_H
 #endif /* GUCEF_DRN_CDRNGLOBAL_H ? */
 
+#ifndef GUCEF_DRN_CDRNRECONNECTOR_H
+#include "gucefDRN_CDRNReconnector.h"
+#define GUCEF_DRN_CDRNRECONNECTOR_H
+#endif /* GUCEF_DRN_CDRNRECONNECTOR_H ? */
+
 #ifndef GUCEF_DRN_CIDRNACCESSPOLICY_H
 #include "gucefDRN_CIDRNAccessPolicy.h"
 #define GUCEF_DRN_CIDRNACCESSPOLICY_H
@@ -169,9 +174,6 @@ static const UInt32 OwnThreadStartTimeoutMs = 10000;
 /** How long stopping waits for the node's own thread before it reports it (and waits again where it has to) */
 static const UInt32 OwnThreadStopTimeoutMs = 10000;
 
-/** The most packets per acknowledgement a machinery or preset can ask of the links of a node */
-static const UInt32 MaxProposedAckEveryPackets = 32;
-
 typedef GUCEF::map< CORE::CString, bool > TPlatformRelayMap;
 
 /** CDRNNode::SetPlatformRelay(): the channel type in lower case, and whether all its links are relayed */
@@ -253,6 +255,7 @@ CDRNNode::CDRNNode( void )
     , m_relayService( GUCEF_NULL )
     , m_advertisedEndpoints()
     , m_ownRelays()
+    , m_toldRelays()
     , m_advertisesRelaysOnly( false )
     , m_endpointsVersion( 1 )
     , m_observer()
@@ -310,6 +313,7 @@ CDRNNode::CDRNNode( const CORE::PulseGeneratorPtr& appPulseGenerator )
     , m_relayService( GUCEF_NULL )
     , m_advertisedEndpoints()
     , m_ownRelays()
+    , m_toldRelays()
     , m_advertisesRelaysOnly( false )
     , m_endpointsVersion( 1 )
     , m_observer()
@@ -370,7 +374,7 @@ CDRNNode::Construct( void )
     m_defaultAccessPolicy = GUCEF_NEW CDRNDefaultAccessPolicy();
     m_accessPolicy = m_defaultAccessPolicy;
     m_authenticator = m_settings.auth.CreateAuthenticator();
-    UpdateLinkSettings();
+    RefreshLinkSettings();
     m_relayClient = GUCEF_NEW CDRNRelayClient( *this );
     if ( m_settings.relayEnabled )
         m_relayService = GUCEF_NEW CDRNRelayService( *this );
@@ -520,16 +524,6 @@ BuildNodeLinkPlan( const CDRNNodeSettings& settings ,
     TakeNodeValue( main, DRN_PLANVALUE_ACK_DELAY_US, (UInt64) settings.ackDelayMs * 1000 );
     TakeNodeValue( main, DRN_PLANVALUE_ACK_EVERY_PACKETS, settings.ackEveryPackets );
     TakeNodeValue( main, DRN_PLANVALUE_MIN_RETRANSMIT_TIMEOUT_US, (UInt64) settings.minRetransmitTimeoutMs * 1000 );
-
-    // the header of a packet names the last 33 packets: what a machinery or preset proposes stays below that
-    const TDRNPlanValueOrigin everyOrigin = main.values.GetOrigin( DRN_PLANVALUE_ACK_EVERY_PACKETS );
-    const UInt64 every = main.values.GetNumber( DRN_PLANVALUE_ACK_EVERY_PACKETS, 0 );
-    if ( everyOrigin < DRN_PLANORIGIN_BASE_SETTING && everyOrigin >= DRN_PLANORIGIN_MACHINERY && every > MaxProposedAckEveryPackets )
-    {
-        main.values.Set( DRN_PLANVALUE_ACK_EVERY_PACKETS, MaxProposedAckEveryPackets, everyOrigin );
-        main.warnings += "ackEveryPackets " + CORE::ToString( every ) + " of the machinery or preset is taken as " +
-                         CORE::ToString( MaxProposedAckEveryPackets ) + ": a packet acknowledges the last 33\n";
-    }
     main.ApplyValues();
 
     description = CDRNPlanBuilder::DescribePlan( links, TDRNGridPlanVector() );
@@ -631,6 +625,16 @@ CDRNNode::UpdateLinkSettings( void )
         m_linkSettings.linkTimeoutMs = UsToMs( plan.linkTimeoutUs );
         m_linkSettings.echoIntervalMs = UsToMs( plan.echoIntervalUs );
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNNode::RefreshLinkSettings( void )
+{GUCEF_TRACE;
+
+    UpdateLinkSettings();
+    m_linkSettings.maxSendBacklogBytes = m_settings.securityPolicy.limits.maxSendBacklogBytes;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -814,14 +818,18 @@ CDRNNode::SetSettings( const CDRNNodeSettings& settings )
             memset( m_staticPublicKey, 0, sizeof( m_staticPublicKey ) );
         }
         m_authenticator = authenticator;
-        UpdateLinkSettings();
+        RefreshLinkSettings();
         if ( m_settings.relayEnabled && GUCEF_NULL == m_relayService )
             m_relayService = GUCEF_NEW CDRNRelayService( *this );
         else
         if ( !m_settings.relayEnabled && GUCEF_NULL != m_relayService )
         {
-            GUCEF_DELETE m_relayService;
-            m_relayService = GUCEF_NULL;
+            m_relayService->UnbindAllButMembers();
+            if ( 0 == m_relayService->GetBindingCount() )
+            {
+                GUCEF_DELETE m_relayService;
+                m_relayService = GUCEF_NULL;
+            }
         }
         UpdatePulseInterval( true );
     }
@@ -1130,6 +1138,7 @@ CDRNNode::Stop( void )
     if ( GUCEF_NULL != m_relayClient )
         m_relayClient->Shutdown();
     m_ownRelays.Clear();
+    m_toldRelays.Clear();
     ++m_endpointsVersion;
 
     for ( UInt32 i=0; i<m_connectors.size(); ++i )
@@ -1247,6 +1256,26 @@ CDRNNode::Connect( const CDRNEndpointList& remote, const CDRNAuthSettings* crede
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_nodeLock );
+    for ( UInt32 i=0; i<remote.GetCount(); ++i )
+        AddToldRelay( remote.Get( i ) );
+    return StartConnector( remote, GUCEF_NULL != credentials ? *credentials : m_settings.auth, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNConnectorPtr
+CDRNNode::ConnectToNamedEndpoints( const CDRNEndpointList& remote, bool triesAllWays )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_nodeLock );
+    return StartConnector( remote, m_settings.auth, triesAllWays );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNConnectorPtr
+CDRNNode::StartConnector( const CDRNEndpointList& remote, const CDRNAuthSettings& credentials, bool triesAllWays )
+{GUCEF_TRACE;
 
     // of a relay reached under several addresses the one this node knows, see CreateChannel()
     CDRNEndpointList reachable;
@@ -1261,7 +1290,8 @@ CDRNNode::Connect( const CDRNEndpointList& remote, const CDRNAuthSettings* crede
     PrepareLinkPlan( "connect" );
 
     CDRNConnectorPtr connector = CDRNConnector::CreateSharedObj();
-    connector->Initialize( this, reachable, GUCEF_NULL != credentials ? *credentials : m_settings.auth, m_settings.connectTimeoutMs, m_settings.connectAttemptDelayMs );
+    connector->Initialize( this, reachable, credentials, m_settings.connectTimeoutMs, m_settings.connectAttemptDelayMs );
+    connector->SetTriesAllWays( triesAllWays );
     m_connectors.push_back( connector );
     UpdatePulseInterval( false );
     connector->Start();
@@ -1819,7 +1849,7 @@ CDRNNode::OnChannelAccepted( const CIDRNChannelPtr& channel )
     }
 
     if ( !m_haveStaticKey )
-        UpdateLinkSettings();
+        RefreshLinkSettings();
     CDRNPeerLinkPtr link = CreateLink();
     CDRNLinkSettings settings = m_linkSettings;
     settings.linkId = m_nextLinkId++;
@@ -1871,6 +1901,12 @@ CDRNNode::OnLinkMessage( CDRNPeerLink* link, const CDRNLinkMessage& message )
                 link->Flush();
                 return;
             }
+            if ( DRN_MSGCLASS_SESSION == message.msgClass && DRN_SESSION_JOINED == message.opcode )
+            {
+                for ( UInt32 i=0; i<m_sessions.size(); ++i )
+                    if ( m_sessions[ i ]->m_reconnector->OnMeetingAnswer( *link, message ) )
+                        return;
+            }
             OnUnhandledMessage( *link, message, "the link belongs to no session" );
             return;
         }
@@ -1878,10 +1914,24 @@ CDRNNode::OnLinkMessage( CDRNPeerLink* link, const CDRNLinkMessage& message )
         {
             if ( GUCEF_NULL != m_relayClient && m_relayClient->OnLinkMessage( link, message ) )
                 return;
+            if ( GUCEF_NULL == m_relayService && DRN_RELAY_BIND == message.opcode )
+            {
+                CDRNWireReader reader( message.payload );
+                CORE::CString realm;
+                if ( reader.ReadString( realm ) && PassesOnFor( *link, realm ) )
+                    m_relayService = GUCEF_NEW CDRNRelayService( *this );
+            }
             if ( GUCEF_NULL != m_relayService && m_relayService->OnLinkMessage( link, message ) )
                 return;
             if ( DRN_RELAY_BIND == message.opcode )
             {
+                // an answer to a binding that ended here has the same opcode: to answer that too would go on without end
+                CDRNWireReader reader( message.payload );
+                CORE::CString realm;
+                UInt32 requestedId = 0;
+                CORE::CString token;
+                if ( !reader.ReadString( realm ) || !reader.ReadVarUInt32( requestedId ) || !reader.ReadString( token ) )
+                    return;
                 CORE::CDynamicBuffer reply;
                 CDRNWireWriter writer( reply );
                 writer.WriteVarUInt32( DRN_RELAY_BIND_NO_SERVICE );
@@ -1931,12 +1981,102 @@ CDRNNode::BindAtRelay( const CDRNEndpoint& relayService, const CORE::CString& re
         relay.GetParams().Set( "relayPolicy", CORE::CVariant( policy ) );
     if ( !key.IsNULLOrEmpty() )
         relay.GetParams().Set( "relayKey", CORE::CVariant( key ) );
+    AddToldRelay( relay );
     for ( UInt32 i=0; i<m_ownRelays.GetCount(); ++i )
         if ( m_ownRelays.Get( i ).GetAddress() == relay.GetAddress() && GetRelayVia( m_ownRelays.Get( i ) ) == GetRelayVia( relay ) )
             return true;
     m_ownRelays.Add( relay );
     ++m_endpointsVersion;
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNNode::AddToldRelay( const CDRNEndpoint& endpoint )
+{GUCEF_TRACE;
+
+    if ( endpoint.GetChannelType() != CDRNEndpoint::ChannelTypeRelay || 0 == endpoint.GetPort() )
+        return;
+    for ( UInt32 i=0; i<m_toldRelays.GetCount(); ++i )
+    {
+        const CDRNEndpoint& told = m_toldRelays.Get( i );
+        if ( told.GetPort() != endpoint.GetPort() || !told.GetHost().Equals( endpoint.GetHost(), false ) || GetRelayVia( told ) != GetRelayVia( endpoint ) )
+            continue;
+        // the key and the policy given last, one that is left out takes nothing back
+        CORE::CString relayPolicy = endpoint.GetParams().GetValueAlways( "relayPolicy" ).AsString( CORE::CString::Empty, true );
+        CORE::CString relayKey = GetRelayKey( endpoint );
+        CDRNEndpointList relays;
+        for ( UInt32 n=0; n<m_toldRelays.GetCount(); ++n )
+        {
+            CDRNEndpoint relay = m_toldRelays.Get( n );
+            // Set() adds to the values that are there
+            if ( n == i && !relayPolicy.IsNULLOrEmpty() )
+            {
+                relay.GetParams().Delete( CORE::CString( "relayPolicy" ) );
+                relay.GetParams().Set( "relayPolicy", CORE::CVariant( relayPolicy ) );
+            }
+            if ( n == i && !relayKey.IsNULLOrEmpty() )
+            {
+                relay.GetParams().Delete( CORE::CString( "relayKey" ) );
+                relay.GetParams().Set( "relayKey", CORE::CVariant( relayKey ) );
+            }
+            relays.Add( relay );
+        }
+        m_toldRelays = relays;
+        return;
+    }
+    m_toldRelays.Add( endpoint );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNNode::IsToldRelay( const CDRNEndpoint& endpoint, CORE::CString& relayPolicy, CORE::CString& relayKey ) const
+{GUCEF_TRACE;
+
+    relayPolicy = endpoint.GetParams().GetValueAlways( "relayPolicy" ).AsString( CORE::CString::Empty, true );
+    relayKey = GetRelayKey( endpoint );
+    for ( UInt32 i=0; i<m_toldRelays.GetCount(); ++i )
+    {
+        // whoever has the key proves it in the handshake, so the address may be any
+        const CDRNEndpoint& told = m_toldRelays.Get( i );
+        CORE::CString toldKey = GetRelayKey( told );
+        bool isSameAddress = told.GetPort() == endpoint.GetPort() && told.GetHost().Equals( endpoint.GetHost(), false ) && GetRelayVia( told ) == GetRelayVia( endpoint );
+        if ( !isSameAddress && ( toldKey.IsNULLOrEmpty() || !toldKey.Equals( relayKey, false ) ) )
+            continue;
+        CORE::CString toldPolicy = told.GetParams().GetValueAlways( "relayPolicy" ).AsString( CORE::CString::Empty, true );
+        if ( !toldPolicy.IsNULLOrEmpty() )
+            relayPolicy = toldPolicy;
+        if ( !toldKey.IsNULLOrEmpty() )
+            relayKey = toldKey;
+        return true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNNode::IsUnproven( const CDRNPeerLink& link ) const
+{GUCEF_TRACE;
+
+    const CDRNSession* session = link.GetSession();
+    return GUCEF_NULL != session && session->m_meshLinks->IsPendingLink( link );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNNode::PassesOnFor( const CDRNPeerLink& link, const CORE::CString& realm ) const
+{GUCEF_TRACE;
+
+    const CDRNSession* session = link.GetSession();
+    if ( GUCEF_NULL == session || !session->IsElectionOn() )
+        return false;
+    const CDRNSession::CMember* member = session->GetMember( link.GetSessionPeerId() );
+    return GUCEF_NULL != member && !member->isLocal && member->known && session->GetAnyLink( *member ) == &link &&
+           realm == CDRNRelayService::GetMemberRealm( session->GetSettings().sessionName );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2229,6 +2369,8 @@ CDRNNode::CreateChannel( const CDRNEndpoint& remote )
         // whoever runs the relay of the endpoint would learn the address this node hides. The key of a relay is no secret,
         // so an endpoint with the key of an own relay and another address is refused too
         CDRNEndpoint resolved;
+        if ( m_relayClient->IsEndpointOverLink( remote ) )
+            return m_relayClient->CreateChannel( remote );
         if ( ResolveOwnRelay( remote, resolved ) && resolved.GetAddress().Equals( remote.GetAddress(), false ) && GetRelayVia( resolved ) == GetRelayVia( remote ) )
             return m_relayClient->CreateChannel( remote );
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Not connecting to " << remote.ToString() << ": a session of this node links through relays only, and this is not a relay it was told to bind at" );

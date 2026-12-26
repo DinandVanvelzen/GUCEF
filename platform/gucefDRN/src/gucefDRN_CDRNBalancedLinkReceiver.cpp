@@ -59,9 +59,16 @@ static const UInt32 HeaderSpan = 33;
 /** So many packets later a packet that leaves anyway has the ranges again: half of what the header reaches */
 static const UInt32 PacketsPerRanges = 16;
 
+/** After this time packets that cannot carry ranges leave the acknowledgement owed as well: a peer that waits for ranges sends few packets */
+static const UInt32 RangesIntervalUs = 25000;
+
 /** Beside a connection that goes first */
 static const UInt32 UrgentAckPackets = 2;
 static const UInt32 UrgentAckDelayUs = 1000;
+
+/** While a reliable message is missing: its lane goes on only when the peer hears of the loss and of what came in place of it */
+static const UInt32 MissingAckPackets = 8;
+static const UInt32 MissingAckDelayUs = 1000;
 
 /** What a packet that only acknowledges takes of a line: UDP and IP headers, header and tag of the packet, a few ranges */
 static const UInt32 AckPacketBytes = 100;
@@ -71,6 +78,25 @@ static const UInt32 AckPathShare = 20;
 
 /** The most that a slow path makes an acknowledgement wait, in microseconds */
 static const UInt32 MaxAckIntervalUs = 100000;
+
+/**
+ *  When even the shortest wait of so many packets on the way back is this much longer than without a queue, and by more than a delay
+ *  that varies explains, more is sent there than the path takes. The packets that only acknowledge go half as often then, and
+ *  slowly more often again without such a queue
+ */
+static const UInt32 WayBackQueueUs = 5000;
+static const UInt32 WayBackSamples = 8;
+static const UInt32 FirstWayBackIntervalUs = 4000;
+static const UInt32 WayBackFadePart = 32;
+
+/**
+ *  The most that such a queue makes an acknowledgement wait. A way that became longer, or a clock that was set, looks the same for some
+ *  seconds: it must not cost a transfer much
+ */
+static const UInt32 MaxWayBackIntervalUs = 40000;
+
+/** For so long, and up to twice as long, the shortest time on the way back counts as the one without a queue */
+static const UInt64 WayBackBaseUs = 5000000;
 
 /** In microseconds: how soon the peer hears again of a longest wait that became longer, or less than half */
 static const UInt32 LongerWaitIntervalUs = 100000;
@@ -137,6 +163,12 @@ CDRNBalancedLinkReceiver::CDRNBalancedLinkReceiver( void )
     , m_peerOperationalFrom( 0 )
     , m_isUrgent( false )
     , m_ackIntervalUs( 0 )
+    , m_wayBackIntervalUs( 0 )
+    , m_wayBackEchoTime( 0 )
+    , m_wayBackSamples( 0 )
+    , m_wayBackLeastUs( 0 )
+    , m_wayBackMostUs( 0 )
+    , m_wayBackBaseTime( 0 )
     , m_rangesEnabled( false )
     , m_ranges()
     , m_peerRanges()
@@ -144,6 +176,7 @@ CDRNBalancedLinkReceiver::CDRNBalancedLinkReceiver( void )
     , m_tellingSequence( 0 )
     , m_tellingUpTo( 0 )
     , m_packetsSinceRanges( 0 )
+    , m_lastRangesTime( 0 )
     , m_isAllTold( false )
     , m_plainReceived( 0 )
     , m_lastPassTime( 0 )
@@ -159,6 +192,8 @@ CDRNBalancedLinkReceiver::CDRNBalancedLinkReceiver( void )
     , m_heldCount( 0 )
     , m_heldRingSize( 0 )
     , m_lane1Base( 0 )
+    , m_lane1Ahead( 0 )
+    , m_wasMissing( false )
     , m_fragments()
     , m_fragmentBytes( 0 )
     , m_preAuthRestricted( false )
@@ -171,6 +206,8 @@ CDRNBalancedLinkReceiver::CDRNBalancedLinkReceiver( void )
 {GUCEF_TRACE;
 
     memset( m_lane1Received, 0, sizeof( m_lane1Received ) );
+    m_wayBackBaseUs[ 0 ] = 0;
+    m_wayBackBaseUs[ 1 ] = 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -213,6 +250,12 @@ CDRNBalancedLinkReceiver::Reset( UInt64 now, const CDRNLinkPlan& plan, CIDRNLink
     m_peerOperationalFrom = 0;
     m_isUrgent = false;
     m_ackIntervalUs = 0;
+    m_wayBackIntervalUs = 0;
+    m_wayBackEchoTime = 0;
+    m_wayBackSamples = 0;
+    m_wayBackLeastUs = 0;
+    m_wayBackMostUs = 0;
+    m_wayBackBaseTime = 0;
     m_isAllTold = false;
     m_plainReceived = 0;
     m_lastPassTime = 0;
@@ -255,6 +298,7 @@ CDRNBalancedLinkReceiver::ForgetReceived( UInt64 now )
     m_tellingSequence = 0;
     m_tellingUpTo = 0;
     m_packetsSinceRanges = 0;
+    m_lastRangesTime = 0;
 
     m_lane2Any = false;
     m_lane2Newest = 0;
@@ -263,6 +307,8 @@ CDRNBalancedLinkReceiver::ForgetReceived( UInt64 now )
         m_held[ i ].used = false;
     m_heldCount = 0;
     m_lane1Base = 0;
+    m_lane1Ahead = 0;
+    m_wasMissing = false;
     memset( m_lane1Received, 0, sizeof( m_lane1Received ) );
     ClearFragments();
 }
@@ -415,7 +461,19 @@ UInt32
 CDRNBalancedLinkReceiver::GetAckDelay( void ) const
 {GUCEF_TRACE;
 
+    if ( m_wasMissing && m_ackDelayUs > MissingAckDelayUs )
+        return MissingAckDelayUs;
     return m_isUrgent && m_ackDelayUs > UrgentAckDelayUs ? UrgentAckDelayUs : m_ackDelayUs;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Reliable messages came after one that did not */
+bool
+CDRNBalancedLinkReceiver::IsAnythingMissing( void ) const
+{GUCEF_TRACE;
+
+    return m_heldCount > 0 || m_lane1Ahead > 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -425,7 +483,9 @@ bool
 CDRNBalancedLinkReceiver::IsEnoughOwed( void ) const
 {GUCEF_TRACE;
 
-    if ( 0 != m_ackEveryPackets && m_packetsSinceAck >= m_ackEveryPackets )
+    // the header tells of 33 packets and no more
+    const UInt32 most = m_rangesEnabled || ( 0 != m_ackEveryPackets && m_ackEveryPackets < 32 ) ? m_ackEveryPackets : 32;
+    if ( ( 0 != most && m_packetsSinceAck >= most ) || ( m_wasMissing && ( m_packetsSinceAck >= MissingAckPackets || !IsAnythingMissing() ) ) )
         return true;
     return m_isUrgent && m_packetsSinceAck >= UrgentAckPackets;
 }
@@ -437,13 +497,55 @@ CDRNBalancedLinkReceiver::SetAckConditions( bool isUrgent, UInt64 bytesPerSecond
 {GUCEF_TRACE;
 
     m_isUrgent = isUrgent;
-    m_ackIntervalUs = 0;
+    m_ackIntervalUs = m_wayBackIntervalUs;
     if ( DRN_UNLIMITED == bytesPerSecond )
         return;
     UInt64 interval = MaxAckIntervalUs;
     if ( bytesPerSecond > 0 )
         interval = (UInt64) AckPacketBytes * AckPathShare * 1000000 / bytesPerSecond;
-    m_ackIntervalUs = interval < MaxAckIntervalUs ? (UInt32) interval : MaxAckIntervalUs;
+    interval = interval < MaxAckIntervalUs ? interval : MaxAckIntervalUs;
+    m_ackIntervalUs = interval > m_ackIntervalUs ? (UInt32) interval : m_ackIntervalUs;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  How long the packets of this side are on their way, by the clocks of both sides: only the differences say something. Unlike the
+ *  time of a round trip it has nothing of the queue that the packets of the peer make, and it needs no message of this side
+ */
+void
+CDRNBalancedLinkReceiver::MeasureWayBack( UInt64 now, const CDRNPacketHeader& header )
+{GUCEF_TRACE;
+
+    if ( 0 == header.echoTime || header.echoTime == m_wayBackEchoTime )
+        return;
+    m_wayBackEchoTime = header.echoTime;
+    const Int64 onTheWayUs = (Int64) ( header.sendTime - header.echoHold - header.echoTime );
+    if ( 0 == m_wayBackBaseTime || now >= m_wayBackBaseTime + WayBackBaseUs )
+    {
+        m_wayBackBaseUs[ 0 ] = 0 == m_wayBackBaseTime ? onTheWayUs : m_wayBackBaseUs[ 1 ];
+        m_wayBackBaseUs[ 1 ] = onTheWayUs;
+        m_wayBackBaseTime = now;
+    }
+    if ( onTheWayUs < m_wayBackBaseUs[ 1 ] )
+        m_wayBackBaseUs[ 1 ] = onTheWayUs;
+    if ( 0 == m_wayBackSamples || onTheWayUs < m_wayBackLeastUs )
+        m_wayBackLeastUs = onTheWayUs;
+    if ( 0 == m_wayBackSamples || onTheWayUs > m_wayBackMostUs )
+        m_wayBackMostUs = onTheWayUs;
+    if ( ++m_wayBackSamples < WayBackSamples )
+        return;
+
+    m_wayBackSamples = 0;
+    const Int64 baseUs = m_wayBackBaseUs[ 0 ] < m_wayBackBaseUs[ 1 ] ? m_wayBackBaseUs[ 0 ] : m_wayBackBaseUs[ 1 ];
+    const UInt64 variationUs = (UInt64) m_wayBackMostUs - (UInt64) m_wayBackLeastUs;
+    if ( (UInt64) m_wayBackLeastUs - (UInt64) baseUs > WayBackQueueUs + variationUs / 2 )
+    {
+        m_wayBackIntervalUs = 0 == m_wayBackIntervalUs ? FirstWayBackIntervalUs : 2 * m_wayBackIntervalUs;
+        m_wayBackIntervalUs = m_wayBackIntervalUs < MaxWayBackIntervalUs ? m_wayBackIntervalUs : MaxWayBackIntervalUs;
+    }
+    else
+        m_wayBackIntervalUs = m_wayBackIntervalUs > FirstWayBackIntervalUs / 2 ? m_wayBackIntervalUs - m_wayBackIntervalUs / WayBackFadePart : 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -575,13 +677,8 @@ CDRNBalancedLinkReceiver::GetAckRangesSize( UInt64 now )
     }
     if ( m_packetsSinceRanges < PacketsPerRanges && !IsAckDue( now ) )
         return 0;
+    // also when they name nothing that the header does not: only they say that what came before it did not arrive
     m_receiveWindow.GetRanges( span, m_ranges );
-    if ( !m_ranges.ExceedsHeader() )
-    {
-        m_isAllTold = true;
-        m_ranges.Clear();
-        return 0;
-    }
     UInt64 hold = CDRNLinkReliability::GetElapsed( now, m_highestReceivedLocalTime );
     m_ranges.SetAckDelay( hold < GUCEF_UINT32MAX ? (UInt32) hold : GUCEF_UINT32MAX );
     m_ranges.SetPlainReceived( m_plainReceived );
@@ -591,7 +688,7 @@ CDRNBalancedLinkReceiver::GetAckRangesSize( UInt64 now )
 /*-------------------------------------------------------------------------*/
 
 void
-CDRNBalancedLinkReceiver::WriteAckRanges( UInt64 /* now */, CDRNWireWriter& writer )
+CDRNBalancedLinkReceiver::WriteAckRanges( UInt64 now, CDRNWireWriter& writer )
 {GUCEF_TRACE;
 
     if ( m_ranges.IsEmpty() )
@@ -602,7 +699,6 @@ CDRNBalancedLinkReceiver::WriteAckRanges( UInt64 /* now */, CDRNWireWriter& writ
     writer.WriteVarUInt32( m_ranges.GetEncodedSize() );
     m_ranges.Write( writer );
     m_isAllTold = true;
-    m_packetsSinceRanges = 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -617,7 +713,10 @@ CDRNBalancedLinkReceiver::OnAckSent( UInt64 now )
         bool isAllTold = m_isAllTold || GetUntoldSpan() <= HeaderSpan;
         m_isAllTold = false;
         if ( isAllTold )
+        {
             m_packetsSinceRanges = 0;
+            m_lastRangesTime = now;
+        }
         if ( isAllTold && 0 == m_tellingSequence && m_receiveWindow.HasAny() )
         {
             m_tellingSequence = m_sender->GetLastSequence();
@@ -626,12 +725,13 @@ CDRNBalancedLinkReceiver::OnAckSent( UInt64 now )
 
         // a packet of another kind cannot take the ranges: once the header alone no longer reaches back to the last ones, the
         // acknowledgement stays owed for a packet that can
-        if ( !isAllTold && m_packetsSinceRanges >= 2 * PacketsPerRanges )
+        if ( !isAllTold && ( m_packetsSinceRanges >= 2 * PacketsPerRanges || CDRNLinkReliability::GetElapsed( now, m_lastRangesTime ) >= RangesIntervalUs ) )
             return;
     }
     m_ackOwed = false;
     m_cannotWait = false;
     m_packetsSinceAck = 0;
+    m_wasMissing = IsAnythingMissing();
     if ( m_gapUnacked )
     {
         m_gapUnacked = false;
@@ -935,6 +1035,7 @@ CDRNBalancedLinkReceiver::DeliverLaneUnordered( const CDRNMessageView& message, 
         return true;
     }
     m_lane1Received[ index >> 5 ] |= bit;
+    ++m_lane1Ahead;
 
     // the oldest one not received moves on over what arrived, freeing the slots for the window's far end
     for ( ;; )
@@ -945,6 +1046,7 @@ CDRNBalancedLinkReceiver::DeliverLaneUnordered( const CDRNMessageView& message, 
             break;
         m_lane1Received[ baseIndex >> 5 ] &= ~baseBit;
         ++m_lane1Base;
+        --m_lane1Ahead;
     }
     return Deliver( message, sink );
 }
@@ -1043,6 +1145,8 @@ CDRNBalancedLinkReceiver::ProcessPacket( UInt64 now                    ,
         header.echoTime = 0;
         header.echoHold = 0;
     }
+    if ( m_rangesEnabled )
+        MeasureWayBack( now, header );
     if ( 0 != header.ackSequence || hasRanges )
     {
         const CDRNAckRanges* ranges = hasRanges ? &m_peerRanges : GUCEF_NULL;
@@ -1127,6 +1231,7 @@ CDRNBalancedLinkReceiver::ProcessPacket( UInt64 now                    ,
     }
     if ( m_ackOwed )
         ++m_packetsSinceAck;
+    m_wasMissing = m_wasMissing || IsAnythingMissing();
     if ( wantsAck )
         ++m_packetsSinceRanges;
     return CDRNLinkReliability::PACKET_ACCEPTED;

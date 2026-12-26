@@ -44,6 +44,15 @@ namespace DRN {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** The least time by which a leader finds out later than the members that they do not hear each other */
+static const UInt64 SilenceMarginMs = 500;
+
+/** What the way to a follower gets more than suspectAfterMs at least, and what a new leader waits longer than that */
+static const UInt64 WayMarginMs = 250;
+
+/** The round trip and the pauses of the nodes that do not count against a follower that has nothing to send */
+static const UInt64 WayRoundTripMs = 500;
+
 const CORE::CString CDRNLeaderElectionSettings::ClassTypeName = "GUCEF::DRN::CDRNLeaderElectionSettings";
 
 /*-------------------------------------------------------------------------*/
@@ -70,10 +79,10 @@ CDRNLeaderElectionSettings::CDRNLeaderElectionSettings( void )
     , enabled( false )
     , eligible( true )
     , hasMemberVote( true )
-    , suspectAfterMs( 3000 )
+    , suspectAfterMs( DefaultSuspectAfterMs )
     , gatherMs( 1000 )
     , voteTimeoutMs( 1000 )
-    , takeOverTimeoutMs( 5000 )
+    , takeOverTimeoutMs( DefaultTakeOverTimeoutMs )
     , maxRounds( 5 )
     , cooldownMs( 60000 )
     , askAfterMs( 20000 )
@@ -169,12 +178,45 @@ CDRNLeaderElectionSettings::operator=( const CDRNLeaderElectionSettings& src )
 /*-------------------------------------------------------------------------*/
 
 bool
+CDRNLeaderElectionSettings::AreTimesValid( UInt32 suspectAfterMs, UInt32 takeOverTimeoutMs, CORE::CString* whyNot )
+{GUCEF_TRACE;
+
+    return IsWithin( suspectAfterMs, 100, 3600000, "suspectAfterMs", whyNot ) && IsWithin( takeOverTimeoutMs, 10, 600000, "takeOverTimeoutMs", whyNot );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+CDRNLeaderElectionSettings::GetFollowerWayLimitMs( UInt32 suspectAfterMs, UInt32 echoIntervalMs )
+{GUCEF_TRACE;
+
+    const UInt64 echoMs = echoIntervalMs;
+    const UInt64 silentMs = suspectAfterMs + ( echoMs * 3 / 2 > WayMarginMs ? echoMs * 3 / 2 : WayMarginMs );
+    const UInt64 idleMs = 2 * echoMs + WayRoundTripMs;
+    return silentMs > idleMs ? silentMs : idleMs;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+CDRNLeaderElectionSettings::GetNewLeaderWaitMs( UInt32 suspectAfterMs, UInt32 echoIntervalMs )
+{GUCEF_TRACE;
+
+    const UInt64 echoesMs = 2 * (UInt64) echoIntervalMs;
+    const UInt64 silentMs = suspectAfterMs + ( echoesMs > SilenceMarginMs ? echoesMs : SilenceMarginMs );
+    const UInt64 idleMs = echoesMs + WayRoundTripMs + WayMarginMs;
+    return silentMs > idleMs ? silentMs : idleMs;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CDRNLeaderElectionSettings::IsValid( CORE::CString* whyNot ) const
 {GUCEF_TRACE;
 
     if ( !ranking.IsValid( whyNot ) ||
-         !IsWithin( suspectAfterMs, 100, 3600000, "suspectAfterMs", whyNot ) || !IsWithin( gatherMs, 10, 60000, "gatherMs", whyNot ) ||
-         !IsWithin( voteTimeoutMs, 10, 60000, "voteTimeoutMs", whyNot ) || !IsWithin( takeOverTimeoutMs, 10, 600000, "takeOverTimeoutMs", whyNot ) ||
+         !AreTimesValid( suspectAfterMs, takeOverTimeoutMs, whyNot ) || !IsWithin( gatherMs, 10, 60000, "gatherMs", whyNot ) ||
+         !IsWithin( voteTimeoutMs, 10, 60000, "voteTimeoutMs", whyNot ) ||
          !IsWithin( maxRounds, 1, 1000, "maxRounds", whyNot ) || !IsWithin( measureIntervalMs, 100, 600000, "measureIntervalMs", whyNot ) ||
          !IsWithin( askAfterMs, 1, 0x7FFFFFFF, "askAfterMs", whyNot ) || !IsWithin( askAgainMs, 1, 0x7FFFFFFF, "askAgainMs", whyNot ) ||
          !IsWithin( undecidedAfterMs, 1, 0x7FFFFFFF, "undecidedAfterMs", whyNot ) ||

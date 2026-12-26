@@ -434,8 +434,11 @@ CDRNResourceHandle::Detach( void )
             m_state = STATE_CLOSED;
             m_result = CDRNResourceTransferResult( DRN_RESSTATUS_LINK_LOST, "the session went away" );
         }
+
+        // inside the lock: without a node the owner deletes the handle without waiting for the lock of the node, and only this one holds
+        // the destructor until the signal was touched for the last time
+        m_signal.Post();
     }
-    m_signal.Post();
 }
 
 /*-------------------------------------------------------------------------*/

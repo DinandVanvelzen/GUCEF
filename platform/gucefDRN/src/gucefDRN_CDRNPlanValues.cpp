@@ -75,7 +75,8 @@ static const char* PlanValueNames[ DRN_PLANVALUE_COUNT ] =
     "maxProbeIntervalUs",
     "maxStateBytesPerSecond",
     "probeFromOldest",
-    "steadyProbingUs"
+    "steadyProbingUs",
+    "leastLatencyBytesPerSecond"
 };
 
 const CORE::CString CDRNPlanValues::ClassTypeName = "GUCEF::DRN::CDRNPlanValues";
@@ -331,6 +332,7 @@ CDRNPlanValues::Check( TDRNPlanValue id, CORE::CString& whyNot ) const
         case DRN_PLANVALUE_GRID_BYTES_PER_SECOND:
         case DRN_PLANVALUE_GRID_RELEVANCE_US:
         case DRN_PLANVALUE_STATE_BYTES_PER_SECOND:
+        case DRN_PLANVALUE_LEAST_LATENCY_BYTES:
             maximum = GUCEF_UINT64MAX;
             break;
         default:

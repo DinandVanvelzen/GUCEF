@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <new>
+
 #include "gucefDRN_CIDRNLinkSender.h"
 
 /*-------------------------------------------------------------------------//
@@ -49,6 +51,79 @@ CIDRNLinkSender::CIDRNLinkSender( void )
 CIDRNLinkSender::~CIDRNLinkSender()
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CIDRNLinkSender::SetAcksAuthenticated( bool /* areAuthenticated */ )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIDRNLinkSender::OnPacketNotSent( UInt64 /* now */, UInt32 /* maxPacketSize */ )
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIDRNLinkSender::IsLastAckWanted( void ) const
+{GUCEF_TRACE;
+
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIDRNLinkSender::RequestSizeTest( UInt32 /* packetSize */ )
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIDRNLinkSender::TakeSizeTestResult( UInt32& /* packetSize */, bool& /* arrived */ )
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+CIDRNLinkSender::GetFileAllowance( UInt64 /* now */ ) const
+{GUCEF_TRACE;
+
+    return 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+CIDRNLinkSender::GetExpiredMessageCount( void ) const
+{GUCEF_TRACE;
+
+    return 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CIDRNLinkSender::MakeRoom( CORE::CDynamicBuffer& buffer, UInt32 size )
+{GUCEF_TRACE;
+
+    const UInt32 bufferSize = buffer.GetBufferSize();
+    if ( bufferSize < size && !buffer.SetBufferSize( CDRNWireWriter::GetGrownSize( bufferSize, size ), false ) )
+        throw std::bad_alloc();
 }
 
 /*-------------------------------------------------------------------------//

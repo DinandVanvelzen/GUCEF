@@ -37,6 +37,16 @@
 #define GUCEF_DRN_CDRNGRIDSTORESELECTOR_H
 #endif /* GUCEF_DRN_CDRNGRIDSTORESELECTOR_H ? */
 
+#ifndef GUCEF_DRN_CDRNUNPACEDLINKSENDER_H
+#include "gucefDRN_CDRNUnpacedLinkSender.h"
+#define GUCEF_DRN_CDRNUNPACEDLINKSENDER_H
+#endif /* GUCEF_DRN_CDRNUNPACEDLINKSENDER_H ? */
+
+#ifndef GUCEF_DRN_CDRNNOCONTROLLER_H
+#include "gucefDRN_CDRNNoController.h"
+#define GUCEF_DRN_CDRNNOCONTROLLER_H
+#endif /* GUCEF_DRN_CDRNNOCONTROLLER_H ? */
+
 #include "gucefDRN_CDRNBalancedMachinery.h"
 
 /*-------------------------------------------------------------------------//
@@ -87,7 +97,7 @@ CDRNBalancedMachinery::GetDefaultValues( CDRNPlanValues& values ) const
 {GUCEF_TRACE;
 
     values.Set( DRN_PLANVALUE_CONTROLLER, CORE::CString( "model" ), DRN_PLANORIGIN_DEFAULT );
-    values.Set( DRN_PLANVALUE_ACK_DELAY_US, (UInt32) 5000, DRN_PLANORIGIN_DEFAULT );
+    values.Set( DRN_PLANVALUE_ACK_DELAY_US, (UInt32) 2000, DRN_PLANORIGIN_DEFAULT );
     values.Set( DRN_PLANVALUE_ACK_EVERY_PACKETS, (UInt32) 16, DRN_PLANORIGIN_DEFAULT );
     values.Set( DRN_PLANVALUE_ALLOWED_QUEUE_US, (UInt32) 25000, DRN_PLANORIGIN_DEFAULT );
 }
@@ -95,9 +105,11 @@ CDRNBalancedMachinery::GetDefaultValues( CDRNPlanValues& values ) const
 /*-------------------------------------------------------------------------*/
 
 CIDRNLinkSenderPtr
-CDRNBalancedMachinery::CreateLinkSender( const CDRNLinkPlan& /* plan */ )
+CDRNBalancedMachinery::CreateLinkSender( const CDRNLinkPlan& plan )
 {GUCEF_TRACE;
 
+    if ( plan.controller == CDRNNoController::ControllerName )
+        return CIDRNLinkSenderPtr( GUCEF_NEW CDRNUnpacedLinkSender() );
     return CIDRNLinkSenderPtr( GUCEF_NEW CDRNBalancedLinkSender() );
 }
 

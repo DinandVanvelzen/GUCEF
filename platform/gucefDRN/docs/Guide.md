@@ -37,12 +37,29 @@ In peer-to-peer a new member links with every earlier one. Until a direct link e
 | Grid setting | Default | Meaning |
 |---|---|---|
 | `sendRateHz` | 20 | updates per second, 0 = every tick |
-| `maxBytesPerTick` | 0, no limit | size of one pass over the changed keys; it spreads an update over ticks and does not limit bandwidth |
+| `maxBytesPerTick` | 0, no limit | size of one pass over the changed keys; it spreads an update over ticks and does not limit bandwidth. Reliable and unreliable keys share it: reliable ones go first, and a kind of which more waits than an eighth of the pass took starts the next one |
 | `maxBytesPerSecond` | 0, no limit | average bytes per subscriber |
 | `deltaAgainstAck` | true | unreliable changes are sent again until acknowledged |
 | `capacity` | 64 | keys allocated up front |
 | `notify` | per change | or per packet, or polling |
 | `snapshotOnSubscribe` | true | a new subscriber gets the current values |
+| `valueType` | any type | the type of all values, for example `DATATABLE_TYPE_FLOAT32`. The grid then keeps plain numbers, which takes less memory and time. See below for values of another type |
+| `keyRanks` (`SetKeyRank`) | weight 1, group 0 | which changes go first when not all fit in `maxBytesPerTick`: a key counts by its waiting time multiplied by its weight, and keys of one group other than 0 go together |
+| `plan` | automatic | how this node keeps the values; chosen when the grid is created and not sent to others. With a choice that does not go with the grid `CreateGrid()` returns NULL and logs the reason |
+
+Values in a grid with a `valueType`:
+
+- They read back in that type: in a grid of `DATATABLE_TYPE_FLOAT32` the integer 5 becomes 5.0.
+- A floating point type takes every number within its range, whole numbers, fractions and decimals too, and rounds it to the nearest value it has. That is the same for the publisher and for members. A float32 keeps whole numbers exactly up to 16,777,216, a float64 up to 2^53. The grid logs one warning for the first value that is rounded.
+- The publisher's own value of another type, for example a text, is taken: the grid goes on as one of any type, for all members and for good, and logs a warning.
+- The proposal of a member with such a value is refused, with a warning at most every 10 seconds. A new host refuses such a value as well when a member tells it what the old host wrote last. The key then has the value that the new host has, or is removed, at all members.
+- With leader election the members know the type, so the grid keeps it when the host changes.
+
+Keys can be numbers, texts and other values, also mixed. Numbers are compared by their exact value: 5, 5.0 and 10/2 are one key, the decimal 0.1 and the float 0.1 are two. The booleans are keys of their own: `true` and `1` are two keys. NaN and a fraction with denominator 0 cannot be keys. `reliableKeys`, `quantisation` and `keyRanks` compare in the same way: what is set for key 5 holds for 5.0.
+
+A value larger than a datagram is sent reliably, also when its key is not a reliable one; the grid logs one warning. `SetValue()` returns false for a text or binary value that a message of `maxMessageSize` does not hold.
+
+`GetCommitNumber()` tells which update of the publisher a grid has, when both nodes know such numbers.
 
 Quantisation reduces the size of numbers: a number of decimals for floats, a number of bits for integers, per grid or per key. The reader sees the reduced value.
 
@@ -67,6 +84,8 @@ Quantisation reduces the size of numbers: a number of decimals for floats, a num
 | 2 | unreliable, only newer packets |
 | 3 | unreliable |
 
+Messages that wait on lane 0 keep their order, whatever their class: a session message behind a large file or stream on that lane arrives after it. Send files as transfers, and large data on lane 1, when other messages have to pass them.
+
 An unreliable message has to fit in one datagram. Reliable messages are split as needed. Over TCP and WebSocket every lane arrives reliably and in order.
 
 ## Choosing the machinery
@@ -75,11 +94,16 @@ A machinery is the family of parts a link sends and receives with. The node sett
 
 | `machinery` | Made for | Acknowledges after |
 |---|---|---|
-| `balanced` | a reasonable middle for mixed or unknown use; take it unless you know better | 16 packets or 5 ms |
+| `balanced` | a reasonable middle for mixed or unknown use; take it unless you know better | 16 packets or 2 ms |
 | `latency` | the shortest time from write to reader, at the cost of bandwidth and processor time: action games, inputs | 2 packets or 1 ms |
-| `throughput` | the most data for the least processor time and overhead, at the cost of latency: distribution of files | 32 packets or 20 ms |
+| `throughput` | the most data for the least processor time and overhead, at the cost of latency: distribution of files | 64 packets or 5 ms |
 
-**At present all three are made of the same parts.** They differ in the times of the acknowledgements and in values that no part reads yet (queue allowed in the path, collecting of datagrams, loss probing, redundancy, congestion controller, initial packets, class weights). Choosing one does not yet give what the column "made for" says beyond that. `throughput` asks for 64 packets per acknowledgement; a node takes 32, since a packet acknowledges the last 33.
+**All three are made of the same parts.** They measure the rate that the path carries and send no faster (controller `model`), and differ in the times of the acknowledgements and in the queue that they allow in the path: `latency` 10 ms, `throughput` 100 ms. No part reads the values for redundancy and for collecting datagrams yet. The controller `none` sends without a rate of its own and without the limit of the peer on messages in parts: it is for links on which the application itself keeps to a rate. To a node of protocol 2.6 or older all acknowledge after 32 packets at the latest, since a packet tells it of the last 33 only.
+
+Two things to know about the rate:
+
+* **A limit that is set (`maxBytesPerSecond` of a plan) holds for messages, not for acknowledgements.** A node of protocol 2.6 or older is told with every pass what arrived. An end with a low limit that receives much from such a node sends more than its limit, and has little of it left for its own messages: an end limited to 5,000 bytes per second that receives 90 Mbit sends about 74,000. Between nodes of 2.7 the acknowledgements keep to a small part of the line, and the limit nearly holds.
+* **When only the way back is dead, state stops too.** A link that hears no acknowledgement cannot tell which direction is broken, and does not go on sending into a path that may be overloaded: it sends probes, and the least rate ends. While it lasts, for up to the time of the outage, a peer that could still hear this end gets no new state. The link goes on by itself when acknowledgements arrive, or closes after `linkTimeoutMs`.
 
 A preset (`plan.preset`: `action`, `largeworld`, `lockstep`, `turnbased`, `distribution`, `datacenter`, `mobile`) is a machinery with matching values. An application or a plugin can register a machinery of its own under its own name with `CDRNGlobal::GetMachineryFactory()`; the last registration of a name wins.
 
@@ -100,7 +124,7 @@ For a peer that sends much, see the receive limits in [Security.md](Security.md)
 | `handshakeTimeoutMs` | node | 5000 |
 | `linkTimeoutMs` | node | 10000 |
 | `echoIntervalMs` | node | 250 |
-| `ackDelayMs` | node | 5 |
+| `ackDelayMs` | node | 2 |
 | `pulseIntervalMs` | node | 5 |
 | `ownThread` | node | false |
 | `maxMembers` | session | 0, no limit |
@@ -108,6 +132,8 @@ For a peer that sends much, see the receive limits in [Security.md](Security.md)
 | `maxBytesPerTickPerLink`, `maxBytesPerSecondPerLink` | session | 0, no limit |
 
 All settings can be read from configuration (`LoadConfig`).
+
+A UDP endpoint, one to listen on and one to connect to, takes the size of the receive buffer of its socket as the parameter `receiveBuffer`, in bytes: `udp://0.0.0.0:7000?receiveBuffer=4194304`. The default is 1 MB, 0 leaves the size to the socket class. The system can give less: on Linux `net.core.rmem_max` is the limit. A buffer that holds less than what arrives while the process is not running loses packets on a fast line.
 
 ## Threads and events
 

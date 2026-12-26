@@ -62,6 +62,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderTakeOverAck
     UInt32 peerId;                          /**< of the sender */
     bool isAccepted;
     UInt32 highestTerm;                     /**< the one the member is in, higher than the term when it does not accept */
+    bool hasPromisedOther;                  /**< it accepted another member than the one it answers since the term of its roster: that one can lead */
     TDRNLeadershipBlockVector blocks;       /**< per user of the leadership */
 
     CDRNLeaderTakeOverAck( void );

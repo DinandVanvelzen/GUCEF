@@ -47,6 +47,8 @@ CDRNLeaderRoster::CDRNLeaderRoster( void )
     , maxMembers( 0 )
     , hasWitness( false )
     , allowRelayOnly( true )
+    , suspectAfterMs( CDRNLeaderElectionSettings::DefaultSuspectAfterMs )
+    , takeOverTimeoutMs( CDRNLeaderElectionSettings::DefaultTakeOverTimeoutMs )
     , progress( 0 )
     , userNames()
     , ranking()
@@ -72,6 +74,8 @@ CDRNLeaderRoster::Write( CDRNWireWriter& writer ) const
     writer.WriteVarUInt32( maxMembers );
     writer.WriteBool( hasWitness );
     writer.WriteBool( allowRelayOnly );
+    writer.WriteVarUInt32( suspectAfterMs );
+    writer.WriteVarUInt32( takeOverTimeoutMs );
     writer.WriteVarUInt64( progress );
     CDRNLeadershipProtocol::WriteStrings( writer, userNames );
     ranking.Write( writer );
@@ -101,6 +105,9 @@ CDRNLeaderRoster::Read( CDRNWireReader& reader )
          !reader.ReadVarUInt32( maxMembers ) ||
          !reader.ReadBool( hasWitness ) ||
          !reader.ReadBool( allowRelayOnly ) ||
+         !reader.ReadVarUInt32( suspectAfterMs ) ||
+         !reader.ReadVarUInt32( takeOverTimeoutMs ) ||
+         !CDRNLeaderElectionSettings::AreTimesValid( suspectAfterMs, takeOverTimeoutMs ) ||
          !reader.ReadVarUInt64( progress ) ||
          !CDRNLeadershipProtocol::ReadStrings( reader, userNames, DRN_MAX_LEADERSHIP_USERS, DRN_MAX_LEADERSHIP_NAME ) ||
          !ranking.Read( reader ) )
@@ -161,6 +168,8 @@ void
 CDRNLeaderRoster::SetSettings( const CDRNLeaderElectionSettings& settings )
 {GUCEF_TRACE;
 
+    suspectAfterMs = settings.suspectAfterMs;
+    takeOverTimeoutMs = settings.takeOverTimeoutMs;
     ranking = settings.ranking;
     choices = settings.missingChoices;
     undecidedChoice = settings.undecidedChoice;

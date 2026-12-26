@@ -438,6 +438,34 @@ PerformDRNHandshakeTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Handshake: a peer that answers has the connect timeout again for the second round trip" )
+    try
+    {
+        // a round trip takes more than half of the timeout and less than all of it
+        DRN::CDRNNodeSettings settingsA = HandshakeNodeSettings( "anonymous" );
+        settingsA.connectTimeoutMs = 1000;
+        DRN::CDRNNode nodeA;
+        DRN::CDRNNode nodeB;
+        ASSERT_TRUE( nodeA.SetSettings( settingsA ) && nodeB.SetSettings( HandshakeNodeSettings( "anonymous" ) ) );
+        const DRN::CDRNEndpoint endpoint = LoopbackEndpoint( "lossy-udp", NextTestPort(), "?delay=300" );
+        ASSERT_TRUE( nodeB.Listen( endpoint ) );
+        CConnectorRecorder recorder;
+        const UInt64 start = DRN::CDRNClock::NowInMilliseconds();
+        DRN::CDRNConnectorPtr connector = nodeA.Connect( DRN::CDRNEndpointList( endpoint ) );
+        recorder.SubscribeTo( connector.GetPointerAlways() );
+        PumpUntil( recorder.connected, 1, 5000 );
+        ASSERT_TRUE( 1 == recorder.connected && 0 == recorder.failed );
+        ASSERT_TRUE( DRN::CDRNClock::NowInMilliseconds() - start > settingsA.connectTimeoutMs );
+        connector.Unlink();
+        nodeA.Stop();
+        nodeB.Stop();
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Handshake: a peer that connects but never says HELLO times out on the accepting side" )
     try
     {

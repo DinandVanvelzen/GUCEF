@@ -63,6 +63,8 @@ CTestDRNLockstepGroup::CTestDRNLockstepGroup( void )
     , endpoint()
     , peers()
     , elects( false )
+    , electsItself( false )
+    , notEligible( 0 )
     , teams( 0 )
     , maxContributionBytes( 0 )
     , driver( *this )
@@ -124,6 +126,8 @@ CTestDRNLockstepGroup::AddIdlePeer( void )
     peer->nodeSettings = nodeSettings;
     peer->nodeSettings.nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
     peer->elects = elects;
+    peer->electsItself = electsItself;
+    peer->isEligible = 0 == ( notEligible & ( 1u << peers.size() ) );
     peer->maxContributionBytes = maxContributionBytes;
     peer->model.teams = teams;
     peer->noise = 1000 + (UInt32) peers.size() * 7919;
@@ -147,7 +151,7 @@ CTestDRNLockstepGroup::AddPeer( const CORE::CDynamicBuffer* rejoinToken )
     }
     else
         ok = peer->Join( endpoint, settings, rejoinToken );
-    if ( ok && elects )
+    if ( ok && elects && !electsItself )
         driver.AddSession( *peer->session );
     return ok ? peer : GUCEF_NULL;
 }
@@ -168,7 +172,11 @@ CTestDRNLockstepGroup::TakeAway( UInt32 index )
 {GUCEF_TRACE;
 
     peers[ index ]->frozen = true;
-    bool ok = driver.TakeAway( *peers[ index ]->session );
+    bool ok = true;
+    if ( electsItself )
+        DRN::CDRNSessionTestAccess::CutLinks( *peers[ index ]->session );
+    else
+        ok = driver.TakeAway( *peers[ index ]->session );
     peers[ index ]->Stop( true );
     return ok;
 }
@@ -235,7 +243,7 @@ CTestDRNLockstepGroup::Open( UInt32 count )
     CTestDRNLockstepPeer* host = AddIdlePeer();
     if ( !host->Host( endpoint, settings, topology ) )
         return false;
-    if ( elects )
+    if ( elects && !electsItself )
         driver.AddSession( *host->session );
     // one after the other, so that their member ids follow the order of the peers
     for ( UInt32 i=1; i<count; ++i )

@@ -50,6 +50,7 @@ namespace DRN {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CDRNLeaderRoster;
 class CDRNSession;
 
 /**

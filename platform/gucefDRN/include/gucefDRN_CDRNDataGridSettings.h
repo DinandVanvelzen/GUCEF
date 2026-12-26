@@ -40,6 +40,11 @@
 #define GUCEF_DRN_CDRNVARIANTCODEC_H
 #endif /* GUCEF_DRN_CDRNVARIANTCODEC_H ? */
 
+#ifndef GUCEF_DRN_CDRNGRIDPLANSETTINGS_H
+#include "gucefDRN_CDRNGridPlanSettings.h"
+#define GUCEF_DRN_CDRNGRIDPLANSETTINGS_H
+#endif /* GUCEF_DRN_CDRNGRIDPLANSETTINGS_H ? */
+
 #ifndef GUCEF_DRN_CDRNVOTEPOLICY_H
 #include "gucefDRN_CDRNVotePolicy.h"
 #define GUCEF_DRN_CDRNVOTEPOLICY_H
@@ -98,6 +103,18 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGridSettings : public CORE::CIConfigurable
     };
     typedef GUCEF::vector< CKeyQuantisation > TKeyQuantisationVector;
 
+    /** Which keys go first when not everything fits, see CDRNGridKeySettings */
+    class GUCEF_DRN_EXPORT_CPP CKeyRank
+    {
+        public:
+        CORE::CVariant key;
+        Float32 weight;                     /**< more = earlier, default 1; at least 0.000001 */
+        UInt32 group;                       /**< keys of one group go in one delta or not at all, 0 = none. They have to be added one after the other */
+
+        CKeyRank( void );
+    };
+    typedef GUCEF::vector< CKeyRank > TKeyRankVector;
+
     CORE::CString name;
     TDRNAuthority authority;
     bool reliable;                          /**< deltas on lane 0 instead of lane 3 */
@@ -109,6 +126,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGridSettings : public CORE::CIConfigurable
     UInt32 capacity;                        /**< keys preallocated */
     CDRNQuantisation defaultQuantisation;   /**< for keys without a quantisation of their own */
     TKeyQuantisationVector quantisation;
+    TKeyRankVector keyRanks;                /**< keys without an entry have weight 1 and no group */
     TDRNNotifyMode notify;
     Float32 priority;                       /**< share of a short budget, relative to the other items */
     bool snapshotOnSubscribe;
@@ -116,7 +134,15 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGridSettings : public CORE::CIConfigurable
     CDRNVotePolicy votePolicy;
     bool keepOnHostLoss;                    /**< HOST and PROPOSAL_VOTE grids of a session with a leader election: every member that can become the host keeps a replica, and the new host goes on with it. Default true. A member the access policy does not let read the grid cannot, the grid is lost with the host then */
     CORE::TDataTableLogicalType keyType;    /**< metadata for a table over the grid (CDRNDataGridTable), never used by the grid or sent: DATATABLE_TYPE_UNSUPPORTED = not declared */
-    CORE::TDataTableLogicalType valueType;  /**< same, for the values */
+
+    /**
+     *  The type of every value, DATATABLE_TYPE_UNSUPPORTED (default) = any. A grid of booleans or numbers of one type is kept
+     *  and sent without a type per value, and is read back in this type. The first value that the type does not hold makes
+     *  it a grid of any type.
+     */
+    CORE::TDataTableLogicalType valueType;
+
+    CDRNGridPlanSettings plan;              /**< the machinery of the grid, section "Plan". Not part of the announcement: it holds for the member that sets it */
 
     CDRNDataGridSettings( void );
     CDRNDataGridSettings( const CDRNDataGridSettings& src );
@@ -127,6 +153,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGridSettings : public CORE::CIConfigurable
     const CDRNQuantisation& GetQuantisation( const CORE::CVariant& key ) const;
 
     void SetQuantisation( const CORE::CVariant& key, const CDRNQuantisation& quantisation );
+
+    /** The weight and group of a key, those of a key without an entry when there is none */
+    const CKeyRank& GetKeyRank( const CORE::CVariant& key ) const;
+
+    void SetKeyRank( const CORE::CVariant& key, Float32 weight, UInt32 group = 0 );
 
     bool IsReliableKey( const CORE::CVariant& key ) const;
 

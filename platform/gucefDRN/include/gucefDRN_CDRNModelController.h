@@ -108,6 +108,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNModelController : public CIDRNCongestionControlle
     virtual UInt64 GetSendRate( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual UInt64 GetMaxBytesInFlight( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual UInt64 GetBandwidth( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool IsPathMeasured( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual UInt32 GetBaseDelay( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual const char* GetStateName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
@@ -190,10 +191,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNModelController : public CIDRNCongestionControlle
     UInt32 m_rateIndex;
     UInt64 m_bandwidth;                 /**< the highest of them */
     bool m_isBandwidthMeasured;         /**< false: known from before or from a sender with little to send */
+    UInt32 m_filledRounds;              /**< one after the other, up to the newest one: at most RateRounds */
 
     UInt32 m_delays[ DelaySpans ];      /**< the shortest round trip per span of time, in a ring, 0 = none */
     UInt32 m_delayIndex;
     UInt64 m_delaySpanStart;
+    UInt32 m_endsWaitUs;                /**< what the ends need longer than usual to answer, see CDRNDeliverySample */
     UInt32 m_baseDelayUs;
     UInt64 m_baseDelayTime;             /**< when a round trip was about as short as that */
     UInt32 m_confirmedDelayUs;          /**< the base delay before it grew without measurements that agree */

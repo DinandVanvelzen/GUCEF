@@ -86,9 +86,14 @@ class GUCEF_DRN_EXPORT_CPP CDRNVariantGridStore : public CIDRNGridStore
     virtual UInt32 GetKeyCount( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual void SetKeySettings( UInt32 index, const CDRNGridKeySettings& settings ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool SetValue( UInt32 index, const CORE::CVariant& value, UInt32 writer ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool SetOtherValue( UInt32 index, const CORE::CVariant& value, UInt32 writer, bool& isChange ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool CanHold( const CORE::CVariant& value ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool TakeValue( UInt32 index, const CORE::CVariant& value, bool isRemoved, UInt32 revision, UInt32 writer ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void ResetKey( UInt32 index ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool RemoveValue( UInt32 index, UInt32 writer ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool GetValue( UInt32 index, CORE::CVariant& value ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual bool HasValue( UInt32 index ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool IsWritten( UInt32 index ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual bool IsRemoved( UInt32 index ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual bool IsNotVisible( UInt32 index ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual UInt32 GetRevision( UInt32 index ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -96,15 +101,29 @@ class GUCEF_DRN_EXPORT_CPP CDRNVariantGridStore : public CIDRNGridStore
     virtual UInt32 AddSubscriber( TDRNGridFormat format ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void RemoveSubscriber( UInt32 subscriber ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void MarkAllChanged( UInt32 subscriber ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void MarkAllSent( UInt32 subscriber ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void BeginUpdate( void ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void SetBudget( UInt32 subscriber, UInt64 budget ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool HasChanges( UInt32 subscriber, bool reliable ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual UInt32 WriteChanges( UInt32 subscriber, UInt64 now, UInt32 deltaSequence, bool reliable, UInt32 maxBytes, CDRNWireWriter& writer ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual UInt32 WriteState( UInt32 subscriber, UInt64 now, UInt32& position, UInt32 maxBytes, CDRNWireWriter& writer ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool OnAck( UInt32 subscriber, UInt64 now, UInt32 ackSequence, UInt32 ackBits ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool OnTime( UInt32 subscriber, UInt64 now, UInt64 timeout ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void OnDelta( UInt32 subscriber, UInt32 deltaSequence, bool arrived ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void SetRelevance( UInt32 subscriber, const GUCEF::vector< UInt32 >& keys, const TDRNRelevanceVector& relevance ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void SetKeyState( UInt32 index, TDRNGridKeyState state ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void SetKeyLimit( UInt32 limit ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void SetReadType( CORE::TDataTableLogicalType type ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void BeginState( void ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool GetSequence( UInt32 index, UInt32& sequence ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual void SetSequence( UInt32 index, UInt32 sequence ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void AgeSequences( void ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool HasRefusedValue( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual bool ReadChanges( CDRNWireReader& reader                ,
                               TDRNGridFormat format                 ,
                               UInt32 deltaSequence                  ,
                               bool reliable                         ,
-                              bool snapshot                         ,
+                              TDRNGridRevisions revisions           ,
                               UInt32 ownerPeerId                    ,
                               GUCEF::vector< UInt32 >& changed      ) GUCEF_VIRTUAL_OVERRIDE;
 
@@ -123,6 +142,16 @@ class GUCEF_DRN_EXPORT_CPP CDRNVariantGridStore : public CIDRNGridStore
      *  @return GUCEF_NULL when the values do not have the same size: they are encoded with EncodeValue()
      */
     virtual UInt8* GetPackedValues( UInt32& valueSize );
+
+    enum TPutResult
+    {
+        PUT_REFUSED     = 0,    /**< the type of the plan does not hold it as it is: nothing changed */
+        PUT_SAME        = 1,    /**< equal to the one that is kept for the key */
+        PUT_OTHER       = 2
+    };
+
+    /** Keeps a value for a key, as SetOtherValue() says */
+    virtual TPutResult PutValue( UInt32 index, const CORE::CVariant& value );
 
     /** The value as the format has it. Called once per change of the key */
     virtual void EncodeValue( UInt32 index, TDRNGridFormat format, CDRNWireWriter& writer );
@@ -155,6 +184,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNVariantGridStore : public CIDRNGridStore
 
     CDRNGridPlan m_plan;
     CORE::CVariant m_scratch;
+    CORE::TDataTableLogicalType m_readType;     /**< of the values that arrive in the format DRN_GRIDFORMAT_RUNS */
+    bool m_hasRefusedValue;                     /**< set by DecodeValue() for a value that is there and does not fit */
 
     private:
 
@@ -207,6 +238,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNVariantGridStore : public CIDRNGridStore
         UInt32 sequence;
         UInt32 ticket;
         UInt32 runCount;
+        UInt64 time;                                /**< when it was sent */
         bool isSettled;
 
         CDeltaOnItsWay( void );
@@ -214,6 +246,23 @@ class GUCEF_DRN_EXPORT_CPP CDRNVariantGridStore : public CIDRNGridStore
 
     typedef GUCEF::vector< CRun > TRunVector;
     typedef GUCEF::vector< CRankedKeys > TRankedKeysVector;
+
+    /** The body of a delta, for the next subscriber with the same changes */
+    class CWrittenBody
+    {
+        public:
+        TDRNGridFormat format;
+        bool reliable;
+        bool isAll;
+        UInt32 maxBytes;
+        UInt32 count;
+        UInt32 size;
+        CDRNGridChangeList changes;                 /**< what was due before it was written */
+        TRunVector runs;
+        CORE::CDynamicBuffer bytes;
+
+        CWrittenBody( void );
+    };
 
     class CSubscriber
     {
@@ -236,6 +285,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNVariantGridStore : public CIDRNGridStore
         TRunVector runs;                            /**< a ring, those of the deltas in the same order */
         UInt32 firstRun;
         UInt32 runCount;
+        UInt64 budget;                              /**< as SetBudget() says, 0 = not known */
+        UInt64 progressTime;                        /**< when a delta was acknowledged last */
 
         CSubscriber( void );
 
@@ -247,14 +298,21 @@ class GUCEF_DRN_EXPORT_CPP CDRNVariantGridStore : public CIDRNGridStore
         /** Microseconds since a delta was sent, estimated for one that is older than those whose time is known */
         Float32 GetAge( UInt64 now, UInt32 sentTicket ) const;
 
-        void AddDelta( UInt32 sequence, const TRunVector& sentRuns );
+        void AddDelta( UInt32 sequence, UInt64 now, const TRunVector& sentRuns );
+
+        /** Forgets the oldest deltas whose fate is known */
+        void DropSettled( void );
     };
 
     typedef GUCEF::vector< CSubscriber > TSubscriberVector;
     typedef GUCEF::vector< CEncoded > TEncodedVector;
+    typedef GUCEF::vector< CWrittenBody* > TWrittenBodyVector;
 
     void ForgetEncoded( UInt32 index )
     {
+        m_bodyCount = 0;
+        m_bodyWriters[ 0 ] = DRN_INVALID_INDEX;
+        m_bodyWriters[ 1 ] = DRN_INVALID_INDEX;
         for ( UInt32 i=0; i<2; ++i )
         {
             if ( index < m_encoded[ i ].size() )
@@ -275,12 +333,28 @@ class GUCEF_DRN_EXPORT_CPP CDRNVariantGridStore : public CIDRNGridStore
     bool IsRankEqual( const CSubscriber& subscriber, const CDRNGridChangeList& changes, UInt64 now ) const;
     void Rank( const CSubscriber& subscriber, const CDRNGridChangeList& changes, UInt64 now );
     void SelectKeys( const CSubscriber& subscriber, const CDRNGridChangeList& changes, bool reliable, UInt32 maxBytes );
+    /** Whether such a run of the format DRN_GRIDFORMAT_RUNS has bytes for each of its keys */
+    static bool HasContent( TDRNGridRunKind kind, bool isNamed ) { return DRN_GRIDRUN_VALUES == kind || ( isNamed && DRN_GRIDRUN_REMOVED == kind ); }
     UInt32 GetHeaderCost( UInt32 firstIndex, UInt32 length ) const;
-    bool CollectRuns( const CSubscriber& subscriber, const CDRNGridChangeList& keys, bool reliable, UInt64 maxBytes, UInt64& bytes, UInt32& count );
+    bool CollectRuns( const CSubscriber& subscriber, const CDRNGridChangeList& keys, UInt32 firstIndex, bool reliable, UInt64 maxBytes, UInt64& bytes, UInt32& count );
+    const CWrittenBody* FindBody( const CSubscriber& subscriber, const CDRNGridChangeList& changes, bool reliable, UInt32 maxBytes );
+    CWrittenBody* AddBody( UInt32 subscriber, UInt32 maxBytes );
+    void MakeBodies( UInt32 count, UInt32 maxBytes );
+
+    /** Every change goes to the subscriber in this pass */
+    bool HasBudgetForAll( const CSubscriber& subscriber, const CDRNGridChangeList& changes ) const;
+
+    void StampRuns( CSubscriber& subscriber, UInt64 now, const TRunVector& runs );
+    void OnWritten( UInt32 subscriber, UInt64 now, UInt32 deltaSequence, bool reliable, bool isAll, bool isByIndex, const TRunVector& runs );
+    bool SendAgain( UInt32 subscriber, const CDeltaOnItsWay& delta, UInt32 runsBefore );
+    void LimitDeltas( UInt32 subscriber );
     void WriteRuns( const CSubscriber& subscriber, bool reliable, UInt32 bytes, UInt32 count, CDRNWireWriter& writer );
+    void SetState( UInt32 index, TDRNGridRunKind kind, UInt32 revision, UInt32 writer );
     void TakeKey( UInt32 index, TDRNGridRunKind kind, UInt32 deltaSequence, bool named, UInt32 revision, UInt32 writer, GUCEF::vector< UInt32 >& changed );
-    bool IsFresh( UInt32 index, UInt32 deltaSequence, bool reliable, bool snapshot ) const;
-    bool ReadRunValues( CDRNWireReader& reader, UInt32 firstIndex, UInt32 length, UInt32 deltaSequence, bool reliable, bool snapshot, UInt32 ownerPeerId, GUCEF::vector< UInt32 >& changed );
+    bool IsFresh( UInt32 index, UInt32 deltaSequence, bool reliable ) const;
+    /** Whether a delta may name the key; false as well for one whose value is only skipped, isSkipped tells */
+    bool IsKeyTaken( UInt32 index, bool& isSkipped ) const;
+    bool ReadRunValues( CDRNWireReader& reader, UInt32 firstIndex, UInt32 length, UInt32 deltaSequence, bool reliable, bool isNamed, UInt32 ownerPeerId, GUCEF::vector< UInt32 >& changed );
 
     GUCEF::vector< CORE::CVariant > m_values;       /**< empty in a store that keeps the values in another way */
 
@@ -289,6 +363,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNVariantGridStore : public CIDRNGridStore
     GUCEF::vector< UInt32 > m_writers;
     GUCEF::vector< UInt32 > m_rxSequences;          /**< replica: the delta that brought the value */
     CDRNGridChangeList m_rxSequenceValid;
+    CDRNGridChangeList m_rxSequenceNew;             /**< those of them that were set since AgeSequences() */
     CDRNGridChangeList m_written;                   /**< the key exists: it has or had a value */
     CDRNGridChangeList m_present;                   /**< it has a value */
     CDRNGridChangeList m_notVisible;                /**< replica: its value is not shown to this member */
@@ -297,6 +372,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNVariantGridStore : public CIDRNGridStore
     GUCEF::vector< Float32 > m_weights;             /**< empty as long as every weight is 1 */
     GUCEF::vector< UInt32 > m_groups;               /**< empty as long as there is no group */
 
+    CDRNGridChangeList m_unknown;                   /**< replica: the definition of the key did not arrive */
+    CDRNGridChangeList m_refused;                   /**< replica: the key is not taken */
+    UInt32 m_keyLimit;                              /**< replica: neither are those from this one on */
+
+    bool m_hasUpdates;                              /**< BeginUpdate() says when the subscribers get the changes */
     CDRNGridChangeList m_pending[ 2 ];              /**< by whether the key is reliable: changes the subscribers did not take over yet */
     TSubscriberVector m_subscribers;
 
@@ -305,6 +385,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNVariantGridStore : public CIDRNGridStore
     GUCEF::vector< CORE::CDynamicBuffer > m_largeValues;
     GUCEF::vector< UInt32 > m_freeLargeValues;
     CORE::CDynamicBuffer m_encodeBuffer;
+
+    TWrittenBodyVector m_bodies;
+    UInt32 m_bodyCount;                             /**< how many of them are of the values as they are now */
+    UInt32 m_bodyWriters[ 2 ];                      /**< the subscribers whose bodies are kept: the others have the same changes as one of them, or their own */
+    UInt32 m_bodiesOfWriter[ 2 ];
+    UInt32 m_nextBody;                              /**< where the one that follows the last one found is */
 
     // the delta being written
     const UInt8* m_packed;                          /**< GUCEF_NULL = the values of this delta do not have the same size */

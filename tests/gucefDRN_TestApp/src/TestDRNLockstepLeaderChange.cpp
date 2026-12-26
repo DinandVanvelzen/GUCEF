@@ -73,6 +73,77 @@ StartRun( CTestDRNLockstepGroup& group, UInt32 count, DRN::TDRNTopology topology
 
 /*-------------------------------------------------------------------------*/
 
+/** The same without the driver: the sessions elect by themselves */
+bool
+StartElectingRun( CTestDRNLockstepGroup& group, UInt32 count, DRN::TDRNTopology topology )
+{GUCEF_TRACE;
+
+    group.electsItself = true;
+    if ( !StartRun( group, count, topology ) )
+        return false;
+    // who is a member has to be known to all before one is lost
+    for ( UInt32 tries=0; tries<10000; ++tries )
+    {
+        bool isSettled = true;
+        for ( UInt32 i=0; i<count && isSettled; ++i )
+        {
+            MT::CScopeMutex lock( group.peers[ i ]->session->GetNode().GetLock() );
+            const DRN::CDRNRosterService& service = DRN::CDRNSessionTestAccess::GetRosterService( *group.peers[ i ]->session );
+            isSettled = service.GetRoster().members.size() == count && GUCEF_NULL == service.GetRosterUnderWay();
+        }
+        if ( isSettled )
+            return true;
+        group.PumpFor( 1 );
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Until one of these members (a bit each) is the host of all of them in a later term. Its place, -1 when there is none */
+Int32
+WaitForHost( CTestDRNLockstepGroup& group, UInt32 members, UInt32 afterTerm, UInt32 timeoutInMs = 30000 )
+{GUCEF_TRACE;
+
+    const UInt64 end = DRN::CDRNClock::NowInMilliseconds() + timeoutInMs;
+    while ( DRN::CDRNClock::NowInMilliseconds() < end )
+    {
+        Int32 host = -1;
+        bool isAgreed = true;
+        UInt32 hostMemberId = 0;
+        for ( UInt32 i=0; i<group.peers.size() && isAgreed; ++i )
+        {
+            if ( 0 == ( members & ( 1u << i ) ) )
+                continue;
+            const CTestDRNLockstepPeer& peer = *group.peers[ i ];
+            isAgreed = peer.IsRunning() && peer.session->GetTerm() > afterTerm && !peer.session->IsElecting() &&
+                       ( 0 == hostMemberId || peer.lockstep->GetHostMemberId() == hostMemberId );
+            hostMemberId = peer.lockstep->GetHostMemberId();
+            if ( peer.lockstep->IsHost() )
+                host = (Int32) i;
+        }
+        if ( isAgreed && host >= 0 && group.peers[ host ]->lockstep->GetMemberId() == hostMemberId )
+            return host;
+        group.PumpFor( 1 );
+    }
+    return -1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** As the members decide it: the leader drops a missing member */
+bool
+DropAtHost( CTestDRNLockstepGroup& group, UInt32 host, UInt32 peerId )
+{GUCEF_TRACE;
+
+    DRN::TDRNPeerIdVector peerIds;
+    peerIds.push_back( peerId );
+    MT::CScopeMutex lock( group.peers[ host ]->session->GetNode().GetLock() );
+    return DRN::CDRNSessionTestAccess::GetRosterService( *group.peers[ host ]->session ).DropMembers( peerIds, DRN::CDRNDroppedMemberInfo::REASON_VOTED );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Whether all that run get so many turns further */
 bool
 PlayOn( CTestDRNLockstepGroup& group, UInt32 turns, UInt32 timeoutInMs = 10000 )
@@ -464,6 +535,95 @@ PerformDRNLockstepLeaderChangeTests( void )
                     ASSERT_TRUE( 1 == group.peers[ i ]->droppedMembers[ 0 ] && group.peers[ 1 ]->droppedAtTurn[ 0 ] == group.peers[ i ]->droppedAtTurn[ 0 ] );
                     ASSERT_TRUE( group.peers[ i ]->resumedCount == group.peers[ i ]->stalledCount && 1 == group.peers[ i ]->model.beginCount );
                 }
+                ASSERT_TRUE( group.PumpUntilQuiet( 10000 ) );
+                ASSERT_TRUE( HasEveryCommandOnce( group ) && group.AreInStep( 20 ) );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: The members elect another host by themselves when it is lost, and the run goes on" )
+        try
+        {
+            const DRN::TDRNTopology topologies[ 2 ] = { DRN::DRN_TOPOLOGY_PEER_TO_PEER, DRN::DRN_TOPOLOGY_CLIENT_SERVER };
+            for ( UInt32 round=0; round<2; ++round )
+            {
+                CTestDRNLockstepGroup group;
+                REQUIRE_TRUE( StartElectingRun( group, 4, topologies[ round ] ) );
+                REQUIRE_TRUE( group.TakeAway( 0 ) );
+                const Int32 host = WaitForHost( group, 0xE, 1 );
+                REQUIRE_TRUE( host > 0 );
+                group.PumpFor( 500 );
+                REQUIRE_TRUE( DropAtHost( group, (UInt32) host, 1 ) );
+                ASSERT_TRUE( group.PumpUntilSize( group.peers[ 1 ]->droppedMembers, 1, 10000 ) );
+                REQUIRE_TRUE( PlayOn( group, 100, 20000 ) );
+                ASSERT_TRUE( group.PumpUntilQuiet( 10000 ) );
+                ASSERT_TRUE( HasEveryCommandOnce( group ) && group.AreInStep( 20 ) );
+                for ( UInt32 i=1; i<4; ++i )
+                    ASSERT_TRUE( 1 == group.peers[ i ]->startedCount && 0 == group.peers[ i ]->endedCount && 1 == group.peers[ i ]->model.beginCount );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: The host hands over the leadership of the session and plays on" )
+        try
+        {
+            const DRN::TDRNTopology topologies[ 2 ] = { DRN::DRN_TOPOLOGY_PEER_TO_PEER, DRN::DRN_TOPOLOGY_CLIENT_SERVER };
+            for ( UInt32 round=0; round<2; ++round )
+            {
+                CTestDRNLockstepGroup group;
+                REQUIRE_TRUE( StartElectingRun( group, 4, topologies[ round ] ) );
+                REQUIRE_TRUE( group.peers[ 0 ]->session->HandOverLeadership() );
+                REQUIRE_TRUE( WaitForHost( group, 0xF, 1 ) > 0 );
+                REQUIRE_TRUE( PlayOn( group, 100, 20000 ) );
+                ASSERT_TRUE( group.PumpUntilQuiet( 10000 ) );
+                ASSERT_TRUE( HasEveryCommandOnce( group ) && group.AreInStep( 20 ) );
+                for ( UInt32 i=0; i<4; ++i )
+                    ASSERT_TRUE( group.peers[ i ]->IsRunning() && 1 == group.peers[ i ]->startedCount && group.peers[ i ]->droppedMembers.empty() );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: The elected host asks a member for the turns that did not fit, over whatever link they have" )
+        try
+        {
+            const DRN::TDRNTopology topologies[ 2 ] = { DRN::DRN_TOPOLOGY_PEER_TO_PEER, DRN::DRN_TOPOLOGY_CLIENT_SERVER };
+            for ( UInt32 round=0; round<2; ++round )
+            {
+                CTestDRNLockstepGroup group;
+                group.settings.SetInputDelayTurns( 12 );
+                group.settings.SetAdaptsInputDelay( false );
+                group.maxContributionBytes = 300;       // what is left of it takes no turn
+                group.notEligible = 8;                  // the one with the turns
+                REQUIRE_TRUE( StartElectingRun( group, 4, topologies[ round ] ) );
+                PumpOnly( group, 2 | 4 | 8, 80 );
+                PumpOnly( group, 1 | 8, 40 );
+                const UInt64 mostTurns = group.peers[ 3 ]->lockstep->GetProgress( *group.peers[ 3 ]->session );
+                REQUIRE_TRUE( mostTurns > group.peers[ 1 ]->lockstep->GetProgress( *group.peers[ 1 ]->session ) );
+                REQUIRE_TRUE( mostTurns > group.peers[ 2 ]->lockstep->GetProgress( *group.peers[ 2 ]->session ) );
+                REQUIRE_TRUE( group.TakeAway( 0 ) );
+                const Int32 host = WaitForHost( group, 0xE, 1 );
+                REQUIRE_TRUE( 1 == host || 2 == host );
+                group.PumpFor( 200 );
+                for ( UInt32 i=1; i<4; ++i )
+                {
+                    ASSERT_TRUE( mostTurns == group.peers[ i ]->lockstep->GetProgress( *group.peers[ i ]->session ) );
+                    ASSERT_TRUE( 1 == group.peers[ i ]->startedCount );
+                }
+                REQUIRE_TRUE( DropAtHost( group, (UInt32) host, 1 ) );
+                REQUIRE_TRUE( group.PumpUntilSize( group.peers[ 1 ]->droppedMembers, 1, 10000 ) );
+                REQUIRE_TRUE( PlayOn( group, 60, 20000 ) );
                 ASSERT_TRUE( group.PumpUntilQuiet( 10000 ) );
                 ASSERT_TRUE( HasEveryCommandOnce( group ) && group.AreInStep( 20 ) );
             }

@@ -150,7 +150,8 @@ typedef CORE::CTSharedPtr< CORE::CDynamicBuffer, MT::CMutex > TDRNBulkDataPtr;
  *  makes a path of it has to check it.
  *  A transfer goes on when the way between the two members changes: another link, or another host that passes it on.
  *  Both ends tell where they are then, and the sender goes on from what the receiver has. Through the host a sender is
- *  never more than WindowThroughHost bytes ahead of the receiver, which tells how far it is (PROGRESS).
+ *  never more than WindowThroughHost bytes ahead of the receiver, which tells how far it is (PROGRESS). Several transfers
+ *  that go through the host share this. Transfers over the same link take turns, chunk by chunk.
  *  Owned by the session's CDRNBulkTransferManager; events reach the application as the session's do.
  */
 class GUCEF_DRN_EXPORT_CPP CDRNBulkTransfer : public CDRNApplicationNotifier
@@ -168,8 +169,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNBulkTransfer : public CDRNApplicationNotifier
     /** Longest name of a transfer and longest reason of a CANCEL, in bytes */
     static const UInt32 MaxTextLength = 1024;
 
-    /** Bytes under way to a receiver that is reached through the host: they wait there when its link is the slower one */
-    static const UInt32 WindowThroughHost = 1024 * 1024;
+    /** Bytes under way to receivers that are reached through the host: they wait there when a link to one is the slower one */
+    static const UInt32 WindowThroughHost = 2 * 1024 * 1024;
+
+    /** The least one transfer has of it, a receiver tells every ProgressInterval bytes how far it is */
+    static const UInt32 LeastWindowThroughHost = 512 * 1024;
+    static const UInt32 ProgressInterval = 256 * 1024;
 
     /** The largest transfer that can be received into memory: the largest size of a buffer */
     static const UInt32 MaxSizeInMemory = 0xFFFFFFFF;
@@ -255,7 +260,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNBulkTransfer : public CDRNApplicationNotifier
     bool TryTakeHash( UInt8* digest, UInt64& size, bool& ok );
     void Tick( UInt64 nodeNow );
     void OnMessage( UInt32 opcode, CDRNWireReader& reader );
-    void SendChunks( void );
+    void PrepareSending( UInt32 windowThroughHost );
+    bool SendChunk( void );
+    void EmitProgress( void );
     void SendOffer( void );
     void SendAccept( UInt64 offset );
     void OnRouteChanged( void );
@@ -293,6 +300,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNBulkTransfer : public CDRNApplicationNotifier
     bool m_canGoOn;                         /**< the other end knows PROGRESS and a repeated OFFER and ACCEPT */
     UInt64 m_confirmedOffset;               /**< sender: the receiver has what is before it; receiver: what was told last */
     CDRNPeerLinkPtr m_route;                /**< the link the messages of the transfer go over */
+    UInt64 m_sendLimit;                     /**< sender: no chunk begins from this offset on in this tick */
+    UInt64 m_allowance;                     /**< sender: of the link in this tick, see CDRNTransferWindow */
+    UInt32 m_chunksLeft;                    /**< sender: in this tick */
 };
 
 /*-------------------------------------------------------------------------*/
@@ -312,8 +322,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNBulkTransferManager : public CDRNApplicationNotif
     /** Host: transfers of one member that are remembered as stopped */
     static const UInt32 MaxStoppedPerMember = 256;
 
-    /** Host: bytes that wait on the link of a member before a transfer to it is stopped */
-    static const UInt32 MaxForwardBacklog = 64 * 1024 * 1024;
+    /** Host: bytes that are kept for a member before a transfer to it is stopped. Half of the limit of the link when that is less */
+    static const UInt32 MaxForwardBacklog = 32 * 1024 * 1024;
+
+    /** Same for packets: small messages take more memory than their bytes */
+    static const UInt32 MaxForwardPackets = 32 * 1024;
 
     static const CORE::CEvent IncomingTransferEvent;   /**< CDRNBulkTransferEventData: Accept() or Reject() the transfer, see GetIncoming() */
 
@@ -336,7 +349,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNBulkTransferManager : public CDRNApplicationNotif
     CDRNBulkTransfer* OfferData( UInt32 toPeerId, const CORE::CString& name, const TDRNBulkDataPtr& data );
 
     /**
-     *  What says how many chunks may be under way on a link, see CDRNTransferWindow
+     *  What says how much may be under way on a link, see CDRNTransferWindow
      *  @param window not owned, outlives its use here; NULL = the own one again
      */
     void SetTransferWindow( const CDRNTransferWindow* window );
@@ -344,7 +357,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNBulkTransferManager : public CDRNApplicationNotif
     /** An incoming transfer by sender and id, as told by IncomingTransferEvent */
     CDRNBulkTransfer* GetIncoming( UInt32 fromPeerId, UInt32 transferId ) const;
 
-    /** Lets go of a finished transfer */
+    /** Lets go of a finished transfer, also in the event that tells that it is finished */
     bool Release( CDRNBulkTransfer* transfer );
 
     CDRNSession& GetSession( void ) const;
@@ -384,15 +397,20 @@ class GUCEF_DRN_EXPORT_CPP CDRNBulkTransferManager : public CDRNApplicationNotif
     bool IsReceivingInto( const CORE::CString& filePath ) const;
     /** Tells a sender that everything is there, also one that did not hear where to begin */
     void SendCompleted( UInt32 toPeerId, UInt32 transferId, UInt64 size );
-    UInt32 GetMaxUnackedChunks( UInt32 toPeerId, UInt64& sendAllowance ) const;
+    UInt64 GetFileAllowance( UInt32 toPeerId ) const;
+    void SendChunks( void );
+    bool IsKept( const CDRNBulkTransfer* transfer ) const;
+    /** @param peerId only those with this member, GUCEF_NULL = all */
+    void FailAll( const UInt32* peerId, const CORE::CString& reason );
     CDRNBulkTransfer* FindTransfer( UInt32 peerId, UInt32 transferId, bool incoming ) const;
     bool Send( UInt32 toPeerId, UInt8 lane, UInt32 opcode, UInt32 senderPeerId, UInt32 transferId, const void* body, UInt32 bodySize );
-    bool CanSendChunk( UInt32 toPeerId, UInt32 maxUnacked ) const;
+    bool HasRoom( UInt32 toPeerId, UInt64 allowance ) const;
 
     /** The link with a member, or the one with the host that passes messages on. NULL when there is none */
     CDRNPeerLinkPtr GetRouteTo( UInt32 peerId ) const;
     bool IsThroughHost( UInt32 peerId ) const;
 
+    static bool IsForwardFull( const CDRNPeerLink& target );
     void HandleOffer( UInt32 senderPeerId, UInt32 transferId, CDRNWireReader& reader );
     void PassOn( CDRNPeerLink& target, UInt32 fromPeerId, UInt32 toPeerId, UInt32 senderPeerId, UInt32 transferId, const CDRNLinkMessage& message );
     void SendCancel( UInt32 toPeerId, UInt32 fromPeerId, UInt32 senderPeerId, UInt32 transferId, const CORE::CString& reason );
@@ -400,6 +418,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNBulkTransferManager : public CDRNApplicationNotif
 
     CDRNSession* m_session;
     TTransferVector m_transfers;
+    UInt32 m_nextToSend;                /**< the transfer whose turn it is */
     TTransferVector m_retired;          /**< transfers of an earlier membership: they go with the manager, without the node lock */
     UInt32 m_nextTransferId;
     TCompletedVector m_completed;       /**< the last ones: their sender may not have heard of it */

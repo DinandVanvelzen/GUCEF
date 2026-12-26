@@ -57,6 +57,16 @@
 #define GUCEF_DRN_CDRNNODE_H
 #endif /* GUCEF_DRN_CDRNNODE_H ? */
 
+#ifndef GUCEF_DRN_CDRNRECONNECTOR_H
+#include "gucefDRN_CDRNReconnector.h"
+#define GUCEF_DRN_CDRNRECONNECTOR_H
+#endif /* GUCEF_DRN_CDRNRECONNECTOR_H ? */
+
+#ifndef GUCEF_DRN_CDRNRELAYCHANNEL_H
+#include "gucefDRN_CDRNRelayChannel.h"
+#define GUCEF_DRN_CDRNRELAYCHANNEL_H
+#endif /* GUCEF_DRN_CDRNRELAYCHANNEL_H ? */
+
 #ifndef GUCEF_DRN_CDRNREPLICATOR_H
 #include "gucefDRN_CDRNReplicator.h"
 #define GUCEF_DRN_CDRNREPLICATOR_H
@@ -99,6 +109,8 @@ static const UInt64 NewLeaderPauseUs = 2000000;     /**< the members take the wo
 static const UInt64 GlareTimeUs = 1000000;          /**< a JOIN that crossed the one of this member comes within this time */
 static const UInt32 StandbyEchoIntervalMs = 1000;
 static const UInt32 MaxPairsAtOnce = 128;
+static const UInt32 MaxProvingTickets = 8;
+static const UInt32 ForwardProofSize = 16;
 static const UInt32 MaxHeldMessages = 2048;         /**< of a member that did not prove itself yet */
 static const UInt32 MaxHeldMessageBytes = 2 * 1024 * 1024;
 
@@ -115,10 +127,13 @@ const UInt32 CDRNMeshLinks::MaxEndpointsSize;
 
 CDRNMeshLinks::CMemberState::CMemberState( void )
     : connector()
+    , givenEndpoints()
     , ticket()
     , previousTicket()
+    , provingTickets()
     , pendingTicket()
     , pendingLink()
+    , pendingSince( 0 )
     , pendingDeadline( 0 )
     , heldMessages()
     , heldMessageBytes( 0 )
@@ -261,6 +276,18 @@ CDRNMeshLinks::LimitTexts( CORE::CString& nodeId, CORE::CString& endpoints )
         nodeId.Clear();
     if ( endpoints.ByteSize() > MaxEndpointsSize + 1 )
         endpoints.Clear();
+    if ( endpoints.HasSubstr( "link", true ) < 0 && endpoints.HasSubstr( "drn-member", true ) < 0 )
+        return;
+
+    // the way over a link of the other node: here it would be over a link of this one, with somebody else
+    CDRNEndpointList all;
+    all.FromString( endpoints );
+    CDRNEndpointList usable;
+    for ( UInt32 i=0; i<all.GetCount(); ++i )
+        if ( !CDRNRelayClient::IsOverLinkForm( all.Get( i ) ) )
+            usable.Add( all.Get( i ) );
+    if ( usable.GetCount() != all.GetCount() )
+        endpoints = usable.ToString();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -324,6 +351,14 @@ CDRNMeshLinks::GetUsableEndpoints( const CORE::CString& endpoints, CDRNEndpointL
         const CDRNEndpoint& endpoint = all.Get( i );
         if ( !IsEndpointAllowed( endpoint ) )
             continue;
+        if ( CDRNRelayClient::IsOverLinkForm( endpoint ) )
+        {
+            // through a member there is a link with, which knows no more of this one than it does already
+            const CDRNRelayClient* relayClient = CDRNRelayClient::GetClientOf( *m_session->m_node );
+            if ( GUCEF_NULL != relayClient && relayClient->IsEndpointOverLink( endpoint ) )
+                usable.Add( endpoint );
+            continue;
+        }
         if ( !m_session->m_settings.relayOnly && !m_session->m_settings.securityPolicy.relayOnly )
         {
             usable.Add( endpoint );
@@ -347,6 +382,63 @@ CDRNMeshLinks::IsLinked( UInt32 peerId ) const
 
     const CDRNSession::CMember* member = m_session->GetMember( peerId );
     return GUCEF_NULL != member && !member->isLocal && GUCEF_NULL != m_session->GetAnyLink( *member );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNMeshLinks::HasWorkingLink( UInt32 peerId ) const
+{GUCEF_TRACE;
+
+    return IsLinked( peerId ) && !m_session->m_reconnector->IsWithoutContact( peerId );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNMeshLinks::IsPendingLink( const CDRNPeerLink& link ) const
+{GUCEF_TRACE;
+
+    TMemberStateMap::const_iterator found = m_members.find( link.GetSessionPeerId() );
+    return m_members.end() != found && !(*found).second.pendingLink.IsNULL() && (*found).second.pendingLink.GetPointerAlways() == &link;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNMeshLinks::IsConnecting( UInt32 peerId ) const
+{GUCEF_TRACE;
+
+    TMemberStateMap::const_iterator found = m_members.find( peerId );
+    return m_members.end() != found && ( !(*found).second.connector.IsNULL() || !(*found).second.pendingLink.IsNULL() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNMeshLinks::AddWays( UInt32 peerId, const CDRNEndpointList& endpoints )
+{GUCEF_TRACE;
+
+    TMemberStateMap::iterator found = m_members.find( peerId );
+    if ( m_members.end() == found || (*found).second.connector.IsNULL() )
+        return false;
+    CDRNEndpointList usable;
+    GetUsableEndpoints( endpoints.ToString(), usable );
+    return (*found).second.connector->AddEndpoints( usable );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNMeshLinks::StopConnecting( UInt32 peerId )
+{GUCEF_TRACE;
+
+    TMemberStateMap::iterator found = m_members.find( peerId );
+    if ( m_members.end() == found )
+        return;
+    (*found).second.givenEndpoints.Clear();
+    (*found).second.failedConnects = 0;
+    CancelConnector( (*found).second );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -422,8 +514,8 @@ bool
 CDRNMeshLinks::ConnectTo( UInt32 peerId, const CDRNEndpointList& endpoints )
 {GUCEF_TRACE;
 
-    CDRNSession::CMember* member = m_session->GetMember( peerId );
-    if ( GUCEF_NULL == member || member->isLocal || !member->known || IsLinked( peerId ) )
+    const CDRNSession::CMember* member = m_session->GetMember( peerId );
+    if ( GUCEF_NULL == member || member->isLocal || !member->known || HasWorkingLink( peerId ) )
         return false;
     bool isHosting = CDRNSession::SESSIONSTATE_HOSTING == m_session->m_state && m_session->IsElectionOn();
     if ( !IsLinkingMembers() || ( CDRNSession::SESSIONSTATE_MEMBER != m_session->m_state && !isHosting ) )
@@ -438,7 +530,7 @@ CDRNMeshLinks::ConnectTo( UInt32 peerId, const CDRNEndpointList& endpoints )
     if ( usable.IsEmpty() )
         return false;
     // also those that may not be used: EndRelayOnly() can change that
-    member->endpoints = text;
+    state.givenEndpoints = text;
     state.connectsFromHere = true;
     ConnectToMember( peerId );
     return true;
@@ -452,6 +544,72 @@ CDRNMeshLinks::HasTicketFor( UInt32 peerId ) const
 
     TMemberStateMap::const_iterator found = m_members.find( peerId );
     return m_members.end() != found && (*found).second.ticket.GetDataSize() > 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CDynamicBuffer
+CDRNMeshLinks::GetTicketFor( UInt32 peerId ) const
+{GUCEF_TRACE;
+
+    TMemberStateMap::const_iterator found = m_members.find( peerId );
+    return m_members.end() == found ? CORE::CDynamicBuffer() : (*found).second.ticket;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+MakeForwardProof( const CORE::CDynamicBuffer& ticket, const void* message, UInt32 messageSize, UInt8* proof )
+{GUCEF_TRACE;
+
+    static const char info[] = "DRN forwarded";
+    UInt8 digest[ CDRNCrypto::HashSize ];
+    CDRNCrypto::Sha256( message, messageSize, digest );
+    return DRN_MESH_TICKET_SIZE == ticket.GetDataSize() &&
+           CDRNCrypto::Hkdf( digest, sizeof( digest ), ticket.GetConstBufferPtr(), ticket.GetDataSize(), info, sizeof( info ) - 1, proof, ForwardProofSize );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNMeshLinks::GetForwardProof( UInt32 peerId, const void* message, UInt32 messageSize, CORE::CDynamicBuffer& proof ) const
+{GUCEF_TRACE;
+
+    proof.SetDataSize( 0 );
+    TMemberStateMap::const_iterator found = m_members.find( peerId );
+    if ( m_members.end() == found )
+        return;
+    const TTicketVector& tickets = (*found).second.provingTickets;
+    UInt8 made[ ForwardProofSize ];
+    for ( UInt32 i=0; i<tickets.size(); ++i )
+    {
+        if ( MakeForwardProof( tickets[ i ], message, messageSize, made ) )
+            proof.CopyFrom( proof.GetDataSize(), sizeof( made ), made );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNMeshLinks::IsForwardProofOf( UInt32 peerId, const void* message, UInt32 messageSize, const UInt8* proof, UInt32 proofSize ) const
+{GUCEF_TRACE;
+
+    TMemberStateMap::const_iterator found = m_members.find( peerId );
+    if ( m_members.end() == found || 0 == proofSize || proofSize > MaxProvingTickets * ForwardProofSize || 0 != proofSize % ForwardProofSize )
+        return false;
+    const TTicketVector& tickets = (*found).second.provingTickets;
+    UInt8 expected[ ForwardProofSize ];
+    for ( UInt32 i=0; i<tickets.size(); ++i )
+    {
+        if ( !MakeForwardProof( tickets[ i ], message, messageSize, expected ) )
+            continue;
+        for ( UInt32 offset=0; offset<proofSize; offset+=ForwardProofSize )
+        {
+            if ( CDRNCrypto::ConstantTimeEquals( expected, proof + offset, ForwardProofSize ) )
+                return true;
+        }
+    }
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -476,7 +634,7 @@ CDRNMeshLinks::GetWorkingEndpoints( UInt32 peerId, CDRNEndpointList& endpoints )
     endpoints.Clear();
     const CDRNSession::CMember* member = m_session->GetMember( peerId );
     const CDRNPeerLink* link = GUCEF_NULL == member ? GUCEF_NULL : m_session->GetAnyLink( *member );
-    if ( GUCEF_NULL == link || !link->IsInitiator() )
+    if ( GUCEF_NULL == link || !link->IsInitiator() || CDRNRelayClient::IsOverLinkForm( link->GetRemoteEndpoint() ) )
         return false;
     CORE::CString text = FilterEndpoints( link->GetRemoteEndpoint().ToString() );
     endpoints.FromString( IsMemberRelayOnly( peerId ) ? KeepRelayEndpoints( text ) : text );
@@ -513,7 +671,7 @@ CDRNMeshLinks::EndRelayOnly( void )
         const CDRNSession::CMember* member = m_session->m_members[ i ];
         if ( GUCEF_NULL == member || member->isLocal || !member->known )
             continue;
-        if ( IsLinked( member->peerId ) )
+        if ( HasWorkingLink( member->peerId ) )
             return false;
         others.push_back( member->peerId );
     }
@@ -527,7 +685,7 @@ CDRNMeshLinks::EndRelayOnly( void )
     m_nextUpkeep = 0;
     for ( UInt32 i=0; i<others.size(); ++i )
     {
-        if ( !HasTicketFor( others[ i ] ) || IsLinked( others[ i ] ) )
+        if ( !HasTicketFor( others[ i ] ) || HasWorkingLink( others[ i ] ) )
             continue;
         CancelConnector( m_members[ others[ i ] ] );
         if ( !IsStillMember( generation, others[ i ] ) )
@@ -674,7 +832,7 @@ CDRNMeshLinks::FilterEndpoints( const CORE::CString& endpoints ) const
 /*-------------------------------------------------------------------------*/
 
 void
-CDRNMeshLinks::SendJoin( CDRNPeerLink* link, UInt32 peerId, UInt32 flags, const CORE::CDynamicBuffer& ticket )
+CDRNMeshLinks::SendJoin( CDRNPeerLink* link, UInt32 peerId, UInt32 flags, const CORE::CDynamicBuffer& ticket, const UInt64* progress )
 {GUCEF_TRACE;
 
     m_txBuffer.SetDataSize( 0 );
@@ -687,6 +845,8 @@ CDRNMeshLinks::SendJoin( CDRNPeerLink* link, UInt32 peerId, UInt32 flags, const 
     UInt8 proof[ DRN_MESH_TICKET_SIZE ];
     if ( MakeMeshProof( *link, ticket, false, proof ) )
         writer.WriteSizedBytes( proof, DRN_MESH_TICKET_SIZE );
+    if ( GUCEF_NULL != progress )
+        writer.WriteVarUInt64( *progress );
     link->Send( DRN_LANE_RELIABLE_ORDERED, DRN_MSGCLASS_SESSION, DRN_SESSION_JOIN, m_txBuffer.GetConstBufferPtr(), writer.GetOffset() );
 }
 
@@ -731,6 +891,30 @@ CDRNMeshLinks::SendMeshJoined( CDRNPeerLink* link, const CORE::CDynamicBuffer& t
     UInt8 proof[ DRN_MESH_TICKET_SIZE ];
     if ( MakeMeshProof( *link, ticket, true, proof ) )
         writer.WriteSizedBytes( proof, DRN_MESH_TICKET_SIZE );
+    link->Send( DRN_LANE_RELIABLE_ORDERED, DRN_MSGCLASS_SESSION, DRN_SESSION_JOINED, m_txBuffer.GetConstBufferPtr(), writer.GetOffset() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNMeshLinks::SendMeetingAnswer( CDRNPeerLink* link, const CORE::CDynamicBuffer& ticket, UInt64 progress )
+{GUCEF_TRACE;
+
+    m_txBuffer.SetDataSize( 0 );
+    CDRNWireWriter writer( m_txBuffer );
+    writer.WriteVarUInt32( DRN_JOIN_DENIED );
+    writer.WriteString( "this member goes on without that one" );
+    writer.WriteVarUInt32( m_session->m_localPeerId );
+    writer.WriteVarUInt32( DRN_JOIN_FLAG_MESH );
+    writer.WriteUInt8( (UInt8) m_session->m_topology );
+    writer.WriteVarUInt32( m_session->m_sequencerPeerId );
+    writer.WriteVarUInt64( m_session->m_sessionEpoch );
+    UInt8 proof[ DRN_MESH_TICKET_SIZE ];
+    if ( MakeMeshProof( *link, ticket, true, proof ) )
+    {
+        writer.WriteSizedBytes( proof, DRN_MESH_TICKET_SIZE );
+        writer.WriteVarUInt64( progress );
+    }
     link->Send( DRN_LANE_RELIABLE_ORDERED, DRN_MSGCLASS_SESSION, DRN_SESSION_JOINED, m_txBuffer.GetConstBufferPtr(), writer.GetOffset() );
 }
 
@@ -824,6 +1008,26 @@ CDRNMeshLinks::SetTicket( CMemberState& state, const CORE::CDynamicBuffer& ticke
         return;
     state.previousTicket = state.ticket;
     state.ticket = ticket;
+    state.provingTickets.insert( state.provingTickets.begin(), ticket );
+    if ( state.provingTickets.size() > MaxProvingTickets )
+        state.provingTickets.pop_back();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNMeshLinks::OnTicketShared( CMemberState& state, const CORE::CDynamicBuffer& ticket )
+{GUCEF_TRACE;
+
+    if ( ticket == state.ticket )
+        state.previousTicket.Clear();
+    for ( UInt32 i=0; i<state.provingTickets.size(); ++i )
+    {
+        if ( !( state.provingTickets[ i ] == ticket ) )
+            continue;
+        state.provingTickets.resize( i + 1 );
+        break;
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -863,7 +1067,9 @@ CDRNMeshLinks::GiveTickets( UInt32 newPeerId )
     }
     if ( m_session->IsElectionOn() )
     {
-        MakeTicket( m_members[ newPeerId ].ticket );
+        CORE::CDynamicBuffer ticket;
+        if ( MakeTicket( ticket ) )
+            SetTicket( m_members[ newPeerId ], ticket );
         m_introduced[ GetPairKey( newPeerId, m_session->m_localPeerId ) ] = true;
     }
 }
@@ -1094,6 +1300,7 @@ CDRNMeshLinks::OnLinkBound( UInt32 peerId )
 {GUCEF_TRACE;
 
     m_members[ peerId ].linkedSince = CDRNClock::NowInMicroseconds();
+    m_members[ peerId ].givenEndpoints.Clear();
     CDRNSession::CMember* member = m_session->GetMember( peerId );
     bool isStandby = IsStandbyPair( peerId );
     if ( GUCEF_NULL != member && !( isStandby ? member->standbyLink : member->link ).IsNULL() )
@@ -1184,7 +1391,8 @@ CDRNMeshLinks::OnConnectorDone( CDRNConnector* connector, bool succeeded )
         // the member is linked once it answered the JOIN, until then messages go through the sequencer
         link->SetSessionBinding( m_session, peerId );
         state.pendingLink = link;
-        state.pendingDeadline = CDRNClock::NowInMicroseconds() + (UInt64) m_session->m_settings.joinTimeoutMs * 1000;
+        state.pendingSince = CDRNClock::NowInMicroseconds();
+        state.pendingDeadline = state.pendingSince + (UInt64) m_session->m_settings.joinTimeoutMs * 1000;
         // when the member refused with the last ticket it may have missed that one
         state.pendingTicket = 0 != ( state.failedConnects & 1 ) && state.previousTicket.GetDataSize() > 0 ? state.previousTicket : state.ticket;
         SendJoin( link.GetPointerAlways(), m_session->m_localPeerId, DRN_JOIN_FLAG_MESH, state.pendingTicket );
@@ -1253,9 +1461,7 @@ CDRNMeshLinks::OnMeshJoined( CDRNPeerLink* link, bool isAccepted, UInt32 peerId,
             DropPendingLink( state, "not proven to be the member" );
             return;
         }
-        // both have the ticket, so nobody comes with the one before
-        if ( state.pendingTicket == state.ticket )
-            state.previousTicket.Clear();
+        OnTicketShared( state, state.pendingTicket );
     }
     CDRNPeerLinkPtr linkPtr = state.pendingLink;
     TLinkMessageVector heldMessages;
@@ -1263,9 +1469,11 @@ CDRNMeshLinks::OnMeshJoined( CDRNPeerLink* link, bool isAccepted, UInt32 peerId,
     state.heldMessageBytes = 0;
     state.pendingLink.Unlink();
     UInt32 generation = m_generation;
+    CDRNPeerLinkPtr oldLink = IsStandbyPair( linkPeerId ) ? member->standbyLink : member->link;
     m_session->BindLink( link, member );
     if ( hasTicket && IsStillMember( generation, linkPeerId ) )
         OnMemberProven( linkPeerId, *link );
+    EndReplacedLink( linkPeerId, oldLink, *link );
 
     // the lanes have no order among each other, so the member can have sent these after its answer
     for ( UInt32 i=0; i<heldMessages.size() && link->GetSession() == m_session && !link->IsClosed(); ++i )
@@ -1313,6 +1521,8 @@ CDRNMeshLinks::OnMeshJoin( CDRNPeerLink* link, UInt32 peerId, CDRNWireReader& re
     }
     if ( m_session->IsSequencer() )
     {
+        if ( m_session->m_reconnector->OnMeetingJoin( *link, peerId, proof, reader ) )
+            return;
         // it is its own word that is missing
         SendJoinedReply( link, DRN_JOIN_DENIED, "not a member of the session", 0, DRN_JOIN_FLAG_MESH );
         return;
@@ -1357,8 +1567,7 @@ CDRNMeshLinks::AnswerMeshJoin( CDRNPeerLink* link, UInt32 peerId, const CORE::CD
             ticket = state.previousTicket;
             isProven = IsProofOf( *link, ticket, false, proof );
             // a leader before knows it: it does not take the place of a link that works
-            const CDRNPeerLink* currentLink = m_session->GetAnyLink( *member );
-            if ( isProven && GUCEF_NULL != currentLink && currentLink->IsOperational() )
+            if ( isProven && HasWorkingLink( peerId ) )
             {
                 SendJoinedReply( link, DRN_JOIN_DENIED, "the member is linked", 0, DRN_JOIN_FLAG_MESH );
                 return;
@@ -1366,7 +1575,7 @@ CDRNMeshLinks::AnswerMeshJoin( CDRNPeerLink* link, UInt32 peerId, const CORE::CD
         }
         else
         if ( isProven )
-            state.previousTicket.Clear();   // both have the ticket, so nobody comes with the one before
+            OnTicketShared( state, ticket );
         if ( !isProven )
         {
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Node \"" << link->GetRemoteNodeId() << "\" claims to be member " << peerId << " and does not prove it" );
@@ -1383,7 +1592,7 @@ CDRNMeshLinks::AnswerMeshJoin( CDRNPeerLink* link, UInt32 peerId, const CORE::CD
     }
     // both make a link at once: the one of the higher peer id stays, also when the JOINs crossed
     if ( m_session->m_localPeerId > peerId &&
-         ( !state.pendingLink.IsNULL() ||
+         ( ( !state.pendingLink.IsNULL() && CDRNClock::NowInMicroseconds() - state.pendingSince < GlareTimeUs ) ||
            ( !oldLink.IsNULL() && oldLink->IsOperational() && oldLink->IsInitiator() && CDRNClock::NowInMicroseconds() - state.linkedSince < GlareTimeUs ) ) )
     {
         SendJoinedReply( link, DRN_JOIN_DENIED, "a link with the member is being made", 0, DRN_JOIN_FLAG_MESH );
@@ -1404,15 +1613,25 @@ CDRNMeshLinks::AnswerMeshJoin( CDRNPeerLink* link, UInt32 peerId, const CORE::CD
     m_session->BindLink( link, member );
     if ( isProven && IsStillMember( generation, peerId ) )
         OnMemberProven( peerId, *link );
-    if ( !oldLink.IsNULL() )
-    {
-        // the member lost it and this side did not notice yet
-        oldLink->SetSessionBinding( GUCEF_NULL, 0 );
-        if ( !oldLink->IsClosed() )
-            oldLink->Close( DRN_LINKREASON_CLOSED_BY_APP, "the member made another link" );
-        if ( IsStillMember( generation, peerId ) && !IsStandbyPair( peerId ) )
-            m_session->m_replicator->OnDirectLinkLost( peerId );
-    }
+    EndReplacedLink( peerId, oldLink, *link );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNMeshLinks::EndReplacedLink( UInt32 peerId, const CDRNPeerLinkPtr& oldLink, const CDRNPeerLink& newLink )
+{GUCEF_TRACE;
+
+    if ( oldLink.IsNULL() || oldLink.GetPointerAlways() == &newLink )
+        return;
+    // one end lost it and the other did not notice yet
+    CDRNPeerLinkPtr link = oldLink;
+    UInt32 generation = m_generation;
+    link->SetSessionBinding( GUCEF_NULL, 0 );
+    if ( !link->IsClosed() )
+        link->Close( DRN_LINKREASON_CLOSED_BY_APP, "the member made another link" );
+    if ( IsStillMember( generation, peerId ) && !IsStandbyPair( peerId ) )
+        m_session->m_replicator->OnDirectLinkLost( peerId );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1473,7 +1692,7 @@ CDRNMeshLinks::OnConnectTo( CDRNWireReader& reader )
     if ( GUCEF_NULL == member || !member->known )
         return;
     CMemberState& state = m_members[ peerId ];
-    bool isUnderWay = IsLinked( peerId ) || !state.connector.IsNULL() || !state.pendingLink.IsNULL();
+    bool isUnderWay = HasWorkingLink( peerId ) || !state.connector.IsNULL() || !state.pendingLink.IsNULL();
     if ( isUnderWay && !m_session->IsElectionOn() )
         return;
     // a new ticket counts for the next link, also when there is one
@@ -1482,7 +1701,10 @@ CDRNMeshLinks::OnConnectTo( CDRNWireReader& reader )
         SetTicket( state, ticket );
     if ( m_session->IsElectionOn() && !HasTicketFor( peerId ) )
         return;
+    CORE::CString noNodeId;
+    LimitTexts( noNodeId, endpoints );
     member->endpoints = endpoints;
+    state.givenEndpoints.Clear();
     state.connectsFromHere = true;
     if ( !isUnderWay )
         ConnectToMember( peerId );
@@ -1499,7 +1721,14 @@ CDRNMeshLinks::ConnectToMember( UInt32 peerId )
         return;
     CMemberState& state = m_members[ peerId ];
     CDRNEndpointList endpointList;
-    GetUsableEndpoints( member->endpoints, endpointList );
+    CORE::CString endpoints = state.givenEndpoints;
+    if ( endpoints.IsNULLOrEmpty() )
+    {
+        CORE::CString noNodeId;
+        endpoints = member->endpoints;
+        LimitTexts( noNodeId, endpoints );
+    }
+    GetUsableEndpoints( endpoints, endpointList );
     if ( endpointList.IsEmpty() )
     {
         if ( 0 == state.failedConnects )
@@ -1512,8 +1741,8 @@ CDRNMeshLinks::ConnectToMember( UInt32 peerId )
         return;
     }
     UInt32 generation = m_generation;
-    CDRNConnectorPtr connector = m_session->m_node->Connect( endpointList );
-    if ( !IsStillMember( generation, peerId ) || !m_members[ peerId ].connector.IsNULL() || !m_members[ peerId ].pendingLink.IsNULL() || IsLinked( peerId ) )
+    CDRNConnectorPtr connector = m_session->m_node->ConnectToNamedEndpoints( endpointList, m_session->m_reconnector->IsTrying( peerId ) );
+    if ( !IsStillMember( generation, peerId ) || !m_members[ peerId ].connector.IsNULL() || !m_members[ peerId ].pendingLink.IsNULL() || HasWorkingLink( peerId ) )
     {
         // the application ended it or made another one meanwhile
         connector->Cancel();
@@ -1604,7 +1833,7 @@ CDRNMeshLinks::CheckDirectLinks( UInt64 nodeNow )
         if ( GUCEF_NULL == member || m_members.end() == found )
             continue;
         CMemberState& state = (*found).second;
-        if ( !state.connectsFromHere || IsLinked( peerIds[ i ] ) || !state.connector.IsNULL() )
+        if ( !state.connectsFromHere || !state.connector.IsNULL() )
             continue;
         if ( !state.pendingLink.IsNULL() )
         {
@@ -1614,7 +1843,8 @@ CDRNMeshLinks::CheckDirectLinks( UInt64 nodeNow )
             DropPendingLink( state, "the member does not answer" );
         }
         else
-        if ( 0 != m_session->m_settings.directLinkRetryMs && nodeNow >= state.nextConnect )
+        if ( 0 != m_session->m_settings.directLinkRetryMs && nodeNow >= state.nextConnect &&
+             !IsLinked( peerIds[ i ] ) && !m_session->m_reconnector->IsTrying( peerIds[ i ] ) )
             ConnectToMember( peerIds[ i ] );
     }
 }

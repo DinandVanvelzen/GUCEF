@@ -152,7 +152,8 @@ class CRelayGroup
 {
     public:
 
-    explicit CRelayGroup( DRN::TDRNTopology topology, UInt32 relayCount = 1 )
+    /** @param relayMinor the minor of the protocol that the relays speak */
+    explicit CRelayGroup( DRN::TDRNTopology topology, UInt32 relayCount = 1, UInt8 relayMinor = DRN::DRN_PROTOCOL_VERSION_MINOR )
         : nodeSettings(), sessionSettings(), relays(), relayEndpoints(), nodes(), sessions(), direct(), platform()
     {
         nodeSettings.pulseIntervalMs = 1;
@@ -165,6 +166,7 @@ class CRelayGroup
         sessionSettings.directLinkRetryMaxMs = 200;
         DRN::CDRNNodeSettings relaySettings = nodeSettings;
         relaySettings.relayEnabled = true;
+        relaySettings.protocolMinor = relayMinor;
         for ( UInt32 i=0; i<relayCount; ++i )
         {
             DRN::CDRNNode* relay = GUCEF_NEW DRN::CDRNNode();
@@ -333,6 +335,29 @@ class CRelayGroup
 
 /*-------------------------------------------------------------------------*/
 
+/** Counts the application messages of a session */
+class CMessageCounter : public CORE::CObserver
+{
+    public:
+
+    UInt32 count;
+
+    CMessageCounter( void ) : CORE::CObserver(), count( 0 ) {}
+    virtual ~CMessageCounter() { SignalUpcomingObserverDestruction(); }
+
+    void Listen( DRN::CDRNSession& session ) { SubscribeTo( &session, DRN::CDRNSession::AppMessageEvent ); }
+
+    protected:
+
+    virtual void OnNotify( CORE::CNotifier* /* notifier */, const CORE::CEvent& eventid, CORE::CICloneable* /* eventdata */ = GUCEF_NULL ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        if ( DRN::CDRNSession::AppMessageEvent == eventid )
+            ++count;
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
 /** Counts what arrives at a port of loopback: a gateway or a STUN server nobody should ask */
 class CPacketCounter : public CORE::CObserver
 {
@@ -488,6 +513,7 @@ TestMemberListOfTheHost( void )
 {GUCEF_TRACE;
 
     CRelayGroup group( DRN::DRN_TOPOLOGY_PEER_TO_PEER );
+    group.sessionSettings.directLinkRetryMs = 0;
     REQUIRE_TRUE( group.AddNode() && group.AddNode() );
     REQUIRE_TRUE( group.Host( false ) && group.Join( 1, true ) );
     group.sessions[ 0 ]->GetLinkToMember( 2 )->Close();
@@ -606,6 +632,43 @@ TestOlderHost( void )
     REQUIRE_TRUE( group.Host( false ) && group.Join( 1, true ) && group.Join( 2, false ) );
     ASSERT_TRUE( group.WaitUntilLinked() );
     ASSERT_TRUE( group.IsAddressHidden( 1 ) && group.HasOnlyRelayedLinks( 1 ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The relay, the host and two members, each with or without the features of a link: the links over the relay are made and carry messages */
+static void
+TestMinorsAtARelay( void )
+{GUCEF_TRACE;
+
+    static const UInt8 Without = DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
+    static const UInt8 With = DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES;
+    static const UInt8 Minors[][ 4 ] = { { With, Without, With, With }, { With, With, Without, With }, { With, With, With, With }, { Without, With, With, Without }, { Without, Without, With, With } };
+    for ( UInt32 i=0; i<5; ++i )
+    {
+        CRelayGroup group( DRN::DRN_TOPOLOGY_PEER_TO_PEER, 1, Minors[ i ][ 0 ] );
+        for ( UInt32 n=0; n<3; ++n )
+        {
+            group.nodeSettings.protocolMinor = Minors[ i ][ n + 1 ];
+            REQUIRE_TRUE( group.AddNode() );
+        }
+        REQUIRE_TRUE( group.Host( true ) && group.Join( 1, true ) && group.Join( 2, true ) );
+        ASSERT_TRUE( group.WaitUntilLinked() );
+        CMessageCounter counters[ 3 ];
+        for ( UInt32 n=0; n<3; ++n )
+        {
+            ASSERT_TRUE( group.HasOnlyRelayedLinks( n ) );
+            counters[ n ].Listen( *group.sessions[ n ] );
+        }
+        CORE::CDynamicBuffer data( 700, true );
+        data.SetDataSize( 700 );
+        memset( data.GetBufferPtr(), 7, 700 );
+        for ( UInt32 n=0; n<300; ++n )
+            for ( UInt32 from=0; from<3; ++from )
+                ASSERT_TRUE( group.sessions[ from ]->SendAppMessage( 0, 0 == n % 2 ? DRN::DRN_LANE_RELIABLE_ORDERED : DRN::DRN_LANE_RELIABLE_UNORDERED, data ) );
+        for ( UInt32 n=0; n<3; ++n )
+            ASSERT_TRUE( PumpUntil( counters[ n ].count, 600, 20000 ) );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -844,6 +907,56 @@ TestReachability( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** The relay a hidden member and another one link through stops, and the other one has no token for the one that is left:
+ *  they go on through the third member, and the address stays hidden */
+static void
+TestReconnectThroughMember( DRN::TDRNTopology topology )
+{GUCEF_TRACE;
+
+    CRelayGroup group( topology, 2 );
+    group.sessionSettings.leaderElection.suspectAfterMs = 700;
+    group.sessionSettings.leaderElection.askAfterMs = 60000;
+    DRN::CDRNNodeSettings closed = group.relays[ 1 ]->GetSettings();
+    closed.relayToken = "for-two";
+    REQUIRE_TRUE( group.relays[ 1 ]->SetSettings( closed ) );
+    for ( UInt32 i=0; i<3; ++i )
+    {
+        group.nodeSettings.relayToken = 0 == i ? "" : "for-two";
+        REQUIRE_TRUE( group.AddNode( false ) );
+        UInt32 bindings = 0;
+        for ( UInt32 n=0; n<2; ++n )
+        {
+            // the host at the open one, the hidden member at both, the third one at the one that asks for the token
+            if ( ( 0 == i && 1 == n ) || ( 2 == i && 0 == n ) )
+                continue;
+            REQUIRE_TRUE( group.nodes[ i ]->BindAtRelay( group.relayEndpoints[ n ], "hide" ) );
+            ++bindings;
+        }
+        UInt64 end = DRN::CDRNClock::NowInMilliseconds() + 8000;
+        while ( group.nodes[ i ]->GetRelayEndpoints().GetCount() < bindings && DRN::CDRNClock::NowInMilliseconds() < end )
+            PumpFor( 1 );
+        REQUIRE_TRUE( group.nodes[ i ]->GetRelayEndpoints().GetCount() == bindings );
+    }
+    REQUIRE_TRUE( group.Host( false ) && group.Join( 1, true ) && group.Join( 2, false ) );
+    REQUIRE_TRUE( group.WaitUntilLinked() );
+    ASSERT_TRUE( GUCEF_NULL == group.nodes[ 2 ]->GetRelayService() );
+
+    group.relays[ 0 ]->Stop();
+    UInt64 end = DRN::CDRNClock::NowInMilliseconds() + 15000;
+    while ( group.IsLinked( 0, 1 ) && DRN::CDRNClock::NowInMilliseconds() < end )
+        PumpFor( 1 );
+    ASSERT_FALSE( group.IsLinked( 0, 1 ) );
+    ASSERT_TRUE( group.WaitUntilLinked( 20000 ) );
+    ASSERT_TRUE( GUCEF_NULL != group.nodes[ 2 ]->GetRelayService() );
+    PumpFor( 1000 );
+    ASSERT_TRUE( group.IsLinked( 0, 1 ) && group.IsLinked( 1, 0 ) );
+    ASSERT_TRUE( 3 == group.sessions[ 0 ]->GetMemberCount() );
+    ASSERT_TRUE( group.HasOnlyRelayedLinks( 1 ) );
+    ASSERT_TRUE( group.IsAddressHidden( 1 ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformDRNRelayOnlyTests( void )
 {GUCEF_TRACE;
@@ -955,6 +1068,17 @@ PerformDRNRelayOnlyTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "RelayOnly: Links over a relay carry messages whether the relay and the ends have the features of a link or not" )
+    try
+    {
+        TestMinorsAtARelay();
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "RelayOnly: The address stays hidden with an older host" )
     try
     {
@@ -1016,6 +1140,18 @@ PerformDRNRelayOnlyTests( void )
     try
     {
         TestPlatformWithoutRelays();
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "RelayOnly: Reconnects through another member, its address stays hidden" )
+    try
+    {
+        for ( UInt32 i=0; i<2; ++i )
+            TestReconnectThroughMember( Topologies[ i ] );
     }
     catch ( ... )
     {

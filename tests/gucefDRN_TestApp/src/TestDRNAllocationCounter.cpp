@@ -70,6 +70,12 @@ static void* g_traces[ MaxTracedAllocations ][ MaxTraceDepth ];
 static int g_traceDepths[ MaxTracedAllocations ];
 static volatile bool g_tracing = false;
 
+static pthread_t g_failingThread;
+static volatile GUCEF::UInt32 g_allocationsUntilFailure = 0;
+static volatile bool g_allocationFailed = false;
+static volatile bool g_isFailingPaused = false;
+static volatile bool g_isFailureLasting = false;
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      C LIBRARY INTERPOSERS                                              //
@@ -94,10 +100,26 @@ CountAllocation( void )
     }
 }
 
+static inline bool
+IsToFail( void )
+{
+    if ( ( 0 == g_allocationsUntilFailure && !g_isFailureLasting ) || g_isFailingPaused || 0 == pthread_equal( pthread_self(), g_failingThread ) )
+        return false;
+    if ( 0 == g_allocationsUntilFailure )
+        return g_allocationFailed;
+    g_allocationsUntilFailure = g_allocationsUntilFailure - 1;
+    if ( 0 != g_allocationsUntilFailure )
+        return false;
+    g_allocationFailed = true;
+    return true;
+}
+
 extern "C" void*
 malloc( size_t size )
 {
     CountAllocation();
+    if ( IsToFail() )
+        return 0;
     return __libc_malloc( size );
 }
 
@@ -105,6 +127,8 @@ extern "C" void*
 calloc( size_t count, size_t size )
 {
     CountAllocation();
+    if ( IsToFail() )
+        return 0;
     return __libc_calloc( count, size );
 }
 
@@ -112,6 +136,8 @@ extern "C" void*
 realloc( void* ptr, size_t size )
 {
     CountAllocation();
+    if ( IsToFail() )
+        return 0;
     return __libc_realloc( ptr, size );
 }
 
@@ -214,6 +240,44 @@ GetCountedAllocationStacks( void )
     }
     #endif
     return stacks;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+SetFailingAllocation( GUCEF::UInt32 number )
+{
+    #ifdef DRNTEST_COUNT_ALLOCATIONS
+    g_allocationsUntilFailure = 0;
+    const bool failed = g_allocationFailed;
+    g_allocationFailed = false;
+    g_isFailureLasting = false;
+    g_failingThread = pthread_self();
+    g_allocationsUntilFailure = number;
+    return failed;
+    #else
+    return false;
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+SetFurtherAllocationsFailing( void )
+{
+    #ifdef DRNTEST_COUNT_ALLOCATIONS
+    g_isFailureLasting = true;
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+PauseFailingAllocation( bool isPaused )
+{
+    #ifdef DRNTEST_COUNT_ALLOCATIONS
+    g_isFailingPaused = isPaused;
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/

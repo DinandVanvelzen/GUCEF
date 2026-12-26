@@ -21,6 +21,7 @@ Here "client" is the side that opens the link and "server" the side that accepts
 - **Visible to an observer:** addresses, ports, packet sizes and timing, the packet header (sequence numbers, send times, acknowledgements), and the HELLO and CHALLENGE messages: node ids, the service name, the policy hash, the offered ciphers, the authentication method and the public keys.
 - **Forged packets during the handshake.** Until a link is operational, unprotected packets are processed. Someone on the path can make a handshake fail.
 - **The session host sees everything** that passes through it. In client-server sessions that is all traffic between members. A relay node does not: the link between the two nodes is encrypted end to end.
+- **The send rate.** On an encrypted link only acknowledgements in packets that passed their check count for the rate; without encryption anybody who can send to the link can change it. A peer has a say in it: one that acknowledges late or not at all slows down what is sent to it, and one that acknowledges what it did not get is found by sequences that are left out now and then, only while files are sent, and its link is closed. Someone on the path can slow a link down by dropping or delaying packets.
 - **Denial of service** by flooding the network is out of scope. The limits below bound what one peer can make a node process.
 - **What a message means** is for your program to check. Keys, values, names, sizes and file offers come from the peer.
 - **Traffic analysis** is not addressed: there is no padding.
@@ -44,6 +45,12 @@ The host can refuse such members with `allowRelayOnlyMembers = false`.
 ## Members and tickets
 
 With a leader election every link between members is proven from both ends with a ticket the host gave the two. The host knows the tickets it gave. A new host gives new ones, for the links with itself too; the ticket before counts only while the member has no link and has not shown the new one, as it can have missed that. What comes over a link before the other end proved itself is not taken as from the member. `Host()` refuses an election when the policy of the node does not require encryption, and with HMAC tokens, whose key every member would have (`allowSharedSecretTokens` allows it). Without an election a member whose node is older than protocol 2.6 is taken at its word.
+
+A member that is missing is looked for at the endpoints other members name too. With the known key of the member nobody else at such an endpoint gets a link; without a known key somebody can take the attempt, and then fails the proof.
+
+Members pass packets on for each other when two of them have no contact. They pass on what they cannot read, for proven members of the same session only, and need neither `relayEnabled` nor a token.
+
+`relayToken` goes to the relays the application named: with `BindAtRelay()`, as `CDRNReachabilitySettings::relays`, or as an endpoint given to `Connect()` or `Join()`. A relay that is known only from another node is used without it, as any member can name a relay of its own to collect tokens. So a relay that asks for a token has to be named by the application of every member that is to use it. A relay counts as named by its address, or by its pinned key.
 
 ## Authentication
 
@@ -91,14 +98,15 @@ Resources of a resource provider are not readable unless your program shares the
 | seconds above a limit before the link closes | 5 |
 | pending handshakes | 256 |
 | handshakes per address per minute | 120 |
-| fragmented messages in progress | 64 |
+| fragmented messages in progress | 512, 64 towards and at peers with a minor version below 7 |
 | bytes held for fragments | 32 MiB |
 | keys per data grid of another member | 65536 |
 | realms of a relay service | 1024 |
+| bytes that wait to be sent or acknowledged, per link (`maxSendBacklogBytes`) | 64 MiB |
 
-Both ends of a link must have the same policy, limits included: the handshake compares a hash of it.
+Both ends of a link must have the same policy, limits included: the handshake compares a hash of it. `maxSendBacklogBytes` is not in the hash, each node can have its own.
 
-The default limit of 20000 messages per second is about 24 MB/s in messages the size of a datagram. Where a peer is to send more, `CDRNSecurityPolicy::SetLimitsForReceiveRate( bytesPerSecond )` sets the limit on bytes to the rate, the limit on messages to the rate divided by 1200, and the flood threshold to twice that, none below its default. Call it with the same rate everywhere the policy of the application is made: a node with other limits is refused. No machinery changes the limits by itself, so nodes with different machineries can join each other.
+The default limit of 20000 messages per second is about 24 MB/s in messages the size of a datagram. Where a peer is to send more, `CDRNSecurityPolicy::SetLimitsForReceiveRate( bytesPerSecond )` sets the limit on bytes to the rate and a quarter more (a sender stays a tenth below the limits of its peer), the limit on messages to a thousandth of that, and the flood threshold to twice the messages, none below its default. Call it with the same rate everywhere the policy of the application is made: a node with other limits is refused. No machinery changes the limits by itself, so nodes with different machineries can join each other.
 
 The policy in the session settings only restricts which links may be used in that session (channel types, relay only, authenticators). Encryption, ciphers and limits come from the node's policy.
 

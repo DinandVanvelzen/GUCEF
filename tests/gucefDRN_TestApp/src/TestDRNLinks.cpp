@@ -1065,10 +1065,10 @@ PerformDRNLinkTests( void )
             ASSERT_TRUE( result.messagesResent * 2 <= result.messagesLost * 3 );
         }
 
-        // the setting is what does it
+        // without the setting one goes for every 32 packets: a header tells of 33
         CSimulatedResult without = RunSimulatedBurst( 1000, 60, 0, 0 );
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Simulated burst of 1000 messages, no loss, acknowledged once per tick: " << without.messagesResent << " sent again" );
-        ASSERT_TRUE( without.inOrder && without.messagesResent > 1000 );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Simulated burst of 1000 messages, no loss, acknowledged as seldom as the header allows: " << without.messagesResent << " sent again" );
+        ASSERT_TRUE( without.inOrder && 0 == without.messagesResent && without.ackPackets <= 1000 / 32 + 10 );
     }
     catch ( ... )
     {
@@ -1250,7 +1250,7 @@ PerformDRNLinkTests( void )
     GUCEF_TESTFW_TESTCASE( "Links: Reliable messages arrive complete over a path of limited capacity with a short queue" )
     try
     {
-        // 250 KB per second with room for 20 KB: a burst of 200 KB overflows the queue
+        // 250 KB per second with room for 20 KB: a burst of 200 KB is more than the queue holds, so it has to leave at the pace of the path
         CLinkedPair pair;
         REQUIRE_TRUE( SetupPair( pair, "lossy-tcp", "?rate=250000&queue=20000&delay=5", TestNodeSettings() ) );
         CORE::CDynamicBuffer payload;
@@ -1270,7 +1270,7 @@ PerformDRNLinkTests( void )
         CDRNLossyChannel* channel = static_cast< CDRNLossyChannel* >( pair.linkA->GetChannel().GetPointerAlways() );
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "200 KB over 250 KB/s with a queue of 20 KB: " << elapsedMs << " ms, " << channel->GetQueueDroppedCount() << " packets found the queue full, " <<
                    pair.linkA->GetStats().messagesResent << " messages sent again" );
-        ASSERT_TRUE( channel->GetQueueDroppedCount() > 0 );
+        ASSERT_TRUE( channel->GetQueueDroppedCount() <= 20 );
         ASSERT_TRUE( elapsedMs >= 700 );
     }
     catch ( ... )

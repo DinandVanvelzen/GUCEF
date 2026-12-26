@@ -45,6 +45,9 @@ static const UInt64 ServedPerByte = 720720 * 32;
 static const UInt32 MaxClassWeight = 65535;
 static const UInt32 MaxPacketRoom = 1 << 24;
 
+/** How far filling the ends of packets can put a class back, in packets of its share */
+static const UInt64 MaxPacketsAhead = 2;
+
 /** The positions are moved back before they can wrap; no class that matters is further behind than the distance kept */
 static const UInt64 MaxPosition = (UInt64) 1 << 62;
 static const UInt64 KeptDistance = (UInt64) 1 << 50;
@@ -159,9 +162,27 @@ CDRNSendScheduler::OnSent( UInt32 sendClass, UInt32 bytes )
     if ( DRN_SENDCLASS_CONTROL == sendClass )
         return;
 
-    if ( m_served[ sendClass ] > m_position )
-        m_position = m_served[ sendClass ];
-    m_served[ sendClass ] += bytes * ServedPerByte / m_weights[ sendClass ];
+    // The furthest behind of the others that wait. A class ahead of it only filled room that the other had no use for:
+    // that neither moves the position nor puts the class back by more than MaxPacketsAhead
+    UInt64 served = m_served[ sendClass ];
+    UInt64 behind = GUCEF_UINT64MAX;
+    for ( UInt32 i=DRN_SENDCLASS_CONTROL+1; i<DRN_SENDCLASS_COUNT; ++i )
+    {
+        if ( i != sendClass && 0 != m_waiting[ i ] && m_served[ i ] < behind )
+            behind = m_served[ i ];
+    }
+    const UInt64 least = served < behind ? served : behind;
+    if ( least > m_position )
+        m_position = least;
+    const UInt64 before = served;
+    served += bytes * ServedPerByte / m_weights[ sendClass ];
+    if ( before > behind )
+    {
+        const UInt64 most = behind + MaxPacketsAhead * m_packetRoom * ServedPerByte / m_weights[ sendClass ];
+        if ( served > most )
+            served = most > before ? most : before;
+    }
+    m_served[ sendClass ] = served;
 
     if ( m_position > MaxPosition )
     {

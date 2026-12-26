@@ -112,8 +112,10 @@ CTestDRNLeadershipGroup::CTestDRNLeadershipGroup( DRN::TDRNTopology topology, co
     : CTestDRNLeadershipDriver::CPump()
     , nodeSettings()
     , sessionSettings()
+    , channelParams()
     , driver( *this )
     , m_idleRoster()
+    , m_idleLeader()
     , m_channelType( channelType )
     , m_nodes()
     , m_sessions()
@@ -177,9 +179,10 @@ CTestDRNLeadershipGroup::Prepare( void )
     DRN::CDRNNode* node = GUCEF_NEW DRN::CDRNNode();
     node->SetSettings( nodeSettings );
     m_nodes.push_back( node );
-    m_endpoints.push_back( DRNTEST::LoopbackEndpoint( m_channelType, DRNTEST::NextTestPort() ) );
+    m_endpoints.push_back( DRNTEST::LoopbackEndpoint( m_channelType, DRNTEST::NextTestPort(), channelParams ) );
     m_sessions.push_back( node->CreateSession() );
     DRN::CDRNSessionTestAccess::SwapPart( *m_sessions.back(), DRN::DRN_SESSION_ROSTER, &m_idleRoster );
+    DRN::CDRNSessionTestAccess::SwapPart( *m_sessions.back(), DRN::DRN_SESSION_SUSPECT, &m_idleLeader );      // the driver changes the leader
     m_isAway.push_back( false );
     return node->Listen( m_endpoints.back() );
 }

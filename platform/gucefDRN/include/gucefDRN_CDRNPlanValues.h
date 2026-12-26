@@ -89,6 +89,7 @@ enum TDRNPlanValue
 
     DRN_PLANVALUE_PROBE_FROM_OLDEST         = 23,   /**< probeFromOldest (true or false): the first probe counts from when the oldest packet in flight left, not from the last acknowledgement */
     DRN_PLANVALUE_STEADY_PROBING_US         = 24,   /**< steadyProbingUs: how long the time between two probes stays the same while nothing is acknowledged, before it doubles; 0 = it doubles at once */
+    DRN_PLANVALUE_LEAST_LATENCY_BYTES       = 25,   /**< leastLatencyBytesPerSecond: what messages other than files and streams may send whatever the congestion controller says, 0 = nothing. It ends while a large part of it is lost */
 
     DRN_PLANVALUE_COUNT
 };

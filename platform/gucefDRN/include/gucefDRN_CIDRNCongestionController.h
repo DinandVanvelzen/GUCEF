@@ -146,6 +146,9 @@ class GUCEF_DRN_EXPORT_CPP CIDRNCongestionController
     /** The bandwidth measured in bytes per second, 0 = not known */
     virtual UInt64 GetBandwidth( void ) const = 0;
 
+    /** Whether GetBandwidth() says what the path carries, and not only what was sent so far. It is known unless this is overridden */
+    virtual bool IsPathMeasured( void ) const;
+
     /** The round trip time of the path with empty queues in microseconds, 0 = not known */
     virtual UInt32 GetBaseDelay( void ) const = 0;
 

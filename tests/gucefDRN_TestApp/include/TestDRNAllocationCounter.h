@@ -57,6 +57,19 @@ GUCEF::UInt32 StopAllocationCounting( void );
 /** Where the first counted allocations came from, one call stack per line (empty where that is not available) */
 GUCEF::CORE::CString GetCountedAllocationStacks( void );
 
+/**
+ *  One allocation of the calling thread fails, as without memory: the one with the given number, counted from 1 from here on,
+ *  0 for none. Available where allocations are counted.
+ *  @return whether the one set before was reached
+ */
+bool SetFailingAllocation( GUCEF::UInt32 number );
+
+/** While it is paused allocations neither fail nor count for SetFailingAllocation(): those of the test itself */
+void PauseFailingAllocation( bool isPaused );
+
+/** All allocations after the one that failed fail as well, until SetFailingAllocation() is called again */
+void SetFurtherAllocationsFailing( void );
+
 }; /* namespace DRNTEST */
 
 /*-------------------------------------------------------------------------*/

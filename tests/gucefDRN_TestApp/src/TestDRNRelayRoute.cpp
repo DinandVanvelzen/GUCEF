@@ -1116,7 +1116,7 @@ PerformRouteNetworkTests( void )
         REQUIRE_TRUE( net.StartMember( 0 ) );
         REQUIRE_TRUE( net.Bind( 0, 0 ) && net.Bind( 1, 0 ) );
         CORE::CString keys[ 2 ] = { net.relays[ 0 ]->GetPublicKeyString(), net.relays[ 1 ]->GetPublicKeyString() };
-        DRN::CDRNEndpoint remote( "relay://127.0.0.1:" + CORE::UInt32ToString( net.relayEndpoints[ 0 ][ 0 ].GetPort() ) + "/" + TestRealm + "/7?via=lossy-udp" );
+        DRN::CDRNEndpoint remote( "relay://" + DRN::CDRNEndpoint::MakeHostAndPort( LoopbackHost(), net.relayEndpoints[ 0 ][ 0 ].GetPort() ) + "/" + TestRealm + "/7?via=lossy-udp" );
         DRN::CIDRNChannelPtr channel = CBareChannels::Open( *net.members[ 0 ], remote );
         REQUIRE_TRUE( !channel.IsNULL() );
         DRN::CDRNRelayChannel& relayed = CBareChannels::Get( channel );

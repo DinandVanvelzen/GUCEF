@@ -55,6 +55,7 @@ CDRNDeliverySample::CDRNDeliverySample( void )
     , deliveredAtSend( 0 )
     , deliveryRate( 0 )
     , isSenderLimited( false )
+    , endsWaitUs( 0 )
 {GUCEF_TRACE;
 
 }

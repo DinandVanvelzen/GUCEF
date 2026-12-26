@@ -53,7 +53,7 @@ CDRNLinkPlan::CDRNLinkPlan( void )
     , closeAfterIdleUs( 0 )
     , priority( 0 )
     , yieldTo()
-    , ackDelayUs( 5000 )
+    , ackDelayUs( 2000 )
     , ackEveryPackets( 16 )
     , minRetransmitTimeoutUs( 50000 )
     , allowedQueueUs( 25000 )
@@ -68,8 +68,14 @@ CDRNLinkPlan::CDRNLinkPlan( void )
     , probeFromOldest( false )
     , steadyProbingUs( 0 )
     , maxStateBytesPerSecond( DRN_UNLIMITED )
+    , leastLatencyBytesPerSecond( 20000 )
     , initialPackets( 10 )
     , maxPacketSize( DRN_DEFAULT_DATAGRAM_SIZE )
+    , packetOverhead( 44 )
+    , peerMessagesPerSecond( 0 )
+    , peerBytesPerSecond( 0 )
+    , peerFragmentGroups( 0 )
+    , peerFragmentBytes( 0 )
     , transportIsReliable( false )
     , firstSequence( 1 )
     , startBytesPerSecond( 0 )
@@ -119,6 +125,7 @@ CDRNLinkPlan::ApplyValues( void )
     if ( values.IsSet( DRN_PLANVALUE_PROBE_FROM_OLDEST ) )
         CDRNPlanValues::ParseFlag( values.GetText( DRN_PLANVALUE_PROBE_FROM_OLDEST, CORE::CString::Empty ), probeFromOldest );
     maxStateBytesPerSecond = LimitOf( values.GetNumber( DRN_PLANVALUE_STATE_BYTES_PER_SECOND, maxStateBytesPerSecond ) );
+    leastLatencyBytesPerSecond = values.GetNumber( DRN_PLANVALUE_LEAST_LATENCY_BYTES, leastLatencyBytesPerSecond );
     initialPackets = (UInt32) values.GetNumber( DRN_PLANVALUE_INITIAL_PACKETS, initialPackets );
     classWeights[ DRN_SENDCLASS_INTERACTIVE ] = (UInt32) values.GetNumber( DRN_PLANVALUE_WEIGHT_INTERACTIVE, classWeights[ DRN_SENDCLASS_INTERACTIVE ] );
     classWeights[ DRN_SENDCLASS_STATE ] = (UInt32) values.GetNumber( DRN_PLANVALUE_WEIGHT_STATE, classWeights[ DRN_SENDCLASS_STATE ] );

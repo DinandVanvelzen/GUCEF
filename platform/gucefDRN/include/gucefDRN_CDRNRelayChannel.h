@@ -131,6 +131,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNRelayChannel : public CIDRNChannel
         UInt32 remotePeerId;            /**< the id of the other end there, 0 = not known */
         bool isPrimary;                 /**< the link was made over it: packets with that id belong here and nowhere else */
         bool isAccepted;                /**< counted by the binding as accepted */
+        bool isOpenedByOther;           /**< accepted from a packet that opens a handshake, not from one left of an earlier link */
         bool isOtherKnown;              /**< the other end knows the id of this one there: it takes what comes over it */
         bool isOtherUsable;
         UInt32 otherPingUs;
@@ -353,6 +354,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNRelayClient
 
     bool IsBoundOverLink( const CDRNPeerLink& link, const CORE::CString& realm ) const;
 
+    /** Whether a link goes over the binding of BindOverLink() */
+    bool IsUsedOverLink( const CDRNPeerLink& link ) const;
+
     /** Gives the binding of BindOverLink() up, links over it that have no other relay end */
     void UnbindOverLink( const CDRNPeerLink& link );
 
@@ -361,6 +365,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNRelayClient
      *  use the endpoint. False when there is no binding over the link
      */
     bool GetEndpointOverLink( const CDRNPeerLink& link, UInt32 remotePeerId, CDRNEndpoint& endpoint ) const;
+
+    /** Whether the endpoint has the form of those of GetEndpointOverLink(), which mean nothing to another node than the one they are from */
+    static bool IsOverLinkForm( const CDRNEndpoint& endpoint );
+
+    /** Whether the endpoint is one of this node over a binding of BindOverLink() that is there */
+    bool IsEndpointOverLink( const CDRNEndpoint& endpoint ) const;
 
     /**
      *  The relay endpoints in the order of the ping between this node and their relays, those at relays it is not bound at
@@ -407,6 +417,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNRelayClient
     CDRNRelayBinding* FindBindingByKey( const CORE::CString& relayKey, const CORE::CString& realm ) const;
     CDRNRelayBinding* FindBindingByLink( const CDRNPeerLink* link ) const;
     void StartBinding( CDRNRelayBinding& binding );
+
+    /**
+     *  The application named the relay of a binding that was made for an endpoint of another node: it gets the token. A
+     *  link to the relay that was made without the key the application gives is made again
+     */
+    void TrustBinding( CDRNRelayBinding& binding, const CORE::CString& token, const CORE::CString& relayPolicy, const CORE::CString& relayKey );
     void SendBind( CDRNRelayBinding& binding );
     bool OnBindReply( CDRNRelayBinding& binding, CDRNWireReader& reader );
     bool OnForward( CDRNRelayBinding& binding, CDRNWireReader& reader );

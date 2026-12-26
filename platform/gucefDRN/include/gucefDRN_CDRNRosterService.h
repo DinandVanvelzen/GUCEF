@@ -72,6 +72,10 @@ class CDRNSession;
  *  A member that left in good order takes part in nothing any more: it counts as having consented. What the leader of a
  *  roster of one gives out counts at once, as every quorum of a roster of two has the leader in it.
  *
+ *  A new member is named with the next version. While one that joined a moment ago is missing the ones after it wait until
+ *  they were there for askAfterMs: who joins and vanishes again and again fills no more than one place, as the session
+ *  removes only members that no roster names.
+ *
  *  Missing is a member that the leader does not hear, for the others by the word of the leader; who does not hear the
  *  leader goes by its own links. A member is not heard when its link is closed, or when nothing came from it for
  *  suspectAfterMs in which this node worked.
@@ -89,6 +93,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNRosterService : public CIDRNSessionPart
     /** The roster that holds. Before the first one: version 0 */
     const CDRNLeaderRoster& GetRoster( void ) const;
 
+    /** Leader: the version that waits for its quorum and that some members can have, NULL for none */
+    const CDRNLeaderRoster* GetRosterUnderWay( void ) const;
+
     /** Makes a roster from the members and the settings the session has here: the next version, in the same term */
     void BuildRoster( CDRNLeaderRoster& roster ) const;
 
@@ -98,6 +105,14 @@ class GUCEF_DRN_EXPORT_CPP CDRNRosterService : public CIDRNSessionPart
      */
     bool IsHeard( UInt32 peerId ) const;
 
+    /**
+     *  The same for a leader, by the clock instead of by the time in which this node worked: the others count on its silence
+     *  by theirs. What came in after a pause of this node counts as of before the pause, it can have waited that long.
+     *  The way to the member has to work as well: a member that gets no answers holds back what it has to say, also that
+     *  it follows another leader, while its packets still arrive
+     */
+    bool IsHeardByClock( UInt32 peerId, UInt64 nodeNow ) const;
+
     /** The members heard, the local one included */
     UInt32 GetHeardCount( void ) const;
 
@@ -105,6 +120,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNRosterService : public CIDRNSessionPart
     bool HasQuorum( void ) const;
 
     bool IsMissing( UInt32 peerId ) const;
+
+    /** The member is in the roster that holds or in the version under way */
+    bool IsNamed( UInt32 peerId ) const;
 
     void GetMissing( TDRNMissingMemberInfoVector& missing ) const;
 
@@ -143,6 +161,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNRosterService : public CIDRNSessionPart
 
         UInt64 lastReceiveTime;             /**< of its link */
         UInt64 heardAtWorkTime;             /**< m_workTime when that changed last */
+        UInt64 cameAfter;                   /**< node clock: what was received last can not have come before this, 0 = nothing did */
         bool wasHeard;
         bool isTrying;                      /**< CDRNReconnector was started for it */
         bool isAnnounced;                   /**< the session told that it joined */
@@ -163,6 +182,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNRosterService : public CIDRNSessionPart
     static bool HasSameContent( const CDRNLeaderRoster& a, const CDRNLeaderRoster& b );
     const CDRNPeerLink* GetLink( UInt32 peerId ) const;
     CMemberState& GetOrAddState( UInt32 peerId );
+    /** The first roster has the times all members count on */
+    void TakeTimes( const CDRNLeaderRoster& roster );
     void CheckHeard( UInt64 nodeNow );
     void CheckMissing( UInt64 nodeNow );
 
@@ -170,6 +191,15 @@ class GUCEF_DRN_EXPORT_CPP CDRNRosterService : public CIDRNSessionPart
 
     UInt32 GetConsentCount( const CDRNLeaderRoster& roster ) const;
     bool MayChange( void ) const;
+
+    /** A member in the roster is missing that was not there for askAfterMs */
+    bool IsNewcomerMissing( void ) const;
+
+    /** Whether the next version can name a member that no version names yet */
+    bool MayBeNamed( UInt32 peerId, bool isNewcomerMissing ) const;
+
+    /** Members that waited for their place in the roster can have it, and those that are lost meanwhile go */
+    void CheckNewcomers( void );
     void KeepEndOfRelayOnly( const CDRNLeaderRoster& roster );
     bool MakeNext( CDRNLeaderRoster& next ) const;
     bool GiveNext( void );
@@ -197,6 +227,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNRosterService : public CIDRNSessionPart
     TMemberStateMap m_states;               /**< of the other members */
     UInt64 m_workTime;                      /**< microseconds this node worked, a long pause between two ticks does not count */
     UInt64 m_lastTick;
+    UInt64 m_tickBefore;                    /**< the one before m_lastTick */
 
     CDRNLeaderRoster m_given;               /**< leader: the version under way */
     bool m_isGiven;

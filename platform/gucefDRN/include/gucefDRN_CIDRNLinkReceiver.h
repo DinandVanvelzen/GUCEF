@@ -197,7 +197,8 @@ class GUCEF_DRN_EXPORT_CPP CIDRNLinkReceiver
      *  @param isUrgent a connection that goes first shares the path of the peer's data: acknowledgements go after 2 packets or
      *         1 ms, so that the peer sends in small steps and keeps the queue short
      *  @param bytesPerSecond what the path to the peer carries: packets that only acknowledge take at most a twentieth of
-     *         it and come less often instead, one per 100 ms at the least. DRN_UNLIMITED = as often as they are due
+     *         it and come less often instead, one per 100 ms at the least. DRN_UNLIMITED = not known, also when little
+     *         was sent: that says nothing of the path
      */
     virtual void SetAckConditions( bool isUrgent, UInt64 bytesPerSecond ) = 0;
 

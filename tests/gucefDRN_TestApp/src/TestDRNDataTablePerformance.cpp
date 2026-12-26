@@ -530,32 +530,37 @@ PerformDRNDataTablePerformanceTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Performance: Declared types change nothing of what the grid sends" )
+    GUCEF_TESTFW_TESTCASE( "Performance: Declared types make what the grid sends smaller, and change nothing of it for a node of an older minor version" )
     try
     {
-        CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "declared", "mem" );
-        REQUIRE_TRUE( group.Start( 2 ) );
-        DRN::CDRNDataGrid* typed = group[ 0 ].CreateGrid( HotGrid( "grid-a", true ) );
-        DRN::CDRNDataGrid* plain = group[ 0 ].CreateGrid( HotGrid( "grid-b", false ) );
-        REQUIRE_TRUE( GUCEF_NULL != typed && GUCEF_NULL != plain );
-        for ( UInt32 round=1; round<=20; ++round )
+        for ( UInt32 pass=0; pass<2; ++pass )
         {
-            for ( UInt32 k=0; k<200; ++k )
+            const bool hasRuns = 0 != pass;
+            CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "declared", "mem" );
+            group.nodeSettings.protocolMinor = hasRuns ? DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES : DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
+            REQUIRE_TRUE( group.Start( 2 ) );
+            DRN::CDRNDataGrid* typed = group[ 0 ].CreateGrid( HotGrid( "grid-a", true ) );
+            DRN::CDRNDataGrid* plain = group[ 0 ].CreateGrid( HotGrid( "grid-b", false ) );
+            REQUIRE_TRUE( GUCEF_NULL != typed && GUCEF_NULL != plain );
+            for ( UInt32 round=1; round<=20; ++round )
             {
-                typed->SetValue( CORE::CVariant( k ), CORE::CVariant( (Float32) ( round + k * 0.25f ) ) );
-                plain->SetValue( CORE::CVariant( k ), CORE::CVariant( (Float32) ( round + k * 0.25f ) ) );
+                for ( UInt32 k=0; k<200; ++k )
+                {
+                    typed->SetValue( CORE::CVariant( k ), CORE::CVariant( (Float32) ( round + k * 0.25f ) ) );
+                    plain->SetValue( CORE::CVariant( k ), CORE::CVariant( (Float32) ( round + k * 0.25f ) ) );
+                }
             }
+            group[ 1 ].Subscribe( "grid-a" );
+            group[ 1 ].Subscribe( "grid-b" );
+            CGridCondition arrived;
+            arrived.Expect( group[ 1 ], "grid-a", 1, CORE::CVariant( (UInt32) 199 ), CORE::CVariant( (Float32) ( 20 + 199 * 0.25f ) ) );
+            arrived.Expect( group[ 1 ], "grid-b", 1, CORE::CVariant( (UInt32) 199 ), CORE::CVariant( (Float32) ( 20 + 199 * 0.25f ) ) );
+            REQUIRE_TRUE( PumpUntil( arrived, 10000 ) );
+            PumpFor( 50 );
+            ASSERT_TRUE( typed->GetBytesSent() > 0 );
+            ASSERT_TRUE( hasRuns ? typed->GetBytesSent() < plain->GetBytesSent() : typed->GetBytesSent() == plain->GetBytesSent() && typed->GetDeltasSent() == plain->GetDeltasSent() );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Bytes sent for the same writes: " << typed->GetBytesSent() << " with declared types, " << plain->GetBytesSent() << " without" );
         }
-        group[ 1 ].Subscribe( "grid-a" );
-        group[ 1 ].Subscribe( "grid-b" );
-        CGridCondition arrived;
-        arrived.Expect( group[ 1 ], "grid-a", 1, CORE::CVariant( (UInt32) 199 ), CORE::CVariant( (Float32) ( 20 + 199 * 0.25f ) ) );
-        arrived.Expect( group[ 1 ], "grid-b", 1, CORE::CVariant( (UInt32) 199 ), CORE::CVariant( (Float32) ( 20 + 199 * 0.25f ) ) );
-        REQUIRE_TRUE( PumpUntil( arrived, 10000 ) );
-        PumpFor( 50 );
-        ASSERT_TRUE( typed->GetBytesSent() > 0 );
-        ASSERT_TRUE( typed->GetBytesSent() == plain->GetBytesSent() && typed->GetDeltasSent() == plain->GetDeltasSent() );
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Bytes sent for the same writes: " << typed->GetBytesSent() << " with declared types, " << plain->GetBytesSent() << " without" );
     }
     catch ( ... )
     {

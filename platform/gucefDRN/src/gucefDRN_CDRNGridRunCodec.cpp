@@ -94,6 +94,55 @@ CDRNGridRunCodec::IsTypeKnown( CORE::TDataTableLogicalType type )
 
 /*-------------------------------------------------------------------------*/
 
+UInt8
+CDRNGridRunCodec::TypeToTag( CORE::TDataTableLogicalType type )
+{GUCEF_TRACE;
+
+    switch ( type )
+    {
+        case CORE::DATATABLE_TYPE_BOOL: return GUCEF_DATATYPE_BOOLEAN_INT32;
+        case CORE::DATATABLE_TYPE_INT8: return GUCEF_DATATYPE_INT8;
+        case CORE::DATATABLE_TYPE_UINT8: return GUCEF_DATATYPE_UINT8;
+        case CORE::DATATABLE_TYPE_INT16: return GUCEF_DATATYPE_LE_INT16;
+        case CORE::DATATABLE_TYPE_UINT16: return GUCEF_DATATYPE_LE_UINT16;
+        case CORE::DATATABLE_TYPE_INT32: return GUCEF_DATATYPE_LE_INT32;
+        case CORE::DATATABLE_TYPE_UINT32: return GUCEF_DATATYPE_LE_UINT32;
+        case CORE::DATATABLE_TYPE_INT64: return GUCEF_DATATYPE_LE_INT64;
+        case CORE::DATATABLE_TYPE_UINT64: return GUCEF_DATATYPE_LE_UINT64;
+        case CORE::DATATABLE_TYPE_FLOAT32: return GUCEF_DATATYPE_LE_FLOAT32;
+        case CORE::DATATABLE_TYPE_FLOAT64: return GUCEF_DATATYPE_LE_FLOAT64;
+        default: return 0;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::TDataTableLogicalType
+CDRNGridRunCodec::TagToType( UInt8 tag )
+{GUCEF_TRACE;
+
+    static const CORE::TDataTableLogicalType types[] =
+    {
+        CORE::DATATABLE_TYPE_BOOL,
+        CORE::DATATABLE_TYPE_INT8,
+        CORE::DATATABLE_TYPE_UINT8,
+        CORE::DATATABLE_TYPE_INT16,
+        CORE::DATATABLE_TYPE_UINT16,
+        CORE::DATATABLE_TYPE_INT32,
+        CORE::DATATABLE_TYPE_UINT32,
+        CORE::DATATABLE_TYPE_INT64,
+        CORE::DATATABLE_TYPE_UINT64,
+        CORE::DATATABLE_TYPE_FLOAT32,
+        CORE::DATATABLE_TYPE_FLOAT64
+    };
+    for ( size_t i=0; i<sizeof( types ) / sizeof( types[ 0 ] ); ++i )
+        if ( TypeToTag( types[ i ] ) == tag )
+            return types[ i ];
+    return CORE::DATATABLE_TYPE_UNSUPPORTED;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CDRNGridRunCodec::IsQuantised( const CDRNQuantisation& quantisation )
 {GUCEF_TRACE;

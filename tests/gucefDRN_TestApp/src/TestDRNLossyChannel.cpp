@@ -74,16 +74,20 @@ RandomUnit( void )
 /** The factories need default constructible products, one class per inner type */
 class CDRNLossyTcpChannel : public CDRNLossyChannel { public: CDRNLossyTcpChannel( void ) : CDRNLossyChannel( "tcp" ) {} };
 class CDRNLossyUdpChannel : public CDRNLossyChannel { public: CDRNLossyUdpChannel( void ) : CDRNLossyChannel( "udp" ) {} };
+class CDRNLossyMemoryChannel : public CDRNLossyChannel { public: CDRNLossyMemoryChannel( void ) : CDRNLossyChannel( "mem" ) {} };
 class CDRNLossyWebSocketChannel : public CDRNLossyChannel { public: CDRNLossyWebSocketChannel( void ) : CDRNLossyChannel( "websocket" ) {} };
 class CDRNLossyTcpChannelListener : public CDRNLossyChannelListener { public: CDRNLossyTcpChannelListener( void ) : CDRNLossyChannelListener( "tcp" ) {} };
 class CDRNLossyUdpChannelListener : public CDRNLossyChannelListener { public: CDRNLossyUdpChannelListener( void ) : CDRNLossyChannelListener( "udp" ) {} };
+class CDRNLossyMemoryChannelListener : public CDRNLossyChannelListener { public: CDRNLossyMemoryChannelListener( void ) : CDRNLossyChannelListener( "mem" ) {} };
 class CDRNLossyWebSocketChannelListener : public CDRNLossyChannelListener { public: CDRNLossyWebSocketChannelListener( void ) : CDRNLossyChannelListener( "websocket" ) {} };
 
 static CORE::CTFactory< DRN::CIDRNChannel, CDRNLossyTcpChannel, MT::CMutex > g_lossyTcpChannelFactory;
 static CORE::CTFactory< DRN::CIDRNChannel, CDRNLossyUdpChannel, MT::CMutex > g_lossyUdpChannelFactory;
+static CORE::CTFactory< DRN::CIDRNChannel, CDRNLossyMemoryChannel, MT::CMutex > g_lossyMemoryChannelFactory;
 static CORE::CTFactory< DRN::CIDRNChannel, CDRNLossyWebSocketChannel, MT::CMutex > g_lossyWebSocketChannelFactory;
 static CORE::CTFactory< DRN::CIDRNChannelListener, CDRNLossyTcpChannelListener, MT::CMutex > g_lossyTcpChannelListenerFactory;
 static CORE::CTFactory< DRN::CIDRNChannelListener, CDRNLossyUdpChannelListener, MT::CMutex > g_lossyUdpChannelListenerFactory;
+static CORE::CTFactory< DRN::CIDRNChannelListener, CDRNLossyMemoryChannelListener, MT::CMutex > g_lossyMemoryChannelListenerFactory;
 static CORE::CTFactory< DRN::CIDRNChannelListener, CDRNLossyWebSocketChannelListener, MT::CMutex > g_lossyWebSocketChannelListenerFactory;
 
 /*-------------------------------------------------------------------------*/
@@ -94,9 +98,11 @@ RegisterLossyChannelFactories( void )
     DRN::CDRNGlobal* global = DRN::CDRNGlobal::Instance();
     global->GetChannelFactory().RegisterConcreteFactory( LossyPrefix + "tcp", &g_lossyTcpChannelFactory );
     global->GetChannelFactory().RegisterConcreteFactory( LossyPrefix + "udp", &g_lossyUdpChannelFactory );
+    global->GetChannelFactory().RegisterConcreteFactory( LossyPrefix + "mem", &g_lossyMemoryChannelFactory );
     global->GetChannelFactory().RegisterConcreteFactory( LossyPrefix + "websocket", &g_lossyWebSocketChannelFactory );
     global->GetChannelListenerFactory().RegisterConcreteFactory( LossyPrefix + "tcp", &g_lossyTcpChannelListenerFactory );
     global->GetChannelListenerFactory().RegisterConcreteFactory( LossyPrefix + "udp", &g_lossyUdpChannelListenerFactory );
+    global->GetChannelListenerFactory().RegisterConcreteFactory( LossyPrefix + "mem", &g_lossyMemoryChannelListenerFactory );
     global->GetChannelListenerFactory().RegisterConcreteFactory( LossyPrefix + "websocket", &g_lossyWebSocketChannelListenerFactory );
 }
 
@@ -108,9 +114,11 @@ UnregisterLossyChannelFactories( void )
     DRN::CDRNGlobal* global = DRN::CDRNGlobal::Instance();
     global->GetChannelFactory().UnregisterConcreteFactory( LossyPrefix + "tcp" );
     global->GetChannelFactory().UnregisterConcreteFactory( LossyPrefix + "udp" );
+    global->GetChannelFactory().UnregisterConcreteFactory( LossyPrefix + "mem" );
     global->GetChannelFactory().UnregisterConcreteFactory( LossyPrefix + "websocket" );
     global->GetChannelListenerFactory().UnregisterConcreteFactory( LossyPrefix + "tcp" );
     global->GetChannelListenerFactory().UnregisterConcreteFactory( LossyPrefix + "udp" );
+    global->GetChannelListenerFactory().UnregisterConcreteFactory( LossyPrefix + "mem" );
     global->GetChannelListenerFactory().UnregisterConcreteFactory( LossyPrefix + "websocket" );
 }
 

@@ -520,6 +520,36 @@ BufferContains( const CORE::CDynamicBuffer& buffer, const CORE::CString& text )
 
 /*-------------------------------------------------------------------------*/
 
+/** Sends whatever it is given, also what the policy that both ends have does not allow */
+class CHeedlessMachinery : public DRN::CDRNBalancedMachinery
+{
+    public:
+
+    virtual DRN::CIDRNLinkSenderPtr CreateLinkSender( const DRN::CDRNLinkPlan& /* plan */ ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        return DRN::CIDRNLinkSenderPtr( GUCEF_NEW DRN::CDRNUnpacedLinkSender() );
+    }
+};
+
+static CORE::CTFactory< DRN::CIDRNMachinery, CHeedlessMachinery, MT::CMutex > g_heedlessFactory;
+static CORE::CTFactory< DRN::CIDRNMachinery, DRN::CDRNBalancedMachinery, MT::CMutex > g_balancedFactory;
+
+/** The links that start while this exists have such senders: the ones of gucefDRN stay below the limits by themselves */
+class CHeedlessPeers
+{
+    public:
+
+    CHeedlessPeers( void ) { DRN::CDRNGlobal::Instance()->GetMachineryFactory().RegisterConcreteFactory( DRN::CDRNBalancedMachinery::MachineryName, &g_heedlessFactory ); }
+    ~CHeedlessPeers() { DRN::CDRNGlobal::Instance()->GetMachineryFactory().RegisterConcreteFactory( DRN::CDRNBalancedMachinery::MachineryName, &g_balancedFactory ); }
+
+    private:
+
+    CHeedlessPeers( const CHeedlessPeers& src );             /**< not implemented */
+    CHeedlessPeers& operator=( const CHeedlessPeers& src );  /**< not implemented */
+};
+
+/*-------------------------------------------------------------------------*/
+
 /** Floods a link with messages until the peer closed it or the time is up */
 static void
 Flood( DRN::CDRNPeerLinkPtr& link, UInt8 lane, const UInt32& peerClosedCount, UInt32 timeoutInMs )
@@ -558,6 +588,14 @@ PerformDRNSecurityTests( void )
         DRN::CDRNSecurityPolicy defaults;
         ASSERT_TRUE( defaults.requireEncryption && !defaults.requireSignedTokens );
         ASSERT_TRUE( defaults.GetPolicyHashString() == DefaultPolicyHash );
+
+        // the hash is the same as with the smaller default of older nodes, which the sender keeps to there. Chosen, that number is another policy
+        ASSERT_TRUE( 512 == defaults.limits.maxFragmentGroups && 64 == defaults.limits.GetPeerFragmentGroups( false ) && 512 == defaults.limits.GetPeerFragmentGroups( true ) );
+        DRN::CDRNSecurityPolicy chosen;
+        chosen.limits.maxFragmentGroups = 64;
+        ASSERT_TRUE( chosen != defaults && 64 == chosen.limits.GetPeerFragmentGroups( false ) && 64 == chosen.limits.GetPeerFragmentGroups( true ) );
+        chosen.limits.maxFragmentGroups = 100;
+        ASSERT_TRUE( chosen != defaults && 100 == chosen.limits.GetPeerFragmentGroups( false ) );
 
         DRN::CDRNSecurityPolicy policy;
         policy.requireEncryption = true;
@@ -1224,6 +1262,27 @@ PerformDRNSecurityTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Security: a node that is given more messages than its peer accepts holds them back and is not closed" )
+    try
+    {
+        DRN::CDRNNodeSettings settings = SecurityNodeSettings();
+        settings.securityPolicy.limits.maxMessagesPerSecond = 200;
+        settings.securityPolicy.limits.sustainedLimitSeconds = 1;
+        CLinkedPair pair;
+        UInt16 port = NextTestPort();
+        DRN::CDRNNodeSettings settingsA = settings;
+        settingsA.nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
+        REQUIRE_TRUE( pair.Setup( settingsA, settings, LoopbackEndpoint( "udp", port ), LoopbackEndpoint( "udp", port ) ) );
+        Flood( pair.linkA, DRN::DRN_LANE_RELIABLE_ORDERED, pair.recorderB.closedCount, 3000 );
+        ASSERT_TRUE( 0 == pair.recorderB.closedCount && 0 == pair.linkB->GetStats().rateLimitedPackets );
+        ASSERT_TRUE( pair.recorderB.messages.size() > 400 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     const char* floodChannels[] = { "udp", "tcp" };
     for ( UInt32 c=0; c<2; ++c )
     {
@@ -1241,7 +1300,10 @@ PerformDRNSecurityTests( void )
             UInt16 port = NextTestPort();
             DRN::CDRNNodeSettings settingsA = settingsB;     // one policy for every node of a game
             settingsA.nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
-            REQUIRE_TRUE( pair.Setup( settingsA, settingsB, LoopbackEndpoint( channelType, port ), LoopbackEndpoint( channelType, port ) ) );
+            {
+                CHeedlessPeers heedless;
+                REQUIRE_TRUE( pair.Setup( settingsA, settingsB, LoopbackEndpoint( channelType, port ), LoopbackEndpoint( channelType, port ) ) );
+            }
 
             UInt8 lane = "udp" == channelType ? (UInt8) DRN::DRN_LANE_UNRELIABLE : (UInt8) DRN::DRN_LANE_RELIABLE_ORDERED;
             Flood( pair.linkA, lane, pair.recorderB.closedCount, 8000 );

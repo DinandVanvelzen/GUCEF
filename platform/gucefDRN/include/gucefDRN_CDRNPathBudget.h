@@ -76,6 +76,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNPathBudget
 
     /** NULL before Reset() */
     CIDRNCongestionController* GetController( void );
+    const CIDRNCongestionController* GetController( void ) const;
 
     /**
      *  @param priority 0 goes first
@@ -115,6 +116,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNPathBudget
 
     /** What this connection may have on its way, DRN_UNLIMITED = no limit. A packet may leave as long as less than this is on its way */
     UInt64 GetMaxBytesInFlight( UInt32 connection ) const;
+
+    /** Whether a connection that goes before this one sends over the route, or did a moment ago */
+    bool IsBehindOthers( UInt32 connection ) const;
 
     /** Of all connections of the route together */
     UInt64 GetBytesInFlight( void ) const;

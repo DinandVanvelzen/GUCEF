@@ -118,6 +118,8 @@ class CTestDRNLockstepPeer : public GUCEF::CORE::CObserver
     CTestDRNLockstepModel model;
 
     bool elects;                        /**< the session elects its leader */
+    bool electsItself;                  /**< ... by itself, there is no driver */
+    bool isEligible;                    /**< this member can be elected */
     GUCEF::UInt32 maxContributionBytes; /**< of the leader election, 0 for the default */
     bool closeInEvent;                  /**< tries to close the run from within StartedEvent */
     bool closedInEvent;                 /**< and what came of it */

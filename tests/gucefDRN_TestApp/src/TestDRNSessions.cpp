@@ -46,6 +46,8 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#include "TestDRNLossyChannel.h"
+#include "TestDRNSessionTestAccess.h"
 #include "TestDRNTestUtils.h"
 #include "TestDRNSessions.h"
 
@@ -104,7 +106,7 @@ class CSessionRecorder : public CORE::CObserver
 
     CSessionRecorder( void )
         : joined( 0 ), joinFailed( 0 ), memberJoined( 0 ), memberLeft( 0 ), closed( 0 ), appMessages( 0 )
-        , localPeerId( 0 ), closedReason( 0 ), appLog(), leftPeers(), eventThreadId( 0 ), wrongThreadEvents( 0 ), expectedThreadId( 0 )
+        , localPeerId( 0 ), closedReason( 0 ), joinFailedText(), appLog(), leftPeers(), eventThreadId( 0 ), wrongThreadEvents( 0 ), expectedThreadId( 0 )
     {}
 
     virtual ~CSessionRecorder() { SignalUpcomingObserverDestruction(); }
@@ -117,6 +119,7 @@ class CSessionRecorder : public CORE::CObserver
     UInt32 appMessages;
     UInt32 localPeerId;
     UInt32 closedReason;
+    CORE::CString joinFailedText;
     TStringVector appLog;
     GUCEF::vector< UInt32 > leftPeers;
     TThreadId eventThreadId;
@@ -143,7 +146,10 @@ class CSessionRecorder : public CORE::CObserver
         }
         else
         if ( DRN::CDRNSession::JoinFailedEvent == eventid )
+        {
+            joinFailedText = static_cast< CORE::TCloneableString* >( eventdata )->GetData();
             ++joinFailed;
+        }
         else
         if ( DRN::CDRNSession::MemberJoinedEvent == eventid )
             ++memberJoined;
@@ -224,10 +230,11 @@ JoinSorted( TStringVector values )
 /**
  *  The same scenario for every topology: N members join one after the other, every member sends a message to all
  *  and one to the next member, the last member leaves, then the host ends the session.
+ *  @param minors the minor of the protocol that each member speaks, GUCEF_NULL = that of this node
  *  @return a description of what the application of every member saw, empty when a step did not complete
  */
 static CORE::CString
-RunSessionScenario( DRN::TDRNTopology topology, UInt32 peerCount, const CORE::CString& channelType, bool ownThread, CORE::CString& failedStep )
+RunSessionScenario( DRN::TDRNTopology topology, UInt32 peerCount, const CORE::CString& channelType, bool ownThread, CORE::CString& failedStep, const UInt8* minors = GUCEF_NULL )
 {
     GUCEF::vector< DRN::CDRNNode* > nodes;
     GUCEF::vector< DRN::CDRNSession* > sessions;
@@ -243,6 +250,7 @@ RunSessionScenario( DRN::TDRNTopology topology, UInt32 peerCount, const CORE::CS
         settings.echoIntervalMs = 50;
         settings.pulseIntervalMs = 1;
         settings.ownThread = ownThread;
+        settings.protocolMinor = GUCEF_NULL != minors ? minors[ i ] : settings.protocolMinor;
         DRN::CDRNNode* node = GUCEF_NEW DRN::CDRNNode();
         node->SetSettings( settings );
         nodes.push_back( node );
@@ -428,6 +436,84 @@ class CStreamReadCondition : public CTestCondition
 
 /*-------------------------------------------------------------------------*/
 
+/** Lets everybody join, and ends the session when it is asked */
+class CLeavingPolicy : public DRN::CDRNDefaultAccessPolicy
+{
+    public:
+
+    CLeavingPolicy( void ) : DRN::CDRNDefaultAccessPolicy(), session( GUCEF_NULL ) {}
+    virtual ~CLeavingPolicy() {}
+    virtual bool MayJoin( const DRN::CDRNPeerLink& /* link */, const CORE::CString& /* sessionName */ ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        session->Leave();
+        return true;
+    }
+
+    DRN::CDRNSession* session;
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** Ends the session when it hears that a member joined */
+class CLeavingObserver : public CORE::CObserver
+{
+    public:
+
+    CLeavingObserver( void ) : CORE::CObserver(), session( GUCEF_NULL ) {}
+    virtual ~CLeavingObserver() { SignalUpcomingObserverDestruction(); }
+
+    DRN::CDRNSession* session;
+
+    protected:
+
+    virtual void OnNotify( CORE::CNotifier* /* notifier */, const CORE::CEvent& eventid, CORE::CICloneable* /* eventdata */ = GUCEF_NULL ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        if ( DRN::CDRNSession::MemberJoinedEvent == eventid )
+            session->Leave();
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** Counts the members it hears of */
+class CMemberCountingComponent : public DRN::CIDRNSessionComponent
+{
+    public:
+
+    CMemberCountingComponent( void ) : DRN::CIDRNSessionComponent(), joined( 0 ) {}
+    virtual ~CMemberCountingComponent() {}
+    virtual UInt8 GetMessageClass( void ) const GUCEF_VIRTUAL_OVERRIDE { return DRN::DRN_MSGCLASS_RPC; }
+    virtual void OnSessionMessage( DRN::CDRNSession& /* session */, DRN::CDRNPeerLink& /* link */, UInt32 /* fromPeerId */, const DRN::CDRNLinkMessage& /* message */ ) GUCEF_VIRTUAL_OVERRIDE {}
+    virtual void OnSessionTick( DRN::CDRNSession& /* session */, UInt64 /* nodeNow */ ) GUCEF_VIRTUAL_OVERRIDE {}
+    virtual void OnMemberJoined( DRN::CDRNSession& /* session */, UInt32 /* peerId */ ) GUCEF_VIRTUAL_OVERRIDE { ++joined; }
+
+    UInt32 joined;
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** Closes the session when a member is admitted */
+class CClosingPart : public DRN::CIDRNSessionPart
+{
+    public:
+
+    CClosingPart( void ) : DRN::CIDRNSessionPart(), session( GUCEF_NULL ), admitted( 0 ) {}
+    virtual ~CClosingPart() {}
+    virtual bool OnPartMessage( UInt32 /* fromPeerId */, UInt32 /* opcode */, DRN::CDRNWireReader& /* reader */ ) GUCEF_VIRTUAL_OVERRIDE { return true; }
+    virtual void OnPartTick( UInt64 /* nodeNow */ ) GUCEF_VIRTUAL_OVERRIDE {}
+    virtual void OnPartReset( void ) GUCEF_VIRTUAL_OVERRIDE {}
+    virtual void OnMemberAdmitted( UInt32 /* peerId */ ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        ++admitted;
+        DRN::CDRNSessionTestAccess::CloseByVote( *session, "test" );
+    }
+
+    DRN::CDRNSession* session;
+    UInt32 admitted;
+};
+
+/*-------------------------------------------------------------------------*/
+
 /** A session with a host (index 0, peer id 1) and members that join one by one, each on a node of its own */
 class CTestSessionGroup
 {
@@ -484,6 +570,17 @@ class CTestSessionGroup
             if ( !AddMember() )
                 return false;
         return IsComplete();
+    }
+
+    /** The process of a member ends without a word; true when the host lost the link with it */
+    bool Vanish( UInt32 index )
+    {
+        const UInt32 peerId = sessions[ index ]->GetLocalPeerId();
+        DRN::CDRNSessionTestAccess::CutLinks( *sessions[ index ] );
+        nodes[ index ]->Stop();
+        for ( UInt32 i=0; i<1000 && DRN::CDRNSessionTestAccess::IsLinked( *sessions[ 0 ], peerId ); ++i )
+            PumpFor( 10 );
+        return !DRN::CDRNSessionTestAccess::IsLinked( *sessions[ 0 ], peerId );
     }
 
     /** Waits until everybody knows everybody, in a mesh with direct links */
@@ -597,6 +694,52 @@ WriteMember( DRN::CDRNWireWriter& writer, UInt32 peerId, const CORE::CString& en
     writer.WriteString( endpoints );
 }
 
+/** A host that speaks the protocol by hand and answers a JOIN as it likes, with peer id 2 for the new member and 1 for itself */
+class CRawHost
+{
+    public:
+
+    CRawHost( void ) : node(), recorder(), endpoint( LoopbackEndpoint( "tcp", NextTestPort() ) ), member(), session( member.CreateSession() ), sessionRecorder()
+    {
+        recorder.WatchNode( node );
+        sessionRecorder.SubscribeTo( session );
+    }
+
+    ~CRawHost() { recorder.links.clear(); recorder.UnsubscribeAllFromObserver(); member.Stop(); node.Stop(); }
+
+    /** A member joins and gets this answer, with this epoch of the session */
+    bool Answer( UInt64 sessionEpoch )
+    {
+        DRN::CDRNSessionSettings settings;
+        settings.sessionName = "raw host";
+        // the link is ready here first, so that this is said before the node refuses the JOIN
+        if ( !node.Listen( endpoint ) || !session->Join( DRN::CDRNEndpointList( endpoint ), settings ) || !PumpUntil( recorder.operationalCount, 1 ) )
+            return false;
+        CORE::CDynamicBuffer payload;
+        DRN::CDRNWireWriter writer( payload );
+        writer.WriteVarUInt32( DRN::DRN_JOIN_OK );
+        writer.WriteString( CORE::CString::Empty );
+        writer.WriteVarUInt32( 2 );
+        writer.WriteVarUInt32( 0 );
+        writer.WriteUInt8( (UInt8) DRN::DRN_TOPOLOGY_CLIENT_SERVER );
+        writer.WriteVarUInt32( 1 );
+        writer.WriteVarUInt64( sessionEpoch );
+        return Send( DRN::DRN_SESSION_JOINED, writer, payload );
+    }
+
+    bool Send( UInt32 opcode, DRN::CDRNWireWriter& writer, const CORE::CDynamicBuffer& payload )
+    {
+        return recorder.links.back()->Send( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_SESSION, opcode, payload.GetConstBufferPtr(), writer.GetOffset() );
+    }
+
+    DRN::CDRNNode node;
+    CLinkRecorder recorder;
+    DRN::CDRNEndpoint endpoint;
+    DRN::CDRNNode member;
+    DRN::CDRNSession* session;
+    CSessionRecorder sessionRecorder;
+};
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      TESTS                                                              //
@@ -647,6 +790,37 @@ PerformDRNSessionTests( void )
         }
         GUCEF_TESTFW_TESTCASE_END
     }
+
+    GUCEF_TESTFW_TESTCASE( "Sessions: Nodes with and without the features of a link see the same, over udp, tcp and websocket, through the host and over links of their own" )
+    try
+    {
+        REQUIRE_TRUE( EnsureHashCodecPluginLoaded() );
+        static const char* const Channels[] = { "udp", "tcp", "websocket" };
+        CORE::CString failed;
+        const CORE::CString expected = RunSessionScenario( DRN::DRN_TOPOLOGY_CLIENT_SERVER, 3, "udp", false, failed );
+        REQUIRE_TRUE( failed.IsNULLOrEmpty() && !expected.IsNULLOrEmpty() );
+        for ( UInt32 channel=0; channel<3; ++channel )
+        {
+            for ( UInt32 mix=0; mix<8; ++mix )
+            {
+                UInt8 minors[ 3 ];
+                for ( UInt32 i=0; i<3; ++i )
+                    minors[ i ] = 0 != ( mix & ( 1u << i ) ) ? DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES : DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
+                failed = CORE::CString::Empty;
+                ASSERT_TRUE( expected == RunSessionScenario( DRN::DRN_TOPOLOGY_PEER_TO_PEER, 3, Channels[ channel ], false, failed, minors ) );
+                ASSERT_TRUE( failed.IsNULLOrEmpty() );
+                if ( 1 != mix && 6 != mix )
+                    continue;
+                ASSERT_TRUE( expected == RunSessionScenario( DRN::DRN_TOPOLOGY_CLIENT_SERVER, 3, Channels[ channel ], false, failed, minors ) );
+                ASSERT_TRUE( failed.IsNULLOrEmpty() );
+            }
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Sessions: Joining a session that is not there fails, a full session refuses" )
     try
@@ -1292,6 +1466,338 @@ PerformDRNSessionTests( void )
         }
         ASSERT_TRUE( group.CanTalk( 0, 2 ) && group.CanTalk( 2, 1 ) );
         ASSERT_TRUE( 3 == group.sessions[ 2 ]->GetMemberCount() && 0 == group.recorders[ 2 ]->memberLeft );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Sessions: One peer id does not decide how much memory the members take" )
+    try
+    {
+        CTestSessionGroup group;
+        REQUIRE_TRUE( group.Setup( 2 ) );
+        const UInt32 ids[] = { 0x10000, 16 * 1024 * 1024, 0xFFFF };
+        for ( UInt32 i=0; i<3; ++i )
+        {
+            CORE::CDynamicBuffer payload;
+            DRN::CDRNWireWriter added( payload );
+            WriteMember( added, ids[ i ], CORE::CString::Empty );
+            ASSERT_TRUE( group.SendRaw( 0, 2, DRN::DRN_SESSION_MEMBER_ADDED, added, payload ) );
+            DRN::CDRNWireWriter list( payload );
+            list.WriteVarUInt32( 1 );
+            WriteMember( list, ids[ i ], CORE::CString::Empty );
+            ASSERT_TRUE( group.SendRaw( 0, 2, DRN::DRN_SESSION_MEMBER_LIST, list, payload ) );
+            PumpFor( 100 );
+            ASSERT_TRUE( DRN::CDRNSessionTestAccess::GetMemberSlotCount( *group.sessions[ 1 ] ) <= ( 2 == i ? 0x10000u : 16u ) );
+            ASSERT_TRUE( ( 2 == i ? 3u : 2u ) == group.sessions[ 1 ]->GetMemberCount() );
+        }
+        ASSERT_TRUE( group.CanTalk( 0, 1 ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Sessions: Texts about members have a limit" )
+    try
+    {
+        CTestSessionGroup group;
+        REQUIRE_TRUE( group.Setup( 2 ) );
+        CORE::CString large( "n" );
+        while ( large.Length() < 100000 )
+            large += CORE::CString( large );
+        CORE::CDynamicBuffer payload;
+        DRN::CDRNWireWriter list( payload );
+        list.WriteVarUInt32( 1 );
+        list.WriteVarUInt32( 7 );
+        list.WriteString( large );
+        list.WriteString( large );
+        ASSERT_TRUE( group.SendRaw( 0, 2, DRN::DRN_SESSION_MEMBER_LIST, list, payload ) );
+        DRN::CDRNWireWriter added( payload );
+        added.WriteVarUInt32( 8 );
+        added.WriteString( large );
+        added.WriteString( large );
+        ASSERT_TRUE( group.SendRaw( 0, 2, DRN::DRN_SESSION_MEMBER_ADDED, added, payload ) );
+        CAllCondition members( group.sessions, group.recorders, CAllCondition::MEMBERS, 4, 1, 1 );
+        ASSERT_TRUE( PumpUntil( members ) );
+        DRN::TDRNSessionMemberInfoVector infos;
+        group.sessions[ 1 ]->GetMembers( infos );
+        ASSERT_TRUE( 4 == infos.size() );
+        for ( UInt32 i=0; i<infos.size(); ++i )
+            ASSERT_TRUE( infos[ i ].nodeId.Length() <= DRN::CDRNMeshLinks::MaxNodeIdSize );
+
+        // and what a new member says of itself
+        CRawSessionEnd raw;
+        REQUIRE_TRUE( raw.Connect( group.endpoints[ 0 ] ) );
+        DRN::CDRNWireWriter join( payload );
+        join.WriteString( "group" );
+        join.WriteVarUInt32( 0 );
+        join.WriteVarUInt32( 0 );
+        join.WriteString( large );
+        join.WriteString( large );
+        raw.link->Send( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_SESSION, DRN::DRN_SESSION_JOIN, payload.GetConstBufferPtr(), join.GetOffset() );
+        CAllCondition joined( group.sessions, group.recorders, CAllCondition::MEMBERS, 3, 0, 0 );
+        ASSERT_TRUE( PumpUntil( joined ) );
+        group.sessions[ 0 ]->GetMembers( infos );
+        for ( UInt32 i=0; i<infos.size(); ++i )
+            ASSERT_TRUE( infos[ i ].nodeId.Length() <= DRN::CDRNMeshLinks::MaxNodeIdSize );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Sessions: A list of members that breaks off is no list" )
+    try
+    {
+        for ( UInt32 kind=0; kind<4; ++kind )
+        {
+            CRawHost host;
+            REQUIRE_TRUE( host.Answer( 0 ) );
+            CORE::CDynamicBuffer payload;
+            DRN::CDRNWireWriter list( payload );
+            if ( kind > 0 )
+                list.WriteVarUInt32( 1 == kind ? 3 : 2 == kind ? GUCEF_UINT32MAX : 2 );
+            for ( UInt32 i=0; i<2 && kind > 0; ++i )
+                WriteMember( list, 1 + 2 * i, CORE::CString::Empty );
+            ASSERT_TRUE( host.Send( DRN::DRN_SESSION_MEMBER_LIST, list, payload ) );
+            if ( 3 == kind )
+            {
+                // a whole one, for comparison
+                ASSERT_TRUE( PumpUntil( host.sessionRecorder.joined, 1 ) );
+                ASSERT_TRUE( 3 == host.session->GetMemberCount() );
+                continue;
+            }
+            ASSERT_TRUE( PumpUntil( host.sessionRecorder.joinFailed, 1 ) );
+            ASSERT_TRUE( host.sessionRecorder.joinFailedText == "the list of members is damaged" );
+            ASSERT_TRUE( 0 == host.sessionRecorder.joined && 0 == host.sessionRecorder.memberJoined );
+            ASSERT_FALSE( host.session->IsActive() );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Sessions: A host with an epoch that cannot be is not joined" )
+    try
+    {
+        const UInt64 epochs[] = { GUCEF_UINT64MAX / 2, GUCEF_UINT64MAX / 2 + 2, 1000000, 0 - (UInt64) 1000000 };
+        for ( UInt32 i=0; i<4; ++i )
+        {
+            CRawHost host;
+            REQUIRE_TRUE( host.Answer( epochs[ i ] ) );
+            if ( i < 2 )
+            {
+                ASSERT_TRUE( PumpUntil( host.sessionRecorder.joinFailed, 1 ) );
+                ASSERT_TRUE( host.sessionRecorder.joinFailedText == "an answer of the host that cannot be" );
+                continue;
+            }
+            CORE::CDynamicBuffer payload;
+            DRN::CDRNWireWriter list( payload );
+            list.WriteVarUInt32( 0 );
+            ASSERT_TRUE( host.Send( DRN::DRN_SESSION_MEMBER_LIST, list, payload ) );
+            ASSERT_TRUE( PumpUntil( host.sessionRecorder.joined, 1 ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Sessions: What is passed on for a member that is too slow does not pile up" )
+    try
+    {
+        CTestSessionGroup group;
+        group.channelType = "lossy-udp";
+        group.nodeSettings.linkTimeoutMs = 120000;
+        group.sessionSettings.topology = DRN::DRN_TOPOLOGY_CLIENT_SERVER;
+        REQUIRE_TRUE( group.Setup( 3 ) );
+        CDRNLossyChannel::SetBlocked( group.endpoints[ 0 ].GetPort(), group.endpoints[ 2 ].GetPort(), true );
+        CDRNLossyChannel::SetBlocked( group.endpoints[ 2 ].GetPort(), group.endpoints[ 0 ].GetPort(), true );
+        CORE::CDynamicBuffer block;
+        block.SetDataSize( 65536 );
+        memset( block.GetBufferPtr(), 7, 65536 );
+        DRN::CDRNPeerLinkPtr slow = group.sessions[ 0 ]->GetLinkToMember( 3 );
+        REQUIRE_TRUE( !slow.IsNULL() );
+        const UInt32 blocks = 240;      // 15 MiB, twice as much as may wait
+        for ( UInt32 i=0; i<blocks; ++i )
+        {
+            // to all, so that the host sees how far it is
+            ASSERT_TRUE( group.sessions[ 1 ]->SendAppMessage( 0, DRN::DRN_LANE_RELIABLE_ORDERED, block ) );
+            if ( 0 == i % 16 )
+                PumpUntil( group.recorders[ 0 ]->appMessages, i, 30000 );
+        }
+        ASSERT_TRUE( PumpUntil( group.recorders[ 0 ]->appMessages, blocks, 60000 ) );
+        ASSERT_TRUE( slow->GetKeptSendBytes() <= 9 * 1024 * 1024 );
+        CDRNLossyChannel::ClearBlocked();
+        ASSERT_TRUE( group.CanTalk( 1, 0 ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    CDRNLossyChannel::ClearBlocked();
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Sessions: The access policy ends the session while it is asked about a member" )
+    try
+    {
+        CLeavingPolicy policy;
+        CTestSessionGroup group;
+        REQUIRE_TRUE( group.Setup( 1 ) );
+        policy.session = group.sessions[ 0 ];
+        group.nodes[ 0 ]->SetAccessPolicy( &policy );
+        UInt32 last = group.AddNode();
+        REQUIRE_TRUE( group.sessions[ last ]->Join( DRN::CDRNEndpointList( group.endpoints[ 0 ] ), group.sessionSettings ) );
+        REQUIRE_TRUE( PumpUntil( group.recorders[ 0 ]->closed, 1 ) );
+        PumpFor( 300 );
+        ASSERT_FALSE( group.sessions[ 0 ]->IsActive() );
+        ASSERT_TRUE( 0 == group.sessions[ 0 ]->GetMemberCount() );
+        ASSERT_TRUE( 0 == group.recorders[ 0 ]->memberJoined );
+        ASSERT_TRUE( 0 == group.recorders[ last ]->joined );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Sessions: The application ends the session when it hears of a new member" )
+    try
+    {
+        CLeavingObserver observer;
+        CMemberCountingComponent component;
+        CTestSessionGroup group;
+        REQUIRE_TRUE( group.Setup( 1 ) );
+        observer.session = group.sessions[ 0 ];
+        observer.SubscribeTo( group.sessions[ 0 ] );
+        REQUIRE_TRUE( group.sessions[ 0 ]->RegisterComponent( &component ) );
+        UInt32 last = group.AddNode();
+        REQUIRE_TRUE( group.sessions[ last ]->Join( DRN::CDRNEndpointList( group.endpoints[ 0 ] ), group.sessionSettings ) );
+        REQUIRE_TRUE( PumpUntil( group.recorders[ 0 ]->closed, 1 ) );
+        PumpFor( 100 );
+        ASSERT_FALSE( group.sessions[ 0 ]->IsActive() );
+        ASSERT_TRUE( 0 == component.joined );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Sessions: The session ends while a member is admitted" )
+    try
+    {
+        CClosingPart part;
+        CMemberCountingComponent component;
+        CTestSessionGroup group;
+        group.sessionSettings.leaderElection.enabled = true;
+        REQUIRE_TRUE( group.Setup( 1 ) );
+        part.session = group.sessions[ 0 ];
+        DRN::CIDRNSessionPart* old = DRN::CDRNSessionTestAccess::SwapPart( *group.sessions[ 0 ], DRN::DRN_SESSION_SUSPECT, &part );
+        REQUIRE_TRUE( GUCEF_NULL != old );
+        REQUIRE_TRUE( group.sessions[ 0 ]->RegisterComponent( &component ) );
+        UInt32 last = group.AddNode();
+        bool isJoining = group.sessions[ last ]->Join( DRN::CDRNEndpointList( group.endpoints[ 0 ] ), group.sessionSettings );
+        bool isClosed = isJoining && PumpUntil( group.recorders[ 0 ]->closed, 1 );
+        PumpFor( 100 );
+        DRN::CDRNSessionTestAccess::SwapPart( *group.sessions[ 0 ], DRN::DRN_SESSION_SUSPECT, old );
+        ASSERT_TRUE( isClosed && 1 == part.admitted );
+        ASSERT_TRUE( 0 == group.recorders[ 0 ]->memberJoined );
+        ASSERT_TRUE( 0 == component.joined );
+        ASSERT_TRUE( 0 == group.sessions[ 0 ]->GetMemberCount() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Sessions: Members that join and vanish at once do not fill the session" )
+    try
+    {
+        CTestSessionGroup group;
+        group.sessionSettings.leaderElection.enabled = true;
+        group.sessionSettings.maxMembers = 5;
+        group.sessionSettings.leaderElection.askAfterMs = 3000;
+        REQUIRE_TRUE( group.Setup( 3 ) );
+        UInt32 firstPeerId = 0;
+        for ( UInt32 i=0; i<6; ++i )
+        {
+            REQUIRE_TRUE( group.AddMember() );
+            PumpFor( 0 == i ? 200 : 400 );
+            if ( 0 == i )
+                firstPeerId = group.sessions.back()->GetLocalPeerId();
+            REQUIRE_TRUE( group.Vanish( (UInt32) group.sessions.size() - 1 ) );
+        }
+        REQUIRE_TRUE( group.AddMember() );
+        // the first of those that vanished is a member and has the time to come back, the others never were in the roster
+        ASSERT_TRUE( 5 == group.sessions[ 0 ]->GetMemberCount() );
+        ASSERT_TRUE( 0 != firstPeerId && group.sessions[ 0 ]->HasMember( firstPeerId ) );
+        for ( UInt32 i=0; i<group.recorders[ 0 ]->leftPeers.size(); ++i )
+            ASSERT_TRUE( firstPeerId != group.recorders[ 0 ]->leftPeers[ i ] );
+        const UInt32 lastPeerId = group.sessions.back()->GetLocalPeerId();
+        UInt64 end = DRN::CDRNClock::NowInMilliseconds() + 10000;
+        bool isNamed = false;
+        while ( !isNamed && DRN::CDRNClock::NowInMilliseconds() < end )
+        {
+            PumpFor( 20 );
+            MT::CScopeMutex lock( group.nodes[ 0 ]->GetLock() );
+            const DRN::CDRNLeaderRoster& roster = DRN::CDRNSessionTestAccess::GetRosterService( *group.sessions[ 0 ] ).GetRoster();
+            isNamed = GUCEF_NULL != roster.FindMember( lastPeerId ) && GUCEF_NULL != roster.FindMember( firstPeerId );
+        }
+        ASSERT_TRUE( isNamed );
+        CAllCondition others( group.sessions, group.recorders, CAllCondition::MEMBERS, 5, 1, 2 );
+        ASSERT_TRUE( PumpUntil( others ) );
+        ASSERT_TRUE( group.CanTalk( 0, (UInt32) group.sessions.size() - 1 ) );
+        PumpFor( 200 );
+        ASSERT_TRUE( 5 == group.sessions[ 1 ]->GetMemberCount() && 5 == group.sessions[ 2 ]->GetMemberCount() );
+        ASSERT_TRUE( group.sessions[ 0 ]->IsSequencer() && 0 == group.recorders[ 0 ]->closed );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Sessions: Members that were there for a while stay when they are lost and another one joins" )
+    try
+    {
+        CTestSessionGroup group;
+        group.sessionSettings.leaderElection.enabled = true;
+        group.sessionSettings.leaderElection.askAfterMs = 300;
+        REQUIRE_TRUE( group.Setup( 5 ) );
+        PumpFor( 1000 );
+        REQUIRE_TRUE( group.Vanish( 3 ) && group.Vanish( 4 ) );
+        REQUIRE_TRUE( group.AddMember() );
+        ASSERT_TRUE( 6 == group.sessions[ 0 ]->GetMemberCount() );
+        ASSERT_TRUE( group.recorders[ 0 ]->leftPeers.empty() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Sessions: A session with a leader election has as many members as a roster" )
+    try
+    {
+        CTestSessionGroup group;
+        group.sessionSettings.leaderElection.enabled = true;
+        REQUIRE_TRUE( group.Setup( 2 ) );
+        const UInt32 before = DRN::CDRNSessionTestAccess::SetMemberCount( *group.sessions[ 0 ], DRN::DRN_MAX_ROSTER_MEMBERS );
+        UInt32 last = group.AddNode();
+        ASSERT_TRUE( group.sessions[ last ]->Join( DRN::CDRNEndpointList( group.endpoints[ 0 ] ), group.sessionSettings ) );
+        ASSERT_TRUE( PumpUntil( group.recorders[ last ]->joinFailed, 1 ) );
+        DRN::CDRNSessionTestAccess::SetMemberCount( *group.sessions[ 0 ], before );
+        ASSERT_TRUE( group.AddMember() );
     }
     catch ( ... )
     {

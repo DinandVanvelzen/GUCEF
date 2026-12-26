@@ -116,6 +116,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNLossRecovery
      */
     void Reset( UInt32 firstSequence, UInt32 maxAckDelayUs, UInt32 minTimeoutUs );
 
+    /** Makes room for so many packets under way at once. More take more by themselves */
+    void Reserve( UInt32 packets );
+
     /** The same values, changed while running */
     void SetTimes( UInt32 maxAckDelayUs, UInt32 minTimeoutUs );
 
@@ -145,10 +148,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNLossRecovery
      *  one of sequences before the first one: others may have sent those. An empty one is allowed: the sample then has
      *  what was declared lost since the last one.
      *  @param sample what it says about the path, filled always
+     *  @param isComplete false: it may leave out packets that arrived, so nothing is lost because of it
      *  @return false when it names a sequence that was never sent: nothing of it is taken, the link has to close with
      *          DRN_LINKREASON_PROTOCOL_ERROR
      */
-    bool OnAcknowledged( UInt64 now, const CDRNAckRanges& ranges, CDRNDeliverySample& sample );
+    bool OnAcknowledged( UInt64 now, const CDRNAckRanges& ranges, CDRNDeliverySample& sample, bool isComplete = true );
 
     /** The next packet that arrived, once each; also one that was declared lost before: its messages need not go again */
     bool TakeAcknowledged( UInt32& sequence );
@@ -175,12 +179,16 @@ class GUCEF_DRN_EXPORT_CPP CDRNLossRecovery
     /** When TakeLost(), TakeProbes() or TakePersistentLoss() have something to give at the latest; DRN_TIME_NEVER = nothing is due */
     UInt64 GetNextTime( void ) const;
 
+    /** On the present path: what left on an earlier one takes no room on it */
     UInt64 GetBytesInFlight( void ) const;
 
     UInt32 GetPacketsInFlight( void ) const;
 
     /** Nothing was acknowledged for so long that another packet pushes out the oldest: better send only probes */
     bool IsFull( void ) const;
+
+    /** A packet that left before the one with this sequence is neither acknowledged nor lost */
+    bool IsAnyInFlightBefore( UInt32 sequence ) const;
 
     /** Round trip times in microseconds, 0 = nothing measured yet */
     UInt32 GetSmoothedRtt( void ) const;
@@ -244,6 +252,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNLossRecovery
     void SkipSettled( void );
     UInt32 FindNotAcknowledged( UInt32 sequence );
     bool WereAllSent( const CDRNAckRanges& ranges );
+    void LeaveFlight( const CSentPacket& packet );
+
     void Acknowledge( CSentPacket& packet, UInt32 newestBefore, CDRNDeliverySample& sample );
     void OnNotLost( const CSentPacket& packet, UInt32 newestBefore );
     void MeasureRtt( UInt64 now, const CSentPacket& packet, UInt32 ackDelayUs, CDRNDeliverySample& sample );
@@ -274,7 +284,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNLossRecovery
     UInt32 m_lostRead;
     UInt32 m_maxAckDelayUs;
     UInt32 m_minTimeoutUs;
-    UInt64 m_bytesInFlight;
+    UInt64 m_bytesInFlight;             /**< on the present path */
     UInt32 m_packetsInFlight;
     UInt32 m_smoothedRttUs;
     UInt32 m_latestRttUs;

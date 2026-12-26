@@ -76,11 +76,14 @@ static const UInt8 PolicyEncodingVersion = 2;
 /** The encoding version of a policy with allowPublicItems: version 2 and two bytes after the anomaly thresholds */
 static const UInt8 PolicyEncodingVersionPublicItems = 3;
 
+const UInt32 CDRNPolicyLimits::DefaultMaxFragmentGroups;
+const UInt32 CDRNPolicyLimits::OldDefaultMaxFragmentGroups;
+
 static const UInt32 DefaultMaxGridKeys = 65536;
 static const UInt32 DefaultMaxRelayRealms = 1024;
 
-/** The message size the proposed limit on messages is made for: that of a datagram */
-static const UInt32 BytesPerProposedMessage = DRN_DEFAULT_DATAGRAM_SIZE;
+/** The size of message the proposed limit on messages is made for: one that fills a datagram, with room for the headers */
+static const UInt32 BytesPerProposedMessage = 1000;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -248,12 +251,22 @@ CDRNPolicyLimits::CDRNPolicyLimits( void )
     , sustainedLimitSeconds( 5 )
     , maxPendingHandshakes( 256 )
     , maxHandshakesPerAddressPerMinute( 120 )
-    , maxFragmentGroups( 64 )
+    , maxFragmentGroups( DefaultMaxFragmentGroups )
     , maxFragmentBytes( 32 * 1024 * 1024 )
     , maxGridKeys( DefaultMaxGridKeys )
     , maxRelayRealms( DefaultMaxRelayRealms )
+    , maxSendBacklogBytes( 64 * 1024 * 1024 )
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNPolicyLimits::GetPeerFragmentGroups( bool peerHasLinkFeatures ) const
+{GUCEF_TRACE;
+
+    return DefaultMaxFragmentGroups == maxFragmentGroups && !peerHasLinkFeatures ? OldDefaultMaxFragmentGroups : maxFragmentGroups;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -272,7 +285,8 @@ CDRNPolicyLimits::operator==( const CDRNPolicyLimits& other ) const
            maxFragmentGroups == other.maxFragmentGroups                                 &&
            maxFragmentBytes == other.maxFragmentBytes                                   &&
            maxGridKeys == other.maxGridKeys                                             &&
-           maxRelayRealms == other.maxRelayRealms;
+           maxRelayRealms == other.maxRelayRealms &&
+           maxSendBacklogBytes == other.maxSendBacklogBytes;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -408,8 +422,11 @@ CDRNSecurityPolicy::SetLimitsForReceiveRate( UInt32 bytesPerSecond )
 
     const CDRNPolicyLimits defaultLimits;
     const CDRNAnomalyThresholds defaultThresholds;
-    const UInt32 messages = ( bytesPerSecond - 1 ) / BytesPerProposedMessage + 1;
-    limits.maxBytesPerSecond = bytesPerSecond;
+
+    // a sender stays a tenth below the limits of its peer, and what it repeats counts as well
+    const UInt32 bytes = bytesPerSecond < GUCEF_UINT32MAX - bytesPerSecond / 4 ? bytesPerSecond + bytesPerSecond / 4 : GUCEF_UINT32MAX;
+    const UInt32 messages = ( bytes - 1 ) / BytesPerProposedMessage + 1;
+    limits.maxBytesPerSecond = bytes;
     limits.maxMessagesPerSecond = messages > defaultLimits.maxMessagesPerSecond ? messages : defaultLimits.maxMessagesPerSecond;
     if ( 0 != anomalies.floodPacketsPerSecond )
         anomalies.floodPacketsPerSecond = 2 * messages > defaultThresholds.floodPacketsPerSecond ? 2 * messages : defaultThresholds.floodPacketsPerSecond;
@@ -544,7 +561,8 @@ CDRNSecurityPolicy::IsWeakerThan( const CDRNSecurityPolicy& minimum, CORE::CStri
            IsLimitWeaker( limits.maxFragmentGroups, minimumLimits.maxFragmentGroups, "maxFragmentGroups", why ) ||
            IsLimitWeaker( limits.maxFragmentBytes, minimumLimits.maxFragmentBytes, "maxFragmentBytes", why ) ||
            IsLimitWeaker( limits.maxGridKeys, minimumLimits.maxGridKeys, "maxGridKeys", why ) ||
-           IsLimitWeaker( limits.maxRelayRealms, minimumLimits.maxRelayRealms, "maxRelayRealms", why );
+           IsLimitWeaker( limits.maxRelayRealms, minimumLimits.maxRelayRealms, "maxRelayRealms", why ) ||
+           IsLimitWeaker( limits.maxSendBacklogBytes, minimumLimits.maxSendBacklogBytes, "maxSendBacklogBytes", why );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -744,7 +762,7 @@ CDRNSecurityPolicy::GetCanonicalEncoding( CORE::CDynamicBuffer& encoding ) const
     writer.WriteVarUInt32( limits.sustainedLimitSeconds );
     writer.WriteVarUInt32( limits.maxPendingHandshakes );
     writer.WriteVarUInt32( limits.maxHandshakesPerAddressPerMinute );
-    writer.WriteVarUInt32( limits.maxFragmentGroups );
+    writer.WriteVarUInt32( limits.GetPeerFragmentGroups( false ) );
     writer.WriteVarUInt32( limits.maxFragmentBytes );
 
     writer.WriteVarUInt32( anomalies.clockDriftPercent );
@@ -775,12 +793,20 @@ CDRNSecurityPolicy::GetCanonicalEncoding( CORE::CDynamicBuffer& encoding ) const
         }
     }
 
-    // the limits of grids and relays, after the denied ciphers; with their defaults the encoding is that of the versions before
+    // the limits of grids and relays, after the denied ciphers; with their defaults the encoding is that of the versions before.
+    // maxSendBacklogBytes is left out: it is the memory a node gives its own links, and nothing the other end agrees to
     if ( DefaultMaxGridKeys != limits.maxGridKeys || DefaultMaxRelayRealms != limits.maxRelayRealms )
     {
         writer.WriteUInt8( 3 );
         writer.WriteVarUInt32( limits.maxGridKeys );
         writer.WriteVarUInt32( limits.maxRelayRealms );
+    }
+
+    // above, this number stands for the default: chosen, it is another policy
+    if ( CDRNPolicyLimits::OldDefaultMaxFragmentGroups == limits.maxFragmentGroups )
+    {
+        writer.WriteUInt8( 4 );
+        writer.WriteVarUInt32( limits.maxFragmentGroups );
     }
 }
 
@@ -850,6 +876,7 @@ CDRNSecurityPolicy::SaveConfig( CORE::CDataNode& cfg ) const
     totalSuccess = limitsNode->SetAttribute( "maxFragmentBytes", limits.maxFragmentBytes ) && totalSuccess;
     totalSuccess = limitsNode->SetAttribute( "maxGridKeys", limits.maxGridKeys ) && totalSuccess;
     totalSuccess = limitsNode->SetAttribute( "maxRelayRealms", limits.maxRelayRealms ) && totalSuccess;
+    totalSuccess = limitsNode->SetAttribute( "maxSendBacklogBytes", limits.maxSendBacklogBytes ) && totalSuccess;
 
     CORE::CDataNode* anomaliesNode = cfg.FindOrAddChild( "Anomalies" );
     if ( GUCEF_NULL == anomaliesNode )
@@ -924,6 +951,7 @@ CDRNSecurityPolicy::LoadConfig( const CORE::CDataNode& cfg )
         limits.maxFragmentBytes = limitsNode->GetAttributeValueOrChildValueByName( "maxFragmentBytes" ).AsUInt32( limits.maxFragmentBytes, true );
         limits.maxGridKeys = limitsNode->GetAttributeValueOrChildValueByName( "maxGridKeys" ).AsUInt32( limits.maxGridKeys, true );
         limits.maxRelayRealms = limitsNode->GetAttributeValueOrChildValueByName( "maxRelayRealms" ).AsUInt32( limits.maxRelayRealms, true );
+        limits.maxSendBacklogBytes = limitsNode->GetAttributeValueOrChildValueByName( "maxSendBacklogBytes" ).AsUInt32( limits.maxSendBacklogBytes, true );
     }
 
     const CORE::CDataNode* anomaliesNode = cfg.FindChild( "Anomalies" );

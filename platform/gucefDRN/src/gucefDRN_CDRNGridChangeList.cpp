@@ -247,6 +247,15 @@ CDRNGridChangeList::KeepList( const CDRNGridChangeList& other )
 /*-------------------------------------------------------------------------*/
 
 bool
+CDRNGridChangeList::IsSame( const CDRNGridChangeList& other ) const
+{GUCEF_TRACE;
+
+    return m_count == other.m_count && m_size == other.m_size && ( 0 == m_count || 0 == memcmp( &m_bits[ 0 ], &other.m_bits[ 0 ], m_bits.size() * sizeof( UInt64 ) ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CDRNGridChangeList::HasOther( const CDRNGridChangeList& except ) const
 {GUCEF_TRACE;
 

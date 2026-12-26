@@ -62,7 +62,7 @@ static const UInt32 DRN_MIN_PACKETS_PER_ROUND       = 2;
 /** Who goes first when a link cannot send everything that waits */
 enum TDRNSendClass
 {
-    DRN_SENDCLASS_CONTROL       = 0,    /**< link and session messages, lockstep: before all others */
+    DRN_SENDCLASS_CONTROL       = 0,    /**< link and session messages, lockstep: before all others. It has no shares: while more reliable messages of it wait than can leave, unreliable ones of it wait behind them */
     DRN_SENDCLASS_INTERACTIVE   = 1,    /**< RPC, reliable grid keys, application messages */
     DRN_SENDCLASS_STATE         = 2,    /**< grid deltas, streams */
     DRN_SENDCLASS_BACKGROUND    = 3,    /**< transfers of files and resources: a small share and what the others leave */

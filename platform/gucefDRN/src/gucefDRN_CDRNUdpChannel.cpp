@@ -276,6 +276,9 @@ CDRNUdpChannel::Connect( const CDRNEndpoint& remote )
 
     m_socket->SetDontFragment( m_dontFragment );
     m_socket->SetOsLevelSocketSendBufferSize( CDRNUdpSendBatch::SocketSendBufferSize );
+    const UInt32 receiveBufferSize = remote.GetParams().GetValueAlways( "receiveBuffer", CORE::CVariant( CDRNUdpChannelListener::DefaultReceiveBufferSize ) ).AsUInt32( CDRNUdpChannelListener::DefaultReceiveBufferSize );
+    if ( 0 != receiveBufferSize )
+        m_socket->SetOsLevelSocketReceiveBufferSize( receiveBufferSize );
 
     if ( !m_socket->IsActive() && !m_socket->Open( COMCORE::CIPAddress::GetAny( address.GetFamily() ) ) )
     {

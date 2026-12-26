@@ -62,7 +62,8 @@ namespace DRN {
  *  divided by its weight, are counted, and the class that is furthest behind goes next among those whose message fits.
  *  So the shares hold whatever the sizes of the messages, a class whose message does not fit keeps its turn, and nobody
  *  starves. A class that had nothing waiting starts again where the others are, at most one packet ahead of them: a
- *  share that was not used is not saved up.
+ *  share that was not used is not saved up. Room that the class whose turn it is has no use for goes to one whose message
+ *  fits; that puts it back by two packets of its share at most, however long it goes on.
  */
 class GUCEF_DRN_EXPORT_CPP CDRNSendScheduler
 {
@@ -101,7 +102,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNSendScheduler
     UInt32 m_waiting[ DRN_SENDCLASS_COUNT ];
     UInt64 m_served[ DRN_SENDCLASS_COUNT ];     /**< bytes per weight, scaled: how far the class is */
     UInt64 m_bytesSent[ DRN_SENDCLASS_COUNT ];
-    UInt64 m_position;                          /**< how far the class was that sent last */
+    UInt64 m_position;                          /**< how far the class furthest behind was when something was sent last */
     UInt32 m_packetRoom;                        /**< the most room SelectNext() was given */
 };
 

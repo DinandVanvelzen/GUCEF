@@ -2050,6 +2050,33 @@ TestListenerSockets( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Channels: the receive buffer of a udp channel that connects is that of a listener, and a setting of its endpoint" )
+    try
+    {
+        for ( UInt32 isSet=0; isSet<2; ++isSet )
+        {
+            const UInt16 port = NextTestPort();
+            CUdpPair pair;
+            const CORE::CString params( 0 != isSet ? "?receiveBuffer=100000" : "" );
+            REQUIRE_TRUE( pair.Setup( LoopbackEndpoint( "udp", port, params ), LoopbackEndpoint( "udp", port, params ) ) );
+            REQUIRE_TRUE( pair.Exchange() && GUCEF_NULL != pair.Accepted() );
+            const int fd = FindSocket( AF_INET, SOCK_DGRAM, pair.Accepted()->GetRemoteEndpoint().GetPort() );
+            int size = 0;
+            socklen_t sizeSize = sizeof( size );
+            REQUIRE_TRUE( fd >= 0 && 0 == getsockopt( fd, SOL_SOCKET, SO_RCVBUF, &size, &sizeSize ) );
+            int listenerSize = 0;
+            sizeSize = sizeof( listenerSize );
+            const int listenerFd = FindSocket( AF_INET, SOCK_DGRAM, port );
+            REQUIRE_TRUE( listenerFd >= 0 && listenerFd != fd && 0 == getsockopt( listenerFd, SOL_SOCKET, SO_RCVBUF, &listenerSize, &sizeSize ) );
+            ASSERT_TRUE( size == listenerSize );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Channels: a udp listener which loses one of its sockets tells it and opens it again" )
     NEEDS_IPV6;
     try

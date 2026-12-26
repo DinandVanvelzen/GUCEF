@@ -53,31 +53,31 @@ namespace DRN {
 class CDRNPeerLink;
 
 /**
- *  How many chunks a bulk transfer may have under way, unacknowledged, on a link.
+ *  Whether a bulk transfer queues another chunk on a link.
  *
- *  A link that reports how much it can have under way gets as many chunks as that holds. One that reports nothing has
- *  no control of its rate: it gets a fixed, small number, since more would flood a slow line. That is what this class
- *  reports of every link; a derived class reports what it knows of its links, see
+ *  A link that controls its rate says how many bytes are worth keeping on it (CDRNPeerLink::GetFileAllowance()): chunks are
+ *  added until so much is kept, all transfers over the link and the messages beside them together. One that does not gets a
+ *  fixed, small number of packets, since more would flood a slow line. A derived class can report another allowance, see
  *  CDRNBulkTransferManager::SetTransferWindow(). The limits a peer sets on what it receives are kept by the link.
  */
 class GUCEF_DRN_EXPORT_CPP CDRNTransferWindow
 {
     public:
 
-    /** Chunks under way on a link that reports no allowance */
-    static const UInt32 ChunksWithoutAllowance = 64;
+    /** Packets that are not acknowledged on a datagram link that reports no allowance */
+    static const UInt32 PacketsWithoutAllowance = 64;
 
-    /**
-     *  @param sendAllowance bytes the link can have under way, 0 = it reports none
-     *  @return chunks of CDRNBulkTransfer::ChunkSize bytes, at least 1 and at most what a reliable lane holds
-     */
-    static UInt32 GetMaxUnackedChunks( UInt64 sendAllowance );
+    /** Bytes waiting to be sent on a link that reports no allowance: streams have no acknowledgements */
+    static const UInt32 BacklogWithoutAllowance = 1024 * 1024;
+
+    /** @param allowance as GetFileAllowance() gave it */
+    static bool HasRoom( const CDRNPeerLink& link, UInt64 allowance );
 
     CDRNTransferWindow( void );
     virtual ~CDRNTransferWindow();
 
-    /** Bytes the link can have under way, 0 = it reports none. Called under the lock of the node, must not block */
-    virtual UInt64 GetSendAllowance( const CDRNPeerLink& link ) const;
+    /** Bytes that are worth keeping on the link, 0 = it reports none. Called under the lock of the node, must not block */
+    virtual UInt64 GetFileAllowance( const CDRNPeerLink& link ) const;
 
     private:
 

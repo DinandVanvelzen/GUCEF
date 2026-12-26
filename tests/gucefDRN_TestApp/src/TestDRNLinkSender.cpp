@@ -318,7 +318,7 @@ class CWatch
 {
     public:
 
-    DRN::CDRNLinkPlan plan;             /**< of the last Reset() of a sender */
+    DRN::CDRNLinkPlan plan;             /**< of the last Reset() or ApplyPlan() of a sender */
     UInt32 senders;
     UInt32 receivers;
     UInt32 operational;                 /**< calls of SetOperational( true ) */
@@ -329,10 +329,15 @@ class CWatch
     bool makesNoReceiver;
     bool givesUp;                       /**< Tick() of a sender says that the link has to close */
     bool refusesAcknowledgement;
+    UInt32 notSent;                     /**< calls of OnPacketNotSent() */
+    UInt32 notSentTooLarge;
+    bool areAcksAuthenticated;          /**< the last SetAcksAuthenticated() */
+    UInt32 authenticatedBefore;         /**< calls of SetAcksAuthenticated( true ) before SetOperational( true ) */
 
     CWatch( void )
         : plan(), senders( 0 ), receivers( 0 ), operational( 0 ), notOperational( 0 ), pathChanges( 0 ), passes( 0 )
-        , refusesPlan( false ), makesNoReceiver( false ), givesUp( false ), refusesAcknowledgement( false ) {}
+        , refusesPlan( false ), makesNoReceiver( false ), givesUp( false ), refusesAcknowledgement( false )
+        , notSent( 0 ), notSentTooLarge( 0 ), areAcksAuthenticated( false ), authenticatedBefore( 0 ) {}
 };
 
 static CWatch g_watch;
@@ -349,10 +354,30 @@ class CWatchedSender : public DRN::CDRNBalancedLinkSender
         return DRN::CDRNBalancedLinkSender::Reset( now, linkEpoch, plan, receiver, meter ) && !g_watch.refusesPlan;
     }
 
+    virtual void ApplyPlan( const DRN::CDRNLinkPlan& plan ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        g_watch.plan = plan;
+        DRN::CDRNBalancedLinkSender::ApplyPlan( plan );
+    }
+
     virtual void SetOperational( bool isOperational ) GUCEF_VIRTUAL_OVERRIDE
     {
         ++( isOperational ? g_watch.operational : g_watch.notOperational );
         DRN::CDRNBalancedLinkSender::SetOperational( isOperational );
+    }
+
+    virtual void SetAcksAuthenticated( bool areAuthenticated ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        g_watch.areAcksAuthenticated = areAuthenticated;
+        if ( areAuthenticated && 0 == g_watch.operational )
+            ++g_watch.authenticatedBefore;
+        DRN::CDRNBalancedLinkSender::SetAcksAuthenticated( areAuthenticated );
+    }
+
+    virtual bool OnPacketNotSent( UInt64 now, UInt32 maxPacketSize ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        ++( 0 != maxPacketSize ? g_watch.notSentTooLarge : g_watch.notSent );
+        return DRN::CDRNBalancedLinkSender::OnPacketNotSent( now, maxPacketSize );
     }
 
     virtual void OnPathChanged( UInt64 now ) GUCEF_VIRTUAL_OVERRIDE
@@ -438,18 +463,19 @@ class CDirectChannel : public DRN::CIDRNChannel
     DRN::CIDRNLatencyMeter* meter;              /**< not owned, unless GUCEF_NULL the one the link uses */
     UInt32 sent;                                /**< packets */
     UInt32 refused;                             /**< packets larger than a stream takes */
+    bool takesNothing;                          /**< SendPacket() fails */
     GUCEF::vector< UInt32 > sequences;          /**< of the packets, which are not encrypted */
 
     /** As a connection */
-    void SetIsStream( void )
+    void SetIsStream( bool isReliable = true )
     {
-        m_capabilities.isReliable = true;
+        m_capabilities.isReliable = isReliable;
         m_capabilities.isDatagram = false;
         m_capabilities.maxPacketSize = 0;
     }
 
     CDirectChannel( void )
-        : DRN::CIDRNChannel(), other( GUCEF_NULL ), route( 0 ), meter( GUCEF_NULL ), sent( 0 ), refused( 0 ), sequences(), m_capabilities(), m_isConnected( true ), m_queue(), m_pulseGenerator()
+        : DRN::CIDRNChannel(), other( GUCEF_NULL ), route( 0 ), meter( GUCEF_NULL ), sent( 0 ), refused( 0 ), takesNothing( false ), sequences(), m_capabilities(), m_isConnected( true ), m_queue(), m_pulseGenerator()
     {
         m_capabilities.isReliable = false;
         m_capabilities.isDatagram = true;
@@ -471,7 +497,7 @@ class CDirectChannel : public DRN::CIDRNChannel
 
     virtual bool SendPacket( const void* data, UInt32 size ) GUCEF_VIRTUAL_OVERRIDE
     {
-        if ( !m_isConnected || GUCEF_NULL == other )
+        if ( !m_isConnected || GUCEF_NULL == other || takesNothing )
             return false;
         if ( size > DRN::DRN_MAX_STREAM_PACKET_SIZE )
         {
@@ -592,10 +618,10 @@ class CLinkEnds
         ends[ 1 ].channel->other = GUCEF_NULL;
     }
 
-    void SetIsStream( void )
+    void SetIsStream( bool isReliable = true )
     {
-        ends[ 0 ].channel->SetIsStream();
-        ends[ 1 ].channel->SetIsStream();
+        ends[ 0 ].channel->SetIsStream( isReliable );
+        ends[ 1 ].channel->SetIsStream( isReliable );
     }
 
     bool StartAccept( void )
@@ -712,7 +738,7 @@ PerformDRNLinkSenderTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "gucefDRN.LinkSender" );
 
-    GUCEF_TESTFW_TESTCASE( "The halves of the balanced machinery send the packets and hand over the messages they always did" )
+    GUCEF_TESTFW_TESTCASE( "Without a congestion controller the halves of the balanced machinery send packets and hand over messages as pinned here" )
     try
     {
         DRN::CDRNLinkStats all;
@@ -832,6 +858,111 @@ PerformDRNLinkSenderTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "A link tells its sender that acknowledgements are authentic once it works with encryption, and what its channel did not take" )
+    try
+    {
+        for ( UInt32 kind=0; kind<2; ++kind )
+        {
+            RegisterWatchedMachinery();
+            CLinkEnds links;
+            links.settings[ 0 ].plan.machinery = "watched";
+            for ( UInt32 e=0; e<2; ++e )
+                links.settings[ e ].protocolMinor = DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
+            if ( 1 == kind )
+            {
+                ASSERT_TRUE( EnsureCryptoCodecPluginLoaded() );
+                for ( UInt32 e=0; e<2; ++e )
+                {
+                    links.settings[ e ].requireEncryption = true;
+                    links.settings[ e ].haveStaticKey = true;
+                    links.settings[ e ].protocolMinor = DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES;
+                    ASSERT_TRUE( DRN::CDRNCrypto::GenerateKeyAgreementKeyPair( links.settings[ e ].staticPrivateKey, links.settings[ e ].staticPublicKey ) );
+                    links.settings[ e ].ciphers.push_back( "chacha20-poly1305" );
+                }
+            }
+            ASSERT_TRUE( links.Link() );
+            ASSERT_TRUE( ( 1 == kind ) == g_watch.areAcksAuthenticated && 0 == g_watch.authenticatedBefore );
+            const DRN::CDRNPolicyLimits& limits = links.settings[ 0 ].limits;
+            ASSERT_TRUE( 0 != limits.maxMessagesPerSecond && limits.maxMessagesPerSecond == g_watch.plan.peerMessagesPerSecond && limits.maxBytesPerSecond == g_watch.plan.peerBytesPerSecond );
+            ASSERT_TRUE( 0 != limits.maxFragmentGroups && ( 1 == kind ? 512u : 64u ) == g_watch.plan.peerFragmentGroups && limits.maxFragmentBytes == g_watch.plan.peerFragmentBytes );
+
+            links.ends[ 0 ].channel->takesNothing = true;
+            ASSERT_TRUE( links.ends[ 0 ].link->Send( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_APP, 5, "x", 1 ) );
+            links.ends[ 0 ].link->Flush();
+            ASSERT_TRUE( g_watch.notSent > 0 && 0 == g_watch.notSentTooLarge );
+            links.ends[ 0 ].channel->takesNothing = false;
+            UInt64 end = DRN::CDRNClock::NowInMilliseconds() + 5000;
+            while ( 0 == links.ends[ 1 ].messages && DRN::CDRNClock::NowInMilliseconds() < end )
+            {
+                links.Work();
+                MT::ThreadDelay( 1 );
+            }
+            ASSERT_TRUE( 1 == links.ends[ 1 ].messages );
+
+            links.ends[ 0 ].link->Close();
+            ASSERT_FALSE( g_watch.areAcksAuthenticated );
+        }
+        g_watch = CWatch();
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "A link asks for a pulse every millisecond while its pacer holds back what is due before the next pass, and lets go of it" )
+    try
+    {
+        CLinkEnds links;
+        CORE::PulseGeneratorPtr generator = ( GUCEF_NEW CORE::CPulseGenerator() )->CreateSharedPtr();
+        links.ends[ 0 ].channel->SetPulseGenerator( generator );
+        ASSERT_TRUE( links.Link() );
+        links.Work();
+        UInt32 before = generator->GetNrOfPeriodicPulseRequestors();
+
+        // a budget for several links goes to the sender as well
+        DRN::CDRNLinkPlan plan;
+        plan.fixedBytesPerSecond = 200000;
+        DRN::CIDRNCongestionControllerPtr controller( GUCEF_NEW DRN::CDRNFixedController() );
+        controller->Start( 0, plan );
+        DRN::CDRNPathBudget budget;
+        budget.Reset( controller );
+        links.ends[ 0 ].link->SetPathBudget( &budget, budget.AddConnection( 0, DRN::DRN_UNLIMITED, 25000, true ) );
+        ASSERT_TRUE( 200000 == links.ends[ 0 ].link->GetSendRate() );
+        links.ends[ 0 ].link->SetPathBudget( GUCEF_NULL, 0 );
+        ASSERT_TRUE( 200000 != links.ends[ 0 ].link->GetSendRate() );
+
+        links.ends[ 0 ].link->SetMaxSendRate( 1000000 );
+        ASSERT_TRUE( 1000000 >= links.ends[ 0 ].link->GetSendRate() );
+        CORE::CDynamicBuffer payload( 100000, true );
+        payload.Clear( false );
+        payload.SetDataSize( 100000 );
+        ASSERT_TRUE( links.ends[ 0 ].link->Send( DRN::DRN_LANE_RELIABLE_UNORDERED, DRN::DRN_MSGCLASS_APP, 5, payload.GetConstBufferPtr(), 100000 ) );
+        links.Work();
+        ASSERT_TRUE( links.ends[ 0 ].link->GetSendBacklogBytes() > 0 );
+        ASSERT_TRUE( before + 1 == generator->GetNrOfPeriodicPulseRequestors() && 1 == generator->GetRequiredPulseDeltaInMilliSecs() );
+
+        // for a while after the last one was needed, as the next ones are often close
+        UInt64 end = DRN::CDRNClock::NowInMilliseconds() + 5000;
+        while ( links.ends[ 0 ].link->GetSendBacklogBytes() > 0 && DRN::CDRNClock::NowInMilliseconds() < end )
+        {
+            links.Work();
+            MT::ThreadDelay( 1 );
+        }
+        ASSERT_TRUE( before + 1 == generator->GetNrOfPeriodicPulseRequestors() );
+        while ( before != generator->GetNrOfPeriodicPulseRequestors() && DRN::CDRNClock::NowInMilliseconds() < end )
+        {
+            links.Work();
+            MT::ThreadDelay( 5 );
+        }
+        ASSERT_TRUE( before == generator->GetNrOfPeriodicPulseRequestors() );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "The settings of a link hold unless the application set a value of the plan" )
     try
     {
@@ -857,6 +988,36 @@ PerformDRNLinkSenderTests( void )
             ASSERT_TRUE( !g_watch.plan.transportIsReliable && 0 != g_watch.plan.maxPacketSize && settings.firstSequence == g_watch.plan.firstSequence );
         }
         ASSERT_TRUE( "balanced" == DRN::CDRNLinkSettings().plan.machinery );
+
+        // the controller that a machinery proposes is for datagrams: a stream has its own, unless somebody named one
+        // (kind 2: a connection that loses packets, which the link has to measure itself)
+        for ( UInt32 kind=0; kind<3; ++kind )
+        {
+            for ( size_t i=0; i<sizeof( Origins ) / sizeof( Origins[ 0 ] ); ++i )
+            {
+                CLinkEnds links;
+                if ( 0 != kind )
+                    links.SetIsStream( 1 == kind );
+                DRN::CDRNLinkSettings& settings = links.settings[ 1 ];
+                settings.plan.machinery = "watched";
+                settings.plan.controller = "fixed";
+                settings.plan.values.Set( DRN::DRN_PLANVALUE_CONTROLLER, CORE::CString( "fixed" ), Origins[ i ] );
+                ASSERT_TRUE( links.StartAccept() );
+                bool isOfStream = 1 == kind && Origins[ i ] < DRN::DRN_PLANORIGIN_PRESET;
+                ASSERT_TRUE( g_watch.plan.controller == ( isOfStream ? "transport" : "fixed" ) );
+            }
+            static const char* const InCode[] = { "model", "fixed", "none" };
+            for ( UInt32 i=0; i<3; ++i )
+            {
+                CLinkEnds links;
+                if ( 0 != kind )
+                    links.SetIsStream( 1 == kind );
+                links.settings[ 1 ].plan.machinery = "watched";
+                links.settings[ 1 ].plan.controller = InCode[ i ];
+                ASSERT_TRUE( links.StartAccept() );
+                ASSERT_TRUE( g_watch.plan.controller == ( 1 == kind && 0 == i ? "transport" : InCode[ i ] ) );
+            }
+        }
     }
     catch( ... )
     {
@@ -1036,33 +1197,39 @@ PerformDRNLinkSenderTests( void )
     GUCEF_TESTFW_TESTCASE( "What is queued on a stream beyond the largest packet leaves in several, and arrives" )
     try
     {
-        CLinkEnds links;
-        links.SetIsStream();
-        links.settings[ 0 ].limits.maxBytesPerSecond = links.settings[ 1 ].limits.maxBytesPerSecond = 0;
-        ASSERT_TRUE( links.Link() );
-        DRN::CDRNPeerLink& link = *links.ends[ 0 ].link;
-        const UInt32 most = link.GetMaxUnfragmentedPayload();
-        CORE::CDynamicBuffer payload( most, true );
-        payload.SetDataSize( most );
-        payload.Clear( true );
-
-        // the second is the largest there is, the last three fit one packet
-        const UInt32 sizes[] = { 10 * 1024 * 1024, most, 9 * 1024 * 1024, 5 * 1024 * 1024, 100 };
-        UInt32 messages = links.ends[ 1 ].messages;
-        UInt64 payloadBytes = links.ends[ 1 ].payloadBytes;
-        UInt64 expected = 0;
-        for ( UInt32 i=0; i<5; ++i )
+        // without a controller packets are filled, with one a large message goes alone and the next when the transport took it
+        for ( UInt32 kind=0; kind<2; ++kind )
         {
-            ASSERT_TRUE( link.Send( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_APP, 5, payload.GetConstBufferPtr(), sizes[ i ] ) );
-            expected += sizes[ i ];
+            CLinkEnds links;
+            links.SetIsStream();
+            if ( 0 == kind )
+                links.settings[ 0 ].plan.controller = DRN::CDRNNoController::ControllerName;
+            links.settings[ 0 ].limits.maxBytesPerSecond = links.settings[ 1 ].limits.maxBytesPerSecond = 0;
+            ASSERT_TRUE( links.Link() );
+            DRN::CDRNPeerLink& link = *links.ends[ 0 ].link;
+            const UInt32 most = link.GetMaxUnfragmentedPayload();
+            CORE::CDynamicBuffer payload( most, true );
+            payload.SetDataSize( most );
+            payload.Clear( true );
+
+            // the second is the largest there is, the last three fit one packet
+            const UInt32 sizes[] = { 10 * 1024 * 1024, most, 9 * 1024 * 1024, 5 * 1024 * 1024, 100 };
+            UInt32 messages = links.ends[ 1 ].messages;
+            UInt64 payloadBytes = links.ends[ 1 ].payloadBytes;
+            UInt64 expected = 0;
+            for ( UInt32 i=0; i<5; ++i )
+            {
+                ASSERT_TRUE( link.Send( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_APP, 5, payload.GetConstBufferPtr(), sizes[ i ] ) );
+                expected += sizes[ i ];
+            }
+            UInt32 sent = links.ends[ 0 ].channel->sent;
+            link.Flush();
+            ASSERT_TRUE( ( 0 == kind ? 3u : 1u ) == links.ends[ 0 ].channel->sent - sent && 0 == links.ends[ 0 ].channel->refused );
+            for ( UInt32 i=0; i<10; ++i )
+                links.Work();
+            ASSERT_TRUE( 5 == links.ends[ 1 ].messages - messages && expected == links.ends[ 1 ].payloadBytes - payloadBytes );
+            ASSERT_TRUE( links.Talk() && 0 == links.ends[ 1 ].closed && 0 == links.ends[ 0 ].channel->refused );
         }
-        UInt32 sent = links.ends[ 0 ].channel->sent;
-        link.Flush();
-        ASSERT_TRUE( 3 == links.ends[ 0 ].channel->sent - sent && 0 == links.ends[ 0 ].channel->refused );
-        for ( UInt32 i=0; i<10; ++i )
-            links.Work();
-        ASSERT_TRUE( 5 == links.ends[ 1 ].messages - messages && expected == links.ends[ 1 ].payloadBytes - payloadBytes );
-        ASSERT_TRUE( links.Talk() && 0 == links.ends[ 1 ].closed );
     }
     catch( ... )
     {
@@ -1309,8 +1476,9 @@ PerformDRNLinkSenderTests( void )
             ASSERT_TRUE( kept >= 500 && kept < 520 );
 
             // what waits for an acknowledgement only does not count as waiting to be sent
-            ASSERT_TRUE( ( 0 == kind ? kept : 0 ) == link.GetSendBacklogBytes() - backlogBefore );
+            ASSERT_TRUE( kept == link.GetSendBacklogBytes() - backlogBefore );
             link.Flush();
+            ASSERT_TRUE( link.GetSendBacklogBytes() <= backlogBefore );
             ASSERT_TRUE( ( 0 == kind ? 0 : kept ) == link.GetKeptSendBytes() - keptBefore );
         }
 
@@ -1348,7 +1516,7 @@ PerformDRNLinkSenderTests( void )
         plan.minRetransmitTimeoutUs = 20000;
         for ( UInt32 kind=0; kind<2; ++kind )
         {
-            DRN::CDRNBalancedLinkSender sender;
+            DRN::CDRNUnpacedLinkSender sender;
             DRN::CDRNBalancedLinkReceiver receiver;
             DRN::CDRNLatencyMeter meter;
             receiver.Reset( 0, plan, sender );

@@ -37,6 +37,16 @@
 #define GUCEF_DRN_CDRNGRIDSTORESELECTOR_H
 #endif /* GUCEF_DRN_CDRNGRIDSTORESELECTOR_H ? */
 
+#ifndef GUCEF_DRN_CDRNUNPACEDLINKSENDER_H
+#include "gucefDRN_CDRNUnpacedLinkSender.h"
+#define GUCEF_DRN_CDRNUNPACEDLINKSENDER_H
+#endif /* GUCEF_DRN_CDRNUNPACEDLINKSENDER_H ? */
+
+#ifndef GUCEF_DRN_CDRNNOCONTROLLER_H
+#include "gucefDRN_CDRNNoController.h"
+#define GUCEF_DRN_CDRNNOCONTROLLER_H
+#endif /* GUCEF_DRN_CDRNNOCONTROLLER_H ? */
+
 #include "gucefDRN_CDRNLatencyMachinery.h"
 
 /*-------------------------------------------------------------------------//
@@ -95,9 +105,11 @@ CDRNLatencyMachinery::GetDefaultValues( CDRNPlanValues& values ) const
 /*-------------------------------------------------------------------------*/
 
 CIDRNLinkSenderPtr
-CDRNLatencyMachinery::CreateLinkSender( const CDRNLinkPlan& /* plan */ )
+CDRNLatencyMachinery::CreateLinkSender( const CDRNLinkPlan& plan )
 {GUCEF_TRACE;
 
+    if ( plan.controller == CDRNNoController::ControllerName )
+        return CIDRNLinkSenderPtr( GUCEF_NEW CDRNUnpacedLinkSender() );
     return CIDRNLinkSenderPtr( GUCEF_NEW CDRNLatencyLinkSender() );
 }
 

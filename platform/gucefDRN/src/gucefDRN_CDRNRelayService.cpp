@@ -87,6 +87,9 @@ namespace DRN {
 static const UInt32 MaxFixedRelayPeerId = 0x7FFF;
 static const UInt32 FirstAutomaticRelayPeerId = MaxFixedRelayPeerId + 1;
 
+/** Before the name of a realm of members, no other realm starts with it */
+static const char MemberRealmPrefix[] = "drn.session:";
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      IMPLEMENTATION                                                     //
@@ -117,6 +120,27 @@ CDRNRelayService::CRealm::CRealm( void )
     , lastRefill( 0 )
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CDRNRelayService::GetMemberRealm( const CORE::CString& sessionName )
+{GUCEF_TRACE;
+
+    // of a fixed size, whatever the size of the name of the session
+    UInt8 digest[ CORE::CSha256::DigestSize ];
+    CORE::CSha256::Hash( sessionName.C_String(), sessionName.Length(), digest );
+    return MemberRealmPrefix + CORE::ConvertBytesToLowerHexString( digest, CORE::CSha256::DigestSize );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRelayService::IsMemberRealm( const CORE::CString& realmName )
+{GUCEF_TRACE;
+
+    return 0 == realmName.HasSubstr( MemberRealmPrefix, true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -273,10 +297,16 @@ CDRNRelayService::OnBind( CDRNPeerLink* link, CDRNWireReader& reader )
     if ( !CDRNLeadershipProtocol::ReadBoundedString( reader, realmName, CDRNRelayBinding::MaxRealmNameSize ) || !reader.ReadVarUInt32( requestedId ) || !reader.ReadString( token ) )
         return;
 
+    bool isMember = m_node->PassesOnFor( *link, realmName );
+    if ( !isMember && !m_node->GetSettings().relayEnabled )
+    {
+        SendBindReply( link, DRN_RELAY_BIND_NO_SERVICE, 0, CORE::CString::Empty );
+        return;
+    }
     const CORE::CString& expectedToken = m_node->GetSettings().relayToken;
-    bool tokenOk = expectedToken.IsNULLOrEmpty() ||
+    bool tokenOk = isMember || expectedToken.IsNULLOrEmpty() ||
                    CDRNCrypto::ConstantTimeEqualsHashed( token.C_String(), token.ByteSize(), expectedToken.C_String(), expectedToken.ByteSize() );
-    if ( !MayBind( *link ) || !tokenOk || requestedId > MaxFixedRelayPeerId )
+    if ( !MayBind( *link ) || !tokenOk || requestedId > MaxFixedRelayPeerId || ( !isMember && ( IsMemberRealm( realmName ) || m_node->IsUnproven( *link ) ) ) )
     {
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNRelayService: Refused a binding in realm \"" << realmName << "\"" );
         SendBindReply( link, DRN_RELAY_BIND_REFUSED, 0, realmName );
@@ -334,8 +364,8 @@ CDRNRelayService::OnBind( CDRNPeerLink* link, CDRNWireReader& reader )
     if ( GUCEF_NULL != existing && existing != present )
     {
         // A binding whose link is gone without a close, a peer whose process ended for instance, would hold the
-        // id until its link times out: a new bind takes the id over once that link is stale
-        if ( !IsBindingStale( *existing ) )
+        // id until its link times out: a new bind takes the id over once that link is stale. A member proved that the id is its own
+        if ( !isMember && !IsBindingStale( *existing ) )
         {
             SendBindReply( link, DRN_RELAY_BIND_ID_TAKEN, 0, realmName );
             return;
@@ -483,6 +513,25 @@ CDRNRelayService::Unbind( CDRNPeerLink* link )
         GUCEF_DELETE realm;
     }
     GUCEF_DELETE binding;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRelayService::UnbindAllButMembers( void )
+{GUCEF_TRACE;
+
+    GUCEF::vector< CDRNPeerLinkPtr > links;
+    for ( TRealmMap::const_iterator i=m_realms.begin(); i!=m_realms.end(); ++i )
+    {
+        if ( IsMemberRealm( (*i).first ) )
+            continue;
+        const TBindingVector& bindings = (*i).second->bindings;
+        for ( UInt32 n=0; n<bindings.size(); ++n )
+            links.push_back( bindings[ n ]->linkPtr );
+    }
+    for ( UInt32 i=0; i<links.size(); ++i )
+        Unbind( links[ i ].GetPointerAlways() );
 }
 
 /*-------------------------------------------------------------------------*/

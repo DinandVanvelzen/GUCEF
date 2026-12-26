@@ -72,7 +72,9 @@ class CDRNUdpSendBatch;
  *  A connecting channel answers a HELLO_RETRY of the listener: it sends its last packet again with the cookie in
  *  front (COOKIE_ECHO) and keeps the cookie in front of what it sends until a DRN packet of the listener arrives.
  *
- *  A connecting channel opens a socket of the family of the address it connects to. What is sent while several
+ *  A connecting channel opens a socket of the family of the address it connects to, with a buffer of the system for
+ *  what arrives as large as that of a listener (endpoint parameter "receiveBuffer", 0 = that of the socket class): what
+ *  arrives between two pulses has to fit. What is sent while several
  *  received datagrams are delivered, or between BeginSendBatch() and EndSendBatch(), leaves together at the end.
  *  Sending opens no socket. A datagram that could not be sent is lost like one the network drops, and is counted.
  *

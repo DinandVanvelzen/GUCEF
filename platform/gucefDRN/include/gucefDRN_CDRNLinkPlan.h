@@ -102,10 +102,16 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkPlan
     bool probeFromOldest;
     UInt32 steadyProbingUs;                 /**< 0 = the time between two probes doubles at once */
     UInt64 maxStateBytesPerSecond;          /**< of grids and streams, DRN_UNLIMITED = no limit */
+    UInt64 leastLatencyBytesPerSecond;      /**< what messages for others than files and streams may always send, 0 = nothing */
     UInt32 initialPackets;
     UInt32 classWeights[ DRN_SENDCLASS_COUNT ];     /**< control has none: it goes first */
 
     UInt32 maxPacketSize;                   /**< the budget of a packet before protection; 0 on a channel whose transport is a stream */
+    UInt32 packetOverhead;                  /**< bytes a packet takes on the line beside its own: protection and the headers below; set by the link */
+    UInt32 peerMessagesPerSecond;           /**< what the peer accepts, as both sides hold the same policy; 0 = no limit; set by the link */
+    UInt32 peerBytesPerSecond;              /**< same */
+    UInt32 peerFragmentGroups;              /**< same: messages of which only a part arrived */
+    UInt32 peerFragmentBytes;               /**< same: the bytes of these messages */
     bool transportIsReliable;               /**< the channel never loses or reorders; set by the link */
     UInt32 firstSequence;                   /**< of the first packet, never 0; set by the link */
     UInt64 startBytesPerSecond;             /**< what is known of the path from before (CDRNPathMemory), 0 = nothing; set by the link */

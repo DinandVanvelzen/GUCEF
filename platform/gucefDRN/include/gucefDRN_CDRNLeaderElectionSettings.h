@@ -57,13 +57,16 @@ namespace DRN {
 
 /**
  *  How a session goes on without its leader, a part of CDRNSessionSettings, section "LeaderElection". Off by default.
- *  "of the leader": the values of the others are not used; the roster carries them
+ *  "of the leader": the values of the others are not used; the roster carries them. "Of who hosts first": the same, and
+ *  they stay for as long as the session is there, as what excludes two leaders rests on all counting on the same times
  */
 class GUCEF_DRN_EXPORT_CPP CDRNLeaderElectionSettings : public CORE::CIConfigurable
 {
     public:
 
     static const CORE::CString ClassTypeName;
+    static const UInt32 DefaultSuspectAfterMs = 3000;
+    static const UInt32 DefaultTakeOverTimeoutMs = 5000;
 
     /** What the one of two members that is left does */
     enum TTwoMembers
@@ -75,10 +78,10 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderElectionSettings : public CORE::CIConfigura
     bool enabled;                           /**< the leader decides for the session */
     bool eligible;                          /**< whether this member can become leader */
     bool hasMemberVote;                     /**< whether this member has a vote in member votes */
-    UInt32 suspectAfterMs;                  /**< nothing from the leader for this long is a suspicion */
+    UInt32 suspectAfterMs;                  /**< of who hosts first: nothing from the leader for this long is a suspicion */
     UInt32 gatherMs;                        /**< the longest a step of a round waits for the others */
     UInt32 voteTimeoutMs;                   /**< ... and for the aggregate and the checks */
-    UInt32 takeOverTimeoutMs;               /**< within this time the users of the leadership have to be ready */
+    UInt32 takeOverTimeoutMs;               /**< of who hosts first: within this time the users of the leadership have to be ready */
     UInt32 maxRounds;                       /**< rounds without a result, then the election failed */
     UInt32 cooldownMs;                      /**< after a change: no election because of a leader that is heard, and the deposed one is not eligible */
     UInt32 askAfterMs;                      /**< a member is missing this long before the members are asked */
@@ -101,6 +104,19 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderElectionSettings : public CORE::CIConfigura
 
     /** Whether the values go together; whyNot receives what does not */
     bool IsValid( CORE::CString* whyNot = GUCEF_NULL ) const;
+
+    /** Whether these two are within what IsValid() allows */
+    static bool AreTimesValid( UInt32 suspectAfterMs, UInt32 takeOverTimeoutMs, CORE::CString* whyNot = GUCEF_NULL );
+
+    /**
+     *  How old the newest packet that a follower says it has may be, for the leader to count the follower. Every packet of
+     *  the follower says it, so without anything else to send that is at most two echo intervals and the round trip old, no
+     *  matter how long the follower waits before it acknowledges. Less than GetNewLeaderWaitMs() for any two times
+     */
+    static UInt64 GetFollowerWayLimitMs( UInt32 suspectAfterMs, UInt32 echoIntervalMs );
+
+    /** How long a new leader waits after it had enough answers: a leader that is cut off finds out and stops within it */
+    static UInt64 GetNewLeaderWaitMs( UInt32 suspectAfterMs, UInt32 echoIntervalMs );
 
     virtual bool SaveConfig( CORE::CDataNode& cfg ) const GUCEF_VIRTUAL_OVERRIDE;
 

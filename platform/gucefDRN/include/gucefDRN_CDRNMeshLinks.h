@@ -116,7 +116,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNMeshLinks
     /** Whether who comes over the link may not learn that this member is in the session: it hides its address, and this is one */
     bool IsHiddenFrom( const CDRNPeerLink& link ) const;
 
-    /** Texts another node sent about a member: a node id or endpoints that are too long are left out */
+    /** Texts another node sent about a member: a node id or endpoints that are too long are left out, and endpoints only the other node can use */
     static void LimitTexts( CORE::CString& nodeId, CORE::CString& endpoints );
 
     /** There is a link with the member, of data or standby */
@@ -133,13 +133,43 @@ class GUCEF_DRN_EXPORT_CPP CDRNMeshLinks
 
     /**
      *  Tries to link with a member at the given endpoints, now and until told otherwise, in place of what is known of it.
-     *  With an election any member can be named, the leader too, and the leader itself may call it. False when there is a link,
-     *  one is being made, no endpoint may be used, or there is an election and no ticket for the member. IsStandbyPair()
-     *  decides what the link is for
+     *  With an election any member can be named, the leader too, and the leader itself may call it. False when there is a link
+     *  that works, one is being made, no endpoint may be used, or there is an election and no ticket for the member.
+     *  IsStandbyPair() decides what the link is for. While CDRNReconnector tries the member, all endpoints are tried side by
+     *  side, and only it tries again. Among the endpoints can be those of this node over the link of another member
+     *  (CDRNRelayClient::GetEndpointOverLink())
      */
     bool ConnectTo( UInt32 peerId, const CDRNEndpointList& endpoints );
 
+    /** More endpoints for the attempt that is under way. False when there is none, or it has them all */
+    bool AddWays( UInt32 peerId, const CDRNEndpointList& endpoints );
+
+    /** An attempt is under way: connecting, or waiting for the member to prove itself */
+    bool IsConnecting( UInt32 peerId ) const;
+
+    /** There is contact after all: what is still connecting ends, a link that waits for the member to prove itself goes on */
+    void StopConnecting( UInt32 peerId );
+
+    /** There is a link with the member, and CDRNReconnector does not try to reach it because nothing comes over it */
+    bool HasWorkingLink( UInt32 peerId ) const;
+
+    /** The link was made from here and the member at the other end did not prove itself yet */
+    bool IsPendingLink( const CDRNPeerLink& link ) const;
+
     bool HasTicketFor( UInt32 peerId ) const;
+
+    /** The ticket between this member and that one, empty without */
+    CORE::CDynamicBuffer GetTicketFor( UInt32 peerId ) const;
+
+    /**
+     *  What shows the member at the other end that a message another member passes on is of this one: 16 bytes for each of the
+     *  last tickets between the two, since the one both are known to have. Every change of leader gives new ones, and either
+     *  end can miss some while the two do not hear each other. Empty without a ticket
+     */
+    void GetForwardProof( UInt32 peerId, const void* message, UInt32 messageSize, CORE::CDynamicBuffer& proof ) const;
+
+    /** Whether a message that came from another member is of this one */
+    bool IsForwardProofOf( UInt32 peerId, const void* message, UInt32 messageSize, const UInt8* proof, UInt32 proofSize ) const;
 
     /**
      *  SHA-256 of the ticket between this member and that one. False without a ticket, which leaves the digest as it is.
@@ -147,10 +177,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNMeshLinks
      */
     bool GetTicketHash( UInt32 peerId, UInt8* digest ) const;
 
-    /** Where the member was reached, by the word of this node, for others to try; filtered. False when it was not */
+    /** Where the member was reached, by the word of this node, for others to try; filtered, and without what only this node can use. False when it was not */
     bool GetWorkingEndpoints( UInt32 peerId, CDRNEndpointList& endpoints ) const;
 
     bool IsMemberRelayOnly( UInt32 peerId ) const;
+
+    static CORE::CString KeepRelayEndpoints( const CORE::CString& endpoints );
 
     /** CDRNSession::EndRelayOnly() */
     bool EndRelayOnly( void );
@@ -158,12 +190,23 @@ class GUCEF_DRN_EXPORT_CPP CDRNMeshLinks
     /** Leaves out what the security policy of the session does not allow */
     CORE::CString FilterEndpoints( const CORE::CString& endpoints ) const;
 
+    /** The endpoints this member may connect to, those at its own relays as its node reaches them */
+    void GetUsableEndpoints( const CORE::CString& endpoints, CDRNEndpointList& usable ) const;
+
     /** What others may be told of the endpoints of a member */
     CORE::CString GetEndpointsOf( UInt32 peerId ) const;
 
     // messages
 
-    void SendJoin( CDRNPeerLink* link, UInt32 peerId, UInt32 flags, const CORE::CDynamicBuffer& ticket );
+    /** @param progress  to a member that was dropped as this one went on alone: how far this side is, see CDRNReconnector */
+    void SendJoin( CDRNPeerLink* link, UInt32 peerId, UInt32 flags, const CORE::CDynamicBuffer& ticket, const UInt64* progress = GUCEF_NULL );
+
+    /** The answer to such a JOIN: refused, with the proof and the progress of this side */
+    void SendMeetingAnswer( CDRNPeerLink* link, const CORE::CDynamicBuffer& ticket, UInt64 progress );
+
+    /** Takes the proof of a JOIN or of its answer, false when there is none */
+    static bool ReadTicket( CDRNWireReader& reader, CORE::CDynamicBuffer& ticket );
+    static bool IsProofOf( const CDRNPeerLink& link, const CORE::CDynamicBuffer& ticket, bool isAnswer, const CORE::CDynamicBuffer& proof );
 
     /** The answer to a JOIN. An accepted new member gets the ticket between itself and the host with it, when there is an election */
     void SendJoinedReply( CDRNPeerLink* link, UInt32 result, const CORE::CString& reason, UInt32 peerId, UInt32 flags );
@@ -208,6 +251,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNMeshLinks
     private:
 
     typedef GUCEF::vector< CDRNLinkMessage > TLinkMessageVector;
+    typedef GUCEF::vector< CORE::CDynamicBuffer > TTicketVector;
 
     /** What is kept of a member to link with it */
     class CMemberState
@@ -215,10 +259,13 @@ class GUCEF_DRN_EXPORT_CPP CDRNMeshLinks
         public:
 
         CDRNConnectorPtr connector;     /**< connecting to the member */
+        CORE::CString givenEndpoints;   /**< by ConnectTo(), until there is a link; empty: those known of the member */
         CORE::CDynamicBuffer ticket;    /**< what proves the peer id between the member and this one, empty without */
         CORE::CDynamicBuffer previousTicket;    /**< the one before: the other end can have missed the new one */
+        TTicketVector provingTickets;           /**< the last ones, newest first: GetForwardProof() */
         CORE::CDynamicBuffer pendingTicket;     /**< the JOIN over pendingLink was made with it */
         CDRNPeerLinkPtr pendingLink;    /**< made from here, the member did not answer the JOIN yet */
+        UInt64 pendingSince;
         UInt64 pendingDeadline;
         TLinkMessageVector heldMessages;        /**< came over pendingLink before the answer */
         UInt32 heldMessageBytes;
@@ -268,9 +315,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNMeshLinks
     void DropPendingLink( CMemberState& state, const CORE::CString& why );
     void CancelConnector( CMemberState& state );
     static bool MakeMeshProof( const CDRNPeerLink& link, const CORE::CDynamicBuffer& ticket, bool isAnswer, UInt8* proof );
-    static bool IsProofOf( const CDRNPeerLink& link, const CORE::CDynamicBuffer& ticket, bool isAnswer, const CORE::CDynamicBuffer& proof );
-    static bool ReadTicket( CDRNWireReader& reader, CORE::CDynamicBuffer& ticket );
     static void SetTicket( CMemberState& state, const CORE::CDynamicBuffer& ticket );
+    /** Both ends have it: no older one is needed any more */
+    static void OnTicketShared( CMemberState& state, const CORE::CDynamicBuffer& ticket );
     void SendMeshJoined( CDRNPeerLink* link, const CORE::CDynamicBuffer& ticket );
 
     /** The member came or answered over the link and proved itself: over a direct one it hides its address no more */
@@ -279,10 +326,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNMeshLinks
     /** Standby links are kept alive with few messages, the others as the node settings say */
     void SetEchoIntervalOf( CDRNPeerLink& link, bool isStandby ) const;
 
-    /** The endpoints this member may connect to, those at its own relays as its node reaches them */
-    void GetUsableEndpoints( const CORE::CString& endpoints, CDRNEndpointList& usable ) const;
+    /** A link that another one took the place of */
+    void EndReplacedLink( UInt32 peerId, const CDRNPeerLinkPtr& oldLink, const CDRNPeerLink& newLink );
 
-    static CORE::CString KeepRelayEndpoints( const CORE::CString& endpoints );
     static bool HasRelayEndpoint( const CORE::CString& endpoints );
 
     /** A relay bound after the JOIN: the endpoints of this member changed */

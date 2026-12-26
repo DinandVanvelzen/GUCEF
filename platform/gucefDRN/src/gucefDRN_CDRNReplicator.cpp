@@ -1257,11 +1257,18 @@ CDRNReplicator::CreateGrid( const CDRNDataGridSettings& settings )
 
     const UInt32 localPeerId = m_session->m_localPeerId;
     CDRNDataGrid* grid = GUCEF_NEW CDRNDataGrid( *this, settings );
+    grid->m_isOrigin = true;
+    CORE::CString refusal;
+    if ( !grid->MakePlan( refusal ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNReplicator: Grid \"" << settings.name << "\" is not created. " << refusal );
+        GUCEF_DELETE grid;
+        return GUCEF_NULL;
+    }
     grid->m_ownerPeerId = localPeerId;
     grid->m_itemId = m_nextItemId++;
     if ( 0 == m_nextItemId )
         m_nextItemId = 1;       // 0 is no item id
-    grid->m_isOrigin = true;
     grid->m_isHandedOut = true;
     grid->m_snapshotComplete = true;
     if ( CDRNSession::LatencyGridName == settings.name )

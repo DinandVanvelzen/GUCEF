@@ -45,6 +45,7 @@ CDRNLeaderTakeOverAck::CDRNLeaderTakeOverAck( void )
     , peerId( 0 )
     , isAccepted( false )
     , highestTerm( 0 )
+    , hasPromisedOther( false )
     , blocks()
 {GUCEF_TRACE;
 
@@ -61,6 +62,7 @@ CDRNLeaderTakeOverAck::Write( CDRNWireWriter& writer ) const
     writer.WriteVarUInt32( peerId );
     writer.WriteBool( isAccepted );
     writer.WriteVarUInt32( highestTerm );
+    writer.WriteBool( hasPromisedOther );
     writer.WriteVarUInt32( (UInt32) blocks.size() );
     for ( UInt32 i=0; i<blocks.size(); ++i )
         blocks[ i ].Write( writer );
@@ -76,7 +78,8 @@ CDRNLeaderTakeOverAck::Read( CDRNWireReader& reader )
          !reader.ReadVarUInt32( rosterVersion ) ||
          !reader.ReadVarUInt32( peerId ) ||
          !reader.ReadBool( isAccepted ) ||
-         !reader.ReadVarUInt32( highestTerm ) )
+         !reader.ReadVarUInt32( highestTerm ) ||
+         !reader.ReadBool( hasPromisedOther ) )
         return false;
     UInt32 blocksCount = 0;
     if ( !CDRNLeadershipProtocol::ReadCount( reader, blocksCount, DRN_MAX_LEADERSHIP_USERS ) )

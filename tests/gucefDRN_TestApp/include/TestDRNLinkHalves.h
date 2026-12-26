@@ -48,8 +48,11 @@ class CLinkHalves
 {
     public:
 
-    /** As after Reset( true, 0, 1 ) */
-    CLinkHalves( void );
+    /**
+     *  As after Reset( true, 0, 1 )
+     *  @param controller of the plan. With "none" a packet leaves whenever it is built, whatever the path does
+     */
+    CLinkHalves( const CORE::CString& controller = DRN::CDRNNoController::ControllerName );
 
     ~CLinkHalves();
 

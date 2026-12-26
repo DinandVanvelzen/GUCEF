@@ -25,6 +25,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_DRN_CDRNGRIDKEYORDER_H
+#include "gucefDRN_CDRNGridKeyOrder.h"
+#define GUCEF_DRN_CDRNGRIDKEYORDER_H
+#endif /* GUCEF_DRN_CDRNGRIDKEYORDER_H ? */
+
 #ifndef GUCEF_DRN_CDRNVARIANTGRIDSTORE_H
 #include "gucefDRN_CDRNVariantGridStore.h"
 #define GUCEF_DRN_CDRNVARIANTGRIDSTORE_H
@@ -67,6 +72,8 @@ class CTDRNTypedGridStore : public CDRNVariantGridStore
 
     virtual bool GetValue( UInt32 index, CORE::CVariant& value ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual bool CanHold( const CORE::CVariant& value ) const GUCEF_VIRTUAL_OVERRIDE;
+
     /** Without the detour over a variant */
     bool SetTypedValue( UInt32 index, ValueType value, UInt32 writer );
 
@@ -76,8 +83,12 @@ class CTDRNTypedGridStore : public CDRNVariantGridStore
     /** @return false when the type cannot hold the value: a fraction is cut off, anything else that is lost refuses it */
     static bool Convert( const CORE::CVariant& value, ValueType& result );
 
+    /** As Convert(), but refuses as well what CIDRNGridStore::SetOtherValue() does */
+    static bool ConvertExact( const CORE::CVariant& value, ValueType& result );
+
     protected:
 
+    virtual CDRNVariantGridStore::TPutResult PutValue( UInt32 index, const CORE::CVariant& value ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void ResizeValues( UInt32 count ) GUCEF_VIRTUAL_OVERRIDE;
     virtual UInt8* GetPackedValues( UInt32& valueSize ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void EncodeValue( UInt32 index, TDRNGridFormat format, CDRNWireWriter& writer ) GUCEF_VIRTUAL_OVERRIDE;
@@ -330,6 +341,8 @@ CTDRNTypedGridStore< ValueType >::Convert( const CORE::CVariant& value, ValueTyp
     }
     if ( !value.IsInitialized() || value.IsBinary() || value.IsString() || value.IsNULL() || value.IsNIL() || value.IsVoid() || value.IsMemoryAddress() )
         return false;
+    if ( value.IsFraction() && !CDRNGridKeyOrder::IsUsable( value ) )
+        return false;       // the denominator is 0
     bool isSigned = CORE::DATATABLE_TYPE_INT8 == type || CORE::DATATABLE_TYPE_INT16 == type || CORE::DATATABLE_TYPE_INT32 == type || CORE::DATATABLE_TYPE_INT64 == type;
 
     if ( value.IsFloat() || value.IsFraction() || value.IsDecimal() )
@@ -374,6 +387,49 @@ CTDRNTypedGridStore< ValueType >::Convert( const CORE::CVariant& value, ValueTyp
     Int64 number = value.IsBoolean() ? ( value.AsBool() ? 1 : 0 ) : value.AsInt64();
     result = (ValueType) ( CORE::DATATABLE_TYPE_BOOL == type ? ( 0 != number ? 1 : 0 ) : number );
     return CORE::DATATABLE_TYPE_BOOL == type || IsFloatType() || ( (Int64) result == number && ( isSigned || number >= 0 ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+template< typename ValueType >
+bool
+CTDRNTypedGridStore< ValueType >::ConvertExact( const CORE::CVariant& value, ValueType& result )
+{GUCEF_TRACE;
+
+    CORE::TDataTableLogicalType type = TypeOf( ValueType() );
+    if ( value.GetTypeId() == GetTypeId( type ) )
+    {
+        result = value.AsTValue< ValueType >();
+        return true;
+    }
+    if ( ( CORE::DATATABLE_TYPE_BOOL == type ) != value.IsBoolean() || !Convert( value, result ) )
+        return false;
+    if ( CORE::DATATABLE_TYPE_BOOL == type )
+        return true;
+    if ( value.IsFloat() || value.IsFraction() || value.IsDecimal() )
+        return IsFloatType() || (Float64) result == value.AsFloat64();
+    return true;    // a floating point type rounds a whole number as it does any other
+}
+
+/*-------------------------------------------------------------------------*/
+
+template< typename ValueType >
+CDRNVariantGridStore::TPutResult
+CTDRNTypedGridStore< ValueType >::PutValue( UInt32 index, const CORE::CVariant& value )
+{GUCEF_TRACE;
+
+    ValueType converted = ValueType();
+    if ( !ConvertExact( value, converted ) )
+        return CDRNVariantGridStore::PUT_REFUSED;
+    if ( CDRNVariantGridStore::HasValue( index ) )
+    {
+        // of what is no number the same bits are the same value
+        ValueType kept = Load( index );
+        if ( kept == converted || 0 == memcmp( &kept, &converted, sizeof( ValueType ) ) )
+            return CDRNVariantGridStore::PUT_SAME;
+    }
+    Store( index, converted );
+    return CDRNVariantGridStore::PUT_OTHER;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -431,6 +487,17 @@ CTDRNTypedGridStore< ValueType >::GetValue( UInt32 index, CORE::CVariant& value 
 /*-------------------------------------------------------------------------*/
 
 template< typename ValueType >
+bool
+CTDRNTypedGridStore< ValueType >::CanHold( const CORE::CVariant& value ) const
+{GUCEF_TRACE;
+
+    ValueType converted = ValueType();
+    return ConvertExact( value, converted );
+}
+
+/*-------------------------------------------------------------------------*/
+
+template< typename ValueType >
 void
 CTDRNTypedGridStore< ValueType >::EncodeValue( UInt32 index, TDRNGridFormat format, CDRNWireWriter& writer )
 {GUCEF_TRACE;
@@ -450,7 +517,7 @@ CTDRNTypedGridStore< ValueType >::DecodeValue( CDRNWireReader& reader, TDRNGridF
 
     if ( DRN_GRIDFORMAT_RUNS == format )
     {
-        if ( !CDRNGridRunCodec::ReadValue( reader, m_plan.valueType, m_scratch, GetQuantisation( index ) ) )
+        if ( !CDRNGridRunCodec::ReadValue( reader, m_readType, m_scratch, GetQuantisation( index ) ) )
             return false;
     }
     else
@@ -460,9 +527,14 @@ CTDRNTypedGridStore< ValueType >::DecodeValue( CDRNWireReader& reader, TDRNGridF
         if ( removed )
             return true;
     }
+    // the publisher has a store of any type when it sends another type. Rounded here, its value would be another one
     ValueType value = ValueType();
-    if ( !Convert( m_scratch, value ) )
+    if ( !ConvertExact( m_scratch, value ) ||
+         ( IsFloatType() && m_scratch.GetTypeId() != GetTypeId( TypeOf( ValueType() ) ) && CDRNGridKeyOrder::IsUsable( m_scratch ) && !CDRNGridKeyOrder::IsSameKey( CORE::CVariant( value ), m_scratch ) ) )
+    {
+        m_hasRefusedValue = true;
         return false;
+    }
     if ( keep )
         Store( index, value );
     return true;

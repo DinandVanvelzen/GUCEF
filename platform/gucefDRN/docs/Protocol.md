@@ -1,6 +1,6 @@
 # gucefDRN wire protocol
 
-Protocol version: major 2, minor 6. This describes what the code does. The names in parentheses are the classes a part comes from. Identifiers and numbers are in `gucefDRN_DRNProtocol.h`.
+Protocol version: major 2, minor 7. This describes what the code does. The names in parentheses are the classes a part comes from. Identifiers and numbers are in `gucefDRN_DRNProtocol.h`.
 
 ## Encoding
 
@@ -25,7 +25,7 @@ Protocol version: major 2, minor 6. This describes what the code does. The names
 | WebSocket | reliable stream | one packet per binary message |
 | relay | datagram | packets inside RELAY messages over another link |
 
-IPv4 only.
+IPv4 and IPv6 are separate: a UDP or TCP listener has a socket for each family, on the same port. A WebSocket listener takes IPv4 only. The packets are the same on both. A link stays with the family of the address it was made with.
 
 ## UDP cookie
 
@@ -41,7 +41,7 @@ The sender then puts the echo in front of its packets until it hears from the li
 COOKIE_ECHO : u8 0xD3, u8 version = 1, u32 window, 16 bytes cookie, packet (starting 0xD1)
 ```
 
-`window` is the listener's millisecond clock divided by 10000. The cookie is the first 16 bytes of HMAC-SHA256 over `u32 address, u16 port, u32 window` with a secret the listener draws when it starts listening. The current and the previous window are accepted.
+`window` is the listener's millisecond clock divided by 10000. The cookie is the first 16 bytes of HMAC-SHA256 over `u8 family, 16 bytes address, u32 scope, u16 port, u32 window` with a secret the listener draws when it starts listening. The current and the previous window are accepted.
 
 ## Packet
 
@@ -76,7 +76,7 @@ The header is at most 45 bytes. Messages follow it up to the end of the packet:
 
 ## Lanes, acknowledgement, resending
 
-(`CDRNLinkReliability`, `CDRNPeerLink`)
+(`CDRNBalancedLinkSender`, `CDRNLossRecovery`, `CDRNBalancedLinkReceiver`)
 
 | Lane | Delivery |
 |---|---|
@@ -89,10 +89,12 @@ On datagram channels:
 
 - A receive window of 1024 sequences drops duplicates and packets that are too old.
 - Every packet acknowledges the newest sequence and the 32 before it.
-- An acknowledgement is owed after a packet with a message on a reliable lane. It goes with the next packet, or alone after `ackDelayMs` (5), after `ackEveryPackets` (16) packets, or at once when a packet is missing.
+- An acknowledgement is owed after a packet with a message on a reliable lane. It goes with the next packet, or alone after `ackDelayMs` (2), after `ackEveryPackets` (16) packets, or at once when a packet is missing.
 - Between peers of minor 7 that both announce the feature ACK_RANGES, see [Acknowledgement by ranges](#acknowledgement-by-ranges).
-- Messages of a packet count as lost when a later packet is acknowledged and the packet is older than the smoothed round trip plus 2 ms (50 ms before there is a sample).
-- Without acknowledgement they are sent again after twice the smoothed round trip, at least `minRetransmitTimeoutMs` (50), 200 ms before there is a sample. On an operational link this time doubles while nothing is acknowledged, up to 2 s.
+- A packet counts as lost when a newer one is acknowledged and either at least 3 sequences newer were, or it left 9/8 of a round trip ago. When a packet arrives after it was declared lost, the tolerance that was too small grows, to at most 16 sequences and 2 round trips. Its reliable messages go again in a new packet, with their lane sequences.
+- Without any acknowledgement nothing is declared lost. After the smoothed round trip, four times its variation and the wait of the peer, at least `minRetransmitTimeoutMs` (50), 200 ms before there is a sample, a probe goes with the messages that wait longest. The time between probes doubles while nothing is acknowledged, up to 500 ms.
+- A sender leaves out a sequence now and then while it sends files. A peer that acknowledges, in a packet that passed its check, one that was never sent has its link closed. A receiver takes a sequence that is left out for a lost packet.
+- Packets leave at the rate that the sender measured, see [Guide](Guide.md#choosing-the-machinery). Nothing about the rate is on the wire: each side decides for itself, from the acknowledgements.
 - A sender has at most 1024 reliable messages per lane beyond the oldest unacknowledged one.
 - An idle link sends ECHO every 250 ms. A link without traffic from the peer for 10 s closes.
 
@@ -107,7 +109,9 @@ Stream channels deliver every message directly.
 - ACK_RANGES is taken on lane 3 of an encrypted packet, once per packet. A malformed one, or a second one, drops the packet. Ranges that name a packet newer than the newest one sent close the link. Older ones that were never sent count for nothing.
 - ACK_WAIT tells the longest time the sender of it waits before it acknowledges, with the time between two of its passes: at the start of the operational link, when it became longer (at most every 100 ms), and when it halved (at most every second). At most 250 ms are believed; without it 5 ms are assumed. A message is not sent again before the smoothed round trip and that time have passed.
 - An acknowledgement leaves at the end of a pass, one for all the pass took; within a pass only for the number of packets or a missing one. It goes with the pass that is nearest to its time: at once when the next pass would come more than half the delay late. A packet that cannot carry it, PLAIN or MAC, does not hold it up.
-- When a connection that goes first shares the path, acknowledgements go after 2 packets or 1 ms. When the way back is slow, packets that only acknowledge take at most a twentieth of it, and at least one goes per 100 ms.
+- When a connection that goes first shares the path, acknowledgements go after 2 packets or 1 ms.
+- While a reliable message is missing they go after 8 packets or 1 ms, and at once when it came: the window of the lane moves on only then. Seldom acknowledgements are for paths on which everything arrives in order.
+- When the way back is slow, packets that only acknowledge are held back, by two rules, and at least one goes per 100 ms. Where this side fills the way back with its own messages and so knows its rate, they take at most a twentieth of it. In any case this side watches the queue there: `send time - echo hold - echo time` of a packet that arrives is the time that a packet of this side was on its way, up to the unknown difference of the two clocks. When even the shortest of 8 such times is more than 5 ms, and more than its variation explains, above the shortest one of the last 5 to 10 s, the time between two of these packets doubles, from 4 ms on. Without such a queue it becomes a thirty-second part shorter for every 8.
 
 ## Fragments
 
@@ -131,12 +135,22 @@ HELLO carries major and minor. Another major is refused. Each side remembers the
 | 4 | opening an archive as a folder |
 | 5 | lockstep |
 | 6 | sessions with a leader election, relay-only members, probes and relay routes |
+| 7 | features of a link |
 
-Minor 7 adds feature bits. The code announces minor 6, and 7 when `CDRNLinkSettings::protocolMinor` says so. A side of minor 6 or lower sends 0 in HELLO and ignores what it gets.
+Minor 7 adds feature bits. A side of minor 6 or lower sends 0 in HELLO and ignores what it gets.
 
 | Feature bit | Name | Means |
 |---|---|---|
 | 0 | ACK_RANGES | takes the LINK messages ACK_RANGES and ACK_WAIT |
+| 1 | GRID_RUNS | takes grid deltas with runs of keys and bare values |
+| 2 | COMMIT_NUMBERS | takes grid deltas with the number of the publisher's update |
+
+A node of minor 7 with one of minor 6 or lower, whichever opens the link:
+
+- As the initiator it announces minor 7 and its features; the other ignores them and answers with a CHALLENGE that has no features, which is taken as it is. As the acceptor it leaves the features out of CHALLENGE, so the transcript is that of minor 6.
+- It sends no ACK_RANGES and no ACK_WAIT, and takes neither. It acknowledges with the 33 sequences of the header only: with every pass that took something to acknowledge, without waiting for `ackDelayMs`, and within a pass after 32 packets at the latest, whatever `ackEveryPackets` says. It assumes that the other waits at most 5 ms before it acknowledges.
+- It has at most 64 messages in parts under way to the other, the limit that a node of minor 6 has by default, instead of 512.
+- The policy hash is the same. Sessions, relays, direct links and a change of leader work as between two nodes of minor 6: they depend on that minor, and every link of a session goes by the minors of its own two ends.
 
 A feature is used when both sides announce it, from the moment the peer has authenticated. The announcements are part of the handshake transcript: with encryption or a shared secret a link whose HELLO or CHALLENGE was changed on the way does not become operational. A link with neither has no such protection.
 
@@ -166,9 +180,10 @@ AUTH (3)       ------------------>              protected
 | PROBE_REPLY (10) | the 8 bytes |
 | RELAY_PATHS (11) | for the channel: varint count (at most 64), then per relay a `CDRNRelayPathInfo` |
 | RELAY_ROUTE (12) | for the channel: varint number, string relayKey, string address (only for a relay without a key), string realm |
+| ACK_RANGES (13) | varint newest, varint ackDelayUs, varint plainReceived, varint count (1 to 32), then per range varint gap, varint length; see [Acknowledgement by ranges](#acknowledgement-by-ranges) |
 | ACK_WAIT (20) | varint microseconds, on lane 0 |
 
-9 to 12 are for links of minor 6. No node sends 9 and 10 yet, they are ignored. 11 and 12 go to the channel; the relay channel sends and takes them.
+9 to 12 are for links on which both sides have minor 6 or higher, 13 and 20 for those with the feature ACK_RANGES. No node sends 9 and 10 yet, they are ignored. 11 and 12 go to the channel; the relay channel sends and takes them.
 
 1. The initiator sends HELLO with a fresh x25519 key and the ciphers it can use.
 2. The acceptor checks major version, service name and policy hash. It takes the first cipher of **its own** list that was offered. With `requireEncryption` it refuses when there is none. It answers with a random nonce, a fresh key and its static key.
@@ -207,12 +222,13 @@ varint n, n x string       allowed channel types, sorted
 varint n, n x string       allowed authenticators, sorted
 varint x 9                 maxMessageSize, maxPreAuthPacketSize, maxMessagesPerSecond, maxBytesPerSecond,
                            sustainedLimitSeconds, maxPendingHandshakes, maxHandshakesPerAddressPerMinute,
-                           maxFragmentGroups, maxFragmentBytes
+                           maxFragmentGroups (64 when it is its default, 512), maxFragmentBytes
 varint x 7                 clockDriftPercent, clockWindowMs, clockSustainMs, silenceMs, burstPackets,
                            burstWindowMs, floodPacketsPerSecond
 with allowPublicItems:     u8 1, u8 publicItemProtection
 with denied ciphers:       u8 2, varint n, n x string (sorted)
 with other limits:         u8 3, varint maxGridKeys, varint maxRelayRealms (when one is not its default, 65536 and 1024)
+with maxFragmentGroups 64:  u8 4, varint 64
 ```
 
 ### Authentication proofs
@@ -262,7 +278,7 @@ Once a link is operational and has keys, unprotected `0xD1` packets are dropped 
 
 | Opcode | Payload |
 |---|---|
-| 1 JOIN | string session, varint peerId (0 = new), varint flags, string nodeId, string endpoints, [bytes proof] |
+| 1 JOIN | string session, varint peerId (0 = new; else the member it was, with the proof), varint flags, string nodeId, string endpoints, [bytes proof] |
 | 2 JOINED | varint result, string reason, varint peerId, varint flags, u8 topology, varint sequencerPeerId, varint sessionEpoch, [bytes ticket or proof]. A node without the session sends only result and reason |
 | 3 LEAVE | varint peerId, varint reason |
 | 4 MEMBER_ADDED | varint peerId, string nodeId, string endpoints, [bytes ticket] |
@@ -270,12 +286,12 @@ Once a link is operational and has keys, unprotected `0xD1` packets are dropped 
 | 6 MEMBER_LIST | varint count, count x (varint peerId, string nodeId, string endpoints) |
 | 7 CONNECT_TO | varint peerId, string endpoints, [bytes ticket, [varint flags]] |
 | 8 to 20, 22 to 25 | sessions with a leader election, see below |
-| 21 FORWARDED | varint originPeerId, varint targetPeerId, u32 run, varint number, varint opcode, bytes payload |
+| 21 FORWARDED | varint originPeerId, varint targetPeerId, u32 run, varint number, varint opcode, bytes payload, bytes proof |
 
 - Results: 0 OK, 1 no such session, 2 full, 3 denied, 4 not hosting, 5 relay-only member refused. Topology: 0 client-server, 1 peer-to-peer. Reasons: 0 left, 1 link lost, 2 session closed, 3 by a vote.
-- Flags: `0x01` mesh, `0x02` lockstep (in JOINED), `0x04` leader election (JOIN: the node can take part; JOINED: the session has one), `0x08` mesh proof; in JOIN also `0x10` relay only, `0x20` not eligible as leader, `0x40` no vote in member votes. `0x04` and `0x10` to `0x40` only on links of minor 6. CONNECT_TO: `0x01` the link stands by and carries no data. The host is peer 1. Peer ids are at most 2^24.
+- Flags: `0x01` mesh, `0x02` lockstep (in JOINED), `0x04` leader election (JOIN: the node can take part; JOINED: the session has one), `0x08` mesh proof; in JOIN also `0x10` relay only, `0x20` not eligible as leader, `0x40` no vote in member votes. `0x04` and `0x10` to `0x40` only on links on which both sides have minor 6 or higher. CONNECT_TO: `0x01` the link stands by and carries no data. The host is peer 1. Peer ids are at most 65535. A MEMBER_LIST that breaks off counts as none: the joining fails.
 - Member lists and CONNECT_TO count only from the sequencer. The mesh proof is `HKDF-SHA256(salt = transcript of that link, ikm = ticket, info = "DRN mesh join", 32)`.
-- On a link of minor 6 the JOINED of an accepted mesh JOIN ends with the proof of the member that accepts: the same with info `"DRN mesh joined"`. Who made the link closes it when the proof is missing or wrong.
+- On a link on which both sides have minor 6 or higher the JOINED of an accepted mesh JOIN ends with the proof of the member that accepts: the same with info `"DRN mesh joined"`. Who made the link closes it when the proof is missing or wrong.
 - A node id is at most 256 bytes and the endpoints of a member at most 4096; what is longer is left out.
 
 #### With a leader election
@@ -284,9 +300,24 @@ The host has `leaderElection.enabled`. It refuses a JOIN without flag `0x04` wit
 
 A mesh JOIN and its answer without a valid proof are refused, whatever the version. Either member of a pair may make the link, the host too. When both do at once the link made by the higher peer id stays: that member refuses the JOIN of the other while its own waits for the answer, and for a second after. The host can send both members of a pair a MEMBER_ADDED and a CONNECT_TO with a new ticket at any time, for a member that was away or after a change of leader; the ticket before it still counts, as one of the two can miss the message. A member whose own endpoints change sends CONTACT about itself to all.
 
-Opcodes 8 to 25 are taken only in such a session, from a member over its link. The payload of each is the class named in `gucefDRN_DRNProtocol.h`. FORWARDED carries 10 to 18 and 22 to 25 to a member the origin has no link with: the origin sends it to every member it is linked with, and each passes it on once, when it came from the origin itself. The target drops a number it had from the same run, and one more than 63 below the highest.
+Opcodes 8 to 25 are taken only in such a session, from a member over its link. The payload of each is the class named in `gucefDRN_DRNProtocol.h`. FORWARDED carries 10 to 18 and 22 to 25 to a member the origin has no link with: the origin sends it to every member it is linked with, and each passes it on once, when it came from the origin itself. The target drops a number it had from the same run, and one more than 63 below the highest. The proof is for the target, which drops the message when no part of it fits: 16 bytes for each of the last tickets of the pair origin and target, newest first, back to the one both are known to have and at most 8, each `HKDF-SHA256(salt = SHA-256 of the fields before the proof, ikm = ticket, info = "DRN forwarded", 16)`. A target that hears the origin itself takes nothing in its name from others.
 
-Of the messages of 8 to 20 and 22 to 25, which have their numbers and formats, nodes send only CONTACT, about themselves.
+The roster has the `suspectAfterMs` and `takeOverTimeoutMs` all members count on: those of who hosted the session first, for as long as the session is there. A member that joins uses them instead of its own.
+
+A new member is named with the next version of the roster. While a member that vanished within `askAfterMs` after it joined is missing, those that join after it are named when they were there for `askAfterMs`. A member that no roster names goes when it is lost for `askAfterMs`, or at once when the session is full and another one joins; one that is named goes in good order or by a vote.
+
+Of the members of the roster more than half are a quorum; with an even number of members a witness, when the session has one, counts as one more. Every leadership has a term.
+
+- SUSPECT: a member misses the leader (0), hears it (1), or hears it again (2). State 1 names the leader and the term the sender follows; a leader that meets a member of an older term answers with it and with RESUME. A member answers state 1 of its leader with state 1; a leader says it every 2 s to who did not, as RESUME can be lost with a link. A leader that stopped (it lacks members, or handed over) sends the RESUME of its term as well, without the word, and after a hand-over HAND_OVER again: those members are part of the quorum it or the next leader needs. In SUSPECT and in the messages of a round (11 to 16) the bit `0x80000000` in the version of the roster says that the leader stopped by itself: such a round counts over the roster without it, and without the witness unless the leader left the session. Only members that have it from the leader itself take part in one.
+- A round begins when a quorum misses the leader, in a term above all that are known. Who missed the beginning joins it, and keeps up to 64 messages per member of rounds it did not begin yet. A term more than 1000 ahead is not accepted.
+- TAKEOVER goes to all again every 500 ms until the answer comes. A member accepts one with the digest of the result it has itself, and follows nobody of a lower term after that. A refusal names the highest term the member knows. An answer says whether the member accepted another one since the term of its roster.
+- TAKEOVER with a digest of zeros is that of the present leader, which goes on in a new term: after it heard fewer members than it needs, its node stood still, or nobody took a leadership it handed over. It needs the consent of half of the members; of a quorum after handing over, or when one that consents accepted another leader since the term of its roster. A member that consented consents to a later term of the same leader at any time: that one gave up the term before. Who consents tells all others the term, so that a leader elected in between learns that it lost the member, and counts a leader that handed over again. A leader that handed over and does not get the consent says HAND_OVER again.
+- A new leader goes on `suspectAfterMs` + 500 ms (or + 2 echo intervals when that is more), and at least 2 echo intervals + 750 ms, after it had enough answers, when the users of the leadership are ready by then: a leader that is cut off finds out within that time and stops. It does not wait when the leader before stopped by itself or takes part in the round, unless one that consents accepted another leader since the term of its roster: that one can lead as well, and nobody here knows. The same wait holds for a leader that goes on in that case.
+- Who took part in a later term neither takes nor acknowledges a ROSTER of the leader before.
+- RESUME counts for a member that accepted the TAKEOVER or has the result. One that promised a later term takes it when the time of that promise is over, and still says of its promises (`hasPromisedOther`) that it gave that one. Another one needs the word (SUSPECT, state 1) of enough members of its roster for a quorum.
+- HAND_OVER of the leader ends its leadership; the last known state is in its blocks. Of another member it only offers a later version of the roster, without blocks. One that removes a member or makes the quorum smaller needs the word of two members.
+- The vote of a witness counts for `suspectAfterMs` from the question. A leader that needs it asks again for the same term and digest every quarter of that time. A witness gives a later term its vote when it was not asked for the one it gave for that long, and does not answer until then.
+- The new leader leaves out peer ids after the highest it knows: `maxMembers` + 1 of them, at most 64.
 
 ### REPL (`CDRNReplicator`, `CDRNDataGrid`, `CDRNDataStream`)
 
@@ -298,10 +329,10 @@ Every REPL and STREAM payload starts with `varint ownerPeerId, varint itemId`. T
 | 2 REMOVED | none |
 | 3 SUBSCRIBE | varint flags, parameters |
 | 4 UNSUBSCRIBE | none |
-| 5 SNAPSHOT_BEGIN | grid: varint seq. Stream: varint start, varint epoch |
+| 5 SNAPSHOT_BEGIN | grid: varint seq, [u8 value type]. Stream: varint start, varint epoch |
 | 6 SNAPSHOT_END | grid: varint seq. Stream: varint nextSeq |
 | 7 KEY_DEFINE | u16 count, count x (varint index, u8 flags (`0x01` reliable), zigzag floatPrecision (-1 = full), varint intBits, value key) |
-| 8 GRID_DELTA | varint seq, u8 flags, [varint baseSeq], varint sessionTime (µs), u16 count, entries |
+| 8 GRID_DELTA | varint seq, u8 flags, [varint baseSeq], varint sessionTime (µs), [varint commit, varint commitAge (µs)], u16 count, entries; or runs |
 | 9 GRID_ACK (lane 3) | varint highestSeq, u32 ackBits |
 | 10 PROPOSE | varint proposalId, value key, value or removed marker |
 | 11 PROPOSE_RESULT | varint proposalId, u8 accepted, varint voteOutcome, string reason |
@@ -311,8 +342,22 @@ Every REPL and STREAM payload starts with `varint ownerPeerId, varint itemId`. T
 
 - Grid announce settings: u8 authority (0 host, 1 owner, 2 vote), u8 flags (`0x01` reliable, `0x02` delta against ack, `0x04` snapshot, `0x08` public), varint sendRateHz, varint maxBytesPerTick, varint capacity, f32 priority. Subscribe parameters: u32 startSeq.
 - Stream announce settings: varint backlogLimit, varint retainedHistory, f32 priority, u8 flags (`0x01` public), varint epoch. Subscribe parameters: varint fromSeq, varint window.
-- GRID_DELTA flags: `0x01` reliable (lane 0, else lane 3), `0x02` snapshot, `0x04` revisions, `0x08` no ack. `baseSeq` is present when reliable and not snapshot. An entry is varint index, [varint revision, varint writerPeer when revisions], value. A replica that misses the base subscribes again.
+- GRID_DELTA flags: `0x01` reliable (lane 0, else lane 3), `0x02` snapshot, `0x04` revisions, `0x08` no ack, `0x10` commit, `0x20` runs. `baseSeq` is present when reliable and not snapshot. An entry is varint index, [varint revision, varint writerPeer when revisions], value. A replica that misses the base subscribes again.
 - A replica sends GRID_ACK for unreliable deltas, at the latest after 16 of them. Unacknowledged keys are sent again.
+- Announce settings of a grid with key ranks, on a link of minor 6, end with varint count, count x (value key, f32 weight, varint group), [u8 value type]. The type is a tag of the table below, 0 or left out for any type. A grid with a type and without ranks has count 0. A reader that does not know these fields ignores them.
+- A replica takes one SNAPSHOT_BEGIN per subscription, further ones are ignored.
+- Sequences are compared modulo 2^32. A replica ignores an unreliable delta once it is 3 * 2^29 sequences behind the newest one, or earlier.
+- A value in a snapshot does not replace one that an unreliable delta after the start of the snapshot brought.
+
+- An unreliable delta of one key that is larger than a datagram goes on lane 0, in a packet of the kind AEAD, with the flags of an unreliable delta. It is not part of the row of reliable deltas, and its key is not sent again.
+- With SNAPSHOT_BEGIN a replica forgets which key belongs to which index: KEY_DEFINE says it again. A delta that names an index before that is not acknowledged.
+- After the last delta of a snapshot a replica takes the keys that the snapshot did not name as removed, unless the announce settings say that there are no snapshots.
+
+Two parts are for links whose nodes both announced the feature. A publisher decides per subscriber: in one grid it can send runs to one and values to another. Without the feature a delta with the flag is ignored.
+
+- `DRN_FEATURE_GRID_RUNS`: SNAPSHOT_BEGIN has the type of the values, a tag of the table below or 0 for any type, and bit `0x20` of the flags says that the body is runs up to the end of the message (`CDRNGridRunCodec`). A run is varint gap, varint (length * 4 + kind), content. The gap counts the keys left out since the run before. Kind 0: per key [varint revision, varint writerPeer when revisions], value; 1: the keys were removed, per key [varint revision, varint writerPeer when revisions]; 2: the keys are not visible to the subscriber. A message has at most 256 keys in runs without content (kind 2, and kind 1 without revisions); one with more is broken.
+- The values of a run have no tag: bool and 8 bits are 1 byte, 16, 32 and 64 bits 2, 4 and 8 bytes, big endian, floats f32 and f64. A quantised float is a zigzag of value * 10^precision; the lowest int64, followed by the f32 or f64, stands for what does not fit. Values of a grid of any type are written with their tag.
+- `DRN_FEATURE_COMMIT_NUMBERS`: bit `0x10` of the flags says that the number of the publisher's update follows, and how long before sessionTime it was made. The number goes up by one with every update that has changes.
 
 #### Values
 
@@ -361,7 +406,21 @@ A receiver that takes a transfer into a file writes `<target>.drnbulkpart` and k
 | 2 FORWARD | 3 | varint peerId (the destination to the relay, the source from it), rest packet |
 | 3 UNBIND | | empty |
 
-The forwarded packet belongs to a link between the two nodes, with its own handshake and protection. The relay always forwards on lane 3. Over a session link a peer id with `0x10000` set is meant for the relay service of the member. A realm name has at most 256 bytes.
+The forwarded packet belongs to a link between the two nodes, with its own handshake and protection. The relay always forwards on lane 3. Over a session link a peer id with `0x10000` set is meant for the relay service of the member. A realm name has at most 256 bytes. One that starts with `drn.session:` is for the members of a session at each other.
+
+#### Finding a missing member
+
+The SESSION message CONTACT is about one member and has three meanings:
+
+- about its sender: the endpoints the sender has;
+- about another member, without endpoints and without `passesOn`: the sender looks for that member and asks who hears it;
+- about another member, with either: the sender has contact with it, it was reached at these endpoints, and with `passesOn` the sender passes packets on between it and the receiver.
+
+A member that is missing is asked for again and again, at intervals that grow (`directLinkRetryMs`, `directLinkRetryMaxMs`). Who hears it answers the one that asks, and with `passesOn` tells the missing one too. A member that hears one the roster says is missing sends that to all. Endpoints of the form `relay://drn-member-N:1/...?via=link` name a link of the node that uses them: they are never sent, and dropped when they come in.
+
+With `passesOn` both ends bind at the sender (RELAY BIND over the session link, realm `drn.session:` and the SHA-256 of the session name in lowercase hex, no token) and link with each other there. The link is end to end: the sender cannot read it, and both ends prove themselves with the ticket of the pair. A node takes a BIND in that realm from the proven members of the session only, also when it runs no relay for others. A packet is passed on by one member at most.
+
+Two members of which each went on alone (`twoMembers` = continue) look for each other. The one that gets through sends a mesh JOIN with the proof of the ticket they had and, after it, its progress as a varint. The other one answers with JOINED, result 3, its own peer id, its proof and its progress in the same places. The side with the higher progress stays, at the same progress that of the lower peer id. No link of the session comes of it. The other side makes a new link, tells its application (`OtherSideStaysEvent`), leaves its session and sends a JOIN without the mesh flag, with the peer id it had and the proof of the old ticket. It gets that peer id again; without a valid proof it is a new member.
 
 ### APP (`CDRNSession`), any lane
 
@@ -453,7 +512,7 @@ A run in a session that elects its leader goes on with a new host. `drn.lockstep
 | packet before authentication | 16 KiB |
 | receive window | 1024 packets |
 | reliable window per lane | 1024 messages |
-| peer id | 2^24 |
+| peer id | 65535 |
 
 The policy limits are listed in [Security](Security.md).
 

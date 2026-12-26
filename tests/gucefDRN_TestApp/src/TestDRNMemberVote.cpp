@@ -590,6 +590,8 @@ TestMemberBack( DRN::TDRNTopology topology )
     CVotes v( topology, "vote-back", "lossy-udp" );
     // a link that stands by counts as silent after some of its echoes: the members are asked after that
     v.group.sessionSettings.leaderElection.askAfterMs = 4000;
+    // else the leader reaches it through member 1
+    v.group.sessionSettings.directLinkRetryMs = 0;
     REQUIRE_TRUE( v.Start( 3 ) );
     UInt32 quiet = v.group[ 2 ].GetLocalPeerId();
     v.group.BlockPair( 0, 2, true );
@@ -1316,9 +1318,9 @@ TestHostileInput( DRN::TDRNTopology topology )
 
 /*-------------------------------------------------------------------------*/
 
-/** A member cannot speak in the name of another one by handing a message over as if it passed it on */
+/** A member cannot speak in the name of another one, also not of one that is lost, by handing a message over as if it passed it on */
 void
-TestForgedForward( DRN::TDRNTopology topology )
+TestForgedForward( DRN::TDRNTopology topology, bool isLost )
 {GUCEF_TRACE;
 
     CVotes v( topology, "vote-forged" );
@@ -1326,6 +1328,11 @@ TestForgedForward( DRN::TDRNTopology topology )
     UInt32 peers[ 4 ];
     for ( UInt32 i=0; i<4; ++i )
         peers[ i ] = v.group[ i ].GetLocalPeerId();
+    if ( isLost )
+    {
+        REQUIRE_TRUE( v.TakeAway( 0 ) );
+        REQUIRE_TRUE( v.WaitUntilMissing( 1, 1 ) );
+    }
 
     DRN::CDRNMemberVoteResult result;
     result.voteId = 0x10001;
@@ -1348,10 +1355,64 @@ TestForgedForward( DRN::TDRNTopology topology )
     writer.WriteVarUInt32( 1 );
     writer.WriteVarUInt32( DRN::DRN_SESSION_MEMBER_VOTE );
     writer.WriteSizedBytes( body.GetConstBufferPtr(), bodyWriter.GetOffset() );
-    forwarded.SetDataSize( writer.GetOffset() );
-    REQUIRE_TRUE( TAccess::SendPartMessage( v.group[ 2 ], peers[ 1 ], DRN::DRN_SESSION_FORWARDED, forwarded ) );
-    DRNTEST::PumpFor( 500 );
-    ASSERT_TRUE( v.group[ 1 ].IsActive() && 0 == v.recorders[ 1 ].ended );
+
+    // without a proof, and with the one it can make: that of itself
+    const UInt32 messageSize = writer.GetOffset();
+    for ( UInt32 i=0; i<2; ++i )
+    {
+        CORE::CDynamicBuffer proof;
+        if ( 1 == i )
+        {
+            MT::CScopeMutex lock( v.group[ 2 ].GetNode().GetLock() );
+            TAccess::GetMeshLinks( v.group[ 2 ] ).GetForwardProof( peers[ 1 ], forwarded.GetConstBufferPtr(), messageSize, proof );
+            REQUIRE_TRUE( proof.GetDataSize() > 0 );
+            writer.WriteSizedBytes( proof.GetConstBufferPtr(), proof.GetDataSize() );
+        }
+        forwarded.SetDataSize( writer.GetOffset() );
+        REQUIRE_TRUE( TAccess::SendPartMessage( v.group[ 2 ], peers[ 1 ], DRN::DRN_SESSION_FORWARDED, forwarded ) );
+        DRNTEST::PumpFor( 500 );
+        ASSERT_TRUE( v.group[ 1 ].IsActive() && 0 == v.recorders[ 1 ].ended );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Several leaders gave a pair new tickets that only one of the two got: what others pass on between them is still proven */
+void
+TestForwardAfterMissedTickets( DRN::TDRNTopology topology )
+{GUCEF_TRACE;
+
+    CVotes v( topology, "vote-tickets" );
+    REQUIRE_TRUE( v.Start( 4 ) );
+    const UInt32 peer1 = v.group[ 1 ].GetLocalPeerId();
+    const UInt32 peer2 = v.group[ 2 ].GetLocalPeerId();
+    const char message[] = "a message";
+    CORE::CDynamicBuffer proof;
+    for ( UInt32 i=0; i<5; ++i )
+    {
+        if ( 0 < i )
+        {
+            UInt8 ticket[ DRN::DRN_MESH_TICKET_SIZE ];
+            memset( ticket, (int) i, sizeof( ticket ) );
+            CORE::CDynamicBuffer added;
+            DRN::CDRNWireWriter writer( added );
+            writer.WriteVarUInt32( peer1 );
+            writer.WriteString( v.group[ 1 ].GetNode().GetSettings().nodeId );
+            writer.WriteString( "" );
+            writer.WriteSizedBytes( ticket, sizeof( ticket ) );
+            added.SetDataSize( writer.GetOffset() );
+            TAccess::HandleSessionMessage( v.group[ 2 ], 0, DRN::DRN_SESSION_MEMBER_ADDED, added );
+        }
+        {
+            MT::CScopeMutex lock( v.group[ 2 ].GetNode().GetLock() );
+            TAccess::GetMeshLinks( v.group[ 2 ] ).GetForwardProof( peer1, message, sizeof( message ), proof );
+        }
+        REQUIRE_TRUE( proof.GetDataSize() > 0 );
+        MT::CScopeMutex lock( v.group[ 1 ].GetNode().GetLock() );
+        const DRN::CDRNMeshLinks& links = TAccess::GetMeshLinks( v.group[ 1 ] );
+        ASSERT_TRUE( links.IsForwardProofOf( peer2, message, sizeof( message ), static_cast< const UInt8* >( proof.GetConstBufferPtr() ), proof.GetDataSize() ) );
+        ASSERT_FALSE( links.IsForwardProofOf( peer2, message, sizeof( message ) - 1, static_cast< const UInt8* >( proof.GetConstBufferPtr() ), proof.GetDataSize() ) );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1757,7 +1818,8 @@ PerformDRNMemberVoteTests( void )
     GUCEF_TESTFW_TESTCASE( "ForgedForwardClientServer" )
     try
     {
-        TestForgedForward( Topologies[ 0 ] );
+        TestForgedForward( Topologies[ 0 ], false );
+        TestForgedForward( Topologies[ 0 ], true );
     }
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
@@ -1765,7 +1827,17 @@ PerformDRNMemberVoteTests( void )
     GUCEF_TESTFW_TESTCASE( "ForgedForwardPeerToPeer" )
     try
     {
-        TestForgedForward( Topologies[ 1 ] );
+        TestForgedForward( Topologies[ 1 ], false );
+        TestForgedForward( Topologies[ 1 ], true );
+    }
+    catch ( ... ) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "ForwardAfterMissedTickets" )
+    try
+    {
+        TestForwardAfterMissedTickets( Topologies[ 0 ] );
+        TestForwardAfterMissedTickets( Topologies[ 1 ] );
     }
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END

@@ -66,7 +66,9 @@ namespace DRN {
  *  With a peer that has DRN_FEATURE_ACK_RANGES
  *
  *      - every message but ECHO and the ranges themselves asks for an acknowledgement, not only the reliable ones;
- *      - an acknowledgement waits until it is due, the peer knows how long that can take (TakeAckWait());
+ *      - an acknowledgement waits until it is due, the peer knows how long that can take (TakeAckWait()). While a reliable
+ *        message is missing it is due sooner, and at once when that message came;
+ *      - packets that only acknowledge go less often while they, or others, make a queue on the way to the peer;
  *      - DRN_LINK_ACK_RANGES goes along when packets arrived that the header does not reach: with every acknowledgement that
  *        is due, and with a packet that leaves anyway once 16 packets came since the last one. The ranges reach back to what
  *        the peer is known to have been told, which it is when it acknowledges a packet that told it, and at most over the
@@ -177,6 +179,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNBalancedLinkReceiver : public CIDRNLinkReceiver
     void NoteTold( const CDRNPacketHeader& header, const CDRNAckRanges* ranges );
     UInt32 GetAckDelay( void ) const;
     bool IsEnoughOwed( void ) const;
+    bool IsAnythingMissing( void ) const;
+    void MeasureWayBack( UInt64 now, const CDRNPacketHeader& header );
     bool Deliver( const CDRNMessageView& message, CIDRNLinkMessageSink& sink );
     bool DeliverLaneOrdered( const CDRNMessageView& message, CIDRNLinkMessageSink& sink );
     bool DeliverLaneUnordered( const CDRNMessageView& message, CIDRNLinkMessageSink& sink );
@@ -212,6 +216,13 @@ class GUCEF_DRN_EXPORT_CPP CDRNBalancedLinkReceiver : public CIDRNLinkReceiver
     // what the path asks of the acknowledgements
     bool m_isUrgent;
     UInt32 m_ackIntervalUs;                     /**< the least time between two packets that only acknowledge, 0 = none */
+    UInt32 m_wayBackIntervalUs;                 /**< the part of it that the queue on the way back asks for */
+    UInt64 m_wayBackEchoTime;                   /**< of the last packet that was measured */
+    UInt32 m_wayBackSamples;                    /**< since the last change */
+    Int64 m_wayBackLeastUs;                     /**< the shortest time of these, by the clocks of both sides */
+    Int64 m_wayBackMostUs;                      /**< the longest */
+    Int64 m_wayBackBaseUs[ 2 ];                 /**< the shortest times of the period before and of this one */
+    UInt64 m_wayBackBaseTime;                   /**< the start of this period, 0 = none yet */
 
     // ranges: only with a peer that takes them
     bool m_rangesEnabled;
@@ -221,6 +232,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNBalancedLinkReceiver : public CIDRNLinkReceiver
     UInt32 m_tellingSequence;                   /**< a packet of this side on its way that tells everything after m_toldUpTo, 0 = none */
     UInt32 m_tellingUpTo;                       /**< and up to which sequence */
     UInt32 m_packetsSinceRanges;                /**< packets that want an acknowledgement, since ranges went out */
+    UInt64 m_lastRangesTime;            /**< when a packet that told everything left last */
     bool m_isAllTold;                           /**< the packet that is built has everything the peer does not know, ranges included */
     UInt32 m_plainReceived;                     /**< PLAIN packets */
 
@@ -239,6 +251,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNBalancedLinkReceiver : public CIDRNLinkReceiver
     UInt32 m_heldCount;
     UInt32 m_heldRingSize;
     UInt32 m_lane1Base;                         /**< lane 1: the oldest lane sequence not received yet */
+    UInt32 m_lane1Ahead;                        /**< lane 1: how many after it were received */
+    bool m_wasMissing;                          /**< a reliable message was missing since the last acknowledgement */
     UInt32 m_lane1Received[ DRN_RELIABLE_LANE_WINDOW / 32 ];   /**< lane 1: received lane sequences from m_lane1Base on */
     TFragmentMap m_fragments;
     UInt32 m_fragmentBytes;

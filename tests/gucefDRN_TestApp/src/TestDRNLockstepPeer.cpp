@@ -95,6 +95,8 @@ CTestDRNLockstepPeer::CTestDRNLockstepPeer( void )
     , lockstep( GUCEF_NULL )
     , model()
     , elects( false )
+    , electsItself( false )
+    , isEligible( true )
     , maxContributionBytes( 0 )
     , closeInEvent( false )
     , closedInEvent( false )
@@ -172,6 +174,7 @@ CTestDRNLockstepPeer::SetElection( DRN::CDRNSessionSettings& settings ) const
 {GUCEF_TRACE;
 
     settings.leaderElection.enabled = elects;
+    settings.leaderElection.eligible = isEligible;
     if ( maxContributionBytes > 0 )
         settings.leaderElection.maxContributionBytes = maxContributionBytes;
 }
@@ -185,7 +188,7 @@ CTestDRNLockstepPeer::CreateSession( void )
     m_node = GUCEF_NEW DRN::CDRNNode( m_pulseGenerator );
     m_node->SetSettings( nodeSettings );
     session = m_node->CreateSession();
-    if ( elects )
+    if ( elects && !electsItself )
         DRN::CDRNSessionTestAccess::SwapPart( *session, DRN::DRN_SESSION_ROSTER, &m_idleRoster );
 }
 

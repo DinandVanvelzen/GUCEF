@@ -143,7 +143,11 @@ class GUCEF_DRN_EXPORT_CPP CIDRNLinkSender
      */
     virtual void SetPathBudget( CDRNPathBudget* budget, UInt32 connection ) = 0;
 
-    /** What the node gives this link of its line, see CDRNUpstreamBudget; DRN_UNLIMITED = no limit. Once per pass */
+    /**
+     *  What the node gives this link of its line, see CDRNUpstreamBudget; DRN_UNLIMITED = no limit. Once per pass. It holds for
+     *  all messages, whatever else the sender always lets some of them send. 0 = nothing of the line: messages wait, only
+     *  acknowledgements, probes and what the closing of the link needs leave
+     */
     virtual void SetMaxSendRate( UInt64 maxBytesPerSecond ) = 0;
 
     /** What waits in the channel, once per pass */
@@ -210,10 +214,48 @@ class GUCEF_DRN_EXPORT_CPP CIDRNLinkSender
      */
     virtual bool OnAcknowledged( UInt64 now, const CDRNPacketHeader& header, const CDRNAckRanges* ranges ) = 0;
 
+    /**
+     *  Whether acknowledgements come in packets that nobody but the peer can have made. Only then does one of a packet that
+     *  was never sent end the link: OnAcknowledged() returns false for it. Without, it is passed over. false after Reset()
+     */
+    virtual void SetAcksAuthenticated( bool areAuthenticated );
+
+    /**
+     *  The packet BuildPacket() gave last did not leave: it could not be protected, or the channel did not take it. Its
+     *  reliable messages wait again
+     *  @param maxPacketSize not 0 when the packet was too large: what the channel takes, as for SetMaxPacketSize()
+     *  @return the link goes on with the pass, for the next packet is another one. false, the default: it tries again in the next pass
+     */
+    virtual bool OnPacketNotSent( UInt64 now, UInt32 maxPacketSize );
+
+    /** Whether the packet BuildPacket() gave last asks for an acknowledgement */
+    virtual bool IsLastAckWanted( void ) const;
+
+    // the search for a larger datagram
+
+    /**
+     *  Asks for a packet that is filled up to a size, to learn whether the path carries it. It leaves with one of the next
+     *  BuildPacket(), its loss says nothing about congestion and nothing that has to arrive depends on it
+     *  @param packetSize before protection
+     *  @return false when the sender does not do this, or one is on its way: at most one is
+     */
+    virtual bool RequestSizeTest( UInt32 packetSize );
+
+    /**
+     *  What became of that packet, once
+     *  @param packetSize the size that was asked for
+     *  @param arrived false = it is lost
+     *  @return false when there is nothing to tell
+     */
+    virtual bool TakeSizeTestResult( UInt32& packetSize, bool& arrived );
+
     /** Another path from here on: relay to direct, other relay, new address */
     virtual void OnPathChanged( UInt64 now ) = 0;
 
-    /** The size of a datagram that works on the path changed, 0 for a stream */
+    /**
+     *  The size of a datagram that works on the path changed, 0 for a stream. Messages that wait are split for the new size.
+     *  A message of which a part left keeps the parts it has: the peer joins equal parts only
+     */
     virtual void SetMaxPacketSize( UInt32 maxPacketSize ) = 0;
 
     /** When Tick() or BuildPacket() have something to do at the latest, DRN_TIME_NEVER = not before something is queued or arrives */
@@ -244,8 +286,26 @@ class GUCEF_DRN_EXPORT_CPP CIDRNLinkSender
     /** In microseconds, 0 = not measured */
     virtual UInt32 GetSmoothedRtt( void ) const = 0;
 
+    /**
+     *  Bytes of files that are worth keeping here, sent or waiting, so that the path stays full until the next pass, and no more:
+     *  what the path holds, within what the lanes and the peer allow, and what leaves until files are queued again.
+     *  0 = not known, the default: a sender without a controller
+     */
+    virtual UInt64 GetFileAllowance( UInt64 now ) const;
+
+    /** Unreliable messages that waited so long that they were dropped instead of sent */
+    virtual UInt64 GetExpiredMessageCount( void ) const;
+
     /** Adds the counters of the sending side to stats */
     virtual void AddStats( CDRNLinkStats& stats ) const = 0;
+
+    protected:
+
+    /**
+     *  Room in a buffer, before anything is noted of what goes there. What the buffer has stays
+     *  @throw std::bad_alloc without memory: the buffer is as it was
+     */
+    static void MakeRoom( CORE::CDynamicBuffer& buffer, UInt32 size );
 
     private:
 

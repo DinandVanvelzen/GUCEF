@@ -75,8 +75,10 @@ enum TDRNGridRunKind
  *      run     := varint gap, varint ( length << 2 | kind ), content
  *      gap     := keys left out since the end of the run before, for the first run the index of its first key
  *      content := ( [varint revision, varint writer], value )*     a run of kind DRN_GRIDRUN_VALUES, one per key
+ *               | ( [varint revision, varint writer] )*            a run of kind DRN_GRIDRUN_REMOVED, one per key
  *
- *  Revision and writer are there in reliable deltas only. A value is written by the type both sides know since the setup:
+ *  Revision and writer are there in reliable deltas only. A body has at most MaxKeysWithoutContent keys in runs without
+ *  content, all together: a reader refuses one with more, and a writer takes another delta. A value is written by the type both sides know since the setup:
  *
  *      BOOL, INT8, UINT8           1 byte
  *      INT16, UINT16               2 bytes, big endian
@@ -103,6 +105,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNGridRunCodec
     /** Whether values of the type have a form of their own above; else they carry their type */
     static bool IsTypeKnown( CORE::TDataTableLogicalType type );
 
+    /** The number of a type of its own as the publisher of a grid names it: the tag CDRNVariantCodec has for it, 0 for any other type */
+    static UInt8 TypeToTag( CORE::TDataTableLogicalType type );
+
+    /** DATATABLE_TYPE_UNSUPPORTED for 0 and for a tag that is not known */
+    static CORE::TDataTableLogicalType TagToType( UInt8 tag );
+
     /** Whether floating point values are quantised. With a precision above 9 they are written in full */
     static bool IsQuantised( const CDRNQuantisation& quantisation );
 
@@ -114,6 +122,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNGridRunCodec
 
     /** The most bytes of the header of a run */
     static const UInt32 MaxRunHeaderSize = 10;
+
+    /** The most keys of a body that take no byte of their own: not visible, or removed in a delta that is not reliable */
+    static const UInt32 MaxKeysWithoutContent = 256;
 
     private:
 

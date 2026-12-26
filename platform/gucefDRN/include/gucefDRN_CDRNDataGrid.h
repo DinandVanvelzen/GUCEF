@@ -32,6 +32,16 @@
 #define GUCEF_DRN_CDRNBYTETOKENS_H
 #endif /* GUCEF_DRN_CDRNBYTETOKENS_H ? */
 
+#ifndef GUCEF_DRN_CDRNGRIDCHANGELIST_H
+#include "gucefDRN_CDRNGridChangeList.h"
+#define GUCEF_DRN_CDRNGRIDCHANGELIST_H
+#endif /* GUCEF_DRN_CDRNGRIDCHANGELIST_H ? */
+
+#ifndef GUCEF_DRN_CDRNGRIDKEYORDER_H
+#include "gucefDRN_CDRNGridKeyOrder.h"
+#define GUCEF_DRN_CDRNGRIDKEYORDER_H
+#endif /* GUCEF_DRN_CDRNGRIDKEYORDER_H ? */
+
 #ifndef GUCEF_DRN_CDRNDATAITEM_H
 #include "gucefDRN_CDRNDataItem.h"
 #define GUCEF_DRN_CDRNDATAITEM_H
@@ -41,6 +51,11 @@
 #include "gucefDRN_CDRNVariantCodec.h"
 #define GUCEF_DRN_CDRNVARIANTCODEC_H
 #endif /* GUCEF_DRN_CDRNVARIANTCODEC_H ? */
+
+#ifndef GUCEF_DRN_CIDRNGRIDSTORE_H
+#include "gucefDRN_CIDRNGridStore.h"
+#define GUCEF_DRN_CIDRNGRIDSTORE_H
+#endif /* GUCEF_DRN_CIDRNGRIDSTORE_H ? */
 
 #ifndef GUCEF_DRN_CDRNLINKRELIABILITY_H
 #include "gucefDRN_CDRNLinkReliability.h"
@@ -118,12 +133,13 @@ typedef CORE::CTCloneableObj< TDRNKeyIndexVector >  CDRNGridUpdatedEventData;
  *  older ones may be dropped on the way.
  *
  *  Every key is mapped once to a dense index; KEY_DEFINE travels once per subscriber and deltas carry indices.
- *  Values live in a flat array. Per subscriber the publisher knows, per key, which change it sent and which change
- *  the subscriber acknowledged: a delta holds every key whose newest change the subscriber does not have yet, so a
- *  lost packet only makes a later delta carry that key again (deltaAgainstAck). Deltas go on lane 3 (or lane 0 for
- *  reliable grids and reliable keys) and are split to fit a datagram. A receiver applies a change only when it is
- *  newer than the one it has, applies received deltas to a back buffer and hands them to the application at the end
- *  of the session's tick, so the application always reads the state of one tick.
+ *  The values are kept by a store (CIDRNGridStore), chosen once by the plan of the grid and the type of its values
+ *  (CDRNDataGridSettings::plan and valueType). It knows which changes each subscriber does not have: a delta holds the
+ *  newest values of those, so a lost packet only makes a later delta carry that key again (deltaAgainstAck). A change is
+ *  encoded once for all subscribers. When not everything fits, the keys go by weight and by the time they wait. Deltas go
+ *  on lane 3 (or lane 0 for reliable grids and reliable keys) and are split to fit a datagram. A receiver applies a
+ *  change only when it is newer than the one it has, and hands the changes to the application at the end of the session's
+ *  tick, so the application always reads the state of one tick.
  *  Once the grid has its keys no allocation happens for numeric values.
  *
  *  Writes: the publisher writes directly. With HOST or PROPOSAL_VOTE authority a write on a replica becomes a
@@ -245,6 +261,15 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGrid : public CDRNDataItem
     /** Times this replica asked for the whole state again */
     UInt32 GetResyncCount( void ) const;
 
+    /**
+     *  The number of the last update the publisher sent, 0 = none. It goes up by one with every update that has changes. A
+     *  replica knows it when both nodes have DRN_FEATURE_COMMIT_NUMBERS: that of the newest update of which values arrived
+     */
+    UInt32 GetCommitNumber( void ) const;
+
+    /** The session time (microseconds) of that update */
+    UInt64 GetCommitTime( void ) const;
+
     /** Every key, value, revision and writer; never used on the wire */
     virtual bool Serialize( CORE::CDataNode& domRootNode, const CORE::CDataNodeSerializableSettings& settings ) const GUCEF_VIRTUAL_OVERRIDE;
 
@@ -256,6 +281,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGrid : public CDRNDataItem
     protected:
 
     friend class CDRNReplicator;
+    friend class CDRNDataGridTestAccess;    /**< of the tests */
 
     CDRNDataGrid( CDRNReplicator& replicator, const CDRNDataGridSettings& settings );
     virtual ~CDRNDataGrid();
@@ -313,54 +339,38 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGrid : public CDRNDataItem
     {
         public:
         CORE::CVariant key;
-        CORE::CVariant value;           /**< the newest value: the publisher's, the back buffer of a replica */
-        CORE::CVariant frontValue;      /**< what the application of a replica reads */
+        CORE::CVariant frontValue;      /**< what the application of a replica reads. The newest value is in the store */
         CDRNQuantisation quantisation;
-        UInt32 revision;
-        UInt32 changeTick;              /**< write tick of the last change, what the deltas go by */
-        UInt32 lastWriter;
         UInt64 changeSendTime;
-        UInt32 rxSeq;                   /**< replica: the delta that brought the value */
         UInt32 frontRevision;
         UInt32 frontWriter;
         UInt64 frontSendTime;
         UInt32 updateTick;              /**< the update tick in which the application got the change */
         bool used;
-        bool removed;
+        bool isDefined;                 /**< of a replica: the publisher named the key of this index since its snapshot began */
+        bool isRefused;                 /**< the publisher uses the index for a key that is not taken here */
         bool frontRemoved;
         bool reliableKey;
-        bool rxSeqValid;
         bool frontPending;
+        bool isWritten;                 /**< in m_writtenKeys */
 
         CKeySlot( void );
-    };
-
-    class CKeyState
-    {
-        public:
-        UInt32 sentChange;              /**< the change of the key last sent */
-        UInt32 sentSeq;                 /**< the delta that carried it */
-        UInt32 ackedChange;             /**< the newest change the subscriber is known to have */
-        bool defined;                   /**< KEY_DEFINE was sent */
-        bool isDue;                     /**< belongs to the update being sent: it did not fit yet or its delta was lost */
-
-        CKeyState( void );
     };
 
     class CSubscriber
     {
         public:
         UInt32 peerId;
+        UInt32 storeIndex;              /**< in the store, DRN_INVALID_INDEX before the snapshot */
+        UInt32 features;                /**< DRN_FEATURE_* of the link when the snapshot went out */
+        TDRNGridFormat format;
         bool needsSnapshot;
         UInt32 nextSeq;
         UInt32 lastReliableSeq;
-        bool hasUnacked;
-        UInt64 unackedSince;
-        UInt32 nextReliableKey;         /**< where the next pass starts, so that every key gets its turn under a budget */
-        UInt32 nextUnreliableKey;
-        bool unreliableFirst;           /**< the reliable keys did not all fit in the last pass */
+        bool unreliableFirst;           /**< the others got nothing or little of the last pass */
         CDRNByteTokens tokens;
-        GUCEF::vector< CKeyState > keys;
+        CDRNGridChangeList defined;     /**< the keys whose KEY_DEFINE was sent */
+        UInt32 writtenPosition;         /**< in m_writtenKeys: the keys before it are defined */
 
         CSubscriber( void );
     };
@@ -382,7 +392,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGrid : public CDRNDataItem
     };
 
     typedef GUCEF::vector< CKeySlot > TKeySlotVector;
-    typedef GUCEF::map< CORE::CVariant, UInt32 > TKeyIndexMap;
+    typedef GUCEF::map< CORE::CVariant, UInt32, CDRNGridKeyOrder > TKeyIndexMap;
     typedef GUCEF::vector< CSubscriber* > TSubscriberVector;
     typedef GUCEF::vector< CORE::CDynamicBuffer* > TBufferVector;
     typedef GUCEF::vector< CVote* > TVoteVector;
@@ -400,28 +410,73 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGrid : public CDRNDataItem
     /** The key has room here or is known already */
     bool HasRoomForKey( const CORE::CVariant& key ) const;
 
-    /** False for a key that has no place in an order: a number that is none */
-    static bool IsUsableKey( const CORE::CVariant& key );
-
     /** What arrived does not add up: the whole state again, at once the first time and less often when that does not help */
     void AskForWholeState( void );
 
+    /**
+     *  DRN_FEATURE_* that the link with the peer has: none without a link, and none with a peer of an older minor version,
+     *  which gets and sends the deltas it knows
+     */
+    UInt32 GetLinkFeatures( UInt32 peerId ) const;
+
+    /** Makes the store, or moves everything to one for another type of value (DATATABLE_TYPE_UNSUPPORTED = any) */
+    void MakeStore( CORE::TDataTableLogicalType valueType );
+
+    /** Without a plan of its own the grid has the default one. @return false then, with the reason */
+    bool MakePlan( CORE::CString& refusal );
+    CDRNGridKeySettings GetKeySettings( const CKeySlot& slot ) const;
+    static CORE::TDataTableLogicalType GetStoreType( CORE::TDataTableLogicalType valueType );
+
+    /** The store does not hold the value: from here on it holds any */
+    void TakeAnyValue( void );
+
+    /** Whether a value of another member goes into the store; logs that it does not, not every time */
+    bool TakesValueOf( UInt32 peerId, const CORE::CVariant& value, const CDRNQuantisation& quantisation );
+
+    /** The first value that is rounded to the type of the grid is worth a warning */
+    void CheckPrecision( UInt32 index, const CORE::CVariant& value );
+
+    /** Whether a message can carry the value; logs the first one that it cannot */
+    bool HasMessageRoom( const CORE::CVariant& value );
+
+    /** After a delta: before the sequences get so far apart that they do not compare any more, the old ones are forgotten */
+    void AgeSequences( void );
+
+    /** Two keys change places, with everything there is about them */
+    void SwapKeys( UInt32 first, UInt32 second );
+
+    /** The key at an index is no longer there */
+    void ForgetKey( UInt32 index );
+
+    /** The key has a value for the first time: subscribers need its definition */
+    void NoteWritten( UInt32 index );
+
     /** The change of a key, for the delta or the held key that brought it */
-    void TakeChange( UInt32 index, UInt32 revision, UInt32 writerPeerId, UInt64 sendTime );
+    void TakeChange( UInt32 index, UInt64 sendTime );
     CSubscriber* FindSubscriber( UInt32 peerId ) const;
     void SendSnapshot( CSubscriber& subscriber, UInt64 nodeNow, UInt64 sessionTime );
-    bool SendDeltas( CSubscriber& subscriber, bool isNewUpdate, UInt64 nodeNow, UInt64 sessionTime );
-    bool SendChangedKeys( CSubscriber& subscriber, const TDRNKeyIndexVector& indices, bool reliable, UInt32& nextKey, UInt64 nodeNow, UInt64 sessionTime, UInt32& budget );
+    /** @return whether nothing stayed behind */
+    bool SendDeltas( CSubscriber& subscriber, UInt64 nodeNow, UInt64 sessionTime );
+    bool SendChangedKeys( CSubscriber& subscriber, bool reliable, UInt64 nodeNow, UInt64 sessionTime, UInt32& budget );
     void SendAck( void );
     void SendKeyDefines( CSubscriber& subscriber, const TDRNKeyIndexVector& indices );
-    UInt32 SendDeltaMessages( CSubscriber& subscriber, const TDRNKeyIndexVector& indices, bool reliable, bool snapshot, UInt32 snapshotSeq, UInt32 first, UInt64 nodeNow, UInt64 sessionTime, UInt32& budget );
+    CDRNWireWriter& BeginDelta( const CSubscriber& subscriber, UInt32 seq, UInt8 flags, UInt64 sessionTime );
+    bool SendDelta( CSubscriber& subscriber, UInt8 lane, UInt32& budget );
+
+    /** An unreliable delta that no datagram holds, by the reliable lane */
+    bool SendLargeDelta( CSubscriber& subscriber, UInt32& budget );
     void SendBoundary( UInt32 peerId, UInt32 opcode, UInt32 seq );
     UInt64 GetResendTimeout( UInt32 peerId ) const;
-    void OnAck( CSubscriber& subscriber, UInt32 ackSeq, UInt32 ackBits, UInt64 nodeNow );
     void OnDelta( CDRNWireReader& reader, bool replay );
     void OnKeyDefine( CDRNWireReader& reader );
-    void OnSnapshotBegin( UInt32 seq );
+    void OnSnapshotBegin( UInt32 seq, CDRNWireReader& reader );
     void OnSnapshotEnd( UInt32 seq );
+
+    /** A replica that had a state before: what the publisher does not have is removed here as well */
+    void DropKeysNotInSnapshot( void );
+
+    /** What a delta that names the index does here */
+    TDRNGridKeyState GetKeyState( const CKeySlot& slot ) const;
     void OnPropose( UInt32 fromPeerId, CDRNWireReader& reader );
     void OnProposeResult( CDRNWireReader& reader );
     void OnVoteStart( CDRNWireReader& reader );
@@ -435,29 +490,36 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGrid : public CDRNDataItem
     void SendProposeResult( UInt32 proposerPeerId, UInt32 proposalId, bool accepted, UInt32 voteOutcome, const CORE::CString& reason );
     void StartVote( UInt32 proposerPeerId, UInt32 proposalId, const CORE::CVariant& key, const CORE::CVariant& value, bool remove );
     bool EvaluateVote( UInt32 voteSlot, bool timedOut, bool cancel );
-    void StampChange( CKeySlot& slot );
     void MarkFrontPending( UInt32 index );
+
+    /** The application of a replica reads the newest value of the key from here on */
+    void TakeFrontValue( UInt32 index );
     void ClearBufferedDeltas( void );
 
     CDRNDataGridSettings m_settings;
     CIDRNWriteValidator* m_validator;
     CDRNDefaultWriteValidator m_defaultValidator;
+    CIDRNGridStorePtr m_store;          /**< there as soon as there is a slot or a subscriber; as many keys as slots */
+    CDRNGridPlan m_plan;
     TKeySlotVector m_slots;
     TKeyIndexMap m_keyIndex;
     UInt32 m_keyCount;
     TSubscriberVector m_subscribers;
 
     // publishing
-    UInt32 m_writeTick;
-    bool m_writeTickUsed;
     UInt64 m_nextSendTime;
     bool m_sendPending;                 /**< something stayed behind or a subscriber waits for its snapshot */
-    TDRNKeyIndexVector m_unreliableIndices;
-    TDRNKeyIndexVector m_reliableIndices;
     TDRNKeyIndexVector m_defineIndices;
+    TDRNKeyIndexVector m_writtenKeys;   /**< keys in the order of their first value, until every subscriber has their definition */
+    bool m_hasChanges;                  /**< since the last update */
+    UInt32 m_commitNumber;              /**< of the last update */
+    UInt64 m_commitTime;
     UInt64 m_bytesSent;
     UInt64 m_deltasSent;
     CORE::CVariant m_txValue;
+    bool m_hasLostPrecision;            /**< a value was rounded to the type of the grid, and that was logged */
+    bool m_hasRefusedSize;              /**< a value was too large for any message, and that was logged */
+    bool m_hasLargeValue;               /**< a value was too large for a datagram, and that was logged */
 
     // receiving
     CDRNSequenceWindow m_ackWindow;
@@ -469,9 +531,14 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGrid : public CDRNDataItem
     UInt32 m_lastReliableSeq;
     bool m_inSnapshot;
     bool m_snapshotJustCompleted;
-    UInt32 m_snapshotSeq;
+    bool m_hasSnapshotBegun;            /**< SNAPSHOT_BEGIN arrived since the grid was subscribed to last */
+    UInt32 m_snapshotSeq;               /**< deltas have to be newer: that of the snapshot, moved on by AgeSequences() */
+    UInt32 m_ageSeq;                    /**< the newest delta when the sequences were aged last */
     TBufferVector m_bufferedDeltas;
     UInt32 m_bufferedCount;
+    UInt32 m_bufferedBytes;
+    UInt32 m_frontCommitNumber;         /**< what the application of a replica reads */
+    UInt64 m_frontCommitTime;
     UInt64 m_deltasReceived;
     UInt32 m_resyncCount;
     bool m_resyncDue;                   /**< the whole state is needed and asked for at m_nextResyncTime */
@@ -479,14 +546,17 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGrid : public CDRNDataItem
     UInt64 m_resyncDelay;
     bool m_refusesKeys;                 /**< a key was not taken, and that was logged */
     bool m_hasState;                    /**< the whole state arrived once */
-    TNumberSet m_refusedKeys;           /**< indices the publisher uses for keys that are not taken here */
     TDRNKeyIndexVector m_frontPending;
     UInt32 m_updateTick;
     CDRNGridUpdatedEventData m_updatedEventData;
     CORE::CVariant m_rxScratch;
+    TDRNKeyIndexVector m_rxChanged;
+    CORE::TDataTableLogicalType m_readType;     /**< of the values in deltas with DeltaFlagRuns, as the publisher named it */
     CORE::CVariant m_rxKey;
 
     // writes and votes
+    UInt64 m_nextRefusalLogTime;
+    UInt32 m_refusalCount;              /**< values of members that were refused for their type since the last warning */
     UInt32 m_nextProposalId;
     UInt32 m_nextVoteId;
     TVoteVector m_votes;

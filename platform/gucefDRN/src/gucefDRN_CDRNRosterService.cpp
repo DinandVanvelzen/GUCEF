@@ -27,6 +27,11 @@
 #define GUCEF_DRN_CDRNSESSION_H
 #endif /* GUCEF_DRN_CDRNSESSION_H ? */
 
+#ifndef GUCEF_DRN_CDRNLEADERSERVICE_H
+#include "gucefDRN_CDRNLeaderService.h"
+#define GUCEF_DRN_CDRNLEADERSERVICE_H
+#endif /* GUCEF_DRN_CDRNLEADERSERVICE_H ? */
+
 #ifndef GUCEF_DRN_CDRNLEADERSHIPUSERS_H
 #include "gucefDRN_CDRNLeadershipUsers.h"
 #define GUCEF_DRN_CDRNLEADERSHIPUSERS_H
@@ -36,6 +41,11 @@
 #include "gucefDRN_CDRNMeshLinks.h"
 #define GUCEF_DRN_CDRNMESHLINKS_H
 #endif /* GUCEF_DRN_CDRNMESHLINKS_H ? */
+
+#ifndef GUCEF_DRN_CDRNNODE_H
+#include "gucefDRN_CDRNNode.h"
+#define GUCEF_DRN_CDRNNODE_H
+#endif /* GUCEF_DRN_CDRNNODE_H ? */
 
 #ifndef GUCEF_DRN_CDRNRECONNECTOR_H
 #include "gucefDRN_CDRNReconnector.h"
@@ -67,6 +77,9 @@ namespace DRN {
 /** The most a tick adds to the time in which this node worked: who was frozen does not blame the others */
 static const UInt64 MaxWorkPerTickUs = 250000;
 
+/** A pause of the node of the leader does not count against the others by so much. Less than what a new leader waits */
+static const UInt64 PauseMarginMs = 250;
+
 /** A version without its quorum goes again to who is heard and did not acknowledge it */
 static const UInt64 GiveAgainUs = 2000000;
 
@@ -79,6 +92,7 @@ static const UInt64 GiveAgainUs = 2000000;
 CDRNRosterService::CMemberState::CMemberState( void )
     : lastReceiveTime( 0 )
     , heardAtWorkTime( 0 )
+    , cameAfter( 0 )
     , wasHeard( false )
     , isTrying( false )
     , isAnnounced( false )
@@ -98,6 +112,7 @@ CDRNRosterService::CDRNRosterService( CDRNSession& session )
     , m_states()
     , m_workTime( 0 )
     , m_lastTick( 0 )
+    , m_tickBefore( 0 )
     , m_given()
     , m_isGiven( false )
     , m_givenTime( 0 )
@@ -142,15 +157,18 @@ CDRNRosterService::OnPartTick( UInt64 nodeNow )
 
     if ( 0 != m_lastTick && nodeNow > m_lastTick )
         m_workTime += nodeNow - m_lastTick < MaxWorkPerTickUs ? nodeNow - m_lastTick : MaxWorkPerTickUs;
-    m_lastTick = nodeNow;
-
     CheckHeard( nodeNow );
+    m_tickBefore = m_lastTick;
+    m_lastTick = nodeNow;
     TellChanges();
     CheckMissing( nodeNow );
     if ( !m_session->IsElectionOn() )
         return;     // whoever was told ended the session
     if ( m_session->IsSequencer() )
     {
+        CheckNewcomers();
+        if ( !m_session->IsElectionOn() )
+            return;
         GiveNext();
         GiveAgain( nodeNow );
     }
@@ -169,6 +187,7 @@ CDRNRosterService::OnPartReset( void )
     m_states.clear();
     m_workTime = 0;
     m_lastTick = 0;
+    m_tickBefore = 0;
     m_given = CDRNLeaderRoster();
     m_isGiven = false;
     m_givenTime = 0;
@@ -258,6 +277,15 @@ CDRNRosterService::GetRoster( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+const CDRNLeaderRoster*
+CDRNRosterService::GetRosterUnderWay( void ) const
+{GUCEF_TRACE;
+
+    return m_isGiven ? &m_given : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CDRNRosterService::BuildRoster( CDRNLeaderRoster& roster ) const
 {GUCEF_TRACE;
@@ -274,10 +302,11 @@ CDRNRosterService::BuildRoster( CDRNLeaderRoster& roster ) const
     m_session->m_leadershipUsers->GetNames( roster.userNames );
     roster.progress = m_session->m_leadershipUsers->GetProgress();
     roster.members.clear();
+    const bool isNewcomerMissing = IsNewcomerMissing();
     for ( UInt32 i=0; i<m_session->m_members.size(); ++i )
     {
         const CDRNSession::CMember* member = m_session->m_members[ i ];
-        if ( GUCEF_NULL == member || !member->known )
+        if ( GUCEF_NULL == member || !member->known || ( !member->isLocal && !IsNamed( member->peerId ) && !MayBeNamed( member->peerId, isNewcomerMissing ) ) )
             continue;
         CDRNLeaderRosterMember entry;
         entry.peerId = member->peerId;
@@ -371,6 +400,40 @@ CDRNRosterService::IsHeard( UInt32 peerId ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CDRNRosterService::IsHeardByClock( UInt32 peerId, UInt64 nodeNow ) const
+{GUCEF_TRACE;
+
+    if ( !IsHeard( peerId ) )
+        return false;
+    const UInt64 suspectAfterMs = m_session->m_settings.leaderElection.suspectAfterMs;
+    const CDRNPeerLink* link = GetLink( peerId );
+    if ( GUCEF_NULL != link )
+    {
+        const UInt64 limitMs = CDRNLeaderElectionSettings::GetFollowerWayLimitMs( (UInt32) suspectAfterMs, m_session->m_node->GetSettings().echoIntervalMs );
+        if ( nodeNow > link->GetLastSentThatArrived() + limitMs * 1000 )
+            return false;
+    }
+    TMemberStateMap::const_iterator found = m_states.find( peerId );
+    if ( m_states.end() == found || 0 == (*found).second.cameAfter )
+        return true;
+    return nodeNow <= (*found).second.cameAfter + ( suspectAfterMs + PauseMarginMs ) * 1000;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRosterService::TakeTimes( const CDRNLeaderRoster& roster )
+{GUCEF_TRACE;
+
+    if ( 0 != m_roster.version || m_session->IsSequencer() )
+        return;
+    m_session->m_settings.leaderElection.suspectAfterMs = roster.suspectAfterMs;
+    m_session->m_settings.leaderElection.takeOverTimeoutMs = roster.takeOverTimeoutMs;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CDRNRosterService::CheckHeard( UInt64 /* nodeNow */ )
 {GUCEF_TRACE;
@@ -382,6 +445,8 @@ CDRNRosterService::CheckHeard( UInt64 /* nodeNow */ )
         if ( GUCEF_NULL == link || link->GetLastReceiveTime() == state.lastReceiveTime )
             continue;
         state.lastReceiveTime = link->GetLastReceiveTime();
+        // the links read between the last tick and this one what came since they read before, which is after the tick before
+        state.cameAfter = 0 != m_tickBefore && m_tickBefore < state.lastReceiveTime ? m_tickBefore : state.lastReceiveTime;
         state.heardAtWorkTime = m_workTime;
         state.wasHeard = true;
     }
@@ -549,6 +614,66 @@ CDRNRosterService::MayChange( void ) const
             ++count;
     }
     return count >= m_roster.GetQuorum();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRosterService::IsNamed( UInt32 peerId ) const
+{GUCEF_TRACE;
+
+    return GUCEF_NULL != m_roster.FindMember( peerId ) || ( m_isGiven && GUCEF_NULL != m_given.FindMember( peerId ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRosterService::IsNewcomerMissing( void ) const
+{GUCEF_TRACE;
+
+    const UInt64 newForUs = (UInt64) m_session->m_settings.leaderElection.askAfterMs * 1000;
+    for ( UInt32 i=0; i<m_roster.members.size(); ++i )
+    {
+        const CDRNSession::CMember* member = m_session->GetMember( m_roster.members[ i ].peerId );
+        if ( GUCEF_NULL == member || member->isLocal || 0 == member->joinedTime || IsHeard( member->peerId ) )
+            continue;
+        const CDRNPeerLink* link = m_session->GetAnyLink( *member );
+        const UInt64 heardTime = GUCEF_NULL != link && link->GetLastReceiveTime() > member->heardTime ? link->GetLastReceiveTime() : member->heardTime;
+        if ( heardTime <= member->joinedTime + newForUs )
+            return true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRosterService::MayBeNamed( UInt32 peerId, bool isNewcomerMissing ) const
+{GUCEF_TRACE;
+
+    const CDRNSession::CMember* member = m_session->GetMember( peerId );
+    if ( GUCEF_NULL == member || !member->known )
+        return false;
+    if ( 0 == member->joinedTime )
+        return true;        // the leader before admitted it
+    return IsHeard( peerId ) &&
+           ( !isNewcomerMissing || CDRNClock::NowInMicroseconds() > member->joinedTime + (UInt64) m_session->m_settings.leaderElection.askAfterMs * 1000 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRosterService::CheckNewcomers( void )
+{GUCEF_TRACE;
+
+    if ( 0 == m_roster.version || m_session->m_memberCount <= m_roster.members.size() )
+        return;
+    m_session->RemoveLostNewcomers( false );
+    if ( !m_session->IsElectionOn() || m_isGiven || m_isChangeWanted )
+        return;
+    const bool isNewcomerMissing = IsNewcomerMissing();
+    for ( TMemberStateMap::const_iterator i=m_states.begin(); i!=m_states.end() && !m_isChangeWanted; ++i )
+        m_isChangeWanted = !IsNamed( (*i).first ) && MayBeNamed( (*i).first, isNewcomerMissing );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -832,9 +957,14 @@ CDRNRosterService::OnRoster( UInt32 fromPeerId, CDRNWireReader& reader )
             return true;
         }
     }
+    // a member that takes part in a later term can have promised another leader: the one before does not get its consent
+    // any more. It goes on in a new term, with a roster of that
+    if ( !isFirst && m_session->m_leaderService->IsPastRoster() )
+        return true;
     if ( isFirst || roster.version > m_roster.version )
     {
         CDRNLeaderRoster previous( m_roster );
+        TakeTimes( roster );
         m_roster = roster;
         CollectChanges( previous );
     }
@@ -1036,10 +1166,20 @@ CDRNRosterService::AdoptRoster( const CDRNLeaderRoster& roster )
 {GUCEF_TRACE;
 
     CDRNLeaderRoster previous( m_roster );
+    TakeTimes( roster );
     m_roster = roster;
     m_isGiven = false;
     m_acks.clear();
-    m_leftMembers.clear();
+    if ( previous.leaderPeerId != roster.leaderPeerId )
+        m_leftMembers.clear();
+    for ( UInt32 i=0; i<m_leftMembers.size(); )
+    {
+        // the leader goes on in a new term: who left cannot consent in this one either
+        if ( GUCEF_NULL == m_roster.FindMember( m_leftMembers[ i ] ) )
+            m_leftMembers.erase( m_leftMembers.begin() + i );
+        else
+            ++i;
+    }
     m_toDrop.clear();
     m_isAckOwed = false;
     // a new leader compares it with what it hears; what changed is told with the next tick, when the session has changed too

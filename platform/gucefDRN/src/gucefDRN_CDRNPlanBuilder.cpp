@@ -167,6 +167,7 @@ FillLinkDefaults( CDRNPlanValues& values )
     values.Set( DRN_PLANVALUE_STATE_BYTES_PER_SECOND, (UInt64) 0, o );
     values.Set( DRN_PLANVALUE_PROBE_FROM_OLDEST, CORE::CString( plan.probeFromOldest ? "true" : "false" ), o );
     values.Set( DRN_PLANVALUE_STEADY_PROBING_US, plan.steadyProbingUs, o );
+    values.Set( DRN_PLANVALUE_LEAST_LATENCY_BYTES, plan.leastLatencyBytesPerSecond, o );
 }
 
 

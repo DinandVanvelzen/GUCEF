@@ -115,7 +115,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkSettings
     UInt32 echoIntervalMs;              /**< an ECHO goes out when nothing else was sent for this long */
     UInt32 latencyUpdateIntervalMs;     /**< interval of LatencyUpdateEvent */
     UInt32 ackDelayMs;                  /**< datagram channels: longest wait before an ack-only packet */
-    UInt32 ackEveryPackets;             /**< datagram channels: packets after which one goes out at once, 0 = only after ackDelayMs */
+    UInt32 ackEveryPackets;             /**< datagram channels: packets after which one goes out at once, 0 = only after ackDelayMs, or 32 packets to a peer that takes no ranges */
     UInt32 minRetransmitTimeoutMs;      /**< datagram channels: shortest time without an acknowledgement before a reliable message goes again */
     UInt32 maxSendBacklogBytes;         /**< a link with more than this waiting to go out or to be acknowledged closes, 0 = no limit, as is without a limit for the size of a message; two messages of the largest size always fit */
     UInt32 closeGraceMs;                /**< time for the last packets (CLOSE, REFUSE) to leave before the channel closes */
@@ -280,7 +280,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
     /** Sends what is queued now */
     void Flush( void );
 
-    /** Sends CLOSE and closes once it had time to leave, LinkClosedEvent follows */
+    /**
+     *  Sends CLOSE and closes once it had time to leave, LinkClosedEvent follows. The messages that wait go before it, except for
+     *  those of the send class of files (DRN_SENDCLASS_BACKGROUND): of these the peer gets what left before. Who needs all of a
+     *  file there lets the peer confirm it, or calls this when GetKeptSendBytes() is 0
+     */
     void Close( TDRNLinkReason reason = DRN_LINKREASON_CLOSED_BY_APP, const CORE::CString& text = CORE::CString::Empty );
 
     /** Timeouts, resends, echoes, latency events and the flush, nodeNow being CDRNClock time */
@@ -288,6 +292,10 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
 
     TLinkState GetState( void ) const;
     bool IsOperational( void ) const;
+
+    /** The DRN_FEATURE_* that both sides announced: none before the peer has authenticated */
+    UInt32 GetFeatures( void ) const;
+
     bool IsClosed( void ) const;
     bool IsInitiator( void ) const;
     TDRNLinkReason GetCloseReason( void ) const;
@@ -324,6 +332,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
     /** When a packet of the peer arrived last, in microseconds of CDRNClock */
     UInt64 GetLastReceiveTime( void ) const;
 
+    /**
+     *  When the newest packet that the peer says it has was sent, in microseconds of CDRNClock: until then the way to the
+     *  peer worked. The start of the link when it did not say that yet
+     */
+    UInt64 GetLastSentThatArrived( void ) const;
+
     /** The node clock time at which the local link clock started */
     UInt64 GetLocalLinkEpoch( void ) const;
 
@@ -338,20 +352,45 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
     /** The sequence the next packet will carry */
     UInt32 GetNextSequence( void ) const;
 
-    /** Reliable messages sent and not yet acknowledged (datagram channels) */
+    /** Shares its path with other connections to the same member, see CIDRNLinkSender::SetPathBudget(). Only once the link started */
+    void SetPathBudget( CDRNPathBudget* budget, UInt32 connection );
+
+    /** What the node gives the link of its line, once per pass; DRN_UNLIMITED = no limit, 0 = its messages wait. See CIDRNLinkSender::SetMaxSendRate() */
+    void SetMaxSendRate( UInt64 maxBytesPerSecond );
+
+    /** Bytes per second the path allows at present, DRN_UNLIMITED = no limit or not known */
+    UInt64 GetSendRate( void ) const;
+
+    /** The payload that a message sent now may have to leave in this pass, 0 = better wait: for values that are written as late as possible */
+    UInt32 GetSendAllowance( UInt8 lane, UInt8 msgClass );
+
+    /** What was sent so far belongs together and leaves now, within the rate of the path */
+    void Commit( void );
+
+    /** The packets that the reliable messages sent and not acknowledged yet take (datagram channels) */
     UInt32 GetUnackedCount( void ) const;
 
     /**
-     *  Bytes waiting to be sent: the link's stream queue and what the channel holds (CIDRNChannel::GetQueuedSendBytes()).
+     *  Bytes waiting to be sent for the first time: the queue of the link and what the channel holds (CIDRNChannel::GetQueuedSendBytes()).
      *  A sender of bulk data keeps this bounded, so that other messages do not wait behind it for long
      */
     UInt32 GetSendBacklogBytes( void ) const;
 
     /**
-     *  All that is kept for the peer: GetSendBacklogBytes() and the reliable messages it did not acknowledge. Above
+     *  All that is kept for the peer: what the channel holds and the reliable messages it did not acknowledge. Above
      *  CDRNLinkSettings::maxSendBacklogBytes the link closes (DRN_LINKREASON_LIMIT_EXCEEDED)
      */
     UInt64 GetKeptSendBytes( void ) const;
+
+    /**
+     *  A sender of files queues more as long as GetKeptSendBytes() is less than this: then the path is full until the next
+     *  pulse, and nothing waits without need. It follows the bandwidth and round trip time of the path, within the window of
+     *  a lane and half of the limit of what is kept. 0 = nothing controls the rate of the link, the caller has to be careful
+     */
+    UInt64 GetFileAllowance( void ) const;
+
+    /** What GetKeptSendBytes() can be before the link closes, 0 = no limit */
+    UInt64 GetSendBacklogLimit( void ) const;
 
     /**
      *  The largest message payload that goes out in one packet of the channel, without fragments: the datagram budget
@@ -476,7 +515,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
     void Refuse( TDRNLinkReason reason, const CORE::CString& text );
     void CloseNow( TDRNLinkReason reason, const CORE::CString& text );
     void SetState( TLinkState state );
+    bool MakePacketRoom( CORE::CDynamicBuffer& buffer, UInt32 size ) const;
     void FlushImp( bool forceAck );
+    void SendPackets( bool forceAck );
+    void OnSendFailure( TDRNLinkReason reason );
+    void CheckPulse( UInt64 now );
+    void RequestQuickPulse( bool isWanted );
     bool CreateHalves( const CDRNLinkSettings& settings, const CDRNChannelCapabilities& capabilities, CDRNLinkPlan& plan );
     bool QueueLinkMessage( UInt8 lane, UInt32 opcode, const void* payload, UInt32 payloadSize );
     void SendHello( void );
@@ -492,7 +536,6 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
     void ReportLimit( TDRNLinkAnomalyKind kind, Float64 measured, Float64 threshold, const CORE::CString& text, UInt64 now );
     void ReportAnomaly( const CORE::CEvent& eventid, const CDRNLinkAnomaly& anomaly );
     void ExchangeChannelMessages( void );
-    UInt64 GetSendBacklogLimit( void ) const;
     static TDRNLinkReason ReadRefuseReason( CDRNWireReader& reader, CORE::CString& text );
 
     /**
@@ -573,6 +616,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
     UInt64 m_stateDeadline;             /**< node clock time a handshake step must be done by */
     UInt64 m_closeDeadline;
     UInt64 m_lastReceiveTime;           /**< node clock */
+    UInt64 m_lastSentThatArrived;       /**< node clock */
     UInt64 m_lastSendTime;              /**< node clock */
     UInt64 m_lastLatencyEventTime;      /**< node clock */
     TDRNLinkReason m_closeReason;
@@ -621,9 +665,13 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
     UInt64 m_protectionDowngrades;
     UInt64 m_lastDowngradeReport;
     CORE::CDynamicBuffer m_protectBuffer;
+    UInt32 m_packetRoom;                /**< of a buffer for a packet once the link is operational, 0 = by the packets, which have no usual size on a stream */
     UInt64 m_authFailures;
     UInt64 m_droppedPlainPackets;
     bool m_isBacklogOverLimit;
+    TDRNLinkReason m_sendFailure;       /**< why messages that were accepted cannot be sent, DRN_LINKREASON_NONE = they can */
+    bool m_hasQuickPulse;               /**< passes that are closer together were asked for */
+    UInt64 m_quickPulseTime;            /**< when they were needed last */
 
     // the round trip time by PROBE
     UInt32 m_probeIntervalMs;

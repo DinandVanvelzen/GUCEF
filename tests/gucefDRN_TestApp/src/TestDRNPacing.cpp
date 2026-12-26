@@ -286,9 +286,21 @@ class CSchedulerModel
 
         if ( 0 == c )
             return;
-        if ( served[ c ] > position )
-            position = served[ c ];
-        served[ c ] += (Float64) bytes / weights[ c ];
+        Float64 behind = -1;
+        for ( UInt32 i=1; i<DRN::DRN_SENDCLASS_COUNT; ++i )
+            if ( i != c && 0 != waiting[ i ] && ( behind < 0 || served[ i ] < behind ) )
+                behind = served[ i ];
+        const bool filled = behind >= 0 && served[ c ] > behind;
+        const Float64 least = filled ? behind : served[ c ];
+        if ( least > position )
+            position = least;
+        const Float64 whole = served[ c ] + (Float64) bytes / weights[ c ];
+        const Float64 most = behind + 2 * (Float64) packetRoom / weights[ c ];
+        if ( !filled || whole <= most )
+            served[ c ] = whole;
+        else
+        if ( most > served[ c ] )
+            served[ c ] = most;
     }
 };
 
@@ -670,6 +682,52 @@ PerformDRNPacingTests( void )
             scheduler.OnSent( sendClass, 100 );
         }
         ASSERT_TRUE( scheduler.GetBytesSent( 2 ) - before >= 120 * 100 * 8 / 12 - PacketSize );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Small messages in the ends of packets put no class back" )
+    try
+    {
+        // state fills most of every packet, only the small background messages fit in what is left
+        const UInt32 filled[ 4 ] = { 0, 0, 1000, 60 };
+        DRN::CDRNSendScheduler scheduler;
+        SetDefaultWeights( scheduler );
+        FillPackets( scheduler, filled, 100000 );
+
+        // a class that was quiet has its turn within a few packets, again and again
+        UInt32 longest = 0;
+        for ( UInt32 n=0; n<50; ++n )
+        {
+            const UInt32 withEvent[ 4 ] = { 0, 900, 1000, 60 };
+            const UInt64 before = scheduler.GetBytesSent( DRN::DRN_SENDCLASS_INTERACTIVE );
+            UInt32 packets = 0;
+            while ( before == scheduler.GetBytesSent( DRN::DRN_SENDCLASS_INTERACTIVE ) && packets < 100000 )
+            {
+                FillPackets( scheduler, withEvent, 1 );
+                ++packets;
+            }
+            if ( packets > longest )
+                longest = packets;
+            FillPackets( scheduler, filled, 1000 );
+        }
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "An event waits for at most " << longest << " packets" );
+        ASSERT_TRUE( longest <= 3 );
+
+        // and so has the class of the small messages itself, when it gets a large one
+        const UInt32 withLarge[ 4 ] = { 0, 0, 1000, 1000 };
+        const UInt64 before = scheduler.GetBytesSent( DRN::DRN_SENDCLASS_BACKGROUND );
+        UInt32 packets = 0;
+        while ( before == scheduler.GetBytesSent( DRN::DRN_SENDCLASS_BACKGROUND ) && packets < 100000 )
+        {
+            FillPackets( scheduler, withLarge, 1 );
+            ++packets;
+        }
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "A large message behind small ones waits for " << packets << " packets" );
+        ASSERT_TRUE( packets <= 25 );
     }
     catch( ... )
     {

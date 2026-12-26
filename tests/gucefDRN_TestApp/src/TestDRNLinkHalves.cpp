@@ -82,13 +82,14 @@ CLinkHalves::CGivenMeter::Reset( void )
 
 /*-------------------------------------------------------------------------*/
 
-CLinkHalves::CLinkHalves( void )
+CLinkHalves::CLinkHalves( const CORE::CString& controller )
     : m_plan()
     , m_meter()
     , m_sender()
     , m_receiver()
 {GUCEF_TRACE;
 
+    m_plan.controller = controller;
     DRN::CIDRNMachineryPtr machinery( DRN::CDRNGlobal::Instance()->GetMachineryFactory().Create( m_plan.machinery ) );
     m_sender = machinery->CreateLinkSender( m_plan );
     m_receiver = machinery->CreateLinkReceiver( m_plan );

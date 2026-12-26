@@ -75,7 +75,11 @@ class CDRNNode;
  *  A member of a session can bind over the link it has with this node in the session (CDRNRelayClient::BindOverLink()),
  *  under its own peer id of the session only. Such a link can carry bindings both ways, so what goes to the relay has
  *  ToRelayFlag in the peer id of its FORWARD.
- *  Run by the node (relayEnabled), on its thread.
+ *
+ *  With a leader election the members of a session pass packets on for each other, whether relayEnabled is set or not: in
+ *  the realm GetMemberRealm() names, over the links they proved themselves on, and without the token of the relay service,
+ *  as the link says who it is. Nobody else gets into such a realm.
+ *  Run by the node (relayEnabled, or once a member binds), on its thread.
  */
 class GUCEF_DRN_EXPORT_CPP CDRNRelayService
 {
@@ -87,6 +91,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNRelayService
     /** A packet for a peer whose link has more than this waiting to be sent is dropped */
     static const UInt32 MaxForwardBacklogBytes = 1024 * 1024;
 
+    /** The realm the members of a session with a leader election pass packets on for each other in */
+    static CORE::CString GetMemberRealm( const CORE::CString& sessionName );
+
     explicit CDRNRelayService( CDRNNode& node );
 
     ~CDRNRelayService();
@@ -95,6 +102,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNRelayService
     bool OnLinkMessage( CDRNPeerLink* link, const CDRNLinkMessage& message );
 
     void OnLinkClosed( CDRNPeerLink* link );
+
+    /** The node relays no longer (relayEnabled): what is left are the members it passes packets on for */
+    void UnbindAllButMembers( void );
 
     void Tick( UInt64 nodeNow );
 
@@ -165,6 +175,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNRelayService
     bool IsBindingStale( const CBinding& binding ) const;
     void SendBindReply( CDRNPeerLink* link, UInt32 result, UInt32 peerId, const CORE::CString& realm );
     CBinding* GetBinding( const CDRNPeerLink* link ) const;
+    static bool IsMemberRealm( const CORE::CString& realmName );
 
     CDRNNode* m_node;
     TRealmMap m_realms;

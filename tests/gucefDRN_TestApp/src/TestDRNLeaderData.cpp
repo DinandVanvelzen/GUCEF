@@ -542,6 +542,36 @@ TestPolicyLimits( void )
     REQUIRE_TRUE( larger.GetDataSize() > encoded.GetDataSize() );
     ASSERT_TRUE( 0 == memcmp( larger.GetConstBufferPtr(), encoded.GetConstBufferPtr(), encoded.GetDataSize() ) );
 
+    // the size of what waits to be sent is of the node itself: the hash is without it
+    DRN::CDRNSecurityPolicy backlog;
+    ASSERT_TRUE( 64 * 1024 * 1024 == backlog.limits.maxSendBacklogBytes );
+    backlog.limits.maxSendBacklogBytes = 5000000;
+    CORE::CDynamicBuffer same;
+    backlog.GetCanonicalEncoding( same );
+    ASSERT_TRUE( same.GetDataSize() == encoded.GetDataSize() && 0 == memcmp( same.GetConstBufferPtr(), encoded.GetConstBufferPtr(), encoded.GetDataSize() ) );
+    CORE::CDataNode backlogNode( "policy" );
+    ASSERT_TRUE( backlog.SaveConfig( backlogNode ) );
+    DRN::CDRNSecurityPolicy loadedBacklog;
+    ASSERT_TRUE( loadedBacklog.LoadConfig( backlogNode ) );
+    ASSERT_TRUE( 5000000 == loadedBacklog.limits.maxSendBacklogBytes );
+    // without a limit is the weakest
+    CORE::CString whyWeaker;
+    loadedBacklog.limits.maxSendBacklogBytes = 0;
+    ASSERT_TRUE( loadedBacklog.IsWeakerThan( backlog, whyWeaker ) );
+    ASSERT_TRUE( whyWeaker.HasSubstr( "maxSendBacklogBytes", true ) >= 0 );
+    ASSERT_FALSE( backlog.IsWeakerThan( loadedBacklog, whyWeaker ) );
+
+    // the links of the node get it, 0 as well
+    DRN::CDRNNode drnNode;
+    DRN::CDRNNodeSettings settings;
+    ASSERT_TRUE( 64 * 1024 * 1024 == drnNode.GetLinkSettings().maxSendBacklogBytes );
+    settings.securityPolicy.limits.maxSendBacklogBytes = 5000000;
+    REQUIRE_TRUE( drnNode.SetSettings( settings ) );
+    ASSERT_TRUE( 5000000 == drnNode.GetLinkSettings().maxSendBacklogBytes );
+    settings.securityPolicy.limits.maxSendBacklogBytes = 0;
+    REQUIRE_TRUE( drnNode.SetSettings( settings ) );
+    ASSERT_TRUE( 0 == drnNode.GetLinkSettings().maxSendBacklogBytes );
+
     // a higher limit is weaker
     DRN::CDRNSecurityPolicy minimum;
     CORE::CString why;

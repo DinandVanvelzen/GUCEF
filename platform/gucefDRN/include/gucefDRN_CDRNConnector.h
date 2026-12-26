@@ -56,9 +56,11 @@ class CDRNNode;
  *  Tries the endpoints of a list in priority order and keeps the first link that is operational (WELCOME).
  *  The next endpoint starts when a candidate failed or when none has answered within the attempt delay; the earlier
  *  candidates go on beside it, each up to its own timeout. An endpoint nobody answers at so costs the attempt delay and
- *  not the timeout. While a peer is answering a candidate (it is past the challenge) no further one starts, and relay
+ *  not the timeout. The timeout starts again, once, when the peer answers: on a slow line with loss each of the two
+ *  round trips of the handshake has the time for repeats. While a peer is answering a candidate (it is past the challenge) no further one starts, and relay
  *  endpoints start when no direct candidate is left.
- *  A refusal by the peer ends the attempt: the other endpoints lead to the same peer.
+ *  Relay endpoints start in the order of the ping to the relays the node is bound at.
+ *  A refusal by the peer ends the attempt: the other endpoints lead to the same peer. Both differ with SetTriesAllWays().
  *  Created by CDRNNode::Connect(), driven by the node's pulse; events are sent from the node's thread.
  */
 class GUCEF_DRN_EXPORT_CPP CDRNConnector : public CORE::CObservingNotifier                            ,
@@ -86,7 +88,16 @@ class GUCEF_DRN_EXPORT_CPP CDRNConnector : public CORE::CObservingNotifier      
      */
     void SetServicePolicyHash( const UInt8* policyHash );
 
+    /**
+     *  For a peer that is lost, where any of the endpoints can be wrong: the relay endpoints do not wait for the direct ones,
+     *  and a refusal ends only the endpoint it came from. To be set before Start()
+     */
+    void SetTriesAllWays( bool triesAllWays );
+
     bool Start( void );
+
+    /** Endpoints to try too, those the connector has already are left out. False when it is done, or has them all */
+    bool AddEndpoints( const CDRNEndpointList& endpoints );
 
     void Tick( UInt64 nodeNow );
 
@@ -121,8 +132,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNConnector : public CORE::CObservingNotifier      
     {
         public:
 
-        CCandidate( void ) : endpoint(), link(), deadline( 0 ) {}
-        CCandidate( const CCandidate& src ) : endpoint( src.endpoint ), link( src.link ), deadline( src.deadline ) {}
+        CCandidate( void ) : endpoint(), link(), deadline( 0 ), isAnswered( false ) {}
+        CCandidate( const CCandidate& src ) : endpoint( src.endpoint ), link( src.link ), deadline( src.deadline ), isAnswered( src.isAnswered ) {}
         ~CCandidate() {}
         CCandidate& operator=( const CCandidate& src )
         {
@@ -131,6 +142,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNConnector : public CORE::CObservingNotifier      
                 endpoint = src.endpoint;
                 link = src.link;
                 deadline = src.deadline;
+                isAnswered = src.isAnswered;
             }
             return *this;
         }
@@ -138,6 +150,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNConnector : public CORE::CObservingNotifier      
         CDRNEndpoint endpoint;
         CDRNPeerLinkPtr link;
         UInt64 deadline;
+        bool isAnswered;        /**< the peer sent its challenge, the deadline is the one after that */
     };
 
     typedef GUCEF::vector< CCandidate > TCandidateVector;
@@ -171,6 +184,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNConnector : public CORE::CObservingNotifier      
     bool m_done;
     bool m_succeeded;
     bool m_trying;
+    bool m_triesAllWays;
     TDRNLinkReason m_lastReason;
     CORE::CString m_lastText;
 };

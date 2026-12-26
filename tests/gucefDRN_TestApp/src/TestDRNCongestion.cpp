@@ -229,6 +229,7 @@ class CPathFlow
     UInt64 startTime;
     UInt64 stopTime;
     UInt64 bytesToSend;                     /**< then it stops; what is lost goes again */
+    UInt64 mostUnderWay;                    /**< bytes; with so many it has nothing to send, as when a window of the peer is full */
     UInt32 ackEveryPackets;                 /**< of the receiver */
     UInt32 ackDelayUs;
     UInt32 minTimeoutUs;
@@ -255,6 +256,7 @@ class CPathFlow
         , startTime( 0 )
         , stopTime( DRN::DRN_TIME_NEVER )
         , bytesToSend( DRN::DRN_UNLIMITED )
+        , mostUnderWay( DRN::DRN_UNLIMITED )
         , ackEveryPackets( AckEveryPackets )
         , ackDelayUs( AckDelayUs )
         , minTimeoutUs( MinTimeoutUs )
@@ -399,9 +401,12 @@ class CPathFlow
 
     private:
 
-    bool HasMore( void ) const
+    /** @param extraBytes about to be sent */
+    bool HasMore( UInt32 extraBytes = 0 ) const
     {GUCEF_TRACE;
 
+        if ( DRN::DRN_UNLIMITED != mostUnderWay && m_recovery.GetBytesInFlight() + extraBytes >= mostUnderWay )
+            return false;
         return 0 == intervalUs ? 0 != m_leftToSend : m_waitingRead < m_waiting.size();
     }
 
@@ -503,7 +508,7 @@ class CPathFlow
         memcpy( data, &m_sequence, 4 );
         memcpy( data + 4, &made, 8 );
         flags |= DRN::CDRNLossRecovery::PACKETFLAG_WANTS_ACK;
-        if ( !HasMore() )
+        if ( !HasMore( packetSize ) )
             flags |= DRN::CDRNLossRecovery::PACKETFLAG_SENDER_LIMITED;
         m_recovery.OnPacketSent( now, m_sequence, packetSize, flags );
         m_pacer.Take( packetSize );
@@ -1913,6 +1918,27 @@ PerformDRNCongestionTests( void )
         ASSERT_TRUE( rate >= known / 10 * 3 );
         ASSERT_TRUE( age <= 2000 );         // nothing ever waited for its turn
         ASSERT_TRUE( arrived >= 3500 );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Model: the start ends once the path is full, also when a window of the peer keeps the sender from filling it further" )
+    try
+    {
+        CPathRun* run = GUCEF_NEW CPathRun();
+        run->SetLine( 100 * Mbit, 1000000, 0 );
+        CPathFlow& flow = run->AddModelFlow( 40000, 100000 );
+        flow.mostUnderWay = 650000;         // the path holds 500000
+        run->Start();
+        run->RunFor( 2 * SecondUs );
+        const bool isStarting = 0 == strcmp( "start", flow.GetController()->GetStateName() );
+        const UInt64 bandwidth = flow.GetController()->GetBandwidth();
+        GUCEF_DELETE run;
+        ASSERT_TRUE( !isStarting );
+        ASSERT_TRUE( bandwidth >= 90 * Mbit && bandwidth <= 110 * Mbit );
     }
     catch( ... )
     {

@@ -90,10 +90,10 @@ class GUCEF_DRN_EXPORT_CPP CDRNNodeSettings : public CORE::CIConfigurable
     UInt32 latencyUpdateIntervalMs;         /**< default 1000 */
     UInt32 handshakeTimeoutMs;              /**< per handshake step, default 5000 */
     UInt32 linkTimeoutMs;                   /**< default 10000 */
-    UInt32 connectTimeoutMs;                /**< per endpoint candidate of the connector, default 2000 */
+    UInt32 connectTimeoutMs;                /**< per endpoint candidate of the connector: for the first answer of the peer and again from there to the link, default 2000 */
     UInt32 connectAttemptDelayMs;           /**< the connector tries the next endpoint beside one that has not answered for this long, default 250; as long as connectTimeoutMs: one after another */
-    UInt32 ackDelayMs;                      /**< datagram channels: longest wait before an acknowledgement goes out on its own, default 5 */
-    UInt32 ackEveryPackets;                 /**< datagram channels: acknowledge at once after this many packets, whatever ackDelayMs says, default 16. A packet acknowledges the last 33: above 32 bursts are sent again although they arrived. 0 = only after ackDelayMs */
+    UInt32 ackDelayMs;                      /**< datagram channels: longest wait before an acknowledgement goes out on its own, default 2 */
+    UInt32 ackEveryPackets;                 /**< datagram channels: acknowledge at once after this many packets, whatever ackDelayMs says, default 16. To a peer that takes no ranges at the latest after 32: a packet tells it of the last 33. 0 = only after ackDelayMs */
     UInt32 minRetransmitTimeoutMs;          /**< datagram channels: shortest time without an acknowledgement after which a reliable message is sent again, default 50. It doubles while nothing at all is acknowledged */
     UInt32 pulseIntervalMs;                 /**< how often the node works while it has links or connectors, default 5 */
     UInt32 idlePulseIntervalMs;             /**< how often the node works without links and connectors, default 1000: traffic wakes it at once (sockets, WakeOwnThread()), this is for its timers (handshake windows, reaped channels) */

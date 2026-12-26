@@ -85,6 +85,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderRoster
     UInt32 maxMembers;                      /**< CDRNSessionSettings::maxMembers of the session */
     bool hasWitness;                        /**< a node outside of the session has a vote in elections */
     bool allowRelayOnly;                    /**< CDRNSessionSettings::allowRelayOnlyMembers of the session */
+    UInt32 suspectAfterMs;                  /**< CDRNLeaderElectionSettings, of who hosted the session first. All count on the same ... */
+    UInt32 takeOverTimeoutMs;               /**< ... times, so they stay as they are with every leader */
     UInt64 progress;                        /**< CIDRNLeadershipUser::GetProgress(), the highest of all users */
     CORE::CString::StringVector userNames;  /**< the users of the leadership every member needs, sorted */
     CDRNLeaderRankingSettings ranking;

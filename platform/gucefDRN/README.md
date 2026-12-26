@@ -12,6 +12,8 @@ The module runs inside your program on top of the other GUCEF libraries. There i
 
 - Sessions in client-server or peer-to-peer topology.
 - Channels over UDP, TCP and WebSocket, and through a relay node. Plugins can add channel types.
+- UDP and TCP over IPv4 and IPv6, each with a socket of its own. WebSocket is listened for on IPv4 only.
+- Rate control on UDP: a link measures what the path carries, sends no faster, and shares the line with other traffic. Files give way to messages.
 - Links are encrypted and authenticated by default (x25519, an AEAD cipher). Authentication by shared secret or token, or your own.
 - Data grids with host, owner or vote authority, delta updates, reliable or unreliable.
 - Data streams: ordered entries with a backlog limit and resume.
@@ -20,8 +22,9 @@ The module runs inside your program on top of the other GUCEF libraries. There i
 
 ## Limits
 
-- IPv4 only.
-- There is no congestion control. You bound the traffic with the send rate, the byte budgets and the receive limits.
+- The rate is controlled per link. Several links on one line share it only as far as each of them notices the queue and the loss that the others make.
+- The control reacts to a queue on the path. On paths whose delay jumps by itself every 50 to 200 ms, with little queue allowed (`latency`), a link uses only a small part of the rate.
+- The receive limits of the peer bound the rate too: 64 MiB and 20000 messages per second by default. A sender stays a tenth below them.
 - There is no NAT hole punching and no address discovery. A relay node can forward for nodes that cannot reach each other.
 - The session host does not migrate. When it leaves, the session closes.
 - There is no end-to-end encryption between members whose traffic passes through the host: the host reads it.
@@ -32,8 +35,7 @@ The module runs inside your program on top of the other GUCEF libraries. There i
 ## When not to use it
 
 - You need to serve web browsers or other software over a standard protocol such as HTTP. The wire protocol is its own.
-- You need a network path that adapts its rate to congestion, for example bulk data over shared public links.
-- You need IPv6, or direct connections through NAT without a relay.
+- You need direct connections through NAT without a relay.
 - You need reviewed or certified cryptography.
 - You do not want to use the GUCEF core libraries and their pulse (event loop) model.
 
@@ -160,21 +162,31 @@ Tests: `gucefDRN_TestApp lockstep lockstepnetwork lockstepsession lockstepcustod
 
 ## Timing and bandwidth
 
-What suits one application is wrong for another, so these are settings. The defaults favour low latency.
+On UDP a link estimates the rate and the delay of the path from the acknowledgements and paces its packets to that rate. What it adds to the queue on the path is limited: 10 ms with the machinery `latency`, 25 ms with `balanced` (the default), 100 ms with `throughput`. Over TCP and WebSocket the transport controls the rate, and a link only keeps the queue in the transport short.
+
+When more waits than can leave, messages of the link and the session go first, then application messages, RPC and reliable grid keys, then the other grid changes and streams, each with a share; files get what is left and a small share. Messages that are not files keep a least rate of 20000 bytes per second also where the measured rate is lower, unless more than a quarter of the packets is lost for 5 seconds. An unreliable message that cannot leave within 250 ms is dropped.
+
+The limits of this:
+
+- Beside senders that only react to loss, a link gets a share of the line, not always an equal one, and the delay is the one that the others make.
+- On lane 0 messages keep their order, so one that waits behind a large backlog of that lane arrives after it.
+- The controller `none` (`plan.values`, name `controller`) turns the control off. Such a link sends what it is given and overloads a path that carries less. Only use it where the application keeps to a rate.
+
+See the [Guide](docs/Guide.md) for the machineries and the settings of a plan. What suits one application is wrong for another, so these are settings:
 
 | Setting | Of | Default | What it does |
 |---|---|---|---|
-| `ackDelayMs` | `CDRNNodeSettings` | 5 | longest wait before an acknowledgement goes out on its own |
-| `ackEveryPackets` | `CDRNNodeSettings` | 16 | acknowledge at once after this many packets. An acknowledgement covers 33 packets: above 32, bursts are sent again although they arrived |
-| `minRetransmitTimeoutMs` | `CDRNNodeSettings` | 50 | shortest time without an acknowledgement after which a reliable message goes again; it doubles while nothing at all is acknowledged |
-| `maxBytesPerTick` | `CDRNDataGridSettings` | 0, no limit | size of one pass over the changed keys, per subscriber. It spreads an update over ticks; it does not limit the bandwidth |
+| `ackDelayMs` | `CDRNNodeSettings` | 2 | longest wait before an acknowledgement goes out on its own |
+| `ackEveryPackets` | `CDRNNodeSettings` | 16 | acknowledge at once after this many packets, at most 32 towards a node of protocol 2.6 or older |
+| `minRetransmitTimeoutMs` | `CDRNNodeSettings` | 50 | shortest time without an acknowledgement after which a link sends a probe with the messages that wait longest; it doubles, up to 500 ms, while nothing at all is acknowledged. The real time follows the round trip |
+| `maxBytesPerTick` | `CDRNDataGridSettings` | 0, no limit | size of one pass over the changed keys, per subscriber. It spreads an update over ticks; it does not limit the bandwidth of the grid |
 | `maxBytesPerSecond` | `CDRNDataGridSettings` | 0, no limit | what the deltas of a grid may use on average, per subscriber. Not announced: it holds for the member that sets it |
 | `maxBytesPerSecondPerLink` | `CDRNSessionSettings` | 0, no limit | the same for all grids and streams on one link together |
 
-- The first three count for datagram channels only. A missing packet is reported at once, whatever they say.
+- The first three count for datagram channels only, and are values of the plan of a link: a machinery or preset brings its own, a setting that differs from the default goes over them. A missing packet is reported at once, whatever they say.
 - Changed keys that do not fit in a pass go in the next ticks, each key in its turn, with the value it has by then. Reliable and unreliable keys take turns when one kind does not fit.
 
-Tests: `gucefDRN_TestApp wire links replication`.
+Tests: `gucefDRN_TestApp wire links replication linkparts sender receiver transferpacing`.
 
 ## Dependencies and users
 

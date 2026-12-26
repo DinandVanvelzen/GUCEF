@@ -107,8 +107,8 @@ static const char* const BuiltInNames[ 3 ] = { "balanced", "latency", "throughpu
 static const char* const CountedNames[ 3 ] = { "counted balanced", "counted latency", "counted throughput" };
 
 /** What the halves of the three are made of: ackDelayUs and ackEveryPackets */
-static const UInt32 AckDelaysUs[ 3 ] = { 5000, 1000, 20000 };
-static const UInt32 AckEvery[ 3 ] = { 16, 2, 32 };
+static const UInt32 AckDelaysUs[ 3 ] = { 2000, 1000, 5000 };
+static const UInt32 AckEvery[ 3 ] = { 16, 2, 64 };
 
 /*-------------------------------------------------------------------------*/
 
@@ -302,7 +302,7 @@ PerformDRNNodeMachineryTests( void )
         ASSERT_TRUE( plain.GetLinkSettings().minRetransmitTimeoutMs == defaults.minRetransmitTimeoutMs );
         ASSERT_TRUE( plain.GetLinkSettings().linkTimeoutMs == defaults.linkTimeoutMs && plain.GetLinkSettings().echoIntervalMs == defaults.echoIntervalMs );
 
-        // equal to the default of the plan, over a machinery that proposes otherwise; a chosen number is not held below 33
+        // equal to the default of the plan, over a machinery that proposes otherwise
         DRN::CDRNNodeSettings written = MachinerySettings( CountedNames[ 1 ] );
         written.plan.values.Set( DRN::DRN_PLANVALUE_ACK_DELAY_US, (UInt32) 5000 );
         written.plan.values.Set( DRN::DRN_PLANVALUE_ACK_EVERY_PACKETS, (UInt32) 64 );
@@ -463,13 +463,13 @@ PerformDRNNodeMachineryTests( void )
         ASSERT_TRUE( policy == defaults );
 
         ASSERT_TRUE( policy.SetLimitsForReceiveRate( 125000000 ) );
-        ASSERT_TRUE( 125000000 == policy.limits.maxBytesPerSecond && 104167 == policy.limits.maxMessagesPerSecond );
-        ASSERT_TRUE( 208334 == policy.anomalies.floodPacketsPerSecond && policy != defaults );
+        ASSERT_TRUE( 156250000 == policy.limits.maxBytesPerSecond && 156250 == policy.limits.maxMessagesPerSecond );
+        ASSERT_TRUE( 312500 == policy.anomalies.floodPacketsPerSecond && policy != defaults );
         ASSERT_TRUE( policy.SetLimitsForReceiveRate( 1000 ) );
-        ASSERT_TRUE( 1000 == policy.limits.maxBytesPerSecond && 20000 == policy.limits.maxMessagesPerSecond && 10000 == policy.anomalies.floodPacketsPerSecond );
+        ASSERT_TRUE( 1250 == policy.limits.maxBytesPerSecond && 20000 == policy.limits.maxMessagesPerSecond && 10000 == policy.anomalies.floodPacketsPerSecond );
         policy.anomalies.floodPacketsPerSecond = 0;
         ASSERT_TRUE( policy.SetLimitsForReceiveRate( 0xFFFFFFFF ) );
-        ASSERT_TRUE( 3579140 == policy.limits.maxMessagesPerSecond && 0 == policy.anomalies.floodPacketsPerSecond );
+        ASSERT_TRUE( 0xFFFFFFFF == policy.limits.maxBytesPerSecond && 4294968 == policy.limits.maxMessagesPerSecond && 0 == policy.anomalies.floodPacketsPerSecond );
 
         DRN::CDRNNodeSettings raisedA = MachinerySettings( "throughput" );
         DRN::CDRNNodeSettings raisedB = MachinerySettings( "latency" );
@@ -478,7 +478,7 @@ PerformDRNNodeMachineryTests( void )
         {
             CLinkedPair pair;
             ASSERT_TRUE( Link( pair, raisedA, raisedB ) );
-            ASSERT_TRUE( 104167 == pair.nodeA.GetLinkSettings().limits.maxMessagesPerSecond );
+            ASSERT_TRUE( 156250 == pair.nodeA.GetLinkSettings().limits.maxMessagesPerSecond );
         }
 
         // one side only: another policy, and the handshake refuses it

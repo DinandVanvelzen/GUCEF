@@ -244,6 +244,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
     static const CORE::CEvent MemberVoteEndedEvent;        /**< CDRNMemberVoteResultEventData */
     static const CORE::CEvent MemberDroppedEvent;          /**< CDRNDroppedMemberInfoEventData, followed by MemberLeftEvent */
     static const CORE::CEvent MemberReturnedEvent;         /**< CDRNMemberReturnInfoEventData: a dropped member is a member again */
+    static const CORE::CEvent OtherSideStaysEvent;         /**< CORE::TCloneableUInt32: the peer id of the other one of two members that each went on alone. It stays: a second after this event the session closes (DRN_LEAVE_FOR_OTHER_SIDE) and joins it, JoinedEvent or JoinFailedEvent follows. What was done alone is lost, and can be saved in that second. Leave() ends the session without joining */
     static const CORE::CEvent ItemsLostEvent;              /**< CDRNItemsLostInfoEventData: grids and streams lost something in a change of leader */
 
     static void RegisterEvents( void );
@@ -270,7 +271,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
     /** Joins the session settings.sessionName hosted at one of the given endpoints, the host decides the topology */
     bool Join( const CDRNEndpointList& host, const CDRNSessionSettings& settings, const CDRNAuthSettings* credentials = GUCEF_NULL );
 
-    /** Leaves the session; when the host leaves the session ends for everyone */
+    /**
+     *  Leaves the session; when the host leaves the session ends for everyone. With a leader election the host hands over
+     *  first when another member can take the leadership: it stays active until that one leads and closes then
+     *  (SessionClosedEvent). A second call leaves at once.
+     */
     void Leave( void );
 
     TSessionState GetState( void ) const;
@@ -292,7 +297,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
 
     /**
      *  Sends an application message to one member or (toPeer 0) to all others, on the given lane.
-     *  Routed directly or through the sequencer, whatever the topology allows.
+     *  Routed directly or through the sequencer, whatever the topology allows. Without a leader (leader election) a
+     *  message on a reliable lane that has to go through it waits for the next one; false when too many wait.
      */
     bool SendAppMessage( UInt32 toPeer, UInt8 lane, const void* data, UInt32 dataSize );
 
@@ -449,6 +455,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
         UInt32 forwardRun;              /**< FORWARDED messages of this member that arrived: the run of its session, ... */
         UInt32 forwardHighest;          /**< ... the highest number ... */
         UInt64 forwardSeen;             /**< ... and which of the 64 before it, itself being bit 0 */
+        UInt64 joinedTime;              /**< leader: when it was admitted, 0 when another leader did that */
+        UInt64 heardTime;               /**< leader: when the last thing came over a link that closed */
         bool known;                     /**< announced by the sequencer (or the sequencer itself) */
         bool isLocal;
 
@@ -467,6 +475,20 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
     friend class CInternalObserver;
 
     typedef GUCEF::vector< CMember* > TMemberVector;
+
+    /** An application message that waits for a leader */
+    class CHeldAppMessage
+    {
+        public:
+        UInt32 toPeer;
+        UInt8 flags;
+        UInt8 lane;
+        CORE::CDynamicBuffer data;
+
+        CHeldAppMessage( void );
+    };
+
+    typedef GUCEF::vector< CHeldAppMessage > THeldAppMessageVector;
 
     explicit CDRNSession( CDRNNode& node );
     virtual ~CDRNSession();
@@ -518,6 +540,23 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
     bool BecomeLeader( const CDRNLeaderRoster& roster, UInt64 sessionTime );
     bool FollowLeader( const CDRNLeaderRoster& roster, UInt64 sessionTime );
 
+    /** There is a leader again, this member or another one: what waited for it goes out */
+    void OnLeadershipGoesOn( void );
+
+    /** For the roster of a new leader: above the ids the leader before can have given to members nobody else knows yet */
+    UInt32 GetNextPeerIdAfterChange( const CDRNLeaderRoster& roster ) const;
+
+    /** While the members vote over a link a better relay is no reason to move it, only one that fails is */
+    void SetOnlyRelayFailures( bool isOnlyFailures );
+
+    /** Tells every member there is a link with that this one leaves */
+    void SendLeave( void );
+
+    /** Closes the old session, one side of two that went on apart, and joins the other one over this link as the member it was */
+    void JoinOtherSide( const CDRNPeerLinkPtr& otherLink, UInt32 otherPeerId, const CORE::CDynamicBuffer& ticket );
+    bool StartJoining( const CDRNSessionSettings& settings );
+    void NotifyOtherSideStays( UInt32 otherPeerId );
+
     /** The members decided to end the session: every one closes it by itself */
     void CloseByVote( const CORE::CString& choiceName );
 
@@ -541,10 +580,26 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
     CMember* GetMember( UInt32 peerId ) const;
     CMember* GetOrAddMember( UInt32 peerId );
     void RemoveMember( UInt32 peerId, UInt32 reason, bool announce );
+
+    bool IsKnownMember( UInt32 peerId ) const;
+
+    /** The application, the components and the parts hear that it joined. False when it is no member any more after that */
+    bool TellMemberJoined( UInt32 peerId );
+
+    bool IsFull( void ) const;
+
+    /**
+     *  Leader with an election: removes members that no roster names yet and that are lost for askAfterMs
+     *  @param isPlaceNeeded  in a full session one of them goes at once, the one that is lost longest
+     */
+    void RemoveLostNewcomers( bool isPlaceNeeded );
     void BindLink( CDRNPeerLink* link, CMember* member );
     void SendMemberList( CDRNPeerLink* link );
     void SendMemberRemoved( CDRNPeerLink* link, UInt32 peerId, UInt32 reason );
     bool SendAppEnvelope( CDRNPeerLink* link, UInt32 fromPeer, UInt32 toPeer, UInt8 flags, UInt8 lane, const void* data, UInt32 dataSize );
+    /** To a member, on behalf of another one: not when it is too slow for what it gets already */
+    void ForwardAppMessage( const CMember& member, UInt32 fromPeer, UInt32 toPeer, UInt8 flags, UInt8 lane, const void* data, UInt32 dataSize );
+    bool SendOverLeader( UInt32 toPeer, UInt8 flags, UInt8 lane, const void* data, UInt32 dataSize );
     void DeliverAppMessage( UInt32 fromPeer, UInt32 toPeer, UInt8 lane, const UInt8* data, UInt32 dataSize );
     void CloseSession( UInt32 reason, bool notify, const CORE::CString& text = CORE::CString::Empty );
     void FailJoin( const CORE::CString& reason );
@@ -585,6 +640,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
     UInt32 m_forwardNumber;
     UInt64 m_heldSessionTime;           /**< without a link with the leader: the session time when it was lost ... */
     UInt64 m_heldSessionTimeSince;      /**< ... and the node clock then, 0 with a link */
+    UInt64 m_sessionTimeFloor;          /**< what the session time was when the leader changed: it does not go back */
+    UInt32 m_epochPeerId;               /**< whose clock m_sessionEpoch is of, 0 when it is of no leader yet */
+    bool m_hasMemberList;               /**< the host gave the list of members after JOINED */
+    THeldAppMessageVector m_heldAppMessages;
+    UInt32 m_heldAppBytes;
     UInt32 m_closeReason;
     CORE::CString m_closeText;
     CIDRNSessionComponent* m_components[ DRN_MSGCLASS_COUNT ];

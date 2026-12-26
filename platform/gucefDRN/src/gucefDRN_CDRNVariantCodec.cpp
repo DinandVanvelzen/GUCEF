@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <math.h>
+#include <string.h>
 
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
@@ -553,7 +554,15 @@ CDRNVariantCodec::IsSame( const CORE::CVariant& a, const CORE::CVariant& b )
         case GUCEF_DATATYPE_UINT8: case GUCEF_DATATYPE_LE_UINT16: case GUCEF_DATATYPE_LE_UINT32: case GUCEF_DATATYPE_LE_UINT64:
             return a.AsUInt64() == b.AsUInt64();
         default:
+        {
+            if ( a.IsFraction() )
+            {
+                // by numerator and denominator: a denominator of 0 has no value to compare
+                const UInt32 size = a.ByteSize();
+                return size == b.ByteSize() && 0 == memcmp( a.AsVoidPtr(), b.AsVoidPtr(), size );
+            }
             return a == b;
+        }
     }
 }
 

@@ -68,6 +68,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNDeliverySample
     UInt64 deliveredAtSend;         /**< the value of delivered when the newest packet acknowledged was sent: once it reaches the value of delivered at the start of a round, that round is over */
     UInt64 deliveryRate;            /**< bytes per second over the flight of the newest packet acknowledged, 0 = not measured */
     bool isSenderLimited;           /**< the sender had less to send than it was allowed around the time that packet left, or did not run for a while: the rate says how much was sent and not what the path carries */
+    UInt32 endsWaitUs;              /**< how much longer than the round trip it takes of late until an acknowledgement lets the next packet leave: the time between two passes of both ends and the wait at the receiver */
 
     CDRNDeliverySample( void );
     void Clear( void );

@@ -37,6 +37,11 @@
 #define GUCEF_DRN_CDRNSECURITYPOLICY_H
 #endif /* GUCEF_DRN_CDRNSECURITYPOLICY_H ? */
 
+#ifndef GUCEF_DRN_CDRNGRIDKEYORDER_H
+#include "gucefDRN_CDRNGridKeyOrder.h"
+#define GUCEF_DRN_CDRNGRIDKEYORDER_H
+#endif /* GUCEF_DRN_CDRNGRIDKEYORDER_H ? */
+
 #include "gucefDRN_CDRNDataGridSettings.h"
 
 /*-------------------------------------------------------------------------//
@@ -58,6 +63,16 @@ const CORE::CString CDRNDataGridSettings::ClassTypeName = "GUCEF::DRN::CDRNDataG
 
 /*-------------------------------------------------------------------------*/
 
+CDRNDataGridSettings::CKeyRank::CKeyRank( void )
+    : key()
+    , weight( 1.0f )
+    , group( 0 )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 CDRNDataGridSettings::CDRNDataGridSettings( void )
     : CORE::CIConfigurable()
     , name()
@@ -71,6 +86,7 @@ CDRNDataGridSettings::CDRNDataGridSettings( void )
     , capacity( 64 )
     , defaultQuantisation()
     , quantisation()
+    , keyRanks()
     , notify( DRN_NOTIFY_PER_CHANGE )
     , priority( 1.0f )
     , snapshotOnSubscribe( true )
@@ -79,6 +95,7 @@ CDRNDataGridSettings::CDRNDataGridSettings( void )
     , keepOnHostLoss( true )
     , keyType( CORE::DATATABLE_TYPE_UNSUPPORTED )
     , valueType( CORE::DATATABLE_TYPE_UNSUPPORTED )
+    , plan()
 {GUCEF_TRACE;
 
 }
@@ -98,6 +115,7 @@ CDRNDataGridSettings::CDRNDataGridSettings( const CDRNDataGridSettings& src )
     , capacity( src.capacity )
     , defaultQuantisation( src.defaultQuantisation )
     , quantisation( src.quantisation )
+    , keyRanks( src.keyRanks )
     , notify( src.notify )
     , priority( src.priority )
     , snapshotOnSubscribe( src.snapshotOnSubscribe )
@@ -106,6 +124,7 @@ CDRNDataGridSettings::CDRNDataGridSettings( const CDRNDataGridSettings& src )
     , keepOnHostLoss( src.keepOnHostLoss )
     , keyType( src.keyType )
     , valueType( src.valueType )
+    , plan( src.plan )
 {GUCEF_TRACE;
 
 }
@@ -137,6 +156,7 @@ CDRNDataGridSettings::operator=( const CDRNDataGridSettings& src )
         capacity = src.capacity;
         defaultQuantisation = src.defaultQuantisation;
         quantisation = src.quantisation;
+        keyRanks = src.keyRanks;
         notify = src.notify;
         priority = src.priority;
         snapshotOnSubscribe = src.snapshotOnSubscribe;
@@ -145,6 +165,7 @@ CDRNDataGridSettings::operator=( const CDRNDataGridSettings& src )
         keepOnHostLoss = src.keepOnHostLoss;
         keyType = src.keyType;
         valueType = src.valueType;
+        plan = src.plan;
     }
     return *this;
 }
@@ -156,7 +177,7 @@ CDRNDataGridSettings::GetQuantisation( const CORE::CVariant& key ) const
 {GUCEF_TRACE;
 
     for ( UInt32 i=0; i<quantisation.size(); ++i )
-        if ( CDRNVariantCodec::IsSame( quantisation[ i ].key, key ) )
+        if ( CDRNGridKeyOrder::IsSameKey( quantisation[ i ].key, key ) )
             return quantisation[ i ].quantisation;
     return defaultQuantisation;
 }
@@ -169,7 +190,7 @@ CDRNDataGridSettings::SetQuantisation( const CORE::CVariant& key, const CDRNQuan
 
     for ( UInt32 i=0; i<quantisation.size(); ++i )
     {
-        if ( CDRNVariantCodec::IsSame( quantisation[ i ].key, key ) )
+        if ( CDRNGridKeyOrder::IsSameKey( quantisation[ i ].key, key ) )
         {
             quantisation[ i ].quantisation = keyQuantisation;
             return;
@@ -183,12 +204,41 @@ CDRNDataGridSettings::SetQuantisation( const CORE::CVariant& key, const CDRNQuan
 
 /*-------------------------------------------------------------------------*/
 
+const CDRNDataGridSettings::CKeyRank&
+CDRNDataGridSettings::GetKeyRank( const CORE::CVariant& key ) const
+{GUCEF_TRACE;
+
+    static const CKeyRank noRank;
+    for ( UInt32 i=0; i<keyRanks.size(); ++i )
+        if ( CDRNGridKeyOrder::IsSameKey( keyRanks[ i ].key, key ) )
+            return keyRanks[ i ];
+    return noRank;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNDataGridSettings::SetKeyRank( const CORE::CVariant& key, Float32 weight, UInt32 group )
+{GUCEF_TRACE;
+
+    UInt32 i = 0;
+    while ( i < keyRanks.size() && !CDRNGridKeyOrder::IsSameKey( keyRanks[ i ].key, key ) )
+        ++i;
+    if ( i == keyRanks.size() )
+        keyRanks.push_back( CKeyRank() );
+    keyRanks[ i ].key = key;
+    keyRanks[ i ].weight = weight;
+    keyRanks[ i ].group = group;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CDRNDataGridSettings::IsReliableKey( const CORE::CVariant& key ) const
 {GUCEF_TRACE;
 
     for ( UInt32 i=0; i<reliableKeys.size(); ++i )
-        if ( CDRNVariantCodec::IsSame( reliableKeys[ i ], key ) )
+        if ( CDRNGridKeyOrder::IsSameKey( reliableKeys[ i ], key ) )
             return true;
     return false;
 }
@@ -297,6 +347,20 @@ CDRNDataGridSettings::SaveConfig( CORE::CDataNode& cfg ) const
         totalSuccess = child->SetAttribute( "floatPrecision", quantisation[ i ].quantisation.floatPrecision ) && totalSuccess;
         totalSuccess = child->SetAttribute( "intBits", quantisation[ i ].quantisation.intBits ) && totalSuccess;
     }
+    for ( UInt32 i=0; i<keyRanks.size(); ++i )
+    {
+        CORE::CDataNode* child = cfg.AddChild( "KeyRank" );
+        if ( GUCEF_NULL == child )
+        {
+            totalSuccess = false;
+            continue;
+        }
+        totalSuccess = GUCEF_NULL != child->AddChildWithValue( "Key", keyRanks[ i ].key ) && totalSuccess;
+        totalSuccess = child->SetAttribute( "weight", keyRanks[ i ].weight ) && totalSuccess;
+        totalSuccess = child->SetAttribute( "group", keyRanks[ i ].group ) && totalSuccess;
+    }
+    CORE::CDataNode* planNode = cfg.FindOrAddChild( "Plan" );
+    totalSuccess = GUCEF_NULL != planNode && plan.SaveConfig( *planNode ) && totalSuccess;
     CORE::CDataNode* voteNode = cfg.FindOrAddChild( "VotePolicy" );
     totalSuccess = GUCEF_NULL != voteNode && votePolicy.SaveConfig( *voteNode ) && totalSuccess;
     return totalSuccess;
@@ -330,6 +394,8 @@ CDRNDataGridSettings::LoadConfig( const CORE::CDataNode& cfg )
 
     reliableKeys.clear();
     quantisation.clear();
+    keyRanks.clear();
+    bool isPlanKnown = true;
     CORE::CDataNode::const_iterator i = cfg.ConstBegin();
     while ( i != cfg.ConstEnd() )
     {
@@ -352,6 +418,22 @@ CDRNDataGridSettings::LoadConfig( const CORE::CDataNode& cfg )
                 quantisation.push_back( entry );
             }
             else
+            if ( child->GetName() == "KeyRank" )
+            {
+                CKeyRank entry;
+                const CORE::CDataNode* keyNode = child->FindChild( "Key" );
+                if ( GUCEF_NULL != keyNode )
+                    entry.key = keyNode->GetValue();
+                entry.weight = child->GetAttributeValueOrChildValueByName( "weight" ).AsFloat32( 1.0f, true );
+                entry.group = child->GetAttributeValueOrChildValueByName( "group" ).AsUInt32( 0, true );
+                keyRanks.push_back( entry );
+            }
+            else
+            if ( child->GetName() == "Plan" )
+            {
+                isPlanKnown = plan.LoadConfig( *child );
+            }
+            else
             if ( child->GetName() == "VotePolicy" )
             {
                 votePolicy.LoadConfig( *child );
@@ -359,7 +441,7 @@ CDRNDataGridSettings::LoadConfig( const CORE::CDataNode& cfg )
         }
         ++i;
     }
-    return true;
+    return isPlanKnown;
 }
 
 /*-------------------------------------------------------------------------*/

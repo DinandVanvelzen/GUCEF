@@ -22,12 +22,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <string.h>
-
-#ifndef GUCEF_DRN_CDRNBULKTRANSFER_H
-#include "gucefDRN_CDRNBulkTransfer.h"
-#define GUCEF_DRN_CDRNBULKTRANSFER_H
-#endif /* GUCEF_DRN_CDRNBULKTRANSFER_H ? */
+#ifndef GUCEF_DRN_CDRNPEERLINK_H
+#include "gucefDRN_CDRNPeerLink.h"
+#define GUCEF_DRN_CDRNPEERLINK_H
+#endif /* GUCEF_DRN_CDRNPEERLINK_H ? */
 
 #ifndef GUCEF_DRN_CDRNTRANSFERWINDOW_H
 #include "gucefDRN_CDRNTransferWindow.h"
@@ -43,7 +41,8 @@
 namespace GUCEF {
 namespace DRN {
 
-const UInt32 CDRNTransferWindow::ChunksWithoutAllowance;
+const UInt32 CDRNTransferWindow::PacketsWithoutAllowance;
+const UInt32 CDRNTransferWindow::BacklogWithoutAllowance;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -51,16 +50,13 @@ const UInt32 CDRNTransferWindow::ChunksWithoutAllowance;
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-UInt32
-CDRNTransferWindow::GetMaxUnackedChunks( UInt64 sendAllowance )
+bool
+CDRNTransferWindow::HasRoom( const CDRNPeerLink& link, UInt64 allowance )
 {GUCEF_TRACE;
 
-    if ( 0 == sendAllowance )
-        return ChunksWithoutAllowance;
-    const UInt64 chunks = sendAllowance / CDRNBulkTransfer::ChunkSize;
-    if ( chunks < 1 )
-        return 1;
-    return chunks > DRN_RELIABLE_LANE_WINDOW ? DRN_RELIABLE_LANE_WINDOW : (UInt32) chunks;
+    if ( 0 != allowance )
+        return link.GetKeptSendBytes() < allowance;
+    return link.GetUnackedCount() < PacketsWithoutAllowance && link.GetSendBacklogBytes() < BacklogWithoutAllowance;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -80,10 +76,10 @@ CDRNTransferWindow::~CDRNTransferWindow()
 /*-------------------------------------------------------------------------*/
 
 UInt64
-CDRNTransferWindow::GetSendAllowance( const CDRNPeerLink& /* link */ ) const
+CDRNTransferWindow::GetFileAllowance( const CDRNPeerLink& link ) const
 {GUCEF_TRACE;
 
-    return 0;
+    return link.GetFileAllowance();
 }
 
 /*-------------------------------------------------------------------------//

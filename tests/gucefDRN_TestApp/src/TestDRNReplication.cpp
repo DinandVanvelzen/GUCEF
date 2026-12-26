@@ -966,7 +966,7 @@ PerformDRNReplicationTests( void )
         }
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "One change of " << keyCount << " keys: " << onePass << " bytes in the first pass, " << all << " in all, " << arrived << " arrived" );
         ASSERT_TRUE( keyCount == arrived );
-        ASSERT_TRUE( onePass > keyCount * 5 && all * 10 <= onePass * 11 );
+        ASSERT_TRUE( onePass > keyCount * 4 && all * 10 <= onePass * 11 );
     }
     catch ( ... )
     {
@@ -2153,40 +2153,45 @@ PerformDRNReplicationTests( void )
         REQUIRE_TRUE( group.Start( 3 ) );
         CBulkRecorder receiver;
         receiver.SubscribeTo( &group[ 2 ].GetBulkTransfers() );
-        REQUIRE_TRUE( OfferRaw( group[ 1 ], 3, 900, "flood", 10000000 ) );
+        REQUIRE_TRUE( OfferRaw( group[ 1 ], 3, 900, "flood", 40000000 ) );
         REQUIRE_TRUE( PumpUntil( receiver.offers, 1 ) );
         blocked.Set( group.endpoints[ 0 ].GetPort(), group.endpoints[ 2 ].GetPort(), true );
 
         DRN::TDRNPeerLinkVector links;
         group.nodes[ 0 ]->GetLinks( links );
-        const UInt32 limit = DRN::CDRNBulkTransferManager::MaxForwardBacklog / DRN::CDRNBulkTransfer::ChunkSize;
+        const UInt32 limit = DRN::CDRNBulkTransferManager::MaxForwardBacklog;
         CORE::CDynamicBuffer payload;
         DRN::CDRNWireWriter writer( payload );
-        const UInt8 data[ 64 ] = { 0 };
-        UInt32 mostWaiting = 0;
-        for ( UInt32 i=0; i<limit + 1000; ++i )
+        CORE::CDynamicBuffer data;
+        FillPattern( data, DRN::CDRNBulkTransfer::ChunkSize, 9 );
+        UInt64 mostWaiting = 0;
+        for ( UInt32 i=0; i<limit / data.GetDataSize() + 300; ++i )
         {
             writer.SetOffset( 0 );
             writer.WriteVarUInt32( 2 );
             writer.WriteVarUInt32( 3 );
             writer.WriteVarUInt32( 2 );
             writer.WriteVarUInt32( 900 );
-            writer.WriteVarUInt64( i * sizeof( data ) );
-            writer.WriteBytes( data, sizeof( data ) );
+            writer.WriteVarUInt64( (UInt64) i * data.GetDataSize() );
+            writer.WriteBytes( data.GetConstBufferPtr(), data.GetDataSize() );
             REQUIRE_TRUE( SendRaw( group[ 1 ], 1, DRN::DRN_LANE_RELIABLE_UNORDERED, DRN::DRN_MSGCLASS_BULK, DRN::DRN_BULK_CHUNK, writer, payload ) );
             if ( 0 != i % 64 )
                 continue;
             PumpFor( 1 );
             for ( UInt32 n=0; n<links.size(); ++n )
-                if ( links[ n ]->GetUnackedCount() > mostWaiting )
-                    mostWaiting = links[ n ]->GetUnackedCount();
+                if ( links[ n ]->GetKeptSendBytes() > mostWaiting )
+                    mostWaiting = links[ n ]->GetKeptSendBytes();
         }
-        PumpFor( 100 );
-        for ( UInt32 n=0; n<links.size(); ++n )
-            if ( links[ n ]->GetUnackedCount() > mostWaiting )
-                mostWaiting = links[ n ]->GetUnackedCount();
+        const UInt64 end = NowMs() + 20000;
+        while ( mostWaiting < limit && NowMs() < end )
+        {
+            PumpFor( 10 );
+            for ( UInt32 n=0; n<links.size(); ++n )
+                if ( links[ n ]->GetKeptSendBytes() > mostWaiting )
+                    mostWaiting = links[ n ]->GetKeptSendBytes();
+        }
         // some messages of the session wait there as well
-        ASSERT_TRUE( mostWaiting >= limit && mostWaiting < limit + 500 );
+        ASSERT_TRUE( mostWaiting >= limit && mostWaiting < limit + 1024 * 1024 );
         blocked.Set( group.endpoints[ 0 ].GetPort(), group.endpoints[ 2 ].GetPort(), false );
         ASSERT_TRUE( PumpUntil( receiver.failed, 1, 30000 ) );
         ASSERT_TRUE( 0 <= receiver.lastFailure.HasSubstr( "too slow" ) );

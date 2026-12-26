@@ -49,7 +49,8 @@ namespace DRN {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-static const UInt32 InitialSentCount = 256;
+/** Little memory at first: a handshake is a few packets, and a node may hold many of them */
+static const UInt32 InitialSentCount = 16;
 static const UInt32 InitialTimeoutUs = 200000;
 static const UInt32 DefaultMaxProbeIntervalUs = 500000;
 
@@ -240,6 +241,16 @@ CDRNLossRecovery::ResetPath( void )
     m_timeTolerance = MinTimeTolerance;
     m_timeToleranceSince = 0;
     m_toleranceTime = 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNLossRecovery::Reserve( UInt32 packets )
+{GUCEF_TRACE;
+
+    while ( m_sent.size() < packets )
+        GrowSent();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -548,6 +559,18 @@ CDRNLossRecovery::OnNotLost( const CSentPacket& packet, UInt32 newestBefore )
 
 /*-------------------------------------------------------------------------*/
 
+/** The path before the present one has its own room: packets on it leave none of this one's */
+void
+CDRNLossRecovery::LeaveFlight( const CSentPacket& packet )
+{GUCEF_TRACE;
+
+    if ( packet.path == m_path )
+        m_bytesInFlight -= packet.size;
+    --m_packetsInFlight;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CDRNLossRecovery::Acknowledge( CSentPacket& packet, UInt32 newestBefore, CDRNDeliverySample& sample )
 {GUCEF_TRACE;
@@ -557,8 +580,7 @@ CDRNLossRecovery::Acknowledge( CSentPacket& packet, UInt32 newestBefore, CDRNDel
         OnNotLost( packet, newestBefore );
     if ( STATE_IN_FLIGHT == packet.state )
     {
-        m_bytesInFlight -= packet.size;
-        --m_packetsInFlight;
+        LeaveFlight( packet );
     }
     packet.state = STATE_ACKNOWLEDGED;
     packet.older = packet.sequence - 1;
@@ -584,7 +606,7 @@ CDRNLossRecovery::Acknowledge( CSentPacket& packet, UInt32 newestBefore, CDRNDel
 /*-------------------------------------------------------------------------*/
 
 bool
-CDRNLossRecovery::OnAcknowledged( UInt64 now, const CDRNAckRanges& ranges, CDRNDeliverySample& sample )
+CDRNLossRecovery::OnAcknowledged( UInt64 now, const CDRNAckRanges& ranges, CDRNDeliverySample& sample, bool isComplete )
 {GUCEF_TRACE;
 
     sample.Clear();
@@ -634,6 +656,12 @@ CDRNLossRecovery::OnAcknowledged( UInt64 now, const CDRNAckRanges& ranges, CDRND
         }
     }
 
+    if ( !isComplete )
+        m_newestAcknowledged = newestBefore;
+    else
+    if ( !ranges.IsEmpty() && ( 0 == m_newestAcknowledged || DRNIsNewerSequence( ranges.GetNewest(), m_newestAcknowledged ) ) )
+        m_newestAcknowledged = ranges.GetNewest();      // it may have been acknowledged by ranges that were not complete
+
     if ( 0 != sample.packetsAcked )
     {
         sample.deliveryRate = 0 != flightUs ? ( m_pathDelivered - flightStart ) * 1000000 / flightUs : 0;
@@ -644,7 +672,11 @@ CDRNLossRecovery::OnAcknowledged( UInt64 now, const CDRNAckRanges& ranges, CDRND
     if ( anyNew )
     {
         m_silentSince = 0 != m_packetsInFlight ? now : DRN_TIME_NEVER;
-        m_probeBase = now;
+
+        // the rest that the peer has to tell may be lost: the probes that ask for it are not put off by acknowledgements of
+        // packets that nothing waits for
+        if ( isComplete || 0 != sample.packetsAcked )
+            m_probeBase = now;
         m_probeCount = 0;
         m_hadTimeToRead = false;
     }
@@ -821,6 +853,15 @@ CDRNLossRecovery::CountsForPath( const CSentPacket& packet ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+CDRNLossRecovery::IsAnyInFlightBefore( UInt32 sequence ) const
+{GUCEF_TRACE;
+
+    return 0 != m_packetsInFlight && DRNIsNewerSequence( sequence, m_oldest );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CDRNLossRecovery::IsFull( void ) const
 {GUCEF_TRACE;
 
@@ -835,8 +876,7 @@ CDRNLossRecovery::DeclareOldestLost( TPacketState state )
 
     CSentPacket& packet = GetPlace( m_oldest );
     packet.state = (UInt8) state;
-    m_bytesInFlight -= packet.size;
-    --m_packetsInFlight;
+    LeaveFlight( packet );
     m_lost.push_back( packet.sequence );
     ++m_totalLost;
     if ( CountsForPath( packet ) )
@@ -979,6 +1019,7 @@ CDRNLossRecovery::OnPathChanged( UInt64 now )
     ResetPath();
     ++m_path;
     m_steadyFrom = now;
+    m_bytesInFlight = 0;
     m_bytesLost = 0;
     m_packetsLost = 0;
     m_probeBase = now;

@@ -375,6 +375,7 @@ CDRNPacketProtection::Protect( const UInt8* packet, UInt32 packetSize, CORE::CDy
         // the body stays clear: the tag of the AEAD with an empty plaintext over header and body. The header byte
         // is part of what the tag covers, so a MAC packet never opens as an AEAD packet and the other way round
         m_macScratch.SetDataSize( 0 );
+        m_macScratch.SetBufferSize( output.GetBufferSize(), false );       // as much as the caller expects of a packet
         m_macScratch.CopyFrom( 0, packetSize, packet );
         static_cast< UInt8* >( m_macScratch.GetBufferPtr() )[ 0 ] = 0 == m_send.phase ? DRN_PROTOCOL_ID_MAC_0 : DRN_PROTOCOL_ID_MAC_1;
         args.aad = m_macScratch.GetConstBufferPtr();

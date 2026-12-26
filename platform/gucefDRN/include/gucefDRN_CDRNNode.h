@@ -194,7 +194,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNNode : public CORE::CTSGNotifier
     /**
      *  Binds at the relay service reached at relayService (udp://host:port for instance) in a realm, as the given id
      *  or one the relay hands out. Once bound (RelayBoundEvent) the relay endpoint is one of the node's endpoints and
-     *  peers reach the node through the relay. The node's relayToken goes with the binding unless one is given.
+     *  peers reach the node through the relay. The node's relayToken goes with the binding unless one is given; it goes to
+     *  no relay the application did not name here or to Connect().
      *  The link to the relay service runs under the policy the relay advertises in parameter "policy" of the endpoint
      *  (GetPublishedEndpoints() of the relay node), so a game with a policy of its own can use any relay; the links
      *  through the relay run end to end under the game's policy. Without the parameter the node's own policy is used.
@@ -278,14 +279,26 @@ class GUCEF_DRN_EXPORT_CPP CDRNNode : public CORE::CTSGNotifier
     /** The advertised endpoints, else the listen endpoints */
     CDRNEndpointList GetAdvertisedEndpoints( void ) const;
 
-    /** The relay service of the node, NULL unless relayEnabled */
+    /** The relay service of the node, NULL unless relayEnabled or a member of a session has this node pass its packets on */
     CDRNRelayService* GetRelayService( void ) const;
 
     /** A channel to the endpoint: of the channel factory, or a relay channel for relay endpoints */
     CIDRNChannelPtr CreateChannel( const CDRNEndpoint& remote );
 
-    /** Connects through a connector, the node's authenticator settings are used if credentials are not given */
+    /**
+     *  Connects through a connector, the node's authenticator settings are used if credentials are not given.
+     *  The relays of relay endpoints given here are ones the application trusts: they get the relayToken of the node, now
+     *  and when another node names them. For endpoints another node told of there is ConnectToNamedEndpoints()
+     */
     CDRNConnectorPtr Connect( const CDRNEndpointList& remote, const CDRNAuthSettings* credentials = GUCEF_NULL );
+
+    /**
+     *  Connects to endpoints that another node named. A relay the application named too (BindAtRelay(), Connect()) gets the
+     *  relayToken of the node, any other relay is used without it: the other node could have named one of its own, to
+     *  collect the token. A relay that asks for a token is known from the application.
+     *  @param triesAllWays     see CDRNConnector::SetTriesAllWays()
+     */
+    CDRNConnectorPtr ConnectToNamedEndpoints( const CDRNEndpointList& remote, bool triesAllWays = false );
 
     void GetLinks( TDRNPeerLinkVector& links ) const;
 
@@ -413,7 +426,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNNode : public CORE::CTSGNotifier
     friend class CDRNNodeTask;
     friend class CDRNApplicationNotifier;
     friend class CDRNSession;
+    friend class CDRNRelayChannel;
     friend class CDRNRelayClient;
+    friend class CDRNRelayService;
     friend class CDRNReachabilityManager;
 
     class CInternalObserver : public CORE::CObserver
@@ -485,6 +500,28 @@ class GUCEF_DRN_EXPORT_CPP CDRNNode : public CORE::CTSGNotifier
     void UpdateLinkPlan( void );
     /** Under the node lock. False, with the reason logged, when there is no plan; logs the plan the first time */
     bool PrepareLinkPlan( const CORE::CString& action );
+
+    /** UpdateLinkSettings(), and what of the limits of the policy a link has a setting of its own for */
+    void RefreshLinkSettings( void );
+
+    CDRNConnectorPtr StartConnector( const CDRNEndpointList& remote, const CDRNAuthSettings& credentials, bool triesAllWays );
+
+    /** The application named the relay of a relay endpoint: it may have the relayToken */
+    void AddToldRelay( const CDRNEndpoint& endpoint );
+
+    /**
+     *  Finds the relay of an endpoint among those the application named, whatever the realm: at the same address, or with the
+     *  same pinned key.
+     *  @param relayPolicy  as the application gave it, or that of the endpoint when it gave none
+     *  @param relayKey     the same
+     */
+    bool IsToldRelay( const CDRNEndpoint& endpoint, CORE::CString& relayPolicy, CORE::CString& relayKey ) const;
+
+    /** Whether the link is that of a proven member of a session with an election, and the realm that of its members */
+    bool PassesOnFor( const CDRNPeerLink& link, const CORE::CString& realm ) const;
+
+    /** Whether the link was given to a session and the other end did not prove yet that it is the member */
+    bool IsUnproven( const CDRNPeerLink& link ) const;
     CDRNConnectorPtr ConnectToService( const CDRNEndpointList& remote, const UInt8* servicePolicyHash );
     bool EnsureStaticKey( void );
     bool StartOwnThread( void );
@@ -525,6 +562,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNNode : public CORE::CTSGNotifier
     CDRNRelayService* m_relayService;
     CDRNEndpointList m_advertisedEndpoints;
     CDRNEndpointList m_ownRelays;                        /**< BindAtRelay(), as relay endpoints with peer id 0 */
+    CDRNEndpointList m_toldRelays;                       /**< AddToldRelay(), one endpoint for every relay */
     bool m_advertisesRelaysOnly;
     UInt32 m_endpointsVersion;
     CInternalObserver m_observer;

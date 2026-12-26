@@ -59,6 +59,15 @@ CIDRNCongestionController::SetQueueShared( bool /* isShared */ )
 
 }
 
+/*-------------------------------------------------------------------------*/
+
+bool
+CIDRNCongestionController::IsPathMeasured( void ) const
+{GUCEF_TRACE;
+
+    return 0 != GetBandwidth();
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

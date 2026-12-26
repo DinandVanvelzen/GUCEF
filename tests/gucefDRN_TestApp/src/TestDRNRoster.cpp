@@ -119,7 +119,10 @@ class CGroup
 
     explicit CGroup( DRN::TDRNTopology topology, const CORE::CString& name, const CORE::CString& channelType = "mem" )
         : group( topology, name, channelType )
-    {}
+    {
+        // a member that is taken away still runs: it has to stay away
+        group.sessionSettings.directLinkRetryMs = 0;
+    }
 
     /** A session in whose place of the roster is its own roster service, whatever the group puts there */
     bool Prepare( void )
@@ -131,10 +134,13 @@ class CGroup
         return true;
     }
 
-    bool Start( UInt32 count )
+    /** @param minors the minor of the protocol that each member speaks, GUCEF_NULL = that of this node */
+    bool Start( UInt32 count, const UInt8* minors = GUCEF_NULL )
     {
         for ( UInt32 i=0; i<count; ++i )
         {
+            if ( GUCEF_NULL != minors )
+                group.nodeSettings.protocolMinor = minors[ i ];
             if ( !Prepare() || !( 0 == i ? group.Host() : group.Join( i ) ) )
                 return false;
         }
@@ -373,12 +379,12 @@ TestLeaving( DRN::TDRNTopology topology )
 
 /** A member is silent, over links that stay: all hear once that it is missing and once that it is back, and the roster says so */
 void
-TestMissingAndBack( DRN::TDRNTopology topology )
+TestMissingAndBack( DRN::TDRNTopology topology, const UInt8* minors = GUCEF_NULL )
 {GUCEF_TRACE;
 
     CGroup g( topology, "roster-missing", "lossy-udp" );
     SetForSilence( g.group );
-    REQUIRE_TRUE( g.Start( 3 ) );
+    REQUIRE_TRUE( g.Start( 3, minors ) );
     CRosterEventRecorder recorders[ 3 ];
     for ( UInt32 i=0; i<3; ++i )
         recorders[ i ].SubscribeTo( &g.group[ i ] );
@@ -592,7 +598,7 @@ TestTwoMembers( void )
 
 /** Who was dropped and joins again with the same user id is known as the one that was there */
 void
-TestReturn( DRN::TDRNTopology topology )
+TestReturn( DRN::TDRNTopology topology, const UInt8* minors = GUCEF_NULL )
 {GUCEF_TRACE;
 
     REQUIRE_TRUE( DRNTEST::EnsureCryptoCodecPluginLoaded() );
@@ -604,6 +610,8 @@ TestReturn( DRN::TDRNTopology topology )
     CRosterEventRecorder recorders[ 2 ];
     for ( UInt32 i=0; i<5; ++i )
     {
+        if ( GUCEF_NULL != minors )
+            g.group.nodeSettings.protocolMinor = minors[ i ];
         g.group.nodeSettings.auth.authenticatorType = "token";
         g.group.nodeSettings.auth.SetSetting( "issuerPublicKey", CORE::ConvertBytesToLowerHexString( issuer, 32 ) );
         g.group.nodeSettings.auth.SetSetting( "token", DRN::CDRNTokenAuthenticator::IssueSignedToken( seed, "roster-return", users[ i ], "player", DRN::CDRNTokenAuthenticator::GetUnixTimeNow() + 600 ) );
@@ -924,6 +932,25 @@ PerformDRNRosterTests( void )
     try
     {
         TestTwoMembers();
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Roster: Members come back whether they have the features of a link or not, also with another version than before" )
+    try
+    {
+        static const UInt8 Without = DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
+        static const UInt8 With = DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES;
+        static const UInt8 Silent[][ 3 ] = { { Without, With, With }, { With, With, Without } };
+        static const UInt8 Dropped[][ 5 ] = { { Without, With, Without, With, With }, { With, Without, With, Without, Without } };
+        for ( UInt32 i=0; i<4; ++i )
+        {
+            TestMissingAndBack( Topologies[ i % 2 ], Silent[ i / 2 ] );
+            TestReturn( Topologies[ i % 2 ], Dropped[ i / 2 ] );
+        }
     }
     catch ( ... )
     {

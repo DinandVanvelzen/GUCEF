@@ -113,6 +113,8 @@ class CTestDRNLockstepGroup : public CTestDRNLeadershipDriver::CPump
     GUCEF::DRN::CDRNEndpoint endpoint;
     TTestDRNLockstepPeerVector peers;
     bool elects;                            /**< the sessions elect their leader: the driver changes it */
+    bool electsItself;                      /**< ... with elects: the sessions change it by themselves, without the driver */
+    GUCEF::UInt32 notEligible;              /**< the members that cannot be elected, a bit each */
     GUCEF::UInt32 teams;                    /**< of the game the members play, see CTestDRNLockstepModel */
     GUCEF::UInt32 maxContributionBytes;     /**< of the election, 0 for the default */
     CTestDRNLeadershipDriver driver;

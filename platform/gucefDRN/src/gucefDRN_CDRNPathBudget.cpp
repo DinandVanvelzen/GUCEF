@@ -158,6 +158,15 @@ CDRNPathBudget::ForgetDelivered( void )
 
 /*-------------------------------------------------------------------------*/
 
+const CIDRNCongestionController*
+CDRNPathBudget::GetController( void ) const
+{GUCEF_TRACE;
+
+    return m_controller.IsNULL() ? GUCEF_NULL : m_controller.GetPointerAlways();
+}
+
+/*-------------------------------------------------------------------------*/
+
 CIDRNCongestionController*
 CDRNPathBudget::GetController( void )
 {GUCEF_TRACE;
@@ -525,6 +534,7 @@ CDRNPathBudget::OnPathChanged( UInt64 now )
             m_connections[ i ].rttUs = 0;
             m_connections[ i ].minRttUs = 0;
             m_connections[ i ].previousMinRttUs = 0;
+            m_connections[ i ].bytesInFlight = 0;
         }
     }
     if ( !m_controller.IsNULL() )
@@ -673,6 +683,23 @@ CDRNPathBudget::GetMaxBytesInFlight( UInt32 connection ) const
         limit = limit / FullShare * m_yieldShare;
     UInt64 least = (UInt64) DRN_MIN_PACKETS_PER_ROUND * DRN_DEFAULT_DATAGRAM_SIZE;
     return limit > least ? limit : least;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNPathBudget::IsBehindOthers( UInt32 connection ) const
+{GUCEF_TRACE;
+
+    if ( connection >= m_connections.size() || !m_connections[ connection ].sameRoute )
+        return false;
+    for ( UInt32 i=0; i<m_connections.size(); ++i )
+    {
+        const CConnection& other = m_connections[ i ];
+        if ( i != connection && other.used && other.sameRoute && other.active && other.priority < m_connections[ connection ].priority )
+            return true;
+    }
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -648,7 +648,7 @@ PerformDRNWireTests( void )
         DRN::CDRNNodeSettings settings;
         settings.serviceName = "game";
         settings.listenEndpoints.FromString( "udp://0.0.0.0:5000;ws://0.0.0.0:5001/drn" );
-        ASSERT_TRUE( 5 == settings.ackDelayMs && 16 == settings.ackEveryPackets && 50 == settings.minRetransmitTimeoutMs );
+        ASSERT_TRUE( 2 == settings.ackDelayMs && 16 == settings.ackEveryPackets && 50 == settings.minRetransmitTimeoutMs );
         settings.echoIntervalMs = 77;
         settings.ackDelayMs = 3;
         settings.ackEveryPackets = 8;

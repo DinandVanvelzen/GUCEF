@@ -43,7 +43,8 @@
  *  the driver that changes their leader. In CLIENT_SERVER the members have standby links with each other.
  *  Every member has the settings of the group; the users a test adds come between Prepare() and Host() or Join().
  *  Who is missing, back or dropped is what the test says with the driver: Prepare() puts a part that does nothing in the
- *  place of the roster service. A test of the service puts it back (CDRNSessionTestAccess::SwapPart()).
+ *  place of the roster service, and one in that of the leader service. A test of a service puts it back
+ *  (CDRNSessionTestAccess::SwapPart()).
  */
 class CTestDRNLeadershipGroup : public CTestDRNLeadershipDriver::CPump
 {
@@ -86,6 +87,7 @@ class CTestDRNLeadershipGroup : public CTestDRNLeadershipDriver::CPump
 
     GUCEF::DRN::CDRNNodeSettings nodeSettings;
     GUCEF::DRN::CDRNSessionSettings sessionSettings;
+    GUCEF::CORE::CString channelParams;             /**< of the endpoints, as "?loss=0.1" of a lossy channel */
     CTestDRNLeadershipDriver driver;
 
     private:
@@ -108,6 +110,7 @@ class CTestDRNLeadershipGroup : public CTestDRNLeadershipDriver::CPump
     bool AreLinked( GUCEF::UInt32 memberCount );
 
     CIdlePart m_idleRoster;
+    CIdlePart m_idleLeader;
     GUCEF::CORE::CString m_channelType;
     GUCEF::vector< GUCEF::DRN::CDRNNode* > m_nodes;
     GUCEF::vector< GUCEF::DRN::CDRNSession* > m_sessions;

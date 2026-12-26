@@ -108,6 +108,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNGridChangeList
     /** Leaves only what is in the other one as well, of the same size */
     void KeepList( const CDRNGridChangeList& other );
 
+    /** Whether the same indices are in */
+    bool IsSame( const CDRNGridChangeList& other ) const;
+
     /** Whether something is in that is not in except, of the same size */
     bool HasOther( const CDRNGridChangeList& except ) const;
 

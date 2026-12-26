@@ -60,6 +60,7 @@ using namespace DRNTEST;
 
 #define ERRORHERE       GUCEF_TESTFW_ERRORHERE
 #define ASSERT_TRUE(t)  GUCEF_TESTFW_ASSERT_TRUE(t)
+#define REQUIRE_TRUE(t)  do { if ( !(t) ) { ::GUCEF::TESTFW::CTestContext::Instance().RecordFailure( #t, __FILE__, __LINE__ ); throw std::exception(); } } while ( 0 )
 
 namespace {
 
@@ -172,7 +173,7 @@ Read( DRN::CIDRNGridStorePtr replica, const CORE::CDynamicBuffer& body, UInt32 s
 
     DRN::CDRNWireReader reader( body.GetConstBufferPtr(), size );
     changed.clear();
-    return replica->ReadChanges( reader, format, sequence, reliable, false, 9, changed ) && 0 == reader.GetRemaining();
+    return replica->ReadChanges( reader, format, sequence, reliable, reliable ? DRN::DRN_GRIDREVISIONS_NAMED : DRN::DRN_GRIDREVISIONS_NONE, 9, changed ) && 0 == reader.GetRemaining();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -183,7 +184,7 @@ ReadBytes( DRN::CIDRNGridStorePtr replica, const UInt8* bytes, UInt32 size, DRN:
 
     DRN::CDRNWireReader reader( bytes, size );
     changed.clear();
-    return replica->ReadChanges( reader, format, sequence, reliable, false, 9, changed );
+    return replica->ReadChanges( reader, format, sequence, reliable, reliable ? DRN::DRN_GRIDREVISIONS_NAMED : DRN::DRN_GRIDREVISIONS_NONE, 9, changed );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1255,10 +1256,11 @@ PerformDRNGridStoreTests( void )
         writer.SetOffset( 0 );
         ASSERT_TRUE( 3 == second->WriteChanges( subscriber, 0, 1, true, 1000, writer ) + second->WriteChanges( subscriber, 0, 1, false, 1000, writer ) );
         ASSERT_TRUE( Read( third, body, writer.GetOffset(), DRN::DRN_GRIDFORMAT_RUNS, 500, false, changed ) && 3 == changed.size() );
-        // an older sequence of another publisher: only a snapshot counts
+        // an older sequence of another publisher: it counts in a new state only
         ASSERT_TRUE( Read( third, body, writer.GetOffset(), DRN::DRN_GRIDFORMAT_RUNS, 1, false, changed ) && changed.empty() );
         DRN::CDRNWireReader reader( body.GetConstBufferPtr(), writer.GetOffset() );
-        ASSERT_TRUE( third->ReadChanges( reader, DRN::DRN_GRIDFORMAT_RUNS, 1, false, true, 9, changed ) && 3 == changed.size() );
+        third->BeginState();
+        ASSERT_TRUE( third->ReadChanges( reader, DRN::DRN_GRIDFORMAT_RUNS, 1, false, DRN::DRN_GRIDREVISIONS_NONE, 9, changed ) && 3 == changed.size() );
         CORE::CVariant value;
         ASSERT_TRUE( third->GetValue( 3, value ) && 33 == value.AsInt32() && third->IsRemoved( 4 ) && third->HasValue( 15 ) );
         // calls for what is not there do nothing
@@ -1267,6 +1269,509 @@ PerformDRNGridStoreTests( void )
         third->OnDelta( 5, 1, false );
         third->MarkAllChanged( 5 );
         third->RemoveSubscriber( 5 );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "The state does not put back a value that a newer delta brought" )
+    try
+    {
+        DRN::CDRNGridPlan plan = MakePlan( CORE::DATATABLE_TYPE_INT32, 10, 1 );
+        DRN::CIDRNGridStorePtr store = MakeStore( plan, 10 );
+        DRN::CIDRNGridStorePtr replica = MakeStore( plan, 10 );
+        for ( UInt32 i=0; i<10; ++i )
+            store->SetValue( i, CORE::CVariant( (Int32) i ), 1 );
+        const UInt32 subscriber = store->AddSubscriber( DRN::DRN_GRIDFORMAT_RUNS );
+        CORE::CDynamicBuffer state;
+        DRN::CDRNWireWriter stateWriter( state );
+        UInt32 position = 0;
+        store->BeginUpdate();
+        ASSERT_TRUE( 10 == store->WriteState( subscriber, 0, position, 1000, stateWriter ) && DRN::DRN_INVALID_INDEX == position );
+        ASSERT_TRUE( !store->HasChanges( subscriber, false ) );
+        store->SetValue( 3, CORE::CVariant( (Int32) 33 ), 1 );
+        store->BeginUpdate();
+        CORE::CDynamicBuffer delta;
+        DRN::CDRNWireWriter deltaWriter( delta );
+        ASSERT_TRUE( 1 == store->WriteChanges( subscriber, 0, 1, false, 1000, deltaWriter ) );
+        TKeyVector changed;
+        CORE::CVariant value;
+        replica->BeginState();
+        DRN::CDRNWireReader deltaReader( delta.GetConstBufferPtr(), deltaWriter.GetOffset() );
+        ASSERT_TRUE( replica->ReadChanges( deltaReader, DRN::DRN_GRIDFORMAT_RUNS, 1, false, DRN::DRN_GRIDREVISIONS_NONE, 1, changed ) );
+        DRN::CDRNWireReader stateReader( state.GetConstBufferPtr(), stateWriter.GetOffset() );
+        ASSERT_TRUE( replica->ReadChanges( stateReader, DRN::DRN_GRIDFORMAT_RUNS, GUCEF_UINT32MAX, true, DRN::DRN_GRIDREVISIONS_NAMED, 1, changed ) );
+        ASSERT_TRUE( 10 == changed.size() && replica->GetValue( 3, value ) && 33 == value.AsInt32() && replica->GetValue( 4, value ) && 4 == value.AsInt32() );
+        // the next state counts for every key again
+        replica->BeginState();
+        DRN::CDRNWireReader againReader( state.GetConstBufferPtr(), stateWriter.GetOffset() );
+        ASSERT_TRUE( replica->ReadChanges( againReader, DRN::DRN_GRIDFORMAT_RUNS, GUCEF_UINT32MAX - 5, true, DRN::DRN_GRIDREVISIONS_NAMED, 1, changed ) && 20 == changed.size() );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "A state tells the revision and the writer of a removed key as well" )
+    try
+    {
+        static const DRN::TDRNGridFormat formats[] = { DRN::DRN_GRIDFORMAT_VALUES, DRN::DRN_GRIDFORMAT_RUNS };
+        for ( UInt32 n=0; n<4; ++n )
+        {
+            DRN::CDRNGridPlan plan = MakePlan( n < 2 ? CORE::DATATABLE_TYPE_INT32 : CORE::DATATABLE_TYPE_UNSUPPORTED, 10, 1 );
+            DRN::CIDRNGridStorePtr store = MakeStore( plan, 10 );
+            DRN::CIDRNGridStorePtr replica = MakeStore( plan, 10 );
+            for ( UInt32 i=0; i<10; ++i )
+                store->SetValue( i, CORE::CVariant( (Int32) i ), 1 );
+            store->RemoveValue( 3, 300 );
+            store->RemoveValue( 4, 1 );
+            const UInt32 subscriber = store->AddSubscriber( formats[ n % 2 ] );
+            UInt32 position = 0;
+            TKeyVector changed;
+            CORE::CDynamicBuffer body;
+            replica->BeginState();
+            for ( UInt32 parts=0; DRN::DRN_INVALID_INDEX != position; ++parts )
+            {
+                ASSERT_TRUE( parts < 10 );
+                DRN::CDRNWireWriter writer( body );
+                ASSERT_TRUE( 0 != store->WriteState( subscriber, 0, position, 12, writer ) && writer.GetOffset() <= 12 );
+                DRN::CDRNWireReader reader( body.GetConstBufferPtr(), writer.GetOffset() );
+                ASSERT_TRUE( replica->ReadChanges( reader, formats[ n % 2 ], 5, true, DRN::DRN_GRIDREVISIONS_NAMED, 1, changed ) && 0 == reader.GetRemaining() );
+            }
+            ASSERT_TRUE( 10 == changed.size() && !replica->HasValue( 3 ) && replica->HasValue( 5 ) );
+            for ( UInt32 i=0; i<10; ++i )
+                ASSERT_TRUE( store->GetRevision( i ) == replica->GetRevision( i ) && store->GetLastWriter( i ) == replica->GetLastWriter( i ) );
+            ASSERT_TRUE( 2 == replica->GetRevision( 3 ) && 300 == replica->GetLastWriter( 3 ) );
+        }
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Deltas nobody reports: they are lost after a time, and not more than a number of them are remembered" )
+    try
+    {
+        static const UInt32 Keys = 6000;
+        DRN::CDRNGridPlan plan = MakePlan( CORE::DATATABLE_TYPE_INT32, Keys, 1 );
+        DRN::CIDRNGridStorePtr store = MakeStore( plan, Keys );
+        const UInt32 subscriber = store->AddSubscriber( DRN::DRN_GRIDFORMAT_RUNS );
+        CORE::CDynamicBuffer body;
+        UInt32 again = 0;
+        UInt32 firstAgain = 0;
+        for ( UInt32 i=0; i<Keys; ++i )
+        {
+            store->SetValue( i, CORE::CVariant( (Int32) i ), 1 );
+            DRN::CDRNWireWriter writer( body );
+            const UInt32 count = store->WriteChanges( subscriber, i, i + 1, false, 1000, writer );
+            ASSERT_TRUE( count > 0 );
+            if ( count > 1 && 0 == again++ )
+                firstAgain = i;
+        }
+        ASSERT_TRUE( firstAgain > 4000 && firstAgain < 4200 );
+
+        // an acknowledgement for a delta that was never sent, then one of the last delta
+        ASSERT_TRUE( !store->OnAck( subscriber, Keys, Keys + 500, GUCEF_UINT32MAX ) );
+        store->OnTime( subscriber, Keys, 2 * Keys );
+        ASSERT_TRUE( store->OnAck( subscriber, Keys, Keys, 1 ) );
+        DRN::CDRNWireWriter lostWriter( body );
+        const UInt32 lostCount = store->WriteChanges( subscriber, Keys, Keys + 1, false, 100000, lostWriter );
+        ASSERT_TRUE( lostCount > 3000 && lostCount <= Keys );
+        ASSERT_TRUE( !store->HasChanges( subscriber, false ) );
+
+        // without a word it is lost after the timeout; while acknowledgements of older ones come in, after 8 times that
+        for ( UInt32 n=0; n<2; ++n )
+        {
+            DRN::CIDRNGridStorePtr other = MakeStore( plan, Keys );
+            const UInt32 reader = other->AddSubscriber( DRN::DRN_GRIDFORMAT_RUNS );
+            const UInt64 start = 1000000;
+            const UInt32 deltaCount = 0 == n ? 1 : 100;
+            for ( UInt32 i=0; i<deltaCount; ++i )
+            {
+                other->SetValue( i, CORE::CVariant( (Int32) i ), 1 );
+                DRN::CDRNWireWriter writer( body );
+                ASSERT_TRUE( 1 == other->WriteChanges( reader, start, 1 + i, false, 1000, writer ) );
+            }
+            UInt32 lostAt = 0;
+            for ( UInt32 t=100; t<=10000 && 0 == lostAt; t+=100 )
+            {
+                if ( 1 == n )
+                    other->OnAck( reader, start + t, t / 100, 0 );
+                if ( other->OnTime( reader, start + t, 1000 ) )
+                    lostAt = t;
+            }
+            ASSERT_TRUE( ( 0 == n ? 1100 : 8100 ) == lostAt );
+            ASSERT_TRUE( other->HasChanges( reader, false ) );
+        }
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "The keys of a grid have one order, whatever their types" )
+    try
+    {
+        static const char* const texts[] = { "0", "1", "-1", "2", "0.5", "-0.5", "1/2", "2/4", "-2/4", "1/3", "3/1", "0/7", "0.123456789012345678", "0.123456789012345679", "9007199254740993", "9007199254740992", "9007199254740994", "9223372036854775807",
+                                             "-9223372036854775807", "1.5", "3/2", "x", "", "9223372036854775807/3", "9223372036854775806/3", "1/9223372036854775807", "1/9223372036854775806", "2024-01-01T00:00:00Z" };
+        static const Float64 numbers[] = { 0.0, 0.5, 0.1, 1.0, 1.5, 3.0, 9007199254740992.0, 9007199254740994.0, 9223372036854775808.0, 18446744073709549568.0, 18446744073709551616.0, 1.0e300, 1.0e-19, 1.0e-300, 1.0842021724855044e-19, 0.3333333333333333 };
+        static const UInt8 bigEndianTypes[] = { GUCEF_DATATYPE_BE_INT32, GUCEF_DATATYPE_BE_UINT64, GUCEF_DATATYPE_BE_FLOAT64 };
+        CSimulatedRandom random;
+        random.Seed( 5 );
+        for ( UInt32 round=0; round<4; ++round )
+        {
+            GUCEF::vector< CORE::CVariant > keys;
+            while ( keys.size() < 200 )
+            {
+                const UInt32 way = random.GetBelow( 8 );
+                CORE::CVariant key;
+                if ( way < 5 )
+                {
+                    // whatever a type makes of a text, most often the types of numbers
+                    const UInt8 type = (UInt8) ( way < 4 ? 50 + random.GetBelow( 34 ) : random.GetBelow( 90 ) );
+                    if ( !key.SetFromString( type, CORE::CString( texts[ random.GetBelow( sizeof( texts ) / sizeof( texts[ 0 ] ) ) ] ) ) )
+                        continue;
+                }
+                else
+                if ( 5 == way )
+                {
+                    const Float64 number = numbers[ random.GetBelow( sizeof( numbers ) / sizeof( numbers[ 0 ] ) ) ];
+                    key = 0 == random.GetBelow( 2 ) ? CORE::CVariant( number ) : ( number < 1.0e30 ? CORE::CVariant( (Float32) number ) : CORE::CVariant( -number ) );
+                }
+                else
+                if ( 6 == way )
+                {
+                    const Int64 number = (Int64) ( ( (UInt64) random.GetNext() << 32 | random.GetNext() ) >> random.GetBelow( 64 ) );
+                    key = 0 == random.GetBelow( 2 ) ? CORE::CVariant( number ) : CORE::CVariant( (UInt64) number );
+                }
+                else
+                {
+                    UInt8 bytes[ 8 ];
+                    for ( UInt32 i=0; i<8; ++i )
+                        bytes[ i ] = (UInt8) ( i < 6 ? 0 : random.GetBelow( 3 ) );
+                    const UInt8 type = bigEndianTypes[ random.GetBelow( 3 ) ];
+                    REQUIRE_TRUE( key.Set( GUCEF_DATATYPE_BE_INT32 == type ? &bytes[ 4 ] : bytes, GUCEF_DATATYPE_BE_INT32 == type ? 4 : 8, type ) );
+                }
+                if ( DRN::CDRNGridKeyOrder::IsUsable( key ) )
+                    keys.push_back( key );
+            }
+            const DRN::CDRNGridKeyOrder isBefore = DRN::CDRNGridKeyOrder();
+            const size_t count = keys.size();
+            GUCEF::vector< UInt8 > before( count * count );
+            for ( size_t a=0; a<count; ++a )
+                for ( size_t b=0; b<count; ++b )
+                    before[ a * count + b ] = isBefore( keys[ a ], keys[ b ] ) ? 1 : 0;
+            UInt32 wrong = 0;
+            for ( size_t a=0; a<count; ++a )
+            {
+                wrong += before[ a * count + a ];
+                for ( size_t b=0; b<count; ++b )
+                {
+                    const bool isAB = 0 != before[ a * count + b ];
+                    const bool isSameAB = !isAB && 0 == before[ b * count + a ];
+                    if ( isAB && 0 != before[ b * count + a ] )
+                        ++wrong;
+                    // text and numbers, booleans and numbers are never the same, and neither are two texts
+                    if ( isSameAB && ( keys[ a ].IsBoolean() != keys[ b ].IsBoolean() || ( keys[ a ].IsString() && !keys[ a ].IsBoolean() && !( keys[ a ].AsString() == keys[ b ].AsString() ) ) ) )
+                        ++wrong;
+                    for ( size_t c=0; c<count && ( isAB || isSameAB ); ++c )
+                    {
+                        const bool isBC = 0 != before[ b * count + c ];
+                        const bool isSameBC = !isBC && 0 == before[ c * count + b ];
+                        if ( ( isAB && ( isBC || isSameBC ) && 0 == before[ a * count + c ] ) || ( isSameAB && isBC && 0 == before[ a * count + c ] ) ||
+                             ( isSameAB && isSameBC && ( 0 != before[ a * count + c ] || 0 != before[ c * count + a ] ) ) )
+                            ++wrong;
+                    }
+                }
+            }
+            ASSERT_TRUE( 0 == wrong );
+        }
+
+        // in this order; those of one line are one key
+        static const char* const lines[][ 3 ] = { { "-3/2", "f-1.5", "d-1.50" }, { "f-0.5", "-2/4", "d-0.5" }, { "0", "0/7", "d0.00" }, { "f1.0e-300", "f1.0e-300", "f1.0e-300" }, { "f1.0842021724855044e-19", "f1.0842021724855044e-19", "f1.0842021724855044e-19" },
+                                                  { "1/9223372036854775807", "1/9223372036854775807", "1/9223372036854775807" }, { "d0.1", "1/10", "d0.10" }, { "f0.1", "f0.1", "f0.1" }, { "f0.5", "1/2", "d0.500" }, { "5", "f5", "t5" }, { "9007199254740992", "f9007199254740992", "t9007199254740992" },
+                                                  { "9007199254740993", "9007199254740993/1", "d9007199254740993" }, { "9223372036854775807", "t9223372036854775807", "9223372036854775807/1" }, { "f9223372036854775808", "f9223372036854775808", "f9223372036854775808" } };
+        GUCEF::vector< CORE::CVariant > ordered;
+        for ( UInt32 line=0; line<sizeof( lines ) / sizeof( lines[ 0 ] ); ++line )
+        {
+            for ( UInt32 i=0; i<3; ++i )
+            {
+                const CORE::CString text( lines[ line ][ i ] );
+                const char kind = text[ 0 ];
+                const CORE::CString number = 'f' == kind || 'd' == kind || 't' == kind ? CORE::CString( lines[ line ][ i ] + 1 ) : text;
+                CORE::CVariant key;
+                if ( 'f' == kind )
+                    key = CORE::CVariant( CORE::StringToDouble( number ) );
+                else
+                    REQUIRE_TRUE( key.SetFromString( 'd' == kind ? GUCEF_DATATYPE_INT64_UINT8_DECIMAL : ( 't' == kind ? GUCEF_DATATYPE_TIMESTAMP_IN_MS_SINCE_UNIX_EPOCH : ( number.HasSubstr( "/", true ) >= 0 ? GUCEF_DATATYPE_INT64T2_FRACTION : GUCEF_DATATYPE_INT64 ) ), number ) );
+                ordered.push_back( key );
+            }
+        }
+        const DRN::CDRNGridKeyOrder isBefore = DRN::CDRNGridKeyOrder();
+        for ( UInt32 a=0; a<ordered.size(); ++a )
+            for ( UInt32 b=0; b<ordered.size(); ++b )
+                if ( isBefore( ordered[ a ], ordered[ b ] ) != ( a / 3 < b / 3 ) )
+                {
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Key order: " << lines[ a / 3 ][ a % 3 ] << " and " << lines[ b / 3 ][ b % 3 ] );
+                    ASSERT_TRUE( false );
+                }
+
+        // what has no value has no place in it
+        const Float64 infinite = GUCEF_FLOAT64MAX * 10.0;
+        ASSERT_TRUE( DRN::CDRNGridKeyOrder::IsUsable( CORE::CVariant( infinite ) ) && !DRN::CDRNGridKeyOrder::IsUsable( CORE::CVariant( infinite - infinite ) ) );
+        const Int64 noValue[ 2 ] = { 1, 0 };
+        CORE::CVariant fraction;
+        REQUIRE_TRUE( fraction.Set( noValue, sizeof( noValue ), GUCEF_DATATYPE_INT64T2_FRACTION ) );
+        ASSERT_TRUE( fraction.IsFraction() && !DRN::CDRNGridKeyOrder::IsUsable( fraction ) );
+        // as a value it is one like any other in a grid of any type, and none of a number
+        DRN::CIDRNGridStorePtr anyStore = MakeStore( MakePlan( CORE::DATATABLE_TYPE_UNSUPPORTED, 4, 1 ), 4 );
+        bool isChange = false;
+        ASSERT_TRUE( anyStore->SetOtherValue( 1, fraction, 1, isChange ) && isChange && anyStore->SetOtherValue( 1, fraction, 1, isChange ) && !isChange );
+        ASSERT_TRUE( anyStore->SetOtherValue( 1, CORE::CVariant( CORE::TInt64Fraction( 1, 1000000000000000000LL ) ), 1, isChange ) && isChange );
+        ASSERT_TRUE( anyStore->SetOtherValue( 1, CORE::CVariant( CORE::TInt64Fraction( 1, 1000000000000000001LL ) ), 1, isChange ) && isChange );
+        ASSERT_TRUE( !MakeStore( MakePlan( CORE::DATATABLE_TYPE_FLOAT64, 4, 1 ), 4 )->SetOtherValue( 1, fraction, 1, isChange ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "A store says beforehand which values it takes" )
+    try
+    {
+        CSimulatedRandom random;
+        random.Seed( 11 );
+        for ( UInt32 t=0; t<AllTypesCount; ++t )
+        {
+            DRN::CIDRNGridStorePtr store = MakeStore( MakePlan( AllTypes[ t ], 4, 1 ), 4 );
+            UInt32 counts[ 2 ] = { 0, 0 };
+            for ( UInt32 n=0; n<2000; ++n )
+            {
+                const CORE::CVariant value = MakeValue( AllTypes[ random.GetBelow( AllTypesCount ) ], random );
+                const UInt32 revision = store->GetRevision( 1 );
+                const bool isHeld = store->CanHold( value );
+                ASSERT_TRUE( revision == store->GetRevision( 1 ) );
+                bool isChange = false;
+                ASSERT_TRUE( isHeld == store->SetOtherValue( 1, value, 1, isChange ) );
+                ++counts[ isHeld ? 1 : 0 ];
+            }
+            ASSERT_TRUE( counts[ 1 ] > 0 && ( counts[ 0 ] > 0 || 0 == t || CORE::DATATABLE_TYPE_UTF8 == AllTypes[ t ] ) );
+        }
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Removed and hidden keys: a delta names no more than a number of them, and all arrive" )
+    try
+    {
+        static const UInt32 Keys = 3000;
+        for ( UInt32 n=0; n<12; ++n )
+        {
+            const bool isRanked = 0 != n % 2;       // by weight and in a group of more keys than a delta names
+            const bool isHidden = 0 != ( n / 2 ) % 2;
+            const UInt32 way = n / 4;               // unreliable deltas, reliable ones, the whole state
+            DRN::CDRNGridPlan plan = MakePlan( CORE::DATATABLE_TYPE_INT32, Keys, 1 );
+            plan.relevance = isHidden;
+            DRN::CIDRNGridStorePtr store = MakeStore( plan, Keys );
+            DRN::CIDRNGridStorePtr replica = MakeStore( plan, Keys );
+            for ( UInt32 i=0; i<Keys; ++i )
+            {
+                DRN::CDRNGridKeySettings settings;
+                settings.reliable = 1 == way;
+                if ( isRanked )
+                {
+                    settings.weight = (Float32) ( 1 + i % 3 );
+                    settings.group = i >= 1000 && i < 2000 ? 5 : 0;
+                }
+                store->SetKeySettings( i, settings );
+                replica->SetKeySettings( i, settings );
+                store->SetValue( i, CORE::CVariant( (Int32) i ), 1 );
+                replica->SetValue( i, CORE::CVariant( (Int32) i ), 1 );
+            }
+            const UInt32 subscriber = store->AddSubscriber( DRN::DRN_GRIDFORMAT_RUNS );
+            store->MarkAllSent( subscriber );
+            TKeyVector gone;
+            for ( UInt32 i=0; i<Keys; ++i )
+                if ( 0 != i % 700 )
+                    gone.push_back( i );
+            if ( isHidden )
+                store->SetRelevance( subscriber, gone, DRN::TDRNRelevanceVector( gone.size(), 0.0f ) );
+            else
+                for ( UInt32 i=0; i<gone.size(); ++i )
+                    store->RemoveValue( gone[ i ], 1 );
+            store->BeginUpdate();
+            store->SetBudget( subscriber, 100000 );
+            const bool isBare = isHidden || 0 == way;
+            CORE::CDynamicBuffer body;
+            TKeyVector changed;
+            UInt32 sequence = 1;
+            UInt32 position = 0;
+            UInt32 deltas = 0;
+            while ( 2 == way ? DRN::DRN_INVALID_INDEX != position : store->HasChanges( subscriber, 1 == way ) )
+            {
+                REQUIRE_TRUE( ++deltas < 40 );
+                DRN::CDRNWireWriter writer( body );
+                const UInt32 count = 2 == way ? store->WriteState( subscriber, 1000, position, 1000, writer ) : store->WriteChanges( subscriber, 1000, sequence, 1 == way, 1000, writer );
+                ASSERT_TRUE( count > 0 && ( !isBare || 2 == way || count <= DRN::CDRNGridRunCodec::MaxKeysWithoutContent + Keys - gone.size() ) );
+                REQUIRE_TRUE( Read( replica, body, writer.GetOffset(), DRN::DRN_GRIDFORMAT_RUNS, sequence, 0 != way, changed ) );
+                sequence += 2 == way ? 0 : 1;
+            }
+            ASSERT_TRUE( !isBare || deltas >= gone.size() / DRN::CDRNGridRunCodec::MaxKeysWithoutContent );
+            for ( UInt32 i=0; i<Keys; ++i )
+                ASSERT_TRUE( ( 0 == i % 700 ) == replica->HasValue( i ) && ( isHidden && 0 != i % 700 ) == replica->IsNotVisible( i ) );
+
+            // one key more than a delta may name
+            for ( UInt32 more=0; more<2; ++more )
+            {
+                DRN::CDRNWireWriter writer( body );
+                UInt32 end = 0;
+                DRN::CDRNGridRunCodec::WriteRun( writer, end, 0, 100, DRN::DRN_GRIDRUN_NOT_VISIBLE );
+                DRN::CDRNGridRunCodec::WriteRun( writer, end, 200, DRN::CDRNGridRunCodec::MaxKeysWithoutContent - 100 + more, isBare ? DRN::DRN_GRIDRUN_REMOVED : DRN::DRN_GRIDRUN_NOT_VISIBLE );
+                ASSERT_TRUE( ( 0 == more ) == Read( replica, body, writer.GetOffset(), DRN::DRN_GRIDFORMAT_RUNS, 1000 + more, false, changed ) );
+                ASSERT_TRUE( changed.size() <= DRN::CDRNGridRunCodec::MaxKeysWithoutContent );
+            }
+        }
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Sequences that are aged: those of the keys that no delta set in between are forgotten" )
+    try
+    {
+        DRN::CIDRNGridStorePtr replica = MakeStore( MakePlan( CORE::DATATABLE_TYPE_INT32, 4, 1 ), 4 );
+        for ( UInt32 i=0; i<3; ++i )
+            replica->SetSequence( i, 10 + i );
+        replica->AgeSequences();
+        UInt32 sequence = 0;
+        for ( UInt32 i=0; i<3; ++i )
+            ASSERT_TRUE( replica->GetSequence( i, sequence ) && 10 + i == sequence );
+        replica->SetSequence( 1, 20 );
+        replica->AgeSequences();
+        ASSERT_TRUE( !replica->GetSequence( 0, sequence ) && !replica->GetSequence( 2, sequence ) && replica->GetSequence( 1, sequence ) && 20 == sequence );
+        replica->BeginState();
+        ASSERT_TRUE( !replica->GetSequence( 1, sequence ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Subscribers with the same changes get the bytes each would get alone" )
+    try
+    {
+        for ( UInt32 n=0; n<12; ++n )
+        {
+            static const UInt32 Keys = 700;
+            CSimulatedRandom random;
+            random.Seed( 31 + n );
+            const DRN::TDRNGridFormat format = 0 == n % 2 ? DRN::DRN_GRIDFORMAT_VALUES : DRN::DRN_GRIDFORMAT_RUNS;
+            DRN::CDRNGridPlan plan = MakePlan( n < 6 ? CORE::DATATABLE_TYPE_UNSUPPORTED : CORE::DATATABLE_TYPE_FLOAT32, Keys, 3 );
+            DRN::CIDRNGridStorePtr shared = MakeStore( plan, Keys );
+            DRN::CIDRNGridStorePtr alone[ 3 ];
+            UInt32 subscribers[ 3 ];
+            for ( UInt32 s=0; s<3; ++s )
+            {
+                alone[ s ] = MakeStore( plan, Keys );
+                alone[ s ]->AddSubscriber( format );
+                subscribers[ s ] = shared->AddSubscriber( format );
+            }
+            CORE::CDynamicBuffer body;
+            CORE::CDynamicBuffer other;
+            UInt32 sequence = 0;
+            for ( UInt32 tick=0; tick<150; ++tick )
+            {
+                const UInt32 writes = random.GetNext() % 400;
+                for ( UInt32 i=0; i<writes; ++i )
+                {
+                    const UInt32 key = random.GetNext() % Keys;
+                    const bool isRemoval = 0 == random.GetNext() % 30;
+                    const CORE::CVariant value( (Float32) random.GetNext() );
+                    for ( UInt32 s=0; s<4; ++s )
+                    {
+                        DRN::CIDRNGridStorePtr& store = s < 3 ? alone[ s ] : shared;
+                        if ( isRemoval )
+                            store->RemoveValue( key, 1 );
+                        else
+                            store->SetValue( key, value, 1 );
+                    }
+                }
+                const UInt64 budget = 0 == n % 3 ? DRN::DRN_UNLIMITED : 2000;
+                for ( UInt32 s=0; s<3; ++s )
+                {
+                    shared->SetBudget( subscribers[ s ], budget );
+                    alone[ s ]->SetBudget( 0, budget );
+                    for ( UInt32 d=0; d<3; ++d )
+                    {
+                        const bool reliable = false;
+                        const UInt64 now = ( tick + 1 ) * TickUs;
+                        DRN::CDRNWireWriter writer( body );
+                        DRN::CDRNWireWriter otherWriter( other );
+                        const UInt32 count = shared->WriteChanges( subscribers[ s ], now, ++sequence, reliable, 1000, writer );
+                        const UInt32 otherCount = alone[ s ]->WriteChanges( 0, now, sequence, reliable, 1000, otherWriter );
+                        REQUIRE_TRUE( count == otherCount && writer.GetOffset() == otherWriter.GetOffset() );
+                        REQUIRE_TRUE( 0 == writer.GetOffset() || 0 == memcmp( body.GetConstBufferPtr(), other.GetConstBufferPtr(), writer.GetOffset() ) );
+                        const bool arrived = 0 != random.GetNext() % 40;
+                        shared->OnDelta( subscribers[ s ], sequence, arrived );
+                        alone[ s ]->OnDelta( 0, sequence, arrived );
+                    }
+                }
+            }
+            // each of them lost another key: as many keys, not the same ones
+            for ( UInt32 round=0; round<50; ++round )
+                for ( UInt32 s=0; s<3; ++s )
+                {
+                    shared->SetBudget( subscribers[ s ], DRN::DRN_UNLIMITED );
+                    alone[ s ]->SetBudget( 0, DRN::DRN_UNLIMITED );
+                    DRN::CDRNWireWriter writer( body );
+                    DRN::CDRNWireWriter otherWriter( other );
+                    ++sequence;
+                    shared->WriteChanges( subscribers[ s ], 1000 * TickUs, sequence, false, 1000, writer );
+                    alone[ s ]->WriteChanges( 0, 1000 * TickUs, sequence, false, 1000, otherWriter );
+                    shared->OnDelta( subscribers[ s ], sequence, true );
+                    alone[ s ]->OnDelta( 0, sequence, true );
+                }
+            const UInt32 firstSequence = sequence + 1;
+            for ( UInt32 key=0; key<3; ++key )
+            {
+                shared->SetValue( key, CORE::CVariant( (Float32) ( key + 0.5f ) ), 1 );
+                for ( UInt32 s=0; s<3; ++s )
+                {
+                    alone[ s ]->SetValue( key, CORE::CVariant( (Float32) ( key + 0.5f ) ), 1 );
+                    DRN::CDRNWireWriter writer( body );
+                    ++sequence;
+                    REQUIRE_TRUE( 1 == shared->WriteChanges( subscribers[ s ], 1001 * TickUs, sequence, false, 1000, writer ) );
+                    DRN::CDRNWireWriter otherWriter( other );
+                    REQUIRE_TRUE( 1 == alone[ s ]->WriteChanges( 0, 1001 * TickUs, sequence, false, 1000, otherWriter ) );
+                }
+            }
+            for ( UInt32 i=0; i<9; ++i )
+            {
+                shared->OnDelta( subscribers[ i % 3 ], firstSequence + i, i / 3 != i % 3 );
+                alone[ i % 3 ]->OnDelta( 0, firstSequence + i, i / 3 != i % 3 );
+            }
+            for ( UInt32 s=0; s<3; ++s )
+            {
+                DRN::CDRNWireWriter writer( body );
+                DRN::CDRNWireWriter otherWriter( other );
+                ++sequence;
+                REQUIRE_TRUE( 1 == shared->WriteChanges( subscribers[ s ], 1002 * TickUs, sequence, false, 1000, writer ) );
+                REQUIRE_TRUE( 1 == alone[ s ]->WriteChanges( 0, 1002 * TickUs, sequence, false, 1000, otherWriter ) );
+                REQUIRE_TRUE( writer.GetOffset() == otherWriter.GetOffset() && 0 == memcmp( body.GetConstBufferPtr(), other.GetConstBufferPtr(), writer.GetOffset() ) );
+            }
+        }
     }
     catch( ... )
     {
@@ -1321,7 +1826,7 @@ PerformDRNGridStoreTests( void )
                                 continue;
                             changed.clear();
                             DRN::CDRNWireReader reader( body.GetConstBufferPtr(), writer.GetOffset() );
-                            replica->ReadChanges( reader, format, sequence, false, false, 1, changed );
+                            replica->ReadChanges( reader, format, sequence, false, DRN::DRN_GRIDREVISIONS_NONE, 1, changed );
                             store->OnDelta( s, sequence, 0 != sequence % 7 );
                         }
                     }

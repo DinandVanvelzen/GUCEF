@@ -211,7 +211,7 @@ CMachineryPeer::TakeDelta( const DRN::CDRNMessageView& message, bool reliable )
         return false;
     }
     m_changed.clear();
-    if ( !m_replica->ReadChanges( reader, m_replicaFormat, sequence, reliable, false, 1, m_changed ) || 0 != reader.GetRemaining() )
+    if ( !m_replica->ReadChanges( reader, m_replicaFormat, sequence, reliable, reliable ? DRN::DRN_GRIDREVISIONS_NAMED : DRN::DRN_GRIDREVISIONS_NONE, 1, m_changed ) || 0 != reader.GetRemaining() )
     {
         SetError( "the store does not take the body of a delta" );
         return false;

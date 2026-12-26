@@ -198,6 +198,9 @@ static const UInt64 UndoUs = 10000000;
 static const UInt64 MaxRate = (UInt64) 1 << 38;
 static const UInt32 MaxDelayUs = 1 << 24;
 
+/** What the ends need to answer with the usual passes, but no more than four fifths of the allowed queue: it fits into that */
+static const UInt32 UsualEndsWaitUs = 15000;
+
 const CORE::CString CDRNModelController::ControllerName = "model";
 
 /*-------------------------------------------------------------------------*/
@@ -247,8 +250,10 @@ CDRNModelController::CDRNModelController( void )
     , m_rateIndex( 0 )
     , m_bandwidth( 0 )
     , m_isBandwidthMeasured( false )
+    , m_filledRounds( 0 )
     , m_delayIndex( 0 )
     , m_delaySpanStart( 0 )
+    , m_endsWaitUs( 0 )
     , m_baseDelayUs( 0 )
     , m_baseDelayTime( 0 )
     , m_confirmedDelayUs( 0 )
@@ -421,11 +426,13 @@ CDRNModelController::Restart( UInt64 now, UInt64 bytesPerSecond, UInt32 baseDela
     m_rates[ 0 ] = bytesPerSecond;
     m_bandwidth = bytesPerSecond;
     m_isBandwidthMeasured = false;
+    m_filledRounds = 0;
     for ( UInt32 i=0; i<DelaySpans; ++i )
         m_delays[ i ] = 0;
     m_delayIndex = 0;
     m_delaySpanStart = now;
     m_delays[ 0 ] = baseDelayUs;
+    m_endsWaitUs = 0;
     m_baseDelayUs = baseDelayUs;
     m_baseDelayTime = now;
     m_measureTime = now;
@@ -625,7 +632,8 @@ UInt64
 CDRNModelController::GetPathBytes( void ) const
 {GUCEF_TRACE;
 
-    return m_bandwidth * m_baseDelayUs / 1000000;
+    // while the ends take their time as well as much has to be on its way, else every round delivers less than the one before
+    return m_bandwidth * ( (UInt64) m_baseDelayUs + m_endsWaitUs ) / 1000000;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -680,7 +688,8 @@ CDRNModelController::GetVariation( void ) const
     }
     swingUs = swingUs < MaxJitterUs / 2 ? 2 * swingUs : MaxJitterUs;
     UInt32 jitterUs = waitUs < swingUs ? waitUs : swingUs;
-    return m_variationUs > jitterUs ? m_variationUs : jitterUs;
+    jitterUs = m_variationUs > jitterUs ? m_variationUs : jitterUs;
+    return m_endsWaitUs > jitterUs ? m_endsWaitUs : jitterUs;   // packets may have waited until a pass read them
 }
 
 /*-------------------------------------------------------------------------*/
@@ -840,6 +849,11 @@ CDRNModelController::OnAcknowledged( const CDRNDeliverySample& sample )
             ++m_measuredDelayCount;
         }
     }
+    if ( 0 != sample.packetsAcked )
+    {
+        UInt32 usualUs = m_allowedQueueUs / 5 * 4 < UsualEndsWaitUs ? m_allowedQueueUs / 5 * 4 : UsualEndsWaitUs;
+        m_endsWaitUs = sample.endsWaitUs > usualUs ? sample.endsWaitUs - usualUs : 0;
+    }
     m_roundDelivered += sample.bytesAcked;
     m_spanPackets += sample.packetsAcked + sample.packetsLost;
     m_spanLost += sample.packetsLost;
@@ -907,6 +921,12 @@ CDRNModelController::EndRound( const CDRNDeliverySample& sample )
         UInt64 bytes = m_roundDelivered / m_roundDelayCount;
         m_bytesPerSample = 0 == m_bytesPerSample ? bytes : ( m_bytesPerSample * 7 + bytes ) / 8;
     }
+
+    if ( !filled )
+        m_filledRounds = 0;
+    else
+    if ( m_filledRounds < RateRounds )
+        ++m_filledRounds;
 
     // a round of a sender with little to send says nothing: what is known stays
     if ( m_roundFilled )
@@ -1002,6 +1022,11 @@ CDRNModelController::EndRound( const CDRNDeliverySample& sample )
     }
     MeasureSustainedRate( sample.now );
 
+    // with more on its way than the path holds at the fastest rate it ever had, and a queue of that size, it was full also when
+    // the sender then had to wait. A few packets that leave together are no queue
+    const bool wasPathFull = STATE_START == m_state && 0 != m_baseDelayUs && longestQueueUs > m_baseDelayUs / 4 &&
+                             m_roundFlight > Percent( m_bandwidth * m_baseDelayUs / 1000000, 125 );
+
     m_roundEnd = sample.delivered;
     m_roundStart = sample.now;
     m_roundDelivered = 0;
@@ -1019,7 +1044,7 @@ CDRNModelController::EndRound( const CDRNDeliverySample& sample )
     m_roundFlight = 0;
     m_roundFilled = false;
 
-    if ( ( STATE_START == m_state || STATE_PROBE == m_state ) && filled )
+    if ( ( STATE_START == m_state || STATE_PROBE == m_state ) && ( filled || wasPathFull ) )
     {
         UInt32 growth = STATE_START == m_state ? 125 : ( m_allowedQueueUs < GentleQueueUs && 0 == m_growthRounds ? 104 : 110 );
         if ( m_bandwidth >= Percent( m_growthRate, growth ) )
@@ -1622,6 +1647,16 @@ CDRNModelController::GetMaxBytesInFlight( void ) const
 {GUCEF_TRACE;
 
     return m_maxBytesInFlight;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A few packets that leave together make a round that looks filled, and arrive at a rate that the path does not have */
+bool
+CDRNModelController::IsPathMeasured( void ) const
+{GUCEF_TRACE;
+
+    return STATE_START != m_state && m_filledRounds >= RateRounds && 0 != m_bandwidth;
 }
 
 /*-------------------------------------------------------------------------*/

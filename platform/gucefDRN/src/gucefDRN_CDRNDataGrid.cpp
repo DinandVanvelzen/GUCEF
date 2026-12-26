@@ -52,6 +52,31 @@
 #define GUCEF_DRN_CDRNLEADERSHIPPROTOCOL_H
 #endif /* GUCEF_DRN_CDRNLEADERSHIPPROTOCOL_H ? */
 
+#ifndef GUCEF_DRN_CDRNGLOBAL_H
+#include "gucefDRN_CDRNGlobal.h"
+#define GUCEF_DRN_CDRNGLOBAL_H
+#endif /* GUCEF_DRN_CDRNGLOBAL_H ? */
+
+#ifndef GUCEF_DRN_CDRNLINKRELIABILITY_H
+#include "gucefDRN_CDRNLinkReliability.h"
+#define GUCEF_DRN_CDRNLINKRELIABILITY_H
+#endif /* GUCEF_DRN_CDRNLINKRELIABILITY_H ? */
+
+#ifndef GUCEF_DRN_CDRNPLANBUILDER_H
+#include "gucefDRN_CDRNPlanBuilder.h"
+#define GUCEF_DRN_CDRNPLANBUILDER_H
+#endif /* GUCEF_DRN_CDRNPLANBUILDER_H ? */
+
+#ifndef GUCEF_DRN_CDRNGRIDSTORESELECTOR_H
+#include "gucefDRN_CDRNGridStoreSelector.h"
+#define GUCEF_DRN_CDRNGRIDSTORESELECTOR_H
+#endif /* GUCEF_DRN_CDRNGRIDSTORESELECTOR_H ? */
+
+#ifndef GUCEF_DRN_CDRNGRIDRUNCODEC_H
+#include "gucefDRN_CDRNGridRunCodec.h"
+#define GUCEF_DRN_CDRNGRIDRUNCODEC_H
+#endif /* GUCEF_DRN_CDRNGRIDRUNCODEC_H ? */
+
 #ifndef GUCEF_DRN_CDRNNODE_H
 #include "gucefDRN_CDRNNode.h"
 #define GUCEF_DRN_CDRNNODE_H
@@ -89,6 +114,8 @@ static const UInt8 DeltaFlagReliable    = 0x01;    /**< on lane 0, carries the s
 static const UInt8 DeltaFlagSnapshot    = 0x02;    /**< part of a snapshot */
 static const UInt8 DeltaFlagRevisions   = 0x04;    /**< every entry carries its revision and writer */
 static const UInt8 DeltaFlagNoAck       = 0x08;    /**< the publisher does not track acknowledgements */
+static const UInt8 DeltaFlagCommit      = 0x10;    /**< names the update it belongs to, DRN_FEATURE_COMMIT_NUMBERS */
+static const UInt8 DeltaFlagRuns        = 0x20;    /**< the body is in the format DRN_GRIDFORMAT_RUNS, DRN_FEATURE_GRID_RUNS */
 
 /** Flags of a KEY_DEFINE entry */
 static const UInt8 KeyFlagReliable      = 0x01;
@@ -104,6 +131,7 @@ static const UInt8 AnnounceMoreKeepOnHostLoss   = 0x01;
 
 /** Deltas a replica keeps while its snapshot is on the way */
 static const UInt32 MaxBufferedDeltas   = 64;
+static const UInt32 MaxBufferedBytes    = 0x100000;
 
 /** Shortest time after which an unacknowledged delta counts as lost */
 static const UInt64 MinResendTimeout    = 100000;
@@ -117,6 +145,18 @@ static const UInt64 MaxResyncDelay      = 10000000;
 
 /** Key indices are below this also when the security policy has no limit */
 static const UInt32 MaxKeyIndexCount    = 0x1000000;
+
+/** Sequences after which those of the keys are aged: a delta is less than three times that behind the newest, well below 2^31 */
+static const UInt32 SequencesPerAge     = 0x20000000;
+
+/** Of the bytes of a pass a kind of keys that got less than this part, although more waits, starts the next pass */
+static const UInt32 LeastShareOfPass    = 8;
+
+/** Room for what stands beside the value of one key in a message: item, header of the delta, index, revision, writer, type */
+static const UInt32 MaxDeltaOverhead    = 128;
+
+/** Time between two warnings about values that members proposed and that the grid does not hold, in microseconds */
+static const UInt64 RefusalLogInterval  = 10000000;
 
 /** Slots of a replica that gets its first key */
 static const UInt32 MinReplicaSlots     = 16;
@@ -186,36 +226,20 @@ CDRNVoteInfo::CDRNVoteInfo( void )
 
 CDRNDataGrid::CKeySlot::CKeySlot( void )
     : key()
-    , value()
     , frontValue()
     , quantisation()
-    , revision( 0 )
-    , changeTick( 0 )
-    , lastWriter( 0 )
     , changeSendTime( 0 )
-    , rxSeq( 0 )
     , frontRevision( 0 )
     , frontWriter( 0 )
     , frontSendTime( 0 )
     , updateTick( 0 )
     , used( false )
-    , removed( false )
+    , isDefined( false )
+    , isRefused( false )
     , frontRemoved( false )
     , reliableKey( false )
-    , rxSeqValid( false )
     , frontPending( false )
-{GUCEF_TRACE;
-
-}
-
-/*-------------------------------------------------------------------------*/
-
-CDRNDataGrid::CKeyState::CKeyState( void )
-    : sentChange( 0 )
-    , sentSeq( 0 )
-    , ackedChange( 0 )
-    , defined( false )
-    , isDue( false )
+    , isWritten( false )
 {GUCEF_TRACE;
 
 }
@@ -224,16 +248,16 @@ CDRNDataGrid::CKeyState::CKeyState( void )
 
 CDRNDataGrid::CSubscriber::CSubscriber( void )
     : peerId( 0 )
+    , storeIndex( DRN_INVALID_INDEX )
+    , features( DRN_FEATURE_NONE )
+    , format( DRN_GRIDFORMAT_VALUES )
     , needsSnapshot( true )
     , nextSeq( 1 )
     , lastReliableSeq( 0 )
-    , hasUnacked( false )
-    , unackedSince( 0 )
-    , nextReliableKey( 0 )
-    , nextUnreliableKey( 0 )
     , unreliableFirst( false )
     , tokens()
-    , keys()
+    , defined()
+    , writtenPosition( 0 )
 {GUCEF_TRACE;
 
 }
@@ -261,20 +285,25 @@ CDRNDataGrid::CDRNDataGrid( CDRNReplicator& replicator, const CDRNDataGridSettin
     , m_settings( settings )
     , m_validator( GUCEF_NULL )
     , m_defaultValidator()
+    , m_store()
+    , m_plan()
     , m_slots()
     , m_keyIndex()
     , m_keyCount( 0 )
     , m_subscribers()
-    , m_writeTick( 1 )
-    , m_writeTickUsed( false )
     , m_nextSendTime( 0 )
     , m_sendPending( false )
-    , m_unreliableIndices()
-    , m_reliableIndices()
     , m_defineIndices()
+    , m_writtenKeys()
+    , m_hasChanges( false )
+    , m_commitNumber( 0 )
+    , m_commitTime( 0 )
     , m_bytesSent( 0 )
     , m_deltasSent( 0 )
     , m_txValue()
+    , m_hasLostPrecision( false )
+    , m_hasRefusedSize( false )
+    , m_hasLargeValue( false )
     , m_ackWindow()
     , m_ackDue( false )
     , m_deltasSinceAck( 0 )
@@ -284,9 +313,14 @@ CDRNDataGrid::CDRNDataGrid( CDRNReplicator& replicator, const CDRNDataGridSettin
     , m_lastReliableSeq( 0 )
     , m_inSnapshot( false )
     , m_snapshotJustCompleted( false )
+    , m_hasSnapshotBegun( false )
     , m_snapshotSeq( 0 )
+    , m_ageSeq( 0 )
     , m_bufferedDeltas()
     , m_bufferedCount( 0 )
+    , m_bufferedBytes( 0 )
+    , m_frontCommitNumber( 0 )
+    , m_frontCommitTime( 0 )
     , m_deltasReceived( 0 )
     , m_resyncCount( 0 )
     , m_resyncDue( false )
@@ -294,12 +328,15 @@ CDRNDataGrid::CDRNDataGrid( CDRNReplicator& replicator, const CDRNDataGridSettin
     , m_resyncDelay( 0 )
     , m_refusesKeys( false )
     , m_hasState( false )
-    , m_refusedKeys()
     , m_frontPending()
     , m_updateTick( 0 )
     , m_updatedEventData()
     , m_rxScratch()
+    , m_rxChanged()
+    , m_readType( CORE::DATATABLE_TYPE_UNSUPPORTED )
     , m_rxKey()
+    , m_nextRefusalLogTime( 0 )
+    , m_refusalCount( 0 )
     , m_nextProposalId( 0 )
     , m_nextVoteId( 0 )
     , m_votes()
@@ -368,27 +405,258 @@ CDRNDataGrid::SetWriteValidator( CIDRNWriteValidator* validator )
 
 /*-------------------------------------------------------------------------*/
 
+UInt32
+CDRNDataGrid::GetLinkFeatures( UInt32 peerId ) const
+{GUCEF_TRACE;
+
+    const CDRNPeerLink* link = GetReplicator().GetLinkToPeer( peerId );
+    return GUCEF_NULL == link ? DRN_FEATURE_NONE : link->GetFeatures();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::TDataTableLogicalType
+CDRNDataGrid::GetStoreType( CORE::TDataTableLogicalType valueType )
+{GUCEF_TRACE;
+
+    // a date or a time would come back as the number it is kept as
+    if ( CORE::DATATABLE_TYPE_DATE == valueType || CORE::DATATABLE_TYPE_TIMESTAMP == valueType || !CDRNGridRunCodec::IsTypeKnown( valueType ) )
+        return CORE::DATATABLE_TYPE_UNSUPPORTED;
+    return valueType;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNGridKeySettings
+CDRNDataGrid::GetKeySettings( const CKeySlot& slot ) const
+{GUCEF_TRACE;
+
+    CDRNGridKeySettings settings;
+    settings.quantisation = slot.quantisation;
+    settings.reliable = m_settings.reliable || slot.reliableKey;
+    if ( !m_settings.keyRanks.empty() )
+    {
+        const CDRNDataGridSettings::CKeyRank& rank = m_settings.GetKeyRank( slot.key );
+        settings.weight = rank.weight;
+        settings.group = rank.group;
+    }
+    return settings;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNDataGrid::MakePlan( CORE::CString& refusal )
+{GUCEF_TRACE;
+
+    CDRNDataGridSettings settings( m_settings );
+    settings.valueType = GetStoreType( m_settings.valueType );
+    if ( !m_isOrigin && settings.capacity > MinReplicaSlots )
+        settings.capacity = MinReplicaSlots;    // that of a replica is the word of another member
+
+    TDRNLinkPlanVector links;
+    const CDRNNodeSettings& node = GetSession().GetNode().GetSettings();
+    if ( CDRNPlanBuilder::BuildLinks( GetSession().GetSettings(), node.plan, links, refusal, &node ) &&
+         CDRNPlanBuilder::BuildGrid( settings, settings.plan, node.plan, links, m_plan, refusal ) )
+        return true;
+
+    m_plan = CDRNGridPlan();
+    m_plan.name = m_name;
+    m_plan.capacity = settings.capacity;
+    m_plan.valueType = settings.valueType;
+    m_plan.quantisation = settings.defaultQuantisation;
+    m_plan.reliable = settings.reliable;
+    m_plan.sendIntervalUs = 0 != settings.sendRateHz ? 1000000 / settings.sendRateHz : 0;
+    m_plan.maxBytesPerTick = 0 != settings.maxBytesPerTick ? settings.maxBytesPerTick : DRN_UNLIMITED;
+    m_plan.maxBytesPerSecond = 0 != settings.maxBytesPerSecond ? settings.maxBytesPerSecond : DRN_UNLIMITED;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TDRNGridKeyState
+CDRNDataGrid::GetKeyState( const CKeySlot& slot ) const
+{GUCEF_TRACE;
+
+    // the key that another publisher had at the index says nothing about the one that this publisher has there
+    if ( slot.used )
+        return m_isOrigin || slot.isDefined ? DRN_GRIDKEY_KNOWN : DRN_GRIDKEY_UNKNOWN;
+    return slot.isRefused ? DRN_GRIDKEY_REFUSED : DRN_GRIDKEY_UNKNOWN;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNDataGrid::MakeStore( CORE::TDataTableLogicalType valueType )
+{GUCEF_TRACE;
+
+    CIDRNGridStorePtr before = m_store;
+    m_plan.valueType = valueType;
+    CIDRNMachineryPtr machinery( CDRNGlobal::Instance()->GetMachineryFactory().Create( m_plan.machinery ) );
+    m_store = machinery.IsNULL() ? CDRNGridStoreSelector::Create( m_plan, true ) : machinery->CreateGridStore( m_plan );
+    m_store->SetKeyLimit( GetMaxKeyCount() );
+    m_store->SetReadType( m_readType );
+    if ( before.IsNULL() )
+        return;
+
+    m_store->SetKeyCount( (UInt32) m_slots.size() );
+    CORE::CVariant value;
+    for ( UInt32 i=0; i<m_slots.size(); ++i )
+    {
+        const CKeySlot& slot = m_slots[ i ];
+        m_store->SetKeyState( i, GetKeyState( slot ) );
+        if ( !slot.used )
+            continue;
+        m_store->SetKeySettings( i, GetKeySettings( slot ) );
+        if ( !before->IsWritten( i ) )
+            continue;
+        const bool hasValue = before->GetValue( i, value );
+        if ( !m_store->TakeValue( i, value, !hasValue, before->GetRevision( i ), before->GetLastWriter( i ) ) )
+        {
+            // of another type than the others
+            m_store = before;
+            if ( before->GetPlan().valueType != CORE::DATATABLE_TYPE_UNSUPPORTED )
+                MakeStore( CORE::DATATABLE_TYPE_UNSUPPORTED );
+            else
+                m_plan.valueType = CORE::DATATABLE_TYPE_UNSUPPORTED;
+            return;
+        }
+        UInt32 sequence = 0;
+        if ( before->GetSequence( i, sequence ) && !DRNIsNewerSequence( m_snapshotSeq, sequence ) )
+            m_store->SetSequence( i, sequence );
+    }
+    m_store->BeginUpdate();
+    for ( UInt32 i=0; i<m_subscribers.size(); ++i )
+    {
+        CSubscriber& subscriber = *m_subscribers[ i ];
+        if ( subscriber.needsSnapshot )
+        {
+            subscriber.storeIndex = DRN_INVALID_INDEX;
+            continue;
+        }
+        // it was told the type of the store before: with the type of every value it can read them
+        subscriber.format = DRN_GRIDFORMAT_VALUES;
+        subscriber.storeIndex = m_store->AddSubscriber( subscriber.format );
+        m_sendPending = true;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNDataGrid::TakeAnyValue( void )
+{GUCEF_TRACE;
+
+    GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNDataGrid(" << m_name << "): A value is not of the type " << CORE::DataTableLogicalTypeToString( m_store->GetPlan().valueType ) << " the grid was declared with, it takes any type from here on" );
+    MakeStore( CORE::DATATABLE_TYPE_UNSUPPORTED );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNDataGrid::TakesValueOf( UInt32 peerId, const CORE::CVariant& value, const CDRNQuantisation& quantisation )
+{GUCEF_TRACE;
+
+    EnsureSlotCount( 0 );
+    m_txValue = value;
+    if ( !quantisation.IsFull() )
+        CDRNVariantCodec::Quantise( m_txValue, quantisation );
+    if ( m_store->CanHold( m_txValue ) )
+        return true;
+
+    ++m_refusalCount;
+    const UInt64 now = CDRNClock::NowInMicroseconds();
+    if ( now >= m_nextRefusalLogTime )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNDataGrid(" << m_name << "): The value of member " << peerId << " is refused: the grid has values of the type " <<
+            CORE::DataTableLogicalTypeToString( m_store->GetPlan().valueType ) << ". Refused since the last warning: " << m_refusalCount );
+        m_nextRefusalLogTime = now + RefusalLogInterval;
+        m_refusalCount = 0;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNDataGrid::HasMessageRoom( const CORE::CVariant& value )
+{GUCEF_TRACE;
+
+    if ( !value.IsString() && !value.IsBinary() )
+        return true;
+    const UInt32 limit = CDRNLinkReliability::GetMessageSizeLimit( GetSession().GetNode().GetSettings().securityPolicy.limits.maxMessageSize );
+    const UInt32 size = value.ByteSize( false );
+    if ( limit > MaxDeltaOverhead && size <= limit - MaxDeltaOverhead )
+        return true;
+    if ( !m_hasRefusedSize )
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNDataGrid(" << m_name << "): A value of " << size << " bytes is refused, and so are other ones that a message of " << limit <<
+            " bytes does not hold, from here on without another line" );
+    m_hasRefusedSize = true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNDataGrid::CheckPrecision( UInt32 index, const CORE::CVariant& value )
+{GUCEF_TRACE;
+
+    const CORE::TDataTableLogicalType type = m_store->GetPlan().valueType;
+    if ( m_hasLostPrecision || ( CORE::DATATABLE_TYPE_FLOAT32 != type && CORE::DATATABLE_TYPE_FLOAT64 != type ) || GUCEF_DATATYPE_FLOAT32 == value.GetTypeId() )
+        return;
+    if ( GUCEF_DATATYPE_FLOAT64 == value.GetTypeId() )
+    {
+        const Float64 number = value.AsFloat64();
+        if ( CORE::DATATABLE_TYPE_FLOAT64 == type || (Float64) (Float32) number == number || number != number )
+            return;
+    }
+    else
+    {
+        // whole numbers, fractions and decimals: by their exact values
+        CORE::CVariant kept;
+        if ( !m_store->GetValue( index, kept ) || !CDRNGridKeyOrder::IsUsable( value ) || CDRNGridKeyOrder::IsSameKey( kept, value ) )
+            return;
+    }
+    m_hasLostPrecision = true;
+    GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNDataGrid(" << m_name << "): " << value.AsString() << " is rounded to the type " << CORE::DataTableLogicalTypeToString( type ) <<
+        " the grid was declared with, and so are other values from here on without another warning" );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CDRNDataGrid::EnsureSlotCount( UInt32 count )
 {GUCEF_TRACE;
 
-    if ( count <= m_slots.size() )
+    if ( m_store.IsNULL() )
+    {
+        // CreateGrid() does not make a grid whose plan is refused; the settings of a replica are the word of another member
+        CORE::CString refusal;
+        if ( !MakePlan( refusal ) )
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "DRNDataGrid(" << m_name << "): The grid goes on with the default plan. " << refusal );
+        MakeStore( m_plan.valueType );
+    }
+    const UInt32 before = (UInt32) m_slots.size();
+    if ( count <= before )
         return;
 
-    // grows outside the hot path: at least doubles. The capacity of a replica is the word of another member
-    UInt32 newSize = (UInt32) m_slots.size() * 2;
-    if ( newSize < count )
-        newSize = count;
+    // grows outside the hot path: at least doubles, for a replica not beyond the keys it takes
+    UInt32 newSize = before * 2;
+    if ( !m_isOrigin && newSize > GetMaxKeyCount() )
+        newSize = GetMaxKeyCount();
     const UInt32 least = m_isOrigin ? m_settings.capacity : MinReplicaSlots;
     if ( newSize < least )
         newSize = least;
+    if ( newSize < count )
+        newSize = count;
     m_slots.resize( newSize );
+    m_store->SetKeyCount( newSize );
+    for ( UInt32 i=before; i<newSize; ++i )
+        m_store->SetKeyState( i, DRN_GRIDKEY_UNKNOWN );
     for ( UInt32 i=0; i<m_subscribers.size(); ++i )
-        m_subscribers[ i ]->keys.resize( newSize );
+        m_subscribers[ i ]->defined.Resize( newSize );
     m_frontPending.reserve( newSize );
     m_updatedEventData.GetData().reserve( newSize );
-    m_unreliableIndices.reserve( newSize );
-    m_reliableIndices.reserve( newSize );
     m_defineIndices.reserve( newSize );
 }
 
@@ -422,14 +690,82 @@ CDRNDataGrid::HasRoomForKey( const CORE::CVariant& key ) const
 
 /*-------------------------------------------------------------------------*/
 
-bool
-CDRNDataGrid::IsUsableKey( const CORE::CVariant& key )
+void
+CDRNDataGrid::ForgetKey( UInt32 index )
 {GUCEF_TRACE;
 
-    if ( !key.IsFloat() )
-        return true;
-    const Float64 number = key.AsFloat64();
-    return number == number;
+    CKeySlot& slot = m_slots[ index ];
+    if ( slot.used )
+        m_keyIndex.erase( slot.key );
+    const bool isPending = slot.frontPending;
+    slot = CKeySlot();
+    slot.frontPending = isPending;
+    m_store->ResetKey( index );
+    m_store->SetKeyState( index, DRN_GRIDKEY_UNKNOWN );
+    for ( UInt32 i=0; i<m_subscribers.size(); ++i )
+        m_subscribers[ i ]->defined.Remove( index );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNDataGrid::SwapKeys( UInt32 first, UInt32 second )
+{GUCEF_TRACE;
+
+    const UInt32 indices[ 2 ] = { first, second };
+    CKeySlot slots[ 2 ];
+    CORE::CVariant values[ 2 ];
+    bool isWritten[ 2 ];
+    bool hasValue[ 2 ];
+    bool hasSequence[ 2 ];
+    UInt32 sequences[ 2 ] = { 0, 0 };
+    UInt32 revisions[ 2 ];
+    UInt32 writers[ 2 ];
+    for ( UInt32 i=0; i<2; ++i )
+    {
+        slots[ i ] = m_slots[ indices[ i ] ];
+        isWritten[ i ] = m_store->IsWritten( indices[ i ] );
+        hasValue[ i ] = m_store->GetValue( indices[ i ], values[ i ] );
+        hasSequence[ i ] = m_store->GetSequence( indices[ i ], sequences[ i ] );
+        revisions[ i ] = m_store->GetRevision( indices[ i ] );
+        writers[ i ] = m_store->GetLastWriter( indices[ i ] );
+        ForgetKey( indices[ i ] );
+    }
+    for ( UInt32 i=0; i<2; ++i )
+    {
+        const UInt32 index = indices[ 1 - i ];
+        CKeySlot& slot = m_slots[ index ];
+        const bool isPending = slot.frontPending;
+        slot = slots[ i ];
+        slot.frontPending = isPending;
+        slot.isWritten = false;
+        if ( !slot.used )
+            continue;
+        m_keyIndex[ slot.key ] = index;
+        m_store->SetKeySettings( index, GetKeySettings( slot ) );
+        m_store->SetKeyState( index, GetKeyState( slot ) );
+        if ( !isWritten[ i ] )
+            continue;
+        m_store->TakeValue( index, values[ i ], !hasValue[ i ], revisions[ i ], writers[ i ] );
+        if ( hasSequence[ i ] && !DRNIsNewerSequence( m_snapshotSeq, sequences[ i ] ) )
+            m_store->SetSequence( index, sequences[ i ] );
+        NoteWritten( index );
+        MarkFrontPending( index );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNDataGrid::NoteWritten( UInt32 index )
+{GUCEF_TRACE;
+
+    CKeySlot& slot = m_slots[ index ];
+    if ( slot.isWritten )
+        return;
+    slot.isWritten = true;
+    if ( !m_subscribers.empty() )
+        m_writtenKeys.push_back( index );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -438,35 +774,44 @@ UInt32
 CDRNDataGrid::AddKey( const CORE::CVariant& key, UInt32 index, bool reliableKey, const CDRNQuantisation& quantisation )
 {GUCEF_TRACE;
 
+    TKeyIndexMap::const_iterator i = m_keyIndex.find( key );
+    const UInt32 known = i != m_keyIndex.end() ? (*i).second : InvalidKeyIndex;
     if ( InvalidKeyIndex == index )
     {
-        TKeyIndexMap::const_iterator i = m_keyIndex.find( key );
-        if ( i != m_keyIndex.end() )
-            return (*i).second;
+        if ( InvalidKeyIndex != known )
+            return known;
         index = m_keyCount;
     }
 
     EnsureSlotCount( index + 1 );
+    if ( index >= m_keyCount )
+        m_keyCount = index + 1;
+    if ( InvalidKeyIndex != known && known != index )
+        SwapKeys( known, index );   // the publisher counts the keys in another way
+
     CKeySlot& slot = m_slots[ index ];
-    if ( slot.used && !CDRNVariantCodec::IsSame( slot.key, key ) )
-        m_keyIndex.erase( slot.key );
+    if ( slot.used && slot.key.GetTypeId() == key.GetTypeId() && CDRNGridKeyOrder::IsSameKey( slot.key, key ) )
+    {
+        if ( slot.reliableKey == reliableKey && slot.quantisation.floatPrecision == quantisation.floatPrecision && slot.quantisation.intBits == quantisation.intBits )
+        {
+            slot.isDefined = true;
+            m_store->SetKeyState( index, DRN_GRIDKEY_KNOWN );
+            return index;
+        }
+    }
+    else
+    {
+        ForgetKey( index );
+    }
     slot.key = key;
     slot.used = true;
+    slot.isDefined = true;
     slot.reliableKey = reliableKey;
     slot.quantisation = quantisation;
     m_keyIndex[ key ] = index;
-    if ( index >= m_keyCount )
-        m_keyCount = index + 1;
+    m_store->SetKeySettings( index, GetKeySettings( slot ) );
+    m_store->SetKeyState( index, DRN_GRIDKEY_KNOWN );
     return index;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CDRNDataGrid::StampChange( CKeySlot& slot )
-{GUCEF_TRACE;
-    slot.changeTick = m_writeTick;
-    m_writeTickUsed = true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -474,6 +819,7 @@ CDRNDataGrid::StampChange( CKeySlot& slot )
 void
 CDRNDataGrid::MarkFrontPending( UInt32 index )
 {GUCEF_TRACE;
+
     CKeySlot& slot = m_slots[ index ];
     if ( !slot.frontPending )
     {
@@ -484,43 +830,56 @@ CDRNDataGrid::MarkFrontPending( UInt32 index )
 
 /*-------------------------------------------------------------------------*/
 
+void
+CDRNDataGrid::TakeFrontValue( UInt32 index )
+{GUCEF_TRACE;
+
+    CKeySlot& slot = m_slots[ index ];
+    slot.frontRemoved = !m_store->GetValue( index, slot.frontValue );
+    slot.frontRevision = m_store->GetRevision( index );
+    slot.frontWriter = m_store->GetLastWriter( index );
+    slot.frontSendTime = slot.changeSendTime;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CDRNDataGrid::ApplyWrite( UInt32 index, const CORE::CVariant& value, bool remove, UInt32 writerPeerId )
 {GUCEF_TRACE;
+
     CKeySlot& slot = m_slots[ index ];
     if ( remove )
     {
-        if ( slot.removed || 0 == slot.changeTick )
-        {
-            slot.removed = true;
+        if ( !m_store->HasValue( index ) )
             return true;
-        }
-        slot.removed = true;
-        slot.value.Clear();
+        m_store->RemoveValue( index, writerPeerId );
     }
     else
     {
-        if ( slot.quantisation.IsFull() )
-        {
-            if ( !slot.removed && 0 != slot.changeTick && CDRNVariantCodec::IsSame( slot.value, value ) )
-                return true;
-            slot.value = value;
-        }
-        else
+        if ( !HasMessageRoom( value ) )
+            return false;
+        const CORE::CVariant* written = &value;
+        if ( !slot.quantisation.IsFull() )
         {
             m_txValue = value;
             CDRNVariantCodec::Quantise( m_txValue, slot.quantisation );
-            if ( !slot.removed && 0 != slot.changeTick && CDRNVariantCodec::IsSame( slot.value, m_txValue ) )
-                return true;
-            slot.value = m_txValue;
+            written = &m_txValue;
         }
-        slot.removed = false;
+        bool isChange = false;
+        if ( !m_store->SetOtherValue( index, *written, writerPeerId, isChange ) )
+        {
+            TakeAnyValue();
+            if ( !m_store->SetOtherValue( index, *written, writerPeerId, isChange ) )
+                return false;
+        }
+        if ( !isChange )
+            return true;
+        if ( slot.quantisation.IsFull() )
+            CheckPrecision( index, value );
     }
-
-    ++slot.revision;
-    slot.lastWriter = writerPeerId;
     slot.changeSendTime = GetReplicator().GetTickSessionTime();
-    StampChange( slot );
+    m_hasChanges = true;
+    NoteWritten( index );
     MarkFrontPending( index );
     return true;
 }
@@ -534,7 +893,7 @@ CDRNDataGrid::SetValue( const CORE::CVariant& key, const CORE::CVariant& value )
     MT::CScopeMutex lock( GetSession().GetNode().GetLock() );
     if ( m_removed )
         return false;
-    if ( !IsUsableKey( key ) )
+    if ( !CDRNGridKeyOrder::IsUsable( key ) )
         return false;
     if ( !m_isOrigin )
         return Propose( key, value, false );
@@ -570,7 +929,7 @@ CDRNDataGrid::RemoveKey( const CORE::CVariant& key )
     MT::CScopeMutex lock( GetSession().GetNode().GetLock() );
     if ( m_removed )
         return false;
-    if ( !IsUsableKey( key ) )
+    if ( !CDRNGridKeyOrder::IsUsable( key ) )
         return false;
     if ( !m_isOrigin )
         return Propose( key, CORE::CVariant::Empty, true );
@@ -589,7 +948,7 @@ bool
 CDRNDataGrid::GetValue( const CORE::CVariant& key, CORE::CVariant& value ) const
 {GUCEF_TRACE;
 
-    if ( !IsUsableKey( key ) )
+    if ( !CDRNGridKeyOrder::IsUsable( key ) )
         return false;
 
     MT::CScopeMutex lock( GetSession().GetNode().GetLock() );
@@ -612,12 +971,7 @@ CDRNDataGrid::GetValueByIndex( UInt32 index, CORE::CVariant& value ) const
     if ( !slot.used )
         return false;
     if ( m_isOrigin )
-    {
-        if ( slot.removed || 0 == slot.changeTick )
-            return false;
-        value = slot.value;
-        return true;
-    }
+        return m_store->GetValue( index, value );
     if ( slot.frontRemoved || 0 == slot.updateTick )
         return false;
     value = slot.frontValue;
@@ -630,7 +984,7 @@ bool
 CDRNDataGrid::HasKey( const CORE::CVariant& key ) const
 {GUCEF_TRACE;
 
-    if ( !IsUsableKey( key ) )
+    if ( !CDRNGridKeyOrder::IsUsable( key ) )
         return false;
 
     MT::CScopeMutex lock( GetSession().GetNode().GetLock() );
@@ -639,7 +993,7 @@ CDRNDataGrid::HasKey( const CORE::CVariant& key ) const
         return false;
     const CKeySlot& slot = m_slots[ (*i).second ];
     if ( m_isOrigin )
-        return !slot.removed && 0 != slot.changeTick;
+        return m_store->HasValue( (*i).second );
     return !slot.frontRemoved && 0 != slot.updateTick;
 }
 
@@ -649,7 +1003,7 @@ UInt32
 CDRNDataGrid::GetKeyIndex( const CORE::CVariant& key ) const
 {GUCEF_TRACE;
 
-    if ( !IsUsableKey( key ) )
+    if ( !CDRNGridKeyOrder::IsUsable( key ) )
         return InvalidKeyIndex;
 
     MT::CScopeMutex lock( GetSession().GetNode().GetLock() );
@@ -665,7 +1019,7 @@ UInt32
 CDRNDataGrid::GetOrAddKeyIndex( const CORE::CVariant& key )
 {GUCEF_TRACE;
 
-    if ( !IsUsableKey( key ) )
+    if ( !CDRNGridKeyOrder::IsUsable( key ) )
         return InvalidKeyIndex;
 
     MT::CScopeMutex lock( GetSession().GetNode().GetLock() );
@@ -704,7 +1058,7 @@ CDRNDataGrid::GetKeyCount( void ) const
         const CKeySlot& slot = m_slots[ i ];
         if ( !slot.used )
             continue;
-        if ( m_isOrigin ? ( !slot.removed && 0 != slot.changeTick ) : ( !slot.frontRemoved && 0 != slot.updateTick ) )
+        if ( m_isOrigin ? m_store->HasValue( i ) : ( !slot.frontRemoved && 0 != slot.updateTick ) )
             ++count;
     }
     return count;
@@ -723,7 +1077,7 @@ CDRNDataGrid::GetKeys( GUCEF::vector< CORE::CVariant >& keys ) const
         const CKeySlot& slot = m_slots[ i ];
         if ( !slot.used )
             continue;
-        if ( m_isOrigin ? ( !slot.removed && 0 != slot.changeTick ) : ( !slot.frontRemoved && 0 != slot.updateTick ) )
+        if ( m_isOrigin ? m_store->HasValue( i ) : ( !slot.frontRemoved && 0 != slot.updateTick ) )
             keys.push_back( slot.key );
     }
 }
@@ -744,18 +1098,31 @@ bool
 CDRNDataGrid::CopyRow( UInt32 index, bool includeRemoved, CDRNDataGridRow& row ) const
 {
     const CKeySlot& slot = m_slots[ index ];
-    const UInt32 revision = m_isOrigin ? slot.revision : slot.frontRevision;
-    if ( !slot.used || 0 == revision )
+    if ( !slot.used )
         return false;
-    const bool hasValue = m_isOrigin ? ( !slot.removed && 0 != slot.changeTick ) : ( !slot.frontRemoved && 0 != slot.updateTick );
+    const UInt32 revision = m_isOrigin ? m_store->GetRevision( index ) : slot.frontRevision;
+    if ( 0 == revision )
+        return false;
+    const bool hasValue = m_isOrigin ? m_store->HasValue( index ) : ( !slot.frontRemoved && 0 != slot.updateTick );
     if ( !hasValue && !includeRemoved )
         return false;
     row.SetKey( slot.key );
     if ( hasValue )
-        row.SetValue( m_isOrigin ? slot.value : slot.frontValue );
+    {
+        if ( m_isOrigin )
+        {
+            CORE::CVariant value;
+            m_store->GetValue( index, value );
+            row.SetValue( value );
+        }
+        else
+        {
+            row.SetValue( slot.frontValue );
+        }
+    }
     row.SetHasValue( hasValue );
     row.SetRevision( revision );
-    row.SetLastWriter( m_isOrigin ? slot.lastWriter : slot.frontWriter );
+    row.SetLastWriter( m_isOrigin ? m_store->GetLastWriter( index ) : slot.frontWriter );
     row.SetLastChangeSendTime( m_isOrigin ? slot.changeSendTime : slot.frontSendTime );
     return true;
 }
@@ -794,7 +1161,7 @@ CDRNDataGrid::GetRowsOfKeys( const GUCEF::vector< CORE::CVariant >& keys, UInt32
     UInt32 next = firstKey;
     for ( ; next<(UInt32) keys.size() && rowCount<maxRowCount; ++next )
     {
-        if ( !IsUsableKey( keys[ next ] ) )
+        if ( !CDRNGridKeyOrder::IsUsable( keys[ next ] ) )
             continue;
         TKeyIndexMap::const_iterator i = m_keyIndex.find( keys[ next ] );
         if ( i == m_keyIndex.end() )
@@ -816,7 +1183,7 @@ CDRNDataGrid::GetRevision( UInt32 index ) const
     MT::CScopeMutex lock( GetSession().GetNode().GetLock() );
     if ( index >= m_keyCount )
         return 0;
-    return m_isOrigin ? m_slots[ index ].revision : m_slots[ index ].frontRevision;
+    return m_isOrigin ? m_store->GetRevision( index ) : m_slots[ index ].frontRevision;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -852,7 +1219,7 @@ CDRNDataGrid::GetLastWriter( UInt32 index ) const
     MT::CScopeMutex lock( GetSession().GetNode().GetLock() );
     if ( index >= m_keyCount )
         return 0;
-    return m_isOrigin ? m_slots[ index ].lastWriter : m_slots[ index ].frontWriter;
+    return m_isOrigin ? m_store->GetLastWriter( index ) : m_slots[ index ].frontWriter;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -923,6 +1290,26 @@ CDRNDataGrid::GetResyncCount( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+UInt32
+CDRNDataGrid::GetCommitNumber( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( GetSession().GetNode().GetLock() );
+    return m_isOrigin ? m_commitNumber : m_frontCommitNumber;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+CDRNDataGrid::GetCommitTime( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( GetSession().GetNode().GetLock() );
+    return m_isOrigin ? m_commitTime : m_frontCommitTime;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CDRNDataGrid::RequestResync( void )
 {GUCEF_TRACE;
@@ -943,6 +1330,7 @@ CDRNDataGrid::ClearBufferedDeltas( void )
     for ( UInt32 i=0; i<m_bufferedCount; ++i )
         m_bufferedDeltas[ i ]->SetDataSize( 0 );
     m_bufferedCount = 0;
+    m_bufferedBytes = 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -984,6 +1372,8 @@ CDRNDataGrid::WriteSubscribeParams( CDRNWireWriter& writer )
     m_anySeqSeen = true;
     m_highestSeqSeen = m_startSeq;
     m_snapshotSeq = m_startSeq;
+    m_ageSeq = m_startSeq;
+    m_hasSnapshotBegun = false;
     writer.WriteUInt32( m_startSeq );
 }
 
@@ -1076,6 +1466,17 @@ CDRNDataGrid::WriteAnnounceSettings( CDRNWireWriter& writer, bool isExtended ) c
     writer.WriteFloat32( m_settings.votePolicy.quorumFraction );
     writer.WriteVarUInt32( m_settings.votePolicy.timeoutMs );
     writer.WriteBool( m_settings.votePolicy.proposerVoteCounts );
+    const UInt8 typeTag = CDRNGridRunCodec::TypeToTag( m_store.IsNULL() ? m_settings.valueType : m_store->GetPlan().valueType );
+    if ( m_settings.keyRanks.empty() && 0 == typeTag )
+        return;
+    writer.WriteVarUInt32( (UInt32) m_settings.keyRanks.size() );
+    for ( UInt32 i=0; i<m_settings.keyRanks.size(); ++i )
+    {
+        CDRNVariantCodec::Write( writer, m_settings.keyRanks[ i ].key );
+        writer.WriteFloat32( m_settings.keyRanks[ i ].weight );
+        writer.WriteVarUInt32( m_settings.keyRanks[ i ].group );
+    }
+    writer.WriteUInt8( typeTag );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1126,6 +1527,22 @@ CDRNDataGrid::ReadAnnounceSettings( CDRNWireReader& reader, bool isExtended )
              policy.quorumFraction != policy.quorumFraction || !reader.ReadVarUInt32( policy.timeoutMs ) || !reader.ReadBool( policy.proposerVoteCounts ) )
             return false;
         policy.rule = (CDRNVotePolicy::TVoteRule) rule;
+
+        if ( reader.GetRemaining() > 0 )
+        {
+            CDRNDataGridSettings::CKeyRank rank;
+            if ( !reader.ReadVarUInt32( count ) || count > maxKeyCount )
+                return false;
+            for ( UInt32 i=0; i<count; ++i )
+            {
+                if ( !CDRNVariantCodec::Read( reader, rank.key ) || !reader.ReadFloat32( rank.weight ) || 0.0f != rank.weight - rank.weight || !reader.ReadVarUInt32( rank.group ) )
+                    return false;
+                m_settings.keyRanks.push_back( rank );
+            }
+            UInt8 typeTag = 0;
+            if ( reader.GetRemaining() > 0 && reader.ReadUInt8( typeTag ) )
+                m_settings.valueType = CDRNGridRunCodec::TagToType( typeTag );
+        }
     }
 
     m_settings.name = m_name;
@@ -1146,9 +1563,8 @@ CDRNDataGrid::ReadAnnounceSettings( CDRNWireReader& reader, bool isExtended )
 bool
 CDRNDataGrid::IsDue( UInt64 nodeNow ) const
 {GUCEF_TRACE;
-    if ( m_subscribers.empty() )
-        return m_writeTickUsed;
-    return m_sendPending || nodeNow >= m_nextSendTime;
+
+    return !m_subscribers.empty() && ( m_sendPending || nodeNow >= m_nextSendTime );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1195,13 +1611,11 @@ CDRNDataGrid::OnSubscriberAdded( UInt32 peerId, UInt32 /* flags */, CDRNWireRead
         subscriber->peerId = peerId;
         m_subscribers.push_back( subscriber );
     }
-    subscriber->keys.assign( m_slots.size(), CKeyState() );
+    EnsureSlotCount( 1 );
+    subscriber->defined.Resize( (UInt32) m_slots.size() );
     subscriber->nextSeq = startSeq;
     subscriber->lastReliableSeq = startSeq;
     subscriber->needsSnapshot = true;
-    subscriber->hasUnacked = false;
-    subscriber->nextReliableKey = 0;
-    subscriber->nextUnreliableKey = 0;
     subscriber->unreliableFirst = false;
     m_subscriberCount = (UInt32) m_subscribers.size();
     m_sendPending = true;
@@ -1218,6 +1632,8 @@ CDRNDataGrid::OnSubscriberRemoved( UInt32 peerId )
     {
         if ( m_subscribers[ i ]->peerId == peerId )
         {
+            if ( DRN_INVALID_INDEX != m_subscribers[ i ]->storeIndex )
+                m_store->RemoveSubscriber( m_subscribers[ i ]->storeIndex );
             GUCEF_DELETE m_subscribers[ i ];
             m_subscribers.erase( m_subscribers.begin() + i );
             break;
@@ -1254,8 +1670,7 @@ CDRNDataGrid::GetResendTimeout( UInt32 peerId ) const
     CDRNLatencyInfo info;
     link->GetLatencyInfo( info );
     UInt64 timeout = 2 * (UInt64) info.smoothedRtt + 4 * (UInt64) info.rttVariance;
-    if ( m_settings.sendRateHz > 0 )
-        timeout += 2000000 / m_settings.sendRateHz;
+    timeout += 2 * m_plan.sendIntervalUs;
     return timeout < MinResendTimeout ? MinResendTimeout : timeout;
 }
 
@@ -1275,36 +1690,52 @@ CDRNDataGrid::OnSendTick( UInt64 nodeNow )
     {
         // a pass for what stayed behind or was lost belongs to the update before: the next one comes at its own time
         bool isNewUpdate = nodeNow >= m_nextSendTime;
-        if ( isNewUpdate && m_settings.sendRateHz > 0 )
+        if ( isNewUpdate && m_plan.sendIntervalUs > 0 )
         {
-            UInt64 interval = 1000000 / m_settings.sendRateHz;
-            m_nextSendTime += interval;
+            m_nextSendTime += m_plan.sendIntervalUs;
             if ( m_nextSendTime <= nodeNow )
-                m_nextSendTime = nodeNow + interval;
+                m_nextSendTime = nodeNow + m_plan.sendIntervalUs;
         }
         m_sendPending = false;
 
         UInt64 sessionTime = GetReplicator().GetTickSessionTime();
+
+        // a new subscriber gets the newest state, and so do the others then
+        for ( UInt32 i=0; i<m_subscribers.size() && !isNewUpdate; ++i )
+            isNewUpdate = m_subscribers[ i ]->needsSnapshot;
+        if ( isNewUpdate )
+        {
+            m_store->BeginUpdate();
+            if ( m_hasChanges && m_isOrigin )
+            {
+                if ( 0 == ++m_commitNumber )
+                    m_commitNumber = 1;
+                m_commitTime = sessionTime;
+            }
+            m_hasChanges = false;
+        }
         for ( UInt32 i=0; i<m_subscribers.size(); ++i )
         {
             CSubscriber& subscriber = *m_subscribers[ i ];
             if ( subscriber.needsSnapshot )
                 SendSnapshot( subscriber, nodeNow, sessionTime );
             else
-            if ( !SendDeltas( subscriber, isNewUpdate, nodeNow, sessionTime ) )
+            if ( !SendDeltas( subscriber, nodeNow, sessionTime ) )
                 allSent = false;
         }
         m_sendPending = !allSent;
+
+        bool isDefined = true;
+        for ( UInt32 i=0; i<m_subscribers.size() && isDefined; ++i )
+            isDefined = m_subscribers[ i ]->writtenPosition == m_writtenKeys.size();
+        if ( isDefined && !m_writtenKeys.empty() )
+        {
+            for ( UInt32 i=0; i<m_subscribers.size(); ++i )
+                m_subscribers[ i ]->writtenPosition = 0;
+            m_writtenKeys.clear();
+        }
     }
 
-    // every change after this belongs to the next write tick
-    if ( m_writeTickUsed )
-    {
-        ++m_writeTick;
-        if ( 0 == m_writeTick )
-            m_writeTick = 1;
-        m_writeTickUsed = false;
-    }
     return allSent;
 }
 
@@ -1324,42 +1755,50 @@ void
 CDRNDataGrid::SendSnapshot( CSubscriber& subscriber, UInt64 nodeNow, UInt64 sessionTime )
 {GUCEF_TRACE;
 
+    subscriber.features = GetLinkFeatures( subscriber.peerId );
+    subscriber.format = 0 != ( subscriber.features & DRN_FEATURE_GRID_RUNS ) ? DRN_GRIDFORMAT_RUNS : DRN_GRIDFORMAT_VALUES;
     UInt32 seq = subscriber.nextSeq++;
-    SendBoundary( subscriber.peerId, DRN_REPL_SNAPSHOT_BEGIN, seq );
+    CDRNWireWriter& beginWriter = BeginMessage();
+    beginWriter.WriteVarUInt32( seq );
+    if ( DRN_GRIDFORMAT_RUNS == subscriber.format )
+        beginWriter.WriteUInt8( CDRNGridRunCodec::TypeToTag( m_store->GetPlan().valueType ) );
+    SendMessage( subscriber.peerId, DRN_LANE_RELIABLE_ORDERED, DRN_MSGCLASS_REPL, DRN_REPL_SNAPSHOT_BEGIN );
 
     m_defineIndices.clear();
-    m_reliableIndices.clear();
     for ( UInt32 i=0; i<m_keyCount; ++i )
-    {
-        const CKeySlot& slot = m_slots[ i ];
-        if ( !slot.used )
-            continue;
-        m_defineIndices.push_back( i );
-        if ( 0 != slot.changeTick )
-            m_reliableIndices.push_back( i );
-    }
+        if ( m_slots[ i ].used )
+            m_defineIndices.push_back( i );
+    subscriber.defined.RemoveAll();
     SendKeyDefines( subscriber, m_defineIndices );
+    subscriber.writtenPosition = (UInt32) m_writtenKeys.size();
 
+    if ( DRN_INVALID_INDEX != subscriber.storeIndex )
+        m_store->RemoveSubscriber( subscriber.storeIndex );
+    subscriber.storeIndex = m_store->AddSubscriber( subscriber.format );
     if ( m_settings.snapshotOnSubscribe )
     {
+        const UInt32 messageBudget = GetReplicator().GetMessageBudget( subscriber.peerId );
+        const UInt8 flags = DeltaFlagReliable | DeltaFlagRevisions | DeltaFlagSnapshot;
         UInt32 budget = 0xFFFFFFFF;
-        SendDeltaMessages( subscriber, m_reliableIndices, true, true, seq, 0, nodeNow, sessionTime, budget );
+        UInt32 position = 0;
+        while ( DRN_INVALID_INDEX != position )
+        {
+            CDRNWireWriter& writer = BeginDelta( subscriber, seq, flags, sessionTime );
+            const UInt32 header = writer.GetOffset();
+            if ( 0 == m_store->WriteState( subscriber.storeIndex, nodeNow, position, messageBudget > header ? messageBudget - header : 1, writer ) )
+                break;
+            SendDelta( subscriber, DRN_LANE_RELIABLE_ORDERED, budget );
+        }
     }
     else
     {
         // only what changes from now on
-        for ( UInt32 i=0; i<m_reliableIndices.size(); ++i )
-        {
-            UInt32 index = m_reliableIndices[ i ];
-            CKeyState& state = subscriber.keys[ index ];
-            state.sentChange = state.ackedChange = m_slots[ index ].changeTick;
-        }
+        m_store->MarkAllSent( subscriber.storeIndex );
     }
 
     SendBoundary( subscriber.peerId, DRN_REPL_SNAPSHOT_END, seq );
     subscriber.lastReliableSeq = seq;
     subscriber.needsSnapshot = false;
-    subscriber.hasUnacked = false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1391,7 +1830,7 @@ CDRNDataGrid::SendKeyDefines( CSubscriber& subscriber, const TDRNKeyIndexVector&
                 writer.SetOffset( before );
                 break;
             }
-            subscriber.keys[ index ].defined = true;
+            subscriber.defined.Add( index );
             ++count;
             ++pos;
         }
@@ -1404,258 +1843,150 @@ CDRNDataGrid::SendKeyDefines( CSubscriber& subscriber, const TDRNKeyIndexVector&
 
 /*-------------------------------------------------------------------------*/
 
-UInt32
-CDRNDataGrid::SendDeltaMessages( CSubscriber& subscriber        ,
-                                 const TDRNKeyIndexVector& indices ,
-                                 bool reliable                  ,
-                                 bool snapshot                  ,
-                                 UInt32 snapshotSeq             ,
-                                 UInt32 first                   ,
-                                 UInt64 nodeNow                 ,
-                                 UInt64 sessionTime             ,
-                                 UInt32& budget                 )
+CDRNWireWriter&
+CDRNDataGrid::BeginDelta( const CSubscriber& subscriber, UInt32 seq, UInt8 flags, UInt64 sessionTime )
 {GUCEF_TRACE;
-    UInt32 messageBudget = GetReplicator().GetMessageBudget( subscriber.peerId );
-    UInt8 lane = reliable ? (UInt8) DRN_LANE_RELIABLE_ORDERED : (UInt8) DRN_LANE_UNRELIABLE;
-    bool noAck = !reliable && !m_settings.deltaAgainstAck;
-    UInt8 flags = 0;
-    if ( reliable )
-        flags |= DeltaFlagReliable | DeltaFlagRevisions;
-    if ( snapshot )
-        flags |= DeltaFlagSnapshot;
-    if ( noAck )
-        flags |= DeltaFlagNoAck;
-    bool withRevisions = 0 != ( flags & DeltaFlagRevisions );
 
-    // from the given position on and around to it
-    UInt32 total = (UInt32) indices.size();
-    UInt32 pos = 0;
-    while ( pos < total && budget > 0 )
+    if ( DRN_GRIDFORMAT_RUNS == subscriber.format )
+        flags |= DeltaFlagRuns;
+    const bool hasCommit = 0 != ( subscriber.features & DRN_FEATURE_COMMIT_NUMBERS );
+    if ( hasCommit )
+        flags |= DeltaFlagCommit;
+    CDRNWireWriter& writer = BeginMessage();
+    writer.WriteVarUInt32( seq );
+    writer.WriteUInt8( flags );
+    if ( 0 != ( flags & DeltaFlagReliable ) && 0 == ( flags & DeltaFlagSnapshot ) )
+        writer.WriteVarUInt32( subscriber.lastReliableSeq );
+    writer.WriteVarUInt64( sessionTime );
+    if ( hasCommit )
     {
-        UInt32 seq = snapshot ? snapshotSeq : subscriber.nextSeq++;
-        CDRNWireWriter& writer = BeginMessage();
-        writer.WriteVarUInt32( seq );
-        writer.WriteUInt8( flags );
-        if ( reliable && !snapshot )
-            writer.WriteVarUInt32( subscriber.lastReliableSeq );
-        writer.WriteVarUInt64( sessionTime );
-        UInt32 countOffset = writer.GetOffset();
-        writer.WriteUInt16( 0 );
+        writer.WriteVarUInt32( m_commitNumber );
+        writer.WriteVarUInt64( sessionTime > m_commitTime ? sessionTime - m_commitTime : 0 );
+    }
+    return writer;
+}
 
-        UInt32 count = 0;
-        bool budgetReached = false;
-        while ( pos < total && count < 0xFFFF )
-        {
-            UInt32 index = indices[ first + pos < total ? first + pos : first + pos - total ];
-            const CKeySlot& slot = m_slots[ index ];
-            UInt32 before = writer.GetOffset();
-            writer.WriteVarUInt32( index );
-            if ( withRevisions )
-            {
-                writer.WriteVarUInt32( slot.revision );
-                writer.WriteVarUInt32( slot.lastWriter );
-            }
-            if ( slot.removed )
-                CDRNVariantCodec::WriteRemoved( writer );
-            else
-                CDRNVariantCodec::Write( writer, slot.value, slot.quantisation.IsFull() ? GUCEF_NULL : &slot.quantisation );
+/*-------------------------------------------------------------------------*/
 
-            UInt32 size = writer.GetOffset();
-            if ( count > 0 )
-            {
-                if ( size > messageBudget )
-                {
-                    writer.SetOffset( before );
-                    break;
-                }
-                if ( size > budget )
-                {
-                    writer.SetOffset( before );
-                    budgetReached = true;
-                    break;
-                }
-            }
+bool
+CDRNDataGrid::SendDelta( CSubscriber& subscriber, UInt8 lane, UInt32& budget )
+{GUCEF_TRACE;
 
-            CKeyState& state = subscriber.keys[ index ];
-            state.sentChange = slot.changeTick;
-            state.sentSeq = seq;
-            state.isDue = false;
-            if ( reliable || noAck )
-                state.ackedChange = slot.changeTick;
-            ++count;
-            ++pos;
-        }
+    const UInt32 bytes = m_txWriter.GetOffset();
+    const bool isSent = SendMessage( subscriber.peerId, lane, DRN_MSGCLASS_REPL, DRN_REPL_GRID_DELTA );
+    budget = bytes >= budget ? 0 : budget - bytes;
+    GetReplicator().ConsumeLinkBudget( subscriber.peerId, bytes );
+    subscriber.tokens.Take( bytes );
+    m_bytesSent += bytes;
+    ++m_deltasSent;
+    return isSent;
+}
 
-        UInt8* countPtr = static_cast< UInt8* >( m_txBuffer.GetBufferPtr() ) + countOffset;
-        countPtr[ 0 ] = (UInt8) ( count >> 8 );
-        countPtr[ 1 ] = (UInt8) count;
+/*-------------------------------------------------------------------------*/
 
-        UInt32 bytes = writer.GetOffset();
-        SendMessage( subscriber.peerId, lane, DRN_MSGCLASS_REPL, DRN_REPL_GRID_DELTA );
-        budget = bytes >= budget ? 0 : budget - bytes;
-        GetReplicator().ConsumeLinkBudget( subscriber.peerId, bytes );
-        subscriber.tokens.Take( bytes );
-        m_bytesSent += bytes;
-        ++m_deltasSent;
+bool
+CDRNDataGrid::SendLargeDelta( CSubscriber& subscriber, UInt32& budget )
+{GUCEF_TRACE;
 
-        if ( reliable && !snapshot )
-            subscriber.lastReliableSeq = seq;
-        if ( !reliable && !noAck && !subscriber.hasUnacked )
-        {
-            subscriber.hasUnacked = true;
-            subscriber.unackedSince = nodeNow;
-        }
+    if ( !m_hasLargeValue )
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNDataGrid(" << m_name << "): A value makes a message of " << m_txWriter.GetOffset() <<
+            " bytes, more than a datagram has: it is sent reliably, and so are other large ones from here on without another warning" );
+    m_hasLargeValue = true;
+
+    // the delta says of itself that it is not reliable, so it does not count in the row of the reliable ones. A subscriber
+    // does not take such a one from the reliable lane as public data, so it goes in the protected kind of packet
+    const UInt8 kind = m_laneKinds[ DRN_LANE_RELIABLE_ORDERED ];
+    m_laneKinds[ DRN_LANE_RELIABLE_ORDERED ] = DRN_PACKETKIND_AEAD;
+    const bool isSent = SendDelta( subscriber, DRN_LANE_RELIABLE_ORDERED, budget );
+    m_laneKinds[ DRN_LANE_RELIABLE_ORDERED ] = kind;
+    return isSent;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNDataGrid::SendChangedKeys( CSubscriber& subscriber, bool reliable, UInt64 nodeNow, UInt64 sessionTime, UInt32& budget )
+{GUCEF_TRACE;
+
+    const UInt32 messageBudget = GetReplicator().GetMessageBudget( subscriber.peerId );
+    const bool noAck = !reliable && !m_settings.deltaAgainstAck;
+    const UInt8 flags = (UInt8) ( reliable ? DeltaFlagReliable | DeltaFlagRevisions : ( noAck ? DeltaFlagNoAck : 0 ) );
+    m_store->SetBudget( subscriber.storeIndex, GUCEF_UINT32MAX == budget ? DRN_UNLIMITED : budget );
+    while ( m_store->HasChanges( subscriber.storeIndex, reliable ) )
+    {
         // no tiny message for the rest of a budget: its keys go first in the next pass
-        if ( budgetReached || budget < messageBudget / 4 )
+        if ( 0 == budget )
+            return false;
+        const UInt32 seq = subscriber.nextSeq++;
+        const bool isShort = budget < messageBudget;
+        const UInt32 most = isShort ? budget : messageBudget;
+        CDRNWireWriter& writer = BeginDelta( subscriber, seq, flags, sessionTime );
+        const UInt32 header = writer.GetOffset();
+        if ( 0 == m_store->WriteChanges( subscriber.storeIndex, nodeNow, seq, reliable, most > header ? most - header : 1, writer ) )
+            return true;
+        // one key by itself can be larger than a datagram, and an unreliable message is not split
+        const bool isLarge = !reliable && writer.GetOffset() > messageBudget;
+        const bool isSent = isLarge ? SendLargeDelta( subscriber, budget )
+                                    : SendDelta( subscriber, reliable ? (UInt8) DRN_LANE_RELIABLE_ORDERED : (UInt8) DRN_LANE_UNRELIABLE, budget );
+        if ( reliable )
+            subscriber.lastReliableSeq = seq;
+        else
+        if ( noAck || ( isLarge && isSent ) )
+            m_store->OnDelta( subscriber.storeIndex, seq, true );
+        if ( isShort || budget < messageBudget / 4 )
             break;
     }
-    return pos;
+    return !m_store->HasChanges( subscriber.storeIndex, reliable );
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CDRNDataGrid::SendChangedKeys( CSubscriber& subscriber, const TDRNKeyIndexVector& indices, bool reliable, UInt32& nextKey, UInt64 nodeNow, UInt64 sessionTime, UInt32& budget )
+CDRNDataGrid::SendDeltas( CSubscriber& subscriber, UInt64 nodeNow, UInt64 sessionTime )
 {GUCEF_TRACE;
-    UInt32 total = (UInt32) indices.size();
-    if ( 0 == total )
-        return true;
 
-    // the indices are in ascending order: start at the first one not before the key whose turn it is
-    UInt32 first = 0;
-    UInt32 end = total;
-    while ( first < end )
-    {
-        UInt32 middle = first + ( end - first ) / 2;
-        if ( indices[ middle ] < nextKey )
-            first = middle + 1;
-        else
-            end = middle;
-    }
-    if ( first >= total )
-        first = 0;
-
-    UInt32 sent = SendDeltaMessages( subscriber, indices, reliable, false, 0, first, nodeNow, sessionTime, budget );
-    if ( sent >= total )
-        return true;
-    nextKey = indices[ ( first + sent ) % total ];
-    for ( UInt32 i=sent; i<total; ++i )
-        subscriber.keys[ indices[ ( first + i ) % total ] ].isDue = true;
-    return false;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CDRNDataGrid::SendDeltas( CSubscriber& subscriber, bool isNewUpdate, UInt64 nodeNow, UInt64 sessionTime )
-{GUCEF_TRACE;
     // deltas that were neither acknowledged nor reported lost in time count as lost
-    if ( subscriber.hasUnacked && nodeNow - subscriber.unackedSince > GetResendTimeout( subscriber.peerId ) )
-    {
-        for ( UInt32 i=0; i<m_keyCount; ++i )
-        {
-            CKeyState& state = subscriber.keys[ i ];
-            if ( state.sentChange != state.ackedChange )
-            {
-                state.sentChange = state.ackedChange;
-                state.isDue = true;
-            }
-        }
-        subscriber.hasUnacked = false;
-    }
+    m_store->OnTime( subscriber.storeIndex, nodeNow, GetResendTimeout( subscriber.peerId ) );
+    if ( !m_store->HasChanges( subscriber.storeIndex, true ) && !m_store->HasChanges( subscriber.storeIndex, false ) )
+        return true;
 
     m_defineIndices.clear();
-    m_reliableIndices.clear();
-    m_unreliableIndices.clear();
-    for ( UInt32 i=0; i<m_keyCount; ++i )
+    for ( ; subscriber.writtenPosition<m_writtenKeys.size(); ++subscriber.writtenPosition )
     {
-        const CKeySlot& slot = m_slots[ i ];
-        if ( 0 == slot.changeTick )
-            continue;
-        const CKeyState& state = subscriber.keys[ i ];
-        if ( state.sentChange == slot.changeTick || state.ackedChange == slot.changeTick )
-            continue;
-        if ( !isNewUpdate && !state.isDue )
-            continue;
-        if ( !state.defined )
-            m_defineIndices.push_back( i );
-        if ( m_settings.reliable || slot.reliableKey )
-            m_reliableIndices.push_back( i );
-        else
-            m_unreliableIndices.push_back( i );
+        const UInt32 index = m_writtenKeys[ subscriber.writtenPosition ];
+        if ( m_slots[ index ].used && !subscriber.defined.Contains( index ) )
+        {
+            subscriber.defined.Add( index );
+            m_defineIndices.push_back( index );
+        }
     }
-    if ( m_reliableIndices.empty() && m_unreliableIndices.empty() )
-        return true;
-
     if ( !m_defineIndices.empty() )
         SendKeyDefines( subscriber, m_defineIndices );
 
     UInt32 budget = GetReplicator().GetLinkBudget( subscriber.peerId );
-    if ( m_settings.maxBytesPerTick > 0 && m_settings.maxBytesPerTick < budget )
-        budget = m_settings.maxBytesPerTick;
-    if ( 0 != m_settings.maxBytesPerSecond )
+    if ( m_plan.maxBytesPerTick < budget )
+        budget = (UInt32) m_plan.maxBytesPerTick;
+    if ( DRN_UNLIMITED != m_plan.maxBytesPerSecond )
     {
-        UInt32 allowed = subscriber.tokens.Refill( nodeNow, m_settings.maxBytesPerSecond, GetReplicator().GetMessageBudget( subscriber.peerId ), m_settings.sendRateHz );
+        const UInt32 bytesPerSecond = m_plan.maxBytesPerSecond < GUCEF_UINT32MAX ? (UInt32) m_plan.maxBytesPerSecond : GUCEF_UINT32MAX;
+        const UInt32 sendRateHz = m_plan.sendIntervalUs > 0 ? (UInt32) ( 1000000 / m_plan.sendIntervalUs ) : 0;
+        UInt32 allowed = subscriber.tokens.Refill( nodeNow, bytesPerSecond, GetReplicator().GetMessageBudget( subscriber.peerId ), sendRateHz );
         if ( allowed < budget )
             budget = allowed;
     }
 
-    // the reliable keys go first. What does not fit does not hold up the other kind: that one starts the next pass
-    bool canSend = budget > 0;
-    bool unreliableFirst = subscriber.unreliableFirst;
+    // the reliable keys go first. What does not fit does not hold up the other kind: that one starts the next pass, and so
+    // does the one that got little of what was left, so that both always go on
+    const UInt32 passBudget = budget;
+    const bool unreliableFirst = subscriber.unreliableFirst;
     UInt32 noBudget = 0;
-    bool firstSent = false;
-    bool secondSent = false;
-    if ( unreliableFirst )
-    {
-        firstSent = SendChangedKeys( subscriber, m_unreliableIndices, false, subscriber.nextUnreliableKey, nodeNow, sessionTime, budget );
-        secondSent = SendChangedKeys( subscriber, m_reliableIndices, true, subscriber.nextReliableKey, nodeNow, sessionTime, firstSent ? budget : noBudget );
-    }
-    else
-    {
-        firstSent = SendChangedKeys( subscriber, m_reliableIndices, true, subscriber.nextReliableKey, nodeNow, sessionTime, budget );
-        secondSent = SendChangedKeys( subscriber, m_unreliableIndices, false, subscriber.nextUnreliableKey, nodeNow, sessionTime, firstSent ? budget : noBudget );
-    }
-    if ( canSend )
-        subscriber.unreliableFirst = !firstSent && !unreliableFirst;
+    const bool firstSent = SendChangedKeys( subscriber, !unreliableFirst, nodeNow, sessionTime, budget );
+    UInt32& rest = firstSent ? budget : noBudget;
+    const UInt32 restBefore = rest;
+    const bool secondSent = SendChangedKeys( subscriber, unreliableFirst, nodeNow, sessionTime, rest );
+    if ( passBudget > 0 )
+        subscriber.unreliableFirst = !unreliableFirst && !secondSent && restBefore - rest <= passBudget / LeastShareOfPass;
     return firstSent && secondSent;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CDRNDataGrid::OnAck( CSubscriber& subscriber, UInt32 ackSeq, UInt32 ackBits, UInt64 nodeNow )
-{GUCEF_TRACE;
-    bool inFlight = false;
-    bool lost = false;
-    for ( UInt32 i=0; i<m_keyCount; ++i )
-    {
-        CKeyState& state = subscriber.keys[ i ];
-        if ( state.sentChange == state.ackedChange )
-            continue;
-        UInt32 distance = ackSeq - state.sentSeq;
-        if ( 0 == distance || ( distance <= 32 && 0 != ( ( ackBits >> ( distance - 1 ) ) & 1 ) ) )
-        {
-            state.ackedChange = state.sentChange;
-        }
-        else
-        if ( (Int32) distance > 0 )
-        {
-            // a newer delta arrived and this one did not: send the key again
-            state.sentChange = state.ackedChange;
-            state.isDue = true;
-            lost = true;
-        }
-        else
-        {
-            inFlight = true;
-        }
-    }
-    subscriber.hasUnacked = inFlight;
-    if ( inFlight )
-        subscriber.unackedSince = nodeNow;
-    if ( lost )
-        m_sendPending = true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1678,8 +2009,9 @@ CDRNDataGrid::OnItemMessage( UInt32 fromPeerId, UInt8 /* msgClass */, UInt32 opc
             UInt32 ackSeq = 0;
             UInt32 ackBits = 0;
             CSubscriber* subscriber = FindSubscriber( fromPeerId );
-            if ( GUCEF_NULL != subscriber && reader.ReadVarUInt32( ackSeq ) && reader.ReadUInt32( ackBits ) )
-                OnAck( *subscriber, ackSeq, ackBits, CDRNClock::NowInMicroseconds() );
+            if ( GUCEF_NULL != subscriber && !subscriber->needsSnapshot && reader.ReadVarUInt32( ackSeq ) && reader.ReadUInt32( ackBits ) &&
+                 m_store->OnAck( subscriber->storeIndex, CDRNClock::NowInMicroseconds(), ackSeq, ackBits ) )
+                m_sendPending = true;
             break;
         }
         case DRN_REPL_KEY_DEFINE:
@@ -1695,7 +2027,7 @@ CDRNDataGrid::OnItemMessage( UInt32 fromPeerId, UInt8 /* msgClass */, UInt32 opc
             if ( fromUpstream && reader.ReadVarUInt32( seq ) )
             {
                 if ( DRN_REPL_SNAPSHOT_BEGIN == opcode )
-                    OnSnapshotBegin( seq );
+                    OnSnapshotBegin( seq, reader );
                 else
                     OnSnapshotEnd( seq );
             }
@@ -1733,17 +2065,24 @@ CDRNDataGrid::OnKeyDefine( CDRNWireReader& reader )
             AskForWholeState();
             return;
         }
-        if ( index >= maxKeyCount || !IsUsableKey( m_rxKey ) )
+        if ( index >= maxKeyCount || !CDRNGridKeyOrder::IsUsable( m_rxKey ) )
         {
             // the grid goes on without this key. Beyond the limit the index tells it, there is nothing to remember
             if ( !m_refusesKeys )
                 GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNDataGrid(" << m_name << "): Key " << index << " is not taken: the security policy allows " << maxKeyCount << " keys, and a key has to be a number when it is a floating point one" );
             m_refusesKeys = true;
             if ( index < maxKeyCount )
-                m_refusedKeys.insert( index );
+            {
+                EnsureSlotCount( index + 1 );
+                ForgetKey( index );
+                CKeySlot& slot = m_slots[ index ];
+                slot.isRefused = true;
+                slot.quantisation = CDRNQuantisation( precision, intBits );
+                m_store->SetKeySettings( index, GetKeySettings( slot ) );   // tells the size of the values that are left out
+                m_store->SetKeyState( index, DRN_GRIDKEY_REFUSED );
+            }
             continue;
         }
-        m_refusedKeys.erase( index );
         AddKey( m_rxKey, index, 0 != ( flags & KeyFlagReliable ), CDRNQuantisation( precision, intBits ) );
     }
 }
@@ -1751,20 +2090,36 @@ CDRNDataGrid::OnKeyDefine( CDRNWireReader& reader )
 /*-------------------------------------------------------------------------*/
 
 void
-CDRNDataGrid::OnSnapshotBegin( UInt32 seq )
+CDRNDataGrid::OnSnapshotBegin( UInt32 seq, CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    // the snapshot of this subscription carries the sequence the subscription asked to start at
-    if ( seq != m_startSeq || m_snapshotComplete )
+    // the snapshot of this subscription carries the sequence the subscription asked to start at. There is one: what another
+    // one would cost, a store for another type, is not in proportion to its size
+    if ( seq != m_startSeq || m_snapshotComplete || m_hasSnapshotBegun )
         return;
+    m_hasSnapshotBegun = true;
     m_inSnapshot = true;
     m_snapshotSeq = seq;
     m_lastReliableSeq = seq;
     m_ackWindow.Reset();
     m_ackDue = false;
     m_deltasSinceAck = 0;
-    for ( UInt32 i=0; i<m_keyCount; ++i )
-        m_slots[ i ].rxSeqValid = false;
+    EnsureSlotCount( 1 );
+    UInt8 typeTag = 0;
+    if ( 0 != ( GetLinkFeatures( m_upstreamPeerId ) & DRN_FEATURE_GRID_RUNS ) && reader.ReadUInt8( typeTag ) )
+    {
+        m_readType = CDRNGridRunCodec::TagToType( typeTag );
+        if ( m_store->GetPlan().valueType != m_readType )
+            MakeStore( m_readType );
+        m_store->SetReadType( m_readType );
+    }
+    m_store->BeginState();
+    for ( UInt32 i=0; i<m_slots.size(); ++i )
+    {
+        m_slots[ i ].isDefined = false;
+        m_slots[ i ].isRefused = false;
+        m_store->SetKeyState( i, DRN_GRIDKEY_UNKNOWN );
+    }
     if ( DRNIsNewerSequence( seq, m_highestSeqSeen ) )
         m_highestSeqSeen = seq;
 }
@@ -1781,6 +2136,8 @@ CDRNDataGrid::OnSnapshotEnd( UInt32 seq )
     m_snapshotComplete = true;
     m_snapshotJustCompleted = true;
     m_hasState = true;
+    if ( m_settings.snapshotOnSubscribe )
+        DropKeysNotInSnapshot();
 
     // what came in during the snapshot and is newer than it
     for ( UInt32 i=0; i<m_bufferedCount; ++i )
@@ -1790,6 +2147,23 @@ CDRNDataGrid::OnSnapshotEnd( UInt32 seq )
         OnDelta( reader, true );
     }
     ClearBufferedDeltas();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNDataGrid::DropKeysNotInSnapshot( void )
+{GUCEF_TRACE;
+
+    const UInt64 now = GetReplicator().GetTickSessionTime();
+    UInt32 sequence = 0;
+    for ( UInt32 i=0; i<m_keyCount; ++i )
+    {
+        if ( !m_slots[ i ].used || !m_store->HasValue( i ) || m_store->GetSequence( i, sequence ) )
+            continue;
+        m_store->TakeValue( i, CORE::CVariant::Empty, true, m_store->GetRevision( i ) + 1, GetAuthorityPeerId() );
+        TakeChange( i, now );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1819,13 +2193,12 @@ CDRNDataGrid::AskForWholeState( void )
 /*-------------------------------------------------------------------------*/
 
 void
-CDRNDataGrid::TakeChange( UInt32 index, UInt32 revision, UInt32 writerPeerId, UInt64 sendTime )
+CDRNDataGrid::TakeChange( UInt32 index, UInt64 sendTime )
 {GUCEF_TRACE;
-    CKeySlot& slot = m_slots[ index ];
-    slot.revision = revision;
-    slot.lastWriter = writerPeerId;
-    slot.changeSendTime = sendTime;
-    StampChange( slot );
+
+    m_slots[ index ].changeSendTime = sendTime;
+    m_hasChanges = true;
+    NoteWritten( index );
     MarkFrontPending( index );
 }
 
@@ -1841,14 +2214,22 @@ CDRNDataGrid::OnDelta( CDRNWireReader& reader, bool replay )
     UInt8 flags = 0;
     UInt32 baseSeq = 0;
     UInt64 sendTime = 0;
-    UInt16 count = 0;
+    UInt32 commitNumber = 0;
+    UInt64 commitAge = 0;
     if ( !reader.ReadVarUInt32( seq ) || !reader.ReadUInt8( flags ) )
         return;
     bool reliable = 0 != ( flags & DeltaFlagReliable );
     bool snapshot = 0 != ( flags & DeltaFlagSnapshot );
     if ( reliable && !snapshot && !reader.ReadVarUInt32( baseSeq ) )
         return;
-    if ( !reader.ReadVarUInt64( sendTime ) || !reader.ReadUInt16( count ) )
+    if ( !reader.ReadVarUInt64( sendTime ) )
+        return;
+    const UInt32 features = GetLinkFeatures( m_upstreamPeerId );
+    const bool isRuns = 0 != ( flags & DeltaFlagRuns );
+    const bool hasCommit = 0 != ( flags & DeltaFlagCommit );
+    if ( ( isRuns && 0 == ( features & DRN_FEATURE_GRID_RUNS ) ) || ( hasCommit && 0 == ( features & DRN_FEATURE_COMMIT_NUMBERS ) ) )
+        return;
+    if ( hasCommit && ( !reader.ReadVarUInt32( commitNumber ) || !reader.ReadVarUInt64( commitAge ) || commitAge > sendTime ) )
         return;
     if ( !replay )
         ++m_deltasReceived;
@@ -1863,10 +2244,11 @@ CDRNDataGrid::OnDelta( CDRNWireReader& reader, bool replay )
         if ( !m_snapshotComplete )
         {
             // the snapshot is on the way: keep what is newer than where the subscription starts
-            if ( DRNIsNewerSequence( m_startSeq, seq ) || m_bufferedCount >= MaxBufferedDeltas )
+            if ( DRNIsNewerSequence( m_startSeq, seq ) || m_bufferedCount >= MaxBufferedDeltas || deltaSize > MaxBufferedBytes - m_bufferedBytes )
                 return;
             if ( m_bufferedCount >= m_bufferedDeltas.size() )
                 m_bufferedDeltas.push_back( GUCEF_NEW CORE::CDynamicBuffer() );
+            m_bufferedBytes += deltaSize;
             m_bufferedDeltas[ m_bufferedCount++ ]->CopyFrom( deltaSize, deltaStart );
             return;
         }
@@ -1884,47 +2266,34 @@ CDRNDataGrid::OnDelta( CDRNWireReader& reader, bool replay )
         }
     }
     if ( DRNIsNewerSequence( seq, m_highestSeqSeen ) )
+    {
         m_highestSeqSeen = seq;
+        if ( !snapshot )
+            AgeSequences();
+    }
 
     // an unreliable delta that breaks off, or names a key whose KEY_DEFINE has not arrived yet, is not acknowledged: the
     // publisher sends its keys again. It does not do so for a reliable one, which nothing can overtake or cut off
-    bool withRevisions = 0 != ( flags & DeltaFlagRevisions );
-    const UInt32 maxKeyCount = m_refusesKeys ? GetMaxKeyCount() : 0;
-    UInt32 taken = 0;
-    for ( ; taken<count; ++taken )
+    const TDRNGridRevisions revisions = 0 != ( flags & DeltaFlagRevisions ) ? DRN_GRIDREVISIONS_NAMED : DRN_GRIDREVISIONS_NONE;
+    const TDRNGridFormat format = isRuns ? DRN_GRIDFORMAT_RUNS : DRN_GRIDFORMAT_VALUES;
+    const CDRNWireReader body( reader );
+    m_rxChanged.clear();
+    bool isTaken = m_store->ReadChanges( reader, format, seq, reliable, revisions, GetAuthorityPeerId(), m_rxChanged );
+    if ( !isTaken && m_store->HasRefusedValue() && CORE::DATATABLE_TYPE_UNSUPPORTED != m_store->GetPlan().valueType )
     {
-        UInt32 index = 0;
-        UInt32 revision = 0;
-        UInt32 writer = 0;
-        if ( !reader.ReadVarUInt32( index ) )
-            break;
-        if ( withRevisions && ( !reader.ReadVarUInt32( revision ) || !reader.ReadVarUInt32( writer ) ) )
-            break;
-        if ( index >= m_keyCount || !m_slots[ index ].used )
-        {
-            if ( !m_refusesKeys || ( index < maxKeyCount && m_refusedKeys.find( index ) == m_refusedKeys.end() ) )
-                break;
-            if ( !CDRNVariantCodec::Read( reader, m_rxScratch ) )
-                break;
-            continue;
-        }
-
-        // a reliable key changes through reliable deltas only, as its publisher sends it: an unreliable delta (of no
-        // integrity in a PLAIN packet) neither changes it nor moves its sequence
-        CKeySlot& slot = m_slots[ index ];
-        bool fresh = ( snapshot || !slot.rxSeqValid || DRNIsNewerSequence( seq, slot.rxSeq ) ) && ( reliable || !slot.reliableKey );
-        bool removed = false;
-        if ( !CDRNVariantCodec::Read( reader, fresh ? slot.value : m_rxScratch, &removed ) )
-            break;
-        if ( !fresh )
-            continue;
-
-        slot.rxSeq = seq;
-        slot.rxSeqValid = true;
-        slot.removed = removed;
-        TakeChange( index, withRevisions ? revision : slot.revision + 1, withRevisions ? writer : GetAuthorityPeerId(), sendTime );
+        // what was read of it stays, the rest follows
+        TakeAnyValue();
+        CDRNWireReader again( body );
+        isTaken = m_store->ReadChanges( again, format, seq, reliable, revisions, GetAuthorityPeerId(), m_rxChanged );
     }
-    if ( taken < count )
+    for ( UInt32 i=0; i<m_rxChanged.size(); ++i )
+        TakeChange( m_rxChanged[ i ], sendTime );
+    if ( hasCommit && isTaken && ( 0 == m_commitNumber || snapshot || DRNIsNewerSequence( commitNumber, m_commitNumber ) ) )
+    {
+        m_commitNumber = commitNumber;
+        m_commitTime = sendTime - commitAge;
+    }
+    if ( !isTaken )
     {
         if ( reliable )
             AskForWholeState();
@@ -1942,6 +2311,20 @@ CDRNDataGrid::OnDelta( CDRNWireReader& reader, bool replay )
         if ( m_deltasSinceAck >= AckEveryDeltas )
             SendAck();
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNDataGrid::AgeSequences( void )
+{GUCEF_TRACE;
+
+    if ( m_highestSeqSeen - m_ageSeq < SequencesPerAge )
+        return;
+    // a key that no delta set since the last time has a sequence from before it, and so have the deltas that are left out here
+    m_store->AgeSequences();
+    m_snapshotSeq = m_ageSeq;
+    m_ageSeq = m_highestSeqSeen;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1981,11 +2364,7 @@ CDRNDataGrid::OnEndOfTick( UInt64 nodeNow )
             slot.updateTick = m_updateTick;
             if ( !m_isOrigin )
             {
-                slot.frontValue = slot.value;
-                slot.frontRemoved = slot.removed;
-                slot.frontRevision = slot.revision;
-                slot.frontWriter = slot.lastWriter;
-                slot.frontSendTime = slot.changeSendTime;
+                TakeFrontValue( changed[ i ] );
             }
         }
 
@@ -2003,6 +2382,9 @@ CDRNDataGrid::OnEndOfTick( UInt64 nodeNow )
             }
         }
     }
+
+    m_frontCommitNumber = m_commitNumber;
+    m_frontCommitTime = m_commitTime;
 
     if ( m_snapshotJustCompleted )
     {
@@ -2075,10 +2457,10 @@ CDRNDataGrid::OnPropose( UInt32 fromPeerId, CDRNWireReader& reader )
 {GUCEF_TRACE;
 
     UInt32 proposalId = 0;
-    bool remove = false;
-    if ( !reader.ReadVarUInt32( proposalId ) || !CDRNVariantCodec::Read( reader, m_rxKey ) || !CDRNVariantCodec::Read( reader, m_rxScratch, &remove ) )
+    if ( !reader.ReadVarUInt32( proposalId ) )
         return;
 
+    // what the member may do comes before what it sent: key and value are read when they can count
     if ( !m_isOrigin || m_removed )
     {
         SendProposeResult( fromPeerId, proposalId, false, CDRNVotePolicy::VOTEOUTCOME_PENDING, "not the publisher of the grid" );
@@ -2089,14 +2471,16 @@ CDRNDataGrid::OnPropose( UInt32 fromPeerId, CDRNWireReader& reader )
         SendProposeResult( fromPeerId, proposalId, false, CDRNVotePolicy::VOTEOUTCOME_CANCELLED, "the host is changing" );
         return;
     }
-    if ( !IsUsableKey( m_rxKey ) )
-    {
-        SendProposeResult( fromPeerId, proposalId, false, CDRNVotePolicy::VOTEOUTCOME_PENDING, "the key is not a number" );
-        return;
-    }
     if ( DRN_AUTHORITY_OWNER == m_settings.authority )
     {
         SendProposeResult( fromPeerId, proposalId, false, CDRNVotePolicy::VOTEOUTCOME_PENDING, "only the owner writes the grid" );
+        return;
+    }
+    if ( !CDRNVariantCodec::Read( reader, m_rxKey ) )
+        return;
+    if ( !CDRNGridKeyOrder::IsUsable( m_rxKey ) )
+    {
+        SendProposeResult( fromPeerId, proposalId, false, CDRNVotePolicy::VOTEOUTCOME_PENDING, "the key is not a number" );
         return;
     }
 
@@ -2105,6 +2489,19 @@ CDRNDataGrid::OnPropose( UInt32 fromPeerId, CDRNWireReader& reader )
     if ( !GetSession().GetNode().GetAccessPolicy().MayWriteAs( fromPeerId, GetSession().GetMemberAuthResult( fromPeerId ), m_name, index ) )
     {
         SendProposeResult( fromPeerId, proposalId, false, CDRNVotePolicy::VOTEOUTCOME_PENDING, "not allowed to write" );
+        return;
+    }
+    bool remove = false;
+    if ( !CDRNVariantCodec::Read( reader, m_rxScratch, &remove ) )
+        return;
+    if ( !remove && !HasMessageRoom( m_rxScratch ) )
+    {
+        SendProposeResult( fromPeerId, proposalId, false, CDRNVotePolicy::VOTEOUTCOME_PENDING, "the value is too large" );
+        return;
+    }
+    if ( !remove && !TakesValueOf( fromPeerId, m_rxScratch, InvalidKeyIndex != index ? m_slots[ index ].quantisation : m_settings.GetQuantisation( m_rxKey ) ) )
+    {
+        SendProposeResult( fromPeerId, proposalId, false, CDRNVotePolicy::VOTEOUTCOME_PENDING, "the value is not of the type of the grid" );
         return;
     }
     CORE::CString reason;
@@ -2308,7 +2705,7 @@ CDRNDataGrid::OnVoteStart( CDRNWireReader& reader )
     CDRNVoteInfo& info = eventData.GetData();
     if ( !reader.ReadVarUInt32( info.voteId ) || !reader.ReadVarUInt32( info.proposerPeerId ) ||
          !CDRNVariantCodec::Read( reader, info.key ) || !CDRNVariantCodec::Read( reader, info.value, &info.isRemoval ) ||
-         !reader.ReadVarUInt32( info.timeoutMs ) || !IsUsableKey( info.key ) )
+         !reader.ReadVarUInt32( info.timeoutMs ) || !CDRNGridKeyOrder::IsUsable( info.key ) )
         return;
     // as the host this member goes on above the numbers that are known
     if ( info.voteId > m_nextVoteId )
@@ -2394,7 +2791,7 @@ CDRNDataGrid::GetLastChangeTime( void ) const
     for ( UInt32 i=0; i<m_keyCount; ++i )
     {
         const CKeySlot& slot = m_slots[ i ];
-        if ( slot.used && 0 != slot.changeTick && slot.changeSendTime > last )
+        if ( slot.used && m_store->IsWritten( i ) && slot.changeSendTime > last )
             last = slot.changeSendTime;
     }
     return last;
@@ -2410,7 +2807,7 @@ CDRNDataGrid::GetKeysChangedSince( UInt64 sessionTime, TKeyTimeVector& keys ) co
     for ( UInt32 i=0; i<m_keyCount; ++i )
     {
         const CKeySlot& slot = m_slots[ i ];
-        if ( slot.used && 0 != slot.changeTick && slot.changeSendTime >= sessionTime )
+        if ( slot.used && m_store->IsWritten( i ) && slot.changeSendTime >= sessionTime )
             keys.push_back( std::pair< UInt64, UInt32 >( slot.changeSendTime, i ) );
     }
 }
@@ -2423,13 +2820,14 @@ CDRNDataGrid::WriteHeldKey( CDRNWireWriter& writer, UInt32 index ) const
 
     const CKeySlot& slot = m_slots[ index ];
     CDRNVariantCodec::Write( writer, slot.key );
-    writer.WriteVarUInt32( slot.revision );
-    writer.WriteVarUInt32( slot.lastWriter );
+    writer.WriteVarUInt32( m_store->GetRevision( index ) );
+    writer.WriteVarUInt32( m_store->GetLastWriter( index ) );
     writer.WriteVarUInt64( slot.changeSendTime );
-    if ( slot.removed )
-        CDRNVariantCodec::WriteRemoved( writer );
+    CORE::CVariant value;
+    if ( m_store->GetValue( index, value ) )
+        CDRNVariantCodec::Write( writer, value );
     else
-        CDRNVariantCodec::Write( writer, slot.value );
+        CDRNVariantCodec::WriteRemoved( writer );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2447,7 +2845,7 @@ CDRNDataGrid::ReadHeldKey( CDRNWireReader& reader, CDRNDataGrid* grid, UInt64 no
     if ( !CDRNVariantCodec::Read( reader, key ) || !reader.ReadVarUInt32( revision ) || !reader.ReadVarUInt32( writerPeerId ) ||
          !reader.ReadVarUInt64( sendTime ) || !CDRNVariantCodec::Read( reader, value, &removed ) )
         return false;
-    if ( GUCEF_NULL == grid || grid->m_isOrigin || !IsUsableKey( key ) || !grid->HasRoomForKey( key ) )
+    if ( GUCEF_NULL == grid || grid->m_isOrigin || !CDRNGridKeyOrder::IsUsable( key ) || !grid->HasRoomForKey( key ) )
         return true;
     if ( sendTime > now && sendTime - now > MaxTimeAhead )
         return true;
@@ -2456,17 +2854,29 @@ CDRNDataGrid::ReadHeldKey( CDRNWireReader& reader, CDRNDataGrid* grid, UInt64 no
     if ( i != grid->m_keyIndex.end() )
     {
         // the value a delta carries is the one of its send time, so of two members the one with the later time is right
-        const CKeySlot& slot = grid->m_slots[ (*i).second ];
-        if ( 0 != slot.changeTick && !isWritten && ( sendTime < slot.changeSendTime || ( sendTime == slot.changeSendTime && revision <= slot.revision ) ) )
-            return true;
-        if ( 0 != slot.changeTick && slot.removed == removed && ( removed || CDRNVariantCodec::IsSame( slot.value, value ) ) )
-            return true;
+        const UInt32 known = (*i).second;
+        if ( grid->m_store->IsWritten( known ) )
+        {
+            const UInt64 knownTime = grid->m_slots[ known ].changeSendTime;
+            if ( !isWritten && ( sendTime < knownTime || ( sendTime == knownTime && revision <= grid->m_store->GetRevision( known ) ) ) )
+                return true;
+            CORE::CVariant knownValue;
+            const bool isRemoved = !grid->m_store->GetValue( known, knownValue );
+            if ( isRemoved == removed && ( removed || CDRNVariantCodec::IsSame( knownValue, value ) ) )
+                return true;
+        }
     }
+    if ( !isWritten && !removed && !grid->TakesValueOf( writerPeerId, value, grid->m_settings.GetQuantisation( key ) ) )
+        return true;
     const UInt32 index = grid->AddKey( key, InvalidKeyIndex, grid->m_settings.IsReliableKey( key ), grid->m_settings.GetQuantisation( key ) );
-    CKeySlot& slot = grid->m_slots[ index ];
-    slot.value = value;
-    slot.removed = removed;
-    grid->TakeChange( index, revision > slot.revision ? revision : slot.revision + 1, writerPeerId, sendTime );
+    const UInt32 knownRevision = grid->m_store->GetRevision( index );
+    const UInt32 newRevision = revision > knownRevision ? revision : knownRevision + 1;
+    if ( !grid->m_store->TakeValue( index, value, removed, newRevision, writerPeerId ) )
+    {
+        grid->TakeAnyValue();
+        grid->m_store->TakeValue( index, value, removed, newRevision, writerPeerId );
+    }
+    grid->TakeChange( index, sendTime );
     return true;
 }
 
@@ -2519,7 +2929,9 @@ CDRNDataGrid::OnHostResumed( bool isHost )
         m_isOrigin = true;
         m_snapshotComplete = true;
         m_refusesKeys = false;
-        m_refusedKeys.clear();
+        for ( UInt32 i=0; i<m_slots.size(); ++i )
+            if ( m_slots[ i ].isRefused )
+                ForgetKey( i );
         m_nextSendTime = 0;
         return;
     }
@@ -2530,14 +2942,9 @@ CDRNDataGrid::OnHostResumed( bool isHost )
     for ( UInt32 i=0; i<m_keyCount; ++i )
     {
         CKeySlot& slot = m_slots[ i ];
-        if ( !slot.used || 0 == slot.changeTick )
+        if ( !slot.used || !m_store->IsWritten( i ) )
             continue;
-        slot.frontValue = slot.value;
-        slot.frontRemoved = slot.removed;
-        slot.frontRevision = slot.revision;
-        slot.frontWriter = slot.lastWriter;
-        slot.frontSendTime = slot.changeSendTime;
-        slot.rxSeqValid = false;
+        TakeFrontValue( i );
         if ( 0 == slot.updateTick )
             slot.updateTick = m_updateTick;
     }
@@ -2571,16 +2978,21 @@ CDRNDataGrid::Serialize( CORE::CDataNode& domRootNode, const CORE::CDataNodeSeri
         const CKeySlot& slot = m_slots[ i ];
         if ( !slot.used )
             continue;
-        bool removed = m_isOrigin ? slot.removed : slot.frontRemoved;
-        bool hasValue = m_isOrigin ? 0 != slot.changeTick : 0 != slot.updateTick;
+        bool removed = m_isOrigin ? !m_store->HasValue( i ) : slot.frontRemoved;
+        bool hasValue = m_isOrigin ? m_store->IsWritten( i ) : 0 != slot.updateTick;
         CORE::CDataNode* keyNode = keysNode->AddChild( "entry" );
         keyNode->SetAttribute( "index", i );
-        keyNode->SetAttribute( "revision", m_isOrigin ? slot.revision : slot.frontRevision );
-        keyNode->SetAttribute( "lastWriter", m_isOrigin ? slot.lastWriter : slot.frontWriter );
+        keyNode->SetAttribute( "revision", m_isOrigin ? m_store->GetRevision( i ) : slot.frontRevision );
+        keyNode->SetAttribute( "lastWriter", m_isOrigin ? m_store->GetLastWriter( i ) : slot.frontWriter );
         keyNode->SetAttribute( "removed", removed || !hasValue );
         keyNode->AddChildWithValue( "key", slot.key );
         if ( !removed && hasValue )
-            keyNode->AddChildWithValue( "value", m_isOrigin ? slot.value : slot.frontValue );
+        {
+            CORE::CVariant value;
+            if ( m_isOrigin )
+                m_store->GetValue( i, value );
+            keyNode->AddChildWithValue( "value", m_isOrigin ? value : slot.frontValue );
+        }
     }
     return true;
 }
@@ -2609,7 +3021,7 @@ CDRNDataGrid::Deserialize( const CORE::CDataNode& domRootNode, const CORE::CData
         if ( GUCEF_NULL == keyValueNode )
             continue;
         const CORE::CVariant& key = keyValueNode->GetValue();
-        if ( !IsUsableKey( key ) )
+        if ( !CDRNGridKeyOrder::IsUsable( key ) )
             continue;
         const CORE::CDataNode* valueNode = keyNode->FindChild( "value" );
         bool removed = keyNode->GetAttributeValue( "removed" ).AsBool( false, true ) || GUCEF_NULL == valueNode;

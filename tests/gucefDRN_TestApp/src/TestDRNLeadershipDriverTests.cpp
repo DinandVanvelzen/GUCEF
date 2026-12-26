@@ -73,10 +73,13 @@ class CCounterGroup
         : group( topology, name, channelType )
     {}
 
-    bool Start( UInt32 count )
+    /** @param minors the minor of the protocol that each member speaks, GUCEF_NULL = that of this node */
+    bool Start( UInt32 count, const UInt8* minors = GUCEF_NULL )
     {
         for ( UInt32 i=0; i<count; ++i )
         {
+            if ( GUCEF_NULL != minors )
+                group.nodeSettings.protocolMinor = minors[ i ];
             if ( !group.Prepare() || !group[ i ].AddLeadershipUser( users[ i ] ) || !( 0 == i ? group.Host() : group.Join( i ) ) )
                 return false;
             users[ i ].count = 10 + i;
@@ -162,12 +165,12 @@ MakeText( const CORE::CString& text )
 /*-------------------------------------------------------------------------*/
 /** The host is gone, another member leads: the session, its clock, its data and its users go on */
 static void
-TestChangeOfLeader( DRN::TDRNTopology topology )
+TestChangeOfLeader( DRN::TDRNTopology topology, const UInt8* minors = GUCEF_NULL, const CORE::CString& channelType = "mem" )
 {GUCEF_TRACE;
 
-    CCounterGroup counters( topology, "driver-change" );
+    CCounterGroup counters( topology, "driver-change", channelType );
     CTestDRNLeadershipGroup& group = counters.group;
-    REQUIRE_TRUE( counters.Start( 4 ) );
+    REQUIRE_TRUE( counters.Start( 4, minors ) );
     ASSERT_TRUE( group.IsDataFlowing() );
     for ( UInt32 i=0; i<4; ++i )
     {
@@ -505,6 +508,21 @@ PerformDRNLeadershipDriverTests( void )
     {
         for ( UInt32 i=0; i<2; ++i )
             TestChangeOfLeader( Topologies[ i ] );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Leadership: The leader changes between nodes with and without the features of a link, either way" )
+    try
+    {
+        static const UInt8 Without = DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
+        static const UInt8 With = DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES;
+        static const UInt8 Minors[][ 4 ] = { { Without, With, With, Without }, { With, With, Without, With }, { With, Without, With, With } };
+        for ( UInt32 i=0; i<6; ++i )
+            TestChangeOfLeader( Topologies[ i % 2 ], Minors[ i / 2 ], "lossy-udp" );
     }
     catch ( ... )
     {

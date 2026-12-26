@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <stdexcept>
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
@@ -376,7 +378,7 @@ PerformDRNPlanTests( void )
         ASSERT_TRUE( input.Build() );
         const DRN::CDRNLinkPlan& plan = input.links[ 0 ];
         ASSERT_TRUE( 1 == input.links.size() && plan.name == "main" && plan.machinery == "balanced" && plan.controller == "model" );
-        ASSERT_TRUE( 5000 == plan.ackDelayUs && 16 == plan.ackEveryPackets && 50000 == plan.minRetransmitTimeoutUs );
+        ASSERT_TRUE( 2000 == plan.ackDelayUs && 16 == plan.ackEveryPackets && 50000 == plan.minRetransmitTimeoutUs );
         ASSERT_TRUE( 10000000 == plan.linkTimeoutUs && 250000 == plan.echoIntervalUs && 500000 == plan.maxProbeIntervalUs && !plan.probeFromOldest );
         ASSERT_TRUE( DRN::DRN_UNLIMITED == plan.maxBytesPerSecond && DRN::DRN_UNLIMITED == plan.maxStateBytesPerSecond && DRN::DRN_UNLIMITED == plan.maxBytesPerTick );
         ASSERT_TRUE( DRN::DRN_PLANORIGIN_MACHINERY == plan.values.GetOrigin( DRN::DRN_PLANVALUE_ACK_DELAY_US ) );
@@ -792,6 +794,8 @@ PerformDRNPlanTests( void )
         CORE::CDataNode probe;
         ASSERT_TRUE( ParseJson( "{}", probe ) );
         ASSERT_TRUE( CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry().TryGetJsonCodec( codec ) );
+        if ( codec.IsNULL() )
+            throw std::runtime_error( "The JSON codec plugin is not loaded" );
         CORE::CDynamicBuffer text;
         CORE::CDynamicBufferAccess access( &text, false );
         ASSERT_TRUE( codec->StoreDataTree( &node, &access ) );

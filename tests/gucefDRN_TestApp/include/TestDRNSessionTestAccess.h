@@ -52,9 +52,48 @@ class CDRNSessionTestAccess
 {
     public:
 
+    static CDRNReconnector& GetReconnector( CDRNSession& session )          { return *session.m_reconnector; }
     static CDRNLeadershipUsers& GetUsers( CDRNSession& session )            { return *session.m_leadershipUsers; }
     static CDRNRosterService& GetRosterService( CDRNSession& session )      { return *session.m_rosterService; }
     static CDRNMeshLinks& GetMeshLinks( CDRNSession& session )              { return *session.m_meshLinks; }
+    static CDRNLeaderService& GetLeaderService( CDRNSession& session )      { return *session.m_leaderService; }
+    /** As if so many members were in the session */
+    static UInt32 SetMemberCount( CDRNSession& session, UInt32 count )
+    {
+        MT::CScopeMutex lock( session.GetNode().GetLock() );
+        UInt32 before = session.m_memberCount;
+        session.m_memberCount = count;
+        return before;
+    }
+    static UInt32 GetMemberSlotCount( const CDRNSession& session )          { return (UInt32) session.m_members.size(); }
+
+    /** As if the clock of the leader the session time was counted with ran elsewhere: the nodes of a test have one clock */
+    static void ShiftSessionEpoch( CDRNSession& session, UInt64 microseconds )
+    {
+        MT::CScopeMutex lock( session.GetNode().GetLock() );
+        session.m_sessionEpoch -= microseconds;
+    }
+
+    static bool HasSequencerLink( CDRNSession& session )
+    {
+        MT::CScopeMutex lock( session.GetNode().GetLock() );
+        return GUCEF_NULL != session.GetSequencerLink();
+    }
+
+    /** Hands a session message to a member as if it came over the link with the other one, or with its leader (0) */
+    static void HandleSessionMessage( CDRNSession& session, UInt32 fromPeerId, UInt32 opcode, const CORE::CDynamicBuffer& payload )
+    {
+        MT::CScopeMutex lock( session.GetNode().GetLock() );
+        const CDRNSession::CMember* member = session.GetMember( 0 == fromPeerId ? session.m_sequencerPeerId : fromPeerId );
+        CDRNPeerLink* link = GUCEF_NULL == member ? GUCEF_NULL : session.GetAnyLink( *member );
+        if ( GUCEF_NULL == link )
+            return;
+        CDRNLinkMessage message;
+        message.msgClass = DRN_MSGCLASS_SESSION;
+        message.opcode = opcode;
+        message.payload.LinkTo( payload.GetConstBufferPtr(), payload.GetDataSize() );
+        session.HandleSessionMessage( link, message );
+    }
 
     /** Puts a part of the test in the place of the one that gets the opcode; NULL leaves it. Returns the one it replaces */
     static CIDRNSessionPart* SwapPart( CDRNSession& session, UInt32 opcode, CIDRNSessionPart* part )
@@ -117,6 +156,19 @@ class CDRNSessionTestAccess
     {
         MT::CScopeMutex lock( session.GetNode().GetLock() );
         return session.m_meshLinks->IsLinked( peerId );
+    }
+
+    /** Whether the leader counts the member, and how long ago the newest packet that the member says it has was sent */
+    static bool IsCounted( CDRNSession& session, UInt32 peerId, UInt64& ageUs )
+    {
+        MT::CScopeMutex lock( session.GetNode().GetLock() );
+        const CDRNSession::CMember* member = session.GetMember( peerId );
+        CDRNPeerLink* link = GUCEF_NULL == member ? GUCEF_NULL : session.GetAnyLink( *member );
+        if ( GUCEF_NULL == link )
+            return false;
+        const UInt64 now = CDRNClock::NowInMicroseconds();
+        ageUs = now > link->GetLastSentThatArrived() ? now - link->GetLastSentThatArrived() : 0;
+        return session.m_rosterService->IsHeardByClock( peerId, now );
     }
 
     /** The link with a member that carries no data, NULL if there is none */

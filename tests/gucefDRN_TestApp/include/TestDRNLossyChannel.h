@@ -211,7 +211,7 @@ class CDRNLossyChannelListener : public GUCEF::DRN::CIDRNChannelListener
 
 /*-------------------------------------------------------------------------*/
 
-/** Registers lossy-tcp, lossy-udp and lossy-websocket with the channel and listener factories of DRN */
+/** Registers lossy-tcp, lossy-udp, lossy-mem and lossy-websocket with the channel and listener factories of DRN */
 void RegisterLossyChannelFactories( void );
 
 void UnregisterLossyChannelFactories( void );

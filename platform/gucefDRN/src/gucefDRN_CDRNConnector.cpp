@@ -44,6 +44,11 @@
 #define GUCEF_DRN_CDRNNODE_H
 #endif /* GUCEF_DRN_CDRNNODE_H ? */
 
+#ifndef GUCEF_DRN_CDRNRELAYCHANNEL_H
+#include "gucefDRN_CDRNRelayChannel.h"
+#define GUCEF_DRN_CDRNRELAYCHANNEL_H
+#endif /* GUCEF_DRN_CDRNRELAYCHANNEL_H ? */
+
 #include "gucefDRN_CDRNConnector.h"
 
 /*-------------------------------------------------------------------------//
@@ -99,6 +104,7 @@ CDRNConnector::CDRNConnector( void )
     , m_done( false )
     , m_succeeded( false )
     , m_trying( false )
+    , m_triesAllWays( false )
     , m_lastReason( DRN_LINKREASON_CONNECT_FAILED )
     , m_lastText( "no endpoints" )
 {GUCEF_TRACE;
@@ -132,6 +138,9 @@ CDRNConnector::Initialize( CDRNNode* node, const CDRNEndpointList& endpoints, co
     for ( UInt32 i=0; i<endpoints.GetCount(); ++i )
         if ( endpoints.Get( i ).GetChannelType() == CDRNEndpoint::ChannelTypeRelay )
             m_endpoints.Add( endpoints.Get( i ) );
+    const CDRNRelayClient* relayClient = CDRNRelayClient::GetClientOf( *node );
+    if ( GUCEF_NULL != relayClient )
+        relayClient->SortByPing( m_endpoints );
     m_authenticatorType = auth.authenticatorType;
     m_authenticator = auth.CreateAuthenticator();
     m_timeoutMs = timeoutPerCandidateMs;
@@ -147,6 +156,38 @@ CDRNConnector::SetServicePolicyHash( const UInt8* policyHash )
     m_haveServicePolicy = GUCEF_NULL != policyHash;
     if ( m_haveServicePolicy )
         memcpy( m_servicePolicyHash, policyHash, DRN_HANDSHAKE_HASH_SIZE );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNConnector::SetTriesAllWays( bool triesAllWays )
+{GUCEF_TRACE;
+
+    m_triesAllWays = triesAllWays;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNConnector::AddEndpoints( const CDRNEndpointList& endpoints )
+{GUCEF_TRACE;
+
+    if ( m_done )
+        return false;
+    bool isAdded = false;
+    for ( UInt32 i=0; i<endpoints.GetCount(); ++i )
+    {
+        const CORE::CString text = endpoints.Get( i ).ToString();
+        bool isKnown = false;
+        for ( UInt32 n=0; n<m_endpoints.GetCount() && !isKnown; ++n )
+            isKnown = m_endpoints.Get( n ).ToString() == text;
+        if ( isKnown )
+            continue;
+        m_endpoints.Add( endpoints.Get( i ) );
+        isAdded = true;
+    }
+    return isAdded;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -226,7 +267,7 @@ CDRNConnector::CanStartNext( void ) const
     {
         if ( CDRNPeerLink::LINKSTATE_AUTH_SENT == m_candidates[ i ].link->GetState() )
             return false;
-        if ( nextIsRelay && m_candidates[ i ].endpoint.GetChannelType() != CDRNEndpoint::ChannelTypeRelay )
+        if ( nextIsRelay && !m_triesAllWays && m_candidates[ i ].endpoint.GetChannelType() != CDRNEndpoint::ChannelTypeRelay )
             return false;
     }
     return true;
@@ -343,6 +384,12 @@ CDRNConnector::Tick( UInt64 nodeNow )
     bool dropped = false;
     for ( size_t i=0; i<m_candidates.size(); )
     {
+        if ( !m_candidates[ i ].isAnswered && CDRNPeerLink::LINKSTATE_AUTH_SENT == m_candidates[ i ].link->GetState() )
+        {
+            // there is a peer: what is left takes another round trip, and more when packets are lost
+            m_candidates[ i ].isAnswered = true;
+            m_candidates[ i ].deadline = nodeNow + (UInt64) m_timeoutMs * 1000;
+        }
         if ( nodeNow < m_candidates[ i ].deadline )
         {
             ++i;
@@ -448,7 +495,8 @@ CDRNConnector::OnNotify( CORE::CNotifier* notifier                 ,
         // The other endpoints lead to the same peer. An attempt that it is answering already can still succeed: a proof
         // that is good for one use is refused the second time
         const CDRNLinkClosedInfo& info = static_cast< CDRNLinkClosedEventData* >( eventdata )->GetData();
-        m_nextIndex = m_endpoints.GetCount();
+        if ( !m_triesAllWays )
+            m_nextIndex = m_endpoints.GetCount();
         m_lastReason = info.reason;
         m_lastText = info.text;
         CCandidate refused = m_candidates[ index ];
@@ -457,6 +505,12 @@ CDRNConnector::OnNotify( CORE::CNotifier* notifier                 ,
         bool isAnswering = false;
         for ( size_t i=0; i<m_candidates.size() && !isAnswering; ++i )
             isAnswering = CDRNPeerLink::LINKSTATE_AUTH_SENT == m_candidates[ i ].link->GetState();
+        if ( m_triesAllWays )
+        {
+            if ( !m_trying )
+                StartNext();
+        }
+        else
         if ( !isAnswering )
             Fail( m_lastReason, m_lastText );
     }

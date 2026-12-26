@@ -62,7 +62,7 @@ static const UInt8 DRN_PROTOCOL_ID_MAC_1            = 0xD7;
 static const UInt8 DRN_PROTOCOL_ID_PUBLIC_PLAIN     = 0xD8;
 
 static const UInt8 DRN_PROTOCOL_VERSION_MAJOR       = 2;
-static const UInt8 DRN_PROTOCOL_VERSION_MINOR       = 6;   /**< 1: the RPC message class (DRN_MSGCLASS_RPC); 2: resource transfers (DRN_MSGCLASS_RESOURCE); 3: namespace operations of the resource class (DRN_RES_NS_*); 4: opening an archive file as a folder (DRN_RES_NS_OPEN_ARCHIVE, DRN_RES_NS_CLOSE_ARCHIVE); 5: lockstep sessions (DRN_MSGCLASS_LOCKSTEP, DRN_JOIN_FLAG_LOCKSTEP); 6: sessions that elect a leader (DRN_SESSION_ROSTER and up, DRN_JOIN_FLAG_LEADER_ELECTION), relay-only members, probes and relay routes (DRN_LINK_PROBE and up) */
+static const UInt8 DRN_PROTOCOL_VERSION_MINOR       = 7;   /**< 1: the RPC message class (DRN_MSGCLASS_RPC); 2: resource transfers (DRN_MSGCLASS_RESOURCE); 3: namespace operations of the resource class (DRN_RES_NS_*); 4: opening an archive file as a folder (DRN_RES_NS_OPEN_ARCHIVE, DRN_RES_NS_CLOSE_ARCHIVE); 5: lockstep sessions (DRN_MSGCLASS_LOCKSTEP, DRN_JOIN_FLAG_LOCKSTEP); 6: sessions that elect a leader (DRN_SESSION_ROSTER and up, DRN_JOIN_FLAG_LEADER_ELECTION), relay-only members, probes and relay routes (DRN_LINK_PROBE and up); 7: the features of a link (DRN_FEATURE_*) */
 
 /** The first minor of protocol 2 whose nodes take DRN_MSGCLASS_RPC */
 static const UInt8 DRN_PROTOCOL_MINOR_RPC           = 1;
@@ -87,15 +87,15 @@ static const UInt8 DRN_PROTOCOL_MINOR_LEADER_ELECTION = 6;
 
 /**
  *  The minor version from which on a node may announce the features below in HELLO (DRN_FEATURE_*) and understands the
- *  link opcodes from DRN_LINK_ACK_RANGES on. This node does not speak it: DRN_PROTOCOL_VERSION_MINOR is what it announces.
+ *  link opcodes from DRN_LINK_ACK_RANGES on that belong to a feature both sides announce
  */
 static const UInt8 DRN_PROTOCOL_MINOR_LINK_FEATURES = 7;
 
 /** Feature bits announced in HELLO, none are defined for protocol 2.0 */
 static const UInt32 DRN_FEATURE_NONE                = 0;
 
-/** What the two nodes of a link both have to announce before one of them uses it, from DRN_PROTOCOL_MINOR_LINK_FEATURES on. No link announces any of them */
-static const UInt32 DRN_FEATURE_ACK_RANGES          = 0x00000001;   /**< DRN_LINK_ACK_RANGES */
+/** What the two nodes of a link both have to announce before one of them uses it, from DRN_PROTOCOL_MINOR_LINK_FEATURES on. A link announces the first three */
+static const UInt32 DRN_FEATURE_ACK_RANGES          = 0x00000001;   /**< DRN_LINK_ACK_RANGES, DRN_LINK_ACK_WAIT */
 static const UInt32 DRN_FEATURE_GRID_RUNS           = 0x00000002;   /**< grid deltas with runs of keys and typed values (CDRNGridRunCodec) */
 static const UInt32 DRN_FEATURE_COMMIT_NUMBERS      = 0x00000004;   /**< grid deltas that name the commit they belong to */
 static const UInt32 DRN_FEATURE_CONNECTIONS         = 0x00000008;   /**< DRN_LINK_CONNECTION: more than one connection to a member */
@@ -227,7 +227,7 @@ enum TDRNLinkOpcode
     DRN_LINK_RELAY_PATHS    = 11,   /**< for the channel (CIDRNChannel::OnPeerMessage()): the relays the sender is bound at, CDRNRelayPathInfo */
     DRN_LINK_RELAY_ROUTE    = 12,   /**< for the channel: { varint number, string relayKey, string address, string realm }, from the end that made the link */
 
-    // no link uses the ones below; each needs its feature bit
+    // each of those below needs its feature bit; links use DRN_LINK_ACK_RANGES and DRN_LINK_ACK_WAIT, none of the others
 
     DRN_LINK_ACK_RANGES         = 13,   /**< { ranges as CDRNAckRanges writes them }, DRN_FEATURE_ACK_RANGES */
     DRN_LINK_TOKEN              = 14,   /**< { 8 bytes token for the next change of address }, encrypted, DRN_FEATURE_LINK_MOVE */
@@ -573,7 +573,7 @@ static const UInt32 DRN_CONNECT_TO_FLAG_STANDBY = 0x01; /**< CLIENT_SERVER with 
 static const UInt32 DRN_MESH_TICKET_SIZE = 32;  /**< bytes of a ticket, and of a proof */
 
 /** Members are kept in tables with the peer id as index: a higher one is not accepted from anybody */
-static const UInt32 DRN_MAX_PEER_ID = 16 * 1024 * 1024;
+static const UInt32 DRN_MAX_PEER_ID = 0xFFFF;
 
 /** Reasons a member left */
 enum TDRNLeaveReason
@@ -581,7 +581,8 @@ enum TDRNLeaveReason
     DRN_LEAVE_LEFT              = 0,    /**< the member left */
     DRN_LEAVE_LINK_LOST         = 1,    /**< the link to the member went down */
     DRN_LEAVE_SESSION_CLOSED    = 2,    /**< the host / sequencer ended the session */
-    DRN_LEAVE_BY_VOTE           = 3     /**< the members decided it: the session ended (CDRNSession::GetCloseText() has the name of the choice), or it goes on without the member */
+    DRN_LEAVE_BY_VOTE           = 3,    /**< the members decided it: the session ended (CDRNSession::GetCloseText() has the name of the choice), or it goes on without the member */
+    DRN_LEAVE_FOR_OTHER_SIDE    = 4     /**< the session ends at this node, which joins the side that stays (CDRNSession::OtherSideStaysEvent) */
 };
 
 /*-------------------------------------------------------------------------*/
