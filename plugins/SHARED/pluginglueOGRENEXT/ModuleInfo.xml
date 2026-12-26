@@ -50,4 +50,12 @@
         </Preprocessor>
         <Compiler MinCppStandard="14" />
     </Module>
+    <Module Platform="osx">
+        <Linker>
+            <!-- the device of the render system, which tells what its textures can do -->
+            <Dependency Name="-Wl,-framework,Metal" Scope="private" />
+            <!-- the C interface of the Objective-C runtime, with which the device is asked -->
+            <Dependency Name="-lobjc" Scope="private" />
+        </Linker>
+    </Module>
 </ModuleInfoEntry>

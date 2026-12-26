@@ -184,7 +184,7 @@ gucef_osservice_pending_status( unsigned long state              ,
  *    system (Windows console control). It must be async-signal-safe: the expected handler calls only
  *    GUCEF::CORE::CGUCEFApplication::RequestStopFromSignal( signal ), which the application acts on at its next
  *    pulse, on its own thread.
- *  - Linux and Android: GUCEF_OSSERVICEMAIN_BEGIN catches SIGINT and SIGTERM from the first statement of main()
+ *  - Linux, Android and macOS: GUCEF_OSSERVICEMAIN_BEGIN catches SIGINT and SIGTERM from the first statement of main()
  *    (a signal the parent made ignored stays ignored). A signal that comes before the application installed its
  *    handler is kept and handed to that handler the moment GUCEF_OSMAIN_SIGNAL_HANDLER() installs it, so a
  *    SIGTERM during the start of a service (for example while it loads its configuration, or to PID 1 of a
@@ -495,12 +495,13 @@ gucef_osservice_pending_status( unsigned long state              ,
         signal( SIGTERM, &signalHandlerFunc );                                                         \
     }
 
-    /* Linux and Android only: the Windows entry points keep the default handling until the handler is installed */
+    /* Linux, Android and macOS only: the Windows entry points keep the default handling until the handler is installed */
     #define GUCEF_OSMAIN_DEFER_STOP_SIGNALS
 
-#elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
+#elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
 
     #include <string.h>
+    #include <signal.h>
     #include <unistd.h>
 
     /*

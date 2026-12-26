@@ -112,6 +112,9 @@ PosixMutexLockWithTimeout( pthread_mutex_t* mutex, UInt32 timeoutInMs )
     struct timespec monotonicStart;
     UInt32 remainingInMs = timeoutInMs;
     int result = 0;
+    #ifdef GUCEF_MT_NO_PTHREAD_MUTEX_TIMEDLOCK
+    UInt32 backoffInUs = 25;
+    #endif
 
     if ( GUCEF_MT_INFINITE_LOCK_TIMEOUT == timeoutInMs )
         return pthread_mutex_lock( mutex );
@@ -133,10 +136,23 @@ PosixMutexLockWithTimeout( pthread_mutex_t* mutex, UInt32 timeoutInMs )
 
         #ifdef GUCEF_MT_NO_PTHREAD_MUTEX_TIMEDLOCK
 
-        PrecisionDelay( 1 );
-        result = pthread_mutex_trylock( mutex );
-        if ( EBUSY != result )
-            return result;
+        /* There is no timed lock here. A delay of a millisecond for every attempt would add that millisecond to every
+           lock that is contended for a short time only: the attempts start with a yield and back off to at most that
+           millisecond while the holder keeps the mutex */
+        {
+            struct timespec backoff;
+            sched_yield();
+            result = pthread_mutex_trylock( mutex );
+            if ( EBUSY != result )
+                return result;
+            backoff.tv_sec = 0;
+            backoff.tv_nsec = (long) backoffInUs * 1000L;
+            nanosleep( &backoff, GUCEF_NULL );
+            backoffInUs = backoffInUs * 2 > 1000 ? 1000 : backoffInUs * 2;
+            result = pthread_mutex_trylock( mutex );
+            if ( EBUSY != result )
+                return result;
+        }
 
         #else
 

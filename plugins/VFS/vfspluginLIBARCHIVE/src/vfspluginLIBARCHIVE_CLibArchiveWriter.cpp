@@ -46,6 +46,11 @@
 #define GUCEF_CORE_DVCPPFILEUTILS_H
 #endif /* GUCEF_CORE_DVCPPFILEUTILS_H ? */
 
+#ifndef GUCEF_CORE_CDYNAMICBUFFER_H
+#include "CDynamicBuffer.h"
+#define GUCEF_CORE_CDYNAMICBUFFER_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
+
 #ifndef GUCEF_CORE_CRANDOM_H
 #include "gucefCORE_CRandom.h"
 #define GUCEF_CORE_CRANDOM_H
@@ -272,15 +277,16 @@ CLibArchiveWriter::AddFileOfKnownSize( const CORE::CString& name                
         return false;
     }
 
-    std::vector< char > buffer( CopyBufferSize );
+    // one block of memory: a vector of char would construct, one by one, a million elements for every file that is added
+    CORE::CDynamicBuffer buffer( CopyBufferSize, false );
     UInt64 remaining = size;
     while ( remaining > 0 && success )
     {
         UInt32 chunk = remaining > CopyBufferSize ? CopyBufferSize : (UInt32) remaining;
-        UInt32 bytesRead = source.Read( &buffer[ 0 ], 1, chunk );
+        UInt32 bytesRead = source.Read( buffer.GetBufferPtr(), 1, chunk );
         if ( 0 == bytesRead )
             break;
-        success = (la_ssize_t) bytesRead == archive_write_data( m_archive, &buffer[ 0 ], bytesRead );
+        success = (la_ssize_t) bytesRead == archive_write_data( m_archive, buffer.GetBufferPtr(), bytesRead );
         remaining -= bytesRead;
     }
     if ( success && 0 != remaining )

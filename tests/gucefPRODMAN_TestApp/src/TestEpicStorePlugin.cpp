@@ -904,7 +904,7 @@ TestStoreManagedInstall( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_OSX )
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
     GUCEF_TESTFW_TESTCASE( "Test: When the Epic launcher started the launcher the product starts as a child process that gets the exchange-code arguments unchanged, and no log line holds the code" )
         try
         {

@@ -30,6 +30,11 @@
 #include "zip.h"
 
 #ifndef GUCEF_CORE_LOGGING_H
+#ifndef GUCEF_CORE_CDYNAMICBUFFER_H
+#include "CDynamicBuffer.h"
+#define GUCEF_CORE_CDYNAMICBUFFER_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
+
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
@@ -326,13 +331,14 @@ CZipArchiveWriter::AddFile( const CORE::CString& nameInArchive                ,
         return false;
 
     bool success = true;
-    std::vector< char > buffer( CopyBufferSize );
+    // one block of memory: a vector of char would construct, one by one, a million elements for every file that is added
+    CORE::CDynamicBuffer buffer( CopyBufferSize, false );
     while ( success )
     {
-        UInt32 bytesRead = source.Read( &buffer[ 0 ], 1, CopyBufferSize );
+        UInt32 bytesRead = source.Read( buffer.GetBufferPtr(), 1, CopyBufferSize );
         if ( 0 == bytesRead )
             break;
-        success = ZIP_OK == zipWriteInFileInZip( m_zipFile, &buffer[ 0 ], (unsigned) bytesRead );
+        success = ZIP_OK == zipWriteInFileInZip( m_zipFile, buffer.GetBufferPtr(), (unsigned) bytesRead );
     }
 
     int closeResult = zipCloseFileInZip( m_zipFile );

@@ -106,6 +106,13 @@ using namespace GUCEFLabLink;
 
 namespace {
 
+/** The file of the home of a user that its login shell reads: zsh, the login shell of macOS, does not read .profile */
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+static const char* const LoginProfileName = ".zprofile";
+#else
+static const char* const LoginProfileName = ".profile";
+#endif
+
 bool
 LoadCryptography( void )
 {
@@ -418,7 +425,7 @@ PerformLabLinkTests( void )
             ASSERT_TRUE( Contains( claude, "mcp add --transport http workstation-llm https://10.0.0.2:8791/mcp --scope user" ) );
             ASSERT_FALSE( Contains( claude, "server-llm" ) );
             ASSERT_TRUE( Contains( ReadText( CORE::CombinePath( settings.claudeHome, ".config/gucef-lab/ca.crt" ) ), "test authority" ) );
-            ASSERT_TRUE( Contains( ReadText( CORE::CombinePath( settings.claudeHome, ".profile" ) ), "export NODE_EXTRA_CA_CERTS=" ) );
+            ASSERT_TRUE( Contains( ReadText( CORE::CombinePath( settings.claudeHome, LoginProfileName ) ), "export NODE_EXTRA_CA_CERTS=" ) );
 
             // a second visit changes nothing that is the same; a node that is gone is removed
             WriteText( lab.Path( "claude.log" ), "" );
@@ -427,7 +434,7 @@ PerformLabLinkTests( void )
             WriteText( lab.Path( "mcp/mcp-nodes" ), "server https://10.0.0.1:8791/mcp\n" );
             ASSERT_TRUE( machine.Visit( lab.Sighting() ) );
             ASSERT_TRUE( Contains( ReadText( lab.Path( "claude.log" ) ), "mcp remove workstation-llm --scope user" ) );
-            CORE::CString profile = ReadText( CORE::CombinePath( settings.claudeHome, ".profile" ) );
+            CORE::CString profile = ReadText( CORE::CombinePath( settings.claudeHome, LoginProfileName ) );
             ASSERT_TRUE( profile.HasSubstr( "NODE_EXTRA_CA_CERTS" ) == profile.HasSubstr( "NODE_EXTRA_CA_CERTS", false ) );
         }
         catch ( const TESTFW::STestSkipRequest& )

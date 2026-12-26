@@ -110,6 +110,9 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextIndirectLight : public COgre
     /** Whether the render system has compute shaders and the jobs of the voxels and the probes are there (COgreNextHlmsSetup) */
     static bool IsSupported( void );
 
+    /** Whether the render system has compute shaders but is limited in the textures that the voxelizer reads and writes: a Metal device of the first read-write tier. The render system has no voxels and no probes then. */
+    static bool LacksReadWriteTextures( void );
+
     /** The voxels along an edge of the cube, 32 to 256 and a multiple of 16, and the probes, 2 to 32 and a power of two; 128 and 16 at first. Before Create() */
     void SetResolution( UInt32 voxels, UInt32 probes );
 

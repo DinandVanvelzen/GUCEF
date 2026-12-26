@@ -29,7 +29,7 @@
 #define GUCEF_PLATFORM_H
 #endif /* GUCEF_PLATFORM_H ? */
 
-#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
   #include <errno.h>
   #include <fcntl.h>
   #include <pwd.h>
@@ -94,7 +94,7 @@ ByteLength( const CORE::CString& text )
 
 /*-------------------------------------------------------------------------*/
 
-#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
 
 /** The text of errno */
 static CORE::CString
@@ -360,7 +360,7 @@ CCiFiles::Write( const CORE::CString& registry      ,
     const char* names[ 3 ] = { RegistryFileName, TokenFileName, CaFileName };
     const CORE::CString contents[ 3 ] = { registry, StripText( gatewayToken ) + "\n", caCertificate };
 
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
 
     uid_t uid = 0;
     gid_t gid = 0;
@@ -450,7 +450,7 @@ CCiFiles::WriteOwnerOnlyFile( const CORE::CString& path      ,
     ownerProblem.Clear();
     problem.Clear();
 
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
 
     CORE::CString directory, name;
     SplitDirectory( path, directory, name );
@@ -513,7 +513,7 @@ CCiFiles::Remove( bool& removed, CORE::CString& problem )
     problem.Clear();
     const char* names[ 3 ] = { RegistryFileName, TokenFileName, CaFileName };
 
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
 
     bool missing = false;
     const int dirFd = OpenDirectory( m_directory, false, missing, problem );

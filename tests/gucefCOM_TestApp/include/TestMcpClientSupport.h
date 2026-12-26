@@ -345,6 +345,21 @@ class CMcpSubprocessClient
         }
     }
 
+    /** Takes in the rest of what the child wrote on standard error, until the pipe ends or nothing came for the wait */
+    void DrainStderr( GUCEF::UInt32 waitInMs )
+    {
+        char buffer[ 8192 ];
+        GUCEF::CORE::CProcessPipe* error = m_process.GetStderrPipe();
+        while ( GUCEF_NULL != error && error->WaitForData( waitInMs ) )
+        {
+            GUCEF::UInt32 got = error->ReadSome( buffer, sizeof( buffer ) );
+            if ( 0 == got )
+                break;
+            if ( m_stderrText.Length() < 4 * 1024 * 1024 )
+                m_stderrText.Append( buffer, got );
+        }
+    }
+
     /** The next line of standard output, parsed too. False at the timeout or when the output ended */
     bool ReadLine( GUCEF::CORE::CString& line, GUCEF::UInt32 timeoutInMs )
     {
@@ -399,7 +414,13 @@ class CMcpSubprocessClient
         while ( waited < timeoutInMs )
         {
             if ( m_process.WaitForExit( 20, exitCode ) )
+            {
+                // what the child wrote last is still in the pipes: read until the pipes end, with a short wait for
+                // data that is on its way through the system
+                Pump( 0 );
+                DrainStderr( 100 );
                 return true;
+            }
             Pump( 0 );
             waited += 20;
         }

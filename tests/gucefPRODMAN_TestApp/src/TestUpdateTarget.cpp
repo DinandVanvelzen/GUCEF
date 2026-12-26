@@ -491,6 +491,7 @@ PerformControlTests( void )
         asProgram.hasIsExecutable = true;
         asProgram.isExecutable = true;
         ASSERT_TRUE( CORE::SetFileMetaData( copyPath, asProgram ) );
+        ASSERT_TRUE( TESTFW::PrepareProgramCopy( copyPath ) );
 
         CORE::CProcess first;
         CORE::CProcess second;

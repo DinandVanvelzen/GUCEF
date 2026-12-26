@@ -162,6 +162,29 @@ GetChildImagePath( CORE::TProcessId pid, CORE::CString& imagePath, UInt32 maxWai
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  Makes a copy of a program that the test made (of a program of the system, in a directory of its own) fit to run and to
+ *  end. On macOS a copy of a program of Apple loses its place in the system: it hangs when it ends, as a process that cannot
+ *  be reaped, and has to be signed again (ad hoc) to be a program like any other. Nothing to do elsewhere.
+ *  @return false when the signing was needed and failed
+ */
+inline bool
+PrepareProgramCopy( const CORE::CString& path )
+{
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+    CORE::CProcess::TStringVector arguments;
+    arguments.push_back( "-s" );
+    arguments.push_back( "-" );
+    arguments.push_back( "--force" );
+    arguments.push_back( path );
+    CORE::CProcess signer;
+    Int32 exitCode = -1;
+    return signer.Launch( "codesign", arguments ) && signer.WaitForExit( 30000, exitCode ) && 0 == exitCode;
+    #else
+    return true;
+    #endif
+}
+
 }; /* namespace TESTFW */
 }; /* namespace GUCEF */
 

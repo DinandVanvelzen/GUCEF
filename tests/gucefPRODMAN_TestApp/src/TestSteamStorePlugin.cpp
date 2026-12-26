@@ -810,7 +810,7 @@ TestStoreManagedInstall( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_OSX )
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
     GUCEF_TESTFW_TESTCASE( "Test: When Steam started the launcher the product starts as a child process that gets the arguments and the environment of Steam" )
         try
         {

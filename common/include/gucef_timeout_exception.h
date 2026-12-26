@@ -40,6 +40,11 @@
 #define GUCEF_PLATFORM_H
 #endif /* GUCEF_PLATFORM_H ? */
 
+#ifndef GUCEF_SHAREDMODULE_H
+#include "gucef_sharedmodule.h"
+#define GUCEF_SHAREDMODULE_H
+#endif /* GUCEF_SHAREDMODULE_H ? */
+
 #ifndef GUCEF_CPP_H
 #include "gucef_cpp.h"       
 #define GUCEF_CPP_H
@@ -64,7 +69,7 @@ namespace GUCEF {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-class timeout_exception : public std::runtime_error 
+class GUCEF_VISIBLE timeout_exception : public std::runtime_error 
 {
     public:
 

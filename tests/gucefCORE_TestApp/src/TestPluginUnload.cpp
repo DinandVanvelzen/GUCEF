@@ -407,7 +407,8 @@ class CErrorLogCapture : public CORE::CILogger
 CORE::CString
 BuildModuleName( const CORE::CString& name )
 {
-    #ifdef GUCEF_DEBUG_MODE
+    // the debug build has the postfix on every platform but Apple and Android (see GUCEFBuildSetup.cmake)
+    #if defined( GUCEF_DEBUG_MODE ) && ( GUCEF_PLATFORM != GUCEF_PLATFORM_MACOS ) && ( GUCEF_PLATFORM != GUCEF_PLATFORM_ANDROID )
     return name + "_d";
     #else
     return name;

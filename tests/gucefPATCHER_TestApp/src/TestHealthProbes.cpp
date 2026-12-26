@@ -183,7 +183,7 @@ CopySleeperInto( const CORE::CString& directory, CORE::CString& copiedExe, CORE:
     metaData.hasIsExecutable = true;
     metaData.isExecutable = true;
     CORE::SetFileMetaData( copiedExe, metaData );
-    return true;
+    return TESTFW::PrepareProgramCopy( copiedExe );
 }
 
 /*-------------------------------------------------------------------------*/

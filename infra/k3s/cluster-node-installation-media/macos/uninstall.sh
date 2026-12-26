@@ -34,6 +34,11 @@ if launchctl print "${DOMAIN}/${AGENT_LABEL}" >/dev/null 2>&1; then
     launchctl bootout "${DOMAIN}/${AGENT_LABEL}" >/dev/null 2>&1
 fi
 rm -f "${PLIST}"
+# the line of the lab link in the profile of the login shell (zsh)
+if [ -f "${HOME}/.zprofile" ] && grep -q '# gucef-lab' "${HOME}/.zprofile"; then
+    sed -i '' '/# gucef-lab/d' "${HOME}/.zprofile"
+    echo "Removed NODE_EXTRA_CA_CERTS from ${HOME}/.zprofile"
+fi
 SYNC_LABEL="org.gucef.lablink-runner-sync"
 if launchctl print "${DOMAIN}/${SYNC_LABEL}" >/dev/null 2>&1; then
     echo "Unloading ${SYNC_LABEL}"

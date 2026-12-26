@@ -162,6 +162,9 @@ LoadTestModule( const CORE::CString& moduleName )
     void* module = CORE::LoadModuleDynamicly( CORE::CombinePath( modulePath, moduleName ) );
     if ( GUCEF_NULL == module )
         module = CORE::LoadModuleDynamicly( CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( modulePath, ".." ), "lib" ), moduleName ) );
+    // the debug postfix is not used on Apple platforms and on Android: the module is there without it
+    if ( GUCEF_NULL == module && moduleName.EndsWith( "_d" ) )
+        module = LoadTestModule( moduleName.CutChars( 2, false ) );
     return module;
 }
 

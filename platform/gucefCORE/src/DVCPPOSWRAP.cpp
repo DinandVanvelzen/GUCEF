@@ -114,6 +114,10 @@
   #include <sys/utsname.h>            /* uname(), the architecture of the machine */
   #include <limits.h>                 /* Linux OS limits */
   #include <dlfcn.h>                  /* dynamic linking utilities */
+  #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+    #include <mach-o/dyld.h>            /* the list of the loaded images */
+    #include <string>
+  #endif
   #include <dirent.h>
   #include <unistd.h>
   #include <signal.h>                 /* kill() */
@@ -670,6 +674,43 @@ GetLoadedModule( const char* moduleName )
 {GUCEF_TRACE;
 
     void* modulePtr = (void*) ::dlopen( moduleName, RTLD_NOW | RTLD_NOLOAD );
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+    if ( GUCEF_NULL == modulePtr && GUCEF_NULL != moduleName )
+    {
+        // A library is found by its path on macOS, not by a name that is its own as on Linux: the name libX.dylib of a
+        // library that is loaded as libX.0.1.0.0.dylib (a file of its own, libX.dylib, is a link to it) is found in the list of the
+        // loaded images, by the file name, where the version in it may be left out
+        const char* slash = ::strrchr( moduleName, '/' );
+        const std::string leaf = GUCEF_NULL != slash ? slash + 1 : moduleName;
+        const std::string extension = ".dylib";
+        if ( leaf.size() > extension.size() && 0 == leaf.compare( leaf.size() - extension.size(), extension.size(), extension ) )
+        {
+            const std::string stem = leaf.substr( 0, leaf.size() - extension.size() );
+            const uint32_t imageCount = _dyld_image_count();
+            for ( uint32_t i=0; i<imageCount && GUCEF_NULL == modulePtr; ++i )
+            {
+                const char* imageName = _dyld_get_image_name( i );
+                if ( GUCEF_NULL == imageName )
+                    continue;
+                const char* imageSlash = ::strrchr( imageName, '/' );
+                const std::string imageLeaf = GUCEF_NULL != imageSlash ? imageSlash + 1 : imageName;
+                bool matches = imageLeaf == leaf;
+                if ( !matches && imageLeaf.size() > stem.size() + 1 + extension.size() && 0 == imageLeaf.compare( 0, stem.size() + 1, stem + "." ) &&
+                     0 == imageLeaf.compare( imageLeaf.size() - extension.size(), extension.size(), extension ) )
+                {
+                    // the part between the name and the extension is a version: digits and dots
+                    matches = true;
+                    for ( size_t c = stem.size() + 1; c < imageLeaf.size() - extension.size(); ++c )
+                        matches = matches && ( ( imageLeaf[ c ] >= '0' && imageLeaf[ c ] <= '9' ) || '.' == imageLeaf[ c ] );
+                }
+                if ( matches )
+                    modulePtr = (void*) ::dlopen( imageName, RTLD_NOW | RTLD_NOLOAD );
+            }
+        }
+    }
+    #endif
+
     if ( GUCEF_NULL != modulePtr )
         ::dlclose( modulePtr );
     return modulePtr;

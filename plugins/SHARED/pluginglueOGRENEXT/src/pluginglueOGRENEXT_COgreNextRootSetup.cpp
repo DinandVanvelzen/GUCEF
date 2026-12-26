@@ -27,6 +27,7 @@
 #include "OgreRoot.h"
 #include "OgreAbiUtils.h"
 #include "OgreRenderSystem.h"
+#include "OgreFrameListener.h"
 #include "OgreResourceGroupManager.h"
 #include "OgreLodStrategyManager.h"
 #include "OgreException.h"
@@ -87,10 +88,30 @@ const UInt32 COgreNextRootSetup::DefaultHlmsTextureBufferSize = 512 * 1024;
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/**
+ *  The rendering metrics of a frame are those of the last frame only when the render system resets them at the start of
+ *  a frame. The Metal render system does not, so they add up over the frames. This resets them for it.
+ */
+class CRenderMetricsReset : public Ogre::FrameListener
+{
+    public:
+
+    virtual bool frameStarted( const Ogre::FrameEvent& evt ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        Ogre::Root* root = Ogre::Root::getSingletonPtr();
+        if ( GUCEF_NULL != root && GUCEF_NULL != root->getRenderSystem() )
+            root->getRenderSystem()->_resetMetrics();
+        return true;
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
 COgreNextRootSetup::COgreNextRootSetup( void )
     : CORE::CGloballyConfigurable( false )
     , m_root( GUCEF_NULL )
     , m_ownsRoot( false )
+    , m_metricsReset( GUCEF_NULL )
     , m_renderSystems()
     , m_resourceGroups()
     , m_renderSystemOptions()
@@ -184,6 +205,9 @@ COgreNextRootSetup::DestroyRoot( void )
 
     COgreNextRenderContextScope contextScope;
 
+    if ( GUCEF_NULL != m_metricsReset && GUCEF_NULL != m_root )
+        m_root->removeFrameListener( m_metricsReset );
+
     if ( m_ownsRoot && GUCEF_NULL != m_root )
     {
         try
@@ -203,6 +227,8 @@ COgreNextRootSetup::DestroyRoot( void )
     // every thread of OgreNext has ended with the Root
     if ( m_ownsRoot )
         m_threadRegistrar.Uninstall();
+    delete m_metricsReset;
+    m_metricsReset = GUCEF_NULL;
     m_root = GUCEF_NULL;
     m_ownsRoot = false;
     m_hlmsSetup.Reset();
@@ -461,6 +487,11 @@ COgreNextRootSetup::InitialiseRoot( const CORE::CString& preferredRenderer )
         ApplyRenderSystemOptions( *renderSystem );
         m_root->setRenderSystem( renderSystem );
         m_root->initialise( false );
+        if ( GUCEF_NULL == m_metricsReset && renderSystem->getName().find( "Metal" ) != Ogre::String::npos )
+        {
+            m_metricsReset = new CRenderMetricsReset();
+            m_root->addFrameListener( m_metricsReset );
+        }
         return true;
     }
     catch ( const Ogre::Exception& e )

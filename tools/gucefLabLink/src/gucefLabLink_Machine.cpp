@@ -27,7 +27,7 @@
 #define GUCEF_PLATFORM_H
 #endif /* GUCEF_PLATFORM_H ? */
 
-#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
   #include <unistd.h>
   #include <pwd.h>
   #include <sys/utsname.h>
@@ -817,19 +817,24 @@ CMachineRole::RunClaude( const CORE::CProcess::TStringVector& args, std::string&
     Int32 exitCode = -1;
     CORE::CProcess::TStringVector all;
     CORE::CString exe = m_settings.claudeCommand;
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
     const bool asOtherUser = 0 == ::geteuid() && m_settings.claudeUser != "root";
     if ( exe.IsNULLOrEmpty() )
     {
         // where the claude of the user is: in its login shell, or where its installers put it (a PATH that only
         // ~/.bashrc sets, as with nvm, is not in a login shell)
         CORE::CProcess::TStringVector lookup;
-        if ( asOtherUser ) { lookup.push_back( "-u" ); lookup.push_back( m_settings.claudeUser ); lookup.push_back( "-H" ); lookup.push_back( "bash" ); }
+        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+        const char* const loginShell = "zsh";           // the login shell of macOS; ~/.zprofile sets the PATH of the user
+        #else
+        const char* const loginShell = "bash";
+        #endif
+        if ( asOtherUser ) { lookup.push_back( "-u" ); lookup.push_back( m_settings.claudeUser ); lookup.push_back( "-H" ); lookup.push_back( loginShell ); }
         lookup.push_back( "-lc" );
         lookup.push_back( "command -v claude && exit 0; for f in \"$HOME/.local/bin/claude\" \"$HOME/.claude/local/claude\" \"$HOME/.npm-global/bin/claude\" "
-                          "\"$HOME\"/.nvm/versions/node/*/bin/claude /usr/local/bin/claude /usr/bin/claude; do [ -x \"$f\" ] && { echo \"$f\"; exit 0; }; done; exit 1" );
+                          "\"$HOME\"/.nvm/versions/node/*/bin/claude /usr/local/bin/claude /opt/homebrew/bin/claude /usr/bin/claude; do [ -x \"$f\" ] && { echo \"$f\"; exit 0; }; done; exit 1" );
         std::string found;
-        if ( !RunProgram( asOtherUser ? "sudo" : "bash", lookup, CORE::CProcess::TStringMap(), 30000, found, exitCode ) || 0 != exitCode )
+        if ( !RunProgram( asOtherUser ? "sudo" : loginShell, lookup, CORE::CProcess::TStringMap(), 30000, found, exitCode ) || 0 != exitCode )
         {
             output = ( "Claude Code (claude) is not installed for " + m_settings.claudeUser ).STL_String();
             return false;
@@ -867,7 +872,7 @@ CMachineRole::ConfigureClaude( const SClusterAnswers& answers )
 
     CORE::CString home = m_settings.claudeHome;
     Int32 uid = -1, gid = -1;
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
     struct passwd* user = ::getpwnam( m_settings.claudeUser.C_String() );
     if ( GUCEF_NULL != user )
     {
@@ -890,7 +895,7 @@ CMachineRole::ConfigureClaude( const SClusterAnswers& answers )
     {
         CORE::CreateDirs( caDir );
         CORE::WriteFileAtomically( caFile, answers.caCertificate.C_String(), ( answers.caCertificate.ByteSize() > 0 ? answers.caCertificate.ByteSize() - 1 : 0 ) );
-        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
         if ( uid >= 0 && 0 == ::geteuid() )
         {
             if ( 0 != ::chown( caDir.C_String(), (uid_t) uid, (gid_t) gid ) || 0 != ::chown( caFile.C_String(), (uid_t) uid, (gid_t) gid ) )
@@ -899,7 +904,12 @@ CMachineRole::ConfigureClaude( const SClusterAnswers& answers )
         #endif
 
         // NODE_EXTRA_CA_CERTS in the profile, read when the user logs in
+        // the file the login shell of the user reads: zsh is the login shell of macOS and does not read ~/.profile
+        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+        const CORE::CString profile = CORE::CombinePath( home, ".zprofile" );
+        #else
         const CORE::CString profile = CORE::CombinePath( home, ".profile" );
+        #endif
         const CORE::CString line = "export NODE_EXTRA_CA_CERTS=\"" + caFile + "\"  " + ProfileMarker;
         CORE::CDynamicBuffer content;
         CORE::CString text;
@@ -919,7 +929,7 @@ CMachineRole::ConfigureClaude( const SClusterAnswers& answers )
             updated += line + "\n";
             const bool existed = CORE::FileExists( profile );
             CORE::WriteFileAtomically( profile, updated.C_String(), ( updated.ByteSize() > 0 ? updated.ByteSize() - 1 : 0 ) );
-            #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+            #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
             if ( !existed && uid >= 0 && 0 == ::geteuid() && 0 != ::chown( profile.C_String(), (uid_t) uid, (gid_t) gid ) )
                 GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "gucefLabLink: cannot give " << profile << " to " << m_settings.claudeUser );
             #endif

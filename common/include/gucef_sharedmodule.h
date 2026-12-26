@@ -59,6 +59,11 @@
 
 /*
  *      O/S Specific Switches
+ *
+ *      GUCEF_VISIBLE marks a class that is defined in a header and used by more than one library, with default
+ *      visibility on GCC and clang and nothing on Windows (where it would not be an export of one DLL). Needed by the
+ *      exception classes: with hidden visibility every library has a type of its own, and an exception thrown in
+ *      one library is not caught by a handler in another (macOS).
  */
 #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
     #define WIN32_LEAN_AND_MEAN     /* trim fat from windoze by default */
@@ -67,15 +72,18 @@
     #define GUCEF_EXPORT __declspec( dllexport )
     #define GUCEF_IMPORT __declspec( dllimport )
     #define GUCEF_HIDDEN
+    #define GUCEF_VISIBLE
 #else
     #if ( ( GUCEF_COMPILER == GUCEF_COMPILER_GNUC ) && ( __GNUC__ >= 4 ) ) || ( GUCEF_COMPILER == GUCEF_COMPILER_CLANG )
         #define GUCEF_EXPORT __attribute__ ((__visibility__("default")))
         #define GUCEF_IMPORT __attribute__ ((__visibility__("default")))
         #define GUCEF_HIDDEN __attribute__ ((__visibility__("hidden")))
+        #define GUCEF_VISIBLE __attribute__ ((__visibility__("default")))
     #else
         #define GUCEF_EXPORT
         #define GUCEF_IMPORT
         #define GUCEF_HIDDEN
+        #define GUCEF_VISIBLE
     #endif
 #endif
 

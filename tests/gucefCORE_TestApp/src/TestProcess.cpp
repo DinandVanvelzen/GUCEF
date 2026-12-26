@@ -1150,6 +1150,7 @@ PerformProcessTests( void )
             CORE::CResourceMetaData asProgram;
             asProgram.hasIsExecutable = true;
             asProgram.isExecutable = true;
+            ASSERT_TRUE( TESTFW::PrepareProgramCopy( copyPath ) );
             ASSERT_TRUE( CORE::SetFileMetaData( copyPath, asProgram ) );
 
             CORE::CProcess process;

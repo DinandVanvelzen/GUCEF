@@ -52,7 +52,7 @@
 
 #include "OgrePrerequisites.h"   /* forward declares Ogre::Root, which lives in a build dependent namespace of OgreNext */
 
-namespace Ogre { class RenderSystem; }
+namespace Ogre { class RenderSystem; class FrameListener; }
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -259,6 +259,7 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextRootSetup : public CORE::CGl
 
     Ogre::Root* m_root;
     bool m_ownsRoot;
+    Ogre::FrameListener* m_metricsReset;     /**< resets the rendering metrics at the start of a frame, for a render system that does not */
     CORE::CString::StringVector m_renderSystems;
     TResourceGroupVector m_resourceGroups;
     TRenderSystemOptionVector m_renderSystemOptions;

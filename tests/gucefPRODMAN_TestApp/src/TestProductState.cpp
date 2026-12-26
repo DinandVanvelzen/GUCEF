@@ -740,7 +740,7 @@ void
 TestPlay( void )
 {GUCEF_TRACE;
 
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_OSX )
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
     GUCEF_TESTFW_TESTCASE( "Test: Play starts the product through its launch plan, a child through the plan of its parent, and the product is running while its process is" )
         try
         {

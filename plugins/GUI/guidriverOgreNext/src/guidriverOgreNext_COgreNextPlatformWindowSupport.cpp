@@ -367,7 +367,22 @@ COgreNextPlatformWindowSupport::AddNativeWindowParams( const CORE::CString& back
                                                        CORE::CString& problem                    )
 {GUCEF_TRACE;
 
-    if ( !IsPlatformBackendSupported( backendName, problem ) )
+    return AddNativeWindowParamsOnPlatform( GUCEF_PLATFORM, backendName, renderSystem, platformWindow, x11Handles, miscParams, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextPlatformWindowSupport::AddNativeWindowParamsOnPlatform( UInt32 gucefPlatform                    ,
+                                                                 const CORE::CString& backendName          ,
+                                                                 ERenderSystemKind renderSystem            ,
+                                                                 const GUI::CWindowContext& platformWindow ,
+                                                                 SOgreNextX11WindowHandles& x11Handles     ,
+                                                                 Ogre::NameValuePairList& miscParams       ,
+                                                                 CORE::CString& problem                    )
+{GUCEF_TRACE;
+
+    if ( !IsPlatformBackendSupportedOnPlatform( gucefPlatform, backendName, problem ) )
         return false;
     if ( !IsRenderSystemSupported( backendName, renderSystem, problem ) )
         return false;

@@ -50,6 +50,10 @@
 
 #include "pluginglueOGRENEXT_COgreNextHlmsPbs.h"
 #include "pluginglueOGRENEXT_COgreNextIndirectLight.h"
+
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+#include "osx/pluginglueOGRENEXT_MetalDevice.h"
+#endif
 #include "pluginglueOGRENEXT_COgreNextInstanceCell.h"
 #include "pluginglueOGRENEXT_COgreNextMaterialExtension.h"
 
@@ -89,6 +93,11 @@ GetBrightest( const Ogre::ColourValue& colour )
 
 /*-------------------------------------------------------------------------*/
 
+/** What FindMissing() tells for a render system whose textures cannot be read and written in all formats */
+static const char* const ReadWriteTexturesMissing = "read and write access to textures of all formats";
+
+/*-------------------------------------------------------------------------*/
+
 /** What the voxels and the probes need and the render system does not have, empty for nothing */
 CORE::CString
 FindMissing( void )
@@ -99,6 +108,15 @@ FindMissing( void )
         return "initialised render system";
     if ( !root->getRenderSystem()->getCapabilities()->hasCapability( Ogre::RSC_COMPUTE_PROGRAM ) )
         return "compute shaders";
+
+    // The voxelizer reads and writes the voxel textures of a few formats, which a Metal device of
+    // the first read-write tier can do for textures of one channel of 32 bits only
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+    if ( root->getRenderSystem()->getName().find( "Metal" ) != Ogre::String::npos &&
+         !MetalHasReadWriteTexturesOfAllFormats( root->getRenderSystem()->getCapabilities()->getDeviceName().c_str() ) )
+        return ReadWriteTexturesMissing;
+    #endif
+
     const char* const jobs[] = { "VCT/Voxelizer", "VCT/LightInjection", "IrradianceField/Gen" };
     for ( size_t j=0; j<sizeof( jobs ) / sizeof( jobs[ 0 ] ); ++j )
     {
@@ -563,6 +581,15 @@ COgreNextIndirectLight::IsSupported( void )
 {GUCEF_TRACE;
 
     return FindMissing().IsNULLOrEmpty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextIndirectLight::LacksReadWriteTextures( void )
+{GUCEF_TRACE;
+
+    return FindMissing() == ReadWriteTexturesMissing;
 }
 
 /*-------------------------------------------------------------------------*/

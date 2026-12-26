@@ -203,6 +203,15 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextPlatformWindowSupport
                                        Ogre::NameValuePairList& miscParams       ,
                                        CORE::CString& problem                    );
 
+    /** As AddNativeWindowParams(), for the platform gucefPlatform (GUCEF_PLATFORM_...) instead of the one this is built for */
+    static bool AddNativeWindowParamsOnPlatform( UInt32 gucefPlatform                    ,
+                                                 const CORE::CString& backendName          ,
+                                                 ERenderSystemKind renderSystem            ,
+                                                 const GUI::CWindowContext& platformWindow ,
+                                                 SOgreNextX11WindowHandles& x11Handles     ,
+                                                 Ogre::NameValuePairList& miscParams       ,
+                                                 CORE::CString& problem                    );
+
     /** The parameters of a window without a platform window: hidden, the Vulkan null window type, and gamma = false for Metal */
     static void AddOffscreenWindowParams( ERenderSystemKind renderSystem ,
                                           Ogre::NameValuePairList& miscParams );

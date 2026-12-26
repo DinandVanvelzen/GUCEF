@@ -144,7 +144,7 @@ CSteamRuntime::GetDefaultLibraryNames( void )
     #else
     names.push_back( "steam_api.dll" );
     #endif
-    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE )
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_MACOS )
     names.push_back( "libsteam_api.dylib" );
     #else
     names.push_back( "libsteam_api.so" );

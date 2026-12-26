@@ -733,6 +733,14 @@ void
 TestIndirectLightOnRenderer( const char* renderer )
 {GUCEF_TRACE;
 
+    if ( TIndirect::LacksReadWriteTextures() )
+    {
+        GUCEF_TESTFW_TESTCASE( "Indirect light: the voxels and the probes of the light need read and write access to textures of all formats" )
+            GUCEF_TESTFW_SKIP( "the render system has read and write access to textures of one channel of 32 bits only" );
+        GUCEF_TESTFW_TESTCASE_END
+        return;
+    }
+
     TestBounce( renderer );
     TestFollows( renderer );
     TestFollowsItems( renderer );

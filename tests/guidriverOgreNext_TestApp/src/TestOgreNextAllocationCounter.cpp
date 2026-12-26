@@ -25,6 +25,17 @@
 #include <stdlib.h>
 #include <new>
 
+#ifndef GUCEF_MT_CONFIG_H
+#include "gucefMT_config.h"
+#define GUCEF_MT_CONFIG_H
+#endif /* GUCEF_MT_CONFIG_H ? */
+
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+  #include <execinfo.h>
+  #include <dlfcn.h>
+  #include <string.h>
+#endif
+
 #ifndef GUCEF_MT_DVMTOSWRAP_H
 #include "gucefMT_dvmtoswrap.h"
 #define GUCEF_MT_DVMTOSWRAP_H
@@ -48,13 +59,50 @@ static GUCEF::TThreadId g_countingThread = 0;
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+
+/**
+ *  Whether the allocation is made by the system's own graphics code (the Metal driver and the frameworks under it)
+ *  and not by the code under test. The innermost caller that is not the C++ runtime decides: the system driver
+ *  keeps its own tables per draw and those are not ours to change. Allocations the code under test makes, also
+ *  through the C++ runtime, are still counted.
+ */
+static bool __attribute__(( noinline ))
+IsAllocationOfSystemCode( void )
+{
+    void* frames[ 12 ];
+    int count = backtrace( frames, 12 );
+    // 0 is this function, 1 is CountAllocation(), 2 is operator new: the caller is the first one after those
+    for ( int i=3; i<count; ++i )
+    {
+        Dl_info info;
+        if ( 0 == dladdr( frames[ i ], &info ) || GUCEF_NULL == info.dli_fname )
+            return false;
+        if ( 0 == strncmp( info.dli_fname, "/usr/lib/", 9 ) )
+            continue;
+        return 0 == strncmp( info.dli_fname, "/System/", 8 );
+    }
+    return false;
+}
+
+#endif
+
+/*-------------------------------------------------------------------------*/
+
 static void
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+__attribute__(( noinline ))
+#endif
 CountAllocation( void )
 {
     if ( !g_countAllocations )
         return;
     if ( GUCEF::MT::GetCurrentThreadID() != g_countingThread )
         return;
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+    if ( IsAllocationOfSystemCode() )
+        return;
+    #endif
     ++g_allocationCount;
 }
 
@@ -68,6 +116,9 @@ CountAllocation( void )
   #define OGRENEXTTEST_DELETE_SPEC throw()
 #endif
 
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+__attribute__(( noinline ))
+#endif
 void* operator new( std::size_t size ) OGRENEXTTEST_NEW_SPEC
 {
     CountAllocation();

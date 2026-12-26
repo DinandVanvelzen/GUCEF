@@ -559,7 +559,7 @@ void
 TestLaunchPlans( void )
 {GUCEF_TRACE;
 
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_OSX )
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
     GUCEF_TESTFW_TESTCASE( "Test: The launch plan of the store decides how the product starts: a process, a store address for the caller, a child that gets the arguments of the store" )
         try
         {

@@ -963,6 +963,7 @@ elseif (OSX)
     include/pluginglueOGRENEXT_config.h
     include/pluginglueOGRENEXT_macros.h
     include/pluginglueOGRENEXT_pluginAPI.h
+    src/osx/pluginglueOGRENEXT_MetalDevice.h
   )
 
   set( PLATFORM_HEADER_INSTALL "OSX" )
@@ -1073,6 +1074,7 @@ elseif (OSX)
     src/pluginglueOGRENEXT_COgreNextVolumetricFog.cpp
     src/pluginglueOGRENEXT_moduleEntry.cpp
     src/pluginglueOGRENEXT_pluginAPI.cpp
+    src/osx/pluginglueOGRENEXT_MetalDevice.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "OSX" )
@@ -1600,6 +1602,7 @@ endif( LINUX64 )
 if ( OSX )
   add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS )
   target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS )
+target_link_libraries( ${MODULE_NAME} PRIVATE -Wl,-framework,Metal -lobjc )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_PLUGINGLUE_OGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=pluginglueOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( OSX )
@@ -1986,7 +1989,7 @@ if ( OSX )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../pluginglueOGRECOMMON ../pluginglueOGRECOMMON/include )
-  include_directories( include )
+  include_directories( include src/osx )
 endif( OSX )
 
 if ( POSIX )
@@ -2133,7 +2136,7 @@ if ( LINUX64 )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON rapidjson.Includes )
 endif( LINUX64 )
 if ( OSX )
-  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS include src/osx )
 GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders pluginglueOGRECOMMON rapidjson.Includes )
 endif( OSX )
 if ( WIN32 )

@@ -8,10 +8,13 @@ struct GucefProgram
 #include "GucefPostProcess.any"
 };
 
+// The passes 8 and 9 have the scene texture only: Metal wants a sampler for each sampler that the entry point has
 fragment float4 GucefPostProcessPS( SQuadVertexOut input [[stage_in]],
     GUCEF_ARGUMENT2D( sceneTex, 0 )
+#if GUCEF_POST_PASS != 8 && GUCEF_POST_PASS != 9
     GUCEF_ARGUMENT2D( depthTex, 1 )
-#if GUCEF_POST_PASS >= 7
+#endif
+#if GUCEF_POST_PASS >= 7 && GUCEF_POST_PASS != 8 && GUCEF_POST_PASS != 9
     GUCEF_ARGUMENT2D( auxTex, 2 )
 #endif
 #if GUCEF_POST_PASS == 10
@@ -20,6 +23,12 @@ fragment float4 GucefPostProcessPS( SQuadVertexOut input [[stage_in]],
 #endif
     constant GucefProgram::GucefUniforms& gucefParams [[buffer( PARAMETER_SLOT )]] )
 {
+#if GUCEF_POST_PASS == 8 || GUCEF_POST_PASS == 9
+    texture2d<float> depthTex;
+    sampler depthTexSampler;
+    texture2d<float> auxTex;
+    sampler auxTexSampler;
+#endif
     GucefProgram program = {
         GUCEF_PASS( sceneTex )
         GUCEF_PASS( depthTex )

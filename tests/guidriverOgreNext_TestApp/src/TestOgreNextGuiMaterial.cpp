@@ -798,8 +798,10 @@ PerformOgreNextGuiMaterialCases( const char* rendererName, const char* label, bo
             CMaterialWindow rig;
             ASSERT_TRUE( rig.SetUp( rendererName, offscreen, 64 ) );
             const CORE::CString language = TMaterial::GetShadingLanguage();
+            // OpenGL takes GLSL, Metal the Metal shading language, the others the GLSL for Vulkan
             const bool isOpenGl = CORE::CString( rendererName ).Equals( "OpenGL", false );
-            ASSERT_TRUE( isOpenGl ? "glsl" == language : "glslvk" == language );
+            const bool isMetal = CORE::CString( rendererName ).Equals( "Metal", false );
+            ASSERT_TRUE( isOpenGl ? "glsl" == language : ( isMetal ? "metal" == language : "glslvk" == language ) );
             ASSERT_TRUE( rig.m_overlay.m_premultiplied.IsInitialized() && rig.m_overlay.m_straight.IsInitialized() );
             ASSERT_TRUE( TMaterial::BLENDMODE_PREMULTIPLIED == rig.m_overlay.m_premultiplied.GetBlendMode() );
             ASSERT_TRUE( TMaterial::BLENDMODE_STRAIGHT == rig.m_overlay.m_straight.GetBlendMode() );

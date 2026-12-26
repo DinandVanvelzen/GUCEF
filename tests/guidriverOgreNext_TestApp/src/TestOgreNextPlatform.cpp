@@ -169,11 +169,25 @@ AsOgreHandle( const void* pointer )
 
 /*-------------------------------------------------------------------------*/
 
+/** The platform the backend is for: every platform is tested on every host; Offscreen and the backends no platform has are those of the host */
+UInt32
+PlatformOfBackend( const char* backend )
+{
+    const CORE::CString name( backend );
+    if ( name == "XWinGL" ) return GUCEF_PLATFORM_LINUX;
+    if ( name == "Win32" ) return GUCEF_PLATFORM_MSWIN;
+    if ( name == "AndroidGLES" ) return GUCEF_PLATFORM_ANDROID;
+    if ( name == "Cocoa" ) return GUCEF_PLATFORM_APPLE_MACOS;
+    return GUCEF_PLATFORM;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 GetParams( const char* backend, TSupport::ERenderSystemKind renderSystem, const CTestPlatformWindow& window, SOgreNextX11WindowHandles& x11Handles, Ogre::NameValuePairList& params )
 {
     CORE::CString problem;
-    return TSupport::AddNativeWindowParams( backend, renderSystem, window, x11Handles, params, problem );
+    return TSupport::AddNativeWindowParamsOnPlatform( PlatformOfBackend( backend ), backend, renderSystem, window, x11Handles, params, problem );
 }
 
 }
@@ -388,6 +402,18 @@ PerformOgreNextPlatformTests( void )
             ASSERT_FALSE( HasParam( androidParams, "preserveContext" ) );
             ASSERT_TRUE( 1 == androidParams.size() );
 
+            // macOS: the NSView or NSWindow, for Metal, with the gamma of the surface off, and for nothing else
+            CTestPlatformWindow cocoa;
+            cocoa.Set( "WINDOW", CORE::PointerToString( &dummy[ 1 ] ) );
+            Ogre::NameValuePairList cocoaParams;
+            ASSERT_TRUE( GetParams( "Cocoa", TSupport::RENDERSYSTEMKIND_METAL, cocoa, x11Handles, cocoaParams ) );
+            ASSERT_TRUE( HasParam( cocoaParams, "externalWindowHandle", AsOgreHandle( &dummy[ 1 ] ) ) );
+            ASSERT_TRUE( HasParam( cocoaParams, "gamma", "false" ) );
+            ASSERT_TRUE( 2 == cocoaParams.size() );
+            Ogre::NameValuePairList cocoaGl;
+            ASSERT_FALSE( GetParams( "Cocoa", TSupport::RENDERSYSTEMKIND_GL3PLUS, cocoa, x11Handles, cocoaGl ) );
+            ASSERT_TRUE( cocoaGl.empty() );
+
             // offscreen: nothing native for GL3Plus (the interface of the render system is an option), a null window for Vulkan;
             // a window OgreNext makes itself is never shown
             CTestPlatformWindow none;
@@ -435,7 +461,7 @@ PerformOgreNextPlatformTests( void )
             {
                 CORE::CString problem;
                 Ogre::NameValuePairList params;
-                ASSERT_FALSE( TSupport::AddNativeWindowParams( backends[ i ], TSupport::RENDERSYSTEMKIND_VULKAN, empty, x11Handles, params, problem ) );
+                ASSERT_FALSE( TSupport::AddNativeWindowParamsOnPlatform( PlatformOfBackend( backends[ i ] ), backends[ i ], TSupport::RENDERSYSTEMKIND_VULKAN, empty, x11Handles, params, problem ) );
                 ASSERT_FALSE( problem.IsNULLOrEmpty() );
                 ASSERT_TRUE( params.empty() );
             }
@@ -446,7 +472,7 @@ PerformOgreNextPlatformTests( void )
             noDisplay.Set( "WINDOW", "77" );
             CORE::CString problem;
             Ogre::NameValuePairList params;
-            ASSERT_FALSE( TSupport::AddNativeWindowParams( "XWinGL", TSupport::RENDERSYSTEMKIND_VULKAN, noDisplay, x11Handles, params, problem ) );
+            ASSERT_FALSE( TSupport::AddNativeWindowParamsOnPlatform( GUCEF_PLATFORM_LINUX, "XWinGL", TSupport::RENDERSYSTEMKIND_VULKAN, noDisplay, x11Handles, params, problem ) );
             ASSERT_FALSE( problem.IsNULLOrEmpty() );
             ASSERT_TRUE( GUCEF_NULL == x11Handles.display );
 
@@ -454,7 +480,7 @@ PerformOgreNextPlatformTests( void )
             CTestPlatformWindow paused;
             paused.Set( "ANDROID_CONFIG", CORE::PointerToString( &dummy ) );
             problem.Clear();
-            ASSERT_FALSE( TSupport::AddNativeWindowParams( "AndroidGLES", TSupport::RENDERSYSTEMKIND_VULKAN, paused, x11Handles, params, problem ) );
+            ASSERT_FALSE( TSupport::AddNativeWindowParamsOnPlatform( GUCEF_PLATFORM_ANDROID, "AndroidGLES", TSupport::RENDERSYSTEMKIND_VULKAN, paused, x11Handles, params, problem ) );
             ASSERT_FALSE( problem.IsNULLOrEmpty() );
             ASSERT_TRUE( "0" == TSupport::PointerPropertyToHandle( "" ) );
 
@@ -463,12 +489,12 @@ PerformOgreNextPlatformTests( void )
             x11.Set( "WINDOW", "77" );
             x11.Set( "DISPLAY", CORE::PointerToString( &dummy ) );
             problem.Clear();
-            ASSERT_FALSE( TSupport::AddNativeWindowParams( "XWinGL", TSupport::RENDERSYSTEMKIND_D3D11, x11, x11Handles, params, problem ) );
+            ASSERT_FALSE( TSupport::AddNativeWindowParamsOnPlatform( GUCEF_PLATFORM_LINUX, "XWinGL", TSupport::RENDERSYSTEMKIND_D3D11, x11, x11Handles, params, problem ) );
             ASSERT_FALSE( problem.IsNULLOrEmpty() );
             CTestPlatformWindow android;
             android.Set( "WINDOW", CORE::PointerToString( &dummy ) );
             problem.Clear();
-            ASSERT_FALSE( TSupport::AddNativeWindowParams( "AndroidGLES", TSupport::RENDERSYSTEMKIND_GL3PLUS, android, x11Handles, params, problem ) );
+            ASSERT_FALSE( TSupport::AddNativeWindowParamsOnPlatform( GUCEF_PLATFORM_ANDROID, "AndroidGLES", TSupport::RENDERSYSTEMKIND_GL3PLUS, android, x11Handles, params, problem ) );
             ASSERT_FALSE( problem.IsNULLOrEmpty() );
             ASSERT_TRUE( params.empty() );
         }
