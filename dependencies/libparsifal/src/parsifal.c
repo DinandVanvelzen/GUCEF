@@ -291,6 +291,9 @@ static int ParseCharRef(LPXMLPARSER parser, XMLCH *ref)
 			code = code * base + 10 + (n - 'A');
 		else
 			code = code * base + 10 + (n - 'a');
+		/* DV edit: a number above U+10FFFF is refused before it wraps around at 2^32 to another character */
+		if (code > 0x10FFFF)
+			return ErP_(parser, ERR_XMLP_ILLEGAL_CHAR, 0);
 	}
 	
 	if (code < 0x80) { /* < UTF_BYTE1 max */
@@ -423,6 +426,11 @@ static int ParseEntityRef(LPXMLPARSER parser, LPXMLSTRINGBUF sbuf,
 			to char that is significant to position functions */
 		c = BUFTOSTR(PREADER->buf, namepos, namelen+namepos);
 
+#ifndef DTD_SUPPORT
+		/* DV edit: without DTD support no entity can be declared, a reference to one was always given as text */
+		if (!PFLAG(XMLFLAG_PRESERVE_GENERAL_ENTITIES))
+			return Er_(parser, ERR_XMLP_UNDEF_ENTITY, c);
+#endif
 #ifdef DTD_SUPPORT
 		if (PFLAG(XMLFLAG_PRESERVE_GENERAL_ENTITIES)) {
 #endif		

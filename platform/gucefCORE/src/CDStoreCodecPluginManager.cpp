@@ -96,14 +96,34 @@ namespace CORE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
+//      GLOBAL VARS                                                        //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+const CEvent CDStoreCodecPluginManager::DStoreCodecRegisteredEvent = "GUCEF::CORE::CDStoreCodecPluginManager::DStoreCodecRegisteredEvent";
+const CEvent CDStoreCodecPluginManager::DStoreCodecUnregisteredEvent = "GUCEF::CORE::CDStoreCodecPluginManager::DStoreCodecUnregisteredEvent";
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
 //      UTILITIES                                                          //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+void
+CDStoreCodecPluginManager::RegisterEvents( void )
+{GUCEF_TRACE;
+
+    DStoreCodecRegisteredEvent.Initialize();
+    DStoreCodecUnregisteredEvent.Initialize();
+}
+
+/*-------------------------------------------------------------------------*/
 
 CDStoreCodecPluginManager::CDStoreCodecPluginManager( void )
     : CPluginManager()
 {GUCEF_TRACE;
 
+    RegisterEvents();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -162,6 +182,7 @@ CDStoreCodecPluginManager::RegisterPlugin( void* modulePtr                   ,
                 CCoreGlobal::Instance()->GetDataDrivenDStoreCodecFactory().RegisterConcreteFactory( plugin->GetTypeName(), plugin->GetDataDrivenCodecFactory() );
             }
             
+            NotifyObservers( DStoreCodecRegisteredEvent );
             return plugin.StaticCast< CIPlugin >();
         }
     }
@@ -189,6 +210,9 @@ CDStoreCodecPluginManager::UnregisterPlugin( TPluginPtr plugin )
 
     // unregister from the registry
     CCoreGlobal::Instance()->GetDStoreCodecRegistry().Unregister( codecPlugin->GetTypeName() );
+
+    // Before the unlink: whoever holds the codec lets go of it while it still works
+    NotifyObservers( DStoreCodecUnregisteredEvent );
 
     // Now unlink the plugin
     return codecPlugin->Unlink();

@@ -30,6 +30,11 @@
 
 #include "DLLMainDSTOREpluginYAML.h"    /* gucefCORE DSTORE codec plugin API */
 
+#ifndef GUCEF_CORE_C_LOGGING_H
+#include "gucefCORE_c_logging.h"
+#define GUCEF_CORE_C_LOGGING_H
+#endif /* GUCEF_CORE_C_LOGGING_H ? */
+
 #ifndef GUCEF_CORE_MACROS_H
 #include "gucefCORE_macros.h"  /* gucefCORE macros, used here for the export and callspec macros */
 #define GUCEF_CORE_MACROS_H
@@ -370,6 +375,7 @@ DSTOREPLUG_Dest_File_Open( void** plugdata    ,
                 }
                 yaml_parser_delete( &fd->parser );
             }
+            free( fd );
         }
     }
     return 0;
@@ -377,15 +383,15 @@ DSTOREPLUG_Dest_File_Open( void** plugdata    ,
 
 /*---------------------------------------------------------------------------*/
 
-void GUCEF_PLUGIN_CALLSPEC_PREFIX
+UInt32 GUCEF_PLUGIN_CALLSPEC_PREFIX
 DSTOREPLUG_Dest_File_Close( void** plugdata  ,
                             void** codecdata ,
                             void** filedata  ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
 {
     if ( filedata == GUCEF_NULL )
-        return;
+        return 0;
     if ( *filedata == GUCEF_NULL )
-        return;
+        return 0;
 
     TDestFileData* fd = (TDestFileData*)*filedata;
     if ( fd != GUCEF_NULL )
@@ -403,6 +409,10 @@ DSTOREPLUG_Dest_File_Close( void** plugdata  ,
     }
 
     *filedata = GUCEF_NULL;
+
+    /* the functions that store nodes do not emit anything */
+    GUCEF_C_ERROR_LOG( g_libApi, GUCEF_LOGLEVEL_NORMAL, "dstorepluginYAML: writing YAML is not implemented, nothing is written" );
+    return 0;
 }
 
 /*---------------------------------------------------------------------------*/

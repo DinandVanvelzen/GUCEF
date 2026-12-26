@@ -312,10 +312,9 @@ PerformXlsxCodecTests( void )
         rows += Row( 9, CellShared( "A9", 5 ) );
         rows += Row( 10, CellShared( "A10", 6 ) );
         builder.AddSheet( "S", Sheet( rows ) );
-        // the text of an element goes through the XML reader of the data store codecs, which normalizes its white space:
-        // "  a   b  " is read as "a b"
+        // the XML reader of the data store codecs keeps the white space of a text
         ASSERT_TRUE( CheckTable( "strings", MakeFile( builder ), CValueList(), "h:utf8",
-                                 "HelloWorld\nKanji\nx\ry\ninline\nX\ntab\tend\na b\na & b <c>\n" ) );
+                                 "HelloWorld\nKanji\nx\ry\ninline\nX\ntab\tend\n  a   b  \na & b <c>\n" ) );
     }
     catch ( ... )
     {

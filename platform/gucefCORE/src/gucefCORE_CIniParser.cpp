@@ -189,12 +189,18 @@ CIniParser::SaveTo( CIOAccess& file ) const
             CString keyString = GUCEF_EOL "[" + (*i).sectionName + "]" GUCEF_EOL;
             CString values = (*i).sectionData.GetAllPairs( keyValueSepStr, kvPairSepStr, true, "\"" );
 
-            file.Write( keyString );
-            file.Write( values );
+            // each is written with an end of line after it
+            const UInt32 valuesSize = values.IsNULLOrEmpty() ? 0 : values.ByteSize()-1;
+            if ( file.Write( keyString ) != keyString.ByteSize()-1 + GUCEF_EOL_LENGTH ||
+                 file.Write( values ) != valuesSize + GUCEF_EOL_LENGTH                 )
+            {
+                return false;
+            }
 
             ++i;
         }
-        return true;
+        file.Flush();
+        return !file.HasWriteError();
     }
     return false;
 }

@@ -287,14 +287,17 @@ NodeIdFromName( const char* nodename )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The value as handed to a codec plugin through the C API.
- *  Decimals are passed as their canonical text in a UTF8 string: text formats carry them as strings
+ *  The value as handed to a codec plugin through the C API, see TDSTOREPLUGFPTR_Store_Node_Att.
+ *  Plugins do not link gucefCORE, so what needs CVariant to be read is converted here:
+ *  Decimals and fractions are passed as their canonical text in a UTF8 string: text formats carry them as strings
  *  (a number would be read back as a double, losing exactness and scale) and plugins do not need to know the type.
  *  Dates and microsecond timestamps are passed as their ISO 8601 text (yyyy-mm-dd, yyyy-mm-ddThh:mm:ss.ffffffZ) for
  *  the same reason: plugins do not know these inline types.
  *  Nanosecond, second and millisecond timestamps are passed as the text of their signed tick count, which is what
  *  CVariant::SetFromString() reads back for those type ids. As text the nanosecond counts stay exact where a
  *  double of a number format would round them.
+ *  UTF16 and UTF32 strings are passed as UTF8 strings.
+ *  Numbers in the other byte order than that of the host are passed in the byte order of the host.
  *  'textForm' provides the storage of the converted value and has to outlive the use of the returned pointer
  */
 static const TVariantData*
@@ -303,6 +306,11 @@ ValueForCodecPlugin( const CVariant& value, CVariant& textForm )
 
     const UInt8 typeId = value.GetTypeId();
     if ( value.IsDecimal()                                                 ||
+         value.IsFraction()                                                ||
+         GUCEF_DATATYPE_UTF16_LE_STRING == typeId                           ||
+         GUCEF_DATATYPE_UTF16_BE_STRING == typeId                           ||
+         GUCEF_DATATYPE_UTF32_LE_STRING == typeId                           ||
+         GUCEF_DATATYPE_UTF32_BE_STRING == typeId                           ||
          GUCEF_DATATYPE_LE_DATE_IN_DAYS_SINCE_UNIX_EPOCH == typeId          ||
          GUCEF_DATATYPE_BE_DATE_IN_DAYS_SINCE_UNIX_EPOCH == typeId          ||
          GUCEF_DATATYPE_LE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH == typeId   ||
@@ -315,6 +323,18 @@ ValueForCodecPlugin( const CVariant& value, CVariant& textForm )
          GUCEF_DATATYPE_BE_TIMESTAMP_IN_MS_SINCE_UNIX_EPOCH == typeId       )
     {
         textForm = value.AsUtf8String();
+        return textForm.CStyleAccess();
+    }
+
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_BIG_ENDIAN )
+    const bool isInOtherByteOrder = value.IsLittleEndian();
+    #else
+    const bool isInOtherByteOrder = value.IsBigEndian();
+    #endif
+    if ( isInOtherByteOrder )
+    {
+        textForm = value;
+        textForm.ToNativeEndian();
         return textForm.CStyleAccess();
     }
     return value.CStyleAccess();
@@ -453,11 +473,12 @@ class CDStoreCodecPluginDocumentWriter : public CDocumentStreamWriter
 {
     public:
 
-    CDStoreCodecPluginDocumentWriter( CDStoreCodecPlugin& plugin, void** codecData, void* filedata )
+    CDStoreCodecPluginDocumentWriter( CDStoreCodecPlugin& plugin, void** codecData, void* filedata, CIOAccess& output )
         : CDocumentStreamWriter()
         , m_plugin( plugin )
         , m_codecData( codecData )
         , m_filedata( filedata )
+        , m_output( output )
         , m_openNodes()
     {GUCEF_TRACE;
     }
@@ -504,8 +525,7 @@ class CDStoreCodecPluginDocumentWriter : public CDocumentStreamWriter
     virtual bool OnClose( void ) GUCEF_VIRTUAL_OVERRIDE
     {GUCEF_TRACE;
 
-        m_plugin.m_api.Dest_File_Close( &m_plugin.m_plugdata, m_codecData, &m_filedata );
-        return true;
+        return m_plugin.CloseDestFile( m_codecData, &m_filedata, m_output );
     }
 
     private:
@@ -520,6 +540,7 @@ class CDStoreCodecPluginDocumentWriter : public CDocumentStreamWriter
     CDStoreCodecPlugin& m_plugin;
     void** m_codecData;
     void* m_filedata;
+    CIOAccess& m_output;
     std::vector< SOpenNode > m_openNodes;
 };
 
@@ -826,7 +847,7 @@ CDStoreCodecPlugin::BeginNodeStore( void** codecData   ,
                                   codecData                                    ,
                                   filedata                                     ,
                                   name                                         ,
-                                  count                                        ,
+                                  count + valueAsAtt                           ,
                                   i                                            ,
                                   att->first.C_String()                        ,
                                   ValueForCodecPlugin( att->second, textForm ) ,
@@ -984,8 +1005,27 @@ CDStoreCodecPlugin::StoreDataTree( void** codecData        ,
     /*
      *      We are finished,.. close the file
      */
-    m_api.Dest_File_Close( &m_plugdata, codecData, &filedata );
-    return true;
+    return CloseDestFile( codecData, &filedata, *file );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDStoreCodecPlugin::CloseDestFile( void** codecData ,
+                                   void** filedata  ,
+                                   CIOAccess& file  )
+{GUCEF_TRACE;
+
+    const bool isWritten = 0 != m_api.Dest_File_Close( &m_plugdata, codecData, filedata );
+
+    // an output the plugin leaves open can hold data that is not on the medium yet
+    if ( file.Opened() )
+        file.Flush();
+    if ( isWritten && !file.HasWriteError() )
+        return true;
+
+    GUCEF_ERROR_LOG( LOGLEVEL_NORMAL, "DStoreCodecPlugin: The \"" << GetTypeName() << "\" document is not written, or only a part of it" );
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1103,7 +1143,7 @@ CDStoreCodecPlugin::CreateDocumentWriter( void** codecData, CIOAccess& output )
     if ( !m_api.Dest_File_Open( &m_plugdata, codecData, &filedata, output.CStyleAccess() ) )
         return CDocumentStreamWriterPtr();
 
-    return CDocumentStreamWriterPtr( GUCEF_NEW CDStoreCodecPluginDocumentWriter( *this, codecData, filedata ) );
+    return CDocumentStreamWriterPtr( GUCEF_NEW CDStoreCodecPluginDocumentWriter( *this, codecData, filedata, output ) );
 }
 
 /*-------------------------------------------------------------------------*/

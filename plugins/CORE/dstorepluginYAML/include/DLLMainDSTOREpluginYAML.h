@@ -104,7 +104,7 @@ DSTOREPLUG_Dest_File_Open( void** plugdata      ,
                            
 /*---------------------------------------------------------------------------*/
                            
-DSTOREPLUG_EXPORT_C void GUCEF_PLUGIN_CALLSPEC_PREFIX 
+DSTOREPLUG_EXPORT_C UInt32 GUCEF_PLUGIN_CALLSPEC_PREFIX 
 DSTOREPLUG_Dest_File_Close( void** plugdata  , 
                             void** codecdata ,
                             void** filedata  ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;

@@ -134,7 +134,7 @@ typedef void   ( GUCEF_CALLSPEC_PREFIX *TIOAccessfunction_free ) ( void* mem ) G
 struct SIOAccess
 {
     TIOAccessfunction_open   open;    /* open the resource for I/O */
-    TIOAccessfunction_close  close;   /* close the recource */
+    TIOAccessfunction_close  close;   /* close the recource, as fclose(): 0 or, when data written to it is lost, not 0 */
     TIOAccessfunction_write  write;   /* writes to to the output medium */
     TIOAccessfunction_opened opened;  /* is the recource opened for reading ? */
     TIOAccessfunction_readl  readl;   /* read a line of text (allocates mem)*/

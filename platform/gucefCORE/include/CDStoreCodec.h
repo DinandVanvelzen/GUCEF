@@ -101,7 +101,8 @@ class GUCEF_CORE_PUBLIC_CPP CDStoreCodec : public CICloneable
      *
      *      @param tree the data tree you wish to store
      *      @param file access to the resource to which the data will be written
-     *      @return whether storing the tree was successful
+     *      @return whether storing the tree was successful: false also when the output did not take all of it or reports
+     *              the loss of what was written, see CIOAccess::HasWriteError()
      */
     virtual bool StoreDataTree( const CDataNode* tree   ,
                                 CIOAccess* file         ) = 0;

@@ -65,8 +65,8 @@ namespace XLSX {
  *  read as the exact decimal text of the file. Dates are numbers with a date number format of xl/styles.xml, in the 1900 date
  *  system (with the 29th of February 1900 that Excel has and the calendar has not) or the 1904 one of the workbook.
  *
- *  The text of cells goes through the XML reader of the data store codecs, which normalizes the white space of the text of an
- *  element: leading and trailing white space is dropped and a run of white space becomes one space. Strings come out so.
+ *  The text of cells goes through the XML reader of the data store codecs, which keeps the white space of a text. Only a run of
+ *  white space with a line break at the start or the end of a text of one line counts as layout and is dropped.
  *
  *  The header is the first row with a value, or the row of the options; empty and repeated header names are named like the
  *  CSV codec names them. Rows without a value are not rows of the table; a row that has fewer cells than the header has null

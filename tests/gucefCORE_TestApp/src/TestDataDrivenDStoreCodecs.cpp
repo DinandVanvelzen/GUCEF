@@ -73,6 +73,7 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#include "TestDStoreCodecStoreResult.h"
 #include "TestDataDrivenDStoreCodecs.h"
 
 using namespace GUCEF;
@@ -989,6 +990,192 @@ PerformProtobufTest_SerializeComplexMessage( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** The value with its bytes in big endian order */
+static CORE::CVariant
+BigEndianValue( const CORE::CVariant& value )
+{GUCEF_TRACE;
+
+    CORE::CVariant copy( value );
+    copy.ToBigEndian();
+    return copy;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Writes the tree with the codec and reads what was written back */
+static void
+ProtobufRoundTrip( CORE::CDStoreCodecRegistry::TDStoreCodecPtr& codec ,
+                   const CORE::CDataNode& sourceNode                  ,
+                   CORE::CDynamicBuffer& serializedData               ,
+                   CORE::CDataNode& roundTripNode                     )
+{GUCEF_TRACE;
+
+    CORE::CDynamicBufferAccess serializedDataAccess( serializedData );
+    ASSERT_TRUE( codec->StoreDataTree( &sourceNode, &serializedDataAccess ) );
+    serializedDataAccess.Setpos( 0 );
+    ASSERT_TRUE( codec->BuildDataTree( &roundTripNode, &serializedDataAccess ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Values whose type is not the type of their field are converted to the type of the field */
+void
+PerformProtobufTest_SerializeValuesOfOtherTypes( void )
+{GUCEF_TRACE;
+
+    CORE::CDStoreCodecRegistry& codecRegistry = CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry();
+    CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec;
+    ASSERT_TRUE( codecRegistry.TryLookup( ddCodecTypeNameForAllTypesMessage, codec, false ) );
+
+    const UInt16 utf16Digits[] = { '3', '5', '5', '7', '8', '7', '8', 0 };
+    CORE::CVariant utf16Text;
+    ASSERT_TRUE( utf16Text.Set( utf16Digits, sizeof( utf16Digits ), GUCEF_DATATYPE_UTF16_STRING ) );
+
+    CORE::CDataNode sourceNode( "AllTypesMessage", GUCEF_DATATYPE_OBJECT );
+    ASSERT_TRUE( sourceNode.SetAttribute( "int_field", CORE::CVariant( CORE::CString( "-44" ) ) ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "long_field", BigEndianValue( CORE::CVariant( static_cast< Int64 >( -3455 ) ) ) ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "uint_field", BigEndianValue( CORE::CVariant( static_cast< UInt32 >( 3453577 ) ) ) ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "ulong_field", utf16Text ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "sint_field", CORE::CVariant( CORE::CString( "97676" ) ) ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "slong_field", BigEndianValue( CORE::CVariant( static_cast< Int32 >( 868680 ) ) ) ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "fixed_field", CORE::CVariant( static_cast< Float32 >( 5560.0f ) ) ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "lfixed_field", CORE::CVariant( static_cast< Float64 >( 7670.0 ) ) ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "sfixed_field", BigEndianValue( CORE::CVariant( static_cast< Int16 >( -670 ) ) ) ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "slfixed_field", CORE::CVariant( CORE::CString( "-67077899" ) ) ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "float_field", BigEndianValue( CORE::CVariant( static_cast< Float32 >( 0.454535f ) ) ) ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "double_field", CORE::CVariant( CORE::CString( "0.3543534534" ) ) ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "bool_field", CORE::CVariant( CORE::CString( "false" ) ) ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "string_field", CORE::CVariant( static_cast< UInt32 >( 1234 ) ) ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "bytes_field", CORE::CVariant( CORE::CString( "raw" ) ) ) );
+
+    CORE::CDynamicBuffer serializedData;
+    CORE::CDataNode roundTripNode;
+    ProtobufRoundTrip( codec, sourceNode, serializedData, roundTripNode );
+
+    ASSERT_TRUE( roundTripNode.GetAttributeValueOrChildValueByName( "int_field" ).AsInt32() == -44 );
+    ASSERT_TRUE( roundTripNode.GetAttributeValueOrChildValueByName( "long_field" ).AsInt64() == -3455 );
+    ASSERT_TRUE( roundTripNode.GetAttributeValueOrChildValueByName( "uint_field" ).AsUInt32() == 3453577 );
+    ASSERT_TRUE( roundTripNode.GetAttributeValueOrChildValueByName( "ulong_field" ).AsUInt64() == 3557878 );
+    ASSERT_TRUE( roundTripNode.GetAttributeValueOrChildValueByName( "sint_field" ).AsInt32() == 97676 );
+    ASSERT_TRUE( roundTripNode.GetAttributeValueOrChildValueByName( "slong_field" ).AsInt64() == 868680 );
+    ASSERT_TRUE( roundTripNode.GetAttributeValueOrChildValueByName( "fixed_field" ).AsUInt32() == 5560 );
+    ASSERT_TRUE( roundTripNode.GetAttributeValueOrChildValueByName( "lfixed_field" ).AsUInt64() == 7670 );
+    ASSERT_TRUE( roundTripNode.GetAttributeValueOrChildValueByName( "sfixed_field" ).AsInt32() == -670 );
+    ASSERT_TRUE( roundTripNode.GetAttributeValueOrChildValueByName( "slfixed_field" ).AsInt64() == -67077899 );
+    ASSERT_TRUE( roundTripNode.GetAttributeValueOrChildValueByName( "float_field" ) == CORE::CVariant( static_cast< Float32 >( 0.454535f ) ) );
+    ASSERT_TRUE( roundTripNode.GetAttributeValueOrChildValueByName( "double_field" ) == CORE::CVariant( static_cast< Float64 >( 0.3543534534 ) ) );
+    ASSERT_TRUE( roundTripNode.GetAttributeValueOrChildValueByName( "bool_field" ) == false );
+    ASSERT_TRUE( roundTripNode.GetAttributeValueOrChildValueByName( "string_field" ).AsString() == "1234" );
+    const CORE::CVariant& bytes = roundTripNode.GetAttributeValueOrChildValueByName( "bytes_field" );
+    ASSERT_TRUE( bytes.IsBlob() && 3 == bytes.ByteSize() && 0 == memcmp( bytes.AsVoidPtr(), "raw", 3 ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A value that cannot be converted to the type of its field leaves the field out of the message */
+void
+PerformProtobufTest_SerializeUnconvertibleValues( void )
+{GUCEF_TRACE;
+
+    CORE::CDStoreCodecRegistry& codecRegistry = CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry();
+    CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec;
+    ASSERT_TRUE( codecRegistry.TryLookup( ddCodecTypeNameForAllTypesMessage, codec, false ) );
+
+    const UInt8 blob[] = { 0xFF, 0xFE };
+    CORE::CDataNode sourceNode( "AllTypesMessage", GUCEF_DATATYPE_OBJECT );
+    ASSERT_TRUE( sourceNode.SetAttribute( "int_field", CORE::CVariant( CORE::CString( "not a number" ) ) ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "long_field", CORE::CVariant() ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "uint_field", CORE::CVariant( static_cast< Int32 >( -1 ) ) ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "sint_field", CORE::CVariant( static_cast< Int64 >( 4294967296LL ) ) ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "fixed_field", CORE::CVariant( static_cast< Float64 >( 1.5 ) ) ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "sfixed_field", CORE::CVariant( CORE::CString( "12 apples" ) ) ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "bool_field", CORE::CVariant( CORE::CString( "perhaps" ) ) ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "string_field", CORE::CVariant( blob, sizeof( blob ) ) ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "bytes_field", CORE::CVariant( static_cast< Int32 >( 5 ) ) ) );
+    ASSERT_TRUE( sourceNode.SetAttribute( "double_field", CORE::CVariant( static_cast< Float64 >( 2.0 ) ) ) );
+
+    CORE::CDynamicBuffer serializedData;
+    CORE::CDataNode roundTripNode;
+    ProtobufRoundTrip( codec, sourceNode, serializedData, roundTripNode );
+
+    // the only field in the message is double_field: tag 12 with wire type 1, then the 8 bytes of 2.0
+    const UInt8 expected[] = { 0x61, 0, 0, 0, 0, 0, 0, 0, 0x40 };
+    ASSERT_TRUE( sizeof( expected ) == serializedData.GetDataSize() && 0 == memcmp( serializedData.GetConstBufferPtr(), expected, sizeof( expected ) ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A string field holds the characters of the text, without the terminator of the variant */
+void
+PerformProtobufTest_SerializeStringWithoutTerminator( void )
+{GUCEF_TRACE;
+
+    CORE::CDStoreCodecRegistry& codecRegistry = CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry();
+    CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec;
+    ASSERT_TRUE( codecRegistry.TryLookup( ddCodecTypeNameForAllTypesMessage, codec, false ) );
+
+    CORE::CDataNode sourceNode( "AllTypesMessage", GUCEF_DATATYPE_OBJECT );
+    ASSERT_TRUE( sourceNode.SetAttribute( "string_field", CORE::CVariant( CORE::CString( "abc" ) ) ) );
+
+    CORE::CDynamicBuffer serializedData;
+    CORE::CDataNode roundTripNode;
+    ProtobufRoundTrip( codec, sourceNode, serializedData, roundTripNode );
+
+    // tag 14 with wire type 2, length 3
+    const UInt8 expected[] = { 0x72, 3, 'a', 'b', 'c' };
+    ASSERT_TRUE( sizeof( expected ) == serializedData.GetDataSize() && 0 == memcmp( serializedData.GetConstBufferPtr(), expected, sizeof( expected ) ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Conversions within the items of arrays, the entries of maps and enumerations */
+void
+PerformProtobufTest_SerializeValuesOfOtherTypesInCollections( void )
+{GUCEF_TRACE;
+
+    CORE::CDStoreCodecRegistry& codecRegistry = CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry();
+    CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec;
+    ASSERT_TRUE( codecRegistry.TryLookup( ddCodecTypeNameForComplexMessage, codec, false ) );
+
+    CORE::CDataNode sourceNode( "ComplexMessage", GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode* ids = sourceNode.AddChild( "ids", GUCEF_DATATYPE_ARRAY );
+    ASSERT_TRUE( GUCEF_NULL != ids );
+    ids->AddValueAsChild( CORE::CVariant( CORE::CString( "1" ) ) );
+    ids->AddValueAsChild( BigEndianValue( CORE::CVariant( static_cast< Int32 >( 2 ) ) ) );
+
+    CORE::CDataNode* map = sourceNode.AddChild( "name_to_id", GUCEF_DATATYPE_MAP );
+    ASSERT_TRUE( GUCEF_NULL != map );
+    map->SetAttribute( "Alice", CORE::CVariant( CORE::CString( "1" ) ) );
+    map->SetAttribute( "Bob", BigEndianValue( CORE::CVariant( static_cast< Int32 >( 2 ) ) ) );
+    map->SetAttribute( "Carol", CORE::CVariant( CORE::CString( "many" ) ) );
+
+    CORE::CDataNode* status = sourceNode.AddChild( "status", GUCEF_DATATYPE_ENUM );
+    ASSERT_TRUE( GUCEF_NULL != status );
+    status->SetValue( CORE::CVariant( CORE::CString( "INACTIVE" ) ) );
+
+    CORE::CDynamicBuffer serializedData;
+    CORE::CDataNode roundTripNode;
+    ProtobufRoundTrip( codec, sourceNode, serializedData, roundTripNode );
+
+    const CORE::CDataNode* rtIds = roundTripNode.FindChild( "ids" );
+    ASSERT_TRUE( GUCEF_NULL != rtIds );
+    CORE::CDataNode::TVariantVector idValues = rtIds->GetChildrenValues();
+    ASSERT_TRUE( 2 == idValues.size() && idValues[ 0 ].AsInt32() == 1 && idValues[ 1 ].AsInt32() == 2 );
+
+    const CORE::CDataNode* rtMap = roundTripNode.FindChild( "name_to_id" );
+    ASSERT_TRUE( GUCEF_NULL != rtMap );
+    // an entry whose value cannot be converted is not an entry
+    ASSERT_TRUE( 2 == rtMap->GetAttCount() );
+    ASSERT_TRUE( rtMap->GetAttributeValueOrChildValueByName( "Alice" ).AsInt32() == 1 );
+    ASSERT_TRUE( rtMap->GetAttributeValueOrChildValueByName( "Bob" ).AsInt32() == 2 );
+
+    const CORE::CDataNode* rtStatus = roundTripNode.FindChild( "status" );
+    ASSERT_TRUE( GUCEF_NULL != rtStatus );
+    ASSERT_TRUE( rtStatus->GetValue().AsInt32() == 2 );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformProtobufTest_ConfigDrivenCodecSpecification( void )
 {GUCEF_TRACE;
@@ -1096,6 +1283,10 @@ PerformProtobufTestsIfFeasible( void )
             PerformProtobufTest_SerializeAllTypesMessage();
             PerformProtobufTest_SerializeNestedMessage();
             PerformProtobufTest_SerializeComplexMessage();
+            PerformProtobufTest_SerializeValuesOfOtherTypes();
+            PerformProtobufTest_SerializeUnconvertibleValues();
+            PerformProtobufTest_SerializeStringWithoutTerminator();
+            PerformProtobufTest_SerializeValuesOfOtherTypesInCollections();
 
             // Also test the config driven codec specification instead of direct hardcoding
             PerformProtobufTest_ConfigDrivenCodecSpecification();
@@ -1129,6 +1320,14 @@ PerformDataDrivenDStoreCodecsTests( void )
             ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END
+
+    CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec;
+    if ( CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry().TryLookup( ddCodecTypeNameForNestedMessage, codec, false ) )
+    {
+        CORE::CDataNode tree( "NestedMessage", GUCEF_DATATYPE_OBJECT );
+        tree.SetAttribute( "id", CORE::CVariant( static_cast< Int32 >( 777 ) ) );
+        PerformDStoreCodecStoreResultTests( codec, tree );
+    }
 
     CORE::CLogStreamScope::FlushLogs();
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ALL Data Driven Data Storage Codec TESTS COMPLETED" );

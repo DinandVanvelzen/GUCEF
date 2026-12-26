@@ -85,7 +85,9 @@ CIniDataStoreCodec::StoreDataTree( const CDataNode* tree   ,
 {GUCEF_TRACE;
 
     CFileAccess fileAccess( filename, "wb" );
-    return StoreDataTree( tree, &fileAccess );
+    const bool isStored = StoreDataTree( tree, &fileAccess );
+    fileAccess.Close();
+    return isStored && !fileAccess.HasWriteError();
 }
 
 /*-------------------------------------------------------------------------*/

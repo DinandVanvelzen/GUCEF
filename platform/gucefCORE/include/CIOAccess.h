@@ -277,6 +277,12 @@ class GUCEF_CORE_PUBLIC_CPP CIOAccess : public CICloneable
      */
     virtual void Flush( void ) = 0;
 
+    /**
+     *  Whether data given to this access is known to be lost: a write, flush or close since it was opened failed.
+     *  Stays true after Close(). A medium that has nothing to report beyond the result of Write() returns false
+     */
+    virtual bool HasWriteError( void ) const;
+
     virtual TIOAccess* CStyleAccess( void );
 
     private:

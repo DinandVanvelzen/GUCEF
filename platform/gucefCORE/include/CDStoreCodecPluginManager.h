@@ -67,9 +67,16 @@ namespace CORE {
  *  Thus the plugin manager is responsible for loading and unloading the plugins and providing them to the outside world,
  *  as the party aware of the specifics of these C API plugins.
  */
-class GUCEF_HIDDEN CDStoreCodecPluginManager : public CPluginManager
+class GUCEF_CORE_PUBLIC_CPP CDStoreCodecPluginManager : public CPluginManager
 {
     public:
+
+    /** A codec of a plugin was added to the data store codec registry */
+    static const CEvent DStoreCodecRegisteredEvent;
+    /** A codec of a plugin was taken out of the data store codec registry, its plugin is not yet unlinked */
+    static const CEvent DStoreCodecUnregisteredEvent;
+
+    static void RegisterEvents( void );
 
     typedef CTSharedPtr< CDStoreCodecPlugin, MT::CMutex > TDStoreCodecPluginPtr;
 

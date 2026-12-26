@@ -623,6 +623,11 @@
 #define GUCEF_CORE_TESTAPP_JSONSCHEMA_H
 #endif /* GUCEF_CORE_TESTAPP_JSONSCHEMA_H ? */
 
+#ifndef GUCEF_CORE_TESTAPP_TESTDSTORECODECCONFORMANCE_H
+#include "TestDStoreCodecConformance.h"
+#define GUCEF_CORE_TESTAPP_TESTDSTORECODECCONFORMANCE_H
+#endif /* GUCEF_CORE_TESTAPP_TESTDSTORECODECCONFORMANCE_H ? */
+
 #ifndef GUCEF_CORE_TESTAPP_JSONSYNTAXVALIDATOR_H
 #include "TestJsonSyntaxValidator.h"
 #define GUCEF_CORE_TESTAPP_JSONSYNTAXVALIDATOR_H
@@ -976,6 +981,22 @@ GUCEF_OSMAIN_BEGIN
             return GUCEF_TESTFW_EXITCODE;
         }
 
+        if ( argc > 1 && 0 == strcmp( argv[ 1 ], GUCEF_CORE_TESTAPP_DSTORE_CODEC_SUITES_ARG ) )
+        {
+            PerformDStoreCodecConformanceTests();
+            PerformDataDrivenDStoreCodecsTests();
+            PerformXmlDStoreCodecTests();
+            PerformDStoreStreamingTests();
+            PerformJsonDataNodeFidelityTests();
+            PerformJsonSchemaTests();
+            PerformJsonSyntaxValidatorTests();
+
+            GUCEF::CORE::CString subsetXmlPath = GUCEF::CORE::RelativePath( "$CURWORKDIR$" );
+            GUCEF::CORE::AppendToPath( subsetXmlPath, "gucefCORE_TestApp_Results.xml" );
+            GUCEF_TESTFW_WRITE_RESULTS( subsetXmlPath.C_String() );
+            return GUCEF_TESTFW_EXITCODE;
+        }
+
         //GUCEF::CORE::CGUCEFApplication::Instance()->main( argc, argv, true );
         
         PerformStringTests();
@@ -1097,6 +1118,7 @@ GUCEF_OSMAIN_BEGIN
         PerformJsonDataNodeFidelityTests();
         PerformJsonSchemaTests();
         PerformJsonSyntaxValidatorTests();
+        PerformDStoreCodecConformanceTests();
         PerformStandardStreamsTests();
         PerformTimeZoneRulesTests();
         PerformBinaryWireTests();

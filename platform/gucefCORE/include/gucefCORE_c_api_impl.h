@@ -102,6 +102,22 @@ GUCEF_CORE_GucefLog( int logType     ,
 
 /*--------------------------------------------------------------------------*/
 
+GUCEF_CORE_PUBLIC_C int
+GUCEF_CORE_GucefIsValidJson( const char* text                             ,
+                             GUCEF_NS_FOR_BUILDINS UInt32 byteCount       ,
+                             GUCEF_NS_FOR_BUILDINS UInt32 maxNestingDepth ,
+                             char* errorText                              ,
+                             GUCEF_NS_FOR_BUILDINS UInt32 errorTextSize   );
+
+/*--------------------------------------------------------------------------*/
+
+GUCEF_CORE_PUBLIC_C GUCEF_NS_FOR_BUILDINS UInt32
+GUCEF_CORE_GucefDecodeUtf8( const char* bytes                       ,
+                            GUCEF_NS_FOR_BUILDINS UInt32 byteCount  ,
+                            GUCEF_NS_FOR_BUILDINS UInt32* codePoint );
+
+/*--------------------------------------------------------------------------*/
+
 #ifdef __cplusplus
    }
 #endif /* __cplusplus */

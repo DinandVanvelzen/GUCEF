@@ -123,6 +123,264 @@ class GUCEF_HIDDEN CResourceWritingInfo
             m_contextStack.pop_back();
     }
 
+    /**
+     *  The characters of a value of a text type, up to their terminator. False for a value of another type.
+     *  Numbers of the other byte order, decimals, fractions, dates, timestamps and UTF16/UTF32 text reach a plugin
+     *  as native numbers and UTF8 text, see TDSTOREPLUGFPTR_Store_Node_Att
+     */
+    static bool TextOfVariant( const TVariantData& v, std::string& text )
+    {GUCEF_TRACE;
+
+        switch ( v.containedType )
+        {
+            case GUCEF_DATATYPE_ASCII_STRING:
+            case GUCEF_DATATYPE_UTF8_STRING:
+            case GUCEF_DATATYPE_BOOLEAN_ASCII_STRING:
+            case GUCEF_DATATYPE_BOOLEAN_UTF8_STRING:
+            case GUCEF_DATATYPE_DATETIME_ISO8601_ASCII_STRING:
+            case GUCEF_DATATYPE_DATETIME_ISO8601_UTF8_STRING:
+            {
+                text.clear();
+                const char* data = v.union_data.heap_data.union_data.char_heap_data;
+                if ( GUCEF_NULL != data )
+                {
+                    const void* terminator = memchr( data, '\0', v.union_data.heap_data.heap_data_size );
+                    text.assign( data, GUCEF_NULL != terminator ? static_cast< size_t >( static_cast< const char* >( terminator ) - data ) : static_cast< size_t >( v.union_data.heap_data.heap_data_size ) );
+                }
+                return true;
+            }
+            default:
+                return false;
+        }
+    }
+
+    /** The sign and magnitude of a decimal integer in text: an optional sign followed by digits only */
+    static bool ParseInteger( const std::string& text, bool& isNegative, UInt64& magnitude )
+    {GUCEF_TRACE;
+
+        size_t i = 0;
+        isNegative = false;
+        if ( i < text.size() && ( '-' == text[ i ] || '+' == text[ i ] ) )
+            isNegative = '-' == text[ i++ ];
+        if ( i == text.size() )
+            return false;
+
+        magnitude = 0;
+        for ( ; i<text.size(); ++i )
+        {
+            if ( text[ i ] < '0' || text[ i ] > '9' )
+                return false;
+            const UInt64 digit = static_cast< UInt64 >( text[ i ] - '0' );
+            if ( magnitude > ( (std::numeric_limits< UInt64 >::max)() - digit ) / 10 )
+                return false;
+            magnitude = magnitude * 10 + digit;
+        }
+        return true;
+    }
+
+    /** The value as a whole number, as sign and magnitude. False when it is not one */
+    static bool VariantAsInteger( const TVariantData& v, bool& isNegative, UInt64& magnitude )
+    {GUCEF_TRACE;
+
+        Int64 signedValue = 0;
+        switch ( v.containedType )
+        {
+            case GUCEF_DATATYPE_INT8:          signedValue = v.union_data.int8_data; break;
+            case GUCEF_DATATYPE_INT16:         signedValue = v.union_data.int16_data; break;
+            case GUCEF_DATATYPE_INT32:         signedValue = v.union_data.int32_data; break;
+            case GUCEF_DATATYPE_INT64:         signedValue = v.union_data.int64_data; break;
+            case GUCEF_DATATYPE_UINT8:         isNegative = false; magnitude = v.union_data.uint8_data; return true;
+            case GUCEF_DATATYPE_UINT16:        isNegative = false; magnitude = v.union_data.uint16_data; return true;
+            case GUCEF_DATATYPE_UINT32:        isNegative = false; magnitude = v.union_data.uint32_data; return true;
+            case GUCEF_DATATYPE_UINT64:        isNegative = false; magnitude = v.union_data.uint64_data; return true;
+            case GUCEF_DATATYPE_BOOLEAN_INT32: signedValue = 0 != v.union_data.int32_data ? 1 : 0; break;
+            case GUCEF_DATATYPE_FLOAT32:
+            case GUCEF_DATATYPE_FLOAT64:
+            {
+                const double number = GUCEF_DATATYPE_FLOAT32 == v.containedType ? v.union_data.float32_data : v.union_data.float64_data;
+                const double twoToThe64 = 18446744073709551616.0;
+                if ( !( number > -twoToThe64 && number < twoToThe64 ) || number != floor( number ) )
+                    return false;
+                isNegative = number < 0;
+                magnitude = static_cast< UInt64 >( isNegative ? -number : number );
+                return true;
+            }
+            default:
+            {
+                std::string text;
+                return TextOfVariant( v, text ) && ParseInteger( text, isNegative, magnitude );
+            }
+        }
+
+        isNegative = signedValue < 0;
+        magnitude = isNegative ? static_cast< UInt64 >( 0 ) - static_cast< UInt64 >( signedValue ) : static_cast< UInt64 >( signedValue );
+        return true;
+    }
+
+    /** The value as a signed integer within the given bounds. False when it is not one */
+    static bool VariantAsSigned( const TVariantData& v, Int64 minimum, Int64 maximum, Int64& value )
+    {GUCEF_TRACE;
+
+        bool isNegative = false;
+        UInt64 magnitude = 0;
+        if ( !VariantAsInteger( v, isNegative, magnitude ) )
+            return false;
+        if ( isNegative && 0 != magnitude )
+        {
+            if ( magnitude > static_cast< UInt64 >( 0 ) - static_cast< UInt64 >( minimum ) )
+                return false;
+            value = -static_cast< Int64 >( magnitude - 1 ) - 1;
+            return true;
+        }
+        if ( magnitude > static_cast< UInt64 >( maximum ) )
+            return false;
+        value = static_cast< Int64 >( magnitude );
+        return true;
+    }
+
+    /** The value as an unsigned integer up to the given bound. False when it is not one */
+    static bool VariantAsUnsigned( const TVariantData& v, UInt64 maximum, UInt64& value )
+    {GUCEF_TRACE;
+
+        bool isNegative = false;
+        if ( !VariantAsInteger( v, isNegative, value ) )
+            return false;
+        return ( !isNegative || 0 == value ) && value <= maximum;
+    }
+
+    static bool VariantAsDouble( const TVariantData& v, double& value )
+    {GUCEF_TRACE;
+
+        switch ( v.containedType )
+        {
+            case GUCEF_DATATYPE_FLOAT32: value = v.union_data.float32_data; return true;
+            case GUCEF_DATATYPE_FLOAT64: value = v.union_data.float64_data; return true;
+            default: break;
+        }
+
+        std::string text;
+        if ( TextOfVariant( v, text ) )
+        {
+            if ( text.empty() || isspace( static_cast< unsigned char >( text[ 0 ] ) ) )
+                return false;
+            char* parsedUpTo = GUCEF_NULL;
+            value = strtod( text.c_str(), &parsedUpTo );
+            return parsedUpTo == text.c_str() + text.size();
+        }
+
+        bool isNegative = false;
+        UInt64 magnitude = 0;
+        if ( !VariantAsInteger( v, isNegative, magnitude ) )
+            return false;
+        value = isNegative ? -static_cast< double >( magnitude ) : static_cast< double >( magnitude );
+        return true;
+    }
+
+    /** Numbers: false when zero. Text: true, false, 1 or 0 */
+    static bool VariantAsBool( const TVariantData& v, bool& value )
+    {GUCEF_TRACE;
+
+        std::string text;
+        if ( TextOfVariant( v, text ) )
+        {
+            for ( size_t i=0; i<text.size(); ++i )
+                text[ i ] = static_cast< char >( tolower( static_cast< unsigned char >( text[ i ] ) ) );
+            value = "true" == text || "1" == text;
+            return value || "false" == text || "0" == text;
+        }
+
+        double number = 0;
+        if ( !VariantAsDouble( v, number ) )
+            return false;
+        value = 0 != number;
+        return true;
+    }
+
+    /** The value as the text of a string field: text as it is, numbers and booleans in their usual notation */
+    static bool VariantAsFieldText( const TVariantData& v, std::string& text )
+    {GUCEF_TRACE;
+
+        if ( TextOfVariant( v, text ) )
+            return true;
+        if ( GUCEF_DATATYPE_BOOLEAN_INT32 == v.containedType )
+        {
+            text = 0 != v.union_data.int32_data ? "true" : "false";
+            return true;
+        }
+
+        std::ostringstream stream;
+        if ( GUCEF_DATATYPE_FLOAT32 == v.containedType || GUCEF_DATATYPE_FLOAT64 == v.containedType )
+        {
+            const bool isFloat32 = GUCEF_DATATYPE_FLOAT32 == v.containedType;
+            const double number = isFloat32 ? v.union_data.float32_data : v.union_data.float64_data;
+            // the shortest text that reads back as the same number
+            const int maxPrecision = isFloat32 ? 9 : 17;
+            for ( int precision = isFloat32 ? 6 : 15; precision<=maxPrecision; ++precision )
+            {
+                stream.str( std::string() );
+                stream.precision( precision );
+                stream << number;
+                const double readBack = strtod( stream.str().c_str(), GUCEF_NULL );
+                if ( isFloat32 ? static_cast< float >( readBack ) == static_cast< float >( number ) : readBack == number )
+                    break;
+            }
+        }
+        else
+        {
+            bool isNegative = false;
+            UInt64 magnitude = 0;
+            if ( !VariantAsInteger( v, isNegative, magnitude ) )
+                return false;
+            if ( isNegative )
+                stream << '-';
+            stream << static_cast< unsigned long long >( magnitude );
+        }
+        text = stream.str();
+        return true;
+    }
+
+    /** The value as the bytes of a bytes field: binary data, or the characters of a text */
+    static bool VariantAsBytes( const TVariantData& v, std::string& bytes )
+    {GUCEF_TRACE;
+
+        if ( GUCEF_DATATYPE_BINARY_BLOB == v.containedType )
+        {
+            bytes.clear();
+            if ( GUCEF_NULL != v.union_data.heap_data.union_data.void_heap_data )
+                bytes.assign( static_cast< const char* >( v.union_data.heap_data.union_data.void_heap_data ), v.union_data.heap_data.heap_data_size );
+            return true;
+        }
+        if ( GUCEF_DATATYPE_BINARY_BSOB == v.containedType )
+        {
+            bytes.assign( reinterpret_cast< const char* >( v.union_data.bsob_data ), GUCEF_VARIANT_BSOB_SIZE );
+            return true;
+        }
+        return TextOfVariant( v, bytes );
+    }
+
+    /** The member of the field's enumeration that the value names, by name or by number */
+    static const google::protobuf::EnumValueDescriptor* VariantAsEnumValue( const TVariantData& v, const google::protobuf::EnumDescriptor* enumType )
+    {GUCEF_TRACE;
+
+        std::string name;
+        if ( TextOfVariant( v, name ) )
+        {
+            const google::protobuf::EnumValueDescriptor* enumValue = enumType->FindValueByName( name );
+            if ( GUCEF_NULL != enumValue )
+                return enumValue;
+        }
+
+        Int64 number = 0;
+        if ( !VariantAsSigned( v, (std::numeric_limits< Int32 >::min)(), (std::numeric_limits< Int32 >::max)(), number ) )
+            return GUCEF_NULL;
+        return enumType->FindValueByNumber( static_cast< int >( number ) );
+    }
+
+    /**
+     *  Sets, or for a repeated field appends, the value converted to the type of the field.
+     *  A value that cannot be converted to it leaves the field as it is
+     *  @return whether the field has the value
+     */
     bool SetFieldFromVariant( google::protobuf::Message* msg                     ,
                               const google::protobuf::FieldDescriptor* field     ,
                               const TVariantData* attvalue                       )
@@ -135,201 +393,141 @@ class GUCEF_HIDDEN CResourceWritingInfo
         if ( GUCEF_NULL == reflection )
             return false;
 
-        m_trackedFields[ msg ].insert( field->number() );
-
+        const bool isRepeated = field->is_repeated();
+        bool isSet = false;
         switch ( field->type() )
         {
             case google::protobuf::FieldDescriptor::TYPE_INT32:
             case google::protobuf::FieldDescriptor::TYPE_SINT32:
             case google::protobuf::FieldDescriptor::TYPE_SFIXED32:
             {
-                Int32 value = 0;
-                switch ( attvalue->containedType )
+                Int64 value = 0;
+                isSet = VariantAsSigned( *attvalue, (std::numeric_limits< Int32 >::min)(), (std::numeric_limits< Int32 >::max)(), value );
+                if ( isSet )
                 {
-                    case GUCEF_DATATYPE_INT8:          value = attvalue->union_data.int8_data; break;
-                    case GUCEF_DATATYPE_UINT8:         value = attvalue->union_data.uint8_data; break;
-                    case GUCEF_DATATYPE_INT16:         value = attvalue->union_data.int16_data; break;
-                    case GUCEF_DATATYPE_UINT16:        value = attvalue->union_data.uint16_data; break;
-                    case GUCEF_DATATYPE_INT32:         value = attvalue->union_data.int32_data; break;
-                    case GUCEF_DATATYPE_UINT32:        value = static_cast< Int32 >( attvalue->union_data.uint32_data ); break;
-                    case GUCEF_DATATYPE_INT64:         value = static_cast< Int32 >( attvalue->union_data.int64_data ); break;
-                    case GUCEF_DATATYPE_UINT64:        value = static_cast< Int32 >( attvalue->union_data.uint64_data ); break;
-                    case GUCEF_DATATYPE_BOOLEAN_INT32:  value = attvalue->union_data.int32_data; break;
-                    default:                           value = attvalue->union_data.int32_data; break;
+                    if ( isRepeated )
+                        reflection->AddInt32( msg, field, static_cast< Int32 >( value ) );
+                    else
+                        reflection->SetInt32( msg, field, static_cast< Int32 >( value ) );
                 }
-                if ( field->is_repeated() )
-                    reflection->AddInt32( msg, field, value );
-                else
-                    reflection->SetInt32( msg, field, value );
-                return true;
+                break;
             }
             case google::protobuf::FieldDescriptor::TYPE_INT64:
             case google::protobuf::FieldDescriptor::TYPE_SINT64:
             case google::protobuf::FieldDescriptor::TYPE_SFIXED64:
             {
                 Int64 value = 0;
-                switch ( attvalue->containedType )
+                isSet = VariantAsSigned( *attvalue, (std::numeric_limits< Int64 >::min)(), (std::numeric_limits< Int64 >::max)(), value );
+                if ( isSet )
                 {
-                    case GUCEF_DATATYPE_INT8:          value = attvalue->union_data.int8_data; break;
-                    case GUCEF_DATATYPE_UINT8:         value = attvalue->union_data.uint8_data; break;
-                    case GUCEF_DATATYPE_INT16:         value = attvalue->union_data.int16_data; break;
-                    case GUCEF_DATATYPE_UINT16:        value = attvalue->union_data.uint16_data; break;
-                    case GUCEF_DATATYPE_INT32:         value = attvalue->union_data.int32_data; break;
-                    case GUCEF_DATATYPE_UINT32:        value = attvalue->union_data.uint32_data; break;
-                    case GUCEF_DATATYPE_INT64:         value = attvalue->union_data.int64_data; break;
-                    case GUCEF_DATATYPE_UINT64:        value = static_cast< Int64 >( attvalue->union_data.uint64_data ); break;
-                    case GUCEF_DATATYPE_BOOLEAN_INT32:  value = attvalue->union_data.int32_data; break;
-                    default:                           value = attvalue->union_data.int64_data; break;
+                    if ( isRepeated )
+                        reflection->AddInt64( msg, field, value );
+                    else
+                        reflection->SetInt64( msg, field, value );
                 }
-                if ( field->is_repeated() )
-                    reflection->AddInt64( msg, field, value );
-                else
-                    reflection->SetInt64( msg, field, value );
-                return true;
+                break;
             }
             case google::protobuf::FieldDescriptor::TYPE_UINT32:
             case google::protobuf::FieldDescriptor::TYPE_FIXED32:
             {
-                UInt32 value = 0;
-                switch ( attvalue->containedType )
+                UInt64 value = 0;
+                isSet = VariantAsUnsigned( *attvalue, (std::numeric_limits< UInt32 >::max)(), value );
+                if ( isSet )
                 {
-                    case GUCEF_DATATYPE_INT8:          value = static_cast< UInt32 >( attvalue->union_data.int8_data ); break;
-                    case GUCEF_DATATYPE_UINT8:         value = attvalue->union_data.uint8_data; break;
-                    case GUCEF_DATATYPE_INT16:         value = static_cast< UInt32 >( attvalue->union_data.int16_data ); break;
-                    case GUCEF_DATATYPE_UINT16:        value = attvalue->union_data.uint16_data; break;
-                    case GUCEF_DATATYPE_INT32:         value = static_cast< UInt32 >( attvalue->union_data.int32_data ); break;
-                    case GUCEF_DATATYPE_UINT32:        value = attvalue->union_data.uint32_data; break;
-                    case GUCEF_DATATYPE_BOOLEAN_INT32:  value = static_cast< UInt32 >( attvalue->union_data.int32_data ); break;
-                    default:                           value = attvalue->union_data.uint32_data; break;
+                    if ( isRepeated )
+                        reflection->AddUInt32( msg, field, static_cast< UInt32 >( value ) );
+                    else
+                        reflection->SetUInt32( msg, field, static_cast< UInt32 >( value ) );
                 }
-                if ( field->is_repeated() )
-                    reflection->AddUInt32( msg, field, value );
-                else
-                    reflection->SetUInt32( msg, field, value );
-                return true;
+                break;
             }
             case google::protobuf::FieldDescriptor::TYPE_UINT64:
             case google::protobuf::FieldDescriptor::TYPE_FIXED64:
             {
                 UInt64 value = 0;
-                switch ( attvalue->containedType )
+                isSet = VariantAsUnsigned( *attvalue, (std::numeric_limits< UInt64 >::max)(), value );
+                if ( isSet )
                 {
-                    case GUCEF_DATATYPE_INT32:         value = static_cast< UInt64 >( attvalue->union_data.int32_data ); break;
-                    case GUCEF_DATATYPE_UINT32:        value = attvalue->union_data.uint32_data; break;
-                    case GUCEF_DATATYPE_INT64:         value = static_cast< UInt64 >( attvalue->union_data.int64_data ); break;
-                    case GUCEF_DATATYPE_UINT64:        value = attvalue->union_data.uint64_data; break;
-                    default:                           value = attvalue->union_data.uint64_data; break;
+                    if ( isRepeated )
+                        reflection->AddUInt64( msg, field, value );
+                    else
+                        reflection->SetUInt64( msg, field, value );
                 }
-                if ( field->is_repeated() )
-                    reflection->AddUInt64( msg, field, value );
-                else
-                    reflection->SetUInt64( msg, field, value );
-                return true;
+                break;
             }
             case google::protobuf::FieldDescriptor::TYPE_FLOAT:
             {
-                float value = 0.0f;
-                switch ( attvalue->containedType )
+                double value = 0;
+                // a finite number beyond the range of a float has no value in one
+                isSet = VariantAsDouble( *attvalue, value ) &&
+                        !( fabs( value ) > (std::numeric_limits< float >::max)() && fabs( value ) <= (std::numeric_limits< double >::max)() );
+                if ( isSet )
                 {
-                    case GUCEF_DATATYPE_FLOAT32:       value = attvalue->union_data.float32_data; break;
-                    case GUCEF_DATATYPE_FLOAT64:       value = static_cast< float >( attvalue->union_data.float64_data ); break;
-                    case GUCEF_DATATYPE_INT32:         value = static_cast< float >( attvalue->union_data.int32_data ); break;
-                    default:                           value = attvalue->union_data.float32_data; break;
+                    if ( isRepeated )
+                        reflection->AddFloat( msg, field, static_cast< float >( value ) );
+                    else
+                        reflection->SetFloat( msg, field, static_cast< float >( value ) );
                 }
-                if ( field->is_repeated() )
-                    reflection->AddFloat( msg, field, value );
-                else
-                    reflection->SetFloat( msg, field, value );
-                return true;
+                break;
             }
             case google::protobuf::FieldDescriptor::TYPE_DOUBLE:
             {
-                double value = 0.0;
-                switch ( attvalue->containedType )
+                double value = 0;
+                isSet = VariantAsDouble( *attvalue, value );
+                if ( isSet )
                 {
-                    case GUCEF_DATATYPE_FLOAT32:       value = attvalue->union_data.float32_data; break;
-                    case GUCEF_DATATYPE_FLOAT64:       value = attvalue->union_data.float64_data; break;
-                    case GUCEF_DATATYPE_INT32:         value = static_cast< double >( attvalue->union_data.int32_data ); break;
-                    case GUCEF_DATATYPE_INT64:         value = static_cast< double >( attvalue->union_data.int64_data ); break;
-                    default:                           value = attvalue->union_data.float64_data; break;
+                    if ( isRepeated )
+                        reflection->AddDouble( msg, field, value );
+                    else
+                        reflection->SetDouble( msg, field, value );
                 }
-                if ( field->is_repeated() )
-                    reflection->AddDouble( msg, field, value );
-                else
-                    reflection->SetDouble( msg, field, value );
-                return true;
+                break;
             }
             case google::protobuf::FieldDescriptor::TYPE_BOOL:
             {
                 bool value = false;
-                switch ( attvalue->containedType )
+                isSet = VariantAsBool( *attvalue, value );
+                if ( isSet )
                 {
-                    case GUCEF_DATATYPE_BOOLEAN_INT32:  value = ( 0 != attvalue->union_data.int32_data ); break;
-                    case GUCEF_DATATYPE_INT32:         value = ( 0 != attvalue->union_data.int32_data ); break;
-                    case GUCEF_DATATYPE_UINT32:        value = ( 0 != attvalue->union_data.uint32_data ); break;
-                    default:                           value = ( 0 != attvalue->union_data.int32_data ); break;
+                    if ( isRepeated )
+                        reflection->AddBool( msg, field, value );
+                    else
+                        reflection->SetBool( msg, field, value );
                 }
-                if ( field->is_repeated() )
-                    reflection->AddBool( msg, field, value );
-                else
-                    reflection->SetBool( msg, field, value );
-                return true;
+                break;
             }
             case google::protobuf::FieldDescriptor::TYPE_STRING:
-            {
-                std::string value;
-                if ( GUCEF_DATATYPE_UTF8_STRING == attvalue->containedType || 
-                     GUCEF_DATATYPE_ASCII_STRING == attvalue->containedType )
-                {
-                    if ( GUCEF_NULL != attvalue->union_data.heap_data.union_data.char_heap_data && attvalue->union_data.heap_data.heap_data_size > 0 )
-                        value.assign( attvalue->union_data.heap_data.union_data.char_heap_data, attvalue->union_data.heap_data.heap_data_size );
-                }
-                if ( field->is_repeated() )
-                    reflection->AddString( msg, field, value );
-                else
-                    reflection->SetString( msg, field, value );
-                return true;
-            }
             case google::protobuf::FieldDescriptor::TYPE_BYTES:
             {
                 std::string value;
-                if ( GUCEF_DATATYPE_BINARY_BLOB == attvalue->containedType )
+                isSet = google::protobuf::FieldDescriptor::TYPE_STRING == field->type() ? VariantAsFieldText( *attvalue, value )
+                                                                                        : VariantAsBytes( *attvalue, value );
+                if ( isSet )
                 {
-                    if ( GUCEF_NULL != attvalue->union_data.heap_data.union_data.void_heap_data && attvalue->union_data.heap_data.heap_data_size > 0 )
-                        value.assign( static_cast< const char* >( attvalue->union_data.heap_data.union_data.void_heap_data ), attvalue->union_data.heap_data.heap_data_size );
+                    if ( isRepeated )
+                        reflection->AddString( msg, field, value );
+                    else
+                        reflection->SetString( msg, field, value );
                 }
-                else if ( GUCEF_DATATYPE_BINARY_BSOB == attvalue->containedType )
-                {
-                    value.assign( reinterpret_cast< const char* >( attvalue->union_data.bsob_data ), GUCEF_VARIANT_BSOB_SIZE );
-                }
-                if ( field->is_repeated() )
-                    reflection->AddString( msg, field, value );
-                else
-                    reflection->SetString( msg, field, value );
-                return true;
+                break;
             }
             case google::protobuf::FieldDescriptor::TYPE_ENUM:
             {
-                Int32 value = 0;
-                switch ( attvalue->containedType )
+                const google::protobuf::EnumValueDescriptor* enumValue = VariantAsEnumValue( *attvalue, field->enum_type() );
+                isSet = GUCEF_NULL != enumValue;
+                if ( isSet )
                 {
-                    case GUCEF_DATATYPE_INT32:         value = attvalue->union_data.int32_data; break;
-                    case GUCEF_DATATYPE_UINT32:        value = static_cast< Int32 >( attvalue->union_data.uint32_data ); break;
-                    default:                           value = attvalue->union_data.int32_data; break;
-                }
-                const google::protobuf::EnumValueDescriptor* enumValue = field->enum_type()->FindValueByNumber( value );
-                if ( GUCEF_NULL != enumValue )
-                {
-                    if ( field->is_repeated() )
+                    if ( isRepeated )
                         reflection->AddEnum( msg, field, enumValue );
                     else
                         reflection->SetEnum( msg, field, enumValue );
                 }
-                return true;
+                break;
             }
             case google::protobuf::FieldDescriptor::TYPE_MESSAGE:
             {
-                return true;
+                isSet = true;
+                break;
             }
             default:
             {
@@ -339,6 +537,20 @@ class GUCEF_HIDDEN CResourceWritingInfo
                 return false;
             }
         }
+
+        if ( isSet )
+        {
+            m_trackedFields[ msg ].insert( field->number() );
+        }
+        else
+        {
+            std::ostringstream warning;
+            warning << "CResourceWritingInfo:SetFieldFromVariant: a value of variant type " << static_cast< int >( attvalue->containedType )
+                    << " cannot be converted to the type of field \"" << field->full_name() << "\", the value is left out";
+            const std::string warningText = warning.str();
+            GUCEF_C_WARNING_LOG( g_libApi, GUCEF_LOGLEVEL_NORMAL, warningText.c_str() );
+        }
+        return isSet;
     }
 
     bool SerializeToOutput( void )

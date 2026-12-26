@@ -225,6 +225,11 @@ class GUCEF_HIDDEN CDStoreCodecPlugin : public CDStoreCodec ,
     CDStoreCodecPlugin( const CDStoreCodecPlugin& src ); /**< don't copy plugin objects */
     CDStoreCodecPlugin& operator=( const CDStoreCodecPlugin& src ); /**< don't copy plugin objects */
 
+    /** Has the plugin write what it holds and close the output. False, logged, when the document is not written completely */
+    bool CloseDestFile( void** codecData ,
+                        void** filedata  ,
+                        CIOAccess& file  );
+
     void StoreNode( void** codecData   ,
                     const CDataNode* n ,
                     void** filedata    ); /**< recursive node storage algorithm */

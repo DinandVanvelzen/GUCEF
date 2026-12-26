@@ -318,6 +318,15 @@ CProgressReportingIOAccess::Flush( void )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CProgressReportingIOAccess::HasWriteError( void ) const
+{GUCEF_TRACE;
+
+    return m_wrappedAccess->HasWriteError();
+}
+
+/*-------------------------------------------------------------------------*/
+
 CICloneable*
 CProgressReportingIOAccess::Clone( void ) const
 {GUCEF_TRACE;

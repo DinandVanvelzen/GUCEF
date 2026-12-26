@@ -110,9 +110,22 @@ typedef UInt8 ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TDSTOREPLUGFPTR_Destroy_Data_Drive
                                                                                             void** dataDrivenCodecPrivateData     ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
 
 typedef UInt32 ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TDSTOREPLUGFPTR_Dest_File_Open )      ( void** plugdata, void** codecdata, void** filedata, TIOAccess* file ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
-typedef void ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TDSTOREPLUGFPTR_Dest_File_Close )       ( void** plugdata, void** codecdata, void** filedata ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+/**
+ *  Writes what the plugin still holds, closes the output and frees filedata, whatever the result is.
+ *  @return 1 when all that was stored since Dest_File_Open is written, 0 when something is missing: a write that failed,
+ *  no memory for a value or a plugin that cannot write the format. The functions that store nodes have no result of
+ *  their own, the plugin remembers for this one that they failed.
+ */
+typedef UInt32 ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TDSTOREPLUGFPTR_Dest_File_Close )     ( void** plugdata, void** codecdata, void** filedata ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
 typedef void ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TDSTOREPLUGFPTR_Begin_Node_Store )      ( void** plugdata, void** codecdata, void** filedata, const char* nodename, int nodeType, UInt32 attscount, UInt32 haschildren ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
 typedef void ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TDSTOREPLUGFPTR_End_Node_Store )        ( void** plugdata, void** codecdata, void** filedata, const char* nodename, UInt32 attscount, UInt32 haschildren ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+/**
+ *  Called once for every attribute of a node and, with a NULL attname, once for the value of the node.
+ *  attscount counts both, attindex is the index among them.
+ *  The host passes numbers in the byte order of the host, and passes decimals, fractions, dates, timestamps and UTF16 and
+ *  UTF32 strings as their text in a UTF8 string. A plugin does not read the data of a variant type it does not know:
+ *  which member of the union holds the data depends on the type.
+ */
 typedef void ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TDSTOREPLUGFPTR_Store_Node_Att )        ( void** plugdata, void** codecdata, void** filedata, const char* nodename, UInt32 attscount, UInt32 attindex, const char* attname, const TVariantData* attvalue, UInt32 haschildren ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
 typedef void ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TDSTOREPLUGFPTR_Begin_Node_Children )   ( void** plugdata, void** codecdata, void** filedata, const char* nodename ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
 typedef void ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TDSTOREPLUGFPTR_End_Node_Children )     ( void** plugdata, void** codecdata, void** filedata, const char* nodename ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;

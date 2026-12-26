@@ -733,7 +733,8 @@ CDynamicBuffer::WriteContentToFile( const CORE::CString& filepath ,
         fseek( fptr, (long) offset, SEEK_SET );
         // fwrite() of zero items reports 0: nothing to write is no failure, an empty buffer makes an empty file
         bool success = 0 == m_dataSize || 1 == fwrite( _buffer, m_dataSize, 1, fptr );
-        fclose( fptr );
+        // what the stream still held is written by fclose(), a full medium shows only then
+        success = 0 == fclose( fptr ) && success;
         if ( !success )
         {
             GUCEF_ERROR_LOG( LOGLEVEL_NORMAL, "DynamicBuffer::WriteContentToFile: Failed to write " + ToString( m_dataSize )  +
@@ -760,7 +761,8 @@ CDynamicBuffer::AppendContentToFile( const CORE::CString& filepath ) const
     {
         // fwrite() of zero items reports 0: nothing to write is no failure, an empty buffer makes an empty file
         bool success = 0 == m_dataSize || 1 == fwrite( _buffer, m_dataSize, 1, fptr );
-        fclose( fptr );
+        // what the stream still held is written by fclose(), a full medium shows only then
+        success = 0 == fclose( fptr ) && success;
         return success;
     }
     return false;

@@ -438,7 +438,7 @@ PerformXlsxHelperTests( void )
         ASSERT_TRUE( DATATABLE_STATUS_OK == package.Open( source, error ) );
         CXmlRecorder recorder;
         ASSERT_TRUE( DATATABLE_STATUS_OK == package.ParseXmlPart( "xl/test.xml", recorder, error ) );
-        ASSERT_TRUE( recorder.events == "<a>[x=1][y:z=two]<y:b>{padded text}</y:b><c>{<&>}</c><d></d><e>{1}</e></a>" );
+        ASSERT_TRUE( recorder.events == "<a>[x=1][y:z=two][xmlns:y=urn:y]<y:b>{ padded   text }</y:b><c>{<&>}</c><d></d><e>{1}</e></a>" );
 
         // what the parsers of the package make of the names and values of the reader
         CXlsxWorkbook workbook( options );

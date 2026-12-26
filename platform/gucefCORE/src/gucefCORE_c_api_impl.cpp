@@ -23,6 +23,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <string.h>
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -52,6 +54,16 @@
 #include "gucefCORE_CCoreGlobal.h"
 #define GUCEF_CORE_CCOREGLOBAL_H
 #endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
+
+#ifndef GUCEF_CORE_CUTF8STRING_H
+#include "gucefCORE_CUtf8String.h"
+#define GUCEF_CORE_CUTF8STRING_H
+#endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
+#ifndef GUCEF_CORE_CJSONSYNTAXVALIDATOR_H
+#include "gucefCORE_CJsonSyntaxValidator.h"
+#define GUCEF_CORE_CJSONSYNTAXVALIDATOR_H
+#endif /* GUCEF_CORE_CJSONSYNTAXVALIDATOR_H ? */
 
 #include "gucefCORE_c_api_impl.h"
 
@@ -177,6 +189,45 @@ GUCEF_CORE_GucefLog( int logType     ,
 
 /*-------------------------------------------------------------------------*/
 
+int
+GUCEF_CORE_GucefIsValidJson( const char* text       ,
+                             UInt32 byteCount       ,
+                             UInt32 maxNestingDepth ,
+                             char* errorText        ,
+                             UInt32 errorTextSize   )
+{GUCEF_TRACE;
+
+    CString error;
+    const bool isValid = CJsonSyntaxValidator::IsValid( text, byteCount, maxNestingDepth, &error );
+    if ( GUCEF_NULL != errorText && errorTextSize > 0 )
+    {
+        UInt32 length = error.ByteSize() > 0 ? error.ByteSize()-1 : 0;
+        if ( length >= errorTextSize )
+            length = errorTextSize-1;
+        memcpy( errorText, error.C_String(), length );
+        errorText[ length ] = '\0';
+    }
+    return isValid ? 1 : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+GUCEF_CORE_GucefDecodeUtf8( const char* bytes ,
+                            UInt32 byteCount  ,
+                            UInt32* codePoint )
+{GUCEF_TRACE;
+
+    UInt32 decoded = 0;
+    UInt32 size = 0;
+    const bool isValid = CUtf8String::TryDecodeCodepoint( bytes, byteCount, decoded, size );
+    if ( GUCEF_NULL != codePoint )
+        *codePoint = decoded;
+    return isValid ? size : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 GUCEF_CORE_LinkCApi( TGucefCoreCApi* cApi )
 {GUCEF_TRACE;
@@ -189,6 +240,8 @@ GUCEF_CORE_LinkCApi( TGucefCoreCApi* cApi )
     cApi->AddPluginDir = &GUCEF_CORE_GucefAddPluginDir;
     cApi->LoadPlugin = &GUCEF_CORE_GucefLoadPlugin;
     cApi->LoadConfig = &GUCEF_CORE_GucefLoadConfig;
+    cApi->IsValidJson = &GUCEF_CORE_GucefIsValidJson;
+    cApi->DecodeUtf8 = &GUCEF_CORE_GucefDecodeUtf8;
 }
 
 /*-------------------------------------------------------------------------*/

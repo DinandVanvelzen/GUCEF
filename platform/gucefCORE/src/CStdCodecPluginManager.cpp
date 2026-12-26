@@ -51,6 +51,7 @@ namespace CORE {
 //-------------------------------------------------------------------------*/
 
 const CEvent CStdCodecPluginManager::StdCodecRegisteredEvent = "GUCEF::CORE::CStdCodecPluginManager::StdCodecRegisteredEvent";
+const CEvent CStdCodecPluginManager::StdCodecUnregisterStartedEvent = "GUCEF::CORE::CStdCodecPluginManager::StdCodecUnregisterStartedEvent";
 const CEvent CStdCodecPluginManager::StdCodecUnregisteredEvent = "GUCEF::CORE::CStdCodecPluginManager::StdCodecUnregisteredEvent";
 
 /*-------------------------------------------------------------------------//
@@ -64,6 +65,7 @@ CStdCodecPluginManager::RegisterEvents( void )
 {GUCEF_TRACE;
 
     StdCodecRegisteredEvent.Initialize();
+    StdCodecUnregisterStartedEvent.Initialize();
     StdCodecUnregisteredEvent.Initialize();
 }
 
@@ -103,7 +105,9 @@ CStdCodecPluginManager::RegisterPlugin( void* modulePtr                   ,
     if ( plugin->Link( modulePtr      ,
                        pluginMetaData ) )
     {
-        return TPluginPtr( plugin );
+        TPluginPtr pluginPtr( plugin );
+        NotifyObservers( StdCodecRegisteredEvent );
+        return pluginPtr;
     }
 
     GUCEF_DELETE plugin;
@@ -121,7 +125,10 @@ CStdCodecPluginManager::UnregisterPlugin( TPluginPtr plugin )
         CStdCodecPluginPtr stdCodecPlugin = plugin.StaticCast< CStdCodecPlugin >();
         if ( !stdCodecPlugin.IsNULL() )
         {
-            return stdCodecPlugin->Unlink();
+            NotifyObservers( StdCodecUnregisterStartedEvent );
+            bool unlinked = stdCodecPlugin->Unlink();
+            NotifyObservers( StdCodecUnregisteredEvent );
+            return unlinked;
         }
         return false;
     }

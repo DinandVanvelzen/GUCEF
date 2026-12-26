@@ -95,8 +95,9 @@ fa_close( struct SIOAccess* access ) GUCEF_CALLSPEC_SUFFIX
         return 0;
     }
 
-    static_cast< CIOAccess* >( access->privdata )->Close();
-    return 0;
+    CIOAccess* ioAccess = static_cast< CIOAccess* >( access->privdata );
+    ioAccess->Close();
+    return ioAccess->HasWriteError() ? 1 : 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -295,6 +296,15 @@ CIOAccess::operator=( const CIOAccess& src )
 
     }
     return *this;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIOAccess::HasWriteError( void ) const
+{GUCEF_TRACE;
+
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/

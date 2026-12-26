@@ -135,6 +135,7 @@ CFileAccess::CFileAccess( void )
     , m_file( GUCEF_NULL )
     , m_filename()   
     , _size( 0 )    
+    , m_hasWriteError( false )
 {GUCEF_TRACE;
 
 }
@@ -150,6 +151,7 @@ CFileAccess::CFileAccess( const CString& file           ,
     , m_file( GUCEF_NULL )
     , m_filename()   
     , _size( 0 )    
+    , m_hasWriteError( false )
 {GUCEF_TRACE;
 
     Open( file, mode );
@@ -167,6 +169,7 @@ CFileAccess::CFileAccess( const CString& file               ,
     , m_file( GUCEF_NULL )
     , m_filename()   
     , _size( 0 ) 
+    , m_hasWriteError( false )
 {GUCEF_TRACE;
 
     Open( file, metaData, mode );
@@ -226,6 +229,7 @@ CFileAccess::Open( void )
 {GUCEF_TRACE;
 
     Close();
+    m_hasWriteError = false;
         
     m_file = OpenFileStream( m_filename, m_mode.C_String() );
     SetFileNotInheritable( m_file );
@@ -239,6 +243,7 @@ CFileAccess::Open( const CString& file ,
 {GUCEF_TRACE;
 
     Close();
+    m_hasWriteError = false;
     
     m_filename = RelativePath( file );
     m_mode = mode;
@@ -284,6 +289,7 @@ CFileAccess::Open( const CString& file               ,
 {GUCEF_TRACE;
 
     Close();
+    m_hasWriteError = false;
     
     m_filename = RelativePath( file );
     m_mode = mode;
@@ -423,6 +429,7 @@ CFileAccess::OpenFromFileDescriptor( int fd             ,
 {GUCEF_TRACE;
 
     Close();
+    m_hasWriteError = false;
 
     m_filename.Clear();
     m_mode = mode;
@@ -478,15 +485,38 @@ CFileAccess::OpenFromFileDescriptor( int fd             ,
 
 /*-------------------------------------------------------------------------*/
 
+void
+CFileAccess::CloseStream( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != m_file )
+    {
+        // what the stream still held is written by fclose(), a full medium shows only then
+        const bool isForWriting = GUCEF_NULL != strpbrk( m_mode.C_String(), "wa+" );
+        const bool hadError = _writeable && 0 != ferror( m_file );
+        const bool isClosed = 0 == fclose( m_file );
+        m_file = GUCEF_NULL;
+        if ( isForWriting && ( hadError || !isClosed ) )
+            m_hasWriteError = true;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 void 
 CFileAccess::Close( void )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL != m_file )
-    { 
-        fclose( m_file );
-        m_file = GUCEF_NULL;
-    }
+    CloseStream();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CFileAccess::HasWriteError( void ) const
+{GUCEF_TRACE;
+
+    return m_hasWriteError || ( GUCEF_NULL != m_file && _writeable && 0 != ferror( m_file ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -615,10 +645,13 @@ CFileAccess::Write( const void* srcdata ,
 
     if ( GUCEF_NULL != m_file )
     {
-        return (UInt32) fwrite( srcdata  , 
-                                esize    , 
-                                elements , 
-                                m_file    );
+        const UInt32 elementsWritten = (UInt32) fwrite( srcdata  , 
+                                                        esize    , 
+                                                        elements , 
+                                                        m_file    );
+        if ( elementsWritten < elements && esize > 0 )
+            m_hasWriteError = true;
+        return elementsWritten;
     }
     return 0;
 }
@@ -681,7 +714,8 @@ CFileAccess::Flush( void )
 
     if ( GUCEF_NULL != m_file )
     {
-        fflush( m_file );
+        if ( 0 != fflush( m_file ) )
+            m_hasWriteError = true;
     }
 }
 
@@ -695,7 +729,10 @@ CFileAccess::Sync( void )
         return false;
 
     if ( 0 != fflush( m_file ) )
+    {
+        m_hasWriteError = true;
         return false;
+    }
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
 
@@ -757,8 +794,7 @@ CFileAccess::SetFileToUse( const CString& filename  ,
     if ( GUCEF_NULL != m_file )
     {
         // We already have a file open.
-        fclose( m_file );
-        m_file = GUCEF_NULL;
+        CloseStream();
 
         if ( moveIfCurrentlyOpen )
         {
@@ -767,6 +803,7 @@ CFileAccess::SetFileToUse( const CString& filename  ,
         }
     }
 
+    m_hasWriteError = false;
     m_file = OpenFileStream( filename, mode );
     SetFileNotInheritable( m_file );
     if ( GUCEF_NULL != m_file )

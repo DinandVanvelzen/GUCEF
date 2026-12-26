@@ -528,16 +528,30 @@ PerformStructureTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "JSON structure: a document that is a bare scalar gives an empty tree" )
+    GUCEF_TESTFW_TESTCASE( "JSON structure: a document that is a bare scalar gives a node with that value" )
         try
         {
-            // the codec only builds nodes for objects and arrays: a scalar at the top has nothing to go into
             CORE::CDataNode tree;
             tree.SetAttribute( "stale", "yes" );
             ParseJsonTestText( "5", tree );
             ASSERT_TRUE( 0 == tree.GetAttCount() );
             ASSERT_FALSE( tree.HasChildren() );
-            ASSERT_FALSE( tree.HasValue() );
+            ASSERT_TRUE( tree.HasValue() );
+            ASSERT_TRUE( 5 == tree.GetValue().AsInt32() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "JSON strings: a null character is read as U+FFFD and does not cut the string, a byte order mark is skipped" )
+        try
+        {
+            CORE::CDataNode tree;
+            ParseJsonTestText( "\xEF\xBB\xBF{\"a\\u0000b\":\"c\\u0000d\"}", tree );
+            ASSERT_TRUE( 1 == tree.GetAttCount() );
+            ASSERT_TRUE( tree.GetAttributeValue( "a\xEF\xBF\xBD" "b" ).AsString() == "c\xEF\xBF\xBD" "d" );
         }
         catch ( ... )
         {
@@ -640,7 +654,7 @@ static void
 PerformEscapeTests( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "JSON escapes: line ends and tabs are escaped, no raw line end is written" )
+    GUCEF_TESTFW_TESTCASE( "JSON escapes: control characters are escaped, none is written raw" )
         try
         {
             CORE::CDataNode tree;
@@ -649,19 +663,30 @@ PerformEscapeTests( void )
             CORE::CDataNode* list = tree.AddChild( "list", GUCEF_DATATYPE_ARRAY );
             list->AddValueAsChild( CORE::CString( "a\nb" ) );
 
+            // every control character a string can hold, in a value and in a member name
+            char controlChars[ 0x1F ];
+            for ( UInt32 i=0; i<0x1F; ++i )
+                controlChars[ i ] = (char) ( i+1 );
+            const CORE::CString controls( controlChars, 0x1F );
+            const CORE::CString controlsName = "name " + controls;
+            tree.SetAttribute( "controls", controls );
+            tree.SetAttribute( controlsName, controls );
+
             CORE::CString text;
             ASSERT_TRUE( WriteJsonTestText( tree, text ) );
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "JsonDataNodeFidelity: escapes written as: " << text );
-            ASSERT_FALSE( HasByte( text, '\n' ) );
-            ASSERT_FALSE( HasByte( text, '\r' ) );
-            ASSERT_FALSE( HasByte( text, '\t' ) );
-            // json-builder escapes the named control characters only: U+0001 goes out as a raw byte, which is not valid
-            // JSON. JSON that leaves a process goes through a writer that escapes every control character
-            ASSERT_TRUE( HasByte( text, '\x01' ) );
+            for ( UInt32 i=0; i<0x1F; ++i )
+            {
+                ASSERT_FALSE( HasByte( text, controlChars[ i ] ) );
+            }
+            ASSERT_TRUE( text.HasSubstr( "\\u0001" ) >= 0 );
+            ASSERT_TRUE( text.HasSubstr( "\\u001f" ) >= 0 );
 
             CORE::CDataNode again;
             ASSERT_TRUE( ParseJsonTestText( text, again ) );
             ASSERT_TRUE( nasty == again.GetAttributeValue( "text" ).AsString() );
+            ASSERT_TRUE( controls == again.GetAttributeValue( "controls" ).AsString() );
+            ASSERT_TRUE( controls == again.GetAttributeValue( controlsName ).AsString() );
             const CORE::CDataNode* againList = DirectChild( again, "list" );
             ASSERT_TRUE( GUCEF_NULL != againList && 1 == againList->GetNrOfDirectChildNodes() &&
                          "a\nb" == againList->GetFirstChild()->GetValue().AsString() );
@@ -1087,6 +1112,240 @@ PerformLosslessNumberTests( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** A copy of the value in the given byte order, types without a byte order are not changed */
+static CORE::CVariant
+InByteOrder( const CORE::CVariant& value, bool bigEndian )
+{GUCEF_TRACE;
+
+    CORE::CVariant copy( value );
+    if ( bigEndian )
+        copy.ToBigEndian();
+    else
+        copy.ToLittleEndian();
+    return copy;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The value of the member "v" as the writer puts it in a document, empty when there is no document or no member */
+static CORE::CString
+WrittenAs( const CORE::CVariant& value )
+{GUCEF_TRACE;
+
+    CORE::CDataNode tree( "root" );
+    tree.SetAttribute( "v", value );
+    CORE::CString text;
+    if ( !WriteJsonTestText( tree, text ) )
+        return CORE::CString::Empty;
+
+    const char* start = strstr( text.C_String(), "\"v\":" );
+    const char* end = strrchr( text.C_String(), '}' );
+    if ( GUCEF_NULL == start || GUCEF_NULL == end )
+        return CORE::CString::Empty;
+    start += 4;
+    while ( ' ' == *start )
+        ++start;
+    while ( end > start && ( ' ' == end[ -1 ] || '\n' == end[ -1 ] || '\r' == end[ -1 ] || '\t' == end[ -1 ] ) )
+        --end;
+    return CORE::CString( start, (UInt32) ( end - start ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Checks the text the writer makes of a value and notes that its type id is covered */
+static void
+ExpectWrittenAs( const CORE::CVariant& value, const CORE::CString& expected, bool* covered )
+{GUCEF_TRACE;
+
+    covered[ value.GetTypeId() ] = true;
+    const CORE::CString written = WrittenAs( value );
+    if ( written != expected )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "JsonVariantType: type id " << (int) value.GetTypeId() << " (" << value.GetTypeName() << ") is written as \"" << written << "\" instead of \"" << expected << "\"" );
+    }
+    ASSERT_TRUE( written == expected );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Both byte orders of a value are written as the same text */
+static void
+ExpectBothOrdersWrittenAs( const CORE::CVariant& value, const CORE::CString& expected, bool* covered )
+{GUCEF_TRACE;
+
+    ExpectWrittenAs( InByteOrder( value, false ), expected, covered );
+    ExpectWrittenAs( InByteOrder( value, true ), expected, covered );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A variant of one of the types that are set from raw data */
+static CORE::CVariant
+RawVariant( const void* data, UInt32 size, UInt8 typeId )
+{GUCEF_TRACE;
+
+    CORE::CVariant value;
+    ASSERT_TRUE( value.Set( data, size, typeId ) );
+    return value;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+PerformVariantTypeTests( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "JSON writer: every variant type is written as its value" )
+        try
+        {
+            bool covered[ 256 ];
+            memset( covered, 0, sizeof( covered ) );
+
+            ExpectWrittenAs( CORE::CVariant( (Int8) -5 ), "-5", covered );
+            ExpectWrittenAs( CORE::CVariant( (UInt8) 200 ), "200", covered );
+            ExpectBothOrdersWrittenAs( CORE::CVariant( (Int16) -300 ), "-300", covered );
+            ExpectBothOrdersWrittenAs( CORE::CVariant( (UInt16) 65000 ), "65000", covered );
+            ExpectBothOrdersWrittenAs( CORE::CVariant( (Int32) -100000 ), "-100000", covered );
+            ExpectBothOrdersWrittenAs( CORE::CVariant( (UInt32) 4000000000U ), "4000000000", covered );
+            ExpectBothOrdersWrittenAs( CORE::CVariant( (Int64) -5000000000LL ), "-5000000000", covered );
+            ExpectBothOrdersWrittenAs( CORE::CVariant( (UInt64) 18446744073709551615ULL ), "\"18446744073709551615\"", covered );
+            ExpectBothOrdersWrittenAs( CORE::CVariant( (Float32) 1.5f ), "1.5", covered );
+            ExpectBothOrdersWrittenAs( CORE::CVariant( (Float64) -2.25 ), "-2.25", covered );
+            ExpectWrittenAs( CORE::CVariant( true ), "true", covered );
+            ExpectWrittenAs( CORE::CVariant( false ), "false", covered );
+
+            const Int32 days = 19000;
+            ExpectBothOrdersWrittenAs( RawVariant( &days, sizeof( days ), GUCEF_DATATYPE_LE_DATE_IN_DAYS_SINCE_UNIX_EPOCH ), "\"2022-01-08\"", covered );
+            const Int64 micros = 1700000000123456LL;
+            ExpectBothOrdersWrittenAs( RawVariant( &micros, sizeof( micros ), GUCEF_DATATYPE_LE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH ), "\"2023-11-14T22:13:20.123456Z\"", covered );
+            const Int64 ticks = 1700000000123LL;
+            ExpectBothOrdersWrittenAs( RawVariant( &ticks, sizeof( ticks ), GUCEF_DATATYPE_LE_TIMESTAMP_IN_NANOS_SINCE_UNIX_EPOCH ), "\"1700000000123\"", covered );
+            ExpectBothOrdersWrittenAs( RawVariant( &ticks, sizeof( ticks ), GUCEF_DATATYPE_LE_TIMESTAMP_IN_SECS_SINCE_UNIX_EPOCH ), "\"1700000000123\"", covered );
+            ExpectBothOrdersWrittenAs( RawVariant( &ticks, sizeof( ticks ), GUCEF_DATATYPE_LE_TIMESTAMP_IN_MS_SINCE_UNIX_EPOCH ), "\"1700000000123\"", covered );
+
+            ExpectWrittenAs( CORE::CVariant( CORE::CAsciiString( "ascii" ) ), "\"ascii\"", covered );
+            ExpectWrittenAs( CORE::CVariant( "utf8 \xC3\xA9" ), "\"utf8 \xC3\xA9\"", covered );
+            ExpectWrittenAs( RawVariant( "2026-01-02", 11, GUCEF_DATATYPE_DATETIME_ISO8601_ASCII_STRING ), "\"2026-01-02\"", covered );
+            ExpectWrittenAs( RawVariant( "2026-01-03", 11, GUCEF_DATATYPE_DATETIME_ISO8601_UTF8_STRING ), "\"2026-01-03\"", covered );
+
+            // e acute, the euro sign and a code point outside the basic multilingual plane (a surrogate pair in UTF-16)
+            const UInt16 utf16[] = { 'h', 0x00E9, 0x20AC, 0xD83D, 0xDE00, 0 };
+            const UInt32 utf32[] = { 'h', 0x00E9, 0x20AC, 0x1F600, 0 };
+            const CORE::CString wideAsUtf8( "\"h\xC3\xA9\xE2\x82\xAC\xF0\x9F\x98\x80\"" );
+            ExpectBothOrdersWrittenAs( RawVariant( utf16, sizeof( utf16 ), GUCEF_DATATYPE_UTF16_STRING ), wideAsUtf8, covered );
+            ExpectBothOrdersWrittenAs( RawVariant( utf32, sizeof( utf32 ), GUCEF_DATATYPE_UTF32_STRING ), wideAsUtf8, covered );
+            ExpectBothOrdersWrittenAs( RawVariant( utf16, 0, GUCEF_DATATYPE_UTF16_STRING ), "\"\"", covered );
+
+            ExpectWrittenAs( RawVariant( "TRUE", 5, GUCEF_DATATYPE_BOOLEAN_ASCII_STRING ), "true", covered );
+            ExpectWrittenAs( RawVariant( "false", 6, GUCEF_DATATYPE_BOOLEAN_UTF8_STRING ), "false", covered );
+            // text that does not name a boolean is kept as text, an empty one has no data at all
+            ExpectWrittenAs( RawVariant( "yes", 4, GUCEF_DATATYPE_BOOLEAN_UTF8_STRING ), "\"yes\"", covered );
+            ExpectWrittenAs( RawVariant( GUCEF_NULL, 0, GUCEF_DATATYPE_BOOLEAN_ASCII_STRING ), "\"\"", covered );
+
+            ExpectBothOrdersWrittenAs( CORE::CVariant( CORE::TInt32Fraction( -1, 3 ) ), "\"-1/3\"", covered );
+            ExpectBothOrdersWrittenAs( CORE::CVariant( CORE::TUInt32Fraction( 4000000000U, 3 ) ), "\"4000000000/3\"", covered );
+            ExpectBothOrdersWrittenAs( CORE::CVariant( CORE::TInt64Fraction( -9007199254740993LL, 7 ) ), "\"-9007199254740993/7\"", covered );
+            ExpectBothOrdersWrittenAs( CORE::CVariant( CORE::TUInt64Fraction( 18446744073709551615ULL, 7 ) ), "\"18446744073709551615/7\"", covered );
+            ExpectBothOrdersWrittenAs( CORE::CVariant( CORE::TInt64Int32Fraction( -9007199254740993LL, 5 ) ), "\"-9007199254740993/5\"", covered );
+            ExpectBothOrdersWrittenAs( CORE::CVariant( CORE::TUInt64UInt32Fraction( 9007199254740993ULL, 5 ) ), "\"9007199254740993/5\"", covered );
+            ExpectBothOrdersWrittenAs( CORE::CVariant( CORE::CDecimal::Parse( "-12.50" ) ), "\"-12.50\"", covered );
+
+            // every byte value: the encoding takes the bytes as unsigned
+            UInt8 bytes[ 256 ];
+            for ( int i = 0; i < 256; ++i )
+                bytes[ i ] = (UInt8) ( 255 - i );
+            const CORE::CString base64 = CORE::Base64Encode( bytes, sizeof( bytes ) );
+            ExpectWrittenAs( RawVariant( bytes, sizeof( bytes ), GUCEF_DATATYPE_BINARY_BLOB ), CORE::CString( "\"" ) + base64 + "\"", covered );
+            ExpectWrittenAs( RawVariant( bytes, 2, GUCEF_DATATYPE_BINARY_BLOB ), CORE::CString( "\"" ) + CORE::Base64Encode( bytes, 2 ) + "\"", covered );
+            ExpectWrittenAs( RawVariant( bytes, 0, GUCEF_DATATYPE_BINARY_BLOB ), "\"\"", covered );
+            ExpectWrittenAs( RawVariant( bytes, GUCEF_VARIANT_BSOB_SIZE, GUCEF_DATATYPE_BINARY_BSOB ), CORE::CString( "\"" ) + CORE::Base64Encode( bytes, GUCEF_VARIANT_BSOB_SIZE ) + "\"", covered );
+
+            // an address means nothing outside the process, there is no value to write
+            int something = 0;
+            void* address = &something;
+            ExpectWrittenAs( CORE::CVariant( address ), "null", covered );
+            ExpectWrittenAs( RawVariant( &address, sizeof( address ), GUCEF_DATATYPE_CONST_DATA_MEMORY_ADDRESS ), "null", covered );
+            ExpectWrittenAs( RawVariant( &address, sizeof( address ), GUCEF_DATATYPE_FUNCTION_MEMORY_ADDRESS ), "null", covered );
+
+            ExpectWrittenAs( RawVariant( GUCEF_NULL, 0, GUCEF_DATATYPE_NULL ), "null", covered );
+            ExpectWrittenAs( RawVariant( GUCEF_NULL, 0, GUCEF_DATATYPE_NIL ), "null", covered );
+            ExpectWrittenAs( RawVariant( GUCEF_NULL, 0, GUCEF_DATATYPE_VOID ), "null", covered );
+            ExpectWrittenAs( CORE::CVariant(), "\"\"", covered );
+
+            // every type id a variant can hold is in the list above
+            const UInt8 zeros[ 32 ] = { 0 };
+            for ( int id = 0; id < 256; ++id )
+            {
+                CORE::CVariant any;
+                if ( any.Set( zeros, 16, (UInt8) id ) || any.Set( zeros, GUCEF_VARIANT_BSOB_SIZE, (UInt8) id ) )
+                {
+                    if ( !covered[ id ] )
+                    {
+                        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "JsonVariantType: type id " << id << " has no expected text" );
+                    }
+                    ASSERT_TRUE( covered[ id ] );
+                }
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "JSON writer: floating point values that are not finite are written as text, the document stays valid" )
+        try
+        {
+            const Float64 zero = 0.0;
+            const Float64 infinity = 1.0 / zero;
+            const Float64 notANumber = zero / zero;
+
+            CORE::CDataNode tree( "root" );
+            tree.SetAttribute( "a", CORE::CVariant( infinity ) );
+            tree.SetAttribute( "b", CORE::CVariant( -infinity ) );
+            tree.SetAttribute( "c", CORE::CVariant( (Float32) notANumber ) );
+
+            CORE::CDataNode again;
+            CORE::CString text;
+            ASSERT_TRUE( RoundTrip( tree, again, text ) );
+            ASSERT_TRUE( HasMember( text, "\"a\":\"Infinity\"" ) );
+            ASSERT_TRUE( HasMember( text, "\"b\":\"-Infinity\"" ) );
+            ASSERT_TRUE( HasMember( text, "\"c\":\"NaN\"" ) );
+            ASSERT_TRUE( infinity == again.GetAttributeValue( "a" ).AsFloat64() );
+            ASSERT_TRUE( -infinity == again.GetAttributeValue( "b" ).AsFloat64() );
+            const Float64 c = again.GetAttributeValue( "c" ).AsFloat64();
+            ASSERT_TRUE( c != c );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "JSON writer: a typed node without a value is written with its name, not with the memory of its name" )
+        try
+        {
+            const int nodeTypes[ 4 ] = { GUCEF_DATATYPE_INT32, GUCEF_DATATYPE_FLOAT64, GUCEF_DATATYPE_BOOLEAN_INT32, GUCEF_DATATYPE_UTF8_STRING };
+            for ( int i = 0; i < 4; ++i )
+            {
+                CORE::CDataNode tree( "root" );
+                tree.AddChild( "first", nodeTypes[ i ] );
+                tree.AddChild( "second", nodeTypes[ i ] );
+                CORE::CString text;
+                ASSERT_TRUE( WriteJsonTestText( tree, text ) );
+                ASSERT_TRUE( TextHas( text, "\"first\"" ) );
+                ASSERT_TRUE( TextHas( text, "\"second\"" ) );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformJsonDataNodeFidelityTests( void )
 {GUCEF_TRACE;
@@ -1107,6 +1366,7 @@ PerformJsonDataNodeFidelityTests( void )
     PerformStructureTests();
     PerformEscapeTests();
     PerformParserBoundsTests();
+    PerformVariantTypeTests();
 }
 
 /*-------------------------------------------------------------------------*/

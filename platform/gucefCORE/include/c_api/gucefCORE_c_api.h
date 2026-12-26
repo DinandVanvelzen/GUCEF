@@ -74,6 +74,26 @@ typedef void ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TGucefCoreCApi_AddPluginDir ) ( con
 typedef int ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TGucefCoreCApi_LoadPlugin ) ( const char* pluginPath, const char* pluginType, const char* groupName, int argc, char** argv ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
 typedef int ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TGucefCoreCApi_LoadConfig ) ( const char* configPath, const char* dataCodec ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
 
+/**
+ *  Checks that the bytes are one strictly valid JSON document (RFC 8259) in UTF-8 without a byte order mark
+ *  See CJsonSyntaxValidator
+ *
+ *  @param maxNestingDepth how deep objects and arrays may nest
+ *  @param errorText buffer that receives the null terminated reason of a refusal, can be NULL
+ *  @param errorTextSize size of the buffer in bytes, a longer reason is cut
+ *  @return 1 for a valid document, 0 for any other
+ */
+typedef int ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TGucefCoreCApi_IsValidJson ) ( const char* text, GUCEF_NS_FOR_BUILDINS UInt32 byteCount, GUCEF_NS_FOR_BUILDINS UInt32 maxNestingDepth, char* errorText, GUCEF_NS_FOR_BUILDINS UInt32 errorTextSize ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+
+/**
+ *  Strictly decodes the UTF-8 sequence at the start of the bytes
+ *  See CUtf8String::TryDecodeCodepoint
+ *
+ *  @param codePoint receives the code point, can be NULL
+ *  @return the number of bytes of the sequence, 0 when the bytes do not start with a valid one
+ */
+typedef GUCEF_NS_FOR_BUILDINS UInt32 ( GUCEF_PLUGIN_CALLSPEC_PREFIX *TGucefCoreCApi_DecodeUtf8 ) ( const char* bytes, GUCEF_NS_FOR_BUILDINS UInt32 byteCount, GUCEF_NS_FOR_BUILDINS UInt32* codePoint ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+
 /*-------------------------------------------------------------------------*/
 
 /**
@@ -87,6 +107,8 @@ struct SGucefCoreCApi
     TGucefCoreCApi_AddPluginDir AddPluginDir;
     TGucefCoreCApi_LoadPlugin LoadPlugin;
     TGucefCoreCApi_LoadConfig LoadConfig;
+    TGucefCoreCApi_IsValidJson IsValidJson;
+    TGucefCoreCApi_DecodeUtf8 DecodeUtf8;
 };
 typedef struct SGucefCoreCApi TGucefCoreCApi;
 

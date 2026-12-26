@@ -150,6 +150,8 @@ class GUCEF_CORE_PUBLIC_CPP CProgressReportingIOAccess : public CIOAccess
 
     virtual void Flush( void ) GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual bool HasWriteError( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
     /** a clone wraps the same access object and observer, with its own counters */
     virtual CICloneable* Clone( void ) const GUCEF_VIRTUAL_OVERRIDE;
 

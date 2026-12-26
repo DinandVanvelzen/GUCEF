@@ -347,7 +347,14 @@ json_value * json_parse_ex (json_settings * settings,
                         uc_b2 = (uc_b3 << 4) | uc_b4;
                         uchar2 = (uc_b1 << 8) | uc_b2;
                         
-                        uchar = 0x010000 | ((uchar & 0x3FF) << 10) | (uchar2 & 0x3FF);
+                        /* DV edit: the offset is added, with | a character whose offset has bit 16 set came out as another one
+                           (fixed upstream in the same way), and half a pair is refused (upstream takes it) */
+                        if ((uchar & 0xFC00) != 0xD800 || (uchar2 & 0xFC00) != 0xDC00)
+                        {
+                            sprintf (error, "Invalid surrogate pair (at %d:%d)", line_and_col);
+                            goto e_failed;
+                        }
+                        uchar = 0x010000 + (((uchar & 0x3FF) << 10) | (uchar2 & 0x3FF));
                     }
 
                     if (sizeof (json_char) >= sizeof (json_uchar) || (uchar <= 0x7F))

@@ -24,6 +24,10 @@
 
 #include <stdlib.h>     /* memory management */
 #include <stdio.h>      /* standard I/O utils */
+#include <string.h>     /* standard string utils */
+#include <ctype.h>      /* character classification */
+#include <math.h>       /* floor, fabs */
+#include <limits>
 #include <memory>
 #include <string>
 #include <iostream>
@@ -1679,24 +1683,26 @@ DSTOREPLUG_Dest_File_Open( void** plugdata    ,
 
 /*---------------------------------------------------------------------------*/
 
-void GUCEF_PLUGIN_CALLSPEC_PREFIX
+UInt32 GUCEF_PLUGIN_CALLSPEC_PREFIX
 DSTOREPLUG_Dest_File_Close( void** plugdata  ,
                             void** codecdata ,
                             void** filedata  ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL == filedata || GUCEF_NULL == *filedata )
-        return;
+        return 0;
 
     CResourceWritingInfo* writingInfo = static_cast< CResourceWritingInfo* >( *filedata );
 
-    if ( !writingInfo->SerializeToOutput() )
+    const bool isWritten = writingInfo->SerializeToOutput();
+    if ( !isWritten )
     {
         GUCEF_C_ERROR_LOG( g_libApi, GUCEF_LOGLEVEL_NORMAL, "DSTOREPLUG_Dest_File_Close: Failed to serialize message to output" );
     }
 
     GUCEF_DELETE writingInfo;
     *filedata = GUCEF_NULL;
+    return isWritten ? 1 : 0;
 }
 
 /*---------------------------------------------------------------------------*/
@@ -1926,10 +1932,15 @@ DSTOREPLUG_Store_Node_Att( void** plugdata              ,
                 keyVar.union_data.heap_data.heap_data_size = static_cast< UInt32 >( strlen( attname ) );
                 keyVar.union_data.heap_data.union_data.const_char_heap_data = attname;
                 
-                // Set the key field in the MapEntry message
-                writingInfo->SetFieldFromVariant( mapEntryMsg, keyField, &keyVar );
-                // Set the value field in the MapEntry message
-                writingInfo->SetFieldFromVariant( mapEntryMsg, valueField, attvalue );
+                // Set the key field and the value field in the MapEntry message
+                const bool isComplete = writingInfo->SetFieldFromVariant( mapEntryMsg, keyField, &keyVar ) &&
+                                        writingInfo->SetFieldFromVariant( mapEntryMsg, valueField, attvalue );
+                if ( !isComplete )
+                {
+                    // an entry without its key or value would stand for a key or value nobody gave
+                    reflection->RemoveLast( currentMsg, ctx.fieldDesc );
+                    return;
+                }
                 
                 // Track that we've set this map field
                 writingInfo->TrackMessageField( currentMsg, ctx.fieldDesc );

@@ -103,7 +103,8 @@ CDataStoreBinaryCodec::StoreDataTree( const CDataNode* tree   ,
     {
         if ( file->Write( buffer ) == bytesWritten )
         {
-            return true;
+            file->Flush();
+            return !file->HasWriteError();
         }
     } 
     return false;

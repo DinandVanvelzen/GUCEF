@@ -54,6 +54,9 @@ class GUCEF_CORE_PUBLIC_CPP CStdCodecPluginManager : public CPluginManager
     public:
 
     static const CEvent StdCodecRegisteredEvent;
+    /** The codecs of a plugin are about to be taken out: a plugin with a codec which is still held stays registered,
+        so whoever holds one lets go of it now. StdCodecUnregisteredEvent follows, also when the plugin stays */
+    static const CEvent StdCodecUnregisterStartedEvent;
     static const CEvent StdCodecUnregisteredEvent;
 
     static void RegisterEvents( void );

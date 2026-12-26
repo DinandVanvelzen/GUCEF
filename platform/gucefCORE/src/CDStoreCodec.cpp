@@ -107,7 +107,9 @@ CDStoreCodec::StoreDataTree( const CDataNode* tree   ,
     CFileAccess access( filename, "wb" );
     if ( access.IsValid() )
     {
-        return StoreDataTree( tree, &access );
+        const bool isStored = StoreDataTree( tree, &access );
+        access.Close();
+        return isStored && !access.HasWriteError();
     }
     return false;
 }

@@ -162,6 +162,8 @@ class GUCEF_CORE_PUBLIC_CPP CRollingFileAccess : public CIOAccess
 
     virtual void Flush( void ) GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual bool HasWriteError( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
     virtual CICloneable* Clone( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     bool SetFileToUse( const CString& filename          ,

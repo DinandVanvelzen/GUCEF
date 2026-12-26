@@ -178,6 +178,8 @@ class GUCEF_CORE_PUBLIC_CPP CFileAccess : public CIOAccess
 
     virtual void Flush( void ) GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual bool HasWriteError( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
     /**
      *  Flushes all buffered data and asks the O/S to write it through to the storage device.
      *  Unlike Flush() this survives a power loss or O/S crash once it returns true.
@@ -197,12 +199,15 @@ class GUCEF_CORE_PUBLIC_CPP CFileAccess : public CIOAccess
 
     private:
 
+    void CloseStream( void );
+
     bool _writeable;
     bool _readable;
     CString m_mode;
     FILE* m_file;
     CString m_filename;
     UInt64 _size;
+    bool m_hasWriteError;
 };
 
 /*-------------------------------------------------------------------------*/

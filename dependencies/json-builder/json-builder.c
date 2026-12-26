@@ -44,13 +44,19 @@
  * Doubles are now written as the shortest of %.15g, %.16g and %.17g that reads back bit-identical with strtod (what
  * JavaScript, Python and serde_json produce). The read-back check parses the text as sprintf wrote it, before the
  * ',' -> '.' locale fix of the serializer, so it is safe for a locale that uses ',' as decimal separator.
- * Non-finite values keep the previous behaviour: sprintf writes "inf", "-inf", "nan" or "-nan", which is not valid
- * JSON (the serializer appends ".0" to those as before).
+ * A value that is not finite is written as null: JSON has no text for it.
  * Returns the length of the text in 'buf', which must hold at least 32 bytes (the longest is "-1.7976931348623157e+308").
  */
 static int dbl_to_shortest_text (char * buf, double value)
 {
    int precision;
+
+   /* not finite: the difference of an infinity or a NaN with itself is a NaN */
+   if (value - value != 0.0)
+   {
+      strcpy (buf, "null");
+      return 4;
+   }
 
    for (precision = 15; precision <= 17; ++ precision)
    {
@@ -504,7 +510,8 @@ static size_t measure_string (unsigned int length,
 
       default:
 
-         ++ measured_length;
+         /* DV edit: the other control characters are written as \u00xx */
+         measured_length += (unsigned char) c < 0x20 ? 6 : 1;
          break;
       };
    };
@@ -539,6 +546,17 @@ static size_t serialize_string (json_char * buf,
       case '\t':  PRINT_ESCAPED ('t');   continue;
 
       default:
+
+         /* DV edit: JSON allows no raw control character in a string, one without a short form is written as \u00xx */
+         if ((unsigned char) c < 0x20)
+         {
+            PRINT_ESCAPED ('u');
+            *buf ++ = '0';
+            *buf ++ = '0';
+            *buf ++ = "0123456789abcdef" [(unsigned char) c >> 4];
+            *buf ++ = "0123456789abcdef" [(unsigned char) c & 0x0f];
+            continue;
+         }
 
          *buf ++ = c;
          break;
@@ -917,7 +935,7 @@ void json_serialize_ex (json_char * buf, json_value * value, json_serialize_opts
             {
                *dot = '.';
             }
-            else if (!strchr (ptr, '.') && !strchr (ptr, 'e'))
+            else if (value->u.dbl - value->u.dbl == 0.0 && !strchr (ptr, '.') && !strchr (ptr, 'e'))
             {
                *buf ++ = '.';
                *buf ++ = '0';

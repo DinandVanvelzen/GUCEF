@@ -503,6 +503,15 @@ CRollingFileAccess::Flush( void )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CRollingFileAccess::HasWriteError( void ) const
+{GUCEF_TRACE;
+
+    return m_currentFile.HasWriteError();
+}
+
+/*-------------------------------------------------------------------------*/
+
 CICloneable*
 CRollingFileAccess::Clone( void ) const
 {GUCEF_TRACE;
