@@ -22,6 +22,8 @@ dependencies/jpcy/xatlas/source/*
 dependencies/libogg/*
 dependencies/libsquish/*
 dependencies/libvorbis/*
+dependencies/libvpx/*
+dependencies/libwebm/*
 dependencies/meshoptimizer/include/*
 dependencies/opus/*
 dependencies/opusfile/*
@@ -59,4 +61,5 @@ plugins/SHARED/pluginglueOGRE/include//*
 plugins/SHARED/pluginglueOGRE/src//*
 plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/SHARED/pluginglueOGRENEXT/*
+plugins/VIDEO/videocodecpluginWEBM/*
 tools/AssetConverterLib/include/*

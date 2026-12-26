@@ -217,6 +217,9 @@ filter "MSWIN"
   include( "tests/gucefVIDEO_TestApp" )
 
 filter "OSX"
+  include( "dependencies/libvpx" )
+  include( "dependencies/libwebm" )
+  include( "dependencies/opus" )
   include( "platform/gucefAUDIO" )
   include( "platform/gucefCORE" )
   include( "platform/gucefIMAGE" )
@@ -224,6 +227,7 @@ filter "OSX"
   include( "platform/gucefMT" )
   include( "platform/gucefVIDEO" )
   include( "plugins/VIDEO/videocodecpluginSMK" )
+  include( "plugins/VIDEO/videocodecpluginWEBM" )
   include( "tests/gucefVIDEO_TestApp" )
 
 filter "WIN32"

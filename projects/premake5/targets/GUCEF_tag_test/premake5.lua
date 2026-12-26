@@ -859,6 +859,8 @@ filter "OSX"
   include( "dependencies/OgreNext/RenderSystems/NULL" )
   include( "dependencies/libogg" )
   include( "dependencies/libvorbis" )
+  include( "dependencies/libvpx" )
+  include( "dependencies/libwebm" )
   include( "dependencies/opus" )
   include( "dependencies/opusfile" )
   include( "dependencies/zlib" )
@@ -873,6 +875,7 @@ filter "OSX"
   include( "plugins/OGRENEXT/OgreNextPlugin_GucefVFS" )
   include( "plugins/SHARED/pluginglueOGRE" )
   include( "plugins/SHARED/pluginglueOGRENEXT" )
+  include( "plugins/VIDEO/videocodecpluginWEBM" )
   include( "tests/guidriverOgreNext_TestApp" )
   include( "tests/pluginglueOGRENEXT_TestApp" )
 

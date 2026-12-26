@@ -17,6 +17,8 @@ dependencies/OgreNext/RenderSystems/NULL/*
 dependencies/OgreNext/include/*
 dependencies/libogg/*
 dependencies/libvorbis/*
+dependencies/libvpx/*
+dependencies/libwebm/*
 dependencies/opus/*
 dependencies/opusfile/*
 dependencies/rapidjson/include/*
@@ -52,6 +54,7 @@ plugins/OGRENEXT/OgreNextPlugin_GucefVFS/*
 plugins/SHARED/pluginglueOGRE/*
 plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/SHARED/pluginglueOGRENEXT/*
+plugins/VIDEO/videocodecpluginWEBM/*
 tests/guidriverOgreNext_TestApp/*
 tests/pluginglueOGRENEXT_TestApp/*
 tests/pluginglueOGRE_TestApp/src/common//*

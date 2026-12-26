@@ -105,6 +105,29 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
   source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
 
+elseif (OSX)
+  set( PLATFORM_HEADER_FILES 
+    common/webmids.h
+    mkvmuxer/mkvmuxer.h
+    mkvmuxer/mkvmuxertypes.h
+    mkvmuxer/mkvmuxerutil.h
+    mkvmuxer/mkvwriter.h
+    mkvparser/mkvparser.h
+  )
+
+  set( PLATFORM_HEADER_INSTALL "OSX" )
+  source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
+
+  set( PLATFORM_SOURCE_FILES 
+    mkvmuxer/mkvmuxer.cc
+    mkvmuxer/mkvmuxerutil.cc
+    mkvmuxer/mkvwriter.cc
+    mkvparser/mkvparser.cc
+  )
+
+  set( PLATFORM_SOURCE_INSTALL "OSX" )
+  source_group( "Platform Source Files" FILES ${PLATFORM_SOURCE_FILES} )
+
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     common/webmids.h
@@ -169,6 +192,9 @@ endif( LINUX32 )
 if ( LINUX64 )
   set( MODULE_MIN_CPP_STANDARD 11 )
 endif( LINUX64 )
+if ( OSX )
+  set( MODULE_MIN_CPP_STANDARD 11 )
+endif( OSX )
 if ( WIN32 )
   set( MODULE_MIN_CPP_STANDARD 11 )
 endif( WIN32 )
@@ -190,6 +216,8 @@ elseif( LINUX32 )
   set( MODULE_NAME "libwebm" )
 elseif( LINUX64 )
   set( MODULE_NAME "libwebm" )
+elseif( OSX )
+  set( MODULE_NAME "libwebm" )
 elseif( WIN32 )
   set( MODULE_NAME "libwebm" )
 elseif( WIN64 )
@@ -202,6 +230,8 @@ elseif( ANDROID64 )
 elseif( LINUX32 )
   add_library( ${MODULE_NAME} STATIC ${ALL_FILES} )
 elseif( LINUX64 )
+  add_library( ${MODULE_NAME} STATIC ${ALL_FILES} )
+elseif( OSX )
   add_library( ${MODULE_NAME} STATIC ${ALL_FILES} )
 elseif( WIN32 )
   add_library( ${MODULE_NAME} STATIC ${ALL_FILES} )
@@ -240,6 +270,14 @@ if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clan
   target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-O2> )
 endif()
 endif( LINUX64 )
+
+if ( OSX )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_NAME=libwebm;MODULE_SEMVER=1_0_0_31" )
+target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_11 )
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-O2> )
+endif()
+endif( OSX )
 
 if ( WIN32 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_NAME=libwebm;MODULE_SEMVER=1_0_0_31" )
@@ -272,6 +310,10 @@ endif( LINUX32 )
 if ( LINUX64 )
   include_directories( . common mkvmuxer mkvparser )
 endif( LINUX64 )
+
+if ( OSX )
+  include_directories( . common mkvmuxer mkvparser )
+endif( OSX )
 
 if ( WIN32 )
   include_directories( . common mkvmuxer mkvparser )
@@ -294,6 +336,9 @@ endif( LINUX32 )
 if ( LINUX64 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS common mkvmuxer mkvparser )
 endif( LINUX64 )
+if ( OSX )
+  GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS common mkvmuxer mkvparser )
+endif( OSX )
 if ( WIN32 )
   GUCEF_module_usage( ${MODULE_NAME} INCLUDE_DIRS common mkvmuxer mkvparser )
 endif( WIN32 )
@@ -315,6 +360,8 @@ GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX32)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (LINUX64)
+GUCEF_config_lib( ${MODULE_NAME} )
+elseif (OSX)
 GUCEF_config_lib( ${MODULE_NAME} )
 elseif (WIN32)
 GUCEF_config_lib( ${MODULE_NAME} )

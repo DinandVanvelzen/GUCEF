@@ -24,6 +24,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "libwebm" )
 
+configuration( { "OSX" } )
+  project( "libwebm" )
+
 configuration( { "WIN32" } )
   project( "libwebm" )
 
@@ -48,6 +51,9 @@ language( "C" )
 configuration( { "LINUX64" } )
 language( "C" )
 
+configuration( { "OSX" } )
+language( "C" )
+
 configuration( { "WIN32" } )
 language( "C" )
 
@@ -74,6 +80,11 @@ configuration( { "LINUX64" } )
 
 configuration( { "LINUX64" } )
 kind( "StaticLib" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
+kind( "StaticLib" )
 configuration( { "WIN32" } )
 
 
@@ -102,6 +113,10 @@ configuration( { "LINUX64" } )
 defines( { "MODULE_NAME=libwebm", "MODULE_SEMVER=1_0_0_31" } )
 
 
+configuration( { "OSX" } )
+defines( { "MODULE_NAME=libwebm", "MODULE_SEMVER=1_0_0_31" } )
+
+
 configuration( { "WIN32" } )
 defines( { "MODULE_NAME=libwebm", "MODULE_SEMVER=1_0_0_31" } )
 
@@ -194,6 +209,27 @@ configuration( { "LINUX64" } )
 
 
 
+configuration( { "OSX" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "common/webmids.h",
+      "mkvmuxer/mkvmuxer.h",
+      "mkvmuxer/mkvmuxertypes.h",
+      "mkvmuxer/mkvmuxerutil.h",
+      "mkvmuxer/mkvwriter.h",
+      "mkvparser/mkvparser.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "mkvmuxer/mkvmuxer.cc",
+      "mkvmuxer/mkvmuxerutil.cc",
+      "mkvmuxer/mkvwriter.cc",
+      "mkvparser/mkvparser.cc"
+    } )
+
+
+
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
@@ -245,6 +281,9 @@ configuration( { "LINUX32" } )
 includedirs( { ".", "common", "mkvmuxer", "mkvparser" } )
 
 configuration( { "LINUX64" } )
+includedirs( { ".", "common", "mkvmuxer", "mkvparser" } )
+
+configuration( { "OSX" } )
 includedirs( { ".", "common", "mkvmuxer", "mkvparser" } )
 
 configuration( { "WIN32" } )

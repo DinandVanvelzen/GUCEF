@@ -24,6 +24,9 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
   project( "videocodecpluginWEBM" )
 
+configuration( { "OSX" } )
+  project( "videocodecpluginWEBM" )
+
 configuration( { "WIN32" } )
   project( "videocodecpluginWEBM" )
 
@@ -51,6 +54,9 @@ language( "C++" )
 configuration( { "LINUX64" } )
 language( "C++" )
 
+configuration( { "OSX" } )
+language( "C++" )
+
 configuration( { "WIN32" } )
 language( "C++" )
 
@@ -77,6 +83,11 @@ configuration( { "LINUX64" } )
 
 configuration( { "LINUX64" } )
 kind( "SharedLib" )
+configuration( { "OSX" } )
+
+
+configuration( { "OSX" } )
+kind( "SharedLib" )
 configuration( { "WIN32" } )
 
 
@@ -128,6 +139,16 @@ links( { "libvpx", "libwebm", "opus" } )
 configuration( { "LINUX64" } )
 defines( { "GUCEF_VIDEOCODECPLUGIN_WEBM_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=videocodecpluginWEBM", "MODULE_SEMVER=0_1_0_0" } )
 
+configuration( { "OSX" } )
+links( { "gucefAUDIO", "gucefCORE", "gucefMT", "gucefVIDEO", "libvpx", "libwebm", "opus" } )
+
+configuration( { "OSX" } )
+links( { "libvpx", "libwebm", "opus" } )
+
+
+configuration( { "OSX" } )
+defines( { "GUCEF_VIDEOCODECPLUGIN_WEBM_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=videocodecpluginWEBM", "MODULE_SEMVER=0_1_0_0" } )
+
 configuration( { "WIN32" } )
 links( { "gucefAUDIO", "gucefCORE", "gucefMT", "gucefVIDEO", "libvpx", "libwebm", "opus" } )
 
@@ -189,6 +210,19 @@ configuration( { "LINUX32" } )
 
 
 configuration( { "LINUX64" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "include/videocodecpluginWEBM.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "src/videocodecpluginWEBM.cpp"
+    } )
+
+
+
+configuration( { "OSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/videocodecpluginWEBM.h"
@@ -240,6 +274,9 @@ includedirs( { "../../../dependencies/libvpx/.", "../../../dependencies/libvpx/g
 
 configuration( { "LINUX64" } )
 includedirs( { "../../../dependencies/libvpx/.", "../../../dependencies/libvpx/generated", "../../../dependencies/libvpx/vp8/common", "../../../dependencies/libvpx/vp8/decoder", "../../../dependencies/libvpx/vp9", "../../../dependencies/libvpx/vp9/common", "../../../dependencies/libvpx/vp9/decoder", "../../../dependencies/libvpx/vp9/encoder", "../../../dependencies/libvpx/vpx", "../../../dependencies/libvpx/vpx/internal", "../../../dependencies/libvpx/vpx_dsp", "../../../dependencies/libvpx/vpx_mem", "../../../dependencies/libvpx/vpx_mem/include", "../../../dependencies/libvpx/vpx_ports", "../../../dependencies/libvpx/vpx_scale", "../../../dependencies/libvpx/vpx_util", "../../../dependencies/libwebm/.", "../../../dependencies/libwebm/common", "../../../dependencies/libwebm/mkvmuxer", "../../../dependencies/libwebm/mkvparser", "../../../dependencies/opus/.", "../../../dependencies/opus/celt", "../../../dependencies/opus/celt/arm", "../../../dependencies/opus/celt/mips", "../../../dependencies/opus/celt/x86", "../../../dependencies/opus/include", "../../../dependencies/opus/silk", "../../../dependencies/opus/silk/arm", "../../../dependencies/opus/silk/fixed", "../../../dependencies/opus/silk/fixed/arm", "../../../dependencies/opus/silk/fixed/mips", "../../../dependencies/opus/silk/float", "../../../dependencies/opus/silk/mips", "../../../dependencies/opus/silk/x86", "../../../dependencies/opus/src", "../../../platform/gucefCORE/include/linux", "include" } )
+
+configuration( { "OSX" } )
+includedirs( { "../../../dependencies/libvpx/.", "../../../dependencies/libvpx/generated", "../../../dependencies/libvpx/vp8/common", "../../../dependencies/libvpx/vp8/decoder", "../../../dependencies/libvpx/vp9", "../../../dependencies/libvpx/vp9/common", "../../../dependencies/libvpx/vp9/decoder", "../../../dependencies/libvpx/vp9/encoder", "../../../dependencies/libvpx/vpx", "../../../dependencies/libvpx/vpx/internal", "../../../dependencies/libvpx/vpx_dsp", "../../../dependencies/libvpx/vpx_mem", "../../../dependencies/libvpx/vpx_mem/include", "../../../dependencies/libvpx/vpx_ports", "../../../dependencies/libvpx/vpx_scale", "../../../dependencies/libvpx/vpx_util", "../../../dependencies/libwebm/.", "../../../dependencies/libwebm/common", "../../../dependencies/libwebm/mkvmuxer", "../../../dependencies/libwebm/mkvparser", "../../../dependencies/opus/.", "../../../dependencies/opus/celt", "../../../dependencies/opus/celt/arm", "../../../dependencies/opus/celt/mips", "../../../dependencies/opus/celt/x86", "../../../dependencies/opus/include", "../../../dependencies/opus/silk", "../../../dependencies/opus/silk/arm", "../../../dependencies/opus/silk/fixed", "../../../dependencies/opus/silk/fixed/arm", "../../../dependencies/opus/silk/fixed/mips", "../../../dependencies/opus/silk/float", "../../../dependencies/opus/silk/mips", "../../../dependencies/opus/silk/x86", "../../../dependencies/opus/src", "../../../platform/gucefCORE/src/osx", "include" } )
 
 configuration( { "WIN32" } )
 includedirs( { "../../../dependencies/libvpx/.", "../../../dependencies/libvpx/generated", "../../../dependencies/libvpx/vp8/common", "../../../dependencies/libvpx/vp8/decoder", "../../../dependencies/libvpx/vp9", "../../../dependencies/libvpx/vp9/common", "../../../dependencies/libvpx/vp9/decoder", "../../../dependencies/libvpx/vp9/encoder", "../../../dependencies/libvpx/vpx", "../../../dependencies/libvpx/vpx/internal", "../../../dependencies/libvpx/vpx_dsp", "../../../dependencies/libvpx/vpx_mem", "../../../dependencies/libvpx/vpx_mem/include", "../../../dependencies/libvpx/vpx_ports", "../../../dependencies/libvpx/vpx_scale", "../../../dependencies/libvpx/vpx_util", "../../../dependencies/libwebm/.", "../../../dependencies/libwebm/common", "../../../dependencies/libwebm/mkvmuxer", "../../../dependencies/libwebm/mkvparser", "../../../dependencies/opus/.", "../../../dependencies/opus/celt", "../../../dependencies/opus/celt/arm", "../../../dependencies/opus/celt/mips", "../../../dependencies/opus/celt/x86", "../../../dependencies/opus/include", "../../../dependencies/opus/silk", "../../../dependencies/opus/silk/arm", "../../../dependencies/opus/silk/fixed", "../../../dependencies/opus/silk/fixed/arm", "../../../dependencies/opus/silk/fixed/mips", "../../../dependencies/opus/silk/float", "../../../dependencies/opus/silk/mips", "../../../dependencies/opus/silk/x86", "../../../dependencies/opus/src", "../../../platform/gucefCORE/include/mswin", "../../../platform/gucefMT/include/mswin", "include" } )

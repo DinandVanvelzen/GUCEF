@@ -31,8 +31,10 @@ dependencies/jpcy/xatlas/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/libarchive/*
+dependencies/libjpeg/*
 dependencies/libparsifal/*
 dependencies/librdkafka/*
+dependencies/libwebp/*
 dependencies/libyaml/*
 dependencies/lz4/lz4/*
 dependencies/meshoptimizer/*

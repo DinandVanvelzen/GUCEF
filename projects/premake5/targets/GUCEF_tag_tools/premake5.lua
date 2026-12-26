@@ -463,6 +463,8 @@ filter "OSX"
   include( "dependencies/libogg" )
   include( "dependencies/libsquish" )
   include( "dependencies/libvorbis" )
+  include( "dependencies/libvpx" )
+  include( "dependencies/libwebm" )
   include( "dependencies/opus" )
   include( "dependencies/opusfile" )
   include( "dependencies/zlib" )
@@ -473,6 +475,7 @@ filter "OSX"
   include( "plugins/IMAGE/imgcompresspluginETCPAK" )
   include( "plugins/IMAGE/imgcompresspluginSQUISH" )
   include( "plugins/SHARED/pluginglueOGRENEXT" )
+  include( "plugins/VIDEO/videocodecpluginWEBM" )
 
 filter "WIN32"
   include( "dependencies/DevIL/DevIL" )

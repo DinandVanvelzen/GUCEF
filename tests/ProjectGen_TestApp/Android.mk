@@ -26,6 +26,7 @@ LOCAL_SRC_FILES := \
   src/TestCargoPackages.cpp \
   src/TestConanPackages.cpp \
   src/TestConanRecipe.cpp \
+  src/TestCpuInstruction.cpp \
   src/TestGeneratorFeatures.cpp \
   src/TestIncludeDirInstruction.cpp \
   src/TestIncrementalProjectInfo.cpp \

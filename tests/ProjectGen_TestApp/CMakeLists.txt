@@ -16,6 +16,7 @@ set( HEADER_FILES
   include/TestCargoPackages.h
   include/TestConanPackages.h
   include/TestConanRecipe.h
+  include/TestCpuInstruction.h
   include/TestGeneratorFeatures.h
   include/TestIncludeDirInstruction.h
   include/TestIncrementalProjectInfo.h
@@ -37,6 +38,7 @@ set( SOURCE_FILES
   src/TestCargoPackages.cpp
   src/TestConanPackages.cpp
   src/TestConanRecipe.cpp
+  src/TestCpuInstruction.cpp
   src/TestGeneratorFeatures.cpp
   src/TestIncludeDirInstruction.cpp
   src/TestIncrementalProjectInfo.cpp

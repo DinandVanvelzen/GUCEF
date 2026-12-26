@@ -22,6 +22,7 @@ set( HEADER_FILES
   include/gucefProjectGen_CCIMatrixGenerator.h
   include/gucefProjectGen_CCMakeProjectGenerator.h
   include/gucefProjectGen_CConanRecipeGenerator.h
+  include/gucefProjectGen_CCpuSelection.h
   include/gucefProjectGen_CDirCrawlingProjectInfoGatherer.h
   include/gucefProjectGen_CDirPreprocessorManager.h
   include/gucefProjectGen_CGradlePaths.h
@@ -66,6 +67,7 @@ set( SOURCE_FILES
   src/gucefProjectGen_CCIMatrixGenerator.cpp
   src/gucefProjectGen_CCMakeProjectGenerator.cpp
   src/gucefProjectGen_CConanRecipeGenerator.cpp
+  src/gucefProjectGen_CCpuSelection.cpp
   src/gucefProjectGen_CDirCrawlingProjectInfoGatherer.cpp
   src/gucefProjectGen_CDirPreprocessorManager.cpp
   src/gucefProjectGen_CGradlePaths.cpp
