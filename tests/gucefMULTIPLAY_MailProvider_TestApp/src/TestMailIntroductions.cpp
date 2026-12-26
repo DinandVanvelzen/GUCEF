@@ -374,8 +374,8 @@ PerformMailIntroductionTests( void )
 
         // bounds: as many settings as a record holds, a key and a value no longer than there
         changed = request;
-        for ( int i=0; i<40; ++i )
-            changed.settings[ "key" + CORE::Int32ToString( i ) ] = "v";
+        for ( UInt32 i=0; i<=MULTIPLAY::CMatchInfo::MaxSettings; ++i )
+            changed.settings[ "key" + CORE::UInt32ToString( i ) ] = "v";
         ASSERT_FALSE( changed.IsWellFormed( why ) );
         changed = request; changed.settings[ Repeat( 'k', 65 ) ] = "v";
         ASSERT_FALSE( changed.IsWellFormed( why ) );
@@ -388,8 +388,8 @@ PerformMailIntroductionTests( void )
 
         // a draft cannot be made with settings a request cannot hold
         GUCEF::map< CORE::CString, CORE::CString > many;
-        for ( int i=0; i<40; ++i )
-            many[ "key" + CORE::Int32ToString( i ) ] = "v";
+        for ( UInt32 i=0; i<=MULTIPLAY::CMatchInfo::MaxSettings; ++i )
+            many[ "key" + CORE::UInt32ToString( i ) ] = "v";
         ASSERT_FALSE( plainCreator.BeginDraft( MULTIPLAY::CMatchId::Generate(), "Many", "Alice", "alice@mail.test", many, TwoContacts(), g_start, reason ) || reason.IsNULLOrEmpty() );
     }
     catch ( ... )

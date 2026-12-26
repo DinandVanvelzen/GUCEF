@@ -579,6 +579,32 @@ IsRefused( CTCPServerSocket& server, CAcceptCounter& counter, const CORE::CStrin
 /*-------------------------------------------------------------------------*/
 
 /**
+ *  Starts the server on a port of the system that nothing uses at the other address either.
+ *  The system only looks at the address the server is bound to, another program can have the same port at another address.
+ */
+bool
+ListenOnPortFreeAt( CTCPServerSocket& server, const CORE::CString& otherAddress )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<20; ++i )
+    {
+        if ( !server.ListenOnPort( 0 ) )
+            return false;
+
+        CTCPServerSocket probe( false );
+        if ( probe.SetBindAddress( otherAddress ) && probe.ListenOnPort( server.GetBoundPort() ) )
+        {
+            probe.Close();
+            return true;
+        }
+        server.Close();
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
  *  A server that greets every client it accepts and closes the connection when asked, and an observer of a client
  *  socket that has the socket deleted from within one of its events, the supported way: ScheduleForDestruction()
  */
@@ -1139,7 +1165,7 @@ PerformClientServerTests( void )
                 CTCPServerSocket server( false );
                 CAcceptCounter counter( server );
                 ASSERT_TRUE( server.SetBindAddress( otherAddress ) );
-                ASSERT_TRUE( server.ListenOnPort( 0 ) );
+                ASSERT_TRUE( ListenOnPortFreeAt( server, "127.0.0.1" ) );
                 port = server.GetBoundPort();
                 ASSERT_TRUE( 0 != port );
                 ASSERT_TRUE( CanConnect( server, counter, otherAddress, port ) );

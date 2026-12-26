@@ -66,6 +66,21 @@
 #define GUCEF_CORE_CPLUGINCONTROL_H
 #endif /* GUCEF_CORE_CPLUGINCONTROL_H ? */
 
+#ifndef GUCEF_WEB_CHTTPMIMETYPES_H
+#include "gucefWEB_CHttpMimeTypes.h"
+#define GUCEF_WEB_CHTTPMIMETYPES_H
+#endif /* GUCEF_WEB_CHTTPMIMETYPES_H ? */
+
+#ifndef GUCEF_WEB_CHTTPENCODINGTYPES_H
+#include "gucefWEB_CHttpEncodingTypes.h"
+#define GUCEF_WEB_CHTTPENCODINGTYPES_H
+#endif /* GUCEF_WEB_CHTTPENCODINGTYPES_H ? */
+
+#ifndef GUCEF_WEB_CGLOBALHTTPCODECLINKS_H
+#include "gucefWEB_CGlobalHttpCodecLinks.h"
+#define GUCEF_WEB_CGLOBALHTTPCODECLINKS_H
+#endif /* GUCEF_WEB_CGLOBALHTTPCODECLINKS_H ? */
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
@@ -87,6 +102,16 @@
 #endif /* GUCEF_WEB_TESTAPP_TESTHTTPRAWCLIENT_H ? */
 
 #include "TestHttpServerBody.h"
+
+#ifndef GUCEF_CORE_CICONFIGURABLE_H
+#include "gucefCORE_CIConfigurable.h"
+#define GUCEF_CORE_CICONFIGURABLE_H
+#endif /* GUCEF_CORE_CICONFIGURABLE_H ? */
+
+#ifndef GUCEF_WEB_CCONFIGURABLEHTTPSERVERRESOURCE_H
+#include "gucefWEB_CConfigurableHttpServerResource.h"
+#define GUCEF_WEB_CCONFIGURABLEHTTPSERVERRESOURCE_H
+#endif /* GUCEF_WEB_CCONFIGURABLEHTTPSERVERRESOURCE_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -1620,6 +1645,318 @@ PerformHardeningTests( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** keeps the values a request body gave it, read the way a configurable reads them */
+class CBodyValueRecorder : public CORE::CIConfigurable
+{
+    public:
+
+    CBodyValueRecorder( void )
+        : CORE::CIConfigurable(), port( 0 ), ratio( 0 ), enabled( false ), padded( false ), count( 0 ), name()
+    {
+    }
+
+    virtual bool SaveConfig( CORE::CDataNode& config ) const GUCEF_VIRTUAL_OVERRIDE { return false; }
+
+    virtual bool LoadConfig( const CORE::CDataNode& config ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        const CORE::CDataNode* settings = config.Find( "settings" );
+        if ( GUCEF_NULL == settings )
+            return false;
+        port = settings->GetAttributeValueOrChildValueByName( "port" ).AsUInt16( 0, true );
+        ratio = settings->GetAttributeValueOrChildValueByName( "ratio" ).AsFloat64( 0, true );
+        enabled = settings->GetAttributeValueOrChildValueByName( "enabled" ).AsBool( false, true );
+        padded = settings->GetAttributeValueOrChildValueByName( "padded" ).AsBool( false, true );
+        count = settings->GetAttributeValueOrChildValueByName( "count" ).AsInt32( 0, true );
+        name = settings->GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
+        return true;
+    }
+
+    virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        static const CORE::CString classTypeName = "CBodyValueRecorder";
+        return classTypeName;
+    }
+
+    UInt16 port;
+    Float64 ratio;
+    bool enabled;
+    bool padded;
+    Int32 count;
+    CORE::CString name;
+};
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+EnsureXmlCodecLoadedForBodyTests( void )
+{
+    CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec;
+    if ( CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry().TryLookup( "xml", codec, false ) )
+        return true;
+
+    CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+    if ( !pluginControl.AddPluginFromDir( "$MODULEDIR$/dstorepluginPARSIFALXML", "test", true ) )
+        pluginControl.AddPluginFromDir( "$MODULEDIR$/dstorepluginPARSIFALXML_d", "test", true );
+    return CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry().TryLookup( "xml", codec, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+PerformXmlBodyValueTests( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Test: Values of an XML request body which stand on their own indented lines are read" )
+        try
+        {
+            ASSERT_TRUE( EnsureXmlCodecLoadedForBodyTests() );
+
+            const CORE::CString body(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\r\n"
+                "<settings>\r\n"
+                "    <port>\r\n        27015\r\n    </port>\r\n"
+                "    <ratio>\r\n        0.5\r\n    </ratio>\r\n"
+                "    <enabled>\r\n        true\r\n    </enabled>\r\n"
+                "    <padded> true </padded>\r\n"
+                "    <count> 7 </count>\r\n"
+                "    <name>\r\n        alpha  one\r\n    </name>\r\n"
+                "</settings>\r\n" );
+            CORE::CDynamicBuffer buffer;
+            buffer.CopyFrom( body.ByteSize()-1, body.C_String() );
+
+            CBodyValueRecorder values;
+            WEB::CConfigurableHttpServerResource resource( &values );
+            WEB::CIHTTPServerResource& asResource = resource;
+            ASSERT_TRUE( WEB::CIHTTPServerResource::DESERIALIZESTATE_SUCCEEDED == asResource.Deserialize( "/settings", buffer, "application/xml", false ) );
+
+            ASSERT_TRUE( 27015 == values.port );
+            ASSERT_TRUE( 0.5 == values.ratio );
+            ASSERT_TRUE( values.enabled );
+            ASSERT_TRUE( values.padded );
+            ASSERT_TRUE( 7 == values.count );
+            ASSERT_TRUE( "alpha  one" == values.name );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static UInt32
+CountOfText( const CORE::CString::StringVector& list, const CORE::CString& text )
+{
+    UInt32 count = 0;
+    CORE::CString::StringVector::const_iterator i = list.begin();
+    while ( i != list.end() )
+    {
+        if ( (*i) == text )
+            ++count;
+        ++i;
+    }
+    return count;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** true if every listed type is listed once and there is a codec for it */
+static bool
+EveryListedTypeHasACodec( const WEB::CHttpCodecLinks& links )
+{
+    bool good = true;
+    CORE::CString::StringVector types;
+    links.GetSupportedSerializationMimeTypes( types );
+    CORE::CString::StringVector::const_iterator i = types.begin();
+    while ( i != types.end() )
+    {
+        if ( 1 != CountOfText( types, (*i) ) || links.GetSerializationCodec( (*i) ).IsNULL() )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "HttpServerBody test: serialization type \"" << (*i) << "\" is listed twice or has no codec" );
+            good = false;
+        }
+        ++i;
+    }
+    links.GetSupportedDeserializationMimeTypes( types );
+    i = types.begin();
+    while ( i != types.end() )
+    {
+        if ( 1 != CountOfText( types, (*i) ) || links.GetDeserializationCodec( (*i) ).IsNULL() )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "HttpServerBody test: deserialization type \"" << (*i) << "\" is listed twice or has no codec" );
+            good = false;
+        }
+        ++i;
+    }
+    return good;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+LoadPluginForCodecLinkTests( const CORE::CString& pluginName, const CORE::CString& group )
+{
+    #ifdef GUCEF_DEBUG_MODE
+    CORE::CString firstPluginPath = "$MODULEDIR$/" + pluginName + "_d";
+    CORE::CString secondPluginPath = "$MODULEDIR$/" + pluginName;
+    #else
+    CORE::CString firstPluginPath = "$MODULEDIR$/" + pluginName;
+    CORE::CString secondPluginPath = "$MODULEDIR$/" + pluginName + "_d";
+    #endif
+
+    CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+    return pluginControl.AddPluginFromDir( firstPluginPath, group, true ) || pluginControl.AddPluginFromDir( secondPluginPath, group, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+PerformCodecLinkTests( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Test: HTTP codec links follow a data store codec plugin being loaded and unloaded" )
+        try
+        {
+            const CORE::CString group( "codecLinksTest" );
+            const CORE::CString yamlType( WEB::CHttpMimeTypes::MimeTypeYamlApp );
+            CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+            WEB::CGlobalHttpCodecLinks& links = WEB::CWebGlobal::Instance()->GetGlobalHttpCodecLinks();
+            CORE::CString::StringVector types;
+
+            ASSERT_TRUE( links.GetDeserializationCodec( yamlType ).IsNULL() );
+
+            CBodyValueRecorder values;
+            WEB::CConfigurableHttpServerResource resource( &values );
+            WEB::CIHTTPServerResource& asResource = resource;
+            ASSERT_TRUE( 0 == CountOfText( asResource.GetSupportedDeserializationRepresentations( "/settings" ), yamlType ) );
+
+            ASSERT_TRUE( LoadPluginForCodecLinkTests( "dstorepluginYAML", group ) );
+
+            // no config load and no application cycle: the load by itself links the codec
+            ASSERT_FALSE( links.GetDeserializationCodec( yamlType ).IsNULL() );
+            ASSERT_FALSE( links.GetSerializationCodec( yamlType ).IsNULL() );
+            links.GetSupportedSerializationMimeTypes( types );
+            ASSERT_TRUE( 1 == CountOfText( types, yamlType ) );
+            ASSERT_TRUE( EveryListedTypeHasACodec( links ) );
+
+            // those who keep the list of types hear of it on the next pulse
+            CORE::CCoreGlobal::Instance()->GetPulseGenerator()->ForceDirectPulse();
+            ASSERT_TRUE( 1 == CountOfText( asResource.GetSupportedDeserializationRepresentations( "/settings" ), yamlType ) );
+
+            // making the links again does not add to the lists
+            links.GetSupportedDeserializationMimeTypes( types );
+            const size_t typeCount = types.size();
+            ASSERT_TRUE( links.InitMimeCodecLinks() );
+            links.GetSupportedDeserializationMimeTypes( types );
+            ASSERT_TRUE( typeCount == types.size() );
+
+            // links made after the plugin was loaded have its codec from the start
+            WEB::CGlobalHttpCodecLinks laterLinks;
+            ASSERT_FALSE( laterLinks.GetDeserializationCodec( yamlType ).IsNULL() );
+
+            WEB::CHttpCodecLinks copiedLinks( links );
+            ASSERT_FALSE( copiedLinks.GetDeserializationCodec( yamlType ).IsNULL() );
+
+            ASSERT_TRUE( pluginControl.UnloadPluginGroup( group ) );
+
+            ASSERT_TRUE( links.GetDeserializationCodec( yamlType ).IsNULL() );
+            ASSERT_TRUE( links.GetSerializationCodec( yamlType ).IsNULL() );
+            links.GetSupportedSerializationMimeTypes( types );
+            ASSERT_TRUE( 0 == CountOfText( types, yamlType ) );
+            links.GetSupportedDeserializationMimeTypes( types );
+            ASSERT_TRUE( 0 == CountOfText( types, yamlType ) );
+            ASSERT_TRUE( EveryListedTypeHasACodec( links ) );
+            CORE::CCoreGlobal::Instance()->GetPulseGenerator()->ForceDirectPulse();
+            ASSERT_TRUE( 0 == CountOfText( asResource.GetSupportedDeserializationRepresentations( "/settings" ), yamlType ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: HTTP codec links list the types of the codecs there are, and no others" )
+        try
+        {
+            CORE::CDStoreCodecRegistry& registry = CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry();
+
+            // only the codecs which gucefCORE has built in stay for the duration of this case
+            CORE::CString::StringVector names;
+            registry.GetRegisteredObjNames( names );
+            GUCEF::map< CORE::CString, CORE::CDStoreCodecRegistry::TDStoreCodecPtr > setAside;
+            CORE::CString::StringVector::iterator i = names.begin();
+            while ( i != names.end() )
+            {
+                if ( (*i) != "ini" && (*i) != "dnc" && registry.TryLookup( (*i), setAside[ (*i) ], false ) )
+                    registry.TryUnregister( (*i) );
+                ++i;
+            }
+
+            WEB::CHttpCodecLinks links;
+            const bool hasLinks = links.InitMimeCodecLinks();
+
+            GUCEF::map< CORE::CString, CORE::CDStoreCodecRegistry::TDStoreCodecPtr >::iterator n = setAside.begin();
+            while ( n != setAside.end() )
+            {
+                registry.TryRegister( (*n).first, (*n).second );
+                ++n;
+            }
+
+            ASSERT_TRUE( hasLinks );
+            ASSERT_TRUE( EveryListedTypeHasACodec( links ) );
+
+            // the binary data node form is linked, so it is listed too
+            CORE::CString::StringVector types;
+            links.GetSupportedSerializationMimeTypes( types );
+            ASSERT_TRUE( 1 == CountOfText( types, WEB::CHttpMimeTypes::MimeTypeGupDataNodeContainer ) );
+            links.GetSupportedDeserializationMimeTypes( types );
+            ASSERT_TRUE( 1 == CountOfText( types, WEB::CHttpMimeTypes::MimeTypeGupDataNodeContainer ) );
+
+            ASSERT_TRUE( links.RemoveMimeCodecLinks() );
+            links.GetSupportedSerializationMimeTypes( types );
+            ASSERT_TRUE( types.empty() );
+            links.GetSupportedDeserializationMimeTypes( types );
+            ASSERT_TRUE( types.empty() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: HTTP codec links follow a compression codec plugin being loaded and unloaded" )
+        try
+        {
+            const CORE::CString group( "codecLinksTest" );
+            const CORE::CString gzip( WEB::CHttpEncodingTypes::EncodingTypeGZip );
+            CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+            WEB::CGlobalHttpCodecLinks& links = WEB::CWebGlobal::Instance()->GetGlobalHttpCodecLinks();
+
+            ASSERT_TRUE( links.GetEncodingCodec( gzip ).IsNULL() );
+            ASSERT_TRUE( LoadPluginForCodecLinkTests( "codecspluginZLIB", group ) );
+            ASSERT_FALSE( links.GetEncodingCodec( gzip ).IsNULL() );
+
+            WEB::CHttpCodecLinks copiedLinks( links );
+            ASSERT_FALSE( copiedLinks.GetEncodingCodec( gzip ).IsNULL() );
+            WEB::CHttpCodecLinks assignedLinks;
+            assignedLinks = links;
+            ASSERT_FALSE( assignedLinks.GetEncodingCodec( gzip ).IsNULL() );
+            ASSERT_TRUE( copiedLinks.RemoveEncodingCodecLinks() );
+            ASSERT_TRUE( assignedLinks.RemoveEncodingCodecLinks() );
+
+            ASSERT_TRUE( pluginControl.UnloadPluginGroup( group ) );
+            ASSERT_TRUE( links.GetEncodingCodec( gzip ).IsNULL() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformHttpServerBodyTests( void )
 {GUCEF_TRACE;
@@ -1633,4 +1970,6 @@ PerformHttpServerBodyTests( void )
     PerformTakeoverTests();
     PerformSseEventWriterTests();
     PerformHardeningTests();
+    PerformXmlBodyValueTests();
+    PerformCodecLinkTests();
 }

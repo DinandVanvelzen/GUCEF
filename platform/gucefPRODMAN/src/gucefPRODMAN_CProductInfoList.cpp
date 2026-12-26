@@ -118,7 +118,8 @@ CProductInfoList::LoadConfig( const GUCEF::CORE::CDataNode& node )
             if ( m->GetName() == "ProductInfo" )
             {
                 CProductInfo productInfo;
-                if ( productInfo.LoadConfig( *m ) )
+                // the lists are by deployment state, a product without a known one has no place in them
+                if ( productInfo.LoadConfig( *m ) && ( CProductInfo::DEPLOYMENTSTATE_UNKNOWN != productInfo.GetDeploymentState() ) )
                 {
                     MergeProduct( productInfo );
                 }
@@ -243,6 +244,7 @@ CProductInfoList::RetrieveListSubSet( const TDeploymentStatus deploymentStatus ,
             {
                 productMap.MergeProduct( (*i).second );
             }
+            ++i;
         }
     }
 }

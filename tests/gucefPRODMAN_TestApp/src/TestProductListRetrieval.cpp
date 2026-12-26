@@ -114,8 +114,10 @@ class CProviderRecorder : public CORE::CObservingNotifier
     CORE::CString source;
     bool hadList;
 
+    PRODMAN::CProductInfoList products;
+
     CProviderRecorder( PRODMAN::CProductInfoListProvider& provider )
-        : CORE::CObservingNotifier(), started( 0 ), retrieved( 0 ), failed( 0 ), source(), hadList( false )
+        : CORE::CObservingNotifier(), started( 0 ), retrieved( 0 ), failed( 0 ), source(), hadList( false ), products()
     {
         SubscribeTo( &provider );
     }
@@ -137,6 +139,8 @@ class CProviderRecorder : public CORE::CObservingNotifier
             {
                 source = data->GetListSourceLocation();
                 hadList = !data->GetProductInfoList().IsNULL();
+                if ( hadList )
+                    products = *data->GetProductInfoList();
             }
         }
         else
@@ -313,6 +317,85 @@ PerformProductListRetrievalTests( void )
             bool restarted = false;
             ASSERT_TRUE( PumpUntil( CRetrievalRestarted( manager, listUri, restarted ), 10000 ) );
             ASSERT_TRUE( restarted );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: The products of a retrieved list are filed by their deployment state" )
+        try
+        {
+            CORE::CString productsPath = CORE::CombinePath( workDir, "filled.xml" );
+            CORE::WriteStringAsTextFile( productsPath,
+                "<ProductList>\r\n"
+                "    <ProductInfo\r\n"
+                "        Name=\"Alpha\"\r\n"
+                "        Description=\"the first\"\r\n"
+                "        Version=\"1.2.3.4\"\r\n"
+                "        ProductType=\"Independent\"\r\n"
+                "        DeploymentState=\"AvailableForDownload\"\r\n"
+                "        PatchListURL=\"http://example.com/patches\"\r\n"
+                "        InfoURL=\"http://example.com/info\"/>\r\n"
+                "    <ProductInfo>\r\n"
+                "        <Name>\r\n            Beta\r\n        </Name>\r\n"
+                "        <Version>\r\n            2.0\r\n        </Version>\r\n"
+                "        <ProductType>\r\n            Plugin\r\n        </ProductType>\r\n"
+                "        <DeploymentState>\r\n            Installed\r\n        </DeploymentState>\r\n"
+                "    </ProductInfo>\r\n"
+                "    <ProductInfo Name=\"NoStateSoNotFiled\"/>\r\n"
+                "    <ProductInfo DeploymentState=\"Installed\"/>\r\n"
+                "</ProductList>\r\n" );
+            #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+            CORE::CString productsUri = "file:///" + productsPath.ReplaceChar( '\\', '/' );
+            #else
+            CORE::CString productsUri = "file://" + productsPath;
+            #endif
+
+            PRODMAN::CCodecBasedProductInfoListProvider provider;
+            CProviderRecorder recorder( provider );
+            ASSERT_TRUE( provider.RetrieveList( productsUri ) );
+            ASSERT_TRUE( PumpUntil( CIsFinished( recorder ), 10000 ) );
+            ASSERT_TRUE( 1 == recorder.retrieved && 0 == recorder.failed );
+
+            const PRODMAN::CProductInfoList& products = recorder.products;
+            const PRODMAN::CProductInfoList::TProductMap& available = products.GetList( PRODMAN::CProductInfo::DEPLOYMENTSTATE_AVAILABLEFORDOWNLOAD );
+            const PRODMAN::CProductInfoList::TProductMap& installed = products.GetList( PRODMAN::CProductInfo::DEPLOYMENTSTATE_INSTALLED );
+            ASSERT_TRUE( 1 == available.size() );
+            ASSERT_TRUE( 1 == installed.size() );
+            if ( 1 == available.size() && 1 == installed.size() )
+            {
+                const PRODMAN::CProductInfo& alpha = available.begin()->second;
+                ASSERT_TRUE( "Alpha" == alpha.GetName() );
+                ASSERT_TRUE( "the first" == alpha.GetDescription() );
+                ASSERT_TRUE( 1 == alpha.GetVersion().major && 2 == alpha.GetVersion().minor && 3 == alpha.GetVersion().patch && 4 == alpha.GetVersion().release );
+                ASSERT_TRUE( PRODMAN::CProductInfo::PRODUCTTYPE_INDEPENDANT == alpha.GetProductType() );
+                ASSERT_TRUE( "http://example.com/patches" == alpha.GetPatchListURL() );
+                ASSERT_TRUE( "http://example.com/info" == alpha.GetInfoURL() );
+
+                const PRODMAN::CProductInfo& beta = installed.begin()->second;
+                ASSERT_TRUE( "Beta" == beta.GetName() );
+                ASSERT_TRUE( 2 == beta.GetVersion().major && 0 == beta.GetVersion().minor );
+                ASSERT_TRUE( PRODMAN::CProductInfo::PRODUCTTYPE_PLUGIN == beta.GetProductType() );
+
+                // what SaveConfig() writes loads back
+                CORE::CDataNode saved( "saved" );
+                ASSERT_TRUE( alpha.SaveConfig( saved ) );
+                PRODMAN::CProductInfo loaded;
+                ASSERT_TRUE( loaded.LoadConfig( saved ) );
+                ASSERT_TRUE( loaded.GetCombinedProductString() == alpha.GetCombinedProductString() );
+                ASSERT_TRUE( loaded.GetDescription() == alpha.GetDescription() );
+                ASSERT_TRUE( loaded.GetDeploymentState() == alpha.GetDeploymentState() );
+            }
+
+            // picking the products of one type out of a list which holds any ends
+            PRODMAN::CProductInfoList plugins;
+            products.RetrieveListSubSet( PRODMAN::CProductInfo::PRODUCTTYPE_PLUGIN, plugins );
+            ASSERT_TRUE( 1 == plugins.GetList( PRODMAN::CProductInfo::DEPLOYMENTSTATE_INSTALLED ).size() );
+            ASSERT_TRUE( plugins.GetList( PRODMAN::CProductInfo::DEPLOYMENTSTATE_AVAILABLEFORDOWNLOAD ).empty() );
+
+            CORE::DeleteFile( productsPath );
         }
         catch ( ... )
         {

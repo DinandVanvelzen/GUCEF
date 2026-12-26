@@ -2575,6 +2575,9 @@ CVFS::GetMountedArchiveList( const CString& location ,
                              TStringSet& outputList  ) const
 {GUCEF_TRACE;
 
+    // the mount paths have the form of ConformVfsDirPath(): the root is "/", also when it is asked for without a name
+    const CString dirPath = ConformVfsDirPath( location );
+
     MT::CScopeReaderLock lock( m_rwdataLock );
 
     TMountVector::const_iterator i = m_mountList.begin();
@@ -2585,7 +2588,7 @@ CVFS::GetMountedArchiveList( const CString& location ,
         if ( archiveEntry->mountPath.Length() > 0 )
         {
             // Check if the location is a root for the mount path
-            Int32 subSection = archiveEntry->mountPath.HasSubstr( location, true );
+            Int32 subSection = archiveEntry->mountPath.HasSubstr( dirPath, true );
             if ( 0 == subSection )
             {
                 // We now know the archive is mounted in either the root of "location"
@@ -2596,7 +2599,7 @@ CVFS::GetMountedArchiveList( const CString& location ,
                     // the archive. If so then we cannot add this archive because recursive
                     // searching is not allowed.
                     // what follows the location (the location is at the start of the mount path, subSection is 0)
-                    CString remainder = archiveEntry->mountPath.CutChars( location.Length(), true );
+                    CString remainder = archiveEntry->mountPath.CutChars( dirPath.Length(), true );
                     if ( remainder.Length() > 0 )
                     {
                         // make sure we are using a single directory seperator scheme
@@ -2625,7 +2628,7 @@ CVFS::GetMountedArchiveList( const CString& location ,
                 }
 
                 // Now we must validate the filename with the given filter
-                CString filename = GUCEF::CORE::ExtractFilename( archiveEntry->mountPath );
+                CString filename = GUCEF::CORE::ExtractFilename( archiveEntry->mountPath.CutChars( 1, false ) );
                 if ( FilterValidation( filename ,
                                        filter   ) )
                 {

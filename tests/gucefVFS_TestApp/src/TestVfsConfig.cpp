@@ -258,6 +258,30 @@ PerformVfsConfigTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Vfs: The data files of a module come from a mounted archive that has a folder of its name" )
+        try
+        {
+            VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+            const char* const module = "vfsmoduledatatest";
+            ASSERT_FALSE( vfs.MountModuleData( module ) );
+            const CORE::CString dir = MakeConfigTestDir( "pack" );
+            const CORE::CString folder = CORE::CombinePath( dir, module );
+            CORE::CreateDirs( folder );
+            CORE::WriteStringAsTextFile( CORE::CombinePath( folder, "media.txt" ), "media" );
+            ASSERT_TRUE( vfs.MountArchive( "VfsModuleDataTest", dir, VFS::CVFS::FileSystemArchiveTypeName, "", false, false, dir ) );
+            ASSERT_TRUE( vfs.MountModuleData( module ) && vfs.FileExists( "vfsmoduledatatest/media.txt" ) );
+            ASSERT_FALSE( vfs.IsMountedArchive( module ) );
+            ASSERT_FALSE( vfs.MountModuleData( "vfsmoduledatatest2" ) );
+            ASSERT_TRUE( vfs.UnmountArchiveByName( "VfsModuleDataTest" ) );
+            ASSERT_FALSE( vfs.MountModuleData( module ) );
+            CORE::DeleteDir( CORE::CombinePath( CORE::TempDir(), "gucefVFS_TestApp_Config" ), true );
+        }
+        catch ( ... )
+        {
+            GUCEF_TESTFW_ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Vfs: A resource that is still held when its archive is unmounted can be read and released afterwards" )
         try
         {

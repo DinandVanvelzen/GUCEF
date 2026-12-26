@@ -192,6 +192,24 @@ PerformVfsFixesTests( void )
             mounts.clear();
             vfs.GetMountedArchiveList( "/", CORE::CString::Empty, false, mounts );
             ASSERT_TRUE( mounts.find( "/fsanested/inner/" ) == mounts.end() );     // two levels below the root
+            // the filter is held against the last folder of the mount path
+            mounts.clear();
+            vfs.GetMountedArchiveList( "/fsanested/", "inn*", true, mounts );
+            ASSERT_TRUE( 1 == mounts.size() );
+            mounts.clear();
+            vfs.GetMountedArchiveList( "/fsanested/", "outer*", true, mounts );
+            ASSERT_TRUE( mounts.empty() );
+            // the root has no name: what is mounted there is listed for it like for "/", and is not below a folder
+            ASSERT_TRUE( vfs.AddRoot( dir, "FsaRootMount", false, false, CORE::CString::Empty ) );
+            VFS::CVFS::TStringSet ofRoot;
+            mounts.clear();
+            vfs.GetMountedArchiveList( CORE::CString::Empty, "*", true, mounts );
+            vfs.GetMountedArchiveList( "/", "*", true, ofRoot );
+            ASSERT_TRUE( mounts.find( "/" ) != mounts.end() && mounts.find( "/fsanested/inner/" ) != mounts.end() && mounts == ofRoot );
+            mounts.clear();
+            vfs.GetMountedArchiveList( "fsanested", CORE::CString::Empty, true, mounts );
+            ASSERT_TRUE( 1 == mounts.size() && mounts.find( "/fsanested/inner/" ) != mounts.end() );
+            ASSERT_TRUE( vfs.UnmountArchiveByName( "FsaRootMount" ) );
             ASSERT_TRUE( vfs.UnmountArchiveByName( "FsaNestedMount" ) );
             CORE::DeleteDir( dir, true );
         }

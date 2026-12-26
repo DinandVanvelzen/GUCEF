@@ -82,7 +82,7 @@ class GUCEF_COM_PUBLIC_CPP CMcpServerSettings : public CORE::CIConfigurable
 
     UInt32 discoverTtlMs;                       /**< default 3600000 */
     UInt32 listTtlMs;                           /**< default 60000 */
-    UInt32 pageSize;                            /**< default 100 */
+    UInt32 pageSize;                            /**< default 200 */
 
     UInt32 maxMessageBytes;                     /**< default 4194304 */
     UInt32 maxJsonDepth;                        /**< default 64 */

@@ -704,17 +704,15 @@ PerformVfsFetchSchedulerTests( void )
             // what an archive core does at Shutdown(): marked first, then its jobs are dropped
             ownerShutdown.Store( true );
             scheduler.CancelAll( owner );
-            const UInt32 acceptedAtCancel = body.accepted.Load();
             const UInt32 runsAtCancel = stats.runs.Load();
             MT::ThreadDelay( 5 );
-            const UInt32 acceptedLater = body.accepted.Load();
-            const UInt32 runsLater = stats.runs.Load();
             body.stop.Store( true );
             ASSERT_TRUE( threads.Join( 60000 ) );
-            if ( acceptedLater != acceptedAtCancel || runsLater != runsAtCancel )
-                ++lateRounds;
             closedSeen += body.closed.Load();
             REQUIRE( scheduler.WaitUntilIdle( 10000 ) );
+            // a job accepted after the cancel runs; the count of the accepted jobs says nothing, a thread adds to it some time after its Submit()
+            if ( stats.runs.Load() != runsAtCancel )
+                ++lateRounds;
         }
         ASSERT_TRUE( 0 == lateRounds );
         ASSERT_TRUE( closedSeen > 0 );

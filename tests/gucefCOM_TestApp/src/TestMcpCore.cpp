@@ -1444,16 +1444,23 @@ PerformMcpCoreTests( void )
             ASSERT_TRUE( rig.Call( "1", McpTestRequest( "1", "tools/call", "\"name\":\"echo\",\"arguments\":{\"text\":\"c\\u0000d\"}" ), response ) );
             ASSERT_TRUE( -32602 == McpTestErrorCode( response ) );
             ASSERT_TRUE( McpTestErrorMessage( response ).HasSubstr( "U+0000" ) >= 0 );
-            // the parser refuses a lone surrogate itself (-32700); a high surrogate followed by another escape it takes, the
-            // check before the parser refuses it (-32602)
+            // JSON text may hold half a surrogate pair and the codec reads it as U+FFFD, the check before the parser refuses it
+            // with the id of the request
             const char* surrogates[] = { "\\ud800", "\\udc00x", "\\ud800\\u0041" };
-            const char* codes[] = { "-32700", "-32700", "-32602" };
             for ( UInt32 i=0; i<3; ++i )
             {
                 const size_t before = rig.channel->sent.size();
                 rig.Send( McpTestRequest( "2", "tools/call", CORE::CString( "\"name\":\"echo\",\"arguments\":{\"text\":\"" ) + surrogates[ i ] + "\"}" ) );
                 rig.Pulse( 2 );
-                ASSERT_TRUE( rig.channel->sent.size() == before + 1 && rig.channel->sent.back().HasSubstr( codes[ i ] ) >= 0 );
+                ASSERT_TRUE( rig.channel->sent.size() == before + 1 );
+                if ( rig.channel->sent.size() == before + 1 )
+                {
+                    CORE::CDataNode error;
+                    ASSERT_TRUE( McpTestParse( rig.channel->sent.back(), error ) );
+                    ASSERT_TRUE( -32602 == McpTestErrorCode( error ) );
+                    ASSERT_TRUE( McpTestErrorMessage( error ).HasSubstr( "surrogate" ) >= 0 );
+                    ASSERT_TRUE( rig.channel->sent.back().HasSubstr( "\"id\":2" ) >= 0 );
+                }
             }
             ASSERT_TRUE( 0 == echo->executions.Load() );
 

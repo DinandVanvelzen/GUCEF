@@ -893,6 +893,7 @@ class GUCEF_VFS_PUBLIC_CPP CVFS : public CORE::CTSGNotifier          ,
     /**
      *  Searches for archives mounted at the "location"
      *  directory and below (if recursive is true) and filters the results.
+     *  The list has the mount paths; that of the root is "/". The filter is held against the last folder of a mount path.
      */
     void GetMountedArchiveList( const CString& location ,
                                 const CString& filter   ,

@@ -62,7 +62,7 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CMatchInfo : public CORE::CIDataNodeSerializabl
     static const UInt32 MaxParticipants = 16;
     static const UInt32 MaxTextLength = 128;            /**< title, game id, game version, ruleset id, backend */
     static const UInt32 MaxContentHashLength = 128;
-    static const UInt32 MaxSettings = 32;
+    static const UInt32 MaxSettings = 64;
     static const UInt32 MaxSettingKeyLength = 64;
     static const UInt32 MaxSettingValueLength = 256;
 

@@ -90,6 +90,11 @@
 
 #include "TestPassiveUrlServerListProvider.h"
 
+#ifndef GUCEF_MULTIPLAY_CHTTPLISTLISTINGPROVIDER_H
+#include "gucefMULTIPLAY_CHttpListListingProvider.h"
+#define GUCEF_MULTIPLAY_CHTTPLISTLISTINGPROVIDER_H
+#endif /* GUCEF_MULTIPLAY_CHTTPLISTLISTINGPROVIDER_H ? */
+
 using namespace GUCEF;
 
 /*-------------------------------------------------------------------------//
@@ -356,6 +361,74 @@ PerformPassiveUrlServerListProviderTests( void )
             MT::ThreadDelay( 20 );
             CORE::CCoreGlobal::Instance()->GetPulseGenerator()->ForceDirectPulse();
             ASSERT_TRUE( 1 == recorder.aborted && 0 == recorder.failed );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A server list and a provider config which are laid out over indented lines are read" )
+        try
+        {
+            CORE::CString indentedPath = CORE::CombinePath( workDir, "indented.xml" );
+            ASSERT_TRUE( CORE::WriteStringAsTextFile( indentedPath,
+                "<ServerList>\r\n"
+                "    <ServerEntry\r\n"
+                "        Name=\"Alpha\"\r\n"
+                "        Address=\"10.1.2.4\"\r\n"
+                "        Port=\"4000\">\r\n"
+                "        <note>\r\n            text\r\n        </note>\r\n"
+                "    </ServerEntry>\r\n"
+                "</ServerList>\r\n" ) );
+            #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+            CORE::CString indentedUri = "file:///" + indentedPath.ReplaceChar( '\\', '/' );
+            #else
+            CORE::CString indentedUri = "file://" + indentedPath;
+            #endif
+
+            MULTIPLAY::CPassiveURLServerListProvider provider;
+            CServerListRecorder recorder( provider );
+            CORE::CValueList params;
+            params.Set( "URL", indentedUri );
+            ASSERT_TRUE( provider.Start( params ) );
+            ASSERT_TRUE( PumpUntilDone( recorder, 10000 ) );
+            ASSERT_TRUE( 1 == recorder.finished && 1 == recorder.servers.size() );
+            if ( 1 == recorder.servers.size() )
+            {
+                ASSERT_TRUE( "Alpha" == recorder.servers[ 0 ].name );
+                ASSERT_TRUE( "10.1.2.4" == recorder.servers[ 0 ].hostAddress.GetHostname() );
+                ASSERT_TRUE( 4000 == recorder.servers[ 0 ].hostAddress.GetPortInHostByteOrder() );
+            }
+
+            // the config of the listing provider, every value on a line of its own
+            CORE::CString configPath = CORE::CombinePath( workDir, "provider.xml" );
+            ASSERT_TRUE( CORE::WriteStringAsTextFile( configPath,
+                "<config>\r\n"
+                "    <url>\r\n        " + indentedUri + "\r\n    </url>\r\n"
+                "    <codec>\r\n        xml\r\n    </codec>\r\n"
+                "    <endpointScheme>\r\n        tcp\r\n    </endpointScheme>\r\n"
+                "    <refreshIntervalInSecs>\r\n        30\r\n    </refreshIntervalInSecs>\r\n"
+                "</config>\r\n" ) );
+            CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec;
+            ASSERT_TRUE( CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry().TryLookup( "xml", codec, false ) );
+            CORE::CDataNode document;
+            ASSERT_TRUE( codec->BuildDataTree( &document, configPath ) );
+            const CORE::CDataNode* config = document.Find( "config" );
+            ASSERT_TRUE( GUCEF_NULL != config );
+            if ( GUCEF_NULL != config )
+            {
+                MULTIPLAY::CHttpListListingProvider listings;
+                ASSERT_TRUE( listings.LoadConfig( *config ) );
+                ASSERT_TRUE( indentedUri == listings.GetUrl() );
+                CORE::CDataNode saved( "saved" );
+                ASSERT_TRUE( listings.SaveConfig( saved ) );
+                ASSERT_TRUE( "xml" == saved.GetAttributeValueOrChildValueByName( "codec" ).AsString() );
+                ASSERT_TRUE( "tcp" == saved.GetAttributeValueOrChildValueByName( "endpointScheme" ).AsString() );
+                ASSERT_TRUE( 30 == saved.GetAttributeValueOrChildValueByName( "refreshIntervalInSecs" ).AsUInt32() );
+            }
+            CORE::DeleteFile( configPath );
+            CORE::DeleteFile( indentedPath );
         }
         catch ( ... )
         {

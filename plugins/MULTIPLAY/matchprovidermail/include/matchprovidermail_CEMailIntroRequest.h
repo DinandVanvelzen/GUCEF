@@ -65,7 +65,7 @@ class GUCEF_MULTIPLAYPLUGIN_MAIL_EXPORT_CPP CEMailIntroRequest : public CORE::CI
     static const UInt32 MaxAddressBytes = 254;
     static const UInt32 NonceHexSize = 32;
     static const UInt32 MaxDataBytes = 32 * 1024;
-    static const UInt32 MaxSettings = 32;           /**< as many as a match record holds */
+    static const UInt32 MaxSettings = GUCEF::MULTIPLAY::CMatchInfo::MaxSettings;     /**< as many as a match record holds */
     static const UInt32 MaxSettingKeyBytes = 64;
     static const UInt32 MaxSettingValueBytes = 256;
 

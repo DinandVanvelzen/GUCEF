@@ -186,6 +186,34 @@ PerformMatchModelTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test: An info holds as many settings as the most it can have, comes back with all of them, and is not valid with one more" )
+        GUCEF_TESTFW_SKIP_IF( !MULTIPLAY::CPlayerIdentity::IsKeyPairAvailable(), "There is no ed25519 signature codec" );
+        try
+        {
+            GUCEF::vector< MULTIPLAY::CPlayerIdentity > ids;
+            REQUIRE_TRUE( MakeThree( ids ) );
+            MULTIPLAY::CMatchInfo info = TESTFW::MakeTestMatchInfo( ids, "t", false );
+            info.settings.clear();
+            for ( UInt32 i=0; i<MULTIPLAY::CMatchInfo::MaxSettings; ++i )
+                info.SetSetting( "setting." + CORE::ToString( i ), CORE::ToString( i * 3 ) );
+            CORE::CString reason;
+            ASSERT_TRUE( 48 <= info.settings.size() && info.IsValid( reason ) );
+
+            CORE::CDataNodeSerializableSettings settings;
+            CORE::CDataNode node;
+            MULTIPLAY::CMatchInfo back;
+            ASSERT_TRUE( info.Serialize( node, settings ) && back.Deserialize( node, settings ) );
+            ASSERT_TRUE( back.settings == info.settings && back.IsValid( reason ) );
+
+            info.SetSetting( "one.more", "1" );
+            ASSERT_FALSE( info.IsValid( reason ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Test: An info is only valid with distinct participants whose user ids follow from their keys, and a creator among them" )
         GUCEF_TESTFW_SKIP_IF( !MULTIPLAY::CPlayerIdentity::IsKeyPairAvailable(), "There is no ed25519 signature codec" );
         try
@@ -223,7 +251,7 @@ PerformMatchModelTests( void )
                 bad.title += "x";
             ASSERT_FALSE( bad.IsValid( reason ) );
             bad = good;
-            for ( int i=0; i<40; ++i )
+            for ( UInt32 i=0; i<=MULTIPLAY::CMatchInfo::MaxSettings; ++i )
                 bad.SetSetting( "k" + CORE::UInt32ToString( i ), "v" );
             ASSERT_FALSE( bad.IsValid( reason ) );
             bad = good;

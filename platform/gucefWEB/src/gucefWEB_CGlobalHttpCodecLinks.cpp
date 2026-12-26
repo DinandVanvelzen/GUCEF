@@ -48,6 +48,11 @@
 #define GUCEF_CORE_CGUCEFAPPLICATION_H
 #endif /* GUCEF_CORE_CGUCEFAPPLICATION_H ? */
 
+#ifndef GUCEF_CORE_CDSTORECODECPLUGINMANAGER_H
+#include "CDStoreCodecPluginManager.h"
+#define GUCEF_CORE_CDSTORECODECPLUGINMANAGER_H
+#endif /* GUCEF_CORE_CDSTORECODECPLUGINMANAGER_H ? */
+
 #ifndef GUCEF_CORE_CSTDCODECPLUGINMANAGER_H
 #include "CStdCodecPluginManager.h"
 #define GUCEF_CORE_CSTDCODECPLUGINMANAGER_H
@@ -90,6 +95,7 @@ CGlobalHttpCodecLinks::CGlobalHttpCodecLinks( void )
     CORE::CGUCEFApplication& app = CORE::CCoreGlobal::Instance()->GetApplication();
     CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
     CORE::CStdCodecPluginManager& codecPluginMngr = CORE::CCoreGlobal::Instance()->GetStdCodecPluginManager();
+    CORE::CDStoreCodecPluginManager& dstoreCodecPluginMngr = CORE::CCoreGlobal::Instance()->GetDStoreCodecPluginManager();
 
     TEventCallback callback( this, &CGlobalHttpCodecLinks::OnSomeShutdownEvent );
     SubscribeTo( &app, CORE::CGUCEFApplication::AppShutdownEvent, callback );
@@ -109,8 +115,21 @@ CGlobalHttpCodecLinks::CGlobalHttpCodecLinks( void )
     TEventCallback callback6( this, &CGlobalHttpCodecLinks::OnEventThatMightHaveChangedEncodeCodecs );
     SubscribeTo( &codecPluginMngr, codecPluginMngr.StdCodecUnregisteredEvent, callback6 );
 
+    TEventCallback callback10( this, &CGlobalHttpCodecLinks::OnEventThatMightHaveChangedEncodeCodecs );
+    SubscribeTo( &codecPluginMngr, codecPluginMngr.StdCodecUnregisterStartedEvent, callback10 );
+
     TEventCallback callback7( this, &CGlobalHttpCodecLinks::OnSomeShutdownEvent );
     SubscribeTo( &pluginControl, CORE::CPluginControl::UnregisterOfAllPluginsStartedEvent, callback7 );
+
+    TEventCallback callback8( this, &CGlobalHttpCodecLinks::OnEventThatMightHaveChangedMimeCodecs );
+    SubscribeTo( &dstoreCodecPluginMngr, CORE::CDStoreCodecPluginManager::DStoreCodecRegisteredEvent, callback8 );
+
+    TEventCallback callback9( this, &CGlobalHttpCodecLinks::OnEventThatMightHaveChangedMimeCodecs );
+    SubscribeTo( &dstoreCodecPluginMngr, CORE::CDStoreCodecPluginManager::DStoreCodecUnregisteredEvent, callback9 );
+
+    // What is in the registries already, plugins included which were loaded before
+    CHttpCodecLinks::InitMimeCodecLinks();
+    CHttpCodecLinks::InitEncodingCodecLinks();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -150,7 +169,11 @@ CGlobalHttpCodecLinks::OnEventThatMightHaveChangedEncodeCodecs( CORE::CNotifier*
                                                                 CORE::CICloneable* eventdata )
 {GUCEF_TRACE;
 
-    InitEncodingCodecLinks();
+    // a plugin whose codec is still held cannot be taken out: the links let go first and are made again after
+    if ( CORE::CStdCodecPluginManager::StdCodecUnregisterStartedEvent == eventid )
+        RemoveEncodingCodecLinks();
+    else
+        InitEncodingCodecLinks();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -193,12 +216,10 @@ bool
 CGlobalHttpCodecLinks::InitMimeCodecLinks( void ) 
 {GUCEF_TRACE;
 
-    if ( CHttpCodecLinks::InitMimeCodecLinks() )
-    {
-        NotifyObserversFromThread( MimeCodecsChangedEvent );
-        return true;
-    }
-    return false;
+    // Also when nothing is left to link: those who keep the list of types have to drop theirs
+    bool hasLinks = CHttpCodecLinks::InitMimeCodecLinks();
+    NotifyObserversFromThread( MimeCodecsChangedEvent );
+    return hasLinks;
 }
 
 /*-------------------------------------------------------------------------*/

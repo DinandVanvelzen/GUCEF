@@ -68,6 +68,7 @@ namespace WEB {
 CHttpCodecLinks::CHttpCodecLinks( void )
     : m_serializeRepToCodecMap()
     , m_deserializeRepToCodecMap()
+    , m_encodingRepToCodecMap()
     , m_deserializationReps()
     , m_serializationReps()
 {GUCEF_TRACE;
@@ -77,12 +78,19 @@ CHttpCodecLinks::CHttpCodecLinks( void )
 /*-------------------------------------------------------------------------*/
     
 CHttpCodecLinks::CHttpCodecLinks( const CHttpCodecLinks& src )
-    : m_serializeRepToCodecMap( src.m_serializeRepToCodecMap )
-    , m_deserializeRepToCodecMap( src.m_deserializeRepToCodecMap )
-    , m_deserializationReps( src.m_deserializationReps )
-    , m_serializationReps( src.m_serializationReps )
+    : m_serializeRepToCodecMap()
+    , m_deserializeRepToCodecMap()
+    , m_encodingRepToCodecMap()
+    , m_deserializationReps()
+    , m_serializationReps()
 {GUCEF_TRACE;
 
+    MT::CObjectScopeLock srcLock( src );
+    m_serializeRepToCodecMap = src.m_serializeRepToCodecMap;
+    m_deserializeRepToCodecMap = src.m_deserializeRepToCodecMap;
+    m_encodingRepToCodecMap = src.m_encodingRepToCodecMap;
+    m_deserializationReps = src.m_deserializationReps;
+    m_serializationReps = src.m_serializationReps;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -107,6 +115,7 @@ CHttpCodecLinks::operator=( const CHttpCodecLinks& src )
 
         m_serializeRepToCodecMap = src.m_serializeRepToCodecMap;
         m_deserializeRepToCodecMap = src.m_deserializeRepToCodecMap;
+        m_encodingRepToCodecMap = src.m_encodingRepToCodecMap;
         m_deserializationReps = src.m_deserializationReps;
         m_serializationReps = src.m_serializationReps;
     }
@@ -172,6 +181,12 @@ CHttpCodecLinks::InitMimeCodecLinks( void )
     MT::CObjectScopeLock lock( this );
 
     CORE::CDStoreCodecRegistry& codecRegistry = CORE::CCoreGlobal::Instance()->GetDStoreCodecRegistry();
+
+    // The links are made anew from what the registry holds: a codec which left it may not stay linked
+    m_serializeRepToCodecMap.clear();
+    m_deserializeRepToCodecMap.clear();
+    m_serializationReps.clear();
+    m_deserializationReps.clear();
 
     CORE::CDStoreCodecRegistry::TDStoreCodecPtr codec;
     if ( codecRegistry.TryLookup( "INI", codec, false ) )
@@ -268,10 +283,21 @@ CHttpCodecLinks::InitMimeCodecLinks( void )
         m_serializationReps.push_back( CHttpMimeTypes::MimeTypeIniProper );
         m_serializationReps.push_back( CHttpMimeTypes::MimeTypeIni );
     }
-    if ( !m_serializeRepToCodecMap.empty() )
+    if ( m_serializeRepToCodecMap.find( CHttpMimeTypes::MimeTypeGupDataNodeContainer ) != m_serializeRepToCodecMap.end() )
+    {
+        m_serializationReps.push_back( CHttpMimeTypes::MimeTypeGupDataNodeContainer );
+    }
+    // The generic types only if a codec serves them, which not every codec does
+    if ( m_serializeRepToCodecMap.find( CHttpMimeTypes::MimeTypeText ) != m_serializeRepToCodecMap.end() )
     {
         m_serializationReps.push_back( CHttpMimeTypes::MimeTypeText );
+    }
+    if ( m_serializeRepToCodecMap.find( CHttpMimeTypes::MimeTypeOctet ) != m_serializeRepToCodecMap.end() )
+    {
         m_serializationReps.push_back( CHttpMimeTypes::MimeTypeOctet );
+    }
+    if ( m_serializeRepToCodecMap.find( CHttpMimeTypes::MimeTypeAny ) != m_serializeRepToCodecMap.end() )
+    {
         m_serializationReps.push_back( CHttpMimeTypes::MimeTypeAny );
     }
 
@@ -299,6 +325,10 @@ CHttpCodecLinks::InitMimeCodecLinks( void )
     {
         m_deserializationReps.push_back( CHttpMimeTypes::MimeTypeIniProper );
         m_deserializationReps.push_back( CHttpMimeTypes::MimeTypeIni );
+    }
+    if ( m_deserializeRepToCodecMap.find( CHttpMimeTypes::MimeTypeGupDataNodeContainer ) != m_deserializeRepToCodecMap.end() )
+    {
+        m_deserializationReps.push_back( CHttpMimeTypes::MimeTypeGupDataNodeContainer );
     }
 
     return ( !m_serializeRepToCodecMap.empty() || !m_deserializeRepToCodecMap.empty() );
@@ -329,6 +359,8 @@ CHttpCodecLinks::InitEncodingCodecLinks( void )
     MT::CObjectScopeLock lock( this );
 
     CORE::CCodecRegistry& codecRegistry = CORE::CCoreGlobal::Instance()->GetCodecRegistry();
+
+    m_encodingRepToCodecMap.clear();
 
     // First obtain the registery specific to compression codecs
     CORE::CCodecRegistry::TCodecFamilyRegistryPtr codecFamilyRegistry;
@@ -376,6 +408,8 @@ CHttpCodecLinks::RemoveMimeCodecLinks( void )
     MT::CObjectScopeLock lock( this );
     m_serializeRepToCodecMap.clear();
     m_deserializeRepToCodecMap.clear();
+    m_serializationReps.clear();
+    m_deserializationReps.clear();
     GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "HttpCodecLinks(" + CORE::ToString( this ) + "):RemoveMimeCodecLinks: Cleared all codec references" );
     return true;
 }

@@ -396,48 +396,23 @@ bool
 CProductInfo::LoadConfig( const GUCEF::CORE::CDataNode& node )
 {GUCEF_TRACE;
 
-//    const GUCEF::CORE::CDataNode* infoNode = node.Find( "ProductInfo" );
-//    if ( NULL != infoNode )
-//    {
-//        const GUCEF::CORE::CDataNode::TKeyValuePair* att = NULL;
-//        att = infoNode->GetAttribute( "Name" );
-//        if ( NULL != att )
-//        {
-//            m_name = att->second;
-//        }
-//        att = infoNode->GetAttribute( "Version" );
-//        if ( NULL != att )
-//        {
-//            m_version = GUCEF::CORE::StringToVersion( att->second );
-//        }
-//        att = infoNode->GetAttribute( "Description" );
-//        if ( NULL != att )
-//        {
-//            m_name = att->second;
-//        }
-//        att = infoNode->GetAttribute( "ProductType" );
-//        if ( NULL != att )
-//        {
-//            m_name = StringToProductType( att->second );
-//        }
-//        att = infoNode->GetAttribute( "DeploymentState" );
-//        if ( NULL != att )
-//        {
-//            m_name = StringToDeploymentState( att->second );
-//        }
-//        att = infoNode->GetAttribute( "PatchListURL" );
-//        if ( NULL != att )
-//        {
-//            m_patchListURL = att->second;
-//        }
-//        att = infoNode->GetAttribute( "InfoURL" );
-//        if ( NULL != att )
-//        {
-//            m_infoURL = att->second;
-//        }
-//        return true;
-//    }
-    return false;
+    // SaveConfig() adds a child to the node it is given, a product list hands out that child itself
+    const GUCEF::CORE::CDataNode* infoNode = "ProductInfo" == node.GetName() ? &node : node.FindChild( "ProductInfo" );
+    if ( GUCEF_NULL == infoNode )
+        return false;
+
+    CString name = infoNode->GetAttributeValueOrChildValueByName( "Name" ).AsString();
+    if ( name.IsNULLOrEmpty() )
+        return false;
+
+    m_name = name;
+    m_description = infoNode->GetAttributeValueOrChildValueByName( "Description" ).AsString();
+    m_version = GUCEF::CORE::StringToVersion( infoNode->GetAttributeValueOrChildValueByName( "Version" ).AsString() );
+    m_productType = StringToProductType( infoNode->GetAttributeValueOrChildValueByName( "ProductType" ).AsString() );
+    m_deploymentState = StringToDeploymentState( infoNode->GetAttributeValueOrChildValueByName( "DeploymentState" ).AsString() );
+    m_patchListURL = infoNode->GetAttributeValueOrChildValueByName( "PatchListURL" ).AsString();
+    m_infoURL = infoNode->GetAttributeValueOrChildValueByName( "InfoURL" ).AsString();
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
