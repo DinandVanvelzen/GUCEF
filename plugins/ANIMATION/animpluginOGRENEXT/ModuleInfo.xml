@@ -26,6 +26,7 @@
             <Dependency Name="pluginglueOGRENEXT" />
             <Dependency Name="OgreNext.CommonInclude" />
             <Dependency Name="OgreNextMain" />
+            <Dependency Name="OgreNextHlmsPbs" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -38,6 +39,7 @@
             <Dependency Name="gucefANIMATION" />
             <Dependency Name="pluginglueOGRENEXT" />
             <Dependency Name="OgreNextMain" />
+            <Dependency Name="OgreNextHlmsPbs" />
         </Linker>
         <Preprocessor>
             <Define String="GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE" />

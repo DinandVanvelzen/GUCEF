@@ -75,110 +75,154 @@ struct SBuiltInMuscle
     Float32 maxDegrees;
     Float32 sign;
     UInt32 dof;
+    Float32 referenceDegrees;
+    bool fixedAxes;
+};
+
+class CBuiltInBodyPart
+{
+    public:
+
+    const char* role;
+    const char* aimRole;        /**< empty for none */
+    const char* massRole;       /**< empty for the joint itself */
+    Float32 mass;
+    Float32 position[ 3 ];
 };
 
 /*
  *  The muscles of a humanoid in muscle space: the 95 muscles of the humanoid representation of a common engine, with
- *  their usual default ranges. The ranges, the signs, the axes and the dof indices follow the naming of the muscles
- *  ("Down-Up": -1 is down, +1 is up); they are not verified against a reference clip with its avatar.
+ *  their default ranges. Axes, signs and reference angles are measured on clips that exist both in muscle space and as
+ *  bone rotations of the same characters. Not covered by that: the eyes and the jaw, whose axes and signs follow the
+ *  names of the muscles.
  */
 const SBuiltInMuscle HumanoidMuscles[] =
 {
-    { "Spine Front-Back", "", "Spine", CMuscleTable::AXIS_FRONTBACK, -40.0f, 40.0f, -1.0f, 2 },
-    { "Spine Left-Right", "", "Spine", CMuscleTable::AXIS_SIDE, -40.0f, 40.0f, -1.0f, 1 },
-    { "Spine Twist Left-Right", "", "Spine", CMuscleTable::AXIS_TWIST, -40.0f, 40.0f, -1.0f, 0 },
-    { "Chest Front-Back", "", "Chest", CMuscleTable::AXIS_FRONTBACK, -40.0f, 40.0f, -1.0f, 2 },
-    { "Chest Left-Right", "", "Chest", CMuscleTable::AXIS_SIDE, -40.0f, 40.0f, -1.0f, 1 },
-    { "Chest Twist Left-Right", "", "Chest", CMuscleTable::AXIS_TWIST, -40.0f, 40.0f, -1.0f, 0 },
-    { "UpperChest Front-Back", "", "UpperChest", CMuscleTable::AXIS_FRONTBACK, -20.0f, 20.0f, -1.0f, 2 },
-    { "UpperChest Left-Right", "", "UpperChest", CMuscleTable::AXIS_SIDE, -20.0f, 20.0f, -1.0f, 1 },
-    { "UpperChest Twist Left-Right", "", "UpperChest", CMuscleTable::AXIS_TWIST, -20.0f, 20.0f, -1.0f, 0 },
-    { "Neck Nod Down-Up", "", "Neck", CMuscleTable::AXIS_FRONTBACK, -40.0f, 40.0f, -1.0f, 2 },
-    { "Neck Tilt Left-Right", "", "Neck", CMuscleTable::AXIS_SIDE, -40.0f, 40.0f, -1.0f, 1 },
-    { "Neck Turn Left-Right", "", "Neck", CMuscleTable::AXIS_TWIST, -40.0f, 40.0f, -1.0f, 0 },
-    { "Head Nod Down-Up", "", "Head", CMuscleTable::AXIS_FRONTBACK, -40.0f, 40.0f, -1.0f, 2 },
-    { "Head Tilt Left-Right", "", "Head", CMuscleTable::AXIS_SIDE, -40.0f, 40.0f, -1.0f, 1 },
-    { "Head Turn Left-Right", "", "Head", CMuscleTable::AXIS_TWIST, -40.0f, 40.0f, -1.0f, 0 },
-    { "Left Eye Down-Up", "", "LeftEye", CMuscleTable::AXIS_FRONTBACK, -10.0f, 15.0f, 1.0f, 2 },
-    { "Left Eye In-Out", "", "LeftEye", CMuscleTable::AXIS_SIDE, -20.0f, 20.0f, -1.0f, 1 },
-    { "Right Eye Down-Up", "", "RightEye", CMuscleTable::AXIS_FRONTBACK, -10.0f, 15.0f, 1.0f, 2 },
-    { "Right Eye In-Out", "", "RightEye", CMuscleTable::AXIS_SIDE, -20.0f, 20.0f, 1.0f, 1 },
-    { "Jaw Close", "", "Jaw", CMuscleTable::AXIS_FRONTBACK, -10.0f, 10.0f, 1.0f, 2 },
-    { "Jaw Left-Right", "", "Jaw", CMuscleTable::AXIS_SIDE, -10.0f, 10.0f, 1.0f, 1 },
-    { "Left Upper Leg Front-Back", "", "LeftUpperLeg", CMuscleTable::AXIS_FRONTBACK, -90.0f, 50.0f, -1.0f, 2 },
-    { "Left Upper Leg In-Out", "", "LeftUpperLeg", CMuscleTable::AXIS_SIDE, -60.0f, 60.0f, -1.0f, 1 },
-    { "Left Upper Leg Twist In-Out", "", "LeftUpperLeg", CMuscleTable::AXIS_TWIST, -60.0f, 60.0f, -1.0f, 0 },
-    { "Left Lower Leg Stretch", "", "LeftLowerLeg", CMuscleTable::AXIS_FRONTBACK, -80.0f, 80.0f, 1.0f, 2 },
-    { "Left Lower Leg Twist In-Out", "", "LeftLowerLeg", CMuscleTable::AXIS_TWIST, -90.0f, 90.0f, -1.0f, 0 },
-    { "Left Foot Up-Down", "", "LeftFoot", CMuscleTable::AXIS_FRONTBACK, -50.0f, 50.0f, -1.0f, 2 },
-    { "Left Foot Twist In-Out", "", "LeftFoot", CMuscleTable::AXIS_TWIST, -30.0f, 30.0f, -1.0f, 0 },
-    { "Left Toes Up-Down", "", "LeftToes", CMuscleTable::AXIS_FRONTBACK, -50.0f, 50.0f, -1.0f, 2 },
-    { "Right Upper Leg Front-Back", "", "RightUpperLeg", CMuscleTable::AXIS_FRONTBACK, -90.0f, 50.0f, -1.0f, 2 },
-    { "Right Upper Leg In-Out", "", "RightUpperLeg", CMuscleTable::AXIS_SIDE, -60.0f, 60.0f, 1.0f, 1 },
-    { "Right Upper Leg Twist In-Out", "", "RightUpperLeg", CMuscleTable::AXIS_TWIST, -60.0f, 60.0f, 1.0f, 0 },
-    { "Right Lower Leg Stretch", "", "RightLowerLeg", CMuscleTable::AXIS_FRONTBACK, -80.0f, 80.0f, 1.0f, 2 },
-    { "Right Lower Leg Twist In-Out", "", "RightLowerLeg", CMuscleTable::AXIS_TWIST, -90.0f, 90.0f, 1.0f, 0 },
-    { "Right Foot Up-Down", "", "RightFoot", CMuscleTable::AXIS_FRONTBACK, -50.0f, 50.0f, -1.0f, 2 },
-    { "Right Foot Twist In-Out", "", "RightFoot", CMuscleTable::AXIS_TWIST, -30.0f, 30.0f, 1.0f, 0 },
-    { "Right Toes Up-Down", "", "RightToes", CMuscleTable::AXIS_FRONTBACK, -50.0f, 50.0f, -1.0f, 2 },
-    { "Left Shoulder Down-Up", "", "LeftShoulder", CMuscleTable::AXIS_SIDE, -15.0f, 30.0f, -1.0f, 1 },
-    { "Left Shoulder Front-Back", "", "LeftShoulder", CMuscleTable::AXIS_FRONTBACK, -15.0f, 15.0f, -1.0f, 2 },
-    { "Left Arm Down-Up", "", "LeftUpperArm", CMuscleTable::AXIS_SIDE, -60.0f, 100.0f, -1.0f, 1 },
-    { "Left Arm Front-Back", "", "LeftUpperArm", CMuscleTable::AXIS_FRONTBACK, -100.0f, 100.0f, -1.0f, 2 },
-    { "Left Arm Twist In-Out", "", "LeftUpperArm", CMuscleTable::AXIS_TWIST, -90.0f, 90.0f, -1.0f, 0 },
-    { "Left Forearm Stretch", "", "LeftLowerArm", CMuscleTable::AXIS_FRONTBACK, -80.0f, 80.0f, -1.0f, 2 },
-    { "Left Forearm Twist In-Out", "", "LeftLowerArm", CMuscleTable::AXIS_TWIST, -90.0f, 90.0f, -1.0f, 0 },
-    { "Left Hand Down-Up", "", "LeftHand", CMuscleTable::AXIS_SIDE, -80.0f, 80.0f, -1.0f, 1 },
-    { "Left Hand In-Out", "", "LeftHand", CMuscleTable::AXIS_FRONTBACK, -40.0f, 40.0f, -1.0f, 2 },
-    { "Right Shoulder Down-Up", "", "RightShoulder", CMuscleTable::AXIS_SIDE, -15.0f, 30.0f, 1.0f, 1 },
-    { "Right Shoulder Front-Back", "", "RightShoulder", CMuscleTable::AXIS_FRONTBACK, -15.0f, 15.0f, -1.0f, 2 },
-    { "Right Arm Down-Up", "", "RightUpperArm", CMuscleTable::AXIS_SIDE, -60.0f, 100.0f, 1.0f, 1 },
-    { "Right Arm Front-Back", "", "RightUpperArm", CMuscleTable::AXIS_FRONTBACK, -100.0f, 100.0f, -1.0f, 2 },
-    { "Right Arm Twist In-Out", "", "RightUpperArm", CMuscleTable::AXIS_TWIST, -90.0f, 90.0f, 1.0f, 0 },
-    { "Right Forearm Stretch", "", "RightLowerArm", CMuscleTable::AXIS_FRONTBACK, -80.0f, 80.0f, -1.0f, 2 },
-    { "Right Forearm Twist In-Out", "", "RightLowerArm", CMuscleTable::AXIS_TWIST, -90.0f, 90.0f, 1.0f, 0 },
-    { "Right Hand Down-Up", "", "RightHand", CMuscleTable::AXIS_SIDE, -80.0f, 80.0f, 1.0f, 1 },
-    { "Right Hand In-Out", "", "RightHand", CMuscleTable::AXIS_FRONTBACK, -40.0f, 40.0f, -1.0f, 2 },
-    { "Left Thumb 1 Stretched", "LeftHand.Thumb.1 Stretched", "LeftThumbProximal", CMuscleTable::AXIS_SIDE, -20.0f, 20.0f, -1.0f, 1 },
-    { "Left Thumb Spread", "LeftHand.Thumb.Spread", "LeftThumbProximal", CMuscleTable::AXIS_FRONTBACK, -25.0f, 25.0f, 1.0f, 2 },
-    { "Left Thumb 2 Stretched", "LeftHand.Thumb.2 Stretched", "LeftThumbIntermediate", CMuscleTable::AXIS_SIDE, -40.0f, 35.0f, -1.0f, 1 },
-    { "Left Thumb 3 Stretched", "LeftHand.Thumb.3 Stretched", "LeftThumbDistal", CMuscleTable::AXIS_SIDE, -40.0f, 35.0f, -1.0f, 1 },
-    { "Left Index 1 Stretched", "LeftHand.Index.1 Stretched", "LeftIndexProximal", CMuscleTable::AXIS_SIDE, -50.0f, 50.0f, -1.0f, 1 },
-    { "Left Index Spread", "LeftHand.Index.Spread", "LeftIndexProximal", CMuscleTable::AXIS_FRONTBACK, -20.0f, 20.0f, 1.0f, 2 },
-    { "Left Index 2 Stretched", "LeftHand.Index.2 Stretched", "LeftIndexIntermediate", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, -1.0f, 1 },
-    { "Left Index 3 Stretched", "LeftHand.Index.3 Stretched", "LeftIndexDistal", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, -1.0f, 1 },
-    { "Left Middle 1 Stretched", "LeftHand.Middle.1 Stretched", "LeftMiddleProximal", CMuscleTable::AXIS_SIDE, -50.0f, 50.0f, -1.0f, 1 },
-    { "Left Middle Spread", "LeftHand.Middle.Spread", "LeftMiddleProximal", CMuscleTable::AXIS_FRONTBACK, -7.5f, 7.5f, 1.0f, 2 },
-    { "Left Middle 2 Stretched", "LeftHand.Middle.2 Stretched", "LeftMiddleIntermediate", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, -1.0f, 1 },
-    { "Left Middle 3 Stretched", "LeftHand.Middle.3 Stretched", "LeftMiddleDistal", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, -1.0f, 1 },
-    { "Left Ring 1 Stretched", "LeftHand.Ring.1 Stretched", "LeftRingProximal", CMuscleTable::AXIS_SIDE, -50.0f, 50.0f, -1.0f, 1 },
-    { "Left Ring Spread", "LeftHand.Ring.Spread", "LeftRingProximal", CMuscleTable::AXIS_FRONTBACK, -7.5f, 7.5f, -1.0f, 2 },
-    { "Left Ring 2 Stretched", "LeftHand.Ring.2 Stretched", "LeftRingIntermediate", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, -1.0f, 1 },
-    { "Left Ring 3 Stretched", "LeftHand.Ring.3 Stretched", "LeftRingDistal", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, -1.0f, 1 },
-    { "Left Little 1 Stretched", "LeftHand.Little.1 Stretched", "LeftLittleProximal", CMuscleTable::AXIS_SIDE, -50.0f, 50.0f, -1.0f, 1 },
-    { "Left Little Spread", "LeftHand.Little.Spread", "LeftLittleProximal", CMuscleTable::AXIS_FRONTBACK, -20.0f, 20.0f, -1.0f, 2 },
-    { "Left Little 2 Stretched", "LeftHand.Little.2 Stretched", "LeftLittleIntermediate", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, -1.0f, 1 },
-    { "Left Little 3 Stretched", "LeftHand.Little.3 Stretched", "LeftLittleDistal", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, -1.0f, 1 },
-    { "Right Thumb 1 Stretched", "RightHand.Thumb.1 Stretched", "RightThumbProximal", CMuscleTable::AXIS_SIDE, -20.0f, 20.0f, 1.0f, 1 },
-    { "Right Thumb Spread", "RightHand.Thumb.Spread", "RightThumbProximal", CMuscleTable::AXIS_FRONTBACK, -25.0f, 25.0f, 1.0f, 2 },
-    { "Right Thumb 2 Stretched", "RightHand.Thumb.2 Stretched", "RightThumbIntermediate", CMuscleTable::AXIS_SIDE, -40.0f, 35.0f, 1.0f, 1 },
-    { "Right Thumb 3 Stretched", "RightHand.Thumb.3 Stretched", "RightThumbDistal", CMuscleTable::AXIS_SIDE, -40.0f, 35.0f, 1.0f, 1 },
-    { "Right Index 1 Stretched", "RightHand.Index.1 Stretched", "RightIndexProximal", CMuscleTable::AXIS_SIDE, -50.0f, 50.0f, 1.0f, 1 },
-    { "Right Index Spread", "RightHand.Index.Spread", "RightIndexProximal", CMuscleTable::AXIS_FRONTBACK, -20.0f, 20.0f, 1.0f, 2 },
-    { "Right Index 2 Stretched", "RightHand.Index.2 Stretched", "RightIndexIntermediate", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, 1.0f, 1 },
-    { "Right Index 3 Stretched", "RightHand.Index.3 Stretched", "RightIndexDistal", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, 1.0f, 1 },
-    { "Right Middle 1 Stretched", "RightHand.Middle.1 Stretched", "RightMiddleProximal", CMuscleTable::AXIS_SIDE, -50.0f, 50.0f, 1.0f, 1 },
-    { "Right Middle Spread", "RightHand.Middle.Spread", "RightMiddleProximal", CMuscleTable::AXIS_FRONTBACK, -7.5f, 7.5f, 1.0f, 2 },
-    { "Right Middle 2 Stretched", "RightHand.Middle.2 Stretched", "RightMiddleIntermediate", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, 1.0f, 1 },
-    { "Right Middle 3 Stretched", "RightHand.Middle.3 Stretched", "RightMiddleDistal", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, 1.0f, 1 },
-    { "Right Ring 1 Stretched", "RightHand.Ring.1 Stretched", "RightRingProximal", CMuscleTable::AXIS_SIDE, -50.0f, 50.0f, 1.0f, 1 },
-    { "Right Ring Spread", "RightHand.Ring.Spread", "RightRingProximal", CMuscleTable::AXIS_FRONTBACK, -7.5f, 7.5f, -1.0f, 2 },
-    { "Right Ring 2 Stretched", "RightHand.Ring.2 Stretched", "RightRingIntermediate", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, 1.0f, 1 },
-    { "Right Ring 3 Stretched", "RightHand.Ring.3 Stretched", "RightRingDistal", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, 1.0f, 1 },
-    { "Right Little 1 Stretched", "RightHand.Little.1 Stretched", "RightLittleProximal", CMuscleTable::AXIS_SIDE, -50.0f, 50.0f, 1.0f, 1 },
-    { "Right Little Spread", "RightHand.Little.Spread", "RightLittleProximal", CMuscleTable::AXIS_FRONTBACK, -20.0f, 20.0f, -1.0f, 2 },
-    { "Right Little 2 Stretched", "RightHand.Little.2 Stretched", "RightLittleIntermediate", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, 1.0f, 1 },
-    { "Right Little 3 Stretched", "RightHand.Little.3 Stretched", "RightLittleDistal", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, 1.0f, 1 },
+    { "Spine Front-Back", "", "Spine", CMuscleTable::AXIS_FRONTBACK, -40.0f, 40.0f, -1.0f, 2, 0.0f, false },
+    { "Spine Left-Right", "", "Spine", CMuscleTable::AXIS_SIDE, -40.0f, 40.0f, -1.0f, 1, 0.0f, false },
+    { "Spine Twist Left-Right", "", "Spine", CMuscleTable::AXIS_TWIST, -40.0f, 40.0f, -1.0f, 0, 0.0f, false },
+    { "Chest Front-Back", "", "Chest", CMuscleTable::AXIS_FRONTBACK, -40.0f, 40.0f, -1.0f, 2, 0.0f, false },
+    { "Chest Left-Right", "", "Chest", CMuscleTable::AXIS_SIDE, -40.0f, 40.0f, -1.0f, 1, 0.0f, false },
+    { "Chest Twist Left-Right", "", "Chest", CMuscleTable::AXIS_TWIST, -40.0f, 40.0f, -1.0f, 0, 0.0f, false },
+    { "UpperChest Front-Back", "", "UpperChest", CMuscleTable::AXIS_FRONTBACK, -20.0f, 20.0f, -1.0f, 2, 0.0f, false },
+    { "UpperChest Left-Right", "", "UpperChest", CMuscleTable::AXIS_SIDE, -20.0f, 20.0f, -1.0f, 1, 0.0f, false },
+    { "UpperChest Twist Left-Right", "", "UpperChest", CMuscleTable::AXIS_TWIST, -20.0f, 20.0f, -1.0f, 0, 0.0f, false },
+    { "Neck Nod Down-Up", "", "Neck", CMuscleTable::AXIS_FRONTBACK, -40.0f, 40.0f, -1.0f, 2, 0.0f, false },
+    { "Neck Tilt Left-Right", "", "Neck", CMuscleTable::AXIS_SIDE, -40.0f, 40.0f, -1.0f, 1, 0.0f, false },
+    { "Neck Turn Left-Right", "", "Neck", CMuscleTable::AXIS_TWIST, -40.0f, 40.0f, -1.0f, 0, 0.0f, false },
+    { "Head Nod Down-Up", "", "Head", CMuscleTable::AXIS_FRONTBACK, -40.0f, 40.0f, -1.0f, 2, 0.0f, false },
+    { "Head Tilt Left-Right", "", "Head", CMuscleTable::AXIS_SIDE, -40.0f, 40.0f, -1.0f, 1, 0.0f, false },
+    { "Head Turn Left-Right", "", "Head", CMuscleTable::AXIS_TWIST, -40.0f, 40.0f, -1.0f, 0, 0.0f, false },
+    { "Left Eye Down-Up", "", "LeftEye", CMuscleTable::AXIS_FRONTBACK, -10.0f, 15.0f, 1.0f, 2, 0.0f, false },
+    { "Left Eye In-Out", "", "LeftEye", CMuscleTable::AXIS_SIDE, -20.0f, 20.0f, -1.0f, 1, 0.0f, false },
+    { "Right Eye Down-Up", "", "RightEye", CMuscleTable::AXIS_FRONTBACK, -10.0f, 15.0f, 1.0f, 2, 0.0f, false },
+    { "Right Eye In-Out", "", "RightEye", CMuscleTable::AXIS_SIDE, -20.0f, 20.0f, 1.0f, 1, 0.0f, false },
+    { "Jaw Close", "", "Jaw", CMuscleTable::AXIS_FRONTBACK, -10.0f, 10.0f, 1.0f, 2, 0.0f, false },
+    { "Jaw Left-Right", "", "Jaw", CMuscleTable::AXIS_SIDE, -10.0f, 10.0f, 1.0f, 1, 0.0f, false },
+    { "Left Upper Leg Front-Back", "", "LeftUpperLeg", CMuscleTable::AXIS_FRONTBACK, -90.0f, 50.0f, -1.0f, 2, 30.0f, false },
+    { "Left Upper Leg In-Out", "", "LeftUpperLeg", CMuscleTable::AXIS_SIDE, -60.0f, 60.0f, -1.0f, 1, 0.0f, false },
+    { "Left Upper Leg Twist In-Out", "", "LeftUpperLeg", CMuscleTable::AXIS_TWIST, -60.0f, 60.0f, -1.0f, 0, 0.0f, false },
+    { "Left Lower Leg Stretch", "", "LeftLowerLeg", CMuscleTable::AXIS_FRONTBACK, -80.0f, 80.0f, 1.0f, 2, 80.0f, false },
+    { "Left Lower Leg Twist In-Out", "", "LeftLowerLeg", CMuscleTable::AXIS_TWIST, -90.0f, 90.0f, -1.0f, 0, 0.0f, false },
+    { "Left Foot Up-Down", "", "LeftFoot", CMuscleTable::AXIS_FRONTBACK, -50.0f, 50.0f, -1.0f, 2, 0.0f, true },
+    { "Left Foot Twist In-Out", "", "LeftFoot", CMuscleTable::AXIS_TWIST, -30.0f, 30.0f, 1.0f, 0, 0.0f, true },
+    { "Left Toes Up-Down", "", "LeftToes", CMuscleTable::AXIS_FRONTBACK, -50.0f, 50.0f, -1.0f, 2, 0.0f, false },
+    { "Right Upper Leg Front-Back", "", "RightUpperLeg", CMuscleTable::AXIS_FRONTBACK, -90.0f, 50.0f, -1.0f, 2, 30.0f, false },
+    { "Right Upper Leg In-Out", "", "RightUpperLeg", CMuscleTable::AXIS_SIDE, -60.0f, 60.0f, 1.0f, 1, 0.0f, false },
+    { "Right Upper Leg Twist In-Out", "", "RightUpperLeg", CMuscleTable::AXIS_TWIST, -60.0f, 60.0f, 1.0f, 0, 0.0f, false },
+    { "Right Lower Leg Stretch", "", "RightLowerLeg", CMuscleTable::AXIS_FRONTBACK, -80.0f, 80.0f, 1.0f, 2, 80.0f, false },
+    { "Right Lower Leg Twist In-Out", "", "RightLowerLeg", CMuscleTable::AXIS_TWIST, -90.0f, 90.0f, 1.0f, 0, 0.0f, false },
+    { "Right Foot Up-Down", "", "RightFoot", CMuscleTable::AXIS_FRONTBACK, -50.0f, 50.0f, -1.0f, 2, 0.0f, true },
+    { "Right Foot Twist In-Out", "", "RightFoot", CMuscleTable::AXIS_TWIST, -30.0f, 30.0f, -1.0f, 0, 0.0f, true },
+    { "Right Toes Up-Down", "", "RightToes", CMuscleTable::AXIS_FRONTBACK, -50.0f, 50.0f, -1.0f, 2, 0.0f, false },
+    { "Left Shoulder Down-Up", "", "LeftShoulder", CMuscleTable::AXIS_SIDE, -15.0f, 30.0f, -1.0f, 1, 0.0f, false },
+    { "Left Shoulder Front-Back", "", "LeftShoulder", CMuscleTable::AXIS_FRONTBACK, -15.0f, 15.0f, -1.0f, 2, 0.0f, false },
+    { "Left Arm Down-Up", "", "LeftUpperArm", CMuscleTable::AXIS_SIDE, -60.0f, 100.0f, -1.0f, 1, 40.0f, false },
+    { "Left Arm Front-Back", "", "LeftUpperArm", CMuscleTable::AXIS_FRONTBACK, -100.0f, 100.0f, -1.0f, 2, 30.0f, false },
+    { "Left Arm Twist In-Out", "", "LeftUpperArm", CMuscleTable::AXIS_TWIST, -90.0f, 90.0f, -1.0f, 0, 0.0f, false },
+    { "Left Forearm Stretch", "", "LeftLowerArm", CMuscleTable::AXIS_FRONTBACK, -80.0f, 80.0f, -1.0f, 2, 80.0f, false },
+    { "Left Forearm Twist In-Out", "", "LeftLowerArm", CMuscleTable::AXIS_TWIST, -90.0f, 90.0f, -1.0f, 0, 0.0f, false },
+    { "Left Hand Down-Up", "", "LeftHand", CMuscleTable::AXIS_SIDE, -80.0f, 80.0f, -1.0f, 1, 0.0f, false },
+    { "Left Hand In-Out", "", "LeftHand", CMuscleTable::AXIS_FRONTBACK, -40.0f, 40.0f, -1.0f, 2, 0.0f, false },
+    { "Right Shoulder Down-Up", "", "RightShoulder", CMuscleTable::AXIS_SIDE, -15.0f, 30.0f, 1.0f, 1, 0.0f, false },
+    { "Right Shoulder Front-Back", "", "RightShoulder", CMuscleTable::AXIS_FRONTBACK, -15.0f, 15.0f, -1.0f, 2, 0.0f, false },
+    { "Right Arm Down-Up", "", "RightUpperArm", CMuscleTable::AXIS_SIDE, -60.0f, 100.0f, 1.0f, 1, 40.0f, false },
+    { "Right Arm Front-Back", "", "RightUpperArm", CMuscleTable::AXIS_FRONTBACK, -100.0f, 100.0f, -1.0f, 2, 30.0f, false },
+    { "Right Arm Twist In-Out", "", "RightUpperArm", CMuscleTable::AXIS_TWIST, -90.0f, 90.0f, 1.0f, 0, 0.0f, false },
+    { "Right Forearm Stretch", "", "RightLowerArm", CMuscleTable::AXIS_FRONTBACK, -80.0f, 80.0f, -1.0f, 2, 80.0f, false },
+    { "Right Forearm Twist In-Out", "", "RightLowerArm", CMuscleTable::AXIS_TWIST, -90.0f, 90.0f, 1.0f, 0, 0.0f, false },
+    { "Right Hand Down-Up", "", "RightHand", CMuscleTable::AXIS_SIDE, -80.0f, 80.0f, 1.0f, 1, 0.0f, false },
+    { "Right Hand In-Out", "", "RightHand", CMuscleTable::AXIS_FRONTBACK, -40.0f, 40.0f, -1.0f, 2, 0.0f, false },
+    { "Left Thumb 1 Stretched", "LeftHand.Thumb.1 Stretched", "LeftThumbProximal", CMuscleTable::AXIS_FRONTBACK, -20.0f, 20.0f, 1.0f, 1, -19.5f, true },
+    { "Left Thumb Spread", "LeftHand.Thumb.Spread", "LeftThumbProximal", CMuscleTable::AXIS_SIDE, -25.0f, 25.0f, -1.0f, 2, 12.0f, true },
+    { "Left Thumb 2 Stretched", "LeftHand.Thumb.2 Stretched", "LeftThumbIntermediate", CMuscleTable::AXIS_FRONTBACK, -40.0f, 35.0f, 1.0f, 1, 22.75f, true },
+    { "Left Thumb 3 Stretched", "LeftHand.Thumb.3 Stretched", "LeftThumbDistal", CMuscleTable::AXIS_FRONTBACK, -40.0f, 35.0f, 1.0f, 1, 22.5f, true },
+    { "Left Index 1 Stretched", "LeftHand.Index.1 Stretched", "LeftIndexProximal", CMuscleTable::AXIS_SIDE, -50.0f, 50.0f, -1.0f, 1, 33.4f, false },
+    { "Left Index Spread", "LeftHand.Index.Spread", "LeftIndexProximal", CMuscleTable::AXIS_FRONTBACK, -20.0f, 20.0f, 1.0f, 2, -9.5f, false },
+    { "Left Index 2 Stretched", "LeftHand.Index.2 Stretched", "LeftIndexIntermediate", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, -1.0f, 1, 36.5f, false },
+    { "Left Index 3 Stretched", "LeftHand.Index.3 Stretched", "LeftIndexDistal", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, -1.0f, 1, 36.5f, false },
+    { "Left Middle 1 Stretched", "LeftHand.Middle.1 Stretched", "LeftMiddleProximal", CMuscleTable::AXIS_SIDE, -50.0f, 50.0f, -1.0f, 1, 33.4f, false },
+    { "Left Middle Spread", "LeftHand.Middle.Spread", "LeftMiddleProximal", CMuscleTable::AXIS_FRONTBACK, -7.5f, 7.5f, 1.0f, 2, -4.75f, false },
+    { "Left Middle 2 Stretched", "LeftHand.Middle.2 Stretched", "LeftMiddleIntermediate", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, -1.0f, 1, 36.5f, false },
+    { "Left Middle 3 Stretched", "LeftHand.Middle.3 Stretched", "LeftMiddleDistal", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, -1.0f, 1, 36.5f, false },
+    { "Left Ring 1 Stretched", "LeftHand.Ring.1 Stretched", "LeftRingProximal", CMuscleTable::AXIS_SIDE, -50.0f, 50.0f, -1.0f, 1, 33.4f, false },
+    { "Left Ring Spread", "LeftHand.Ring.Spread", "LeftRingProximal", CMuscleTable::AXIS_FRONTBACK, -7.5f, 7.5f, -1.0f, 2, -4.75f, false },
+    { "Left Ring 2 Stretched", "LeftHand.Ring.2 Stretched", "LeftRingIntermediate", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, -1.0f, 1, 36.5f, false },
+    { "Left Ring 3 Stretched", "LeftHand.Ring.3 Stretched", "LeftRingDistal", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, -1.0f, 1, 36.5f, false },
+    { "Left Little 1 Stretched", "LeftHand.Little.1 Stretched", "LeftLittleProximal", CMuscleTable::AXIS_SIDE, -50.0f, 50.0f, -1.0f, 1, 33.4f, false },
+    { "Left Little Spread", "LeftHand.Little.Spread", "LeftLittleProximal", CMuscleTable::AXIS_FRONTBACK, -20.0f, 20.0f, -1.0f, 2, -9.0f, false },
+    { "Left Little 2 Stretched", "LeftHand.Little.2 Stretched", "LeftLittleIntermediate", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, -1.0f, 1, 36.5f, false },
+    { "Left Little 3 Stretched", "LeftHand.Little.3 Stretched", "LeftLittleDistal", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, -1.0f, 1, 36.5f, false },
+    { "Right Thumb 1 Stretched", "RightHand.Thumb.1 Stretched", "RightThumbProximal", CMuscleTable::AXIS_FRONTBACK, -20.0f, 20.0f, 1.0f, 1, -19.5f, true },
+    { "Right Thumb Spread", "RightHand.Thumb.Spread", "RightThumbProximal", CMuscleTable::AXIS_SIDE, -25.0f, 25.0f, 1.0f, 2, 12.0f, true },
+    { "Right Thumb 2 Stretched", "RightHand.Thumb.2 Stretched", "RightThumbIntermediate", CMuscleTable::AXIS_FRONTBACK, -40.0f, 35.0f, 1.0f, 1, 22.75f, true },
+    { "Right Thumb 3 Stretched", "RightHand.Thumb.3 Stretched", "RightThumbDistal", CMuscleTable::AXIS_FRONTBACK, -40.0f, 35.0f, 1.0f, 1, 22.5f, true },
+    { "Right Index 1 Stretched", "RightHand.Index.1 Stretched", "RightIndexProximal", CMuscleTable::AXIS_SIDE, -50.0f, 50.0f, 1.0f, 1, 33.4f, false },
+    { "Right Index Spread", "RightHand.Index.Spread", "RightIndexProximal", CMuscleTable::AXIS_FRONTBACK, -20.0f, 20.0f, 1.0f, 2, -9.5f, false },
+    { "Right Index 2 Stretched", "RightHand.Index.2 Stretched", "RightIndexIntermediate", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, 1.0f, 1, 36.5f, false },
+    { "Right Index 3 Stretched", "RightHand.Index.3 Stretched", "RightIndexDistal", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, 1.0f, 1, 36.5f, false },
+    { "Right Middle 1 Stretched", "RightHand.Middle.1 Stretched", "RightMiddleProximal", CMuscleTable::AXIS_SIDE, -50.0f, 50.0f, 1.0f, 1, 33.4f, false },
+    { "Right Middle Spread", "RightHand.Middle.Spread", "RightMiddleProximal", CMuscleTable::AXIS_FRONTBACK, -7.5f, 7.5f, 1.0f, 2, -4.75f, false },
+    { "Right Middle 2 Stretched", "RightHand.Middle.2 Stretched", "RightMiddleIntermediate", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, 1.0f, 1, 36.5f, false },
+    { "Right Middle 3 Stretched", "RightHand.Middle.3 Stretched", "RightMiddleDistal", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, 1.0f, 1, 36.5f, false },
+    { "Right Ring 1 Stretched", "RightHand.Ring.1 Stretched", "RightRingProximal", CMuscleTable::AXIS_SIDE, -50.0f, 50.0f, 1.0f, 1, 33.4f, false },
+    { "Right Ring Spread", "RightHand.Ring.Spread", "RightRingProximal", CMuscleTable::AXIS_FRONTBACK, -7.5f, 7.5f, -1.0f, 2, -4.75f, false },
+    { "Right Ring 2 Stretched", "RightHand.Ring.2 Stretched", "RightRingIntermediate", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, 1.0f, 1, 36.5f, false },
+    { "Right Ring 3 Stretched", "RightHand.Ring.3 Stretched", "RightRingDistal", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, 1.0f, 1, 36.5f, false },
+    { "Right Little 1 Stretched", "RightHand.Little.1 Stretched", "RightLittleProximal", CMuscleTable::AXIS_SIDE, -50.0f, 50.0f, 1.0f, 1, 33.4f, false },
+    { "Right Little Spread", "RightHand.Little.Spread", "RightLittleProximal", CMuscleTable::AXIS_FRONTBACK, -20.0f, 20.0f, -1.0f, 2, -9.0f, false },
+    { "Right Little 2 Stretched", "RightHand.Little.2 Stretched", "RightLittleIntermediate", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, 1.0f, 1, 36.5f, false },
+    { "Right Little 3 Stretched", "RightHand.Little.3 Stretched", "RightLittleDistal", CMuscleTable::AXIS_SIDE, -45.0f, 45.0f, 1.0f, 1, 36.5f, false },
+};
+
+/*
+ *  The body of the same representation: a figure of common proportions in the T-pose. The masses are those with which
+ *  the centre of mass of measured clips keeps its place against the hips of their bone animation.
+ */
+const CBuiltInBodyPart HumanoidBody[] =
+{
+    { "Hips", "", "", 12.0f, { 0.0f, 0.95f, 0.0f } },
+    { "Spine", "Chest", "Chest", 2.5f, { 0.0f, 1.05f, 0.0f } },
+    { "Chest", "UpperChest", "Neck", 24.0f, { 0.0f, 1.17f, 0.0f } },
+    { "UpperChest", "Neck", "", 0.0f, { 0.0f, 1.3f, 0.0f } },
+    { "Neck", "Head", "Head", 1.0f, { 0.0f, 1.48f, 0.0f } },
+    { "Head", "", "", 4.0f, { 0.0f, 1.58f, 0.0f } },
+    { "LeftShoulder", "LeftUpperArm", "LeftUpperArm", 0.5f, { 0.04f, 1.44f, 0.0f } },
+    { "LeftUpperArm", "LeftLowerArm", "LeftLowerArm", 2.0f, { 0.18f, 1.44f, 0.0f } },
+    { "LeftLowerArm", "LeftHand", "LeftHand", 1.5f, { 0.46f, 1.44f, 0.0f } },
+    { "LeftHand", "", "", 0.5f, { 0.72f, 1.44f, 0.0f } },
+    { "LeftUpperLeg", "LeftLowerLeg", "LeftLowerLeg", 10.0f, { 0.09f, 0.91f, 0.0f } },
+    { "LeftLowerLeg", "LeftFoot", "LeftFoot", 4.0f, { 0.09f, 0.5f, 0.0f } },
+    { "LeftFoot", "LeftToes", "LeftToes", 0.8f, { 0.09f, 0.09f, 0.0f } },
+    { "LeftToes", "", "", 0.2f, { 0.09f, 0.02f, 0.13f } },
+    { "RightShoulder", "RightUpperArm", "RightUpperArm", 0.5f, { -0.04f, 1.44f, 0.0f } },
+    { "RightUpperArm", "RightLowerArm", "RightLowerArm", 2.0f, { -0.18f, 1.44f, 0.0f } },
+    { "RightLowerArm", "RightHand", "RightHand", 1.5f, { -0.46f, 1.44f, 0.0f } },
+    { "RightHand", "", "", 0.5f, { -0.72f, 1.44f, 0.0f } },
+    { "RightUpperLeg", "RightLowerLeg", "RightLowerLeg", 10.0f, { -0.09f, 0.91f, 0.0f } },
+    { "RightLowerLeg", "RightFoot", "RightFoot", 4.0f, { -0.09f, 0.5f, 0.0f } },
+    { "RightFoot", "RightToes", "RightToes", 0.8f, { -0.09f, 0.09f, 0.0f } },
+    { "RightToes", "", "", 0.2f, { -0.09f, 0.02f, 0.13f } },
 };
 
 }
@@ -199,6 +243,8 @@ CMuscleTable::SMuscle::SMuscle( void )
     , centerDegrees( 0.0f )
     , sign( 1.0f )
     , dof( 0 )
+    , referenceDegrees( 0.0f )
+    , fixedAxes( false )
 {GUCEF_TRACE;
 
 }
@@ -219,6 +265,7 @@ CMuscleTable::CMuscleTable( void )
     , m_profileId()
     , m_muscles()
     , m_index()
+    , m_bodyParts()
     , m_rootPositionCurve( "RootT" )
     , m_rootRotationCurve( "RootQ" )
     , m_referenceRootPosition( 0.0f, 1.0f, 0.0f )
@@ -330,6 +377,30 @@ CMuscleTable::SetLimits( UInt32 index, Float32 minDegrees, Float32 maxDegrees, F
     m_muscles[ index ].maxDegrees = maxDegrees;
     m_muscles[ index ].centerDegrees = centerDegrees;
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMuscleTable::AddBodyPart( const CMuscleBodyPart& part )
+{GUCEF_TRACE;
+
+    if ( part.GetRole().IsNULLOrEmpty() || !( part.GetMass() >= 0.0f ) )
+        return false;
+    for ( size_t i=0; i<m_bodyParts.size(); ++i )
+        if ( m_bodyParts[ i ].GetRole() == part.GetRole() )
+            return false;
+    m_bodyParts.push_back( part );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CMuscleTable::TBodyPartVector&
+CMuscleTable::GetBodyParts( void ) const
+{GUCEF_TRACE;
+
+    return m_bodyParts;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -463,9 +534,27 @@ CMuscleTable::CreateBuiltIn( const CORE::CString& id, CMuscleTable& table )
         muscle.maxDegrees = entry.maxDegrees;
         muscle.sign = entry.sign;
         muscle.dof = entry.dof;
+        muscle.referenceDegrees = entry.referenceDegrees;
+        muscle.fixedAxes = entry.fixedAxes;
         if ( !table.AddMuscle( muscle ) )
         {
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "MuscleTable: The compiled-in muscle \"" << muscle.name << "\" is refused" );
+            table.Clear();
+            return false;
+        }
+    }
+    for ( size_t i=0; i<sizeof( HumanoidBody ) / sizeof( HumanoidBody[ 0 ] ); ++i )
+    {
+        const CBuiltInBodyPart& entry = HumanoidBody[ i ];
+        CMuscleBodyPart part;
+        part.SetRole( entry.role );
+        part.SetAimRole( entry.aimRole );
+        part.SetMassRole( entry.massRole );
+        part.SetMass( entry.mass );
+        part.SetPosition( MATH::TFloat32Vector3D( entry.position[ 0 ], entry.position[ 1 ], entry.position[ 2 ] ) );
+        if ( !table.AddBodyPart( part ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "MuscleTable: The compiled-in body part \"" << part.GetRole() << "\" is refused" );
             table.Clear();
             return false;
         }
@@ -512,6 +601,29 @@ CMuscleTable::Serialize( CORE::CDataNode& domRootNode                           
         if ( 0.0f != muscle.centerDegrees && !node->SetAttribute( "center", muscle.centerDegrees ) )
             return false;
         if ( !node->SetAttribute( "sign", muscle.sign ) || !node->SetAttribute( "dof", muscle.dof ) )
+            return false;
+        if ( 0.0f != muscle.referenceDegrees && !node->SetAttribute( "reference", muscle.referenceDegrees ) )
+            return false;
+        if ( muscle.fixedAxes && !node->SetAttribute( "fixedAxes", true ) )
+            return false;
+    }
+    if ( m_bodyParts.empty() )
+        return true;
+    CORE::CDataNode* body = domRootNode.AddChild( "body", GUCEF_DATATYPE_ARRAY );
+    if ( GUCEF_NULL == body )
+        return false;
+    for ( size_t i=0; i<m_bodyParts.size(); ++i )
+    {
+        const CMuscleBodyPart& part = m_bodyParts[ i ];
+        const Float32 position[ 3 ] = { part.GetPosition().x, part.GetPosition().y, part.GetPosition().z };
+        CORE::CDataNode* node = body->AddChild( "part", GUCEF_DATATYPE_OBJECT );
+        if ( GUCEF_NULL == node || !node->SetAttribute( "role", part.GetRole() ) || !node->SetAttribute( "mass", part.GetMass() ) )
+            return false;
+        if ( !part.GetAimRole().IsNULLOrEmpty() && !node->SetAttribute( "aim", part.GetAimRole() ) )
+            return false;
+        if ( !part.GetMassRole().IsNULLOrEmpty() && !node->SetAttribute( "massTo", part.GetMassRole() ) )
+            return false;
+        if ( !WriteFloat32ArrayMember( *node, "position", position, 3 ) )
             return false;
     }
     return true;
@@ -570,12 +682,36 @@ CMuscleTable::Deserialize( const CORE::CDataNode& domRootNode                   
             muscle.centerDegrees = node.GetAttributeValueOrChildValueByName( "center" ).AsFloat32( 0.0f, true );
             muscle.sign = node.GetAttributeValueOrChildValueByName( "sign" ).AsFloat32( 1.0f, true );
             muscle.dof = node.GetAttributeValueOrChildValueByName( "dof" ).AsUInt32( 0, true );
+            muscle.referenceDegrees = node.GetAttributeValueOrChildValueByName( "reference" ).AsFloat32( 0.0f, true );
+            muscle.fixedAxes = node.GetAttributeValueOrChildValueByName( "fixedAxes" ).AsBool( false, true );
             if ( !axisKnown || !parsed.AddMuscle( muscle ) )
             {
                 GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "MuscleTable: \"" << parsed.m_id << "\": the muscle \"" << muscle.name << "\" is malformed or a duplicate" );
                 return false;
             }
             ++i;
+        }
+    }
+    const CORE::CDataNode* body = domRootNode.FindChild( "body" );
+    if ( GUCEF_NULL != body )
+    {
+        for ( CORE::CDataNode::const_iterator i = body->ConstBegin(); i != body->ConstEnd(); ++i )
+        {
+            const CORE::CDataNode& node = *(*i);
+            CMuscleBodyPart part;
+            part.SetRole( ReadStringMember( node, "role" ) );
+            part.SetAimRole( ReadStringMember( node, "aim" ) );
+            part.SetMassRole( ReadStringMember( node, "massTo" ) );
+            part.SetMass( node.GetAttributeValueOrChildValueByName( "mass" ).AsFloat32( 0.0f, true ) );
+            const CORE::CDataNode* position = node.FindChild( "position" );
+            Float32 values[ 3 ] = { 0.0f, 0.0f, 0.0f };
+            const bool placed = GUCEF_NULL != position && ReadFloat32Array( *position, values, 3 );
+            part.SetPosition( MATH::TFloat32Vector3D( values[ 0 ], values[ 1 ], values[ 2 ] ) );
+            if ( !placed || !parsed.AddBodyPart( part ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "MuscleTable: \"" << parsed.m_id << "\": the body part \"" << part.GetRole() << "\" is malformed or a duplicate" );
+                return false;
+            }
         }
     }
     *this = parsed;

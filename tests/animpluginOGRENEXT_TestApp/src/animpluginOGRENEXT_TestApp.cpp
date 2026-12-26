@@ -56,6 +56,9 @@
 #include "TestOgreNextSocketEffects.h"
 #include "TestOgreNextPoseWeights.h"
 #include "TestOgreNextAnimPluginLoad.h"
+#include "TestOgreNextCrowd.h"
+#include "TestOgreNextCrowdPictures.h"
+#include "TestOgreNextCrowdMeasure.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -98,6 +101,9 @@ GUCEF_OSMAIN_BEGIN
         PerformOgreNextSocketEffectTests();
         PerformOgreNextPoseWeightTests();
         PerformOgreNextAnimPluginTests();
+        PerformOgreNextCrowdTests();
+        PerformOgreNextCrowdPictureTests();
+        PerformOgreNextCrowdMeasurements();
 
         RemoveTestWorkDir();
 

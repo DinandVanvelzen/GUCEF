@@ -187,6 +187,9 @@ class GUCEF_ANIMATION_PUBLIC_CPP CAnimationClip : public CORE::CIDataNodeSeriali
 
     bool AddScalarTrack( const CORE::CString& curveName, const CScalarTrack& track );
 
+    /** Gives the scalar track of an entry other keys; false for an entry of another channel or a track without keys */
+    bool SetScalarTrack( UInt32 entry, const CScalarTrack& track );
+
     UInt32 GetTrackCount( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT;
 
     /** 'entry' must be below GetTrackCount() */

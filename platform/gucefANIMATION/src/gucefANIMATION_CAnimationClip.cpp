@@ -564,6 +564,18 @@ CAnimationClip::AddScalarTrack( const CORE::CString& curveName, const CScalarTra
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CAnimationClip::SetScalarTrack( UInt32 entry, const CScalarTrack& track )
+{GUCEF_TRACE;
+
+    if ( 0 == track.GetKeyCount() || entry >= m_entries.size() || ANIMATIONTRACKCHANNEL_SCALAR != m_entries[ entry ].channel )
+        return false;
+    m_scalarTracks[ m_entries[ entry ].trackIndex ] = track;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt32
 CAnimationClip::GetTrackCount( void ) const GUCEF_ANIMATION_REALTIME_CONTEXT
 {

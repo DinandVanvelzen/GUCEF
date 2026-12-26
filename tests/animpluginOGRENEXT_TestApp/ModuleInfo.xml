@@ -6,15 +6,18 @@
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefMATH" />
             <Dependency Name="gucefGEOMETRY" />
             <Dependency Name="gucefAUDIO" />
             <Dependency Name="gucefSFX" />
+            <Dependency Name="gucefMATERIAL" />
             <Dependency Name="gucefANIMATION" />
             <Dependency Name="pluginglueOGRECOMMON" />
             <Dependency Name="pluginglueOGRENEXT" />
             <Dependency Name="OgreNext.CommonInclude" />
             <Dependency Name="OgreNextMain" />
+            <Dependency Name="OgreNextHlmsPbs" />
             <Dependency Name="OgreNextHlmsUnlit" />
             <Dependency Name="OgreNextRenderSystem_NULL" />
             <Dependency Name="animpluginOGRENEXT" />
@@ -30,6 +33,7 @@
             <Dependency Name="gucefANIMATION" />
             <Dependency Name="pluginglueOGRENEXT" />
             <Dependency Name="OgreNextMain" />
+            <Dependency Name="OgreNextHlmsPbs" />
             <Dependency Name="OgreNextHlmsUnlit" />
             <Dependency Name="OgreNextRenderSystem_NULL" />
             <Dependency Name="animpluginOGRENEXT" />
@@ -39,5 +43,17 @@
             <Define String="Ogre=OgreNext" />
         </Preprocessor>
         <Compiler MinCppStandard="14" />
+        <RuntimeDependencies>
+            <RuntimeDependency Name="OgreNextCodec_GucefIMAGE" />
+            <RuntimeDependency Name="OgreNextPlugin_GucefVFS" />
+            <RuntimeDependency Name="OgreNextPlugin_ParticleFX" />
+            <RuntimeDependency Name="dstorepluginJSONPARSER" />
+        </RuntimeDependencies>
+    </Module>
+    <Module Platform="linux;mswin">
+        <RuntimeDependencies>
+            <RuntimeDependency Name="OgreNextRenderSystem_GL3Plus" />
+            <RuntimeDependency Name="OgreNextRenderSystem_Vulkan" />
+        </RuntimeDependencies>
     </Module>
 </ModuleInfoEntry>

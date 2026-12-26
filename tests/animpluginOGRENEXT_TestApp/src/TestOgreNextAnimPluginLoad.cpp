@@ -50,6 +50,16 @@
 #define GUCEF_ANIMATION_CIANIMATIONCODEC_H
 #endif /* GUCEF_ANIMATION_CIANIMATIONCODEC_H ? */
 
+#ifndef GUCEF_ANIMPLUGIN_OGRENEXT_H
+#include "animpluginOGRENEXT.h"
+#define GUCEF_ANIMPLUGIN_OGRENEXT_H
+#endif /* GUCEF_ANIMPLUGIN_OGRENEXT_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_PLUGINAPI_H
+#include "pluginglueOGRENEXT_pluginAPI.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_PLUGINAPI_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_PLUGINAPI_H ? */
+
 #include "TestOgreNextAnimSupport.h"
 #include "TestOgreNextAnimPluginLoad.h"
 
@@ -204,6 +214,28 @@ PerformOgreNextAnimPluginTests( void )
             ASSERT_TRUE( registry.IsRegistered( OgreV1CodecTypeName ) );
             registry.UnregisterCodec( OgreV1CodecTypeName );
             ASSERT_FALSE( registry.IsRegistered( OgreV1CodecTypeName ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "LinkedEntryPoints: a program that links the plugin and the plugin glue reaches the entry points of each of them" )
+        try
+        {
+            const CORE::CString pluginModules( ANIMPLUGINOGRENEXT::animpluginOGRENEXT_GUCEFPlugin_GetLinkBackModuleDependencies() );
+            const CORE::CString glueModules( PLUGINGLUE::OGRENEXT::pluginglueOGRENEXT_GUCEFPlugin_GetLinkBackModuleDependencies() );
+            ASSERT_TRUE( CORE::CString( "gucefCORE,gucefANIMATION,pluginglueOGRENEXT" ) == pluginModules );
+            ASSERT_TRUE( CORE::CString( "gucefCORE,gucefVFS" ) == glueModules );
+
+            // loading through the entry point of the plugin registers the codec, unloading removes it
+            ANIMATION::CAnimationCodecRegistry& registry = ANIMATION::CAnimationGlobal::Instance()->GetCodecRegistry();
+            ASSERT_FALSE( registry.IsRegistered( "ogrenext-skeleton" ) );
+            ASSERT_TRUE( 1 == ANIMPLUGINOGRENEXT::animpluginOGRENEXT_GUCEFPlugin_Load( 0, GUCEF_NULL ) );
+            ASSERT_TRUE( registry.IsRegistered( "ogrenext-skeleton" ) );
+            ANIMPLUGINOGRENEXT::animpluginOGRENEXT_GUCEFPlugin_Unload();
+            ASSERT_FALSE( registry.IsRegistered( "ogrenext-skeleton" ) );
         }
         catch ( ... )
         {

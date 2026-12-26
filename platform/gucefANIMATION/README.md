@@ -6,6 +6,15 @@ Skeletal animation: skeletons, poses, clips, animation graphs and state machines
 
 `CAnimationClip`, `CAnimationClipEditor`, `CAnimationClipLibrary`; `CAnimationGraphDefinition` / `CAnimationGraphInstance` with `CIAnimationGraphNode` kinds; `CAnimationPlayer`; `CAnimationCodecRegistry` and `CIAnimationCodec`; `CChainRetargetProcessor`; `CFullBodyIkSolver`; `CClothSolver`.
 
+## Muscle clips
+
+`CMuscleSpaceDecoder` turns clips of humanoid muscle values into role space clips, with the limits, axes and reference angles of `CMuscleTable`
+(`data/rigprofiles/humanoid.muscles.json`). A value of 0 is the middle of the range of a muscle; the reference pose, arms to the sides, is at the reference
+angles. The position of such a clip is the centre of mass of the body in units of its height in the reference pose and its rotation that of the
+torso, so `CMuscleBodyModel` finds the hips from the pose, with the masses and joints of the table. `SetReferencePose()` gives it the
+joints of the avatar the clips were made for (`CMuscleReferenceRole`); the pose of the bones then follows that avatar. Foot goals become the goal tracks of
+`CHumanoidFootIk`. Not decoded: the spreading of twists over the next bone, stretched limbs and translated bones.
+
 ## Dependencies and users
 
 - Built as: shared library.
