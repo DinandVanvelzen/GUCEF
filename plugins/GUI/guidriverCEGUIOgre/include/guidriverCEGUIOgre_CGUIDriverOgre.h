@@ -31,6 +31,11 @@
 #define GUCEF_CORE_COBSERVINGNOTIFIER_H
 #endif /* GUCEF_CORE_COBSERVINGNOTIFIER_H ? */
 
+#ifndef GUCEF_CORE_CTWEAKPTR_H
+#include "gucefCORE_CTWeakPtr.h"
+#define GUCEF_CORE_CTWEAKPTR_H
+#endif /* GUCEF_CORE_CTWEAKPTR_H ? */
+
 #ifndef GUCEF_CORE_CICONFIGURABLE_H
 #include "gucefCORE_CIConfigurable.h"
 #define GUCEF_CORE_CICONFIGURABLE_H
@@ -108,15 +113,26 @@ class GUCEF_GUIDRIVERCEGUIOGRE_EXPORT_CPP CGUIDriverOgre : public GUCEF::GUIDRIV
 
     virtual CEGUI::System* GetCEGui( void );
 
+    /**
+     *  Called by a context that is being destroyed, with the graphics context of its window current.
+     *  CEGUI itself goes with the last context, while there is a window that its renderer can use
+     */
+    void ReleaseCEGuiContext( CEGUI::GUIContext* ceGuiContext );
+
     private:
 
     CGUIDriverOgre( const CGUIDriverOgre& src );
 
     bool Init( GUI::TWindowContextPtr windowContext );
 
+    void DestroyCEGui( void );
+
     private:
 
-    GUI::CGUIDriver::TGUIContextSet m_contextSet;
+    typedef CORE::CTWeakPtr< GUI::CIGUIContext, MT::CMutex > TGuiContextWeakPtr;
+    typedef GUCEF::set< TGuiContextWeakPtr > TWeakContextSet;
+
+    TWeakContextSet m_contextSet;
     TStringSet m_fontTypes;
 
     GUIDRIVERCEGUI::CLogAdapter* m_logAdapter;

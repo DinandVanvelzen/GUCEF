@@ -88,7 +88,9 @@ namespace GUIDRIVERCEGUIGL {
 CGUIDriverGL::CGUIDriverGL( void )
     : GUIDRIVERCEGUI::CCEGUIDriver()       ,
       m_contextSet()              ,
-      m_logAdapter()              ,
+      m_logAdapter( GUCEF_NULL )  ,
+      m_guiSystem( GUCEF_NULL )   ,
+      m_guiRenderer( GUCEF_NULL ) ,
       m_ceGuiInitialized( false )
 {GUCEF_TRACE;
 
@@ -99,10 +101,53 @@ CGUIDriverGL::CGUIDriverGL( void )
 CGUIDriverGL::~CGUIDriverGL()
 {GUCEF_TRACE;
 
+    if ( GetContextCount() > 0 )
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "CGUIDriverGL: " << GetContextCount() << " context(s) still exist while the driver goes" );
     m_contextSet.clear();
+    DestroyCEGui();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIDriverGL::DestroyCEGui( void )
+{GUCEF_TRACE;
 
     if ( GUCEF_NULL != m_guiSystem )
-        m_guiSystem->destroy();
+    {
+        CEGUI::System::destroy();
+        m_guiSystem = GUCEF_NULL;
+    }
+    if ( GUCEF_NULL != m_guiRenderer )
+    {
+        CEGUI::OpenGL3Renderer::destroy( *m_guiRenderer );
+        m_guiRenderer = GUCEF_NULL;
+    }
+    m_ceGuiInitialized = false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIDriverGL::ReleaseCEGuiContext( CEGUI::GUIContext* ceGuiContext )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_guiSystem || GUCEF_NULL == ceGuiContext )
+        return;
+
+    // the context that is being destroyed is not counted
+    if ( GetContextCount() == 0 )
+    {
+        DestroyCEGui();
+        return;
+    }
+
+    // the contexts share the root window, which CEGUI detaches from every context with the one that goes
+    CEGUI::GUIContext& defaultContext = m_guiSystem->getDefaultGUIContext();
+    CEGUI::Window* rootWindow = defaultContext.getRootWindow();
+    m_guiSystem->destroyGUIContext( *ceGuiContext );
+    defaultContext.setRootWindow( GUCEF_NULL );
+    defaultContext.setRootWindow( rootWindow );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -162,7 +207,8 @@ CGUIDriverGL::Init( GUI::TWindowContextPtr windowContext )
             CORE::CString info = e.getMessage() + " - at - " + e.getFileName() + ":" + e.getFunctionName() + ":" + CORE::UInt32ToString( e.getLine() ).STL_String();
             GUCEF_EXCEPTION_LOG( CORE::LOGLEVEL_IMPORTANT, "Unhandled exception during CEGUI initialization: " + info );
 
-            m_ceGuiInitialized = false;
+            // the next attempt starts over
+            DestroyCEGui();
         }
     }
     return m_ceGuiInitialized;
@@ -203,8 +249,8 @@ CGUIDriverGL::CreateGUIContext( GUI::TWindowContextPtr windowContext )
                                                                                 windowContext ,
                                                                                 inputContext  ,
                                                                                 ceGuiContext  ) );
-    // Add a reference to the context in our set
-    m_contextSet.insert( guiContextPtr );
+    // the application owns the context
+    m_contextSet.insert( TGuiContextWeakPtr( guiContextPtr ) );
 
     return guiContextPtr;
 }
@@ -215,7 +261,20 @@ GUI::CGUIDriver::TGUIContextSet
 CGUIDriverGL::GetContextList( void )
 {GUCEF_TRACE;
 
-    return m_contextSet;
+    TGUIContextSet contexts;
+    TWeakContextSet::iterator i = m_contextSet.begin();
+    while ( i != m_contextSet.end() )
+    {
+        GUI::TGuiContextPtr context = (*i).GetSharedPtr();
+        if ( context.IsNULL() )
+        {
+            m_contextSet.erase( i++ );
+            continue;
+        }
+        contexts.insert( context );
+        ++i;
+    }
+    return contexts;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -224,7 +283,11 @@ GUI::UInt32
 CGUIDriverGL::GetContextCount( void )
 {GUCEF_TRACE;
 
-    return m_contextSet.size();
+    UInt32 count = 0;
+    for ( TWeakContextSet::const_iterator i=m_contextSet.begin(); i!=m_contextSet.end(); ++i )
+        if ( !(*i).IsExpired() )
+            ++count;
+    return count;
 }
 
 /*-------------------------------------------------------------------------*/

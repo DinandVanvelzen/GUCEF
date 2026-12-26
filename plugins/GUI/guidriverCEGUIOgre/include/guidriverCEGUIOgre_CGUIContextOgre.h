@@ -26,8 +26,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <time.h>
-
 #ifndef GUCEF_CORE_COBSERVINGNOTIFIER_H
 #include "CObservingNotifier.h"
 #define GUCEF_CORE_COBSERVINGNOTIFIER_H
@@ -96,7 +94,7 @@ class GUCEF_GUIDRIVERCEGUIOGRE_EXPORT_CPP CGUIContextOgre : public GUIDRIVERCEGU
     private:
 
     GUI::TWindowContextPtr m_windowContext;
-    clock_t m_lastTimeInjection;
+    UInt64 m_lastTimeInjection;
 };
 
 /*-------------------------------------------------------------------------//

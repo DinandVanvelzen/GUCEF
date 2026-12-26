@@ -70,7 +70,6 @@ class GUCEF_GUIDRIVERCEGUI_EXPORT_CPP VfsResourceProvider : public ::CEGUI::Reso
     struct SDataContainerInfo
     {
         VFS::TBasicVfsResourcePtr fileHandle;
-        CEGUI::RawDataContainer ceContainer;
         CORE::CString requestFilename;
         CORE::CString requestresourceGroup;
     };

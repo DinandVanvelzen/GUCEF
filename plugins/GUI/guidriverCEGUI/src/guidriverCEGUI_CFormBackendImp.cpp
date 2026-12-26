@@ -250,7 +250,17 @@ CFormBackendImp::LoadLayout( GUCEF::CORE::CIOAccess& layoutStorage )
         container.setData( (CEGUI::uint8*) memBuffer.GetBufferPtr() );
         container.setSize( (size_t) memBuffer.GetDataSize() );
 
-        rootWindow = wmgr->loadLayoutFromContainer( container );
+        try
+        {
+            rootWindow = wmgr->loadLayoutFromContainer( container );
+        }
+        catch ( ... )
+        {
+            // the container frees the memory it holds, which belongs to the buffer
+            container.setData( (CEGUI::uint8*) GUCEF_NULL );
+            container.setSize( (size_t) 0 );
+            throw;
+        }
 
         container.setData( (CEGUI::uint8*) GUCEF_NULL );
         container.setSize( (size_t) 0 );
@@ -305,7 +315,7 @@ CFormBackendImp::SaveLayout( const GUCEF::CORE::CString& layoutStoragePath )
     if ( !file.IsNULL() )
     {
         CORE::IOAccessPtr fileAccess = file->GetAccess();
-        if ( fileAccess.IsNULL() )
+        if ( !fileAccess.IsNULL() )
         {
             return SaveLayout( *fileAccess );
         }

@@ -10,7 +10,7 @@ Packages ending in `-dev` hold headers and link libraries. They are needed only 
 
 | Needed for | Packages |
 |---|---|
-| Building (Linux) | `libgl-dev` |
+| Building (Linux) | `libgl-dev`, `libglu1-mesa-dev` (header only) |
 | Running (Linux) | `libgl1` |
 
 ## Example: installing the packages on Ubuntu
@@ -18,7 +18,7 @@ Packages ending in `-dev` hold headers and link libraries. They are needed only 
 Build:
 
 ```bash
-sudo apt install libgl-dev
+sudo apt install libgl-dev libglu1-mesa-dev
 ```
 
 Run time:

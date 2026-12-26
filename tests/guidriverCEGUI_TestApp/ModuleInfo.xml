@@ -1,0 +1,41 @@
+<ModuleInfoEntry>
+    <Module Name="guidriverCEGUI_TestApp" Type="Executable" Platform="linux" Tags="test">
+        <Dependencies>
+            <Dependency Name="gucefTestHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="guidriverEGL" />
+            <Dependency Name="lua" />
+            <Dependency Name="CEGUI" />
+            <Dependency Name="CEGUI.Includes" />
+            <Dependency Name="CEGUI.ScriptModule.Lua" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefGUI" />
+            <Dependency Name="gucefINPUT" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="guidriverEGL" />
+            <Dependency Name="lua" />
+            <Dependency Name="CEGUI" />
+            <Dependency Name="CEGUI.ScriptModule.Lua" />
+            <Dependency Name="GL" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUIDRIVERCEGUI_TESTAPP_BUILD_MODULE" />
+        </Preprocessor>
+        <RuntimeDependencies>
+            <RuntimeDependency Name="guidriverCEGUI" />
+            <RuntimeDependency Name="guidriverCEGUIOpenGL" />
+            <RuntimeDependency Name="CEGUI.WindowRendererSets.Core" />
+            <RuntimeDependency Name="dstorepluginPARSIFALXML" />
+            <RuntimeDependency Name="imgpluginFreeImage" />
+        </RuntimeDependencies>
+    </Module>
+</ModuleInfoEntry>

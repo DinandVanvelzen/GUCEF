@@ -28,6 +28,11 @@
 #define GUCEF_GUIDRIVERCEGUIOGRE_CGUIDRIVEROGRE_H
 #endif /* GUCEF_GUIDRIVERCEGUIOGRE_CGUIDRIVEROGRE_H ? */
 
+#ifndef GUCEF_MT_DVMTOSWRAP_H
+#include "gucefMT_dvmtoswrap.h"
+#define GUCEF_MT_DVMTOSWRAP_H
+#endif /* GUCEF_MT_DVMTOSWRAP_H ? */
+
 #include "guidriverCEGUIOgre_CGUIContextOgre.h"
 
 /*-------------------------------------------------------------------------//
@@ -53,7 +58,7 @@ CGUIContextOgre::CGUIContextOgre( CGUIDriverOgre& guiDriver                 ,
                                    inputContext ,
                                    ceGuiContext )  ,
       m_windowContext( windowContext ),
-      m_lastTimeInjection( clock() ) 
+      m_lastTimeInjection( MT::PrecisionTickCount() ) 
 {GUCEF_TRACE;
 
     SubscribeTo( m_windowContext.GetPointer() );
@@ -64,6 +69,12 @@ CGUIContextOgre::CGUIContextOgre( CGUIDriverOgre& guiDriver                 ,
 CGUIContextOgre::~CGUIContextOgre()
 {GUCEF_TRACE;
 
+    UnsubscribeAllFromObserver();
+    DestroyContent();
+    if ( !m_windowContext.IsNULL() )
+        m_windowContext->MakeGraphicsContextCurrent();
+    static_cast< CGUIDriverOgre* >( m_driver )->ReleaseCEGuiContext( m_ceGuiContext );
+    m_ceGuiContext = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -90,8 +101,9 @@ CGUIContextOgre::OnNotify( CORE::CNotifier* notifier   ,
         CEGUI::System* guiSystem = m_driver->GetCEGui();
         if ( GUCEF_NULL != guiSystem && GUCEF_NULL != m_ceGuiContext ) 
         {       
-            clock_t now = clock();
-            float elapsedGuiTime = ( now - m_lastTimeInjection ) * 0.001f;        
+            // CEGUI takes the elapsed time in seconds
+            UInt64 now = MT::PrecisionTickCount();
+            float elapsedGuiTime = (float) ( MT::PrecisionTimerTicksToMs( now - m_lastTimeInjection ) * 0.001 );
             guiSystem->injectTimePulse( elapsedGuiTime );
             m_ceGuiContext->injectTimePulse( elapsedGuiTime );
             m_lastTimeInjection = now;

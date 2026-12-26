@@ -114,6 +114,11 @@ class GUCEF_GUIDRIVERCEGUI_EXPORT_CPP CGUIContext : public GUI::CIGUIContext
     
     protected:
 
+    /** Destroys the forms and widgets of the context and stops its input; the derived class calls it while CEGUI still exists */
+    void DestroyContent( void );
+
+    protected:
+
     CCEGUIDriver* m_driver;
     TWidgetSet m_widgetSet;
     TFormSet m_formSet;

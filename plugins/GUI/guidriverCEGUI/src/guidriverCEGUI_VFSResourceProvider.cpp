@@ -33,6 +33,11 @@
 #define GUCEF_VFS_CVFSGLOBAL_H
 #endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
 
+#ifndef _CEGUIExceptions_h_
+#include "CEGUI/Exceptions.h"
+#define _CEGUIExceptions_h_
+#endif /* _CEGUIExceptions_h_ ? */
+
 #ifndef GUCEF_GUIDRIVERCEGUI_MACROS_H
 #include "guidriverCEGUI_macros.h" 
 #define GUCEF_GUIDRIVERCEGUI_MACROS_H
@@ -135,33 +140,35 @@ VfsResourceProvider::loadRawDataContainer( const CEGUI::String& filename      ,
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
 
     VFS::TBasicVfsResourcePtr file = vfs.GetFile( filePath, "rb", false );
+    CORE::IOAccessPtr fileAccess;
     if ( !file.IsNULL() )
+        fileAccess = file->GetAccess();
+    if ( fileAccess.IsNULL() )
     {
-        CORE::IOAccessPtr fileAccess = file->GetAccess();
-        if ( fileAccess.IsNULL() )
-        {
-            CORE::CDynamicBuffer memBuffer( *fileAccess );
-             
-            void* buffer = GUCEF_NULL;
-            UInt32 dataSize = 0; 
-            memBuffer.RelinquishDataOwnership( buffer, dataSize );
-
-            output.setData( (CEGUI::uint8*) buffer );
-            output.setSize( dataSize );
-
-            DataContainerInfoPtr info = DataContainerInfoPtr( new TDataContainerInfo );
-            info->fileHandle = file;
-            info->requestFilename = fileName;
-            info->requestresourceGroup = resourceGroup;
-            info->ceContainer = output;
-
-            m_containerMap[ buffer ] = info;
-        }
-        else
-        {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VfsResourceProvider:loadRawDataContainer: Unable to load resource from path: " + filePath );
-        } 
+        // CEGUI expects an exception for a resource that is not there
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VfsResourceProvider:loadRawDataContainer: Unable to load resource from path: " << filePath );
+        CEGUI_THROW( CEGUI::FileIOException( "VfsResourceProvider: Unable to load resource from path: " + filePath.STL_String() ) );
     }
+
+    // the container releases its memory with the matching CEGUI macro
+    const UInt32 dataSize = (UInt32) fileAccess->GetSize();
+    CEGUI::uint8* buffer = CEGUI_NEW_ARRAY_PT( CEGUI::uint8, dataSize + 1, CEGUI::RawDataContainer );
+    const UInt32 bytesRead = dataSize > 0 ? fileAccess->Read( buffer, 1, dataSize ) : 0;
+    buffer[ bytesRead ] = 0;
+    output.setData( buffer );
+    output.setSize( bytesRead );
+    if ( bytesRead != dataSize )
+    {
+        output.release();
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VfsResourceProvider:loadRawDataContainer: Read " << bytesRead << " of " << dataSize << " bytes from path: " << filePath );
+        CEGUI_THROW( CEGUI::FileIOException( "VfsResourceProvider: Unable to read resource from path: " + filePath.STL_String() ) );
+    }
+
+    DataContainerInfoPtr info = DataContainerInfoPtr( new TDataContainerInfo );
+    info->fileHandle = file;
+    info->requestFilename = fileName;
+    info->requestresourceGroup = resourceGroup;
+    m_containerMap[ buffer ] = info;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -173,14 +180,9 @@ VfsResourceProvider::unloadRawDataContainer( CEGUI::RawDataContainer& data )
     TContainerMap::iterator i = m_containerMap.find( (void*) data.getDataPtr() );
     if ( i != m_containerMap.end() )
     {
-        (*i).second->ceContainer.setData( (CEGUI::uint8*) GUCEF_NULL );
-        (*i).second->ceContainer.setSize( 0 );
         m_containerMap.erase( i );
     }
-    
-    delete[] data.getDataPtr();
-    data.setData( (CEGUI::uint8*) GUCEF_NULL );
-    data.setSize( 0 );
+    data.release();
 }
 
 /*-------------------------------------------------------------------------*/

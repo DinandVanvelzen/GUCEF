@@ -71,7 +71,7 @@ CLogAdapter::logEvent( const CEGUI::String& message                      ,
     {
         CORE::TLogMsgType logMsgType = CORE::LOG_SYSTEM;
         Int32 platformLevel = CORE::LOGLEVEL_NORMAL;
-        switch ( platformLevel )
+        switch ( level )
         {
             case CEGUI::Errors:         //!< Only actual error conditions will be logged.
             {

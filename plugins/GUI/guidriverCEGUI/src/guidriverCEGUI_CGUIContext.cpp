@@ -85,6 +85,15 @@ CGUIContext::CGUIContext( CCEGUIDriver& guiDriver            ,
 CGUIContext::~CGUIContext()
 {GUCEF_TRACE;
 
+    DestroyContent();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::DestroyContent( void )
+{GUCEF_TRACE;
+
     m_inputAdapter.StopListningForInputEvents();
 
     TFormSet::iterator i = m_formSet.begin();
