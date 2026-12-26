@@ -43,7 +43,7 @@ class CTestDRNLockstepModel : public GUCEF::DRN::CIDRNLockstepClient
 {
     public:
 
-    enum { CellCount = 256, MaxMembers = 32 };
+    enum { CellCount = 256, MaxMembers = 32, ThingsPerMember = 3 };
 
     CTestDRNLockstepModel( void );
     virtual ~CTestDRNLockstepModel();
@@ -65,6 +65,7 @@ class CTestDRNLockstepModel : public GUCEF::DRN::CIDRNLockstepClient
     bool refuseSave;
     bool refuseLoad;
     GUCEF::UInt32 paddingBytes;         /**< makes the saved state this much larger */
+    GUCEF::UInt32 teams;                /**< members play in this many teams that look after the things of one who is dropped, 0 for no such game */
 
     // what the test reads
     bool captured;
@@ -80,9 +81,20 @@ class CTestDRNLockstepModel : public GUCEF::DRN::CIDRNLockstepClient
     /** The commands of a member so far, part of the state */
     GUCEF::UInt32 GetCommandCount( GUCEF::UInt32 memberId ) const;
 
+    /** Who looks after a thing of a dropped member, 0 for nobody. Member m owns the things (m-1) * ThingsPerMember and up */
+    GUCEF::UInt32 GetCustodian( GUCEF::UInt32 thing ) const;
+
+    /** How many commands a thing took from who may give it any */
+    GUCEF::UInt32 GetOrderCount( GUCEF::UInt32 thing ) const;
+
     private:
 
     GUCEF::UInt32 Next( void );
+
+    /** The game: those who come back get their things back, then what the dropped ones had or held is shared out */
+    void ChangeCustody( const GUCEF::DRN::CDRNLockstepTurn& turn );
+    void ShareOut( GUCEF::UInt32 thing );
+    void GiveOrder( GUCEF::UInt32 memberId, const GUCEF::UInt8* command, GUCEF::UInt32 size );
 
     GUCEF::UInt32 m_nextTurn;
     GUCEF::UInt32 m_nextTick;
@@ -91,6 +103,9 @@ class CTestDRNLockstepModel : public GUCEF::DRN::CIDRNLockstepClient
     GUCEF::UInt32 m_cells[ CellCount ];
     GUCEF::UInt32 m_commandCounts[ MaxMembers + 1 ];
     GUCEF::UInt32 m_lastNumbers[ MaxMembers + 1 ];
+    bool m_active[ MaxMembers + 1 ];
+    GUCEF::UInt32 m_custodians[ MaxMembers * ThingsPerMember ];
+    GUCEF::UInt32 m_orders[ MaxMembers * ThingsPerMember ];
 };
 
 /*-------------------------------------------------------------------------*/

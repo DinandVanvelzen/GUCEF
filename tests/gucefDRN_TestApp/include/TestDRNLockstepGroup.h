@@ -24,6 +24,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include "TestDRNLeadershipDriver.h"
 #include "TestDRNLockstepPeer.h"
 
 /*-------------------------------------------------------------------------//
@@ -33,12 +34,12 @@
 //-------------------------------------------------------------------------*/
 
 /** Members of one run in this process, the host first. Everything runs on the test thread. */
-class CTestDRNLockstepGroup
+class CTestDRNLockstepGroup : public CTestDRNLeadershipDriver::CPump
 {
     public:
 
     CTestDRNLockstepGroup( void );
-    ~CTestDRNLockstepGroup();
+    virtual ~CTestDRNLockstepGroup();
 
     /** Hosts the run and waits until count members are ready */
     bool Open( GUCEF::UInt32 count );
@@ -68,18 +69,36 @@ class CTestDRNLockstepGroup
 
     bool PumpUntilSize( const CTestDRNLockstepPeer::TUInt32Vector& items, GUCEF::UInt32 count, GUCEF::UInt32 timeoutInMs );
 
+    /** With elects: a member is gone like a process that ended. Its place in peers stays */
+    bool TakeAway( GUCEF::UInt32 index );
+
+    /**
+     *  With elects: another member leads the session, its lockstep goes on as the host with the next Update()
+     *  @param withoutIndex     a member that does not get to say how far it is, GUCEF_UINT32MAX for none
+     */
+    bool ChangeHost( GUCEF::UInt32 index, GUCEF::UInt32 withoutIndex = GUCEF_UINT32MAX );
+
+    /** Until all that run are at one turn, with every command given so far in it: nobody gives commands after this */
+    bool PumpUntilQuiet( GUCEF::UInt32 timeoutInMs );
+
+    /** Whether all that run have the same hashes, and their logs replay to them */
+    bool AreInStep( GUCEF::UInt32 minHashes ) const;
+
+    virtual void PumpNodes( void ) GUCEF_VIRTUAL_OVERRIDE;
+
     /** Whether the logs of two members have the same hashes at every turn both have, at least minHashes of them */
     static bool HaveSameHashes( const GUCEF::DRN::CDRNLockstepLog& a, const GUCEF::DRN::CDRNLockstepLog& b, GUCEF::UInt32 minHashes );
 
     /** Whether a new simulation gets to all hashes of the log, and the hash asked for when the log has that turn */
-    static bool ReplaysToSameHashes( const GUCEF::DRN::CDRNLockstepLog& log, GUCEF::UInt32 captureAtTurn = GUCEF_UINT32MAX, GUCEF::UInt64 hash = 0 );
+    static bool ReplaysToSameHashes( const GUCEF::DRN::CDRNLockstepLog& log, GUCEF::UInt32 captureAtTurn = GUCEF_UINT32MAX, GUCEF::UInt64 hash = 0, GUCEF::UInt32 teams = 0 );
 
     /** Whether the simulations of all peers were given every tick in order, and (withOrder) the commands of every member in order */
     bool AreModelsClean( bool withOrder = true ) const;
 
     /**
-     *  A port of 30000 or higher that is free now, another one with every call: below the ports the system gives to
-     *  connections by itself, and starting elsewhere in every process
+     *  A port of 17000 to 19699 that is free now, another one with every call, starting elsewhere in every process.
+     *  The range is below the one of TESTFW::FindFree*Port (20000 to 29999), the Kubernetes NodePorts (30000 to 32767),
+     *  where a port can be bound and still receive nothing, and the ports the system gives to connections by itself
      */
     static GUCEF::UInt16 NextPort( void );
 
@@ -93,6 +112,10 @@ class CTestDRNLockstepGroup
     GUCEF::CORE::CDynamicBuffer runData;
     GUCEF::DRN::CDRNEndpoint endpoint;
     TTestDRNLockstepPeerVector peers;
+    bool elects;                            /**< the sessions elect their leader: the driver changes it */
+    GUCEF::UInt32 teams;                    /**< of the game the members play, see CTestDRNLockstepModel */
+    GUCEF::UInt32 maxContributionBytes;     /**< of the election, 0 for the default */
+    CTestDRNLeadershipDriver driver;
     CTestDRNLockstepGroup* pumpedAlong;    /**< another group that PumpOnce() pumps too, so that its links live while this one waits; NULL for none */
 
     private:

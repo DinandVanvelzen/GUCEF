@@ -41,6 +41,7 @@
 #define GUCEF_TEST_UNIQUE_H
 #endif /* GUCEF_TEST_UNIQUE_H ? */
 
+#include "TestDRNSessionTestAccess.h"
 #include "TestDRNLockstepGroup.h"
 
 using namespace GUCEF;
@@ -52,7 +53,8 @@ using namespace GUCEF;
 //-------------------------------------------------------------------------*/
 
 CTestDRNLockstepGroup::CTestDRNLockstepGroup( void )
-    : settings()
+    : CTestDRNLeadershipDriver::CPump()
+    , settings()
     , nodeSettings()
     , topology( DRN::DRN_TOPOLOGY_CLIENT_SERVER )
     , channelType( "udp" )
@@ -60,6 +62,10 @@ CTestDRNLockstepGroup::CTestDRNLockstepGroup( void )
     , runData()
     , endpoint()
     , peers()
+    , elects( false )
+    , teams( 0 )
+    , maxContributionBytes( 0 )
+    , driver( *this )
     , pumpedAlong( GUCEF_NULL )
 {GUCEF_TRACE;
 
@@ -86,7 +92,7 @@ UInt16
 CTestDRNLockstepGroup::NextPort( void )
 {GUCEF_TRACE;
 
-    const UInt32 first = 30000;
+    const UInt32 first = 17000;
     const UInt32 count = 2700;
     static UInt32 next = TESTFW::TestProcessId() * 61;
     for ( UInt32 i=0; i<count; ++i )
@@ -117,6 +123,9 @@ CTestDRNLockstepGroup::AddIdlePeer( void )
     CTestDRNLockstepPeer* peer = GUCEF_NEW CTestDRNLockstepPeer();
     peer->nodeSettings = nodeSettings;
     peer->nodeSettings.nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
+    peer->elects = elects;
+    peer->maxContributionBytes = maxContributionBytes;
+    peer->model.teams = teams;
     peer->noise = 1000 + (UInt32) peers.size() * 7919;
     peers.push_back( peer );
     return peer;
@@ -130,14 +139,90 @@ CTestDRNLockstepGroup::AddPeer( const CORE::CDynamicBuffer* rejoinToken )
 
     CTestDRNLockstepPeer* peer = AddIdlePeer();
     bool ok = false;
-    if ( DRN::DRN_TOPOLOGY_PEER_TO_PEER == topology )
+    // members that can lead are linked with each other in either topology
+    if ( DRN::DRN_TOPOLOGY_PEER_TO_PEER == topology || elects )
     {
         DRN::CDRNEndpoint own = MakeEndpoint( channelType, CTestDRNLockstepGroup::NextPort(), channelParams );
         ok = peer->Join( endpoint, settings, rejoinToken, &own );
     }
     else
         ok = peer->Join( endpoint, settings, rejoinToken );
+    if ( ok && elects )
+        driver.AddSession( *peer->session );
     return ok ? peer : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestDRNLockstepGroup::PumpNodes( void )
+{GUCEF_TRACE;
+
+    PumpOnce();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTestDRNLockstepGroup::TakeAway( UInt32 index )
+{GUCEF_TRACE;
+
+    peers[ index ]->frozen = true;
+    bool ok = driver.TakeAway( *peers[ index ]->session );
+    peers[ index ]->Stop( true );
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTestDRNLockstepGroup::ChangeHost( UInt32 index, UInt32 withoutIndex )
+{GUCEF_TRACE;
+
+    CTestDRNLeadershipDriver::TSessionVector contributors;
+    for ( UInt32 i=0; i<peers.size(); ++i )
+        if ( i != withoutIndex && GUCEF_NULL != peers[ i ]->session )
+            contributors.push_back( peers[ i ]->session );
+    return driver.ChangeLeader( *peers[ index ]->session, &contributors );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTestDRNLockstepGroup::PumpUntilQuiet( UInt32 timeoutInMs )
+{GUCEF_TRACE;
+
+    UInt32 turn = 0;
+    for ( size_t i=0; i<peers.size(); ++i )
+    {
+        peers[ i ]->commandsPerMille = 0;
+        if ( peers[ i ]->IsRunning() && peers[ i ]->lockstep->GetTurn() + peers[ i ]->lockstep->GetInputDelay() > turn )
+            turn = peers[ i ]->lockstep->GetTurn() + peers[ i ]->lockstep->GetInputDelay();
+    }
+    // commands beyond the limits of a turn wait for the next one
+    return PumpUntilTurn( turn + 10, timeoutInMs );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTestDRNLockstepGroup::AreInStep( UInt32 minHashes ) const
+{GUCEF_TRACE;
+
+    const CTestDRNLockstepPeer* first = GUCEF_NULL;
+    for ( size_t i=0; i<peers.size(); ++i )
+    {
+        if ( !peers[ i ]->IsRunning() )
+            continue;
+        if ( peers[ i ]->desyncCount > 0 || !ReplaysToSameHashes( peers[ i ]->lockstep->GetLog(), GUCEF_UINT32MAX, 0, teams ) )
+            return false;
+        if ( GUCEF_NULL == first )
+            first = peers[ i ];
+        else
+        if ( !HaveSameHashes( first->lockstep->GetLog(), peers[ i ]->lockstep->GetLog(), minHashes ) )
+            return false;
+    }
+    return GUCEF_NULL != first;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -150,10 +235,23 @@ CTestDRNLockstepGroup::Open( UInt32 count )
     CTestDRNLockstepPeer* host = AddIdlePeer();
     if ( !host->Host( endpoint, settings, topology ) )
         return false;
+    if ( elects )
+        driver.AddSession( *host->session );
     // one after the other, so that their member ids follow the order of the peers
     for ( UInt32 i=1; i<count; ++i )
         if ( GUCEF_NULL == AddPeer() || !PumpUntilState( *peers[ i ], DRN::CDRNLockstep::LOCKSTEPSTATE_READY, 20000 ) )
             return false;
+    // a change of leader needs the links between the members
+    for ( UInt32 tries=0; elects && tries<10000; ++tries )
+    {
+        bool linked = true;
+        for ( UInt32 i=0; i<count && linked; ++i )
+            for ( UInt32 n=0; n<count && linked; ++n )
+                linked = i == n || DRN::CDRNSessionTestAccess::IsLinked( *peers[ i ]->session, peers[ n ]->session->GetLocalPeerId() );
+        if ( linked )
+            break;
+        PumpFor( 1 );
+    }
     return host->acceptedCount == count-1;
 }
 
@@ -304,10 +402,11 @@ CTestDRNLockstepGroup::HaveSameHashes( const DRN::CDRNLockstepLog& a, const DRN:
 /*-------------------------------------------------------------------------*/
 
 bool
-CTestDRNLockstepGroup::ReplaysToSameHashes( const DRN::CDRNLockstepLog& log, UInt32 captureAtTurn, UInt64 hash )
+CTestDRNLockstepGroup::ReplaysToSameHashes( const DRN::CDRNLockstepLog& log, UInt32 captureAtTurn, UInt64 hash, UInt32 teams )
 {GUCEF_TRACE;
 
     CTestDRNLockstepModel model;
+    model.teams = teams;
     model.captureAtTurn = captureAtTurn;
     bool differs = true;
     UInt32 differentTurn = 0;

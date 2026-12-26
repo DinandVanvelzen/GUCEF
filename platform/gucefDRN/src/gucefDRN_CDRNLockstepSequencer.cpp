@@ -52,6 +52,7 @@ namespace DRN {
 CDRNLockstepSequencer::CDRNLockstepSequencer( void )
     : m_settings()
     , m_members()
+    , m_hostMemberId( CDRNLockstepProtocol::HostMemberId )
     , m_started( false )
     , m_nextTurn( 0 )
     , m_inputDelay( 1 )
@@ -93,6 +94,7 @@ CDRNLockstepSequencer::Reset( const CDRNLockstepSettings& settings )
     m_settings = settings;
     m_members.clear();
     m_members.resize( settings.GetMaxMembers(), GUCEF_NULL );
+    m_hostMemberId = CDRNLockstepProtocol::HostMemberId;
     m_started = false;
     m_nextTurn = 0;
     m_inputDelay = 1;
@@ -100,7 +102,7 @@ CDRNLockstepSequencer::Reset( const CDRNLockstepSettings& settings )
     m_changes.clear();
     // a member is at most the input delay beyond the turn to seal
     m_inputRingSize = settings.GetMaxInputDelayTurns() + 1;
-    m_hashRingSize = 0 == settings.GetHashIntervalTurns() ? 0 : settings.GetMaxInputDelayTurns() / settings.GetHashIntervalTurns() + 3;
+    m_hashRingSize = 0 == settings.GetHashIntervalTurns() ? 0 : settings.GetMaxInputDelayTurns() / settings.GetHashIntervalTurns() + 4;
     m_nextRound = 0;
     m_desyncFound = false;
     m_desyncTaken = false;
@@ -115,6 +117,20 @@ CDRNLockstepSequencer::Reset( const CDRNLockstepSettings& settings )
 /*-------------------------------------------------------------------------*/
 
 CDRNLockstepSequencerMember*
+CDRNLockstepSequencer::CreateMember( UInt32 memberId )
+{GUCEF_TRACE;
+
+    CDRNLockstepSequencerMember* member = GUCEF_NEW CDRNLockstepSequencerMember();
+    member->GetInfo().SetMemberId( memberId );
+    member->GetInputs().resize( m_inputRingSize );
+    member->GetHashes().resize( m_hashRingSize, 0 );
+    m_members[ memberId - 1 ] = member;
+    return member;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNLockstepSequencerMember*
 CDRNLockstepSequencer::AddMember( const CORE::CString& name, const CORE::CString& userId, UInt32 peerId )
 {GUCEF_TRACE;
 
@@ -124,16 +140,12 @@ CDRNLockstepSequencer::AddMember( const CORE::CString& name, const CORE::CString
     {
         if ( GUCEF_NULL != m_members[ i ] )
             continue;
-        CDRNLockstepSequencerMember* member = GUCEF_NEW CDRNLockstepSequencerMember();
-        member->GetInfo().SetMemberId( (UInt32) i + 1 );
+        CDRNLockstepSequencerMember* member = CreateMember( (UInt32) i + 1 );
         member->GetInfo().SetName( name );
         member->GetInfo().SetPeerId( peerId );
         member->GetInfo().SetEpoch( 1 );
         member->SetUserId( userId );
         member->SetIsConnected( true );
-        member->GetInputs().resize( m_inputRingSize );
-        member->GetHashes().resize( m_hashRingSize, 0 );
-        m_members[ i ] = member;
         return member;
     }
     return GUCEF_NULL;
@@ -202,12 +214,14 @@ CDRNLockstepSequencer::FindMemberByToken( const UInt8* token, UInt32 size )
 
     if ( CDRNLockstepProtocol::TokenSize != size )
         return GUCEF_NULL;
+    UInt8 hash[ CORE::CSha256::DigestSize ];
+    CORE::CSha256::Hash( token, size, hash );
     CDRNLockstepSequencerMember* found = GUCEF_NULL;
     for ( size_t i=0; i<m_members.size(); ++i )
     {
         CDRNLockstepSequencerMember* member = m_members[ i ];
-        // the host has no token: nobody joins again as the host
-        if ( GUCEF_NULL != member && CDRNLockstepProtocol::HostMemberId != member->GetInfo().GetMemberId() && CORE::CSha256::ConstantTimeEquals( member->GetToken(), token, size ) )
+        // nobody joins again as the host
+        if ( GUCEF_NULL != member && m_hostMemberId != member->GetInfo().GetMemberId() && CORE::CSha256::ConstantTimeEquals( member->GetInfo().GetTokenHash(), hash, sizeof( hash ) ) )
             found = member;
     }
     return found;
@@ -221,8 +235,8 @@ CDRNLockstepSequencer::FindMemberByUserId( const CORE::CString& userId )
 
     if ( userId.IsNULLOrEmpty() )
         return GUCEF_NULL;
-    for ( size_t i=1; i<m_members.size(); ++i )
-        if ( GUCEF_NULL != m_members[ i ] && m_members[ i ]->GetUserId() == userId )
+    for ( size_t i=0; i<m_members.size(); ++i )
+        if ( GUCEF_NULL != m_members[ i ] && m_hostMemberId != i + 1 && m_members[ i ]->GetUserId() == userId )
             return m_members[ i ];
     return GUCEF_NULL;
 }
@@ -264,6 +278,75 @@ CDRNLockstepSequencer::Start( UInt32 inputDelayTurns )
     for ( size_t i=0; i<m_members.size(); ++i )
         if ( GUCEF_NULL != m_members[ i ] )
             m_members[ i ]->GetInfo().SetIsActive( true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNLockstepSequencer::Resume( const CDRNLockstepSettings& settings, const CDRNLockstepRunInfo::TMemberInfoVector& members, UInt32 hostMemberId, UInt32 nextTurn, UInt32 inputDelayTurns, bool isDesyncKnown )
+{GUCEF_TRACE;
+
+    Reset( settings );
+    m_hostMemberId = hostMemberId;
+    m_started = true;
+    m_nextTurn = nextTurn;
+    m_inputDelay = inputDelayTurns;
+    m_settledAtTurn = nextTurn + inputDelayTurns;
+    m_nextRound = GetResumeRound( settings, nextTurn );
+    m_desyncFound = isDesyncKnown;
+    m_desyncTaken = isDesyncKnown;
+    for ( size_t i=0; i<members.size(); ++i )
+    {
+        const UInt32 memberId = members[ i ].GetMemberId();
+        if ( memberId < 1 || memberId > m_members.size() || GUCEF_NULL != m_members[ memberId - 1 ] )
+            continue;
+        CDRNLockstepSequencerMember* member = CreateMember( memberId );
+        member->SetInfo( members[ i ] );
+        member->SetNextInputTurn( members[ i ].GetActiveFromTurn() > nextTurn ? members[ i ].GetActiveFromTurn() : nextTurn );
+        member->SetFirstHashRound( m_nextRound );
+        member->SetNextHashRound( m_nextRound );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNLockstepSequencer::GetResumeRound( const CDRNLockstepSettings& settings, UInt32 nextTurn )
+{GUCEF_TRACE;
+
+    const UInt32 interval = settings.GetHashIntervalTurns();
+    return 0 == interval || nextTurn <= settings.GetMaxInputDelayTurns() ? 0 : ( nextTurn - settings.GetMaxInputDelayTurns() ) / interval;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNLockstepSequencer::OnResumed( UInt32 memberId, UInt32 epoch, UInt32 firstRound, CORE::CString& whyNot )
+{GUCEF_TRACE;
+
+    CDRNLockstepSequencerMember* member = FindMember( memberId );
+    if ( GUCEF_NULL != member && ( epoch < member->GetInfo().GetEpoch() || !member->GetInfo().IsActive() ) )
+        return true;
+    const UInt32 lastRound = FirstRoundFrom( m_nextTurn ) + 2 * m_hashRingSize;
+    if ( GUCEF_NULL == member || !m_started || epoch != member->GetInfo().GetEpoch() || member->HasResumed() || firstRound < member->GetNextHashRound() || firstRound > lastRound )
+    {
+        whyNot = "going on where it cannot";
+        return false;
+    }
+    member->SetHasResumed( true );
+    member->SetFirstHashRound( firstRound );
+    member->SetNextHashRound( firstRound );
+    CompareHashes();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNLockstepSequencer::GetHostMemberId( void ) const
+{GUCEF_TRACE;
+
+    return m_hostMemberId;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -415,17 +498,30 @@ CDRNLockstepSequencer::CompareHashes( void )
     {
         // the host takes part, so this ends at the latest where the host is
         m_compared.Clear();
+        UInt32 laterRound = GUCEF_UINT32MAX;
         for ( size_t i=0; i<m_members.size(); ++i )
         {
             const CDRNLockstepSequencerMember* member = m_members[ i ];
-            if ( GUCEF_NULL == member || !member->GetInfo().IsActive() || member->GetFirstHashRound() > m_nextRound )
+            if ( GUCEF_NULL == member || !member->GetInfo().IsActive() )
                 continue;
+            if ( member->GetFirstHashRound() > m_nextRound )
+            {
+                if ( member->GetFirstHashRound() < laterRound )
+                    laterRound = member->GetFirstHashRound();
+                continue;
+            }
             if ( member->GetNextHashRound() <= m_nextRound )
                 return;
             m_compared.Add( member->GetInfo().GetMemberId(), member->GetHashes()[ m_nextRound % m_hashRingSize ] );
         }
         if ( 0 == m_compared.GetMemberIds().size() )
-            return;
+        {
+            // after a change of host nobody may have the oldest hashes
+            if ( GUCEF_UINT32MAX == laterRound )
+                return;
+            m_nextRound = laterRound;
+            continue;
+        }
         if ( !m_desyncFound && m_compared.HasDifference() )
         {
             m_desyncFound = true;
@@ -471,7 +567,7 @@ CDRNLockstepSequencer::OnLoaded( UInt32 memberId, UInt32 epoch, UInt32 nextTurn,
         m_desyncFound = true;
         m_desync.Clear();
         m_desync.SetTurn( nextTurn > 0 ? nextTurn - 1 : 0 );
-        m_desync.Add( CDRNLockstepProtocol::HostMemberId, member->GetJoinHash() );
+        m_desync.Add( m_hostMemberId, member->GetJoinHash() );
         m_desync.Add( memberId, hash );
     }
     return true;
@@ -494,6 +590,10 @@ CDRNLockstepSequencer::OnProgress( UInt32 memberId, UInt32 epoch, UInt32 nextTur
     member->SetProgress( nextTurn );
     if ( member->GetInfo().IsActive() || (UInt64) nextTurn + 2 * m_inputDelay + 8 < m_nextTurn )
         return true;
+    // within a turn returns come before drops: a member whose drop is not sealed yet comes back in a later turn
+    for ( size_t i=0; i<m_changes.size(); ++i )
+        if ( m_changes[ i ].GetMemberId() == memberId && CDRNLockstepRosterChange::KIND_DROPPED == m_changes[ i ].GetKind() )
+            return true;
 
     member->SetIsJoining( false );
     member->GetInfo().SetIsActive( true );
@@ -509,7 +609,7 @@ CDRNLockstepSequencer::OnProgress( UInt32 memberId, UInt32 epoch, UInt32 nextTur
     change.SetPeerId( member->GetInfo().GetPeerId() );
     change.SetEpoch( member->GetInfo().GetEpoch() );
     change.SetActiveFromTurn( member->GetInfo().GetActiveFromTurn() );
-    m_changes.push_back( change );
+    AddChange( change );
     return true;
 }
 
@@ -526,7 +626,7 @@ CDRNLockstepSequencer::OnVote( UInt32 memberId, UInt32 aboutMemberId, bool goOn,
         whyNot = "a vote that cannot be";
         return false;
     }
-    if ( !member->GetInfo().IsActive() || !IsNeeded( *about, m_nextTurn ) || about->GetNextInputTurn() > m_nextTurn || CDRNLockstepProtocol::HostMemberId == aboutMemberId )
+    if ( !member->GetInfo().IsActive() || !IsNeeded( *about, m_nextTurn ) || about->GetNextInputTurn() > m_nextTurn || m_hostMemberId == aboutMemberId )
         return true;    // the run does not wait for that member (any more)
     UInt32 bit = (UInt32) 1 << ( memberId - 1 );
     if ( goOn )
@@ -539,7 +639,7 @@ CDRNLockstepSequencer::OnVote( UInt32 memberId, UInt32 aboutMemberId, bool goOn,
 /*-------------------------------------------------------------------------*/
 
 bool
-CDRNLockstepSequencer::ApplyVotes( TMemberIdVector& dropped )
+CDRNLockstepSequencer::ApplyVotes( TMemberIdVector& dropped, const TMemberIdVector& exempt )
 {GUCEF_TRACE;
 
     dropped.clear();
@@ -558,6 +658,11 @@ CDRNLockstepSequencer::ApplyVotes( TMemberIdVector& dropped )
     {
         const CDRNLockstepSequencerMember* member = m_members[ i ];
         if ( GUCEF_NULL == member || !IsNeeded( *member, m_nextTurn ) || member->GetNextInputTurn() > m_nextTurn )
+            continue;
+        bool isExempt = false;
+        for ( size_t e=0; e<exempt.size() && !isExempt; ++e )
+            isExempt = exempt[ e ] == member->GetInfo().GetMemberId();
+        if ( isExempt )
             continue;
         UInt32 votes = 0;
         for ( UInt32 bits = member->GetVotesAgainst() & voters; 0 != bits; bits &= bits - 1 )
@@ -636,12 +741,31 @@ CDRNLockstepSequencer::GetWaitedFor( TMemberIdVector& memberIds ) const
 
 /*-------------------------------------------------------------------------*/
 
+void
+CDRNLockstepSequencer::AddChange( const CDRNLockstepRosterChange& change )
+{GUCEF_TRACE;
+
+    const bool isDrop = CDRNLockstepRosterChange::KIND_DROPPED == change.GetKind();
+    size_t place = m_changes.size();
+    while ( place > 0 )
+    {
+        const CDRNLockstepRosterChange& before = m_changes[ place - 1 ];
+        const bool beforeIsDrop = CDRNLockstepRosterChange::KIND_DROPPED == before.GetKind();
+        if ( beforeIsDrop != isDrop ? isDrop : before.GetMemberId() <= change.GetMemberId() )
+            break;
+        --place;
+    }
+    m_changes.insert( m_changes.begin() + place, change );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CDRNLockstepSequencer::DropMember( UInt32 memberId, TDRNLockstepDropReason reason )
 {GUCEF_TRACE;
 
     CDRNLockstepSequencerMember* member = FindMember( memberId );
-    if ( GUCEF_NULL == member || CDRNLockstepProtocol::HostMemberId == memberId || !member->GetInfo().IsActive() )
+    if ( GUCEF_NULL == member || m_hostMemberId == memberId || !member->GetInfo().IsActive() )
         return false;
     member->GetInfo().SetIsActive( false );
     member->SetVotesAgainst( 0 );
@@ -650,7 +774,7 @@ CDRNLockstepSequencer::DropMember( UInt32 memberId, TDRNLockstepDropReason reaso
     change.SetKind( CDRNLockstepRosterChange::KIND_DROPPED );
     change.SetMemberId( memberId );
     change.SetReason( reason );
-    m_changes.push_back( change );
+    AddChange( change );
     CompareHashes();
     return true;
 }
@@ -662,7 +786,7 @@ CDRNLockstepSequencer::BeginRejoin( UInt32 memberId, UInt32 peerId, UInt64 nowUs
 {GUCEF_TRACE;
 
     CDRNLockstepSequencerMember* member = FindMember( memberId );
-    if ( GUCEF_NULL == member || !m_started || member->IsShut() || CDRNLockstepProtocol::HostMemberId == memberId )
+    if ( GUCEF_NULL == member || !m_started || member->IsShut() || m_hostMemberId == memberId )
         return false;
     member->GetInfo().SetPeerId( peerId );
     member->GetInfo().SetEpoch( member->GetInfo().GetEpoch() + 1 );
@@ -684,7 +808,7 @@ CDRNLockstepSequencer::BeginRejoin( UInt32 memberId, UInt32 peerId, UInt64 nowUs
     change.SetMemberId( memberId );
     change.SetPeerId( peerId );
     change.SetEpoch( member->GetInfo().GetEpoch() );
-    m_changes.push_back( change );
+    AddChange( change );
     CompareHashes();
     return true;
 }

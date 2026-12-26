@@ -257,13 +257,14 @@ PerformDRNLockstepTests( void )
             settings.SetAdaptsInputDelay( false );
             settings.SetEndsOnDesync( false );
             settings.SetDropAfterMs( 1234 );
+            settings.SetLeaderStallMs( 4321 );
             settings.SetMaxLogBytes( 123456 );
             CORE::CDataNode config( "Lockstep" );
             ASSERT_TRUE( settings.SaveConfig( config ) );
             DRN::CDRNLockstepSettings loaded;
             ASSERT_TRUE( loaded.LoadConfig( config ) );
             ASSERT_TRUE( "a content id" == loaded.GetContentId() && 4 == loaded.GetTicksPerTurn() && 7 == loaded.GetInputDelayTurns() && 40 == loaded.GetMaxInputDelayTurns() &&
-                         !loaded.AdaptsInputDelay() && !loaded.EndsOnDesync() && 1234 == loaded.GetDropAfterMs() && 123456 == loaded.GetMaxLogBytes() );
+                         !loaded.AdaptsInputDelay() && !loaded.EndsOnDesync() && 1234 == loaded.GetDropAfterMs() && 4321 == loaded.GetLeaderStallMs() && 123456 == loaded.GetMaxLogBytes() );
 
             ASSERT_TRUE( loaded.IsEnabled() && !loaded.IsEveryMemberNeeded() && loaded.ContinuesAlone() );
 
@@ -306,6 +307,38 @@ PerformDRNLockstepTests( void )
             wrong = DRN::CDRNLockstepSettings();
             wrong.SetMaxCommandBytes( wrong.GetMaxInputBytes() );
             ASSERT_TRUE( !wrong.IsValid() );
+            // values that would overflow or never come: the largest that is taken, then one more
+            wrong = DRN::CDRNLockstepSettings();
+            wrong.SetHashIntervalTurns( TProtocol::MaxHashIntervalTurns );
+            wrong.SetDropAfterMs( TProtocol::MaxDropAfterMs );
+            wrong.SetRejoinIntervalMs( 3600000 );
+            wrong.SetJoinTimeoutMs( 3600000 );
+            wrong.SetLeaderStallMs( 3600000 );
+            ASSERT_TRUE( wrong.IsValid() );
+            wrong.SetHashIntervalTurns( TProtocol::MaxHashIntervalTurns + 1 );
+            ASSERT_TRUE( !wrong.IsValid( &whyNot ) && 0 == whyNot.HasSubstr( "hashIntervalTurns", true ) );
+            wrong.SetHashIntervalTurns( 0 );
+            wrong.SetDropAfterMs( TProtocol::MaxDropAfterMs + 1 );
+            ASSERT_TRUE( !wrong.IsValid( &whyNot ) && 0 == whyNot.HasSubstr( "dropAfterMs", true ) );
+            wrong.SetDropAfterMs( 0 );
+            wrong.SetRejoinIntervalMs( 3600001 );
+            ASSERT_TRUE( !wrong.IsValid( &whyNot ) && 0 == whyNot.HasSubstr( "rejoinIntervalMs", true ) );
+            wrong.SetRejoinIntervalMs( 0 );
+            wrong.SetJoinTimeoutMs( 0 );
+            ASSERT_TRUE( !wrong.IsValid( &whyNot ) && 0 == whyNot.HasSubstr( "joinTimeoutMs", true ) );
+            wrong.SetJoinTimeoutMs( 1 );
+            wrong.SetLeaderStallMs( 3600001 );
+            ASSERT_TRUE( !wrong.IsValid( &whyNot ) && 0 == whyNot.HasSubstr( "leaderStallMs", true ) );
+            wrong.SetLeaderStallMs( 0 );
+            ASSERT_TRUE( wrong.IsValid() );
+            wrong.SetHashIntervalTurns( GUCEF_UINT32MAX );
+            DRN::CDRNWireWriter farWriter( buffer );
+            wrong.Write( farWriter );
+            DRN::CDRNWireReader farReader( buffer.GetConstBufferPtr(), farWriter.GetOffset() );
+            ASSERT_TRUE( !read.Read( farReader ) );
+
+            wrong = DRN::CDRNLockstepSettings();
+            wrong.SetMaxCommandBytes( wrong.GetMaxInputBytes() );
             // what is not valid is not taken off the wire
             DRN::CDRNWireWriter wrongWriter( buffer );
             wrong.Write( wrongWriter );

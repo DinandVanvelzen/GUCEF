@@ -70,10 +70,25 @@
 #define GUCEF_DRN_CDRNLOCKSTEPLOG_H
 #endif /* GUCEF_DRN_CDRNLOCKSTEPLOG_H ? */
 
+#ifndef GUCEF_DRN_CDRNLOCKSTEPSENTINPUT_H
+#include "gucefDRN_CDRNLockstepSentInput.h"
+#define GUCEF_DRN_CDRNLOCKSTEPSENTINPUT_H
+#endif /* GUCEF_DRN_CDRNLOCKSTEPSENTINPUT_H ? */
+
 #ifndef GUCEF_DRN_CDRNLOCKSTEPSEQUENCER_H
 #include "gucefDRN_CDRNLockstepSequencer.h"
 #define GUCEF_DRN_CDRNLOCKSTEPSEQUENCER_H
 #endif /* GUCEF_DRN_CDRNLOCKSTEPSEQUENCER_H ? */
+
+#ifndef GUCEF_DRN_CDRNLOCKSTEPRESUME_H
+#include "gucefDRN_CDRNLockstepResume.h"
+#define GUCEF_DRN_CDRNLOCKSTEPRESUME_H
+#endif /* GUCEF_DRN_CDRNLOCKSTEPRESUME_H ? */
+
+#ifndef GUCEF_DRN_CDRNLOCKSTEPTAKEOVER_H
+#include "gucefDRN_CDRNLockstepTakeOver.h"
+#define GUCEF_DRN_CDRNLOCKSTEPTAKEOVER_H
+#endif /* GUCEF_DRN_CDRNLOCKSTEPTAKEOVER_H ? */
 
 #ifndef GUCEF_DRN_CDRNLOCKSTEPTURNQUEUE_H
 #include "gucefDRN_CDRNLockstepTurnQueue.h"
@@ -113,6 +128,12 @@ namespace DRN {
  *
  *  A member whose program or link broke down, or which was dropped, takes its place again with Open() and the token
  *  GetRejoinToken() told earlier: over a new session, the same session object joined again, or the session it is in.
+ *
+ *  In a session that elects its leader (CDRNLeaderElectionSettings::enabled) the run goes on when another member becomes
+ *  the leader: IsHost() tells who hosts it now. Nothing happens to the simulation then: every member has the same turns.
+ *  A member that was too far off to go on joins again by itself and gets the state of the new host: BeginLockstepRun(),
+ *  LoadLockstepState() and StartedEvent come again. Whether a member that is missing is waited for is up to the session
+ *  there (CDRNSession::OpenMemberVote()): Vote(), DropMember() and dropAfterMs count for members that are heard.
  */
 class GUCEF_DRN_EXPORT_CPP CDRNLockstep : public CORE::CObservingNotifier ,
                                           public CIDRNSessionComponent     ,
@@ -187,13 +208,17 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstep : public CORE::CObservingNotifier ,
      */
     bool IssueCommand( const void* data, UInt32 size );
 
-    /** During a stall: to go on without a member the run waits for, or (goOn false) to take that back */
+    /** During a stall: to go on without a member the run waits for, or (goOn false) to take that back. False for a member the
+     *  session misses, when it elects its leader
+     */
     bool Vote( UInt32 memberId, bool goOn );
 
-    /** Host: goes on without the member. It can join again, as after a vote. */
+    /** Host: goes on without the member. It can join again, as after a vote. False as for Vote() */
     bool DropMember( UInt32 memberId );
 
-    /** Leaves the run, the others go on. On the host the same as End(). */
+    /** Leaves the run, the others go on. On the host the same as End(): in a session that elects its leader a host leaves
+     *  the run to the others with CDRNSession::HandOverLeadership() before this
+     */
     void Leave( void );
 
     /** Host: ends the run for everyone */
@@ -209,6 +234,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstep : public CORE::CObservingNotifier ,
 
     /** 0 before the host accepted this member */
     UInt32 GetMemberId( void ) const;
+
+    /** The member that hosts the run */
+    UInt32 GetHostMemberId( void ) const;
 
     /** The proof to be this member, for Open() when it joins again. A secret: whoever has it can take the place of this member. */
     const CORE::CDynamicBuffer& GetRejoinToken( void ) const;
@@ -231,6 +259,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstep : public CORE::CObservingNotifier ,
     bool IsStalled( void ) const;
 
     const CDRNLockstepStallInfo& GetStallInfo( void ) const;
+
+    /** Whether this member told the session that it suspects the leader, see CDRNLockstepSettings::GetLeaderStallMs() */
+    bool IsLeaderSuspected( void ) const;
 
     /** Time this member spent waiting for turns since the start, short waits that are not told included */
     UInt64 GetWaitedUs( void ) const;
@@ -261,6 +292,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstep : public CORE::CObservingNotifier ,
     virtual bool IsReadyToLead( const CDRNSession& session ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual void WriteResume( CDRNSession& session, CDRNWireWriter& writer ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool OnLeadershipResumed( CDRNSession& session, CDRNWireReader& reader ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void OnMemberMissing( CDRNSession& session, UInt32 peerId ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void OnMemberBack( CDRNSession& session, UInt32 oldPeerId, UInt32 peerId ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void OnMemberDropped( CDRNSession& session, const CDRNDroppedMemberInfo& info ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** The next turn */
+    virtual UInt64 GetProgress( const CDRNSession& session ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
@@ -281,6 +318,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstep : public CORE::CObservingNotifier ,
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
     typedef GUCEF::map< UInt32, CORE::CRateLimiter* > TLimiterMap;
     typedef GUCEF::map< UInt32, UInt64 > TPeerTimeMap;
+    typedef GUCEF::map< UInt32, UInt32 > TPeerReasonMap;
 
     explicit CDRNLockstep( CDRNSession& session );
     virtual ~CDRNLockstep();
@@ -296,15 +334,38 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstep : public CORE::CObservingNotifier ,
     void ClearLimiters( void );
     void ResetRun( void );
     void OnPeerLeft( UInt32 peerId, UInt32 reason );
+    void OnPeerDropped( UInt32 peerId, TDRNLockstepDropReason reason );
     void OnTransferOffered( UInt32 peerId, UInt32 transferId );
     CDRNDataStream* FindOwnStream( const CORE::CString& name ) const;
-    CDRNDataStream* CreateOwnStream( const CORE::CString& name );
+    CDRNDataStream* CreateOwnStream( const CORE::CString& name, bool isTurnStream );
+    void DestroyOwnStream( const CORE::CString& name );
     bool AppendToStream( const CORE::CString& name, const CORE::CDynamicBuffer& entry, UInt32 size );
     bool CanAppendToStream( const CORE::CString& name ) const;
     void ClosePeer( UInt32 peerId, const CORE::CString& why );
     void ProcessTransfers( void );
     void ReleaseTransfer( CDRNBulkTransfer*& transfer );
     void CloseSessionObjects( void );
+    void EndWithSession( void );
+
+    // a change of host
+    bool IsPaused( void ) const;
+    static CORE::CString NameInTerm( const CORE::CString& name, UInt32 term );
+    /** Takes the stream names of the run a peer hosts: those of the last term there is a stream of turns for */
+    void TakeStreamNamesOf( UInt32 hostPeerId );
+    void SetStreamNames( const CORE::CString& turnStreamName, const CORE::CString& inputStreamName );
+    void AskForTurns( void );
+    void AnswerWithTurns( CDRNPeerLink& link, const CDRNLinkMessage& message );
+    void GoOnWithNewHost( UInt64 now );
+    void GoOnAsMember( const CDRNLockstepResume& resume, const CDRNLockstepMemberInfo& self, UInt64 now );
+    void GoOnAsHost( const CDRNLockstepResume& resume );
+    void SendAgain( const CDRNLockstepResume& resume );
+    void TellLeft( const CDRNLockstepResume& resume );
+    void JoinAgain( const CORE::CString& why );
+    bool ReadStart( CDRNWireReader& reader, CDRNLockstepRunInfo& runInfo, UInt32& term, bool& everyMember ) const;
+    void WriteRunExtras( CDRNWireWriter& writer, UInt32 term ) const;
+    static bool ReadRunExtras( CDRNWireReader& reader, CDRNLockstepRunInfo& runInfo, UInt32& term, bool& everyMember );
+    bool IsPeerMissing( UInt32 peerId ) const;
+    bool IsAbsent( UInt32 memberId, UInt64 now ) const;
 
     // host
     void OnHello( UInt32 peerId, CDRNWireReader& reader );
@@ -329,6 +390,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstep : public CORE::CObservingNotifier ,
     void OnWelcome( CDRNWireReader& reader );
     void OnRefused( CDRNWireReader& reader );
     void ReadTurns( void );
+    bool TakeEntries( void );
+    void NoteEntry( const CORE::CDynamicBuffer& entry );
     bool OnTurnEntry( const CORE::CDynamicBuffer& entry );
     void OnStart( CDRNWireReader& reader );
     void LoadState( const CORE::CDynamicBuffer& blob );
@@ -345,6 +408,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstep : public CORE::CObservingNotifier ,
     void TakeRosterChanges( const CDRNLockstepTurn& turn );
     void OnTurnArrived( void );
     void CheckSilence( UInt64 now );
+    void CheckLeader( UInt64 now );
+    bool SendHash( UInt32 round, UInt64 hash );
+    bool SendInput( UInt32 turn, const CORE::CDynamicBuffer& body, UInt32 size );
     void SetStall( const CDRNLockstepStallInfo& info );
     void ReportDesync( const CDRNLockstepDesyncInfo& desync );
     void OfferLogs( void );
@@ -365,7 +431,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstep : public CORE::CObservingNotifier ,
     CORE::CDynamicBuffer m_token;
     UInt64 m_deadline;                  /**< an answer or state has to be there by then, 0 = no wait for one */
     UInt32 m_helloItemId;               /**< the item id of the turn stream of the run: of the host's own, or of the one the hello was for */
-    CDRNDataStream* m_turnStream;       /**< member: that stream */
+    UInt32 m_hostMemberId;
+    UInt32 m_localPeerId;               /**< member: the peer it said hello as */
     CDRNLockstepSequencer m_sequencer;  /**< host */
     TPeerTimeMap m_outsideSince;        /**< host: since when a peer is not part of the started run */
     UInt64 m_nextOutsideCheck;
@@ -374,6 +441,23 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstep : public CORE::CObservingNotifier ,
     bool m_takesMessages;
     TInboxVector m_inbox;
     TLimiterMap m_limiters;             /**< rate of the lockstep messages per peer */
+    bool m_elects;                      /**< the session elects its leader */
+    bool m_takesTurns;                  /**< member: the host accepted it, what the turn stream brings is for it */
+    CDRNDataStream* m_turnStream;       /**< member: the stream of the host, NULL while it is not there */
+    CORE::CString m_turnStreamName;     /**< other names with every host */
+    CORE::CString m_inputStreamName;
+    TBufferVector m_arrived;            /**< entries of the turn stream for the next Update(), the buffers are kept */
+    UInt32 m_arrivedCount;
+    CDRNLockstepHistory m_history;
+    bool m_suspended;                   /**< the session has no leader: nothing is sealed, and what the old host sends does not count */
+    CDRNLockstepTakeOver m_takeOver;    /**< this member is to be the host */
+    UInt64 m_askedSince;                /**< since when it waits for turns of another member, 0 when it does not */
+    CORE::CString m_nextTurnStreamName; /**< of the stream made for the members, until this one goes on as the host too */
+    bool m_resumePending;               /**< there is a new host, Update() goes on with it */
+    bool m_resumeIsValid;
+    CDRNLockstepResume m_resume;
+    TPeerTimeMap m_missingPeers;        /**< the peers the session told it misses, with when */
+    TPeerReasonMap m_goneMembers;       /**< TDRNLockstepDropReason per peer that is no member of the session any more: a new host drops them */
 
     // turns
     CDRNLockstepTurnQueue m_turns;
@@ -402,6 +486,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstep : public CORE::CObservingNotifier ,
     UInt32 m_toldProgress;
     UInt32 m_votesSent;                 /**< since the last turn arrived */
     UInt64 m_queuedBytes;               /**< bytes of the commands of the turns that wait */
+    CDRNLockstepSentInput m_sent;
+    UInt32 m_hashFrom;                  /**< the first round of hashes this host gets */
+    UInt32 m_resumedTurn;               /**< the first turn of a host this member went on with, 0 before a change */
+    UInt64 m_hostWordTime;              /**< when the host said something */
+    bool m_leaderSuspected;             /**< since then */
     CORE::CDynamicBuffer m_commands;    /**< commands not sent yet, one after the other */
     TUInt32Vector m_commandSizes;
     TBufferVector m_outbox;             /**< entries the input stream did not take yet */
@@ -410,6 +499,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstep : public CORE::CObservingNotifier ,
     bool m_stalled;
     UInt64 m_blockedSince;              /**< host: the turn stream takes nothing, 0 when it does */
     bool m_blockersClosed;
+    UInt64 m_stallToldAt;               /**< host: when it said last whom the run waits for */
+    TPeerTimeMap m_lastAbsent;          /**< host: when a member the run waits for was missing last, by member id */
 
     // desync and transfers
     bool m_desyncKnown;
@@ -425,6 +516,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstep : public CORE::CObservingNotifier ,
 
     CORE::CDynamicBuffer m_txBuffer;
     CORE::CDynamicBuffer m_rxBuffer;
+    TBufferVector m_entries;            /**< taken from m_arrived, the buffers are kept */
     CORE::CDynamicBuffer m_commandBuffer;
 };
 

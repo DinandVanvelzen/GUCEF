@@ -922,7 +922,7 @@ PerformDRNLockstepNetworkTests( void )
     GUCEF_TESTFW_LONG_TESTCASE( "Test: What a host may not send ends the session of the member and harms nothing" )
         try
         {
-            for ( UInt32 act=0; act<12; ++act )
+            for ( UInt32 act=0; act<13; ++act )
             {
                 CTestDRNLockstepGroup group;
                 CTestDRNLockstepRawEnd* raw = GUCEF_NULL;
@@ -966,6 +966,8 @@ PerformDRNLockstepNetworkTests( void )
                         large.SetDataSize( group.settings.GetMaxCommandBytes() + 1 );
                         if ( 8 == act )
                             turn.AddCommand( 1, large.GetConstBufferPtr(), large.GetDataSize() );
+                        if ( 12 == act )
+                            turn.AddCommand( 2, "never given", 11 );
                         if ( 9 == act )
                             turn.SetNewInputDelay( group.settings.GetMaxInputDelayTurns() + 1 );
                         DRN::CDRNWireWriter writer( entry );

@@ -51,6 +51,7 @@ CTestDRNLockstepModel::CTestDRNLockstepModel( void )
     , refuseSave( false )
     , refuseLoad( false )
     , paddingBytes( 0 )
+    , teams( 0 )
     , captured( false )
     , capturedHash( 0 )
     , beginCount( 0 )
@@ -67,6 +68,9 @@ CTestDRNLockstepModel::CTestDRNLockstepModel( void )
 {GUCEF_TRACE;
 
     memset( m_cells, 0, sizeof( m_cells ) );
+    memset( m_active, 0, sizeof( m_active ) );
+    memset( m_custodians, 0, sizeof( m_custodians ) );
+    memset( m_orders, 0, sizeof( m_orders ) );
     memset( m_commandCounts, 0, sizeof( m_commandCounts ) );
     memset( m_lastNumbers, 0, sizeof( m_lastNumbers ) );
 }
@@ -105,6 +109,12 @@ CTestDRNLockstepModel::BeginLockstepRun( const DRN::CDRNLockstepRunInfo& runInfo
         m_generator = m_generator * 31 + runData.AsConstType< UInt8 >( i );
     for ( UInt32 i=0; i<CellCount; ++i )
         m_cells[ i ] = Next();
+    memset( m_active, 0, sizeof( m_active ) );
+    memset( m_custodians, 0, sizeof( m_custodians ) );
+    memset( m_orders, 0, sizeof( m_orders ) );
+    for ( size_t i=0; i<runInfo.GetMembers().size(); ++i )
+        if ( runInfo.GetMembers()[ i ].GetMemberId() <= MaxMembers )
+            m_active[ runInfo.GetMembers()[ i ].GetMemberId() ] = runInfo.GetMembers()[ i ].IsActive();
     memset( m_commandCounts, 0, sizeof( m_commandCounts ) );
     memset( m_lastNumbers, 0, sizeof( m_lastNumbers ) );
     return true;
@@ -124,6 +134,8 @@ CTestDRNLockstepModel::SimulateLockstepTick( const DRN::CDRNLockstepTurn& turn, 
         rosterChanges += turn.GetRosterChangeCount();
         for ( UInt32 i=0; i<turn.GetRosterChangeCount(); ++i )
             m_cells[ turn.GetRosterChange( i ).GetMemberId() % CellCount ] += Next() ^ (UInt32) turn.GetRosterChange( i ).GetKind();
+        if ( teams > 0 )
+            ChangeCustody( turn );
         for ( UInt32 i=0; i<turn.GetCommandCount(); ++i )
         {
             UInt32 memberId = turn.GetCommandMember( i );
@@ -141,6 +153,8 @@ CTestDRNLockstepModel::SimulateLockstepTick( const DRN::CDRNLockstepTurn& turn, 
                 if ( !reader.ReadUInt32( number ) || number != m_lastNumbers[ memberId ] + 1 )
                     ++orderErrors;
                 m_lastNumbers[ memberId ] = number;
+                if ( teams > 0 )
+                    GiveOrder( memberId, data, size );
             }
         }
         if ( corruptAtTurn == m_nextTurn )
@@ -180,6 +194,13 @@ CTestDRNLockstepModel::GetLockstepStateHash( void )
         hash = ( hash ^ m_cells[ i ] ) * prime;
     for ( UInt32 i=0; i<=MaxMembers; ++i )
         hash = ( hash ^ m_commandCounts[ i ] ) * prime;
+    if ( teams > 0 )
+    {
+        for ( UInt32 i=0; i<=MaxMembers; ++i )
+            hash = ( hash ^ ( m_active[ i ] ? 1 : 0 ) ) * prime;
+        for ( UInt32 i=0; i<MaxMembers * ThingsPerMember; ++i )
+            hash = ( ( ( hash ^ m_custodians[ i ] ) * prime ) ^ m_orders[ i ] ) * prime;
+    }
     return hash;
 }
 
@@ -200,6 +221,13 @@ CTestDRNLockstepModel::SaveLockstepState( CORE::CDynamicBuffer& state )
     {
         writer.WriteUInt32( m_commandCounts[ i ] );
         writer.WriteUInt32( m_lastNumbers[ i ] );
+    }
+    for ( UInt32 i=0; teams>0 && i<=MaxMembers; ++i )
+        writer.WriteBool( m_active[ i ] );
+    for ( UInt32 i=0; teams>0 && i<MaxMembers * ThingsPerMember; ++i )
+    {
+        writer.WriteUInt32( m_custodians[ i ] );
+        writer.WriteUInt32( m_orders[ i ] );
     }
     for ( UInt32 i=0; i<paddingBytes; ++i )
         writer.WriteUInt8( (UInt8) ( i * 7 ) );
@@ -222,6 +250,10 @@ CTestDRNLockstepModel::LoadLockstepState( const CORE::CDynamicBuffer& state )
         ok = reader.ReadUInt32( m_cells[ i ] );
     for ( UInt32 i=0; ok && i<=MaxMembers; ++i )
         ok = reader.ReadUInt32( m_commandCounts[ i ] ) && reader.ReadUInt32( m_lastNumbers[ i ] );
+    for ( UInt32 i=0; ok && teams>0 && i<=MaxMembers; ++i )
+        ok = reader.ReadBool( m_active[ i ] );
+    for ( UInt32 i=0; ok && teams>0 && i<MaxMembers * ThingsPerMember; ++i )
+        ok = reader.ReadUInt32( m_custodians[ i ] ) && reader.ReadUInt32( m_orders[ i ] );
     m_nextTick = 0;
     return ok;
 }
@@ -258,6 +290,94 @@ CTestDRNLockstepModel::GetCommandCount( UInt32 memberId ) const
 {GUCEF_TRACE;
 
     return memberId <= MaxMembers ? m_commandCounts[ memberId ] : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CTestDRNLockstepModel::GetCustodian( UInt32 thing ) const
+{GUCEF_TRACE;
+
+    return thing < MaxMembers * ThingsPerMember ? m_custodians[ thing ] : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CTestDRNLockstepModel::GetOrderCount( UInt32 thing ) const
+{GUCEF_TRACE;
+
+    return thing < MaxMembers * ThingsPerMember ? m_orders[ thing ] : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestDRNLockstepModel::ChangeCustody( const DRN::CDRNLockstepTurn& turn )
+{GUCEF_TRACE;
+
+    typedef DRN::CDRNLockstepRosterChange TChange;
+
+    // the changes in the order of the turn; all who go are off before anything is shared out
+    bool isGone[ MaxMembers + 1 ];
+    memset( isGone, 0, sizeof( isGone ) );
+    for ( UInt32 i=0; i<turn.GetRosterChangeCount(); ++i )
+    {
+        const TChange& change = turn.GetRosterChange( i );
+        const UInt32 memberId = change.GetMemberId();
+        if ( memberId < 1 || memberId > MaxMembers )
+            continue;
+        if ( TChange::KIND_ADDED == change.GetKind() )
+        {
+            m_active[ memberId ] = true;
+            for ( UInt32 n=0; n<ThingsPerMember; ++n )
+                m_custodians[ ( memberId - 1 ) * ThingsPerMember + n ] = 0;
+        }
+        else if ( TChange::KIND_DROPPED == change.GetKind() )
+        {
+            m_active[ memberId ] = false;
+            isGone[ memberId ] = true;
+        }
+    }
+    for ( UInt32 thing=0; thing<MaxMembers * ThingsPerMember; ++thing )
+        if ( isGone[ 1 + thing / ThingsPerMember ] || isGone[ m_custodians[ thing ] ] )
+            ShareOut( thing );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestDRNLockstepModel::ShareOut( UInt32 thing )
+{GUCEF_TRACE;
+
+    const UInt32 owner = 1 + thing / ThingsPerMember;
+    UInt32 teammates[ MaxMembers ];
+    UInt32 count = 0;
+    for ( UInt32 i=1; i<=MaxMembers; ++i )
+        if ( m_active[ i ] && i != owner && ( i - 1 ) % teams == ( owner - 1 ) % teams )
+            teammates[ count++ ] = i;
+    m_custodians[ thing ] = count > 0 ? teammates[ thing % count ] : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTestDRNLockstepModel::GiveOrder( UInt32 memberId, const UInt8* command, UInt32 size )
+{GUCEF_TRACE;
+
+    // to everything the member may give one, its own things and those it looks after
+    UInt32 mix = 0;
+    for ( UInt32 i=0; i<size; ++i )
+        mix = mix * 31 + command[ i ];
+    for ( UInt32 thing=0; thing<MaxMembers * ThingsPerMember; ++thing )
+    {
+        const UInt32 owner = 1 + thing / ThingsPerMember;
+        if ( memberId == ( m_active[ owner ] ? owner : m_custodians[ thing ] ) )
+        {
+            ++m_orders[ thing ];
+            m_cells[ ( mix + thing ) % CellCount ] += mix ^ thing;
+        }
+    }
 }
 
 /*-------------------------------------------------------------------------*/

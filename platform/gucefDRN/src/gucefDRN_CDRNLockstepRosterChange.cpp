@@ -79,12 +79,29 @@ CDRNLockstepRosterChange::Read( CDRNWireReader& reader )
     UInt8 reasonValue = 0;
     if ( !reader.ReadUInt8( kindValue ) || kindValue < KIND_DROPPED || kindValue > KIND_CONNECTED ||
          !reader.ReadVarUInt32( m_memberId ) || m_memberId < 1 || m_memberId > CDRNLockstepProtocol::MaxMembers ||
-         !reader.ReadUInt8( reasonValue ) || reasonValue > DRN_LOCKSTEP_DROP_BY_HOST ||
+         !reader.ReadUInt8( reasonValue ) || reasonValue > DRN_LOCKSTEP_DROP_ALONE ||
          !reader.ReadVarUInt32( m_peerId ) || !reader.ReadVarUInt32( m_epoch ) || !reader.ReadVarUInt32( m_activeFromTurn ) )
         return false;
     m_kind = (TKind) kindValue;
     m_reason = (TDRNLockstepDropReason) reasonValue;
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNLockstepRosterChange::ApplyTo( CDRNLockstepMemberInfo& member ) const
+{GUCEF_TRACE;
+
+    if ( KIND_DROPPED != m_kind )
+    {
+        member.SetPeerId( m_peerId );
+        member.SetEpoch( m_epoch );
+    }
+    if ( KIND_CONNECTED != m_kind )
+        member.SetIsActive( KIND_ADDED == m_kind );
+    if ( KIND_ADDED == m_kind )
+        member.SetActiveFromTurn( m_activeFromTurn );
 }
 
 /*-------------------------------------------------------------------------//

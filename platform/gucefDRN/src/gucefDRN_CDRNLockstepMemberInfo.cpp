@@ -51,8 +51,10 @@ CDRNLockstepMemberInfo::CDRNLockstepMemberInfo( void )
     , m_active( false )
     , m_epoch( 0 )
     , m_activeFromTurn( 0 )
+    , m_userId()
 {GUCEF_TRACE;
 
+    memset( m_tokenHash, 0, sizeof( m_tokenHash ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -78,6 +80,26 @@ CDRNLockstepMemberInfo::Read( CDRNWireReader& reader )
     return reader.ReadVarUInt32( m_memberId ) && m_memberId >= 1 && m_memberId <= CDRNLockstepProtocol::MaxMembers &&
            CDRNLockstepProtocol::ReadBoundedString( reader, m_name, CDRNLockstepProtocol::MaxNameLength ) &&
            reader.ReadVarUInt32( m_peerId ) && reader.ReadBool( m_active ) && reader.ReadVarUInt32( m_epoch ) && reader.ReadVarUInt32( m_activeFromTurn );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNLockstepMemberInfo::WriteIdentity( CDRNWireWriter& writer ) const
+{GUCEF_TRACE;
+
+    writer.WriteBytes( m_tokenHash, sizeof( m_tokenHash ) );
+    writer.WriteString( m_userId.ByteSize() > CDRNLockstepProtocol::MaxUserIdLength + 1 ? CORE::CString::Empty : m_userId );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNLockstepMemberInfo::ReadIdentity( CDRNWireReader& reader )
+{GUCEF_TRACE;
+
+    return reader.ReadBytes( m_tokenHash, sizeof( m_tokenHash ) ) &&
+           CDRNLockstepProtocol::ReadBoundedString( reader, m_userId, CDRNLockstepProtocol::MaxUserIdLength );
 }
 
 /*-------------------------------------------------------------------------//

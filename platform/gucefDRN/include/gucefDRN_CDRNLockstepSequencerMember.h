@@ -62,11 +62,15 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstepSequencerMember
     void SetInfo( const CDRNLockstepMemberInfo& value ) { m_info = value; }
 
     /** What the DRN authentication said, empty when it established nobody */
-    const CORE::CString& GetUserId( void ) const { return m_userId; }
-    void SetUserId( const CORE::CString& value ) { m_userId = value; }
+    const CORE::CString& GetUserId( void ) const { return m_info.GetUserId(); }
+    void SetUserId( const CORE::CString& value ) { m_info.SetUserId( value ); }
 
+    /** CDRNLockstepProtocol::TokenSize bytes, see HasToken() */
     const UInt8* GetToken( void ) const { return m_token; }
-    UInt8* GetToken( void ) { return m_token; }
+    void SetToken( const UInt8* token );
+
+    /** A new host has the hash of the token only, until the member shows the token */
+    bool HasToken( void ) const { return m_hasToken; }
 
     /** What it sends its input over, for CDRNLockstep; NULL for the host itself and without a link */
     CDRNDataStream* GetInputStream( void ) const { return m_inputStream; }
@@ -124,6 +128,10 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstepSequencerMember
     const THashVector& GetHashes( void ) const { return m_hashes; }
     THashVector& GetHashes( void ) { return m_hashes; }
 
+    /** After a change of host: it told the new one that it goes on */
+    bool HasResumed( void ) const { return m_hasResumed; }
+    void SetHasResumed( bool value ) { m_hasResumed = value; }
+
     /** Who wants to go on without the member: a bit per member id */
     UInt32 GetVotesAgainst( void ) const { return m_votesAgainst; }
     void SetVotesAgainst( UInt32 value ) { m_votesAgainst = value; }
@@ -138,8 +146,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstepSequencerMember
     private:
 
     CDRNLockstepMemberInfo m_info;
-    CORE::CString m_userId;
     UInt8 m_token[ CDRNLockstepProtocol::TokenSize ];
+    bool m_hasToken;
     CDRNDataStream* m_inputStream;
     bool m_connected;
     bool m_joining;
@@ -155,6 +163,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstepSequencerMember
     UInt32 m_nextHashRound;
     UInt32 m_firstHashRound;
     THashVector m_hashes;
+    bool m_hasResumed;
     UInt32 m_votesAgainst;
     UInt32 m_votesCast;
 };

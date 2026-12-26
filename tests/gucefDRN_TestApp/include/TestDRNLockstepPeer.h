@@ -44,6 +44,11 @@
 #define GUCEF_DRN_CDRNSESSION_H
 #endif /* GUCEF_DRN_CDRNSESSION_H ? */
 
+#ifndef GUCEF_DRN_CIDRNSESSIONPART_H
+#include "gucefDRN_CIDRNSessionPart.h"
+#define GUCEF_DRN_CIDRNSESSIONPART_H
+#endif /* GUCEF_DRN_CIDRNSESSIONPART_H ? */
+
 #ifndef GUCEF_DRN_CDRNLOCKSTEP_H
 #include "gucefDRN_CDRNLockstep.h"
 #define GUCEF_DRN_CDRNLOCKSTEP_H
@@ -95,6 +100,9 @@ class CTestDRNLockstepPeer : public GUCEF::CORE::CObserver
     /** Takes everything down without a word to the others when silent, else as an application does that ends */
     void Stop( bool silent = false );
 
+    /** What JoinSessionOnly() listens on, where others can join when this one leads the session */
+    const GUCEF::DRN::CDRNEndpoint& GetOwnEndpoint( void ) const { return m_ownEndpoint; }
+
     bool IsRunning( void ) const;
     bool HasEnded( void ) const;
 
@@ -109,6 +117,8 @@ class CTestDRNLockstepPeer : public GUCEF::CORE::CObserver
     GUCEF::DRN::CDRNLockstep* lockstep;
     CTestDRNLockstepModel model;
 
+    bool elects;                        /**< the session elects its leader */
+    GUCEF::UInt32 maxContributionBytes; /**< of the leader election, 0 for the default */
     bool closeInEvent;                  /**< tries to close the run from within StartedEvent */
     bool closedInEvent;                 /**< and what came of it */
     bool frozen;                        /**< Pump() does nothing */
@@ -143,12 +153,29 @@ class CTestDRNLockstepPeer : public GUCEF::CORE::CObserver
 
     private:
 
+    /** Takes the messages of a part of the session and does nothing: who is missing or dropped is for the driver to say */
+    class CIdlePart : public GUCEF::DRN::CIDRNSessionPart
+    {
+        public:
+
+        CIdlePart( void );
+        virtual ~CIdlePart();
+        virtual bool OnPartMessage( GUCEF::UInt32 fromPeerId, GUCEF::UInt32 opcode, GUCEF::DRN::CDRNWireReader& reader ) GUCEF_VIRTUAL_OVERRIDE;
+        virtual void OnPartTick( GUCEF::UInt64 nodeNow ) GUCEF_VIRTUAL_OVERRIDE;
+        virtual void OnPartReset( void ) GUCEF_VIRTUAL_OVERRIDE;
+    };
+
+    void CreateSession( void );
+
     CTestDRNLockstepPeer( const CTestDRNLockstepPeer& src );
     CTestDRNLockstepPeer& operator=( const CTestDRNLockstepPeer& src );
 
+    void SetElection( GUCEF::DRN::CDRNSessionSettings& settings ) const;
 
     GUCEF::CORE::PulseGeneratorPtr m_pulseGenerator;
     GUCEF::DRN::CDRNNode* m_node;
+    GUCEF::DRN::CDRNEndpoint m_ownEndpoint;
+    CIdlePart m_idleRoster;
     GUCEF::UInt32 m_lastCommandTurn;
     GUCEF::UInt64 m_nextWork;
 };

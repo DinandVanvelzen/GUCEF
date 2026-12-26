@@ -107,6 +107,7 @@ CDRNLockstepSettings::CDRNLockstepSettings( void )
     , m_maxCatchUpTurns( 36000 )
     , m_catchUpTurnsPerUpdate( 16 )
     , m_joinTimeoutMs( 60000 )
+    , m_leaderStallMs( 15000 )
 {GUCEF_TRACE;
 
 }
@@ -162,6 +163,7 @@ CDRNLockstepSettings::operator=( const CDRNLockstepSettings& src )
         m_maxCatchUpTurns = src.m_maxCatchUpTurns;
         m_catchUpTurnsPerUpdate = src.m_catchUpTurnsPerUpdate;
         m_joinTimeoutMs = src.m_joinTimeoutMs;
+        m_leaderStallMs = src.m_leaderStallMs;
     }
     return *this;
 }
@@ -193,7 +195,12 @@ CDRNLockstepSettings::IsValid( CORE::CString* whyNot ) const
            IsWithin( m_maxCatchUpTurns, 1, CDRNLockstepProtocol::MaxCatchUpTurns, "maxCatchUpTurns", whyNot ) &&
            IsWithin( m_catchUpTurnsPerUpdate, 1, CDRNLockstepProtocol::MaxCatchUpTurns, "catchUpTurnsPerUpdate", whyNot ) &&
            IsWithin( m_adaptWindowMs, 1, 3600000, "adaptWindowMs", whyNot ) &&
-           IsWithin( m_stallEventMs, 1, 3600000, "stallEventMs", whyNot );
+           IsWithin( m_stallEventMs, 1, 3600000, "stallEventMs", whyNot ) &&
+           IsWithin( m_hashIntervalTurns, 0, CDRNLockstepProtocol::MaxHashIntervalTurns, "hashIntervalTurns", whyNot ) &&
+           IsWithin( m_dropAfterMs, 0, CDRNLockstepProtocol::MaxDropAfterMs, "dropAfterMs", whyNot ) &&
+           IsWithin( m_rejoinIntervalMs, 0, 3600000, "rejoinIntervalMs", whyNot ) &&
+           IsWithin( m_joinTimeoutMs, 1, 3600000, "joinTimeoutMs", whyNot ) &&
+           IsWithin( m_leaderStallMs, 0, 3600000, "leaderStallMs", whyNot );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -292,6 +299,7 @@ CDRNLockstepSettings::SaveConfig( CORE::CDataNode& cfg ) const
     ok = cfg.SetAttribute( "maxCatchUpTurns", m_maxCatchUpTurns ) && ok;
     ok = cfg.SetAttribute( "catchUpTurnsPerUpdate", m_catchUpTurnsPerUpdate ) && ok;
     ok = cfg.SetAttribute( "joinTimeoutMs", m_joinTimeoutMs ) && ok;
+    ok = cfg.SetAttribute( "leaderStallMs", m_leaderStallMs ) && ok;
     return ok;
 }
 
@@ -327,6 +335,7 @@ CDRNLockstepSettings::LoadConfig( const CORE::CDataNode& cfg )
     LoadUInt32( cfg, "maxCatchUpTurns", m_maxCatchUpTurns );
     LoadUInt32( cfg, "catchUpTurnsPerUpdate", m_catchUpTurnsPerUpdate );
     LoadUInt32( cfg, "joinTimeoutMs", m_joinTimeoutMs );
+    LoadUInt32( cfg, "leaderStallMs", m_leaderStallMs );
 
     CORE::CString whyNot;
     if ( IsValid( &whyNot ) )

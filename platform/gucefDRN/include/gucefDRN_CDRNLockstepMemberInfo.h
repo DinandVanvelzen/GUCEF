@@ -25,6 +25,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_CSHA256_H
+#include "gucefCORE_CSha256.h"
+#define GUCEF_CORE_CSHA256_H
+#endif /* GUCEF_CORE_CSHA256_H ? */
+
 #ifndef GUCEF_DRN_CDRNLOCKSTEPPROTOCOL_H
 #include "gucefDRN_CDRNLockstepProtocol.h"
 #define GUCEF_DRN_CDRNLOCKSTEPPROTOCOL_H
@@ -56,7 +61,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstepMemberInfo
 
     bool Read( CDRNWireReader& reader );
 
-    /** 1 is the host; the same for the whole run, also when the member joins again */
+    /** What a new host needs to know the member again when it lost its connection; not part of Write() */
+    void WriteIdentity( CDRNWireWriter& writer ) const;
+
+    bool ReadIdentity( CDRNWireReader& reader );
+
+    /** 1 is the member that started the run; the same for the whole run, also when the member joins again */
     UInt32 GetMemberId( void ) const { return m_memberId; }
     void SetMemberId( UInt32 value ) { m_memberId = value; }
 
@@ -79,6 +89,14 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstepMemberInfo
     UInt32 GetActiveFromTurn( void ) const { return m_activeFromTurn; }
     void SetActiveFromTurn( UInt32 value ) { m_activeFromTurn = value; }
 
+    /** SHA-256 of the rejoin token of the member, CORE::CSha256::DigestSize bytes; zeros when it is not known */
+    const UInt8* GetTokenHash( void ) const { return m_tokenHash; }
+    void SetTokenHash( const UInt8* value ) { memcpy( m_tokenHash, value, sizeof( m_tokenHash ) ); }
+
+    /** What the DRN authentication said, empty when it established nobody or it is not known */
+    const CORE::CString& GetUserId( void ) const { return m_userId; }
+    void SetUserId( const CORE::CString& value ) { m_userId = value; }
+
     private:
 
     UInt32 m_memberId;
@@ -87,6 +105,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstepMemberInfo
     bool m_active;
     UInt32 m_epoch;
     UInt32 m_activeFromTurn;
+    UInt8 m_tokenHash[ CORE::CSha256::DigestSize ];
+    CORE::CString m_userId;
 };
 
 /*-------------------------------------------------------------------------//

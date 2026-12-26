@@ -55,7 +55,8 @@ namespace DRN {
  *
  *  The host decides whether the session is a lockstep session: a joining member takes "enabled" from it. The host's
  *  settings hold for the run too: a member gets them with WELCOME and START. A member's own contentId has to be that of
- *  the host; its continueAlone, maxStateBytes, maxLogBytes, maxCatchUpTurns, catchUpTurnsPerUpdate and joinTimeoutMs are its own.
+ *  the host; its continueAlone, maxStateBytes, maxLogBytes, maxCatchUpTurns, catchUpTurnsPerUpdate, joinTimeoutMs and
+ *  leaderStallMs are its own.
  */
 class GUCEF_DRN_EXPORT_CPP CDRNLockstepSettings : public CORE::CIConfigurable
 {
@@ -194,6 +195,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstepSettings : public CORE::CIConfigurable
     UInt32 GetJoinTimeoutMs( void ) const { return m_joinTimeoutMs; }
     void SetJoinTimeoutMs( UInt32 value ) { m_joinTimeoutMs = value; }
 
+    /** In a session that elects its leader: a member that waits this long and hears neither a turn nor whom the run waits for
+     *  suspects the leader (CDRNSession::SuspectLeader()), default 15000; 0 = never
+     */
+    UInt32 GetLeaderStallMs( void ) const { return m_leaderStallMs; }
+    void SetLeaderStallMs( UInt32 value ) { m_leaderStallMs = value; }
+
     private:
 
     bool m_enabled;
@@ -222,6 +229,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstepSettings : public CORE::CIConfigurable
     UInt32 m_maxCatchUpTurns;
     UInt32 m_catchUpTurnsPerUpdate;
     UInt32 m_joinTimeoutMs;
+    UInt32 m_leaderStallMs;
 };
 
 /*-------------------------------------------------------------------------//

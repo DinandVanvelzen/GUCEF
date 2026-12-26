@@ -25,10 +25,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_DRN_CDRNLOCKSTEPPROTOCOL_H
-#include "gucefDRN_CDRNLockstepProtocol.h"
-#define GUCEF_DRN_CDRNLOCKSTEPPROTOCOL_H
-#endif /* GUCEF_DRN_CDRNLOCKSTEPPROTOCOL_H ? */
+#ifndef GUCEF_DRN_CDRNLOCKSTEPMEMBERINFO_H
+#include "gucefDRN_CDRNLockstepMemberInfo.h"
+#define GUCEF_DRN_CDRNLOCKSTEPMEMBERINFO_H
+#endif /* GUCEF_DRN_CDRNLOCKSTEPMEMBERINFO_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -63,6 +63,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstepRosterChange
     void Write( CDRNWireWriter& writer ) const;
 
     bool Read( CDRNWireReader& reader );
+
+    /** Changes what is known of the member as the change says */
+    void ApplyTo( CDRNLockstepMemberInfo& member ) const;
 
     TKind GetKind( void ) const { return m_kind; }
     void SetKind( TKind value ) { m_kind = value; }

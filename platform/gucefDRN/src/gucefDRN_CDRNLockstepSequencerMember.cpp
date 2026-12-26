@@ -46,7 +46,7 @@ namespace DRN {
 
 CDRNLockstepSequencerMember::CDRNLockstepSequencerMember( void )
     : m_info()
-    , m_userId()
+    , m_hasToken( false )
     , m_inputStream( GUCEF_NULL )
     , m_connected( false )
     , m_joining( false )
@@ -62,11 +62,25 @@ CDRNLockstepSequencerMember::CDRNLockstepSequencerMember( void )
     , m_nextHashRound( 0 )
     , m_firstHashRound( 0 )
     , m_hashes()
+    , m_hasResumed( false )
     , m_votesAgainst( 0 )
     , m_votesCast( 0 )
 {GUCEF_TRACE;
 
     memset( m_token, 0, sizeof( m_token ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNLockstepSequencerMember::SetToken( const UInt8* token )
+{GUCEF_TRACE;
+
+    UInt8 hash[ CORE::CSha256::DigestSize ];
+    CORE::CSha256::Hash( token, sizeof( m_token ), hash );
+    memcpy( m_token, token, sizeof( m_token ) );
+    m_info.SetTokenHash( hash );
+    m_hasToken = true;
 }
 
 /*-------------------------------------------------------------------------//

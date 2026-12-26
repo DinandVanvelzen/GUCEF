@@ -113,6 +113,24 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstepSequencer
 
     bool HasStarted( void ) const;
 
+    /**
+     *  Goes on with a run that another member hosted, in place of Reset() and Start().
+     *  @param members          the roster after all sealed turns
+     *  @param hostMemberId     the member this sequencer belongs to
+     *  @param nextTurn         the first turn this host seals: it needs the input of everyone from there on
+     *  @param isDesyncKnown    a difference between the states was told already
+     */
+    void Resume( const CDRNLockstepSettings& settings, const CDRNLockstepRunInfo::TMemberInfoVector& members, UInt32 hostMemberId, UInt32 nextTurn, UInt32 inputDelayTurns, bool isDesyncKnown );
+
+    /** The first round of hashes compared after Resume(): old enough for the hashes no host may have compared */
+    static UInt32 GetResumeRound( const CDRNLockstepSettings& settings, UInt32 nextTurn );
+
+    /** After Resume(), before anything else of the member: the first round it has a hash of */
+    bool OnResumed( UInt32 memberId, UInt32 epoch, UInt32 firstRound, CORE::CString& whyNot );
+
+    /** The member this sequencer belongs to */
+    UInt32 GetHostMemberId( void ) const;
+
     /** The roster as it is now */
     void GetRoster( CDRNLockstepRunInfo::TMemberInfoVector& members ) const;
 
@@ -154,8 +172,10 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstepSequencer
 
     void SetRejoinState( UInt32 memberId, UInt32 nextTurn, UInt64 hash );
 
-    /** Takes the members out for whom more than half of the active members not waited for voted, true when there were any */
-    bool ApplyVotes( TMemberIdVector& dropped );
+    /** Takes the members out for whom more than half of the active members not waited for voted, true when there were any.
+     *  Those in exempt stay: the session decides about them
+     */
+    bool ApplyVotes( TMemberIdVector& dropped, const TMemberIdVector& exempt = TMemberIdVector() );
 
     /** The first difference between state hashes, given once */
     bool TakeDesync( CDRNLockstepDesyncInfo& desync );
@@ -175,6 +195,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstepSequencer
     CDRNLockstepSequencer( const CDRNLockstepSequencer& src );
     CDRNLockstepSequencer& operator=( const CDRNLockstepSequencer& src );
 
+    CDRNLockstepSequencerMember* CreateMember( UInt32 memberId );
+    void AddChange( const CDRNLockstepRosterChange& change );
     static bool IsNeeded( const CDRNLockstepSequencerMember& member, UInt32 turn );
     bool IsHashTurn( UInt32 turn, UInt32& round ) const;
     UInt32 FirstRoundFrom( UInt32 turn ) const;
@@ -183,11 +205,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstepSequencer
 
     CDRNLockstepSettings m_settings;
     TMemberVector m_members;            /**< by member id - 1, NULL for a free place */
+    UInt32 m_hostMemberId;
     bool m_started;
     UInt32 m_nextTurn;
     UInt32 m_inputDelay;
     UInt32 m_newInputDelay;             /**< goes with the next sealed turn, 0 for none */
-    TRosterChangeVector m_changes;      /**< go with the next sealed turn */
+    TRosterChangeVector m_changes;      /**< go with the next sealed turn: returns first, then drops, each by member id */
     UInt32 m_inputRingSize;
     UInt32 m_hashRingSize;
     UInt32 m_nextRound;                 /**< the next round of hashes to compare */

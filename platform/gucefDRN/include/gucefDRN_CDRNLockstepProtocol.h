@@ -125,15 +125,19 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstepProtocol
     enum
     {
         Version                 = 1 ,
-        HostMemberId            = 1 ,
+        ElectionVersion         = 2 ,       /**< in a session that elects its leader: START and the state say what a new host needs */
+        HostMemberId            = 1 ,       /**< the member that starts the run */
         TokenSize               = 16 ,
 
         MaxMembers              = 32 ,
         MaxNameLength           = 64 ,
         MaxContentIdLength      = 256 ,
+        MaxUserIdLength         = 256 ,
         MaxTicksPerTurn         = 1000 ,
         MaxTickIntervalUs       = 10000000 ,
         MaxInputDelayTurns      = 1000 ,
+        MaxHashIntervalTurns    = 1000000 ,
+        MaxDropAfterMs          = 86400000 ,
         MaxCommandsPerTurn      = 4096 ,
         MaxInputBytes           = 256 * 1024 ,
         MaxRunDataBytes         = 1024 * 1024 ,
@@ -146,6 +150,13 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstepProtocol
         MaxVotesPerStall        = 64
     };
 
+    /** Messages between the members while no host leads the run, after those of TDRNLockstepOpcode */
+    enum EMessage
+    {
+        MESSAGE_WANT_TURNS  = 4 ,   /**< new host to a member that is further: { varint firstTurn } */
+        MESSAGE_TURNS       = 5     /**< its answer: { varint count, count times bytes turn } */
+    };
+
     /** Entries of the stream of a member */
     enum EInputEntry
     {
@@ -154,7 +165,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstepProtocol
         INPUT_LOADED    = 3 ,
         INPUT_PROGRESS  = 4 ,
         INPUT_VOTE      = 5 ,
-        INPUT_LEAVE     = 6
+        INPUT_LEAVE     = 6 ,
+        INPUT_RESUMED   = 7         /**< the first one for a new host: { varint epoch, varint round of the first hash that follows } */
     };
 
     /** Entries of the stream of the host */

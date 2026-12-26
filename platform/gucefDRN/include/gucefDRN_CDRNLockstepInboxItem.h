@@ -60,6 +60,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstepInboxItem
         KIND_MESSAGE    = 0 ,   /**< a message of the lockstep class, id is its opcode */
         KIND_FLOOD      = 1 ,   /**< a peer sent more or larger ones than it may */
         KIND_PEER_LEFT  = 2 ,   /**< id is the TDRNLeaveReason */
+        KIND_PEER_DROPPED = 4 , /**< the session goes on without it, id is the TDRNLockstepDropReason */
         KIND_TRANSFER   = 3     /**< an offered bulk transfer with a name of the lockstep protocol, id is its id */
     };
     typedef enum EKind TKind;

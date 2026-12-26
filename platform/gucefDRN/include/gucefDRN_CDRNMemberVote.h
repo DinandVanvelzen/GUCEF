@@ -50,7 +50,13 @@ namespace DRN {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** Counts the votes on one question to the members. No network, no clock */
+/**
+ *  Counts the votes on one question to the members. No network, no clock.
+ *
+ *  A vote for a choice without effect (EFFECT_NONE) can be changed, one for a choice with an effect is final. A choice is
+ *  decided on with votesNeeded votes, which is never less than more than half of the voters: so two choices cannot both be
+ *  decided on. Peer ids are searched for and never used as an index, as they come from the network.
+ */
 class GUCEF_DRN_EXPORT_CPP CDRNMemberVote
 {
     public:
@@ -59,15 +65,29 @@ class GUCEF_DRN_EXPORT_CPP CDRNMemberVote
 
     ~CDRNMemberVote();
 
-    /** @param voters the members with a vote, the missing ones included */
+    /**
+     *  Starts a question, without any vote
+     *
+     *  @param voters the members with a vote, the missing ones included. votesNeeded of the question is raised to more than
+     *         half of them when it is less
+     */
     void Begin( const CDRNMemberVoteInfo& question, const TDRNPeerIdVector& voters );
 
-    /** False when the vote does not count: another question, no voter, no such choice, or its vote is final */
+    /**
+     *  False when the vote does not count: another question, no voter, no such choice, or its vote is final. The vote the
+     *  member has already is accepted again
+     */
     bool Cast( const CDRNMemberVoteCast& vote );
 
-    /** A choice has more than half of all votes */
+    /** A choice has the votes it needs */
     bool IsDecided( void ) const;
 
+    bool IsVoter( UInt32 peerId ) const;
+
+    /** False when the member did not vote */
+    bool GetVoteOf( UInt32 peerId, UInt32& choice ) const;
+
+    /** The question as given to Begin(), with votesNeeded as counted */
     const CDRNMemberVoteInfo& GetQuestion( void ) const;
 
     void GetResult( CDRNMemberVoteResult& result ) const;
@@ -77,8 +97,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNMemberVote
     CDRNMemberVote( const CDRNMemberVote& src );
     CDRNMemberVote& operator=( const CDRNMemberVote& src );
 
+    /** The place of the choice with the votes it needs, false when there is none */
+    bool GetWinner( UInt32& choice ) const;
+
     CDRNMemberVoteInfo m_question;
     TDRNPeerIdVector m_voters;
+    TDRNMemberVoteCastVector m_votes;       /**< one per voter that voted */
 };
 
 /*-------------------------------------------------------------------------//
