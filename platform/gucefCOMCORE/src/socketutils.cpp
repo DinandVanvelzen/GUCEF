@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <string.h>
+
 #ifndef GUCEF_COMCORE_MACROS_H
 #include "gucefCOMCORE_macros.h"       /* build defines */
 #define GUCEF_COMCORE_MACROS_H
@@ -99,6 +101,96 @@ SetBlockingMode( SOCKET sock ,
     #else
     return false;
     #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+SOCKET
+CreateSocketForFamily( int socketFamily ,
+                       int type         ,
+                       int& errorCode   )
+{GUCEF_TRACE;
+
+    SOCKET sock = dvsocket_socket( socketFamily                                    ,
+                                   type                                            ,
+                                   SOCK_DGRAM == type ? IPPROTO_UDP : IPPROTO_TCP ,
+                                   &errorCode                                      );
+    if ( INVALID_SOCKET == sock || AF_INET6 != socketFamily )
+        return sock;
+
+    int ipv6Only = 1;
+    if ( 0 > dvsocket_setsockopt( sock, IPPROTO_IPV6, IPV6_V6ONLY, (const char*) &ipv6Only, sizeof( ipv6Only ), &errorCode ) )
+    {
+        int closeError = 0;
+        dvsocket_closesocket( sock, &closeError );
+        return INVALID_SOCKET;
+    }
+    return sock;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+ToSocketAddress( const CIPAddress& address     ,
+                 int socketFamily              ,
+                 TSocketAddress& socketAddress )
+{GUCEF_TRACE;
+
+    memset( &socketAddress, 0, sizeof( socketAddress ) );
+
+    if ( AF_INET6 == socketFamily && address.IsIPv6() )
+    {
+        const CIPv6Address ipv6 = address.GetIPv6Address();
+        socketAddress.ipv6.sin6_family = AF_INET6;
+        socketAddress.ipv6.sin6_port = address.GetPort();
+        socketAddress.ipv6.sin6_scope_id = address.GetScopeId();
+        memcpy( &socketAddress.ipv6.sin6_addr, ipv6.GetBytes(), sizeof( socketAddress.ipv6.sin6_addr ) );
+        return (UInt32) sizeof( socketAddress.ipv6 );
+    }
+    if ( AF_INET == socketFamily && address.IsIPv4() )
+    {
+        socketAddress.ipv4.sin_family = AF_INET;
+        socketAddress.ipv4.sin_port = address.GetPort();
+        socketAddress.ipv4.sin_addr.s_addr = address.GetIPv4Address().GetAddress();
+        return (UInt32) sizeof( socketAddress.ipv4 );
+    }
+    return 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+FromSocketAddress( const TSocketAddress& socketAddress ,
+                   CIPAddress& address                 )
+{GUCEF_TRACE;
+
+    if ( AF_INET == socketAddress.generic.sa_family )
+    {
+        address.SetIPv4( socketAddress.ipv4.sin_addr.s_addr, socketAddress.ipv4.sin_port );
+        return true;
+    }
+    if ( AF_INET6 == socketAddress.generic.sa_family )
+    {
+        address.SetIPv6( reinterpret_cast< const UInt8* >( &socketAddress.ipv6.sin6_addr ) ,
+                         socketAddress.ipv6.sin6_port                                      ,
+                         (UInt32) socketAddress.ipv6.sin6_scope_id                         );
+        return true;
+    }
+    address.Clear();
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+GetBoundSocketAddress( SOCKET sock         ,
+                       CIPAddress& address )
+{GUCEF_TRACE;
+
+    TSocketAddress socketAddress;
+    memset( &socketAddress, 0, sizeof( socketAddress ) );
+    socklen_t size = sizeof( socketAddress );
+    return 0 == getsockname( sock, &socketAddress.generic, &size ) && FromSocketAddress( socketAddress, address );
 }
 
 /*-------------------------------------------------------------------------//

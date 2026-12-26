@@ -189,6 +189,26 @@ PerformDNSTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test: The address information of a network interface has its subnet mask" )
+        try
+        {
+            CINetworkInterface::TIPv4InfoVector interfaces;
+            ASSERT_TRUE( CComCoreGlobal::Instance()->GetCom().GetAllNetworkInterfaceIPInfo( interfaces ) );
+            GUCEF_TESTFW_SKIP_IF( interfaces.empty(), "the system has no network interface with an IPv4 address" );
+            for ( size_t i=0; i<interfaces.size(); ++i )
+            {
+                // a mask is ones followed by zeros: what it leaves out is one less than a power of 2
+                const UInt32 hostBits = ~interfaces[ i ].subnet.GetAddressInHostByteOrder();
+                ASSERT_TRUE( 0xFFFFFFFF != hostBits );
+                ASSERT_TRUE( 0 == ( hostBits & ( hostBits + 1 ) ) );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Test: Threads that look up names at the same time each get the addresses of their own name" )
         try
         {

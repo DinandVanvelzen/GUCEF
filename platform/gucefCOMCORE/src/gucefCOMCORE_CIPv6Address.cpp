@@ -160,8 +160,8 @@ CIPv6Address::TryConvertIPv4StringToIPv6Address( const CString& ipv4Addr, CIPv6A
     if ( ipv4Addr.IsNULLOrEmpty() )
         return false;
     
-    UInt8 ipv4Binary[4];
-    if ( ::inet_pton( AF_INET, ipv4Addr.C_String(), ipv4Binary) != 1 ) 
+    UInt32 ipv4Binary = 0;
+    if ( ::inet_pton( AF_INET, ipv4Addr.C_String(), &ipv4Binary ) != 1 )
     {
         // Invalid IPv4 m_address format
         return false;
@@ -224,7 +224,16 @@ CIPv6Address::ToString( void ) const
         // Failed to convert IPv6 m_address to string
         return CString::Empty;
     }
-    return CString( str, INET6_ADDRSTRLEN );
+    return CString( str );
+}
+
+/*-------------------------------------------------------------------------*/
+
+const UInt8*
+CIPv6Address::GetBytes( void ) const
+{GUCEF_TRACE;
+
+    return m_address;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -336,7 +345,7 @@ CIPv6Address::TryConvertToIPv4String( CString& ipv4Str ) const
         return false;
     }
     
-    ipv4Str.Set( str, INET_ADDRSTRLEN );
+    ipv4Str.Set( str );
     return true;
 }
 
@@ -384,16 +393,17 @@ CIPv6Address::ApplyMask( Int32 prefixLength )
     Int32 fullBytes = prefixLength / 8;
     Int32 remainingBits = prefixLength % 8;
 
-    // Zero out the bits beyond the prefix length
-    if ( fullBytes < 16 ) 
+    // Zero out the bits beyond the prefix length, starting within the byte that is only partly in the prefix
+    if ( remainingBits > 0 )
     {
-        ::memset( m_address + fullBytes, 0, 16 - fullBytes );
+        UInt8 mask = (UInt8) ( 0xFF << (8 - remainingBits) );
+        m_address[ fullBytes ] &= mask;
+        ++fullBytes;
     }
 
-    if ( remainingBits > 0 ) 
+    if ( fullBytes < 16 )
     {
-        UInt8 mask = (0xFF << (8 - remainingBits));
-        m_address[ fullBytes ] &= mask;
+        ::memset( m_address + fullBytes, 0, 16 - fullBytes );
     }
 
     return true;

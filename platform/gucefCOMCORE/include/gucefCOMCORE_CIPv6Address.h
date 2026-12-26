@@ -92,6 +92,9 @@ class GUCEF_COMCORE_EXPORT_CPP CIPv6Address
 
     bool FromIPv6String( const CString& ipv6Str );
 
+    /** The 16 bytes of the address in network byte order */
+    const UInt8* GetBytes( void ) const;
+
     void Clear( void );
 
     bool operator==( const CIPv6Address& other ) const;

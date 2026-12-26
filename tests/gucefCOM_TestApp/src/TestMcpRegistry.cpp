@@ -352,6 +352,7 @@ PerformMcpRegistryTests( void )
                           "\"dryRun\":{\"type\":\"boolean\",\"description\":\"Check only\",\"default\":false},"
                           "\"rare\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9},"
                           "\"point\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"minItems\":3,\"maxItems\":3},"
+                          "\"marks\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"line\":{\"type\":\"integer\"},\"note\":{\"type\":\"string\"},\"tag\":{\"type\":\"string\"}},\"required\":[\"line\"]}},"
                           "\"ops\":{\"type\":\"array\",\"maxItems\":8,\"items\":{\"oneOf\":["
                           "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"op\":{\"const\":\"add\"},\"text\":{\"type\":\"string\",\"description\":\"The text\"},\"at\":{\"type\":\"integer\"}},\"required\":[\"op\",\"text\"]},"
                           "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"op\":{\"const\":\"drop\"},\"at\":{\"type\":\"string\"}},\"required\":[\"op\",\"at\"]}]}}"
@@ -361,6 +362,9 @@ PerformMcpRegistryTests( void )
             descriptor.effect = COM::MCP_TOOLEFFECT_ADDITIVE;
             descriptor.compactOmitArguments.insert( "rare" );
             descriptor.compactOmitArguments.insert( "book" );    // required: stays
+            descriptor.compactOmitArguments.insert( "marks.note" );
+            descriptor.compactOmitArguments.insert( "marks.line" );    // required: stays
+            descriptor.compactOmitArguments.insert( "marks.none.deeper" );
 
             CORE::CDataNode node;
             ASSERT_TRUE( descriptor.ToCompactDataNode( node ) );
@@ -378,6 +382,9 @@ PerformMcpRegistryTests( void )
             ASSERT_TRUE( GUCEF_NULL == properties->FindChild( "dryRun" )->GetAttribute( "description" ) );
             // a fixed count stays
             ASSERT_TRUE( McpTestAttr( *properties->FindChild( "point" ), "minItems" ) == "3" && McpTestAttr( *properties->FindChild( "point" ), "maxItems" ) == "3" );
+            // of the entries of an array too
+            const CORE::CDataNode* marks = properties->FindChild( "marks" )->FindChild( "items" )->FindChild( "properties" );
+            ASSERT_TRUE( GUCEF_NULL != marks && GUCEF_NULL == marks->FindChild( "note" ) && GUCEF_NULL != marks->FindChild( "line" ) && GUCEF_NULL != marks->FindChild( "tag" ) );
             const CORE::CDataNode* items = properties->FindChild( "ops" )->FindChild( "items" );
             ASSERT_TRUE( GUCEF_NULL != items && GUCEF_NULL == items->FindChild( "oneOf" ) && McpTestAttr( *items, "description" ) == "Required with each op: add(text) drop(at)" );
             const CORE::CDataNode* merged = items->FindChild( "properties" );

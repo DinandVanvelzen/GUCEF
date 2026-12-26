@@ -66,6 +66,8 @@ CHostAddress::CHostAddress( void )
     , m_aliases()
     , m_ipv4()
     , m_ipv6()
+    , m_ipv6Port( 0 )
+    , m_ipv6ScopeId( 0 )
 {GUCEF_TRACE;
 
 }
@@ -77,6 +79,8 @@ CHostAddress::CHostAddress( const CHostAddress& src )
     , m_aliases( src.m_aliases )
     , m_ipv4( src.m_ipv4 )
     , m_ipv6( src.m_ipv6 )
+    , m_ipv6Port( src.m_ipv6Port )
+    , m_ipv6ScopeId( src.m_ipv6ScopeId )
 {GUCEF_TRACE;
 
 }
@@ -89,9 +93,27 @@ CHostAddress::CHostAddress( const CIPv4Address& ipAddress ,
     , m_aliases()
     , m_ipv4()
     , m_ipv6()
+    , m_ipv6Port( 0 )
+    , m_ipv6ScopeId( 0 )
 {GUCEF_TRACE;
 
     m_ipv4.push_back( ipAddress );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CHostAddress::CHostAddress( const CIPAddress& ipAddress   ,
+                            const CORE::CString& hostname )
+    : m_hostname()
+    , m_aliases()
+    , m_ipv4()
+    , m_ipv6()
+    , m_ipv6Port( 0 )
+    , m_ipv6ScopeId( 0 )
+{GUCEF_TRACE;
+
+    *this = ipAddress;
+    m_hostname = hostname;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -102,6 +124,8 @@ CHostAddress::CHostAddress( const CORE::CString& hostname ,
     , m_aliases()
     , m_ipv4()
     , m_ipv6()
+    , m_ipv6Port( 0 )
+    , m_ipv6ScopeId( 0 )
 {GUCEF_TRACE;
 
     SetHostnameAndPort( hostname, port );
@@ -114,6 +138,8 @@ CHostAddress::CHostAddress( const CORE::CString& hostAndPort )
     , m_aliases()
     , m_ipv4()
     , m_ipv6()
+    , m_ipv6Port( 0 )
+    , m_ipv6ScopeId( 0 )
 {GUCEF_TRACE;
 
     SetHostnameAndPort( hostAndPort );
@@ -129,6 +155,30 @@ CHostAddress::~CHostAddress()
 
 /*-------------------------------------------------------------------------*/
 
+/** Whether the text is a number which is no port */
+static bool
+IsNumberBeyondPorts( const char* text )
+{GUCEF_TRACE;
+
+    const bool isNegative = '-' == *text;
+    if ( isNegative )
+        ++text;
+    if ( '\0' == *text )
+        return false;
+
+    UInt32 value = 0;
+    for ( ; '\0' != *text; ++text )
+    {
+        if ( *text < '0' || *text > '9' )
+            return false;
+        if ( value <= GUCEF_UINT16MAX )
+            value = value * 10 + (UInt32) ( *text - '0' );
+    }
+    return value > GUCEF_UINT16MAX || ( isNegative && value > 0 );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CHostAddress::SetHostnameAndPort( const CORE::CString& hostAndPort )
 {GUCEF_TRACE;
@@ -138,7 +188,30 @@ CHostAddress::SetHostnameAndPort( const CORE::CString& hostAndPort )
     CORE::CString varResolvedHostAndPort = CORE::ResolveVars( hostAndPort );
 
     Clear();
-    
+
+    if ( !varResolvedHostAndPort.IsNULLOrEmpty() )
+    {
+        const char* chars = varResolvedHostAndPort.C_String();
+        const char* colon = strchr( chars, ':' );
+
+        // a bracket or a second colon: an IPv6 address, which there is nothing to look up for
+        if ( '[' == chars[ 0 ] || ( GUCEF_NULL != colon && GUCEF_NULL != strchr( colon+1, ':' ) ) )
+        {
+            CIPAddress literal;
+            if ( !literal.FromString( varResolvedHostAndPort ) || !literal.IsIPv6() )
+                return false;
+
+            // only a port after brackets replaces the current one
+            if ( '[' != chars[ 0 ] || ']' == chars[ strlen( chars )-1 ] )
+                literal.SetPortInHostByteOrder( currentPort );
+            *this = literal;
+            return true;
+        }
+
+        if ( GUCEF_NULL != colon && IsNumberBeyondPorts( colon+1 ) )
+            return false;
+    }
+
     Int32 sepCharIndex = varResolvedHostAndPort.HasChar( ':', false );
     if ( sepCharIndex >= 0 )
     {
@@ -174,8 +247,12 @@ CHostAddress::SetHostnameAndPort( const CORE::CString& host ,
 
     if ( !host.IsNULLOrEmpty() )
     {
+        // the colons of an IPv6 address are part of it
+        CIPAddress literal;
+        const bool isIPv6Literal = literal.FromString( host ) && literal.IsIPv6() && 0 == literal.GetPort();
+
         Int32 sepCharIndex = host.HasChar( ':', false );
-        if ( sepCharIndex >= 0 )
+        if ( sepCharIndex >= 0 && !isIPv6Literal )
         {
             // we only take the dns portion not the port since a port was explicitly distinctly provided
             // as such we'd consider that an override
@@ -183,9 +260,11 @@ CHostAddress::SetHostnameAndPort( const CORE::CString& host ,
         }
         else
         {
-            m_hostname = host;
+            // brackets are not part of the address
+            m_hostname = isIPv6Literal && '[' == host.C_String()[ 0 ] ? literal.AddressAsString() : host;
         }
 
+        m_ipv6Port = CIPv4Address::HostByteOrderToNetworkByteOrder( portInHostOrder );
         return CDnsResolver::Resolve( m_hostname      ,
                                       portInHostOrder ,
                                       m_aliases       ,
@@ -215,13 +294,8 @@ CHostAddress::SetPortInHostByteOrder( UInt16 portInHostOrder )
         ipv4.SetPortInHostByteOrder( portInHostOrder );
         ++i;
     }
-    CIPv6Address::TIPv6AddressVector::iterator n = m_ipv6.begin();
-    while ( n != m_ipv6.end() )
-    {
-        CIPv6Address& ipv6 = (*n);
-        //ipv6.SetPortInHostByteOrder( portInHostOrder );
-        ++n;
-    }
+    if ( !m_ipv6.empty() )
+        m_ipv6Port = CIPv4Address::HostByteOrderToNetworkByteOrder( portInHostOrder );
     return true;
 }
 
@@ -236,6 +310,7 @@ CHostAddress::SetHostname( const CORE::CString& hostName )
     Clear();
 
     m_hostname = hostName;
+    m_ipv6Port = CIPv4Address::HostByteOrderToNetworkByteOrder( currentPort );
     return CDnsResolver::Resolve( m_hostname  ,
                                   currentPort ,
                                   m_aliases   ,
@@ -258,11 +333,16 @@ bool
 CHostAddress::Refresh( void )
 {GUCEF_TRACE;
 
+    // made from an IPv6 address: there is no name to look up again
+    if ( m_ipv4.empty() && !m_ipv6.empty() && !HasDnsBasedHostname() )
+        return true;
+
     UInt16 currentPort = GetPortInHostByteOrder();
 
     m_aliases.clear();
     m_ipv4.clear();
     m_ipv6.clear();
+    m_ipv6Port = CIPv4Address::HostByteOrderToNetworkByteOrder( currentPort );
 
     return CDnsResolver::Resolve( m_hostname  ,
                                   currentPort ,
@@ -283,8 +363,7 @@ CHostAddress::GetPortInHostByteOrder( void ) const
     }
     if ( !m_ipv6.empty() )
     {
-        // @TODO: IPv6 support
-        //return m_ipv6.front().GetPortInHostByteOrder();
+        return ntohs( m_ipv6Port );
     }
     return 0;
 }
@@ -301,8 +380,7 @@ CHostAddress::GetPortInNetworkByteOrder( void ) const
     }
     if ( !m_ipv6.empty() )
     {
-        // @TODO: IPv6 support
-        //return m_ipv6.front().GetPort();
+        return m_ipv6Port;
     }
     return 0;
 }
@@ -319,7 +397,7 @@ CHostAddress::PortAsString( void ) const
     }
     if ( !m_ipv6.empty() )
     {
-        //return m_ipv6.front().PortAsString();
+        return GetFirstIPAddress().PortAsString();
     }
     return CORE::CString::Empty;
 }
@@ -330,6 +408,9 @@ CORE::CString
 CHostAddress::HostnameAndPortAsString( void ) const
 {GUCEF_TRACE;
 
+    // the colons of an IPv6 address would run into the one of the port
+    if ( m_hostname.HasChar( ':', false ) >= 0 )
+        return "[" + m_hostname + "]:" + PortAsString();
     return m_hostname + ':' + PortAsString();
 }
 
@@ -343,6 +424,8 @@ CHostAddress::Clear( void )
     m_aliases.clear();
     m_ipv4.clear();
     m_ipv6.clear();
+    m_ipv6Port = 0;
+    m_ipv6ScopeId = 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -368,6 +451,8 @@ CHostAddress::Assign( const CHostAddress& src, bool copyPort )
             m_aliases = src.m_aliases;
             m_ipv4 = src.m_ipv4;
             m_ipv6 = src.m_ipv6;
+            m_ipv6Port = src.m_ipv6Port;
+            m_ipv6ScopeId = src.m_ipv6ScopeId;
         }
         else
         {
@@ -384,13 +469,11 @@ CHostAddress::Assign( const CHostAddress& src, bool copyPort )
                 m_ipv4.push_back( CIPv4Address( srcIpv4.GetAddress(), currentPortInNetworkByteOrder ) );
                 ++i;
             }
-            CIPv6Address::TIPv6AddressVector::const_iterator n = src.m_ipv6.begin();
-            while ( n != src.m_ipv6.end() )
+            if ( !src.m_ipv6.empty() )
             {
-                // @TODO: IPv6 support
-                const CIPv6Address& srcIpv6 = (*n);
-                //m_ipv6.push_back( CIPv6Address( srcIpv6.GetAddress(), currentPortInNetworkByteOrder ) );
-                ++n;
+                m_ipv6 = src.m_ipv6;
+                m_ipv6Port = currentPortInNetworkByteOrder;
+                m_ipv6ScopeId = src.m_ipv6ScopeId;
             }
         }
     }
@@ -409,7 +492,9 @@ CHostAddress::Equals( const CHostAddress& other, bool compareEverything )
     {
         return m_aliases == other.m_aliases &&
                m_ipv4 == other.m_ipv4       &&
-               m_ipv6 == other.m_ipv6;
+               m_ipv6 == other.m_ipv6       &&
+               m_ipv6Port == other.m_ipv6Port &&
+               m_ipv6ScopeId == other.m_ipv6ScopeId;
     }
 
     return true;
@@ -426,6 +511,30 @@ CHostAddress::operator=( const CIPv4Address& src )
 
     m_hostname = src.AddressAsString();
     m_ipv4.push_back( src );
+
+    return *this;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CHostAddress&
+CHostAddress::operator=( const CIPAddress& src )
+{GUCEF_TRACE;
+
+    Clear();
+
+    m_hostname = src.AddressAsString();
+    if ( src.IsIPv4() )
+    {
+        m_ipv4.push_back( src.GetIPv4Address() );
+    }
+    else
+    if ( src.IsIPv6() )
+    {
+        m_ipv6.push_back( src.GetIPv6Address() );
+        m_ipv6Port = src.GetPort();
+        m_ipv6ScopeId = src.GetScopeId();
+    }
 
     return *this;
 }
@@ -525,6 +634,19 @@ CHostAddress::GetFirstIPv4Address( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+CIPAddress
+CHostAddress::GetFirstIPAddress( void ) const
+{GUCEF_TRACE;
+
+    if ( !m_ipv4.empty() )
+        return CIPAddress( m_ipv4.front() );
+    if ( !m_ipv6.empty() )
+        return CIPAddress( m_ipv6.front(), GetPortInHostByteOrder(), m_ipv6ScopeId );
+    return CIPAddress();
+}
+
+/*-------------------------------------------------------------------------*/
+
 CIPv6Address::TIPv6AddressVector&
 CHostAddress::GetIPv6Addresses( void )
 {GUCEF_TRACE;
@@ -553,8 +675,7 @@ CHostAddress::GetFirstAddressAndPortAsString( void ) const
     }
     if ( !m_ipv6.empty() )
     {
-        // @TODO: IPv6 support
-        //return m_ipv6.front().AddressAndPortAsString();
+        return GetFirstIPAddress().AddressAndPortAsString();
     }
     return m_hostname;
 }
@@ -571,8 +692,7 @@ CHostAddress::GetFirstAddressAsString( void ) const
     }
     if ( !m_ipv6.empty() )
     {
-        // @TODO: IPv6 support
-        //return m_ipv6.front().AddressAsString();
+        return GetFirstIPAddress().AddressAsString();
     }
     return m_hostname;
 }
@@ -607,8 +727,8 @@ bool
 CHostAddress::HasDnsBasedHostname( void ) const
 {GUCEF_TRACE;
 
-    // @TODO: IPv6 support
-    return !m_hostname.IsNULLOrEmpty() && ( 0 == CORE::Check_If_IPv4( m_hostname.C_String() ) ); 
+    // a colon is part of every IPv6 address and of no DNS name
+    return !m_hostname.IsNULLOrEmpty() && ( 0 == CORE::Check_If_IPv4( m_hostname.C_String() ) ) && m_hostname.HasChar( ':', false ) < 0;
 }
 
 /*-------------------------------------------------------------------------//

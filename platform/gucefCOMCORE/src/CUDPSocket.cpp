@@ -24,10 +24,24 @@
 
 #include <string.h>
 
+#ifndef GUCEF_PLATFORM_H
+#include "gucef_platform.h"
+#define GUCEF_PLATFORM_H
+#endif /* GUCEF_PLATFORM_H ? */
+
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+  #define __APPLE_USE_RFC_3542      /* makes IPV6_DONTFRAG visible */
+#endif
+
 #ifndef GUCEF_MT_COBJECTSCOPELOCK_H
 #include "gucefMT_CObjectScopeLock.h"
 #define GUCEF_MT_COBJECTSCOPELOCK_H
 #endif /* GUCEF_MT_COBJECTSCOPELOCK_H ? */
+
+#ifndef GUCEF_MT_DVMTOSWRAP_H
+#include "gucefMT_dvmtoswrap.h"
+#define GUCEF_MT_DVMTOSWRAP_H
+#endif /* GUCEF_MT_DVMTOSWRAP_H ? */
 
 #ifndef GUCEF_MT_CSCOPEMUTEX_H
 #include "gucefMT_CScopeMutex.h"
@@ -54,6 +68,16 @@
 #define GUCEF_CORE_CCOREGLOBAL_H
 #endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
 
+#ifndef GUCEF_COMCORE_CDESTRUCTIONWATCH_H
+#include "gucefCOMCORE_CDestructionWatch.h"
+#define GUCEF_COMCORE_CDESTRUCTIONWATCH_H
+#endif /* GUCEF_COMCORE_CDESTRUCTIONWATCH_H ? */
+
+#ifndef GUCEF_COMCORE_CDNSRESOLVER_H
+#include "gucefCOMCORE_CDnsResolver.h"
+#define GUCEF_COMCORE_CDNSRESOLVER_H
+#endif /* GUCEF_COMCORE_CDNSRESOLVER_H ? */
+
 #ifndef GUCEF_COMCORE_SOCKETUTILS_H
 #include "socketutils.h"
 #define GUCEF_COMCORE_SOCKETUTILS_H
@@ -70,6 +94,29 @@
 #endif /* GUCEF_COMCORE_CCOM_H ? */
 
 #include "CUDPSocket.h"
+
+#ifndef GUCEF_COMCORE_CUDPDATAGRAM_H
+#include "gucefCOMCORE_CUdpDatagram.h"
+#define GUCEF_COMCORE_CUDPDATAGRAM_H
+#endif /* GUCEF_COMCORE_CUDPDATAGRAM_H ? */
+
+#ifndef GUCEF_COMCORE_CUDPIPV4DATAGRAM_H
+#include "gucefCOMCORE_CUdpIPv4Datagram.h"
+#define GUCEF_COMCORE_CUDPIPV4DATAGRAM_H
+#endif /* GUCEF_COMCORE_CUDPIPV4DATAGRAM_H ? */
+
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+
+  #include <netinet/udp.h>
+
+  #ifndef SOL_UDP
+    #define SOL_UDP 17
+  #endif
+  #ifndef UDP_SEGMENT
+    #define UDP_SEGMENT 103
+  #endif
+
+#endif
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -96,6 +143,20 @@ const CORE::CEvent CUDPSocket::UDPPacketsRecievedEvent = "GUCEF::COMCORE::CUDPSo
 #define GUCEF_DEFAULT_NR_OF_RECEIVE_PACKET_BUFFERS          10     // default nr of packets we can process per pulse and/or can grab in bulk from the OS layer
 #define GUCEF_DEFAULT_UDP_RECEIVE_PACKET_BUFFER_SIZE        9216   // Set a default buffer size large enough to handle Jumbo frames
 #define GUCEF_DEFAULT_UDP_OS_LEVEL_RECEIVE_BUFFER_SIZE      65535  // Set the default OS level buffer a little more generous then historical defaults
+#define GUCEF_UDP_REOPEN_PAUSE_IN_MS                        1000   // between attempts to open a socket again which an error closed
+
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+  #define GUCEF_UDP_SEND_MESSAGES_PER_CALL                  64     // messages handed to sendmmsg() at once
+  #define GUCEF_UDP_SEND_DATAGRAMS_PER_CALL                 512    // datagrams in those messages
+  #define GUCEF_UDP_MAX_SEGMENTS                            64     // segments of one message every kernel with segmentation takes
+  #define GUCEF_UDP_MAX_SEGMENTED_BYTES                     65507  // payload of one message before it is cut up
+#endif
+
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+  #define GUCEF_UDP_EMSGSIZE                                WSAEMSGSIZE
+#else
+  #define GUCEF_UDP_EMSGSIZE                                EMSGSIZE
+#endif
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -109,13 +170,13 @@ const CORE::CEvent CUDPSocket::UDPPacketsRecievedEvent = "GUCEF::COMCORE::CUDPSo
 struct CUDPSocket::SUDPSockData
 {
     SOCKET sockid;
-    struct sockaddr_in localaddress;
+    int socketFamily;               /* AF_INET or AF_INET6, 0 while the socket was never opened */
     struct timeval timeout;         /* timeout for blocking operations */
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
     std::vector< struct mmsghdr > msgs;
     std::vector< struct iovec > iovecs;
-    GUCEF::vector< struct sockaddr_in > sourceAddresses;    /* where recvmmsg() writes the sender of each packet */
+    GUCEF::vector< TSocketAddress > sourceAddresses;    /* where recvmmsg() writes the sender of each packet */
     #endif
 };
 
@@ -132,6 +193,8 @@ CUDPSocket::CUDPSocket( const CORE::PulseGeneratorPtr& pulseGenerator ,
     , _blocking( blocking )
     , _data( GUCEF_NULL )
     , m_hostAddress()
+    , m_localAddress()
+    , m_destructionWatches()
     , m_underlyingReceiveBuffer()
     , m_receiveBuffers()
     , m_udpPacketsReceivedEventData()
@@ -142,6 +205,18 @@ CUDPSocket::CUDPSocket( const CORE::PulseGeneratorPtr& pulseGenerator ,
     , m_multicastTTL( 8 )
     , m_allowBroadcast( false )
     , m_osLevelSocketReceiveBufferSize( GUCEF_DEFAULT_UDP_OS_LEVEL_RECEIVE_BUFFER_SIZE )
+    , m_osLevelSocketSendBufferSize( 0 )
+    , m_dontFragment( false )
+    , m_isDontFragmentFailed( false )
+    , m_isReopenPending( false )
+    , m_closeRequests( 0 )
+    , m_closesInProgress( 0 )
+    , m_openLock()
+    , m_lastReopenAttempt( 0 )
+    , m_useSegmentationOffload( true )
+    , m_useBatchedSystemCalls( true )
+    , m_segmentationRefused( false )
+    , m_nrOfDatagramsSentSegmented( 0 )
     , m_bytesReceived( 0 )
     , m_bytesTransmitted( 0 )
     , m_nrOfDataReceivedEvents( 0 )
@@ -149,6 +224,10 @@ CUDPSocket::CUDPSocket( const CORE::PulseGeneratorPtr& pulseGenerator ,
     , m_useReadinessWake( false )
     , m_readinessWaiter()
     , m_readinessId( 0 )
+    , m_pulseLeader( GUCEF_NULL )
+    , m_companion( GUCEF_NULL )
+    , m_isCompanionWaited( false )
+    , m_isCompanionReady( false )
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -169,6 +248,8 @@ CUDPSocket::CUDPSocket( bool blocking )
     , _blocking( blocking )
     , _data( GUCEF_NULL )
     , m_hostAddress()
+    , m_localAddress()
+    , m_destructionWatches()
     , m_underlyingReceiveBuffer()
     , m_receiveBuffers()
     , m_udpPacketsReceivedEventData()
@@ -179,6 +260,18 @@ CUDPSocket::CUDPSocket( bool blocking )
     , m_multicastTTL( 8 )
     , m_allowBroadcast( false )
     , m_osLevelSocketReceiveBufferSize( GUCEF_DEFAULT_UDP_OS_LEVEL_RECEIVE_BUFFER_SIZE )
+    , m_osLevelSocketSendBufferSize( 0 )
+    , m_dontFragment( false )
+    , m_isDontFragmentFailed( false )
+    , m_isReopenPending( false )
+    , m_closeRequests( 0 )
+    , m_closesInProgress( 0 )
+    , m_openLock()
+    , m_lastReopenAttempt( 0 )
+    , m_useSegmentationOffload( true )
+    , m_useBatchedSystemCalls( true )
+    , m_segmentationRefused( false )
+    , m_nrOfDatagramsSentSegmented( 0 )
     , m_bytesReceived( 0 )
     , m_bytesTransmitted( 0 )
     , m_nrOfDataReceivedEvents( 0 )
@@ -186,6 +279,10 @@ CUDPSocket::CUDPSocket( bool blocking )
     , m_useReadinessWake( false )
     , m_readinessWaiter()
     , m_readinessId( 0 )
+    , m_pulseLeader( GUCEF_NULL )
+    , m_companion( GUCEF_NULL )
+    , m_isCompanionWaited( false )
+    , m_isCompanionReady( false )
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -202,6 +299,13 @@ CUDPSocket::CUDPSocket( bool blocking )
 
 CUDPSocket::~CUDPSocket()
 {GUCEF_TRACE;
+
+    m_destructionWatches.SignalDestruction();
+
+    if ( GUCEF_NULL != m_pulseLeader )
+        m_pulseLeader->m_companion = GUCEF_NULL;
+    m_pulseLeader = GUCEF_NULL;
+    SetPulseCompanion( GUCEF_NULL );
 
     Close( false );
 
@@ -229,10 +333,44 @@ CUDPSocket::RegisterEventHandlers( void )
 {GUCEF_TRACE;
 
     UnsubscribeFrom( m_pulseGenerator.GetPointerAlways() );
+    if ( GUCEF_NULL != m_pulseLeader )
+        return;
     TEventCallback callback( this, &CUDPSocket::OnPulse );
     SubscribeTo( m_pulseGenerator.GetPointerAlways() ,
                  CORE::CPulseGenerator::PulseEvent   ,
                  callback                            );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUDPSocket::SetPulseCompanion( CUDPSocket* companion )
+{GUCEF_TRACE;
+
+    if ( companion == m_companion )
+        return true;
+    // one leader and one companion: no socket is both, which also rules out a circle
+    if ( GUCEF_NULL != companion && ( companion == this || GUCEF_NULL != m_pulseLeader || GUCEF_NULL != companion->m_companion ) )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" << CORE::PointerToString( this ) << "): A socket which leads or follows already cannot take this companion" );
+        return false;
+    }
+    if ( GUCEF_NULL != m_companion )
+    {
+        CUDPSocket* former = m_companion;
+        m_companion = GUCEF_NULL;
+        former->m_pulseLeader = GUCEF_NULL;
+        former->RegisterEventHandlers();
+    }
+    if ( GUCEF_NULL != companion )
+    {
+        if ( GUCEF_NULL != companion->m_pulseLeader )
+            companion->m_pulseLeader->m_companion = GUCEF_NULL;
+        companion->m_pulseLeader = this;
+        companion->RegisterEventHandlers();
+        m_companion = companion;
+    }
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -335,7 +473,7 @@ CUDPSocket::LinkReceiveBuffers( UInt32 nrOfReceiveBuffers, UInt32 bufferSize )
         _data->msgs[ i ].msg_hdr.msg_iovlen = 1;
         memset( &_data->sourceAddresses[ i ], 0, sizeof( _data->sourceAddresses[ i ] ) );
         _data->msgs[ i ].msg_hdr.msg_name    = &_data->sourceAddresses[ i ];
-        _data->msgs[ i ].msg_hdr.msg_namelen = sizeof( struct sockaddr_in );
+        _data->msgs[ i ].msg_hdr.msg_namelen = sizeof( TSocketAddress );
         #endif
 
         GUCEF_DEBUG_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "):SetNrOfReceiveBuffers: Linked logical receive buffer " +
@@ -370,10 +508,8 @@ CUDPSocket::SendPacketTo( const CIPv4Address& dest ,
                           UInt16 datasize          )
 {GUCEF_TRACE;
 
-    if ( !_data->sockid )
-    {
-        Open();
-    }
+    if ( !IsActive() && !OpenForSending( CIPAddress::FamilyIPv4 ) )
+        return -1;
     return const_cast< const CUDPSocket* >( this )->SendPacketTo( dest     ,
                                                                   data     ,
                                                                   datasize );
@@ -387,27 +523,620 @@ CUDPSocket::SendPacketTo( const CIPv4Address& dest ,
                           UInt16 datasize          ) const
 {GUCEF_TRACE;
 
-    struct sockaddr_in remote;
-    memset( &remote, 0, sizeof( remote ) );
     UInt32 destAddr = dest.GetAddress();
     if ( 0 == destAddr )
         destAddr = CIPv4Address::Loopback.GetAddress();
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
-    remote.sin_addr.S_un.S_addr = destAddr;
-    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
-    remote.sin_addr.s_addr = destAddr;
+
+    TSocketAddress remote;
+    if ( AF_INET6 == _data->socketFamily )
+    {
+        ReportUnreachableFamily( dest );
+        return -1;
+    }
+
+    memset( &remote.ipv4, 0, sizeof( remote.ipv4 ) );
+    remote.ipv4.sin_addr.s_addr = destAddr;
+    remote.ipv4.sin_port = dest.GetPort();
+    remote.ipv4.sin_family = AF_INET;
+    return SendDatagram( remote, (UInt32) sizeof( remote.ipv4 ), data, datasize );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CUDPSocket::SendPacketTo( const CIPAddress& dest ,
+                          const void* data       ,
+                          UInt16 datasize        )
+{GUCEF_TRACE;
+
+    if ( !IsActive() && !OpenForSending( dest.GetFamily() ) )
+        return -1;
+    return const_cast< const CUDPSocket* >( this )->SendPacketTo( dest     ,
+                                                                  data     ,
+                                                                  datasize );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CUDPSocket::SendPacketTo( const CIPAddress& dest ,
+                          const void* data       ,
+                          UInt16 datasize        ) const
+{GUCEF_TRACE;
+
+    TSocketAddress remote;
+    const UInt32 remoteSize = ToDestinationAddress( dest, remote );
+    if ( 0 == remoteSize )
+    {
+        ReportUnreachableFamily( dest );
+        return -1;
+    }
+    return SendDatagram( remote, remoteSize, data, datasize );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUDPSocket::OpenForSending( CIPAddress::EFamily destinationFamily )
+{GUCEF_TRACE;
+
+    // a socket which was open before keeps its port and families
+    if ( m_localAddress.IsValid() )
+        return Open();
+    return CIPAddress::FamilyNone != destinationFamily && Open( CIPAddress::GetAny( destinationFamily ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CUDPSocket::ToDestinationAddress( const CIPAddress& destination ,
+                                  TSocketAddress& remote        ) const
+{GUCEF_TRACE;
+
+    // systems disagree on what a datagram to the address that stands for every address means
+    if ( destination.IsAny() )
+        return ToSocketAddress( CIPAddress::GetLoopback( destination.GetFamily(), destination.GetPortInHostByteOrder() ), _data->socketFamily, remote );
+    return ToSocketAddress( destination, _data->socketFamily, remote );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CUDPSocket::ToDestinationAddress( const CIPv4Address& destination ,
+                                  TSocketAddress& remote          ) const
+{GUCEF_TRACE;
+
+    if ( AF_INET != _data->socketFamily )
+        return ToDestinationAddress( CIPAddress( destination ), remote );
+
+    UInt32 address = destination.GetAddress();
+    if ( 0 == address )
+        address = CIPv4Address::Loopback.GetAddress();
+    memset( &remote.ipv4, 0, sizeof( remote.ipv4 ) );
+    remote.ipv4.sin_addr.s_addr = address;
+    remote.ipv4.sin_port = destination.GetPort();
+    remote.ipv4.sin_family = AF_INET;
+    return (UInt32) sizeof( remote.ipv4 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUDPSocket::ReportUnreachableFamily( const CIPv4Address& destination ) const
+{GUCEF_TRACE;
+
+    ReportUnreachableFamily( CIPAddress( destination ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUDPSocket::ReportUnreachableFamily( const CIPAddress& destination ) const
+{GUCEF_TRACE;
+
+    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" << CORE::PointerToString( this ) << "):SendPacketTo: The socket at " << m_localAddress.AddressAndPortAsString()
+        << " is not of the family of the destination \"" << destination.AddressAndPortAsString() << "\"" );
+
+    TSocketErrorEventData eData( DVSOCKET_EAFNOSUPPORT );
+    NotifyObservers( UDPSocketErrorEvent, &eData );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUDPSocket::IsDatagramTooLargeError( Int32 socketErrorCode )
+{GUCEF_TRACE;
+
+    return GUCEF_UDP_EMSGSIZE == socketErrorCode;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUDPSocket::SetUseSegmentationOffload( bool useSegmentationOffload )
+{GUCEF_TRACE;
+
+    m_useSegmentationOffload = useSegmentationOffload;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUDPSocket::GetUseSegmentationOffload( void ) const
+{GUCEF_TRACE;
+
+    return m_useSegmentationOffload;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUDPSocket::IsSegmentationOffloadSupported( void )
+{GUCEF_TRACE;
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+
+    // found out once: 0 while unknown. Threads which find it out at the same time find the same
+    static volatile int support = 0;
+    if ( 0 == support )
+    {
+        int errorCode = 0;
+        SOCKET sock = dvsocket_socket( AF_INET, SOCK_DGRAM, IPPROTO_UDP, &errorCode );
+        if ( INVALID_SOCKET == sock )
+            return false;
+        int segmentSize = 0;
+        int optionSize = (int) sizeof( segmentSize );
+        support = 0 == dvsocket_getsockopt( sock, SOL_UDP, UDP_SEGMENT, (char*) &segmentSize, &optionSize, &errorCode ) ? 1 : -1;
+        dvsocket_closesocket( sock, &errorCode );
+    }
+    return 1 == support;
+
+    #else
+
+    return false;
+
     #endif
-    remote.sin_port = dest.GetPort();
-    remote.sin_family = AF_INET;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CUDPSocket::GetNrOfDatagramsSentSegmented( bool resetCounter )
+{GUCEF_TRACE;
+
+    UInt32 nrOfDatagrams = m_nrOfDatagramsSentSegmented;
+    if ( resetCounter )
+        m_nrOfDatagramsSentSegmented = 0;
+    return nrOfDatagrams;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CUDPSocket::SendPackets( const CUdpDatagram* datagrams ,
+                         UInt32 datagramCount          ,
+                         TSendStatus& status           )
+{GUCEF_TRACE;
+
+    if ( datagramCount > 0 && GUCEF_NULL != datagrams && !IsActive() && !OpenForSending( datagrams[ 0 ].GetDestination().GetFamily() ) )
+    {
+        status = SendStatusFailed;
+        return 0;
+    }
+    return const_cast< const CUDPSocket* >( this )->SendPackets( datagrams, datagramCount, status );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CUDPSocket::SendPackets( const CUdpDatagram* datagrams ,
+                         UInt32 datagramCount          ,
+                         TSendStatus& status           ) const
+{GUCEF_TRACE;
+
+    status = SendStatusOk;
+    if ( GUCEF_NULL == datagrams )
+    {
+        if ( 0 != datagramCount )
+            status = SendStatusFailed;
+        return 0;
+    }
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+    if ( m_useBatchedSystemCalls )
+        return SendPacketsBatched( datagrams, datagramCount, status );
+    #endif
+    return SendPacketsOneByOne( datagrams, datagramCount, status );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CUDPSocket::SendIPv4Packets( const CUdpIPv4Datagram* datagrams ,
+                             UInt32 datagramCount              ,
+                             TSendStatus& status               )
+{GUCEF_TRACE;
+
+    if ( datagramCount > 0 && GUCEF_NULL != datagrams && !IsActive() && !OpenForSending( CIPAddress::FamilyIPv4 ) )
+    {
+        status = SendStatusFailed;
+        return 0;
+    }
+    return const_cast< const CUDPSocket* >( this )->SendIPv4Packets( datagrams, datagramCount, status );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CUDPSocket::SendIPv4Packets( const CUdpIPv4Datagram* datagrams ,
+                             UInt32 datagramCount              ,
+                             TSendStatus& status               ) const
+{GUCEF_TRACE;
+
+    status = SendStatusOk;
+    if ( GUCEF_NULL == datagrams )
+    {
+        if ( 0 != datagramCount )
+            status = SendStatusFailed;
+        return 0;
+    }
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+    if ( m_useBatchedSystemCalls )
+        return SendPacketsBatched( datagrams, datagramCount, status );
+    #endif
+    return SendPacketsOneByOne( datagrams, datagramCount, status );
+}
+
+/*-------------------------------------------------------------------------*/
+
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+
+template < class TDatagram >
+UInt32
+CUDPSocket::SendPacketsBatched( const TDatagram* datagrams ,
+                                UInt32 datagramCount       ,
+                                TSendStatus& status        ) const
+{GUCEF_TRACE;
+
+    const bool useSegmentation = m_useSegmentationOffload && !m_segmentationRefused && IsSegmentationOffloadSupported();
+
+    // everything the call needs is on the stack: no allocation, and threads can send at the same time
+    struct mmsghdr messages[ GUCEF_UDP_SEND_MESSAGES_PER_CALL ];
+    struct iovec vectors[ GUCEF_UDP_SEND_DATAGRAMS_PER_CALL ];
+    TSocketAddress addresses[ GUCEF_UDP_SEND_MESSAGES_PER_CALL ];
+    UInt32 datagramsInMessage[ GUCEF_UDP_SEND_MESSAGES_PER_CALL ];
+    union
+    {
+        char buffer[ CMSG_SPACE( sizeof( UInt16 ) ) ];
+        struct cmsghdr alignment;
+    } controls[ GUCEF_UDP_SEND_MESSAGES_PER_CALL ];
+
+    UInt32 accepted = 0;
+    UInt32 oneByOneUntil = 0;   // datagrams before this index get a message each
+    while ( accepted < datagramCount )
+    {
+        UInt32 messageCount = 0;
+        UInt32 prepared = 0;
+        while ( messageCount < GUCEF_UDP_SEND_MESSAGES_PER_CALL && prepared < GUCEF_UDP_SEND_DATAGRAMS_PER_CALL && accepted + prepared < datagramCount )
+        {
+            const UInt32 first = accepted + prepared;
+            const TDatagram& datagram = datagrams[ first ];
+            TSocketAddress& remote = addresses[ messageCount ];
+            const UInt32 remoteSize = ToDestinationAddress( datagram.GetDestination(), remote );
+            if ( 0 == remoteSize )
+                break;
+
+            UInt32 run = 1;
+            const UInt16 segmentSize = datagram.GetDataSize();
+            if ( useSegmentation && first >= oneByOneUntil && segmentSize > 0 )
+            {
+                UInt32 bytes = segmentSize;
+                while ( run < GUCEF_UDP_MAX_SEGMENTS && prepared + run < GUCEF_UDP_SEND_DATAGRAMS_PER_CALL && first + run < datagramCount )
+                {
+                    const TDatagram& next = datagrams[ first + run ];
+                    const UInt16 nextSize = next.GetDataSize();
+                    if ( 0 == nextSize || nextSize > segmentSize || bytes + nextSize > GUCEF_UDP_MAX_SEGMENTED_BYTES ||
+                         next.GetDestination() != datagram.GetDestination() )
+                        break;
+                    bytes += nextSize;
+                    ++run;
+
+                    // only the last segment can be a shorter one
+                    if ( nextSize < segmentSize )
+                        break;
+                }
+            }
+
+            for ( UInt32 i=0; i<run; ++i )
+            {
+                vectors[ prepared + i ].iov_base = const_cast< void* >( datagrams[ first + i ].GetData() );
+                vectors[ prepared + i ].iov_len = datagrams[ first + i ].GetDataSize();
+            }
+
+            struct msghdr& header = messages[ messageCount ].msg_hdr;
+            memset( &messages[ messageCount ], 0, sizeof( messages[ messageCount ] ) );
+            header.msg_name = &remote;
+            header.msg_namelen = remoteSize;
+            header.msg_iov = &vectors[ prepared ];
+            header.msg_iovlen = run;
+            if ( run > 1 )
+            {
+                memset( &controls[ messageCount ], 0, sizeof( controls[ messageCount ] ) );
+                header.msg_control = controls[ messageCount ].buffer;
+                header.msg_controllen = sizeof( controls[ messageCount ].buffer );
+                struct cmsghdr* control = CMSG_FIRSTHDR( &header );
+                control->cmsg_level = SOL_UDP;
+                control->cmsg_type = UDP_SEGMENT;
+                control->cmsg_len = CMSG_LEN( sizeof( UInt16 ) );
+                memcpy( CMSG_DATA( control ), &segmentSize, sizeof( segmentSize ) );
+            }
+
+            datagramsInMessage[ messageCount ] = run;
+            ++messageCount;
+            prepared += run;
+        }
+
+        if ( 0 == messageCount )
+        {
+            ReportUnreachableFamily( datagrams[ accepted ].GetDestination() );
+            status = SendStatusFailed;
+            break;
+        }
+
+        const int sent = sendmmsg( _data->sockid, messages, messageCount, MSG_NOSIGNAL );
+        if ( sent > 0 )
+        {
+            for ( int m=0; m<sent; ++m )
+            {
+                accepted += datagramsInMessage[ m ];
+                m_nrOfDataSentEvents += datagramsInMessage[ m ];
+                if ( datagramsInMessage[ m ] > 1 )
+                    m_nrOfDatagramsSentSegmented += datagramsInMessage[ m ];
+                m_bytesTransmitted += messages[ m ].msg_len;
+            }
+            continue;
+        }
+
+        // the first message was not taken
+        const int socketError = errno;
+        if ( EINTR == socketError )
+            continue;
+        if ( EWOULDBLOCK == socketError || EAGAIN == socketError || ENOBUFS == socketError )
+        {
+            status = SendStatusBufferFull;
+            break;
+        }
+        if ( datagramsInMessage[ 0 ] > 1 )
+        {
+            // Segments can be refused where the same datagrams by themselves are not, for one when they are larger than
+            // the MTU and may be fragmented. EIO says that the interface cannot do it at all
+            oneByOneUntil = accepted + datagramsInMessage[ 0 ];
+            if ( EIO == socketError )
+                m_segmentationRefused = true;
+            continue;
+        }
+        if ( IsDatagramTooLargeError( socketError ) )
+        {
+            status = SendStatusDatagramTooLarge;
+            break;
+        }
+
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" << CORE::PointerToString( this ) << "):SendPackets: Failed to send " << datagrams[ accepted ].GetDataSize() <<
+            " bytes to " << datagrams[ accepted ].GetDestination().AddressAndPortAsString() << " from " << m_localAddress.AddressAndPortAsString() << ". ErrorCode: " << socketError );
+
+        TSocketErrorEventData eData( socketError );
+        NotifyObservers( UDPSocketErrorEvent, &eData );
+        status = SendStatusFailed;
+        break;
+    }
+    return accepted;
+}
+
+#endif
+
+/*-------------------------------------------------------------------------*/
+
+template < class TDatagram >
+UInt32
+CUDPSocket::SendPacketsOneByOne( const TDatagram* datagrams ,
+                                 UInt32 datagramCount       ,
+                                 TSendStatus& status        ) const
+{GUCEF_TRACE;
+
+    UInt32 accepted = 0;
+    while ( accepted < datagramCount )
+    {
+        const TDatagram& datagram = datagrams[ accepted ];
+        TSocketAddress remote;
+        const UInt32 remoteSize = ToDestinationAddress( datagram.GetDestination(), remote );
+        if ( 0 == remoteSize )
+        {
+            ReportUnreachableFamily( datagram.GetDestination() );
+            status = SendStatusFailed;
+            break;
+        }
+
+        const char* data = 0 == datagram.GetDataSize() ? "" : static_cast< const char* >( datagram.GetData() );
+        const int sent = (int) sendto( _data->sockid, data, datagram.GetDataSize(), 0, &remote.generic, (socklen_t) remoteSize );
+        if ( sent >= 0 )
+        {
+            ++m_nrOfDataSentEvents;
+            m_bytesTransmitted += sent;
+            ++accepted;
+            continue;
+        }
+
+        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+        const int socketError = WSAGetLastError();
+        const bool isBufferFull = WSAEWOULDBLOCK == socketError || WSAENOBUFS == socketError;
+        #else
+        const int socketError = errno;
+        // a signal arrived before anything was sent
+        if ( EINTR == socketError )
+            continue;
+        const bool isBufferFull = EWOULDBLOCK == socketError || EAGAIN == socketError || ENOBUFS == socketError;
+        #endif
+
+        if ( isBufferFull )
+        {
+            status = SendStatusBufferFull;
+        }
+        else
+        if ( IsDatagramTooLargeError( socketError ) )
+        {
+            status = SendStatusDatagramTooLarge;
+        }
+        else
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" << CORE::PointerToString( this ) << "):SendPackets: Failed to send " << datagram.GetDataSize() <<
+                " bytes to " << datagram.GetDestination().AddressAndPortAsString() << " from " << m_localAddress.AddressAndPortAsString() << ". ErrorCode: " << socketError );
+
+            TSocketErrorEventData eData( socketError );
+            NotifyObservers( UDPSocketErrorEvent, &eData );
+            status = SendStatusFailed;
+        }
+        break;
+    }
+    return accepted;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUDPSocket::SetUseBatchedSystemCalls( bool useBatchedSystemCalls )
+{GUCEF_TRACE;
+
+    m_useBatchedSystemCalls = useBatchedSystemCalls;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUDPSocket::GetUseBatchedSystemCalls( void ) const
+{GUCEF_TRACE;
+
+    return m_useBatchedSystemCalls;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUDPSocket::SetDontFragment( bool dontFragment )
+{GUCEF_TRACE;
+
+    // nothing is set on a socket for which it was never asked: it keeps the behaviour of the system
+    if ( m_dontFragment == dontFragment && !m_isDontFragmentFailed )
+        return true;
+
+    m_dontFragment = dontFragment;
+    m_isDontFragmentFailed = IsActive() && !ApplyDontFragment();
+    return !m_isDontFragmentFailed;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUDPSocket::GetDontFragment( void ) const
+{GUCEF_TRACE;
+
+    return m_dontFragment;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUDPSocket::ApplyDontFragment( void )
+{GUCEF_TRACE;
+
+    bool success = true;
+    int errorCode = 0;
+
+    const bool sendsIPv4 = AF_INET == _data->socketFamily;
+    const bool sendsIPv6 = AF_INET6 == _data->socketFamily;
+
+    if ( sendsIPv4 )
+    {
+        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
+          #ifdef IP_PMTUDISC_PROBE
+          const int mode = m_dontFragment ? IP_PMTUDISC_PROBE : IP_PMTUDISC_WANT;
+          #else
+          const int mode = m_dontFragment ? IP_PMTUDISC_DO : IP_PMTUDISC_WANT;
+          #endif
+          success = 0 <= dvsocket_setsockopt( _data->sockid, IPPROTO_IP, IP_MTU_DISCOVER, (const char*) &mode, sizeof( mode ), &errorCode );
+        #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN ) && defined( IP_DONTFRAGMENT )
+          const DWORD dontFragment = m_dontFragment ? 1 : 0;
+          success = 0 <= dvsocket_setsockopt( _data->sockid, IPPROTO_IP, IP_DONTFRAGMENT, (const char*) &dontFragment, sizeof( dontFragment ), &errorCode );
+        #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) && defined( IP_DONTFRAG )
+          const int dontFragment = m_dontFragment ? 1 : 0;
+          success = 0 <= dvsocket_setsockopt( _data->sockid, IPPROTO_IP, IP_DONTFRAG, (const char*) &dontFragment, sizeof( dontFragment ), &errorCode );
+        #else
+          success = !m_dontFragment;
+        #endif
+    }
+
+    if ( sendsIPv6 )
+    {
+        #ifdef IPV6_DONTFRAG
+        const int dontFragment = m_dontFragment ? 1 : 0;
+        success = ( 0 <= dvsocket_setsockopt( _data->sockid, IPPROTO_IPV6, IPV6_DONTFRAG, (const char*) &dontFragment, sizeof( dontFragment ), &errorCode ) ) && success;
+        #else
+        success = !m_dontFragment && success;
+        #endif
+
+        #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) ) && defined( IPV6_PMTUDISC_PROBE )
+        const int mode = m_dontFragment ? IPV6_PMTUDISC_PROBE : IPV6_PMTUDISC_WANT;
+        success = ( 0 <= dvsocket_setsockopt( _data->sockid, IPPROTO_IPV6, IPV6_MTU_DISCOVER, (const char*) &mode, sizeof( mode ), &errorCode ) ) && success;
+        #endif
+    }
+
+    if ( !success )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" << CORE::PointerToString( this ) << "): Failed to set \"do not fragment\" to " << CORE::BoolToString( m_dontFragment )
+            << " on the socket at " << m_localAddress.AddressAndPortAsString() << ". Error code: " << errorCode );
+    }
+    return success;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static CORE::CString
+SocketAddressToString( const TSocketAddress& socketAddress )
+{GUCEF_TRACE;
+
+    CIPAddress address;
+    FromSocketAddress( socketAddress, address );
+    return address.AddressAndPortAsString();
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CUDPSocket::SendDatagram( const TSocketAddress& remote ,
+                          UInt32 remoteSize            ,
+                          const void* data             ,
+                          UInt16 datasize              ) const
+{GUCEF_TRACE;
 
     int socketError = 0;
-    Int32 returnValue = dvsocket_sendto( _data->sockid             ,
-                                         (const char*)data         ,
-                                         datasize                  ,
-                                         0                         ,
-                                         (struct sockaddr*)&remote ,
-                                         sizeof(remote)            ,
-                                         &socketError              );
+    Int32 returnValue = 0;
+    bool isInterrupted = false;
+    do
+    {
+        returnValue = dvsocket_sendto( _data->sockid     ,
+                                       (const char*)data ,
+                                       datasize          ,
+                                       0                 ,
+                                       &remote.generic   ,
+                                       (int) remoteSize  ,
+                                       &socketError      );
+
+        // a signal arrived before anything was sent
+        #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+        isInterrupted = returnValue < 0 && EINTR == socketError;
+        #endif
+    }
+    while ( isInterrupted );
 
     if ( returnValue >= 0 )
     {
@@ -415,12 +1144,21 @@ CUDPSocket::SendPacketTo( const CIPv4Address& dest ,
         ++m_nrOfDataSentEvents;
 
         GUCEF_DEBUG_LOG( CORE::LOGLEVEL_EVERYTHING, "UDPSocket(" << CORE::PointerToString( this ) << "):SendPacketTo: Sent " << datasize <<
-            " bytes to " << dest.AddressAndPortAsString() << " from " << m_hostAddress.GetFirstIPv4Address().AddressAndPortAsString() );
+            " bytes to " << SocketAddressToString( remote ) << " from " << m_localAddress.AddressAndPortAsString() );
     }
     else
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "):SendPacketTo: Failed to send " + CORE::UInt16ToString( datasize ) +
-            " bytes to " + dest.AddressAndPortAsString()+ " from " + m_hostAddress.GetFirstIPv4Address().AddressAndPortAsString() + ". ErrorCode: " + CORE::Int32ToString( socketError ) );
+        if ( m_dontFragment && IsDatagramTooLargeError( socketError ) )
+        {
+            // an answer the application asked for by setting "do not fragment"
+            GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" << CORE::PointerToString( this ) << "):SendPacketTo: " << datasize <<
+                " bytes to " << SocketAddressToString( remote ) << " are more than the path allows" );
+        }
+        else
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" << CORE::PointerToString( this ) << "):SendPacketTo: Failed to send " << datasize <<
+                " bytes to " << SocketAddressToString( remote ) << " from " << m_localAddress.AddressAndPortAsString() << ". ErrorCode: " << socketError );
+        }
 
         TSocketErrorEventData eData( socketError );
         NotifyObservers( UDPSocketErrorEvent, &eData );
@@ -437,12 +1175,22 @@ CUDPSocket::SendPacketTo( const CORE::CString& dnsname ,
                           UInt16 datasize              )
 {GUCEF_TRACE;
 
-    CIPv4Address dest;
-    if ( ConvertToIPAddress( dnsname, port, dest ) )
+    CIPAddress::TIPAddressVector addresses;
+    if ( !CDnsResolver::Resolve( dnsname, port, addresses ) )
+        return -1;
+
+    // a socket which is or was open for IPv6 only reaches IPv6, every other one IPv4
+    const bool prefersIPv4 = !m_localAddress.IsValid() || m_localAddress.IsIPv4();
+    size_t choice = 0;
+    for ( size_t i=0; i<addresses.size(); ++i )
     {
-        return SendPacketTo( dest, data, datasize );
+        if ( addresses[ i ].IsIPv4() == prefersIPv4 )
+        {
+            choice = i;
+            break;
+        }
     }
-    return -1;
+    return SendPacketTo( addresses[ choice ], data, datasize );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -477,12 +1225,16 @@ bool
 CUDPSocket::Update( bool performRead )
 {GUCEF_TRACE;
 
+    bool skipCompanion = !performRead;
+
     // the descriptor is published by Open() and Close() under the data lock: they may run on another thread
     // than the one that pulses this socket
     SOCKET sockid = 0;
+    UInt32 closeRequests = 0;
     {
         MT::CScopeMutex lock( _datalock );
         sockid = _data->sockid;
+        closeRequests = m_closeRequests;
     }
 
     if ( !_blocking && sockid > 0 )
@@ -507,7 +1259,23 @@ CUDPSocket::Update( bool performRead )
             FD_SET( sockid, &readfds );
             FD_SET( sockid, &exceptfds );
 
-            if ( dvsocket_select( (int)sockid+1        ,
+            // one wait for this socket and its companion
+            SOCKET companionId = 0;
+            if ( 0 == i && !skipCompanion && GUCEF_NULL != m_companion && !m_companion->_blocking )
+            {
+                MT::CScopeMutex lock( m_companion->_datalock );
+                companionId = m_companion->_data->sockid;
+            }
+            int descriptorCount = (int)sockid+1;
+            if ( companionId > 0 )
+            {
+                FD_SET( companionId, &readfds );
+                FD_SET( companionId, &exceptfds );
+                if ( (int)companionId >= descriptorCount )
+                    descriptorCount = (int)companionId+1;
+            }
+
+            if ( dvsocket_select( descriptorCount      ,
                                   &readfds             ,
                                   GUCEF_NULL                 , // We don't care about socket writes here
                                   &exceptfds           ,
@@ -515,14 +1283,23 @@ CUDPSocket::Update( bool performRead )
                                   &errorCode           ) != SOCKET_ERROR )
             {
                 // something happened on the socket
+                if ( companionId > 0 )
+                {
+                    m_isCompanionWaited = true;
+                    if ( FD_ISSET( companionId, &readfds ) || FD_ISSET( companionId, &exceptfds ) )
+                        m_isCompanionReady = true;
+                }
 
                 if ( FD_ISSET( sockid, &exceptfds ) )
                 {
                     GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CUDPSocket(" + CORE::PointerToString( this ) + "): Socket error occured: " +
                             CORE::Int32ToString( errorCode ) );
 
+                    if ( 0 == errorCode )
+                        errorCode = -1;
                     UnregisterFromReadinessWake();
                     CloseUdpDescriptor( _datalock, _data->sockid, sockid );
+                    MarkForReopenUnlessClosed( closeRequests );
                     break;
                 }
                 else
@@ -533,7 +1310,12 @@ CUDPSocket::Update( bool performRead )
                     if ( performRead )
                     {
                         UInt32 packetsRead = 0;
-                        if ( !PerformRead( i, packetsRead ) || 0 == packetsRead )
+                        // a failed read can close the socket, and an observer of that can destroy this object
+                        CDestructionWatch watch( m_destructionWatches );
+                        const bool isRead = PerformRead( i, packetsRead, closeRequests );
+                        if ( watch.IsDestroyed() )
+                            return false;
+                        if ( !isRead || 0 == packetsRead )
                             break;
 
                         // In some cases we can read multiple packets in a single read operation
@@ -552,12 +1334,19 @@ CUDPSocket::Update( bool performRead )
             else
             {
                 // select call failed
-                CIPv4Address& ipv4Address = m_hostAddress.GetIPv4Addresses()[ 0 ];
+                if ( companionId > 0 )
+                {
+                    // the companion can be the reason, closed meanwhile by another thread: without it
+                    skipCompanion = true;
+                    --i;
+                    continue;
+                }
                 GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "UDPSocket(" + CORE::PointerToString( this ) + "): Socket error occured (select call failed) on socket " +
-                    ipv4Address.AddressAndPortAsString() + ". Error code: " + CORE::Int32ToString( errorCode ) );
+                    m_localAddress.AddressAndPortAsString() + ". Error code: " + CORE::Int32ToString( errorCode ) );
 
                 UnregisterFromReadinessWake();
                 CloseUdpDescriptor( _datalock, _data->sockid, sockid );
+                MarkForReopenUnlessClosed( closeRequests );
                 break;
             }
         }
@@ -579,8 +1368,9 @@ CUDPSocket::Update( bool performRead )
             TSocketErrorEventData eData( errorCode );
             if ( !NotifyObservers( UDPSocketErrorEvent, &eData ) ) return false;
 
-            if ( m_autoReopenOnError )
-                Open();
+            UInt32 reopenRequests = 0;
+            if ( m_autoReopenOnError && IsReopenPending( reopenRequests ) && !Reopen( reopenRequests ) )
+                return false;
         }
 
         if ( i >= maxPackets )
@@ -716,6 +1506,41 @@ CUDPSocket::OnPulse( CORE::CNotifier* notifier                 ,
                      CORE::CICloneable* eventdata /* = NULL */ )
 {GUCEF_TRACE;
 
+    m_isCompanionWaited = false;
+    m_isCompanionReady = false;
+    if ( !ServicePulse() )
+        return;
+
+    if ( GUCEF_NULL == m_companion )
+        return;
+    if ( !m_isCompanionWaited || m_isCompanionReady )
+        m_companion->ServicePulse();
+    else
+        // nothing to read, so it is left alone. The waiter may still have been handling a readiness of it, whose
+        // datagram an earlier pulse took: every pulse arms, or the next datagram waits for a periodic pulse
+        m_companion->ArmReadinessWake();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUDPSocket::ServicePulse( void )
+{GUCEF_TRACE;
+
+    // An observer of a packet can destroy this object
+    CDestructionWatch watch( m_destructionWatches );
+
+    // Update() has nothing to work with without a descriptor: the socket is opened again from here
+    UInt32 closeRequests = 0;
+    if ( m_autoReopenOnError && !IsActive() && IsReopenPending( closeRequests ) &&
+         MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - m_lastReopenAttempt ) >= GUCEF_UDP_REOPEN_PAUSE_IN_MS )
+    {
+        m_lastReopenAttempt = MT::PrecisionTickCount();
+        Reopen( closeRequests );
+        if ( watch.IsDestroyed() )
+            return false;
+    }
+
     if ( m_maxUpdatesPerCycle > 0 )
     {
         UInt32 cycleCount = 0;
@@ -723,6 +1548,8 @@ CUDPSocket::OnPulse( CORE::CNotifier* notifier                 ,
         {
             ++cycleCount;
         }
+        if ( watch.IsDestroyed() )
+            return false;
         if ( cycleCount >= m_maxUpdatesPerCycle )
         {
             // This is a busy socket, don't yield to the scheduler
@@ -736,9 +1563,12 @@ CUDPSocket::OnPulse( CORE::CNotifier* notifier                 ,
     else
     {
         while( Update( true ) );
+        if ( watch.IsDestroyed() )
+            return false;
     }
 
     ArmReadinessWake();
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -896,92 +1726,122 @@ CUDPSocket::PerformRead( void )
     eventData.packetsReceived = 0;
 
     UInt32 packetsRead = 0;
-    return PerformRead( 0, packetsRead );
+    UInt32 closeRequests = 0;
+    IsReopenPending( closeRequests );
+    return PerformRead( 0, packetsRead, closeRequests );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+SetPacketSource( CUDPSocket::TPacketEntry& packet, const TSocketAddress& remote )
+{GUCEF_TRACE;
+
+    FromSocketAddress( remote, packet.sourceIPAddress );
+    if ( AF_INET == remote.generic.sa_family )
+    {
+        packet.sourceAddress.SetPort( remote.ipv4.sin_port );
+        packet.sourceAddress.SetAddress( (UInt32) remote.ipv4.sin_addr.s_addr );
+    }
+    else
+        packet.sourceAddress = packet.sourceIPAddress.GetIPv4Address();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUDPSocket::OnDescriptorLost( UInt32 closeRequests, int errorCode )
+{GUCEF_TRACE;
+
+    SOCKET sockid = 0;
+    {
+        MT::CScopeMutex lock( _datalock );
+        sockid = _data->sockid;
+    }
+    UnregisterFromReadinessWake();
+    CloseUdpDescriptor( _datalock, _data->sockid, sockid );
+    MarkForReopenUnlessClosed( closeRequests );
+
+    TSocketErrorEventData eData( errorCode );
+    NotifyObservers( UDPSocketErrorEvent, &eData );
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CUDPSocket::PerformRead( UInt32 readIndex, UInt32& packetsRead )
+CUDPSocket::PerformRead( UInt32 readIndex, UInt32& packetsRead, UInt32 closeRequests )
 {GUCEF_TRACE;
 
     TUdpPacketsRecievedEventData& eventData = m_udpPacketsReceivedEventData.GetData();
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
 
-    UInt32 maxPackets = (UInt32) m_receiveBuffers.size() - readIndex;
-
-    // recvmmsg() sets the name length to what it wrote: give every entry the full room again
-    for ( UInt32 i=readIndex; i<readIndex+maxPackets; ++i )
-        _data->msgs[ i ].msg_hdr.msg_namelen = sizeof( struct sockaddr_in );
-
-    struct timespec timeout;
-    memset( &timeout, 0, sizeof( timeout ) );
-    int retval = recvmmsg( _data->sockid, &_data->msgs[ readIndex ], maxPackets, 0, &timeout );
-    if ( retval < 0 )
+    if ( m_useBatchedSystemCalls )
     {
-        int sockError = errno;
-        if ( EWOULDBLOCK == sockError )
+        UInt32 maxPackets = (UInt32) m_receiveBuffers.size() - readIndex;
+
+        // recvmmsg() sets the name length to what it wrote: give every entry the full room again
+        for ( UInt32 i=readIndex; i<readIndex+maxPackets; ++i )
+            _data->msgs[ i ].msg_hdr.msg_namelen = sizeof( TSocketAddress );
+
+        struct timespec timeout;
+        memset( &timeout, 0, sizeof( timeout ) );
+        int retval = recvmmsg( _data->sockid, &_data->msgs[ readIndex ], maxPackets, 0, &timeout );
+        if ( retval < 0 )
         {
-            // Not an error
+            int sockError = errno;
+            if ( EWOULDBLOCK == sockError )
+            {
+                // Not an error
+                packetsRead = 0;
+                return false;
+            }
+            if ( ENETRESET == sockError )
+            {
+                GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "):PerformRead: Discovered the socket was closed gracefully on socket " +
+                    m_hostAddress.HostnameAndPortAsString() );
+
+                packetsRead = 0;
+                MarkForReopenUnlessClosed( closeRequests );
+                CloseSocket( false );
+                return false;
+            }
+
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "UDPSocket(" + CORE::PointerToString( this ) + "):PerformRead: Socket error occured (recvmmsg call failed) on socket " +
+                m_hostAddress.HostnameAndPortAsString() + ". Error code: " + CORE::Int32ToString( sockError ) );
+
             packetsRead = 0;
+            if ( EBADF == sockError || ENOTSOCK == sockError )
+                OnDescriptorLost( closeRequests, sockError );
             return false;
         }
-        if ( ENETRESET == sockError )
-        {
-            GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "):PerformRead: Discovered the socket was closed gracefully on socket " +
-                m_hostAddress.HostnameAndPortAsString() );
+        packetsRead = (UInt32) retval;
 
-            packetsRead = 0;
-            Close( false );
-            return false;
+        UInt32 maxIndex = readIndex + packetsRead;
+        for ( UInt32 i=readIndex; i<maxIndex; ++i )
+        {
+            // Set the actual usefull bytes of data in the buffer to match the number of retrieved bytes
+            // We achieve this by linking. The data is retained in the underlying buffer.
+            // We are merely setting the demarkation of the logical buffer into the underlying buffer
+            CORE::CDynamicBuffer& bufferLink = m_receiveBuffers[ i ];
+            bufferLink.LinkTo( m_underlyingReceiveBuffer.GetBufferPtr( i * m_maxRecievedDataBufferSize ), (UInt32) _data->msgs[ i ].msg_len );
+
+            // Fill in the remote source address from where the data originated
+            SetPacketSource( eventData.packets[ i ], _data->sourceAddresses[ i ] );
+
+            // Update our metrics
+            m_bytesReceived += _data->msgs[ i ].msg_len;
+            ++m_nrOfDataReceivedEvents;
         }
 
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "UDPSocket(" + CORE::PointerToString( this ) + "):PerformRead: Socket error occured (recvmmsg call failed) on socket " +
-            m_hostAddress.HostnameAndPortAsString() + ". Error code: " + CORE::Int32ToString( errno ) );
-
-        packetsRead = 0;
-        return false;
-    }
-    packetsRead = (UInt32) retval;
-
-    UInt32 maxIndex = readIndex + packetsRead;
-    for ( UInt32 i=readIndex; i<maxIndex; ++i )
-    {
-        // Set the actual usefull bytes of data in the buffer to match the number of retrieved bytes
-        // We achieve this by linking. The data is retained in the underlying buffer.
-        // We are merely setting the demarkation of the logical buffer into the underlying buffer
-        CORE::CDynamicBuffer& bufferLink = m_receiveBuffers[ i ];
-        bufferLink.LinkTo( m_underlyingReceiveBuffer.GetBufferPtr( i * m_maxRecievedDataBufferSize ), (UInt32) _data->msgs[ i ].msg_len );
-
-        // Fill in the remote source address from where the data originated
-        CIPv4Address& sourceAddress = eventData.packets[ i ].sourceAddress;
-
-        // The msg_name field of struct msghdr does not necessarily have to point to a struct sockaddr_in:
-        // it points to a generic socket address; the exact structure depends on the socket family: if it's an AF_UNIX socket,
-        // it points to a struct sockaddr_un, if it's AF_INET, it points to struct sockaddr_in, and if it's AF_INET6 it points to struct sockaddr_in6.
-        // All of them share the sa_family field, which is also the first field, so you can cast msg_name to struct sockaddr *, read the sa_family field,
-        // and decide where to go from there.
-        //
-        // This specific UDP class only allows creation of one type of port so we can cast accordingly
-        struct sockaddr_in* remote = (struct sockaddr_in*) _data->msgs[ i ].msg_hdr.msg_name;
-        if ( GUCEF_NULL != remote && sizeof( struct sockaddr_in ) == _data->msgs[ i ].msg_hdr.msg_namelen )
-        {
-            sourceAddress.SetPort( remote->sin_port );
-            sourceAddress.SetAddress( remote->sin_addr.s_addr );
-        }
-
-        // Update our metrics
-        m_bytesReceived += _data->msgs[ i ].msg_len;
-        ++m_nrOfDataReceivedEvents;
+        return true;
     }
 
-    return true;
-
-    #else
+    #endif
 
     int sockError = 0;
-    struct sockaddr_in remote;
+    TSocketAddress remote;
+    memset( &remote, 0, sizeof( remote ) );
     socklen_t structsize( sizeof( remote ) );
 
     // Carry out the receive which copies from the OS buffer into our application memory's buffer
@@ -989,29 +1849,18 @@ CUDPSocket::PerformRead( UInt32 readIndex, UInt32& packetsRead )
                                     m_underlyingReceiveBuffer.GetBufferPtr( readIndex * m_maxRecievedDataBufferSize ) ,
                                     m_maxRecievedDataBufferSize            ,
                                     0                                      ,
-                                    (struct sockaddr*)&remote              ,
+                                    &remote.generic                        ,
                                     &structsize                            ,
                                     &sockError                             );
     if ( retval < 0 )
     {
         // recvfrom call failed
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "UDPSocket(" + CORE::PointerToString( this ) + "):PerformRead: Socket error occured (recvfrom call failed) on socket " +
-            m_hostAddress.GetFirstIPv4Address().AddressAndPortAsString() + ". Error code: " + CORE::Int32ToString( sockError ) );
+            m_localAddress.AddressAndPortAsString() + ". Error code: " + CORE::Int32ToString( sockError ) );
 
         packetsRead = 0;
         return false;
     }
-    if ( retval == 0 )
-    {
-        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "):PerformRead: Discovered the socket was closed gracefully on socket " +
-            m_hostAddress.GetFirstIPv4Address().AddressAndPortAsString() );
-
-        // The read is telling us that the socket was closed
-        packetsRead = 0;
-        Close( false );
-        return false;
-    }
-
     // Set the actual usefull bytes of data in the buffer to match the number of retrieved bytes
     // We achieve this by linking. The data is retained in the underlying buffer.
     // We are merely setting the demarkation of the logical buffer into the underlying buffer
@@ -1019,9 +1868,7 @@ CUDPSocket::PerformRead( UInt32 readIndex, UInt32& packetsRead )
     bufferLink.LinkTo( m_underlyingReceiveBuffer.GetBufferPtr( readIndex * m_maxRecievedDataBufferSize ), (UInt32) retval );
 
     // Fill in the remote source address from where the data originated
-    CIPv4Address& sourceAddress = eventData.packets[ readIndex ].sourceAddress;
-    sourceAddress.SetPort( remote.sin_port );
-    sourceAddress.SetAddress( remote.sin_addr.s_addr );
+    SetPacketSource( eventData.packets[ readIndex ], remote );
 
     packetsRead = 1;
 
@@ -1030,8 +1877,6 @@ CUDPSocket::PerformRead( UInt32 readIndex, UInt32& packetsRead )
     ++m_nrOfDataReceivedEvents;
 
     return true;
-
-    #endif
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1044,7 +1889,9 @@ CUDPSocket::Recieve( CIPv4Address& src ,
 
     // When using this API enforce the historical default for now
     // This is for blocking sockets only
-    SetNrOfReceiveBuffers( 1 );
+    // Setting it up again would allocate
+    if ( 1 != m_receiveBuffers.size() )
+        SetNrOfReceiveBuffers( 1 );
 
     if ( !m_receiveBuffers.empty() )
     {
@@ -1056,6 +1903,24 @@ CUDPSocket::Recieve( CIPv4Address& src ,
         }
     }
     return 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CUDPSocket::Recieve( CIPAddress& src ,
+                     void* destbuf   ,
+                     UInt16 bufsize  )
+{GUCEF_TRACE;
+
+    if ( 1 != m_receiveBuffers.size() )
+        SetNrOfReceiveBuffers( 1 );
+    if ( m_receiveBuffers.empty() || !PerformRead() )
+        return 0;
+
+    TPacketEntry& entry = m_udpPacketsReceivedEventData.GetData().packets.front();
+    src = entry.sourceIPAddress;
+    return (Int32) entry.dataBuffer.GetData().CopyTo( 0, bufsize, destbuf );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1077,12 +1942,20 @@ bool
 CUDPSocket::Open( void )
 {GUCEF_TRACE;
 
-    if ( !m_hostAddress.GetIPv4Addresses().empty() )
-    {
-        CIPv4Address& ipv4Address = m_hostAddress.GetIPv4Addresses()[ 0 ];
-        return Open( ipv4Address );
-    }
-    return false;
+    // a copy: opening replaces the member
+    const CIPAddress localAddress = m_localAddress;
+    return Open( localAddress );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUDPSocket::Reopen( UInt32 closeRequests )
+{GUCEF_TRACE;
+
+    // a copy: opening replaces the member
+    const CIPAddress localAddress = m_localAddress;
+    return OpenSocket( localAddress, &closeRequests );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1102,18 +1975,26 @@ CUDPSocket::Open( const CORE::CString& localaddr ,
                   UInt16 port                    )
 {GUCEF_TRACE;
 
+    // an address of either family written out needs no lookup
+    CIPAddress literal;
+    if ( literal.FromString( localaddr ) )
+    {
+        literal.SetPortInHostByteOrder( port );
+        return Open( literal );
+    }
+
     CHostAddress address( localaddr, port );
-    if ( address.GetIPv4Addresses().empty() )
+    const CIPAddress resolved = address.GetFirstIPAddress();
+    if ( !resolved.IsValid() )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "): Unable to resolve the local address \"" + localaddr + "\" to open the socket on" );
         return false;
     }
 
     // Open() takes the address and keeps it, with the port the system assigned when 0 was asked for
-    CIPv4Address ipv4Address = address.GetFirstIPv4Address();
-    bool success = Open( ipv4Address );
+    const bool success = Open( resolved );
     if ( success )
-        m_hostAddress = CHostAddress( m_hostAddress.GetFirstIPv4Address(), address.GetHostname() );
+        m_hostAddress = CHostAddress( m_hostAddress.GetFirstIPAddress(), address.GetHostname() );
     return success;
 }
 
@@ -1123,17 +2004,60 @@ bool
 CUDPSocket::Open( const CIPv4Address& localaddr )
 {GUCEF_TRACE;
 
-    Close( false );
+    return OpenSocket( CIPAddress( localaddr ) );
+}
 
-    m_hostAddress = localaddr;
-    CIPv4Address& ipv4Address = m_hostAddress.GetIPv4Addresses()[ 0 ];
+/*-------------------------------------------------------------------------*/
+
+bool
+CUDPSocket::Open( const CIPAddress& localaddr )
+{GUCEF_TRACE;
+
+    if ( !localaddr.IsValid() )
+        return false;
+
+    return OpenSocket( localaddr );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIPAddress
+CUDPSocket::GetLocalAddress( void ) const
+{GUCEF_TRACE;
+
+    return m_localAddress;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUDPSocket::OpenSocket( const CIPAddress& localAddress, const UInt32* reopenRequests )
+{GUCEF_TRACE;
+
+    // The events of closing and opening reach observers, which can destroy this object: false then, and no member is
+    // used anymore. Sockets are opened from more than one thread, so this is taken from the notifications themselves
+    if ( !CloseSocket( false ) )
+        return false;
+
+    // Held until the descriptor is complete and never while observers are told anything. Close() takes it before it
+    // closes, so it either comes first, which ends a reopen here, or finds the finished descriptor
+    MT::CScopeMutex openLock( m_openLock );
+    if ( GUCEF_NULL != reopenRequests )
+    {
+        MT::CScopeMutex lock( _datalock );
+        if ( *reopenRequests != m_closeRequests || 0 != m_closesInProgress )
+            return true;
+    }
+
+    m_hostAddress = localAddress;
+    m_localAddress = localAddress;
+    _data->socketFamily = m_localAddress.IsIPv6() ? AF_INET6 : AF_INET;
 
     //create a UDP socket
     int errorCode = 0;
-    SOCKET sockid = dvsocket_socket( AF_INET     ,
-                                     SOCK_DGRAM  ,
-                                     IPPROTO_UDP ,
-                                     &errorCode  );
+    SOCKET sockid = CreateSocketForFamily( _data->socketFamily ,
+                                           SOCK_DGRAM          ,
+                                           errorCode           );
     {
         // published under the data lock: the thread that pulses this socket reads it in Update()
         MT::CScopeMutex lock( _datalock );
@@ -1141,6 +2065,8 @@ CUDPSocket::Open( const CIPv4Address& localaddr )
     }
     if ( INVALID_SOCKET == sockid )
     {
+        MarkForReopen();
+        openLock.EarlyUnlock();
         TSocketErrorEventData eData( errorCode );
         if ( !NotifyObservers( UDPSocketErrorEvent, &eData ) ) return false;
 
@@ -1148,7 +2074,7 @@ CUDPSocket::Open( const CIPv4Address& localaddr )
             m_pulseGenerator->RequestPeriodicPulses( this, GUCEF_PULSE_UPDATE_INTERVAL );
 
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "UDPSocket(" + CORE::PointerToString( this ) + "): Failed to open socket at " +
-            ipv4Address.AddressAndPortAsString() + ". Error code: " + CORE::Int32ToString( errorCode ) );
+            m_localAddress.AddressAndPortAsString() + ". Error code: " + CORE::Int32ToString( errorCode ) );
         return false;
     }
 
@@ -1157,6 +2083,9 @@ CUDPSocket::Open( const CIPv4Address& localaddr )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "UDPSocket(" + CORE::PointerToString( this ) + "): Failed to set blocking mode \"" +
             CORE::BoolToString( _blocking ) + "\" on socket" );
+
+        CloseUdpDescriptor( _datalock, _data->sockid, sockid );
+        MarkForReopen();
 
         if ( m_autoReopenOnError )
             m_pulseGenerator->RequestPeriodicPulses( this, GUCEF_PULSE_UPDATE_INTERVAL );
@@ -1169,7 +2098,7 @@ CUDPSocket::Open( const CIPv4Address& localaddr )
     // Sockets can share a given port (several receivers of a multicast group). A port that the system picks is not to be
     // shared: with reuse set the system can pick a port that another socket with reuse set already has, which then takes
     // packets that are meant for that other socket
-    const bool sharesPort = 0 != ipv4Address.GetPortInHostByteOrder();
+    const bool sharesPort = 0 != m_localAddress.GetPortInHostByteOrder();
 
     int allowAddressReuse = sharesPort ? 1 : 0;
     if ( 0 > dvsocket_setsockopt( sockid, SOL_SOCKET, SO_REUSEADDR, (const char*) &allowAddressReuse, sizeof(int), &errorCode ) )
@@ -1206,16 +2135,23 @@ CUDPSocket::Open( const CIPv4Address& localaddr )
     #endif
 
     SetOsLevelSocketReceiveBufferSize( m_osLevelSocketReceiveBufferSize );
+    if ( 0 != m_osLevelSocketSendBufferSize )
+        SetOsLevelSocketSendBufferSize( m_osLevelSocketSendBufferSize );
+    m_isDontFragmentFailed = m_dontFragment && !ApplyDontFragment();
+    m_segmentationRefused = false;
+
+    const bool isIPv6 = AF_INET6 == _data->socketFamily;
+    const int multicastLevel = isIPv6 ? IPPROTO_IPV6 : IPPROTO_IP;
 
     Int32 loopch = m_allowMulticastLoopback ? (Int32)1 : (Int32)0;
-    if ( 0 > dvsocket_setsockopt( sockid, IPPROTO_IP, IP_MULTICAST_LOOP, (const char*) &loopch, sizeof(loopch), &errorCode ) )
+    if ( 0 > dvsocket_setsockopt( sockid, multicastLevel, isIPv6 ? IPV6_MULTICAST_LOOP : IP_MULTICAST_LOOP, (const char*) &loopch, sizeof(loopch), &errorCode ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "): Failed to set multicast loopback (dis)allowed mode \"" + CORE::BoolToString( loopch != 0 )
             + "\" on socket. Error code: " + CORE::UInt32ToString( errorCode ) );
     }
     GUCEF_DEBUG_LOG( CORE::LOGLEVEL_EVERYTHING, "UDPSocket(" << CORE::PointerToString( this ) << "): Successfully set multicast loopback mode \"" << CORE::BoolToString( loopch != 0 ) << "\" on socket" );
 
-    if ( 0 > dvsocket_setsockopt( sockid, IPPROTO_IP, IP_MULTICAST_TTL, (const char*) &m_multicastTTL, sizeof(m_multicastTTL), &errorCode ) )
+    if ( 0 > dvsocket_setsockopt( sockid, multicastLevel, isIPv6 ? IPV6_MULTICAST_HOPS : IP_MULTICAST_TTL, (const char*) &m_multicastTTL, sizeof(m_multicastTTL), &errorCode ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "): Failed to set multicast TTL to " + CORE::Int32ToString( m_multicastTTL )
             + "\" on socket. Error code: " + CORE::UInt32ToString( errorCode ) );
@@ -1232,32 +2168,34 @@ CUDPSocket::Open( const CIPv4Address& localaddr )
     }
     GUCEF_DEBUG_LOG( CORE::LOGLEVEL_EVERYTHING, "UDPSocket(" << CORE::PointerToString( this ) << "): Successfully set broadcast option to \"" << CORE::BoolToString( m_allowBroadcast ) << "\" on socket" );
 
-    _data->localaddress.sin_family = AF_INET;
-    _data->localaddress.sin_port = ipv4Address.GetPort();
-    _data->localaddress.sin_addr.s_addr = ipv4Address.GetAddress();
+    if ( !isIPv6 )
+        SetDefaultMulticastInterface( m_localAddress.GetIPv4Address() );
 
-    SetDefaultMulticastInterface( ipv4Address );
-
-    if ( dvsocket_bind( sockid                                   ,
-                        (struct sockaddr *) &_data->localaddress ,
-                        sizeof(struct sockaddr_in)               ,
-                        &errorCode                               ) == 0 )
+    TSocketAddress bindAddress;
+    const UInt32 bindAddressSize = ToSocketAddress( m_localAddress, _data->socketFamily, bindAddress );
+    if ( dvsocket_bind( sockid                ,
+                        &bindAddress.generic  ,
+                        (int) bindAddressSize ,
+                        &errorCode            ) == 0 )
     {
         // Did we ask the O/S to assign a port?
-        if ( 0 == ipv4Address.GetPortInHostByteOrder() )
+        if ( 0 == m_localAddress.GetPortInHostByteOrder() )
         {
-            struct sockaddr_in sin;
-            socklen_t len = sizeof(sin);
-            if ( 0 == getsockname( sockid, (struct sockaddr*) &sin, &len ) )
-                ipv4Address.SetPort( sin.sin_port );
+            CIPAddress boundAddress;
+            if ( GetBoundSocketAddress( sockid, boundAddress ) )
+            {
+                m_localAddress.SetPort( boundAddress.GetPort() );
+                m_hostAddress.SetPortInHostByteOrder( boundAddress.GetPortInHostByteOrder() );
+            }
         }
 
-        GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "): Successfully bound and opened socket at " + ipv4Address.AddressAndPortAsString()
-            + " aka " + CORE::UInt32ToString( ipv4Address.GetAddress() ) + ":" + CORE::UInt16ToString( ipv4Address.GetPort() ) + " in network format" );
+        GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "): Successfully bound and opened socket at " + m_localAddress.AddressAndPortAsString() );
+        SetReopenPending( false );
         RegisterForReadinessWake();
         ArmReadinessWake();
+        openLock.EarlyUnlock();
 
-        if ( !NotifyObservers( UDPSocketOpenedEvent ) ) return true;
+        if ( !NotifyObservers( UDPSocketOpenedEvent ) ) return false;
 
         // We will now be requiring periodic updates to poll for data; with the readiness wake they only look again
         m_pulseGenerator->RequestPeriodicPulses( this, 0 != m_readinessId ? CSocketReadinessWaiter::FallbackPulseIntervalMs : GUCEF_PULSE_UPDATE_INTERVAL );
@@ -1266,7 +2204,10 @@ CUDPSocket::Open( const CIPv4Address& localaddr )
     }
     else
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "): Failed to bind to " + ipv4Address.AddressAndPortAsString() + ". Error code: " + CORE::Int32ToString( errorCode ) );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "): Failed to bind to " + m_localAddress.AddressAndPortAsString() + ". Error code: " + CORE::Int32ToString( errorCode ) );
+        CloseUdpDescriptor( _datalock, _data->sockid, sockid );
+        MarkForReopen();
+        openLock.EarlyUnlock();
         TSocketErrorEventData eData( errorCode );
         if ( !NotifyObservers( UDPSocketErrorEvent, &eData ) ) return false;
 
@@ -1283,51 +2224,76 @@ CUDPSocket::SetOsLevelSocketReceiveBufferSize( UInt32 osLevelSocketReceiveBuffer
 {GUCEF_TRACE;
 
     m_osLevelSocketReceiveBufferSize = osLevelSocketReceiveBufferSize;
+    return ApplyOsLevelBufferSize( true, osLevelSocketReceiveBufferSize );
+}
 
-    if ( GUCEF_NULL != _data && 0 != _data->sockid )
+/*-------------------------------------------------------------------------*/
+
+bool
+CUDPSocket::SetOsLevelSocketSendBufferSize( UInt32 osLevelSocketSendBufferSize )
+{GUCEF_TRACE;
+
+    m_osLevelSocketSendBufferSize = osLevelSocketSendBufferSize;
+    return 0 == osLevelSocketSendBufferSize || ApplyOsLevelBufferSize( false, osLevelSocketSendBufferSize );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUDPSocket::ApplyOsLevelBufferSize( bool isReceiveBuffer, UInt32 size ) const
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == _data || 0 == _data->sockid )
+        return true;
+
+    const int option = isReceiveBuffer ? SO_RCVBUF : SO_SNDBUF;
+    const int requested = size > (UInt32) GUCEF_INT32MAX ? GUCEF_INT32MAX : (int) size;
+
+    int errorCode = 0;
+    dvsocket_setsockopt( _data->sockid, SOL_SOCKET, option, (const char*) &requested, sizeof( requested ), &errorCode );
+    UInt32 actual = ObtainOsLevelBufferSize( isReceiveBuffer, 0 );
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
+    if ( actual < (UInt32) requested )
     {
-        int errorCode = 0;
-        int socketReceiveBufferSize = (int) m_osLevelSocketReceiveBufferSize;
-
-        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
-
-        int actualSocketReceiveBufferSize = 0; int actualParamSize = sizeof(int);
-        if ( 0 > dvsocket_setsockopt_and_validate( _data->sockid, SOL_SOCKET, SO_RCVBUF, (const char*) &socketReceiveBufferSize, sizeof(int), (char*) &actualSocketReceiveBufferSize, &actualParamSize, &errorCode ) )
-        {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "): Failed to set OS level socket receive buffer size to \"" + CORE::Int32ToString( socketReceiveBufferSize )
-                + "\" on socket. Error code: " + CORE::UInt32ToString( errorCode ) + ". Actual current value is: " + CORE::Int32ToString( actualSocketReceiveBufferSize )
-                + ". Will try to force which requires elevated rights" );
-
-            // Using the SO_SNDBUFFORCE socket option, a privileged (CAP_NET_ADMIN) process can perform the same task as SO_SNDBUF,
-            // but the wmem_max limit can be overridden. (since Linux 2.6.14)
-            int newActualSocketReceiveBufferSize = 0; actualParamSize = sizeof(int);
-            if ( 0 > dvsocket_setsockopt_and_validate( _data->sockid, SOL_SOCKET, SO_RCVBUFFORCE, (const char*) &socketReceiveBufferSize, sizeof(int), (char*) &actualSocketReceiveBufferSize, &actualParamSize, &errorCode ) )
-            {
-                if ( 0 == newActualSocketReceiveBufferSize )
-                    newActualSocketReceiveBufferSize = actualSocketReceiveBufferSize;
-                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "): Failed to force set OS level socket receive buffer size to \"" + CORE::Int32ToString( socketReceiveBufferSize )
-                    + "\" on socket. Error code: " + CORE::UInt32ToString( errorCode ) + ". Actual current value is: " + CORE::Int32ToString( actualSocketReceiveBufferSize ) );
-
-                return false;
-            }
-        }
-        GUCEF_DEBUG_LOG( CORE::LOGLEVEL_EVERYTHING, "UDPSocket(" << CORE::PointerToString( this ) << "): Successfully set OS level socket receive buffer size to " << socketReceiveBufferSize );
-
-        #else
-
-        int actualSocketReceiveBufferSize = 0; int actualParamSize = sizeof(int);
-        if ( 0 > dvsocket_setsockopt_and_validate( _data->sockid, SOL_SOCKET, SO_RCVBUF, (const char*) &socketReceiveBufferSize, sizeof(int), (char*) &actualSocketReceiveBufferSize, &actualParamSize, &errorCode ) )
-        {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "): Failed to set OS level socket receive buffer size to \"" + CORE::Int32ToString( socketReceiveBufferSize )
-                + "\" on socket. Error code: " + CORE::UInt32ToString( errorCode ) + ". Actual current value is: " + CORE::Int32ToString( actualSocketReceiveBufferSize ) );
-
-            return false;
-        }
-        GUCEF_DEBUG_LOG( CORE::LOGLEVEL_EVERYTHING, "UDPSocket(" << CORE::PointerToString( this ) << "): Successfully set OS level socket receive buffer size to " << socketReceiveBufferSize );
-
-        #endif
+        // with the right to do so the limit of the system can be exceeded
+        int forceErrorCode = 0;
+        dvsocket_setsockopt( _data->sockid, SOL_SOCKET, isReceiveBuffer ? SO_RCVBUFFORCE : SO_SNDBUFFORCE, (const char*) &requested, sizeof( requested ), &forceErrorCode );
+        actual = ObtainOsLevelBufferSize( isReceiveBuffer, 0 );
     }
-    return true;
+    #endif
+
+    if ( actual < (UInt32) ( requested - requested / 4 ) )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "UDPSocket(" << CORE::PointerToString( this ) << "): Asked for an OS level socket " << ( isReceiveBuffer ? "receive" : "send" )
+            << " buffer of " << requested << " bytes, the system gave " << actual << " bytes. Error code: " << errorCode );
+    }
+    return actual >= (UInt32) requested;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CUDPSocket::ObtainOsLevelBufferSize( bool isReceiveBuffer, UInt32 sizeWhenUnknown ) const
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == _data || 0 == _data->sockid )
+        return sizeWhenUnknown;
+
+    int errorCode = 0;
+    int actual = 0;
+    int actualParamSize = sizeof( actual );
+    if ( 0 > dvsocket_getsockopt( _data->sockid, SOL_SOCKET, isReceiveBuffer ? SO_RCVBUF : SO_SNDBUF, (char*) &actual, &actualParamSize, &errorCode ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" << CORE::PointerToString( this ) << "): Failed to obtain the OS level socket buffer size. Error code: " << errorCode );
+        return sizeWhenUnknown;
+    }
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
+    actual /= 2;    // the system reports the room it reserves, which is twice what was asked for
+    #endif
+
+    return (UInt32) actual;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1336,24 +2302,16 @@ UInt32
 CUDPSocket::GetOsLevelSocketReceiveBufferSize( void ) const
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL != _data && 0 != _data->sockid )
-    {
-        int errorCode = 0;
-        int actualSocketReceiveBufferSize = 0; int actualParamSize = sizeof(int);
-        if ( 0 > dvsocket_getsockopt( _data->sockid, SOL_SOCKET, SO_RCVBUF, (char*) &actualSocketReceiveBufferSize, &actualParamSize, &errorCode ) )
-        {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "):GetOsLevelSocketReceiveBufferSize: Failed to obtain OS level socket receive buffer size. "
-                ". Error code: " + CORE::UInt32ToString( errorCode ) );
+    return ObtainOsLevelBufferSize( true, m_osLevelSocketReceiveBufferSize );
+}
 
-            return m_osLevelSocketReceiveBufferSize;
-        }
+/*-------------------------------------------------------------------------*/
 
-        GUCEF_DEBUG_LOG( CORE::LOGLEVEL_EVERYTHING, "UDPSocket(" << CORE::PointerToString( this ) << "):GetOsLevelSocketReceiveBufferSize: OS level receive buffer size is: " <<
-                actualSocketReceiveBufferSize );
-        return (UInt32) actualSocketReceiveBufferSize;
-    }
+UInt32
+CUDPSocket::GetOsLevelSocketSendBufferSize( void ) const
+{GUCEF_TRACE;
 
-    return m_osLevelSocketReceiveBufferSize;
+    return ObtainOsLevelBufferSize( false, m_osLevelSocketSendBufferSize );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1545,6 +2503,50 @@ CUDPSocket::Leave( const CIPv4Address& multicastGroup )
 /*-------------------------------------------------------------------------*/
 
 bool
+CUDPSocket::ChangeIPv6Membership( const CIPAddress& multicastGroup, bool join )
+{GUCEF_TRACE;
+
+    struct ipv6_mreq membership;
+    memset( &membership, 0, sizeof( membership ) );
+    const CIPv6Address group = multicastGroup.GetIPv6Address();
+    memcpy( &membership.ipv6mr_multiaddr, group.GetBytes(), sizeof( membership.ipv6mr_multiaddr ) );
+    membership.ipv6mr_interface = multicastGroup.GetScopeId();
+
+    int errorCode = 0;
+    if ( 0 > dvsocket_setsockopt( _data->sockid, IPPROTO_IPV6, join ? IPV6_JOIN_GROUP : IPV6_LEAVE_GROUP, (const char*) &membership, sizeof( membership ), &errorCode ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" << CORE::PointerToString( this ) << "): Failed to " << ( join ? "join" : "leave" ) << " multicast group "
+            << multicastGroup.AddressAsString() << ". Error code: " << errorCode );
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUDPSocket::Join( const CIPAddress& multicastGroup )
+{GUCEF_TRACE;
+
+    if ( multicastGroup.IsIPv4() )
+        return Join( multicastGroup.GetIPv4Address() );
+    return multicastGroup.IsIPv6() && ChangeIPv6Membership( multicastGroup, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUDPSocket::Leave( const CIPAddress& multicastGroup )
+{GUCEF_TRACE;
+
+    if ( multicastGroup.IsIPv4() )
+        return Leave( multicastGroup.GetIPv4Address() );
+    return multicastGroup.IsIPv6() && ChangeIPv6Membership( multicastGroup, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CUDPSocket::Block( const CIPv4Address& multicastGroup ,
                    const CIPv4Address& srcAddr        )
 {GUCEF_TRACE;
@@ -1612,9 +2614,39 @@ void
 CUDPSocket::Close( bool shutdownOnly )
 {GUCEF_TRACE;
 
+    if ( shutdownOnly )
+    {
+        CloseSocket( true );
+        return;
+    }
+
+    // A socket which is closed on purpose is not opened again, also not by a reopen which another thread has
+    // already decided on
+    {
+        MT::CScopeMutex openLock( m_openLock );
+        MT::CScopeMutex lock( _datalock );
+        ++m_closeRequests;
+        ++m_closesInProgress;
+        m_isReopenPending = false;
+    }
+
+    if ( !CloseSocket( false ) )
+        return;
+
+    MT::CScopeMutex lock( _datalock );
+    --m_closesInProgress;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUDPSocket::CloseSocket( bool shutdownOnly )
+{GUCEF_TRACE;
+
     if ( IsActive() )
     {
-        NotifyObservers( UDPSocketClosingEvent );
+        if ( !NotifyObservers( UDPSocketClosingEvent ) )
+            return false;
 
         if ( !shutdownOnly )
         {
@@ -1632,29 +2664,30 @@ CUDPSocket::Close( bool shutdownOnly )
 
             if ( 0 == errorCode )
             {
-                GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "): Closed socket at " + m_hostAddress.GetFirstIPv4Address().AddressAndPortAsString() );
+                GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "): Closed socket at " + m_localAddress.AddressAndPortAsString() );
 
                 // We now no longer require periodic updates to poll for data
                 if ( !m_autoReopenOnError )
                     m_pulseGenerator->RequestStopOfPeriodicUpdates( this );
 
-                NotifyObservers( UDPSocketClosedEvent );
+                return NotifyObservers( UDPSocketClosedEvent );
             }
             else
             {
-                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "): Failed close socket at " + m_hostAddress.GetFirstIPv4Address().AddressAndPortAsString() );
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "): Failed close socket at " + m_localAddress.AddressAndPortAsString() );
 
                 TSocketErrorEventData eData( errorCode );
-                NotifyObservers( UDPSocketErrorEvent, &eData );
+                return NotifyObservers( UDPSocketErrorEvent, &eData );
             }
         }
         else
         {
-            GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "): shutting down socket at " + m_hostAddress.GetFirstIPv4Address().AddressAndPortAsString() );
+            GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "UDPSocket(" + CORE::PointerToString( this ) + "): shutting down socket at " + m_localAddress.AddressAndPortAsString() );
             MT::CScopeMutex lock( _datalock );
             shutdown( _data->sockid, 1 );
         }
     }
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1682,7 +2715,7 @@ UInt16
 CUDPSocket::GetPort( void ) const
 {GUCEF_TRACE;
 
-    return m_hostAddress.GetPortInHostByteOrder();
+    return m_localAddress.GetPortInHostByteOrder();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1692,6 +2725,62 @@ CUDPSocket::SetAutoReOpenOnError( bool autoReOpen )
 {GUCEF_TRACE;
 
     m_autoReopenOnError = autoReOpen;
+    if ( m_autoReopenOnError && IsReopenPending() )
+        m_pulseGenerator->RequestPeriodicPulses( this, GUCEF_PULSE_UPDATE_INTERVAL );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUDPSocket::MarkForReopen( void )
+{GUCEF_TRACE;
+
+    m_lastReopenAttempt = MT::PrecisionTickCount();
+    SetReopenPending( true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUDPSocket::IsReopenPending( void )
+{GUCEF_TRACE;
+
+    UInt32 closeRequests = 0;
+    return IsReopenPending( closeRequests );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUDPSocket::IsReopenPending( UInt32& closeRequests )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( _datalock );
+    closeRequests = m_closeRequests;
+    return m_isReopenPending && 0 == m_closesInProgress;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUDPSocket::MarkForReopenUnlessClosed( UInt32 closeRequests )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( _datalock );
+    if ( closeRequests != m_closeRequests || 0 != m_closesInProgress )
+        return;
+    m_lastReopenAttempt = MT::PrecisionTickCount();
+    m_isReopenPending = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CUDPSocket::SetReopenPending( bool isReopenPending )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( _datalock );
+    m_isReopenPending = isReopenPending;
 }
 
 /*-------------------------------------------------------------------------*/

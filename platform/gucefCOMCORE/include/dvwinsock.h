@@ -82,6 +82,7 @@ struct timeval;
 
 #define DVSOCKET_EWOULDBLOCK    WSAEWOULDBLOCK
 #define DVSOCKET_EINPROGRESS    WSAEINPROGRESS
+#define DVSOCKET_EAFNOSUPPORT   WSAEAFNOSUPPORT
 
 #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
 
@@ -95,6 +96,7 @@ typedef int SOCKET;
 #define SOCKET_ERROR            (-1)
 #define DVSOCKET_EWOULDBLOCK    EWOULDBLOCK
 #define DVSOCKET_EINPROGRESS    EINPROGRESS
+#define DVSOCKET_EAFNOSUPPORT   EAFNOSUPPORT
 #define SOCKADDR_IN             struct sockaddr_in
 
 #endif
@@ -156,7 +158,7 @@ GetWinsockData( void );
  *      ie for each socket. Each call increments a counter that is
  *      decremented with a call to ShutdownWinsock().
  *
- *      @param desiredversion the winsock version you require
+ *      @param desiredversion the winsock version you require: major version in the low byte, minor in the high byte
  */
 void
 InitWinsock( UInt16 desiredversion );

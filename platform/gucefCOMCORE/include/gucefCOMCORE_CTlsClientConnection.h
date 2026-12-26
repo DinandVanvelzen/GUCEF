@@ -159,6 +159,8 @@ class GUCEF_COMCORE_EXPORT_CPP CTlsClientConnection : public CTCPConnection
 
     virtual CIPv4Address GetRemoteIP( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual CIPAddress GetRemoteIPAddress( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
     virtual const CORE::CString& GetRemoteHostName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual UInt16 GetRemoteTCPPort( void ) const GUCEF_VIRTUAL_OVERRIDE;

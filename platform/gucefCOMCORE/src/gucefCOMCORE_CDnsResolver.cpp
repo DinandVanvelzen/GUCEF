@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <string.h>
+
 #ifndef GUCEF_COMCORE_SOCKETUTILS_H
 #include "socketutils.h"
 #define GUCEF_COMCORE_SOCKETUTILS_H
@@ -87,13 +89,24 @@ CDnsResolver::Resolve( const CORE::CString& dns               ,
 
     GUCEF_DEBUG_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "CDnsResolver: Resolving DNS name: " + dnsToResolve );
 
-    /*
-        @TODO:
-        If the host specified in the name parameter has both IPv4 and IPv6 addresses, only the IPv4 addresses will be returned. 
-        The gethostbyname function can only return IPv4 addresses for the name parameter. 
-        The getaddrinfo function and associated addrinfo structure should be used if IPv6 addresses for the host are required or if both IPv4 and IPv6 addresses for the host are required.
-    */
-    
+    // gethostbyname() knows IPv4 and the aliases, IPv6 addresses come from getaddrinfo()
+    bool hasIPv4 = false;
+    bool hasIPv6 = false;
+    CIPAddress::TIPAddressVector addresses;
+    if ( Resolve( dnsToResolve, portInHostByteOrder, addresses ) )
+    {
+        for ( size_t i=0; i<addresses.size(); ++i )
+        {
+            if ( addresses[ i ].IsIPv6() )
+            {
+                ipv6.push_back( addresses[ i ].GetIPv6Address() );
+                hasIPv6 = true;
+            }
+            else
+                hasIPv4 = true;
+        }
+    }
+
     int errorCode = 0;
     struct hostent* retval = dvsocket_gethostbyname( dnsToResolve.C_String(), &errorCode );
     if ( retval != GUCEF_NULL )
@@ -112,6 +125,10 @@ CDnsResolver::Resolve( const CORE::CString& dns               ,
             // We sort them because the results may be presented in random order
             CORE::StringSetToStringVector( sortedAliases, aliases );
         }
+
+        // gethostbyname() gives 127.0.0.1 for a name the hosts file has for ::1 only: that name has no IPv4 address
+        if ( hasIPv6 && !hasIPv4 )
+            return true;
 
         if ( GUCEF_NULL != retval->h_addr_list )
         {
@@ -135,14 +152,71 @@ CDnsResolver::Resolve( const CORE::CString& dns               ,
         else
         {
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CDnsResolver: Could not obtain IPv4 result structure" );
-            return false;
+            return hasIPv6;
         }
     }
     else
     {
         GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "CDnsResolver: Failed to resolve DNS name: " + dns + " ( " + dnsToResolve + " )- ErrorCode: " + CORE::Int32ToString( errorCode ) );
+        return hasIPv6;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDnsResolver::Resolve( const CORE::CString& dns                ,
+                       const UInt16 portInHostByteOrder        ,
+                       CIPAddress::TIPAddressVector& addresses )
+{GUCEF_TRACE;
+
+    addresses.clear();
+
+    const CORE::CString dnsToResolve = CORE::ResolveVars( dns );
+    if ( dnsToResolve.IsNULLOrEmpty() )
+        return false;
+
+    CIPAddress address;
+    if ( address.FromString( dnsToResolve ) && 0 == address.GetPort() )
+    {
+        address.SetPortInHostByteOrder( portInHostByteOrder );
+        addresses.push_back( address );
+        return true;
+    }
+
+    // one type of socket, otherwise every address is given once for each type
+    struct addrinfo hints;
+    memset( &hints, 0, sizeof( hints ) );
+    hints.ai_family = AF_UNSPEC;
+    hints.ai_socktype = SOCK_STREAM;
+
+    struct addrinfo* results = GUCEF_NULL;
+    const int errorCode = getaddrinfo( dnsToResolve.C_String(), GUCEF_NULL, &hints, &results );
+    if ( 0 != errorCode )
+    {
+        GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "CDnsResolver: Failed to resolve DNS name: " << dnsToResolve << ". Error code: " << errorCode );
         return false;
     }
+
+    for ( const struct addrinfo* entry = results; GUCEF_NULL != entry; entry = entry->ai_next )
+    {
+        TSocketAddress socketAddress;
+        if ( GUCEF_NULL == entry->ai_addr || (size_t) entry->ai_addrlen > sizeof( socketAddress ) )
+            continue;
+        memset( &socketAddress, 0, sizeof( socketAddress ) );
+        memcpy( &socketAddress, entry->ai_addr, (size_t) entry->ai_addrlen );
+        if ( !FromSocketAddress( socketAddress, address ) )
+            continue;
+        address.SetPortInHostByteOrder( portInHostByteOrder );
+
+        bool isKnown = false;
+        for ( size_t i=0; i<addresses.size() && !isKnown; ++i )
+            isKnown = addresses[ i ] == address;
+        if ( !isKnown )
+            addresses.push_back( address );
+    }
+    freeaddrinfo( results );
+    return !addresses.empty();
 }
 
 /*-------------------------------------------------------------------------//

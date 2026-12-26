@@ -69,6 +69,7 @@ namespace COMCORE {
  *      Forward declarations of types used
  */
 struct STCPServerSockData;
+class CTCPServerIdleTimerTestAccess;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -175,6 +176,12 @@ class GUCEF_COMCORE_EXPORT_CPP CTCPServerSocket : public CSocket
 
     bool CloseClientConnection( UInt32 connectionIndex );
     
+    /**
+     *  Listens on the given local address. For an IPv6 address the socket takes clients through IPv6 only, so that
+     *  another socket can have the same port for IPv4.
+     */
+    bool ListenOnAddress( const CIPAddress& localAddress );
+
     bool SetPort( UInt16 port );
     
     UInt16 GetPort( void ) const;
@@ -186,15 +193,24 @@ class GUCEF_COMCORE_EXPORT_CPP CTCPServerSocket : public CSocket
     UInt16 GetBoundPort( void ) const;
 
     /**
-     *  The IPv4 address to listen on as dotted text, for example "127.0.0.1" to accept loopback clients only.
-     *  Empty (the default) and "0.0.0.0" listen on every NIC.
+     *  The address to listen on as text, for example "127.0.0.1" or "::1" to accept loopback clients only.
+     *  Empty (the default) and "0.0.0.0" listen on every NIC for IPv4, "::" on every NIC for IPv6.
      *  Takes effect at the next Listen(), a socket that is active listens again on the new address.
-     *  An address that is not a dotted IPv4 address is refused (false) and makes Listen() fail, so that a mistyped
+     *  Text that is not a dotted IPv4 address or an IPv6 address is refused (false) and makes Listen() fail, so that a mistyped
      *  address never ends up listening wider than was asked for.
      */
     bool SetBindAddress( const CORE::CString& bindAddress );
 
+    /**
+     *  Same for an address of either family, its port is not used. An address that is not valid stands for every
+     *  local IPv4 address.
+     */
+    bool SetBindAddress( const CIPAddress& bindAddress );
+
     CORE::CString GetBindAddress( void ) const;
+
+    /** The local address and port that is listened on. Not valid while the socket does not listen */
+    CIPAddress GetBoundAddress( void ) const;
     
     bool IsActive( void ) const;
     
@@ -244,6 +260,14 @@ class GUCEF_COMCORE_EXPORT_CPP CTCPServerSocket : public CSocket
                            const UInt32 dataSize                              ,
                            const CIPv4Address* remoteClientIPCheck = GUCEF_NULL );
 
+    /**
+     *  Same, for a client that is known by an address of either family
+     */
+    bool SendToConnection( UInt32 connectionIndex                ,
+                           const void* dataSource                ,
+                           const UInt32 dataSize                 ,
+                           const CIPAddress& remoteClientIPCheck );
+
     void SetDisconnectClientConnectionIfIdle( bool disconnectIfIdle );
 
     bool GetDisconnectClientConnectionIfIdle( void ) const;
@@ -285,6 +309,7 @@ class GUCEF_COMCORE_EXPORT_CPP CTCPServerSocket : public CSocket
     
     private:
     friend class CTCPServerConnection;
+    friend class CTCPServerIdleTimerTestAccess;
 
     void OnClientConnectionClosed( CTCPServerConnection* connection ,
                                    const UInt32 connectionid        ,
@@ -310,6 +335,17 @@ class GUCEF_COMCORE_EXPORT_CPP CTCPServerSocket : public CSocket
     /** Accepts one waiting connection. @return true when one was accepted */
     bool AcceptClient( void );     
 
+    /** A bind address that was set, restarts the listening when that is going on */
+    bool ApplyBindAddress( const CORE::CString& bindAddress ,
+                           const CIPAddress& address        ,
+                           bool isValid                     );
+
+    /** Closes the descriptor of a listen that failed before the socket was active */
+    void CloseFailedDescriptor( void );
+
+    /** The listening socket is of no use anymore: closed, connections stay, listening again with auto reopen */
+    void OnListenSocketLost( void );
+
     /** Finds the TLS provider and checks that the certificate and key of the settings can be used */
     bool PrepareTls( void );
     
@@ -329,8 +365,8 @@ class GUCEF_COMCORE_EXPORT_CPP CTCPServerSocket : public CSocket
     TConnectionSet m_inactiveConnections;      /**< set of all currently inactive connection objects ready for reuse */
     UInt16 m_port;
     UInt16 m_boundPort;                        /**< the port that was bound, differs from m_port for port 0 */
-    CORE::CString m_bindAddress;               /**< dotted IPv4 address to listen on, empty for every NIC */
-    UInt32 m_bindAddressInNetworkByteOrder;
+    CORE::CString m_bindAddress;               /**< address to listen on in text form, empty for every NIC */
+    CIPAddress m_bindIPAddress;                /**< the same address without a port */
     bool m_bindAddressValid;
     MT::CMutex _datalock;
     UInt32 _timeout;         
@@ -338,8 +374,11 @@ class GUCEF_COMCORE_EXPORT_CPP CTCPServerSocket : public CSocket
     UInt32 m_maxUpdatesPerCycle;               /**< setting aimed at preventing a busy socket from hogging all the processing */
     bool m_autoReopenOnError;                  /**< flag for feature to auto re-open the listen socket after a socket error occurred */
     bool m_lastListenFailed;
+    bool m_isListenSocketLost;                 /**< found while accepting, acted on at the end of the pulse */
+    UInt64 m_lastListenAttempt;                /**< precision timer ticks, of the last one of the pulses */
     bool m_disconnectClientsIfIdle;
     UInt32 m_maxClientConnectionIdleTime;
+    bool m_releaseIdleTimers;                       /**< a close left connections which the next pulse takes off the pulse generator */
     bool m_useReadinessWake;
     CSocketReadinessWaiterPtr m_readinessWaiter;
     CSocketReadinessWaiter::TRegistrationId m_readinessId;  /**< of the listening socket */

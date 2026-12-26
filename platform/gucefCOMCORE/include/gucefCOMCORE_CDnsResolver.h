@@ -35,6 +35,11 @@
 #define GUCEF_COMCORE_CIPV6ADDRESS_H
 #endif /* GUCEF_COMCORE_CIPV6ADDRESS_H ? */
 
+#ifndef GUCEF_COMCORE_CIPADDRESS_H
+#include "gucefCOMCORE_CIPAddress.h"
+#define GUCEF_COMCORE_CIPADDRESS_H
+#endif /* GUCEF_COMCORE_CIPADDRESS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -54,11 +59,25 @@ class GUCEF_COMCORE_EXPORT_CPP CDnsResolver
 {
     public:
 
+    /**
+     *  Finds the IPv4 addresses of a name. No IPv6 addresses are looked up here, see the variant with CIPAddress
+     */
     static bool Resolve( const CORE::CString& dns               ,
                          const UInt16 portInHostByteOrder       ,
                          CORE::CString::StringVector& aliases   ,
                          CIPv4Address::TIPv4AddressVector& ipv4 ,
                          CIPv6Address::TIPv6AddressVector& ipv6 );
+
+    /**
+     *  Finds the addresses of a name in both families. They are in the order in which the system advises to try them.
+     *  The text of an address (without a port) is understood as well and needs no lookup.
+     *
+     *  @param addresses the result, each with the given port. What it held before is removed
+     *  @return whether at least one address was found
+     */
+    static bool Resolve( const CORE::CString& dns                ,
+                         const UInt16 portInHostByteOrder        ,
+                         CIPAddress::TIPAddressVector& addresses );
 };
 
 /*-------------------------------------------------------------------------//

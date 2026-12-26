@@ -35,6 +35,11 @@
 #define GUCEF_CORE_CLONEABLES_H
 #endif /* GUCEF_CORE_CLONEABLES_H ? */
 
+#ifndef GUCEF_COMCORE_CIPADDRESS_H
+#include "gucefCOMCORE_CIPAddress.h"
+#define GUCEF_COMCORE_CIPADDRESS_H
+#endif /* GUCEF_COMCORE_CIPADDRESS_H ? */
+
 #ifndef GUCEF_COMCORE_MACROS_H
 #include "gucefCOMCORE_macros.h"
 #define GUCEF_COMCORE_MACROS_H
@@ -80,7 +85,11 @@ class GUCEF_COMCORE_EXPORT_CPP CTCPConnection : public CSocket
 
     virtual ~CTCPConnection();
     
+    /** CIPv4Address::None with the port when the connection goes over IPv6, see GetRemoteIPAddress() */
     virtual CIPv4Address GetRemoteIP( void ) const = 0;
+
+    /** The address and port of the other side, whichever family it is of. The base class knows of IPv4 only */
+    virtual CIPAddress GetRemoteIPAddress( void ) const;
     
     virtual const CORE::CString& GetRemoteHostName( void ) const = 0;
     

@@ -66,9 +66,13 @@ class GUCEF_COMCORE_EXPORT_CPP CUDPChannel : public CORE::CNotifier
     
     public:  
     
+    /** CIPv4Address::None with the port for a peer that is reached through IPv6, see GetRemoteIPAddress() */
     const CIPv4Address& GetRemoteAddress( void ) const;
+
+    const CIPAddress& GetRemoteIPAddress( void ) const;
     
-    CUDPMasterSocket& GetParentSocket( void ) const;
+    /** GUCEF_NULL for a channel that was destroyed while it notifies its observers: it has no socket anymore */
+    CUDPMasterSocket* GetParentSocket( void ) const;
     
     /**
      *      Attempts to send a UDP packet to the peer identified by the channel.
@@ -77,7 +81,8 @@ class GUCEF_COMCORE_EXPORT_CPP CUDPChannel : public CORE::CNotifier
      *
      *      @param data pointer to the data you wish to send
      *      @param datasize size in bytes of the data block pointed to by data
-     *      @return the actual number of bytes that where sent. -1 indicates an error.
+     *      @return the actual number of bytes that where sent. -1 indicates an error, such as a
+     *              channel that was destroyed while it notifies its observers.
      */
     Int32 SendPacket( const void* data , 
                       UInt16 datasize  );
@@ -86,7 +91,7 @@ class GUCEF_COMCORE_EXPORT_CPP CUDPChannel : public CORE::CNotifier
     friend class CUDPMasterSocket; 
         
     CUDPChannel( CUDPMasterSocket& parentSocket ,
-                 const CIPv4Address& remoteAddr   );
+                 const CIPAddress& remoteAddr     );
     
     virtual ~CUDPChannel();
     
@@ -101,7 +106,8 @@ class GUCEF_COMCORE_EXPORT_CPP CUDPChannel : public CORE::CNotifier
     private:
     
     CIPv4Address m_remotePeer;
-    CUDPMasterSocket* m_parentSocket;
+    CIPAddress m_remoteIPAddress;
+    CUDPMasterSocket* m_parentSocket;   /**< NULL once the socket has destroyed the channel */
 };
 
 /*-------------------------------------------------------------------------//

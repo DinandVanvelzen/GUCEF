@@ -170,9 +170,11 @@ InitWinsock( UInt16 desiredversion )
 {
     if ( _wsinit == 0 )
     {
-        WSAStartup( desiredversion ,
-                    &wsadata       );
-        _wsinit = 1;
+        if ( 0 == WSAStartup( desiredversion ,
+                              &wsadata       ) )
+        {
+            _wsinit = 1;
+        }
     }
 }
 
@@ -251,7 +253,7 @@ dvsocket_socket( int af       ,
     dvsocket_set_not_inheritable( sock );
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
-    if ( AF_INET == af && SOCK_DGRAM == type && IPPROTO_UDP == protocol )
+    if ( ( AF_INET == af || AF_INET6 == af ) && SOCK_DGRAM == type && IPPROTO_UDP == protocol )
     {
         /**
          *  In MS Windows we can get an error as the result of a UDP send if the receiving side does not have the destination port reachable

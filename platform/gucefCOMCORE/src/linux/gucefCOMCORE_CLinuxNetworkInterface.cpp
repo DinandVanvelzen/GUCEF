@@ -833,21 +833,8 @@ CLinuxNetworkInterface::EnumNetworkAdapters( TINetworkInterfacePtrVector& interf
 
                             GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "LinuxNetworkInterface:EnumNetworkAdapters: Subnet Mask: " + CString( netmask_str ) );
 
-                            // Calculate the subnet
-                            struct in_addr ip_addr, subnet_mask, subnet;
-                            ip_addr.s_addr = ipv4.GetAddressInHostByteOrder();
-
-                            ::inet_pton( AF_INET, netmask_str, &subnet_mask );
-                            subnet.s_addr = ip_addr.s_addr & subnet_mask.s_addr;
-
-                            char subnet_str[INET_ADDRSTRLEN];
-                            ::inet_ntop( AF_INET, &subnet, subnet_str, INET_ADDRSTRLEN );
-
-                            CIPv4Address subnetIpv4;
-                            subnetIpv4.SetAddress( subnet.s_addr );
-
-                            GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "LinuxNetworkInterface:EnumNetworkAdapters: Subnet: " + ToString( subnetIpv4 ) );
-                            nic->m_curIpAddr.subnet = subnetIpv4;
+                            // The subnet of the address information is its mask, as on the other platforms
+                            nic->m_curIpAddr.subnet = CIPv4Address( (UInt32) netmask->sin_addr.s_addr, 0 );
                         }
                         else
                         {

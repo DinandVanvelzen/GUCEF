@@ -82,6 +82,7 @@ struct STCPServerConData;
  *      Forward declarations of classes used
  */
 class CTCPServerSocket;
+class CTCPServerIdleTimerTestAccess;
 
 /*-------------------------------------------------------------------------*/
 
@@ -167,6 +168,8 @@ class GUCEF_COMCORE_EXPORT_CPP CTCPServerConnection : public CTCPConnection
     
     virtual CIPv4Address GetRemoteIP( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual CIPAddress GetRemoteIPAddress( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
     virtual CHostAddress GetRemoteHostAddress( void ) const;
 
     /**
@@ -228,6 +231,14 @@ class GUCEF_COMCORE_EXPORT_CPP CTCPServerConnection : public CTCPConnection
     
     protected:
     friend class CTCPServerSocket;
+    friend class CTCPServerIdleTimerTestAccess;
+
+    /**
+     *  The idle timer takes the pulses of the server socket's pulse generator while the connection has a client which is
+     *  to be disconnected when idle, and none else: the slots that wait for a client cost a pulse nothing. For the
+     *  thread that pulses the server socket
+     */
+    void UpdateIdleTimer( void );
 
     /**
      *  Applies the connection's send coalescing setting (TCP_NODELAY) to the socket that the server socket just
@@ -336,6 +347,7 @@ class GUCEF_COMCORE_EXPORT_CPP CTCPServerConnection : public CTCPConnection
     UInt32 m_bytesTransmitted;
     bool m_disconnectIfIdle;
     CORE::CTimer m_idleTimer;
+    bool m_isIdleTimerOnPulse;
     CSocketReadinessWaiterPtr m_readinessWaiter;
     CSocketReadinessWaiter::TRegistrationId m_readinessId;
     bool m_closeToComplete;                 /**< CloseImp() closed the socket under a lock its caller holds */

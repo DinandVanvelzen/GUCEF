@@ -460,7 +460,7 @@ PerformHttpServerBindTests( void )
         try
         {
             const UInt16 port = TESTFW::FindFreeTcpPort();
-            const char* invalid[] = { "localhost", "300.0.0.1", "1.2.3", "::1", "garbage", "127.0.0.1 " };
+            const char* invalid[] = { "localhost", "300.0.0.1", "1.2.3", "::1::", "garbage", "127.0.0.1 " };
             for ( UInt32 i=0; i<sizeof( invalid ) / sizeof( invalid[ 0 ] ); ++i )
             {
                 WEB::CHttpServerSettings settings;

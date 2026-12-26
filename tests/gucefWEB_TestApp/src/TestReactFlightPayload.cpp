@@ -21,6 +21,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <exception>
+
 #include <string.h>
 
 #ifndef GUCEF_CORE_H
@@ -53,6 +55,8 @@
 #define ERRORHERE       GUCEF_TESTFW_ERRORHERE
 #define ASSERT_TRUE(t)  GUCEF_TESTFW_ASSERT_TRUE(t)
 #define ASSERT_FALSE(t) GUCEF_TESTFW_ASSERT_FALSE(t)
+/** What the rest of a test cannot do without: ends the test when it does not hold */
+#define REQUIRE_TRUE(t)  do { if ( !(t) ) { ::GUCEF::TESTFW::CTestContext::Instance().RecordFailure( #t, __FILE__, __LINE__ ); throw std::exception(); } } while ( 0 )
 
 using namespace GUCEF;
 
@@ -238,7 +242,7 @@ PerformReactFlightPayloadTests( void )
     GUCEF_TESTFW_TESTCASE( "Test: the rows: models, module, hint and error rows, a length prefixed text row with a two byte character and a line end, a line that is no row" )
         try
         {
-            ASSERT_TRUE( FlightJsonCodecAvailable() );
+            REQUIRE_TRUE( FlightJsonCodecAvailable() );
             WEB::CReactFlightPayload payload;
             ASSERT_TRUE( payload.Parse( FixturePayload() ) );
             const WEB::TReactFlightRowVector& rows = payload.GetRows();
@@ -274,7 +278,7 @@ PerformReactFlightPayloadTests( void )
     GUCEF_TESTFW_TESTCASE( "Test: references between rows, escaped dollar strings and special values" )
         try
         {
-            ASSERT_TRUE( FlightJsonCodecAvailable() );
+            REQUIRE_TRUE( FlightJsonCodecAvailable() );
             WEB::CReactFlightPayload payload;
             ASSERT_TRUE( payload.Parse( FixturePayload() ) );
             CORE::CString id;
@@ -304,13 +308,13 @@ PerformReactFlightPayloadTests( void )
     GUCEF_TESTFW_TESTCASE( "Test: the objects of the models and the links of the element trees with their visible text" )
         try
         {
-            ASSERT_TRUE( FlightJsonCodecAvailable() );
+            REQUIRE_TRUE( FlightJsonCodecAvailable() );
             WEB::CReactFlightPayload payload;
             ASSERT_TRUE( payload.ParseHtml( FixturePage() ) );
 
             // an object of a data row, found wherever it is
             const CORE::CDataNode* order = FindObjectWith( payload, "gamekey" );
-            ASSERT_TRUE( GUCEF_NULL != order );
+            REQUIRE_TRUE( GUCEF_NULL != order );
             ASSERT_TRUE( order->GetAttributeValue( "gamekey" ).AsString() == "abc" );
             ASSERT_FALSE( order->GetAttributeValue( "amount_spent" ).IsNULLOrEmpty() );
             ASSERT_TRUE( GUCEF_NULL != order->FindChild( "subproducts" ) );

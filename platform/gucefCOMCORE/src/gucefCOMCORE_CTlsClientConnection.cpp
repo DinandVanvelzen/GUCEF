@@ -268,6 +268,19 @@ CTlsClientConnection::GetRemoteDescription( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+/** The name the certificate has to carry: an IPv6 address stands in it without brackets and scope */
+static CORE::CString
+GetNameToVerify( const CORE::CString& host )
+{GUCEF_TRACE;
+
+    CIPAddress address;
+    if ( address.FromString( host ) && address.IsIPv6() )
+        return address.GetIPv6Address().ToString();
+    return host;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CTlsClientConnection::ConnectTo( const CORE::CString& host    ,
                                  UInt16 port                  ,
@@ -296,7 +309,7 @@ CTlsClientConnection::ConnectTo( const CORE::CString& host        ,
     if ( GUCEF_NULL != settings )
     {
         m_settings = *settings;
-        m_serverName = m_settings.GetServerName().IsNULLOrEmpty() ? host : m_settings.GetServerName();
+        m_serverName = m_settings.GetServerName().IsNULLOrEmpty() ? GetNameToVerify( host ) : m_settings.GetServerName();
         if ( !SelectProvider() )
             return false;
 
@@ -814,6 +827,15 @@ CTlsClientConnection::GetRemoteIP( void ) const
 {GUCEF_TRACE;
 
     return m_socket->GetRemoteIP();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIPAddress
+CTlsClientConnection::GetRemoteIPAddress( void ) const
+{GUCEF_TRACE;
+
+    return m_socket->GetRemoteIPAddress();
 }
 
 /*-------------------------------------------------------------------------*/

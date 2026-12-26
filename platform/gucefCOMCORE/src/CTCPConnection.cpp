@@ -67,6 +67,15 @@ CTCPConnection::~CTCPConnection()
 
 /*-------------------------------------------------------------------------*/
 
+CIPAddress
+CTCPConnection::GetRemoteIPAddress( void ) const
+{GUCEF_TRACE;
+
+    return CIPAddress( GetRemoteIP() );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CTCPConnection::RegisterEvents( void )
 {GUCEF_TRACE;

@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <string.h>                     /* standard string utils */
+#include <errno.h>
 #ifdef __APPLE__
 #include <stdlib.h>
 #else
@@ -33,6 +34,11 @@
 #include "gucefMT_CObjectScopeLock.h"
 #define GUCEF_MT_COBJECTSCOPELOCK_H
 #endif /* GUCEF_MT_COBJECTSCOPELOCK_H ? */
+
+#ifndef GUCEF_MT_DVMTOSWRAP_H
+#include "gucefMT_dvmtoswrap.h"
+#define GUCEF_MT_DVMTOSWRAP_H
+#endif /* GUCEF_MT_DVMTOSWRAP_H ? */
 
 #include "dvstrutils.h"                 /* my own string utils */
 #include "tsprinting.h"			/* threadsafe printing */
@@ -85,6 +91,14 @@ namespace COMCORE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
+//      DEFINES                                                            //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+#define GUCEF_TCP_RELISTEN_PAUSE_IN_MS                      1000   // between attempts to listen again after a failure
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
 //      GLOBAL VARS                                                        //
 //                                                                         //
 //-------------------------------------------------------------------------*/
@@ -108,7 +122,7 @@ struct STCPServerConData
 {
     SOCKET sockid;
     CORE::CString clientip;
-    struct sockaddr_in clientaddr;
+    CIPAddress clientAddress;
     struct timeval timeout;         /* timeout for blocking operations */
 };
 typedef struct STCPServerConData TTCPServerConData;
@@ -120,7 +134,6 @@ struct STCPServerSockData
     SOCKET sockid;           /* Winsock socket number */
     UInt32 maxcon;           /* maximum number of connections for this server socket */
     bool blocking;           /* is this a blocking or non-blocking server ? */
-    SOCKADDR_IN serverinfo;  /* winsock info on the listening socket */
     struct timeval timeout;  /* timeout for blocking operations */
 };
 typedef struct STCPServerSockData TTCPServerSockData;
@@ -143,7 +156,7 @@ CTCPServerSocket::CTCPServerSocket( const CORE::PulseGeneratorPtr& pulseGenerato
     , m_port( 0 )
     , m_boundPort( 0 )
     , m_bindAddress()
-    , m_bindAddressInNetworkByteOrder( INADDR_ANY )
+    , m_bindIPAddress( CIPAddress::GetAny( CIPAddress::FamilyIPv4 ) )
     , m_bindAddressValid( true )
     , _datalock()
     , _timeout( 0 )
@@ -151,8 +164,11 @@ CTCPServerSocket::CTCPServerSocket( const CORE::PulseGeneratorPtr& pulseGenerato
     , m_maxUpdatesPerCycle( 10 )
     , m_autoReopenOnError( false )
     , m_lastListenFailed( false )
+    , m_isListenSocketLost( false )
+    , m_lastListenAttempt( 0 )
     , m_disconnectClientsIfIdle( false )
     , m_maxClientConnectionIdleTime( 600000 )
+    , m_releaseIdleTimers( false )
     , m_useReadinessWake( false )
     , m_readinessWaiter()
     , m_readinessId( 0 )
@@ -186,7 +202,7 @@ CTCPServerSocket::CTCPServerSocket( bool blocking         ,
     , m_port( 0 )
     , m_boundPort( 0 )
     , m_bindAddress()
-    , m_bindAddressInNetworkByteOrder( INADDR_ANY )
+    , m_bindIPAddress( CIPAddress::GetAny( CIPAddress::FamilyIPv4 ) )
     , m_bindAddressValid( true )
     , _datalock()                       
     , _timeout( 0 )
@@ -194,8 +210,11 @@ CTCPServerSocket::CTCPServerSocket( bool blocking         ,
     , m_maxUpdatesPerCycle( 10 )
     , m_autoReopenOnError( false )
     , m_lastListenFailed( false )
+    , m_isListenSocketLost( false )
+    , m_lastListenAttempt( 0 )
     , m_disconnectClientsIfIdle( false )
     , m_maxClientConnectionIdleTime( 600000 )
+    , m_releaseIdleTimers( false )
     , m_useReadinessWake( false )
     , m_readinessWaiter()
     , m_readinessId( 0 )
@@ -265,7 +284,7 @@ CTCPServerSocket::GetConnectionBySocketId( UInt32 socketId )
 
     for ( UInt32 i=0; i<_connections.size(); ++i )
     {
-        if ( socketId == _connections[ i ]->GetSocketID() )
+        if ( GUCEF_NULL != _connections[ i ] && socketId == _connections[ i ]->GetSocketID() )
         {
             return _connections[ i ];
         }
@@ -284,18 +303,59 @@ CTCPServerSocket::GetConnection( UInt32 index )
 
 /*-------------------------------------------------------------------------*/
 
+/** Whether a call failed because what it was given is no socket anymore */
+static bool
+IsNoSocketError( int errorCode )
+{GUCEF_TRACE;
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+    return WSAENOTSOCK == errorCode;
+    #else
+    return EBADF == errorCode || ENOTSOCK == errorCode;
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+IsInterruptedCall( void )
+{GUCEF_TRACE;
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+    return WSAEINTR == WSAGetLastError();
+    #else
+    return EINTR == errno;
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CTCPServerSocket::OnPulse( CORE::CNotifier* notifier                 ,
                            const CORE::CEvent& eventid               ,
                            CORE::CICloneable* eventdata /* = NULL */ )
 {GUCEF_TRACE;
 
-    if ( !_active && m_autoReopenOnError && m_lastListenFailed )
+    if ( !_active && m_autoReopenOnError && m_lastListenFailed &&
+         MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - m_lastListenAttempt ) >= GUCEF_TCP_RELISTEN_PAUSE_IN_MS )
     {
+        m_lastListenAttempt = MT::PrecisionTickCount();
         Listen();
     }     
     
-    if ( _active )
+    // the connections which a close left behind: it may have run on a thread which does not pulse this socket
+    if ( m_releaseIdleTimers )
+    {
+        m_releaseIdleTimers = false;
+        Lock();
+        for ( size_t n=0; n<_connections.size(); ++n )
+            if ( GUCEF_NULL != _connections[ n ] )
+                _connections[ n ]->UpdateIdleTimer();
+        Unlock();
+    }
+
+    // connections live on while there is nothing to listen with
+    if ( _active || !m_activeConnections.empty() )
     {
         /*
          *      Accept new incoming connections
@@ -310,6 +370,9 @@ CTCPServerSocket::OnPulse( CORE::CNotifier* notifier                 ,
             TConnectionSet::iterator i = m_activeConnections.begin();
             while ( i != m_activeConnections.end() )
             {
+                // the idle disconnect can be asked for, or no longer, at any time
+                (*i)->UpdateIdleTimer();
+
                 // false means the connection was deleted by an observer. Connections are owned by this socket
                 // which makes it the one that got deleted, so there is nothing left for us to do
                 if ( !(*i)->Update( m_maxUpdatesPerCycle ) )
@@ -329,6 +392,7 @@ CTCPServerSocket::OnPulse( CORE::CNotifier* notifier                 ,
                 m_inactiveConnections.erase( connection );
                 m_activeConnections.insert( connection );
                 m_almostActiveConnections.pop();
+                connection->UpdateIdleTimer();
             }
             while ( !m_almostInactiveConnections.empty() )
             {
@@ -339,6 +403,7 @@ CTCPServerSocket::OnPulse( CORE::CNotifier* notifier                 ,
                 {
                     m_activeConnections.erase( connection );
                     m_inactiveConnections.insert( connection );
+                    connection->UpdateIdleTimer();
                 }
                 m_almostInactiveConnections.pop();
             }
@@ -350,6 +415,36 @@ CTCPServerSocket::OnPulse( CORE::CNotifier* notifier                 ,
         if ( _active && 0 != m_readinessId && (UInt32) m_activeConnections.size() < _data->maxcon )
             m_readinessWaiter->Arm( m_readinessId, CSocketReadinessWaiter::ReadinessRead );
     }
+
+    // last, as an observer of the error can destroy this object
+    if ( m_isListenSocketLost )
+        OnListenSocketLost();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTCPServerSocket::OnListenSocketLost( void )
+{GUCEF_TRACE;
+
+    m_isListenSocketLost = false;
+    if ( !_active )
+        return;
+
+    if ( 0 != m_readinessId )
+        m_readinessWaiter->Unregister( m_readinessId );
+    m_readinessId = 0;
+    CloseFailedDescriptor();
+    _active = false;
+
+    // the same port again, also when the system had chosen it
+    if ( 0 != m_boundPort )
+        m_port = m_boundPort;
+    m_lastListenFailed = true;
+    m_lastListenAttempt = MT::PrecisionTickCount();
+
+    GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CTCPServerSocket: Lost the listening socket of port " << m_port );
+    NotifyObservers( ServerSocketErrorEvent );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -465,7 +560,7 @@ CTCPServerSocket::AcceptClients( void )
 
     // every connection that waits is taken, not one per pulse: a burst of clients is not paced by the pulse interval.
     // Bounded, so that a flood cannot hold the thread
-    for ( UInt32 i=0; i<MaxAcceptsPerCycle && _active; ++i )
+    for ( UInt32 i=0; i<MaxAcceptsPerCycle && _active && !m_isListenSocketLost; ++i )
     {
         if ( !AcceptClient() )
             break;
@@ -510,9 +605,16 @@ CTCPServerSocket::AcceptClient( void )
                     &exceptfds      ,
                     &_data->timeout ); // Is there any data coming in?
 
+        if ( s < 0 && !IsInterruptedCall() )
+        {
+            m_isListenSocketLost = true;
+            return false;
+        }
+
         if ( s > 0 ) /* Someone is trying to Connect */
         {
-            if ( (UInt32)m_activeConnections.size() >= _data->maxcon )
+            // those accepted earlier in this pulse count, they are not among the active ones yet
+            if ( (UInt32) ( m_activeConnections.size() + m_almostActiveConnections.size() ) >= _data->maxcon )
             {
                 GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TCPServerSocket: More connections incoming than the allowed max, ignoring them. Max: " + CORE::UInt32ToString( _data->maxcon ) );
                 return false;
@@ -526,14 +628,18 @@ CTCPServerSocket::AcceptClient( void )
                 if ( !clientcon->IsActive() && !clientcon->m_closeBeingTold.Load() )
                 {
                     int error = 0;
-                    int aint = sizeof( struct sockaddr );
-                    clientcon->_data->sockid = dvsocket_accept( _data->sockid                                    ,
-                                                                (struct sockaddr*) &clientcon->_data->clientaddr ,
-                                                                &aint                                            ,
-                                                                &error                                           );
+                    TSocketAddress clientAddress;
+                    memset( &clientAddress, 0, sizeof( clientAddress ) );
+                    int aint = sizeof( clientAddress );
+                    clientcon->_data->sockid = dvsocket_accept( _data->sockid          ,
+                                                                &clientAddress.generic ,
+                                                                &aint                  ,
+                                                                &error                 );
                     if ( INVALID_SOCKET == clientcon->_data->sockid )
                     {
                         clientcon->_data->sockid = 0;
+                        if ( IsNoSocketError( error ) )
+                            m_isListenSocketLost = true;
                         return false;
                     }
 
@@ -541,10 +647,8 @@ CTCPServerSocket::AcceptClient( void )
                      *      Client Connected
                      *      Store the Ip of the Client that Just Connected.
                      */
-                    char clientip[ 20 ];
-                    dvsocket_inet_ntoa( clientcon->_data->clientaddr.sin_addr ,
-                                        clientip                              );
-                    clientcon->_data->clientip = clientip;
+                    FromSocketAddress( clientAddress, clientcon->_data->clientAddress );
+                    clientcon->_data->clientip = clientcon->_data->clientAddress.AddressAsString();
 
                     /*
                      *      Set the socket into the desired mode of operation
@@ -573,7 +677,7 @@ CTCPServerSocket::AcceptClient( void )
                         tlsSession = m_tlsProvider->CreateServerSession( m_tlsSettings, tlsError );
                         if ( tlsSession.IsNULL() || !tlsSession->Start() )
                         {
-                            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CTCPServerSocket: TLS cannot be used for the client " + clientcon->GetRemoteIP().AddressAndPortAsString() +
+                            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CTCPServerSocket: TLS cannot be used for the client " + clientcon->GetRemoteIPAddress().AddressAndPortAsString() +
                                              ", closing its connection: " + ( tlsSession.IsNULL() ? tlsError.message : tlsSession->GetError().message ) );
                             int closeError = 0;
                             dvsocket_closesocket( clientcon->_data->sockid, &closeError );
@@ -603,6 +707,7 @@ CTCPServerSocket::AcceptClient( void )
                     }
                     clientcon->SetMaxIdleDurationInMs( m_maxClientConnectionIdleTime );
                     clientcon->SetDisconnectIfIdle( m_disconnectClientsIfIdle );
+                    clientcon->m_idleTimer.Reset();     // idle from now on, not since the client before
 
                     // no longer among the ones that take the next client: closed before this socket made it active (by
                     // another thread, or from within the event below) it is not inactive again before its close was told
@@ -721,6 +826,33 @@ CTCPServerSocket::Listen( void )
 /*-------------------------------------------------------------------------*/
 
 bool
+CTCPServerSocket::ListenOnAddress( const CIPAddress& localAddress )
+{GUCEF_TRACE;
+
+    if ( !localAddress.IsValid() )
+        return false;
+
+    // closed first, or the new bind address would make it listen on the previous port
+    if ( IsActive() )
+        Close();
+    SetBindAddress( localAddress );
+    return ListenOnPort( localAddress.GetPortInHostByteOrder() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTCPServerSocket::CloseFailedDescriptor( void )
+{GUCEF_TRACE;
+
+    int errorCode = 0;
+    dvsocket_closesocket( _data->sockid, &errorCode );
+    _data->sockid = 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CTCPServerSocket::ListenOnPort( UInt16 servport )
 {GUCEF_TRACE;
 
@@ -733,11 +865,11 @@ CTCPServerSocket::ListenOnPort( UInt16 servport )
     }
     m_port = servport;
 
-    // Create connection slot objects for any slots not yet initialized.
-    // The pre-sized _connections vector starts with all null pointers; we allocate
+    // Create connection slot objects for any slots not yet initialized, also those above a lowered limit: a raised one
+    // puts them to use. The pre-sized _connections vector starts with all null pointers; we allocate
     // only slots that haven't been created yet so that re-entrant ListenOnPort calls
     // (e.g. after Close()) don't leak the previously created connection objects.
-    for ( UInt32 i=0; i<_data->maxcon; ++i )
+    for ( UInt32 i=0; i<(UInt32) _connections.size(); ++i )
     {
         if ( GUCEF_NULL == _connections[ i ] )
         {
@@ -762,11 +894,14 @@ CTCPServerSocket::ListenOnPort( UInt16 servport )
         return false;
     }
 
+    CIPAddress localAddress = m_bindIPAddress;
+    localAddress.SetPortInHostByteOrder( servport );
+    const int socketFamily = localAddress.IsIPv6() ? AF_INET6 : AF_INET;
+
     int error = 0;
-    _data->sockid = dvsocket_socket( AF_INET     ,    /* Go over TCP/IP */
-                                     SOCK_STREAM ,    /* This is a stream-oriented socket */
-                                     IPPROTO_TCP ,    /* Use TCP rather than UDP */
-                                     &error      );
+    _data->sockid = CreateSocketForFamily( socketFamily        ,
+                                           SOCK_STREAM         ,
+                                           error               );
 
     if ( _data->sockid == INVALID_SOCKET )
     {
@@ -784,6 +919,7 @@ CTCPServerSocket::ListenOnPort( UInt16 servport )
     if ( !SetBlockingMode( _data->sockid ,
                            _blocking     ) )
     {
+        CloseFailedDescriptor();
         m_lastListenFailed = true;
         if ( m_autoReopenOnError ) 
             m_pulseGenerator->RequestPeriodicPulses( this, 10 );
@@ -802,32 +938,19 @@ CTCPServerSocket::ListenOnPort( UInt16 servport )
 
     #endif
 
-	/*
-	 *      We set the protocol family to TCP/IP
-	 */
-	_data->serverinfo.sin_family = AF_INET;
-
-    /*
-     *      Any local address unless a bind address was set
-     */
-    _data->serverinfo.sin_addr.s_addr = m_bindAddressInNetworkByteOrder;
-
-    /*
-     *      Convert integer servport to network-byte order
-     *      and insert into the port field
-     */
-	_data->serverinfo.sin_port = htons( servport );
-
     /*
      *      Bind the socket to our local server address
      */
-	int retval = dvsocket_bind( _data->sockid                  ,
-	                            (LPSOCKADDR)&_data->serverinfo ,
-	                            sizeof( _data->serverinfo )    ,
-	                            &error                         );
+    TSocketAddress bindAddress;
+    const UInt32 bindAddressSize = ToSocketAddress( localAddress, socketFamily, bindAddress );
+    int retval = dvsocket_bind( _data->sockid         ,
+                                &bindAddress.generic  ,
+                                (int) bindAddressSize ,
+                                &error                );
 
 	if ( retval == SOCKET_ERROR )
 	{
+        CloseFailedDescriptor();
         m_lastListenFailed = true;
         if ( m_autoReopenOnError ) 
             m_pulseGenerator->RequestPeriodicPulses( this, 10 );
@@ -842,11 +965,9 @@ CTCPServerSocket::ListenOnPort( UInt16 servport )
     m_boundPort = servport;
     if ( 0 == servport )
     {
-        SOCKADDR_IN boundInfo;
-        memset( &boundInfo, 0, sizeof( boundInfo ) );
-        socklen_t boundInfoSize = sizeof( boundInfo );
-        if ( 0 == getsockname( _data->sockid, (LPSOCKADDR) &boundInfo, &boundInfoSize ) )
-            m_boundPort = ntohs( boundInfo.sin_port );
+        CIPAddress boundAddress;
+        if ( GetBoundSocketAddress( _data->sockid, boundAddress ) )
+            m_boundPort = boundAddress.GetPortInHostByteOrder();
     }
 
     // Before we actually open the socket lets give observers the chance to pre-allocate things if needed
@@ -858,14 +979,21 @@ CTCPServerSocket::ListenOnPort( UInt16 servport )
      *      Make the socket listen
      *
      *      Up to maxcon connections may wait at any
-     *      one time to be accept()'ed
+     *      one time to be accept()'ed. Windows does not take another number for a socket
+     *      which listens already, so there as many may wait as the system allows
      */
-	retval = dvsocket_listen( _data->sockid      ,
-	                          _data->maxcon      ,
-	                          &error             );
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+    const int backlog = SOMAXCONN;
+    #else
+    const int backlog = (int) _data->maxcon;
+    #endif
+    retval = dvsocket_listen( _data->sockid      ,
+                              backlog            ,
+                              &error             );
 
 	if ( retval == SOCKET_ERROR )
 	{
+        CloseFailedDescriptor();
 		m_lastListenFailed = true;
         if ( m_autoReopenOnError ) 
             m_pulseGenerator->RequestPeriodicPulses( this, 10 );
@@ -914,7 +1042,28 @@ CTCPServerSocket::SetMaxConnections( UInt32 maxConnections, bool dropConnections
 {GUCEF_TRACE;
     
     UInt32 oldMax = _data->maxcon;
+
+    // every slot up to the limit exists before the limit says so
+    Lock();
+    for ( UInt32 i=(UInt32) _connections.size(); i<maxConnections; ++i )
+    {
+        _connections.push_back( GUCEF_NEW CTCPServerConnection( this, i ) );
+        m_inactiveConnections.insert( _connections[ i ] );
+    }
     _data->maxcon = maxConnections;
+
+    #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+    // as many may wait to be accepted as the raised limit allows
+    if ( _active && maxConnections > oldMax )
+    {
+        int error = 0;
+        if ( SOCKET_ERROR == dvsocket_listen( _data->sockid, (int) maxConnections, &error ) )
+        {
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CTCPServerSocket: The number of connections which may wait to be accepted stays as it was, error code " << error );
+        }
+    }
+    #endif
+    Unlock();
 
     if ( oldMax > maxConnections )
     {
@@ -1056,6 +1205,7 @@ CTCPServerSocket::Close( void )
             if ( GUCEF_NULL != _connections[ n ] )
                 m_inactiveConnections.insert( _connections[ n ] );
         _active = false;
+        m_releaseIdleTimers = true;
     }
     _datalock.Unlock();
 
@@ -1069,7 +1219,7 @@ CTCPServerSocket::CloseClientConnection( UInt32 connectionIndex )
 {GUCEF_TRACE;
 
     Lock();
-    if ( connectionIndex < _connections.size() )
+    if ( connectionIndex < _connections.size() && GUCEF_NULL != _connections[ connectionIndex ] )
     {
         _connections[ connectionIndex ]->Close();
         Unlock();
@@ -1128,31 +1278,50 @@ CTCPServerSocket::SetBindAddress( const CORE::CString& bindAddress )
     if ( bindAddress == m_bindAddress )
         return m_bindAddressValid;
 
-    UInt32 addressInNetworkByteOrder = INADDR_ANY;
-    bool isValid = true;
-    if ( !bindAddress.IsNULLOrEmpty() )
-    {
-        CIPv4Address address;
-        isValid = address.SetAddress( bindAddress );
-        if ( isValid )
-            addressInNetworkByteOrder = address.GetAddress();
-    }
+    CIPv4Address ipv4Address;
+    if ( bindAddress.IsNULLOrEmpty() || ipv4Address.SetAddress( bindAddress ) )
+        return ApplyBindAddress( bindAddress, CIPAddress( ipv4Address ), true );
 
-    bool wasActive = false;
-    if ( IsActive() )
-    {
-        wasActive = true;
+    // Text with two colons or more is an IPv6 address, the port is set elsewhere
+    CIPAddress address;
+    const bool isValid = bindAddress.HasChar( ':', true ) != bindAddress.HasChar( ':', false ) &&
+                         address.FromString( bindAddress ) && 0 == address.GetPort();
+    return ApplyBindAddress( bindAddress, isValid ? address : CIPAddress( ipv4Address ), isValid );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTCPServerSocket::SetBindAddress( const CIPAddress& bindAddress )
+{GUCEF_TRACE;
+
+    CIPAddress address = bindAddress.IsValid() ? bindAddress : CIPAddress::GetAny( CIPAddress::FamilyIPv4 );
+    address.SetPort( 0 );
+    if ( m_bindAddressValid && address == m_bindIPAddress )
+        return true;
+
+    const bool isEveryIPv4Address = address.IsIPv4() && address.IsAny();
+    return ApplyBindAddress( isEveryIPv4Address ? CORE::CString() : address.AddressAsString(), address, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTCPServerSocket::ApplyBindAddress( const CORE::CString& bindAddress ,
+                                    const CIPAddress& address        ,
+                                    bool isValid                     )
+{GUCEF_TRACE;
+
+    const bool wasActive = IsActive();
+    if ( wasActive )
         Close();
-    }
 
     m_bindAddress = bindAddress;
-    m_bindAddressInNetworkByteOrder = addressInNetworkByteOrder;
+    m_bindIPAddress = address;
     m_bindAddressValid = isValid;
 
     if ( wasActive )
-    {
         return Listen();
-    }
     return isValid;
 }
 
@@ -1163,6 +1332,19 @@ CTCPServerSocket::GetBindAddress( void ) const
 {GUCEF_TRACE;
 
     return m_bindAddress;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIPAddress
+CTCPServerSocket::GetBoundAddress( void ) const
+{GUCEF_TRACE;
+
+    if ( !IsActive() )
+        return CIPAddress();
+    CIPAddress address = m_bindIPAddress;
+    address.SetPortInHostByteOrder( m_boundPort );
+    return address;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1199,8 +1381,16 @@ CTCPServerSocket::GetListenAddress( CHostAddress& listenAddress ) const
 {GUCEF_TRACE;
 
     _datalock.Lock();
-    if ( m_bindAddressValid && !m_bindAddress.IsNULLOrEmpty() && INADDR_ANY != m_bindAddressInNetworkByteOrder )
-        listenAddress.SetHostnameAndPort( m_bindAddress, m_port );
+    if ( m_bindAddressValid && m_bindIPAddress.IsIPv6() )
+    {
+        // nobody can connect to the address that stands for all of them
+        CIPAddress address = m_bindIPAddress.IsAny() ? CIPAddress::GetLoopback( CIPAddress::FamilyIPv6 ) : m_bindIPAddress;
+        address.SetPortInHostByteOrder( m_port );
+        listenAddress = address;
+    }
+    else
+    if ( m_bindAddressValid && !m_bindAddress.IsNULLOrEmpty() && !m_bindIPAddress.IsAny() )
+        listenAddress.SetHostnameAndPort( m_bindIPAddress.AddressAsString(), m_port );
     else
         listenAddress.SetHostnameAndPort( "localhost", m_port );
     _datalock.Unlock();
@@ -1250,7 +1440,8 @@ CTCPServerSocket::SendToConnection( UInt32 connectionIndex                ,
 
         if ( connection->IsActive() )
         {
-            if ( GUCEF_NULL != remoteClientIPCheck && connection->GetRemoteIP() != *remoteClientIPCheck )
+            // a client that came through IPv6 is not known by an IPv4 address, so it never passes the check
+            if ( GUCEF_NULL != remoteClientIPCheck && connection->GetRemoteIPAddress() != CIPAddress( *remoteClientIPCheck ) )
             {
                 // Refusing to send because the IP check failed.
                 return false;
@@ -1260,6 +1451,29 @@ CTCPServerSocket::SendToConnection( UInt32 connectionIndex                ,
         }
     }
     return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTCPServerSocket::SendToConnection( UInt32 connectionIndex                ,
+                                    const void* dataSource                ,
+                                    const UInt32 dataSize                 ,
+                                    const CIPAddress& remoteClientIPCheck )
+{GUCEF_TRACE;
+
+    MT::CObjectScopeLock serverLock( AsLockable() );
+
+    CTCPServerConnection* connection = connectionIndex < _connections.size() ? _connections[ connectionIndex ] : GUCEF_NULL;
+    if ( GUCEF_NULL == connection )
+        return false;
+
+    serverLock.EarlyUnlock();
+    MT::CObjectScopeLock connectionLock( connection->AsLockable() );
+
+    return connection->IsActive() &&
+           connection->GetRemoteIPAddress() == remoteClientIPCheck &&
+           connection->Send( dataSource, dataSize );
 }
 
 /*-------------------------------------------------------------------------*/

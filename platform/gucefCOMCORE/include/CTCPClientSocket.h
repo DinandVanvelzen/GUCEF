@@ -100,6 +100,13 @@ class GUCEF_COMCORE_EXPORT_CPP CTCPClientSocket : public CTCPConnection
     
     virtual ~CTCPClientSocket();
 
+    /**
+     *  Connects to a DNS name, or to an IPv4 or IPv6 address as text: "::1" and "[::1]" are both taken
+     *
+     *  ConnectTo() and Reconnect() close the connection there is first. When an observer of the DisconnectedEvent that
+     *  raises connects this socket itself, that connect stands: the outer call does nothing more and returns false.
+     *  While the object is destroyed no connect is made.
+     */
     bool ConnectTo( const CORE::CString& address , 
                     UInt16 port                  ,
                     bool blocking = false        ); 
@@ -109,6 +116,10 @@ class GUCEF_COMCORE_EXPORT_CPP CTCPClientSocket : public CTCPConnection
 
     bool ConnectTo( const CHostAddress& address ,
                     bool blocking = false       );
+
+    /** Connects to an address of either family */
+    bool ConnectTo( const CIPAddress& address ,
+                    bool blocking = false     );
 
     /**
      *      Attempts to reconnect to the server provided with
@@ -180,6 +191,8 @@ class GUCEF_COMCORE_EXPORT_CPP CTCPClientSocket : public CTCPConnection
     virtual UInt16 GetRemoteTCPPort( void ) const GUCEF_VIRTUAL_OVERRIDE;
     
     virtual CIPv4Address GetRemoteIP( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual CIPAddress GetRemoteIPAddress( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /**
      *  Allows you to set whether to use data coalescing on sends.
@@ -262,7 +275,30 @@ class GUCEF_COMCORE_EXPORT_CPP CTCPClientSocket : public CTCPConnection
      */
     bool CheckRecieveBuffer( void );
 
-    bool Connect( bool blocking );
+    /**
+     *  Closes the connection there is, for a connect that replaces it
+     *
+     *  @return true if the caller is to connect, with the lock held; false if this object was destroyed or another
+     *          connect was made meanwhile
+     */
+    bool CloseToConnect( void );
+
+    /**
+     *  Called with the lock held, which it gives up
+     *
+     *  @param isDestroyed true if an observer destroyed this object, which must not be used anymore then
+     */
+    bool Connect( bool blocking, bool& isDestroyed );
+
+    /**
+     *  What a pulse does
+     *
+     *  @return false if an observer destroyed this object, which must not be used anymore then
+     */
+    bool Service( void );
+
+    /** Closes the descriptor of a connect that failed before the socket was active */
+    void CloseFailedDescriptor( void );
 
     /**
      *  @return false if this object was deleted as a result of notifying observers of the disconnect, if so it must not be touched anymore
@@ -291,7 +327,7 @@ class GUCEF_COMCORE_EXPORT_CPP CTCPClientSocket : public CTCPConnection
     CORE::CDynamicBuffer m_sendOpBuffer;
     UInt32 m_maxreadbytes;                  /**< max number of bytes to receive before processing it */ 
     CHostAddress m_hostAddress;             /**< network order IP address */
-    CIPv4Address m_ipv4Target;
+    CIPAddress m_target;                    /**< the one of the addresses of the host that is connected to */
     CORE::PulseGeneratorPtr m_pulseGenerator;
     bool m_coaleseDataSends;
     UInt32 m_maxUpdatesPerCycle;            /**< setting aimed at preventing a busy socket from hogging all the processing */
@@ -304,6 +340,8 @@ class GUCEF_COMCORE_EXPORT_CPP CTCPClientSocket : public CTCPConnection
     bool m_useReadinessWake;
     CSocketReadinessWaiterPtr m_readinessWaiter;
     CSocketReadinessWaiter::TRegistrationId m_readinessId;
+    UInt32 m_nrOfConnects;                  /**< connects made, under the lock */
+    bool m_isBeingDestroyed;
 };
 
 /*-------------------------------------------------------------------------//

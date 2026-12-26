@@ -40,6 +40,11 @@
 #define GUCEF_COMCORE_CIPV6ADDRESS_H
 #endif /* GUCEF_COMCORE_CIPV6ADDRESS_H ? */
 
+#ifndef GUCEF_COMCORE_CIPADDRESS_H
+#include "gucefCOMCORE_CIPAddress.h"
+#define GUCEF_COMCORE_CIPADDRESS_H
+#endif /* GUCEF_COMCORE_CIPADDRESS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -97,6 +102,12 @@ class GUCEF_COMCORE_EXPORT_CPP CHostAddress
     CHostAddress( const CIPv4Address& ipAddress ,
                   const CORE::CString& hostname );
 
+    /**
+     *  Same for an address of either family
+     */
+    CHostAddress( const CIPAddress& ipAddress   ,
+                  const CORE::CString& hostname );
+
     virtual ~CHostAddress();
 
     bool SetHostname( const CORE::CString& hostName );
@@ -124,6 +135,12 @@ class GUCEF_COMCORE_EXPORT_CPP CHostAddress
     const CIPv4Address& GetRandomIPv4Address( void ) const;
 
     const CIPv4Address& GetFirstIPv4Address( void ) const;
+
+    /**
+     *  The first IPv4 address, or the first IPv6 address when there is no IPv4 address.
+     *  An address that is not valid when there is neither
+     */
+    CIPAddress GetFirstIPAddress( void ) const;
 
     CIPv6Address::TIPv6AddressVector& GetIPv6Addresses( void );
 
@@ -154,6 +171,8 @@ class GUCEF_COMCORE_EXPORT_CPP CHostAddress
 
     CHostAddress& operator=( const CIPv4Address& src );
 
+    CHostAddress& operator=( const CIPAddress& src );
+
     bool operator==( const CHostAddress& other ) const;
 
     bool operator!=( const CHostAddress& other ) const;
@@ -183,6 +202,8 @@ class GUCEF_COMCORE_EXPORT_CPP CHostAddress
     CORE::CString::StringVector m_aliases;
     CIPv4Address::TIPv4AddressVector m_ipv4;
     CIPv6Address::TIPv6AddressVector m_ipv6;
+    UInt16 m_ipv6Port;        /**< of the IPv6 addresses, which have no port of their own, in network byte order */
+    UInt32 m_ipv6ScopeId;     /**< of the IPv6 address this object was made from */
 };
 
 /*-------------------------------------------------------------------------//

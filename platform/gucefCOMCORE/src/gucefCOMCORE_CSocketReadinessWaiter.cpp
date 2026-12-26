@@ -412,7 +412,16 @@ CSocketReadinessWaiter::Arm( TRegistrationId registrationId, UInt32 interest )
         return false;
     SRegistration* registration = (*i).second;
 
+    // the interest is set while the system holds a one shot for it that the waiter did not handle: asking for the same
+    // again needs no system call. A one shot that fired in the meantime is still handled: the waiter clears the interest
+    // and requests a pulse, which arms again
+    if ( registration->interest == interest )
+        return true;
+
     #if defined( GUCEF_COMCORE_READINESS_EPOLL )
+
+    // a change that fails leaves the interest cleared, so that the next call asks the system again
+    registration->interest = 0;
 
     // the kernel takes the change while the waiter waits; readiness that is there already is reported at once
     struct epoll_event socketEvent;
@@ -432,7 +441,9 @@ CSocketReadinessWaiter::Arm( TRegistrationId registrationId, UInt32 interest )
 
     // every readiness asked for is added as a one shot filter, the other one is removed: as with epoll the interest
     // that is given replaces the previous one. The system takes the change while the waiter waits and reports readiness
-    // that is there already at once
+    // that is there already at once. A change that fails, possibly after the other one was taken, leaves the interest
+    // cleared, so that the next call asks the system again
+    registration->interest = 0;
     struct kevent changes[ 2 ];
     EV_SET( &changes[ 0 ], (uintptr_t) registration->descriptor, EVFILT_READ, 0 != ( interest & ReadinessRead ) ? ( EV_ADD | EV_ONESHOT ) : EV_DELETE, 0, 0, (void*) (uintptr_t) registrationId );
     EV_SET( &changes[ 1 ], (uintptr_t) registration->descriptor, EVFILT_WRITE, 0 != ( interest & ReadinessWrite ) ? ( EV_ADD | EV_ONESHOT ) : EV_DELETE, 0, 0, (void*) (uintptr_t) registrationId );
@@ -447,8 +458,6 @@ CSocketReadinessWaiter::Arm( TRegistrationId registrationId, UInt32 interest )
 
     #elif defined( GUCEF_COMCORE_READINESS_WSAPOLL )
 
-    if ( registration->interest == interest )
-        return true;
     registration->interest = interest;
     m_backend->rebuild = true;
     lock.EarlyUnlock();

@@ -493,6 +493,31 @@ static void
 TestServerSocket( const TESTFW::CTlsTestCerts& certs )
 {GUCEF_TRACE;
 
+    GUCEF_TESTFW_TESTCASE( "TlsServer: the certificate is verified for an IPv6 address given in brackets" )
+    {
+        SServerProviderSetup setup;
+        Prepare( setup, certs );
+        GUCEF_TESTFW_SKIP_IF( !CSocket::IsIPv6Available(), "this machine has no IPv6: no socket can be bound to ::1" );
+        try
+        {
+            CEchoServer server;
+            ASSERT_TRUE( server.m_socket.SetTlsSettings( ServeWith( certs, "good" ) ) );
+            ASSERT_TRUE( server.m_socket.SetBindAddress( "::1" ) && server.m_socket.ListenOnPort( 0 ) );
+
+            // the certificate has no IPv6 address
+            CTlsTestClient client;
+            CTlsSettings settings = TrustTestCa( certs );
+            ASSERT_TRUE( client.Connection()->ConnectTo( "[::1]", server.GetPort(), &settings ) );
+            ASSERT_TRUE( PumpUntilTrue( client.m_gotTlsError, 10000 ) );
+            ASSERT_TRUE( TLSERR_CERT_HOSTNAME_MISMATCH == client.m_tlsErrorClass );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "TlsServer: a TCP server socket with TLS settings serves a TLS client, its users see plaintext only" )
     {
         SServerProviderSetup setup;

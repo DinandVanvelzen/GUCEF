@@ -62,7 +62,23 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#include "TestCode_Pump.h"
 #include "TestTcpSocketThreads.h"
+
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+  #include <errno.h>
+  #include <fcntl.h>
+  #include <sys/syscall.h>
+#endif
+
+#if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+  #include <fcntl.h>
+  #include <netinet/in.h>
+  #include <string.h>
+  #include <sys/select.h>
+  #include <sys/socket.h>
+  #include <unistd.h>
+#endif
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -74,6 +90,29 @@
 #define ASSERT_TRUE(t)  GUCEF_TESTFW_ASSERT_TRUE(t)
 #define ASSERT_FALSE(t) GUCEF_TESTFW_ASSERT_FALSE(t)
 
+namespace GUCEF {
+namespace COMCORE {
+
+/** Which of the connection slots of a server socket have their idle timer among the subscribers of a pulse generator */
+class CTCPServerIdleTimerTestAccess
+{
+    public:
+
+    static UInt32 CountTimersOnPulse( CTCPServerSocket& server, CORE::PulseGeneratorPtr& pulseGenerator )
+    {
+        UInt32 count = 0;
+        for ( size_t i=0; i<server._connections.size(); ++i )
+            if ( 0 != pulseGenerator->GetSubscriptionCountForObserver( &server._connections[ i ]->m_idleTimer.AsObserver() ) )
+                ++count;
+        return count;
+    }
+};
+
+}; /* namespace COMCORE */
+}; /* namespace GUCEF */
+
+/*-------------------------------------------------------------------------*/
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      UTILITIES                                                          //
@@ -82,6 +121,35 @@
 
 using namespace GUCEF;
 using namespace GUCEF::COMCORE;
+
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) && defined( SYS_sendto )
+  #define GUCEF_TEST_CAN_FAIL_SEND
+
+/*-------------------------------------------------------------------------*/
+
+// Takes the place of send() of the C library so that a test can make it fail; else it only passes the call on
+
+static int g_nrOfSendsToHoldBack = 0;
+static int g_errorOfLaterSends = 0;
+
+extern "C" ssize_t
+send( int descriptor, const void* data, size_t size, int flags )
+{
+    if ( g_nrOfSendsToHoldBack > 0 )
+    {
+        --g_nrOfSendsToHoldBack;
+        errno = EWOULDBLOCK;
+        return -1;
+    }
+    if ( 0 != g_errorOfLaterSends )
+    {
+        errno = g_errorOfLaterSends;
+        return -1;
+    }
+    return (ssize_t) syscall( SYS_sendto, descriptor, data, size, flags, GUCEF_NULL, 0 );
+}
+
+#endif
 
 /*-------------------------------------------------------------------------*/
 
@@ -782,12 +850,587 @@ WatchTcpThreads( STcpThreadsCase& tcpCase )
 
 /*-------------------------------------------------------------------------*/
 
+/** Does one thing to a client socket the first time it, or another notifier, raises the event */
+class CTcpClientEventAction : public CORE::CObserver
+{
+    public:
+
+    enum EAction
+    {
+        ActionDestroy ,
+        ActionClose   ,
+        ActionCount
+    };
+
+    CTcpClientEventAction( CTCPClientSocket& client, const CORE::CEvent& eventId, EAction action )
+        : CORE::CObserver()
+        , m_client( &client )
+        , m_action( action )
+        , m_count( 0 )
+    {
+        typedef CORE::CTEventHandlerFunctor< CTcpClientEventAction > TEventCallback;
+        TEventCallback callback( this, &CTcpClientEventAction::OnEvent );
+        SubscribeTo( &client, eventId, callback );
+    }
+
+    virtual ~CTcpClientEventAction()
+    {
+        SignalUpcomingObserverDestruction();
+    }
+
+    UInt32 GetCount( void ) const { return m_count; }
+
+    bool HasRun( void ) const { return 0 != m_count; }
+
+    private:
+
+    void OnEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+    {
+        if ( 1 != ++m_count )
+            return;
+        if ( ActionDestroy == m_action )
+            m_client->ScheduleForDestruction();
+        else
+        if ( ActionClose == m_action )
+            m_client->Close();
+    }
+
+    CTCPClientSocket* m_client;
+    EAction m_action;
+    UInt32 m_count;
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** Connects a client socket the first time it raises the event */
+class CTcpConnectOnEvent : public CORE::CObserver
+{
+    public:
+
+    CTcpConnectOnEvent( CTCPClientSocket& client, const CORE::CEvent& eventId, UInt16 port )
+        : CORE::CObserver()
+        , m_client( &client )
+        , m_port( port )
+        , m_count( 0 )
+        , m_isConnected( false )
+    {
+        typedef CORE::CTEventHandlerFunctor< CTcpConnectOnEvent > TEventCallback;
+        TEventCallback callback( this, &CTcpConnectOnEvent::OnEvent );
+        SubscribeTo( &client, eventId, callback );
+    }
+
+    virtual ~CTcpConnectOnEvent()
+    {
+        SignalUpcomingObserverDestruction();
+    }
+
+    bool HasRun( void ) const { return 0 != m_count; }
+
+    bool IsConnected( void ) const { return m_isConnected; }
+
+    private:
+
+    void OnEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+    {
+        if ( 1 != ++m_count )
+            return;
+        m_isConnected = m_client->ConnectTo( "127.0.0.1", m_port, true );
+    }
+
+    CTCPClientSocket* m_client;
+    UInt16 m_port;
+    UInt32 m_count;
+    bool m_isConnected;
+};
+
+/*-------------------------------------------------------------------------*/
+
+#if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+
+/** A socket which listens on loopback: connections to it complete without anything accepting them */
+static int
+ListenOnLoopback( UInt16& port )
+{
+    const int listener = socket( AF_INET, SOCK_STREAM, 0 );
+    struct sockaddr_in address;
+    memset( &address, 0, sizeof( address ) );
+    address.sin_family = AF_INET;
+    address.sin_addr.s_addr = CIPv4Address::Loopback.GetAddress();
+    socklen_t addressSize = sizeof( address );
+    if ( 0 != bind( listener, reinterpret_cast< const struct sockaddr* >( &address ), addressSize ) ||
+         0 != listen( listener, 16 ) ||
+         0 != getsockname( listener, reinterpret_cast< struct sockaddr* >( &address ), &addressSize ) )
+    {
+        close( listener );
+        return -1;
+    }
+    port = ntohs( address.sin_port );
+    return listener;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static UInt32
+CountOpenDescriptors( void )
+{
+    UInt32 count = 0;
+    for ( int descriptor=0; descriptor<1024; ++descriptor )
+        if ( -1 != fcntl( descriptor, F_GETFD ) )
+            ++count;
+    return count;
+}
+
+#endif
+
+/*-------------------------------------------------------------------------*/
+
+static void
+PerformTcpReconnectTests( void )
+{
+    GUCEF_TESTFW_TESTCASE( "A connect made by an observer of the DisconnectedEvent which ConnectTo() or Reconnect() raise stands, and no descriptor is left" )
+
+        #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+
+        try
+        {
+            UInt16 firstPort = 0;
+            UInt16 secondPort = 0;
+            const int first = ListenOnLoopback( firstPort );
+            const int second = ListenOnLoopback( secondPort );
+            ASSERT_TRUE( first >= 0 && second >= 0 );
+
+            for ( UInt32 way=0; way<2; ++way )
+            {
+                CTCPClientSocket client( true );
+                const UInt32 before = CountOpenDescriptors();
+                ASSERT_TRUE( client.ConnectTo( "127.0.0.1", firstPort, true ) );
+                {
+                    CTcpConnectOnEvent connector( client, CTCPClientSocket::DisconnectedEvent, secondPort );
+                    if ( 0 == way )
+                        ASSERT_FALSE( client.ConnectTo( "127.0.0.1", firstPort, true ) );
+                    else
+                        ASSERT_FALSE( client.Reconnect( true ) );
+                    ASSERT_TRUE( connector.HasRun() );
+                    ASSERT_TRUE( connector.IsConnected() );
+                }
+                ASSERT_TRUE( client.IsActive() );
+                ASSERT_TRUE( secondPort == client.GetRemoteTCPPort() );
+                ASSERT_TRUE( before + 1 == CountOpenDescriptors() );
+                client.Close();
+                ASSERT_TRUE( before == CountOpenDescriptors() );
+            }
+
+            // a client which is destroyed does not connect anymore
+            const UInt32 before = CountOpenDescriptors();
+            CTCPClientSocket* client = GUCEF_NEW CTCPClientSocket( true );
+            ASSERT_TRUE( client->ConnectTo( "127.0.0.1", firstPort, true ) );
+            {
+                CTcpConnectOnEvent connector( *client, CTCPClientSocket::DisconnectedEvent, secondPort );
+                GUCEF_DELETE client;
+                ASSERT_TRUE( connector.HasRun() );
+                ASSERT_FALSE( connector.IsConnected() );
+            }
+            ASSERT_TRUE( before == CountOpenDescriptors() );
+
+            close( first );
+            close( second );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+
+        #else
+
+        GUCEF_TESTFW_SKIP( "listens with a plain BSD socket" );
+
+        #endif
+
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "A client socket destroyed by an observer of the error of a send which was held back" )
+
+        #ifdef GUCEF_TEST_CAN_FAIL_SEND
+
+        try
+        {
+            UInt16 port = 0;
+            const int listener = ListenOnLoopback( port );
+            ASSERT_TRUE( listener >= 0 );
+
+            CTCPClientSocket* client = GUCEF_NEW CTCPClientSocket( false );
+            ASSERT_TRUE( client->ConnectTo( "127.0.0.1", port, true ) );
+            PumpFor( 20 );
+            CTcpClientEventAction action( *client, CTCPClientSocket::SocketErrorEvent, CTcpClientEventAction::ActionDestroy );
+
+            // the first send has no room, so the data waits for the pulse, whose send fails
+            g_nrOfSendsToHoldBack = 1;
+            g_errorOfLaterSends = ECONNRESET;
+            ASSERT_TRUE( client->Send( "held back", 9 ) );
+            for ( UInt32 i=0; i<5000 && !action.HasRun(); ++i )
+                PumpFor( 1 );
+            g_errorOfLaterSends = 0;
+            ASSERT_TRUE( action.HasRun() );
+            PumpFor( 10 );
+            close( listener );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+        g_nrOfSendsToHoldBack = 0;
+        g_errorOfLaterSends = 0;
+
+        #else
+
+        GUCEF_TESTFW_SKIP( "send() is made to fail on Linux only" );
+
+        #endif
+
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+PerformTcpClientObserverTests( void )
+{
+    GUCEF_TESTFW_TESTCASE( "A client socket destroyed by an observer while a connect is waited for" )
+        try
+        {
+            CTCPServerSocket server( false );
+            ASSERT_TRUE( server.ListenOnPort( 0 ) );
+            const UInt16 port = server.GetBoundPort();
+
+            const CORE::CEvent* events[] = { &CTCPClientSocket::ConnectingEvent, &CTCPClientSocket::ConnectedEvent };
+            for ( UInt32 i=0; i<2; ++i )
+            {
+                CTCPClientSocket* client = GUCEF_NEW CTCPClientSocket( false );
+                CTcpClientEventAction action( *client, *events[ i ], CTcpClientEventAction::ActionDestroy );
+                ASSERT_FALSE( client->ConnectTo( "127.0.0.1", port, true ) );
+                ASSERT_TRUE( action.HasRun() );
+                PumpFor( 10 );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "A client socket destroyed by an observer while it connects again" )
+        try
+        {
+            CTCPServerSocket server( false );
+            ASSERT_TRUE( server.ListenOnPort( 0 ) );
+            const UInt16 port = server.GetBoundPort();
+
+            // way 0: Reconnect(), 1: ConnectTo() of a connected socket which is destroyed as it disconnects
+            for ( UInt32 way=0; way<2; ++way )
+            {
+                CTCPClientSocket* client = GUCEF_NEW CTCPClientSocket( false );
+                ASSERT_TRUE( client->ConnectTo( "127.0.0.1", port, true ) );
+                CTcpClientEventAction action( *client, 0 == way ? CTCPClientSocket::ConnectingEvent : CTCPClientSocket::DisconnectedEvent, CTcpClientEventAction::ActionDestroy );
+                if ( 0 == way )
+                    ASSERT_FALSE( client->Reconnect( true ) );
+                else
+                    ASSERT_FALSE( client->ConnectTo( "127.0.0.1", port, true ) );
+                ASSERT_TRUE( action.HasRun() );
+                PumpFor( 10 );
+            }
+
+            // the reconnect which the pulse makes, after a connect to a port nothing listens on
+            server.Close();
+            CTCPClientSocket* client = GUCEF_NEW CTCPClientSocket( false );
+            client->SetAutoReconnectOnError( true );
+            ASSERT_TRUE( client->ConnectTo( "127.0.0.1", port, false ) );
+            CTcpClientEventAction action( *client, CTCPClientSocket::ConnectingEvent, CTcpClientEventAction::ActionDestroy );
+            for ( UInt32 i=0; i<5000 && !action.HasRun(); ++i )
+                PumpFor( 1 );
+            ASSERT_TRUE( action.HasRun() );
+            PumpFor( 10 );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "A connection closed by an observer of its ConnectingEvent gets no ConnectedEvent" )
+        try
+        {
+            CTCPServerSocket server( false );
+            ASSERT_TRUE( server.ListenOnPort( 0 ) );
+
+            CTCPClientSocket client( true );
+            CTcpClientEventAction closer( client, CTCPClientSocket::ConnectingEvent, CTcpClientEventAction::ActionClose );
+            CTcpClientEventAction connected( client, CTCPClientSocket::ConnectedEvent, CTcpClientEventAction::ActionCount );
+            ASSERT_FALSE( client.ConnectTo( "127.0.0.1", server.GetBoundPort(), true ) );
+            ASSERT_TRUE( closer.HasRun() );
+            ASSERT_FALSE( connected.HasRun() );
+            ASSERT_FALSE( client.IsActive() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "A client socket connects to a name which has only an IPv6 address" )
+        GUCEF_TESTFW_SKIP_IF( !CSocket::IsIPv6Available(), "this machine has no IPv6: no socket can be bound to ::1" );
+        CIPAddress::TIPAddressVector addresses;
+        GUCEF_TESTFW_SKIP_IF( !CDnsResolver::Resolve( "ip6-localhost", 0, addresses ) || !addresses[ 0 ].IsIPv6() || addresses.size() != 1, "this machine has no name for ::1 alone" );
+
+        #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+
+        try
+        {
+            const int listener = socket( AF_INET6, SOCK_STREAM, 0 );
+            struct sockaddr_in6 address;
+            memset( &address, 0, sizeof( address ) );
+            address.sin6_family = AF_INET6;
+            address.sin6_addr = in6addr_loopback;
+            socklen_t addressSize = sizeof( address );
+            ASSERT_TRUE( 0 == bind( listener, reinterpret_cast< const struct sockaddr* >( &address ), addressSize ) );
+            ASSERT_TRUE( 0 == listen( listener, 4 ) );
+            ASSERT_TRUE( 0 == getsockname( listener, reinterpret_cast< struct sockaddr* >( &address ), &addressSize ) );
+
+            CTCPClientSocket client( true );
+            ASSERT_TRUE( client.ConnectTo( "ip6-localhost", ntohs( address.sin6_port ), true ) );
+            ASSERT_TRUE( client.GetRemoteIPAddress().IsIPv6() );
+            client.Close();
+            close( listener );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+
+        #else
+
+        GUCEF_TESTFW_SKIP( "listens with a plain BSD socket" );
+
+        #endif
+
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+ListenServerOnLoopback( CTCPServerSocket& server, UInt16& port )
+{
+    if ( !server.ListenOnAddress( CIPAddress::GetLoopback( CIPAddress::FamilyIPv4 ) ) )
+        return false;
+    port = server.GetBoundPort();
+    return 0 != port;
+}
+
+/*-------------------------------------------------------------------------*/
+
+class CHasActive
+{
+    public:
+
+    CHasActive( CTCPServerSocket& server, UInt32 count ) : m_server( server ), m_count( count ) {}
+
+    bool operator()( void ) const { return m_count == m_server.GetActiveCount(); }
+
+    private:
+
+    CTCPServerSocket& m_server;
+    UInt32 m_count;
+};
+
+/*-------------------------------------------------------------------------*/
+
+static void
+PumpTcpFor( CORE::PulseGeneratorPtr& pulseGenerator, UInt32 timeInMs )
+{
+    const UInt64 start = MT::PrecisionTickCount();
+    while ( MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start ) < timeInMs )
+        PumpTcp( pulseGenerator, 1 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static UInt32 GUCEF_CALLSPEC_PREFIX
+CloseFirstConnectionMain( void* data ) GUCEF_CALLSPEC_SUFFIX
+{
+    static_cast< CTCPServerSocket* >( data )->CloseClientConnection( 0 );
+    return 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+#if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+
+/** Connections to a loopback port which nothing has to accept: the system completes those it lets wait */
+class CRawClients
+{
+    public:
+
+    CRawClients( void ) : m_descriptors() {}
+
+    ~CRawClients()
+    {
+        for ( size_t i=0; i<m_descriptors.size(); ++i )
+            close( m_descriptors[ i ] );
+    }
+
+    /** @return how many of them were connected within 300 ms each */
+    UInt32 Connect( UInt16 port, UInt32 count )
+    {
+        UInt32 connected = 0;
+        for ( UInt32 i=0; i<count; ++i )
+        {
+            const int descriptor = socket( AF_INET, SOCK_STREAM, 0 );
+            if ( descriptor < 0 )
+                continue;
+            m_descriptors.push_back( descriptor );
+            fcntl( descriptor, F_SETFL, O_NONBLOCK );
+            sockaddr_in address;
+            memset( &address, 0, sizeof( address ) );
+            address.sin_family = AF_INET;
+            address.sin_addr.s_addr = htonl( INADDR_LOOPBACK );
+            address.sin_port = htons( port );
+            connect( descriptor, (sockaddr*) &address, sizeof( address ) );
+            fd_set writable;
+            FD_ZERO( &writable );
+            FD_SET( descriptor, &writable );
+            timeval timeout = { 0, 300000 };
+            if ( 1 == select( descriptor+1, GUCEF_NULL, &writable, GUCEF_NULL, &timeout ) )
+                ++connected;
+        }
+        return connected;
+    }
+
+    private:
+
+    GUCEF::vector< int > m_descriptors;
+};
+
+#endif
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformTcpSocketThreadsTests( void )
 {
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "COMMENCING TCP socket threads TESTS" );
 
     GUCEF_TESTFW_SUITE_SCOPE( "TcpSocketThreads" );
+
+    GUCEF_TESTFW_TESTCASE( "Only connections with a client which is to be disconnected when idle take pulses, however many slots the server socket has" )
+    try
+    {
+        CORE::PulseGeneratorPtr pg = CORE::CCoreGlobal::Instance()->GetPulseGenerator();
+        for ( UInt32 maxConnections=1; maxConnections<=256; maxConnections*=256 )
+        {
+            CTCPServerSocket server( pg, false, maxConnections );
+            server.SetDisconnectClientConnectionIfIdle( true );
+            UInt16 port = 0;
+            ASSERT_TRUE( ListenServerOnLoopback( server, port ) );
+            PumpTcp( pg, 5 );
+            ASSERT_TRUE( 0 == CTCPServerIdleTimerTestAccess::CountTimersOnPulse( server, pg ) );
+
+            CTCPClientSocket client( pg, false );
+            ASSERT_TRUE( client.ConnectTo( "127.0.0.1", port ) );
+            ASSERT_TRUE( PumpTcpUntil( pg, CHasActive( server, 1 ) ) );
+            PumpTcp( pg, 5 );
+            ASSERT_TRUE( 1 == CTCPServerIdleTimerTestAccess::CountTimersOnPulse( server, pg ) );
+
+            // the close of the server socket, then a pulse
+            server.Close();
+            PumpTcp( pg, 5 );
+            ASSERT_TRUE( 0 == CTCPServerIdleTimerTestAccess::CountTimersOnPulse( server, pg ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "An idle client is disconnected: the first of a connection slot, the next one which gets the slot, and one for which it is asked while it is connected" )
+    try
+    {
+        static const UInt32 IdleMs = 600;
+        CORE::PulseGeneratorPtr pg = CORE::CCoreGlobal::Instance()->GetPulseGenerator();
+        CTCPServerSocket server( pg, false, 1 );
+        server.SetClientConnectionMaxIdleDurationInMs( IdleMs );
+        server.SetDisconnectClientConnectionIfIdle( true );
+        UInt16 port = 0;
+        ASSERT_TRUE( ListenServerOnLoopback( server, port ) );
+
+        // the second round gets the slot of the first, after it was free for longer than the idle time
+        for ( UInt32 round=0; round<2; ++round )
+        {
+            CTCPClientSocket client( pg, false );
+            ASSERT_TRUE( client.ConnectTo( "127.0.0.1", port ) );
+            ASSERT_TRUE( PumpTcpUntil( pg, CHasActive( server, 1 ) ) );
+            const UInt64 start = MT::PrecisionTickCount();
+            ASSERT_TRUE( PumpTcpUntil( pg, CHasActive( server, 0 ) ) );
+            const Float64 idleMs = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start );
+            ASSERT_TRUE( idleMs > IdleMs / 2 && idleMs < IdleMs * 4 );
+            ASSERT_TRUE( 0 == CTCPServerIdleTimerTestAccess::CountTimersOnPulse( server, pg ) );
+            PumpTcpFor( pg, IdleMs * 2 );
+        }
+
+        // not asked for while the slot is free, then asked for while the client is there
+        server.SetDisconnectClientConnectionIfIdle( true );
+        server.SetDisconnectClientConnectionIfIdle( false );
+        CTCPClientSocket client( pg, false );
+        ASSERT_TRUE( client.ConnectTo( "127.0.0.1", port ) );
+        ASSERT_TRUE( PumpTcpUntil( pg, CHasActive( server, 1 ) ) );
+        PumpTcpFor( pg, IdleMs * 2 );
+        ASSERT_TRUE( 1 == server.GetActiveCount() );
+        ASSERT_TRUE( 0 == CTCPServerIdleTimerTestAccess::CountTimersOnPulse( server, pg ) );
+        server.SetDisconnectClientConnectionIfIdle( true );
+        PumpTcp( pg, 5 );
+        ASSERT_TRUE( 1 == CTCPServerIdleTimerTestAccess::CountTimersOnPulse( server, pg ) );
+        // and no longer
+        server.SetDisconnectClientConnectionIfIdle( false );
+        PumpTcp( pg, 5 );
+        ASSERT_TRUE( 0 == CTCPServerIdleTimerTestAccess::CountTimersOnPulse( server, pg ) );
+        PumpTcpFor( pg, IdleMs * 2 );
+        ASSERT_TRUE( 1 == server.GetActiveCount() );
+        server.SetDisconnectClientConnectionIfIdle( true );
+        ASSERT_TRUE( PumpTcpUntil( pg, CHasActive( server, 0 ) ) );
+        ASSERT_TRUE( 0 == CTCPServerIdleTimerTestAccess::CountTimersOnPulse( server, pg ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "The idle timer of a connection closed on another thread leaves the pulse generator at the next pulse" )
+    try
+    {
+        CORE::PulseGeneratorPtr pg = CORE::CCoreGlobal::Instance()->GetPulseGenerator();
+        CTCPServerSocket server( pg, false, 1 );
+        server.SetDisconnectClientConnectionIfIdle( true );
+        UInt16 port = 0;
+        ASSERT_TRUE( ListenServerOnLoopback( server, port ) );
+        CTCPClientSocket client( pg, false );
+        ASSERT_TRUE( client.ConnectTo( "127.0.0.1", port ) );
+        ASSERT_TRUE( PumpTcpUntil( pg, CHasActive( server, 1 ) ) );
+        PumpTcp( pg, 5 );
+        ASSERT_TRUE( 1 == CTCPServerIdleTimerTestAccess::CountTimersOnPulse( server, pg ) );
+
+        MT::SThreadData* closer = MT::ThreadDataReserve();
+        ASSERT_TRUE( GUCEF_NULL != closer );
+        ASSERT_TRUE( 0 != MT::ThreadCreate( closer, CloseFirstConnectionMain, &server ) );
+        ASSERT_TRUE( EndTcpThreadsThread( closer ) );
+        ASSERT_TRUE( PumpTcpUntil( pg, CHasActive( server, 0 ) ) );
+        ASSERT_TRUE( 0 == CTCPServerIdleTimerTestAccess::CountTimersOnPulse( server, pg ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "A TCP client socket pulsed on another thread is connected, asked whether it is active and closed from the test thread" )
         try
@@ -1462,6 +2105,76 @@ PerformTcpSocketThreadsTests( void )
             ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END
+
+    PerformTcpClientObserverTests();
+    PerformTcpReconnectTests();
+
+    #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+
+    GUCEF_TESTFW_TESTCASE( "The connections accepted earlier in a pulse count for the limit of a server socket" )
+    try
+    {
+        CORE::PulseGeneratorPtr pg = CORE::CCoreGlobal::Instance()->GetPulseGenerator();
+        // more connection slots than the limit, as a lowered limit leaves them
+        CTCPServerSocket server( pg, false, 20 );
+        UInt16 port = 0;
+        ASSERT_TRUE( ListenServerOnLoopback( server, port ) );
+        server.SetMaxConnections( 10, false );
+        CRawClients clients;
+        ASSERT_TRUE( 3 == clients.Connect( port, 3 ) );
+        ASSERT_TRUE( PumpTcpUntil( pg, CHasActive( server, 3 ) ) );
+        ASSERT_TRUE( 10 == clients.Connect( port, 10 ) );
+        PumpTcp( pg, 10 );
+        ASSERT_TRUE( 10 == server.GetActiveCount() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "As many connections may wait to be accepted as a raised limit of a listening server socket allows" )
+    try
+    {
+        CORE::PulseGeneratorPtr pg = CORE::CCoreGlobal::Instance()->GetPulseGenerator();
+        CTCPServerSocket server( pg, false, 1 );
+        UInt16 port = 0;
+        ASSERT_TRUE( ListenServerOnLoopback( server, port ) );
+        server.SetMaxConnections( 32, false );
+        CRawClients clients;
+        ASSERT_TRUE( 10 == clients.Connect( port, 10 ) );
+        ASSERT_TRUE( PumpTcpUntil( pg, CHasActive( server, 10 ) ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "A limit lowered before the first listen and raised again leaves no connection slot empty" )
+    try
+    {
+        CORE::PulseGeneratorPtr pg = CORE::CCoreGlobal::Instance()->GetPulseGenerator();
+        CTCPServerSocket server( pg, false, 8 );
+        server.SetMaxConnections( 2, false );
+        // a slot which has no connection object yet
+        ASSERT_TRUE( !server.CloseClientConnection( 5 ) );
+        ASSERT_TRUE( GUCEF_NULL == server.GetConnectionBySocketId( 0x7FFFFFFF ) );
+        UInt16 port = 0;
+        ASSERT_TRUE( ListenServerOnLoopback( server, port ) );
+        ASSERT_TRUE( GUCEF_NULL == server.GetConnectionBySocketId( 0x7FFFFFFF ) );
+        server.SetMaxConnections( 8, false );
+        CRawClients clients;
+        ASSERT_TRUE( 8 == clients.Connect( port, 8 ) );
+        ASSERT_TRUE( PumpTcpUntil( pg, CHasActive( server, 8 ) ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/

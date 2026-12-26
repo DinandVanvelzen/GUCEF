@@ -85,7 +85,7 @@ namespace COMCORE {
 
 const CIPv4Address CIPv4Address::Any( INADDR_ANY, 0 );
 const CIPv4Address CIPv4Address::None( INADDR_NONE, 0 );
-const CIPv4Address CIPv4Address::Loopback( INADDR_LOOPBACK, 0 );
+const CIPv4Address CIPv4Address::Loopback( htonl( INADDR_LOOPBACK ), 0 );
 const CIPv4Address CIPv4Address::Broadcast( INADDR_BROADCAST, 0 );
 
 /*-------------------------------------------------------------------------//
@@ -318,14 +318,15 @@ char
 CIPv4Address::GetIPClass( void ) const
 {GUCEF_TRACE;
 
-    if ( m_address & 0xE ) // First octet starts with 1110
-        return 'D';
-    if ( m_address & 0x6 ) // First octet starts with 110
-        return 'C';
-    if ( m_address & 0x2 ) // First octet starts with 10
-        return 'B';
-    if ( !( m_address & 0x1 ) ) // First octet starts with 0
+    const UInt32 firstOctet = ntohl( m_address ) >> 24;
+    if ( 0x00 == ( firstOctet & 0x80 ) ) // First octet starts with 0
         return 'A';
+    if ( 0x80 == ( firstOctet & 0xC0 ) ) // First octet starts with 10
+        return 'B';
+    if ( 0xC0 == ( firstOctet & 0xE0 ) ) // First octet starts with 110
+        return 'C';
+    if ( 0xE0 == ( firstOctet & 0xF0 ) ) // First octet starts with 1110
+        return 'D';
     return 'E';
 }
 
@@ -336,9 +337,7 @@ CIPv4Address::IsMulticast( void ) const
 {GUCEF_TRACE;
 
     // Multicast is always a class D address
-    if ( m_address & 0xE ) // First octet starts with 1110
-        return true;
-    return false;
+    return 'D' == GetIPClass();
 }
 
 /*-------------------------------------------------------------------------*/

@@ -261,7 +261,7 @@ CComCoreGlobal::Initialize( void )
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "gucefCOMCORE Global systems initializing" );
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
-    InitWinsock( 1 );
+    InitWinsock( 0x0202 );      // version 2.2, the major version is the low byte
     LinkICMP();
     LinkLPHLPAPI();
     #endif

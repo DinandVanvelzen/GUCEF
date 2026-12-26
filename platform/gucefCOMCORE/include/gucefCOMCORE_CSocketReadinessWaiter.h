@@ -127,7 +127,8 @@ class GUCEF_COMCORE_EXPORT_CPP CSocketReadinessWaiter : public CORE::CTaskConsum
 
     /**
      *  Asks for one wake of the owner when the socket has any of the given readiness (ReadinessRead and / or
-     *  ReadinessWrite). Readiness that is already there wakes at once.
+     *  ReadinessWrite). Readiness that is already there wakes at once. Asking again for what is already asked for and
+     *  not yet woken costs no system call, so that it can be done at every pulse.
      *
      *  @return false for an id that is not registered
      */

@@ -1184,11 +1184,11 @@ PerformClientServerTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Test: A bind address that is not a dotted IPv4 address is refused and the server does not listen, not even on every NIC" )
+    GUCEF_TESTFW_TESTCASE( "Test: A bind address that is neither a dotted IPv4 address nor an IPv6 address is refused and the server does not listen, not even on every NIC" )
         try
         {
             const UInt16 port = TESTFW::FindFreeTcpPort();
-            const char* invalid[] = { "localhost", "256.1.1.1", "1.2.3", "1.2.3.4.5", "::1", "abc", " 127.0.0.1", "127.0.0.1 ", "127.0.0.1:80", "-1.0.0.1", "127.0.0.", "http://127.0.0.1", "0x7f.0.0.1" };
+            const char* invalid[] = { "localhost", "256.1.1.1", "1.2.3", "1.2.3.4.5", "::1::", "[::1]:80", "abc", " 127.0.0.1", "127.0.0.1 ", "127.0.0.1:80", "-1.0.0.1", "127.0.0.", "http://127.0.0.1", "0x7f.0.0.1" };
             for ( UInt32 i=0; i<sizeof( invalid ) / sizeof( invalid[ 0 ] ); ++i )
             {
                 CTCPServerSocket server( false );

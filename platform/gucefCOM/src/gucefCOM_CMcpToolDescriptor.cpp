@@ -211,6 +211,29 @@ CompactSchema( const CORE::CDataNode& source, bool keepDescription, CORE::CDataN
     }
 }
 
+/** Takes the optional member at 'path' out of a compact schema; a '.' goes into an object, or into the entries of an array */
+void
+OmitMember( const CORE::CString& path, CORE::CDataNode& schema )
+{GUCEF_TRACE;
+
+    CORE::CDataNode* properties = schema.FindChild( "properties" );
+    if ( GUCEF_NULL == properties )
+        return;
+    const CORE::CString member = path.SubstrToChar( '.', true );
+    if ( member == path )
+    {
+        if ( !IsRequiredMember( schema, member ) )
+            properties->DelChild( member );
+        return;
+    }
+    CORE::CDataNode* inner = properties->FindChild( member );
+    CORE::CDataNode* items = GUCEF_NULL != inner ? inner->FindChild( "items" ) : GUCEF_NULL;
+    if ( GUCEF_NULL != items )
+        inner = items;
+    if ( GUCEF_NULL != inner )
+        OmitMember( path.CutChars( member.Length() + 1, true ), *inner );
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -284,16 +307,8 @@ CMcpToolDescriptor::ToCompactDataNode( CORE::CDataNode& node ) const
 
     CORE::CDataNode schema( GUCEF_DATATYPE_OBJECT );
     CompactSchema( inputSchema, true, schema );
-    CORE::CDataNode* properties = schema.FindChild( "properties" );
-    if ( GUCEF_NULL != properties )
-    {
-        CORE::CString::StringSet::const_iterator o = compactOmitArguments.begin();
-        for ( ; o != compactOmitArguments.end(); ++o )
-        {
-            if ( !IsRequiredMember( inputSchema, (*o) ) )
-                properties->DelChild( (*o) );
-        }
-    }
+    for ( CORE::CString::StringSet::const_iterator o = compactOmitArguments.begin(); o != compactOmitArguments.end(); ++o )
+        OmitMember( (*o), schema );
     CJsonRpcEndpoint::AddJsonMember( node, "inputSchema", schema );
 
     if ( MCP_TOOLEFFECT_DESTRUCTIVE != effect )

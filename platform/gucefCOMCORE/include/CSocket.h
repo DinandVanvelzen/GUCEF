@@ -105,6 +105,11 @@ class GUCEF_COMCORE_EXPORT_CPP CSocket : public CORE::CObservingNotifier
                                       CORE::CString& srcaddrstr ,
                                       UInt16& srcport           );
         
+    /**
+     *      Whether this machine can use IPv6, which is found out by asking for a socket on the address ::1
+     */
+    static bool IsIPv6Available( void );
+
     virtual ~CSocket();
 
     virtual UInt32 GetBytesReceived( bool resetCounter ) = 0;

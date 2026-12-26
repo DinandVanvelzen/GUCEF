@@ -64,8 +64,9 @@ CUDPChannel::RegisterEvents( void )
 /*-------------------------------------------------------------------------*/
 
 CUDPChannel::CUDPChannel( CUDPMasterSocket& parentSocket ,
-                          const CIPv4Address& remoteAddr   )
-    : m_remotePeer( remoteAddr )      ,
+                          const CIPAddress& remoteAddr     )
+    : m_remotePeer( remoteAddr.GetIPv4Address() ) ,
+      m_remoteIPAddress( remoteAddr ) ,
       m_parentSocket( &parentSocket )
 {GUCEF_TRACE;
 
@@ -91,11 +92,20 @@ CUDPChannel::GetRemoteAddress( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-CUDPMasterSocket&
+const CIPAddress&
+CUDPChannel::GetRemoteIPAddress( void ) const
+{GUCEF_TRACE;
+
+    return m_remoteIPAddress;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CUDPMasterSocket*
 CUDPChannel::GetParentSocket( void ) const
 {GUCEF_TRACE;
 
-    return *m_parentSocket;
+    return m_parentSocket;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -105,10 +115,13 @@ CUDPChannel::SendPacket( const void* data ,
                          UInt16 datasize  )
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL == m_parentSocket )
+        return -1;
+
     // Delegate to the socket while adding our peer address
-    return m_parentSocket->SendPacketTo( m_remotePeer ,
-                                         data         ,
-                                         datasize     );
+    return m_parentSocket->SendPacketTo( m_remoteIPAddress ,
+                                         data              ,
+                                         datasize          );
 }
 
 /*-------------------------------------------------------------------------*/

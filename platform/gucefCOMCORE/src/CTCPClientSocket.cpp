@@ -122,7 +122,6 @@ const CORE::CEvent CTCPClientSocket::ConnectingEvent = "GUCEF::COMCORE::CTCPClie
 struct CTCPClientSocket::STCPClientSockData
 {
     SOCKET sockid;
-    SOCKADDR_IN serverinfo;
     struct timeval timeout;         /* timeout for blocking operations */
 };
 typedef struct CTCPClientSocket::STCPClientSockData TTCPClientSockData;
@@ -145,7 +144,7 @@ CTCPClientSocket::CTCPClientSocket( CORE::PulseGeneratorPtr pulseGenerator ,
     , m_sendOpBuffer()
     , m_maxreadbytes( 0 )
     , m_hostAddress()
-    , m_ipv4Target()
+    , m_target()
     , m_isConnecting( false )
     , m_pulseGenerator( pulseGenerator )
     , m_coaleseDataSends( false )
@@ -159,6 +158,8 @@ CTCPClientSocket::CTCPClientSocket( CORE::PulseGeneratorPtr pulseGenerator ,
     , m_useReadinessWake( false )
     , m_readinessWaiter()
     , m_readinessId( 0 )
+    , m_nrOfConnects( 0 )
+    , m_isBeingDestroyed( false )
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -186,6 +187,7 @@ CTCPClientSocket::CTCPClientSocket( bool blocking )
     , m_sendOpBuffer()
     , m_maxreadbytes( 0 )
     , m_hostAddress()
+    , m_target()
     , m_isConnecting( false )
     , m_pulseGenerator( CORE::CCoreGlobal::Instance()->GetPulseGenerator() )
     , m_coaleseDataSends( false )
@@ -199,6 +201,8 @@ CTCPClientSocket::CTCPClientSocket( bool blocking )
     , m_useReadinessWake( false )
     , m_readinessWaiter()
     , m_readinessId( 0 )
+    , m_nrOfConnects( 0 )
+    , m_isBeingDestroyed( false )
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -218,6 +222,7 @@ CTCPClientSocket::CTCPClientSocket( bool blocking )
 CTCPClientSocket::~CTCPClientSocket()
 {GUCEF_TRACE;
 
+    m_isBeingDestroyed = true;
     Close();
     GUCEF_DELETE _data;
     _data = GUCEF_NULL;
@@ -272,14 +277,36 @@ CTCPClientSocket::GetMaxRead( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CTCPClientSocket::Reconnect( bool blocking )
+CTCPClientSocket::CloseToConnect( void )
 {GUCEF_TRACE;
 
     Lock();
-    bool retval = ConnectTo( m_hostAddress ,
-                             blocking      );
+    const UInt32 nrOfConnects = m_nrOfConnects;
     Unlock();
-    return retval;
+
+    if ( !CloseImp() )
+        return false;
+
+    // a connect made meanwhile, by an observer of the DisconnectedEvent, stands
+    Lock();
+    if ( nrOfConnects == m_nrOfConnects )
+        return true;
+    Unlock();
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTCPClientSocket::Reconnect( bool blocking )
+{GUCEF_TRACE;
+
+    // closing and connecting raise events, which observers get without the lock of this socket
+    if ( !CloseToConnect() )
+        return false;
+
+    bool isDestroyed = false;
+    return Connect( blocking, isDestroyed );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -292,17 +319,26 @@ CTCPClientSocket::ConnectTo( const CORE::CString& remoteaddr ,
 
     if ( remoteaddr.Length() == 0 ) return false;
 
+    CIPAddress ipAddress;
+    if ( ipAddress.FromString( CORE::ResolveVars( remoteaddr ) ) )
+    {
+        // the port that is given separately goes before one in the text
+        ipAddress.SetPortInHostByteOrder( port );
+        return ConnectTo( ipAddress, blocking );
+    }
+
     // Don't bother trying to connect if the DNS resolution fails
     CHostAddress remoteAddress;
 
     if ( !remoteAddress.SetHostnameAndPort( remoteaddr, port ) )
         return false;
 
-    CloseImp();
+    if ( !CloseToConnect() )
+        return false;
 
-    Lock();
     m_hostAddress = remoteAddress;
-    bool success = Connect( blocking );
+    bool isDestroyed = false;
+    bool success = Connect( blocking, isDestroyed );
     return success;
 }
 
@@ -313,11 +349,12 @@ CTCPClientSocket::ConnectTo( const CIPv4Address& address ,
                              bool blocking             )
 {GUCEF_TRACE;
 
-    CloseImp();
+    if ( !CloseToConnect() )
+        return false;
 
-    Lock();
     m_hostAddress = address;
-    bool success = Connect( blocking );
+    bool isDestroyed = false;
+    bool success = Connect( blocking, isDestroyed );
     return success;
 }
 
@@ -328,27 +365,72 @@ CTCPClientSocket::ConnectTo( const CHostAddress& address ,
                              bool blocking               )
 {GUCEF_TRACE;
 
-    CloseImp();
+    if ( !CloseToConnect() )
+        return false;
 
-    Lock();
     m_hostAddress = address;
-    bool success = Connect( blocking );
+    bool isDestroyed = false;
+    bool success = Connect( blocking, isDestroyed );
     return success;
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CTCPClientSocket::Connect( bool blocking )
+CTCPClientSocket::ConnectTo( const CIPAddress& address ,
+                             bool blocking             )
 {GUCEF_TRACE;
+
+    if ( !address.IsValid() )
+        return false;
+    if ( address.IsIPv4() )
+        return ConnectTo( address.GetIPv4Address(), blocking );
+
+    CHostAddress hostAddress;
+    hostAddress = address;
+    return ConnectTo( hostAddress, blocking );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTCPClientSocket::CloseFailedDescriptor( void )
+{GUCEF_TRACE;
+
+    int errorCode = 0;
+    dvsocket_closesocket( _data->sockid, &errorCode );
+    _data->sockid = INVALID_SOCKET;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTCPClientSocket::Connect( bool blocking, bool& isDestroyed )
+{GUCEF_TRACE;
+
+    isDestroyed = false;
+
+    // an observer of the DisconnectedEvent of the destructor cannot connect anymore
+    if ( m_isBeingDestroyed )
+    {
+        Unlock();
+        return false;
+    }
+    ++m_nrOfConnects;
 
     _active = true;
 
+    // IPv6 when that is all the host has
+    if ( m_hostAddress.GetIPv4Addresses().empty() && !m_hostAddress.GetIPv6Addresses().empty() )
+        m_target = m_hostAddress.GetFirstIPAddress();
+    else
+        m_target = CIPAddress( m_hostAddress.GetRandomIPv4Address() );
+    const int socketFamily = m_target.IsIPv6() ? AF_INET6 : AF_INET;
+
     int errorCode = 0;
-    _data->sockid = dvsocket_socket( AF_INET     ,  /* Go over TCP/IP */
-                                     SOCK_STREAM ,  /* This is a stream-oriented socket */
-                                     IPPROTO_TCP ,  /* Use TCP rather than UDP */
-                                     &errorCode  );
+    _data->sockid = CreateSocketForFamily( socketFamily ,
+                                           SOCK_STREAM  ,
+                                           errorCode    );
 
     // Check for an error
     if ( errorCode != 0 )
@@ -363,7 +445,7 @@ CTCPClientSocket::Connect( bool blocking )
         Unlock();
 
         TSocketErrorEventData eData( errorCode );
-        if ( !NotifyObservers( SocketErrorEvent, &eData ) ) return false;
+        isDestroyed = !NotifyObservers( SocketErrorEvent, &eData );
         return false;
     }
 
@@ -378,31 +460,12 @@ CTCPClientSocket::Connect( bool blocking )
                            _blocking     ) )
     {
         _active = false;
+        CloseFailedDescriptor();
         Unlock();
         return false;
     }
 
-    /* we want to use the internet protocol */
-    _data->serverinfo.sin_family = AF_INET;
-
-	/*
-	 *  At this point, we've successfully retrieved vital information about the server,
-	 *  including its hostname, aliases, and IP addresses.
-	 */
-    m_ipv4Target = m_hostAddress.GetRandomIPv4Address();
-    GUCEF_DEBUG_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "CTCPClientSocket(" + CORE::PointerToString( this ) + "): Using IP " + m_ipv4Target.AddressAsString() + " for target " + m_hostAddress.GetHostname() );
-
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
-    _data->serverinfo.sin_addr.S_un.S_addr = m_ipv4Target.GetAddress();
-    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
-    _data->serverinfo.sin_addr.s_addr = m_ipv4Target.GetAddress();
-    #endif
-
-    /*
-     *  Change port number to network-byte order and
-     *  then insert into the server port info field
-     */
-	_data->serverinfo.sin_port = m_ipv4Target.GetPort();
+    GUCEF_DEBUG_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "CTCPClientSocket(" + CORE::PointerToString( this ) + "): Using IP " + m_target.AddressAsString() + " for target " + m_hostAddress.GetHostname() );
 
     #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_WASM_EMSCRIPTEN )
 
@@ -413,6 +476,7 @@ CTCPClientSocket::Connect( bool blocking )
 
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CTCPClientSocket(" + CORE::ToString( this ) + "): Failed to set no delay mode \"" + CORE::BoolToString( m_coaleseDataSends )
             + "\" on socket. Error code: " + CORE::UInt32ToString( errorCode ) );
+        CloseFailedDescriptor();
         Unlock();
         return false;
     }
@@ -465,10 +529,12 @@ CTCPClientSocket::Connect( bool blocking )
 	/*
 	 *      We now attempt to create a connection.
 	 */
-    if ( dvsocket_connect( _data->sockid                  ,
-                           (LPSOCKADDR)&_data->serverinfo ,
-                           sizeof( struct sockaddr)       ,
-                           &errorCode                     ) == SOCKET_ERROR )
+    TSocketAddress targetAddress;
+    const UInt32 targetAddressSize = ToSocketAddress( m_target, socketFamily, targetAddress );
+    if ( dvsocket_connect( _data->sockid           ,
+                           &targetAddress.generic  ,
+                           (int) targetAddressSize ,
+                           &errorCode              ) == SOCKET_ERROR )
     {
         // It is normal for DVSOCKET_EWOULDBLOCK (Windows) or DVSOCKET_EINPROGRESS (Linux) to be reported
         // as the result from calling connect on a nonblocking SOCK_STREAM socket, since some time must elapse
@@ -478,6 +544,7 @@ CTCPClientSocket::Connect( bool blocking )
             // After a socket error you must always close the connection.
             _active = false;
             m_lastConnFailed = true;
+            CloseFailedDescriptor();
             Unlock();
 
             // Check for an error
@@ -486,7 +553,7 @@ CTCPClientSocket::Connect( bool blocking )
                 // Notify our users of the error
                 GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "CTCPClientSocket(" + CORE::PointerToString( this ) + "): Socket error occured: " + CORE::Int32ToString( errorCode ) );
                 TSocketErrorEventData eData( errorCode );
-                if ( !NotifyObservers( SocketErrorEvent, &eData ) ) return false;
+                isDestroyed = !NotifyObservers( SocketErrorEvent, &eData );
             }
             return false;
         }
@@ -504,7 +571,12 @@ CTCPClientSocket::Connect( bool blocking )
 
             Unlock();
 
-            NotifyObservers( ConnectingEvent );
+            // an observer of the events from here on can destroy this object
+            if ( !NotifyObservers( ConnectingEvent ) )
+            {
+                isDestroyed = true;
+                return false;
+            }
 
             // Check if the caller wants this specific call to act as a blocking call but has the socket set as non-blocking
             if ( !_blocking && blocking )
@@ -512,9 +584,11 @@ CTCPClientSocket::Connect( bool blocking )
                 while ( m_isConnecting && _active )
                 {
                     // We will manually cycle here to wait for the call to complete
-                    OnPulse( GUCEF_NULL                              ,
-                             CORE::CPulseGenerator::PulseEvent ,
-                             GUCEF_NULL                              );
+                    if ( !Service() )
+                    {
+                        isDestroyed = true;
+                        return false;
+                    }
 
                     if ( m_isConnecting && _active )
                         MT::PrecisionDelay( 25 );
@@ -528,7 +602,32 @@ CTCPClientSocket::Connect( bool blocking )
             return true;
         }
     }
-    return false;
+
+    // The connection exists as soon as the call returns: always for a blocking socket
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "CTCPClientSocket(" << CORE::PointerToString( this ) << "): Connected to " << m_target.AddressAndPortAsString() );
+    m_readbuffer.Clear();
+    m_isConnecting = false;
+    RegisterForReadinessWake();
+    ArmReadinessWake();
+    if ( !_blocking )
+        m_pulseGenerator->RequestPeriodicPulses( this, 0 != m_readinessId ? CSocketReadinessWaiter::FallbackPulseIntervalMs : MAX_PULSE_INTERVAL_IN_MS );
+    Unlock();
+
+    // Observers hear of it without the lock of this socket: one of them may delete it or close the connection
+    if ( !NotifyObservers( ConnectingEvent ) )
+    {
+        isDestroyed = true;
+        return false;
+    }
+    // no ConnectedEvent for a connection an observer closed again
+    if ( !_active )
+        return false;
+    if ( !NotifyObservers( ConnectedEvent ) )
+    {
+        isDestroyed = true;
+        return false;
+    }
+    return _active;
 }
 
 
@@ -556,7 +655,16 @@ CIPv4Address
 CTCPClientSocket::GetRemoteIP( void ) const
 {GUCEF_TRACE;
 
-    return m_ipv4Target;
+    return m_target.GetIPv4Address();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIPAddress
+CTCPClientSocket::GetRemoteIPAddress( void ) const
+{GUCEF_TRACE;
+
+    return m_target;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -682,9 +790,26 @@ CTCPClientSocket::OnPulse( CORE::CNotifier* notifier                 ,
                            CORE::CICloneable* eventdata /* = NULL */ )
 {GUCEF_TRACE;
 
+    Service();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTCPClientSocket::Service( void )
+{GUCEF_TRACE;
+
     if ( !_active && m_autoReconnectOnError && m_lastConnFailed && !m_isConnecting )
     {
-        Reconnect( false );
+        // nothing to close first, unless another thread connected in the meantime
+        bool isDestroyed = false;
+        Lock();
+        if ( !_active )
+            Connect( false, isDestroyed );
+        else
+            Unlock();
+        if ( isDestroyed )
+            return false;
     }
 
     if ( !_blocking && _active )
@@ -730,10 +855,9 @@ CTCPClientSocket::OnPulse( CORE::CNotifier* notifier                 ,
                 Unlock();
 
                 TSocketErrorEventData eData( errorCode );
-                if ( !NotifyObservers( SocketErrorEvent, &eData ) ) return;
+                if ( !NotifyObservers( SocketErrorEvent, &eData ) ) return false;
 
-                CloseImp();
-                return;
+                return CloseImp();
             }
 
             // A connect in progress has finished once the socket is readable or writable, either way. Which way has to
@@ -753,10 +877,9 @@ CTCPClientSocket::OnPulse( CORE::CNotifier* notifier                 ,
                     Unlock();
 
                     TSocketErrorEventData eData( connectError );
-                    if ( !NotifyObservers( SocketErrorEvent, &eData ) ) return;
+                    if ( !NotifyObservers( SocketErrorEvent, &eData ) ) return false;
 
-                    CloseImp();
-                    return;
+                    return CloseImp();
                 }
 
                 GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "CTCPClientSocket(" + CORE::PointerToString( this ) + "): Socket is now connected to the server, TCP channel established" );
@@ -764,14 +887,14 @@ CTCPClientSocket::OnPulse( CORE::CNotifier* notifier                 ,
                 // We are now connected. Observers hear of it without the lock of this socket: one of them may delete it
                 m_isConnecting = false;
                 Unlock();
-                if ( !NotifyObservers( ConnectedEvent ) ) return;
+                if ( !NotifyObservers( ConnectedEvent ) ) return false;
                 Lock();
 
                 // An observer may have closed the connection again
                 if ( !_active )
                 {
                     Unlock();
-                    return;
+                    return true;
                 }
             }
 
@@ -782,14 +905,14 @@ CTCPClientSocket::OnPulse( CORE::CNotifier* notifier                 ,
                 // false means this object was deleted by one of the observers, we must not touch it anymore
                 Unlock();
                 if ( !CheckRecieveBuffer() )
-                    return;
+                    return false;
                 Lock();
 
                 // closed meanwhile, by an observer or because the connection ended
                 if ( !_active )
                 {
                     Unlock();
-                    return;
+                    return true;
                 }
             }
         }
@@ -801,10 +924,9 @@ CTCPClientSocket::OnPulse( CORE::CNotifier* notifier                 ,
 
            /* select call failed */
             TSocketErrorEventData eData( errorCode );
-            if ( !NotifyObservers( SocketErrorEvent, &eData ) ) return;
+            if ( !NotifyObservers( SocketErrorEvent, &eData ) ) return false;
 
-            CloseImp();
-            return;
+            return CloseImp();
         }
 
         // Check if we still have data queued to be sent,..
@@ -851,7 +973,7 @@ CTCPClientSocket::OnPulse( CORE::CNotifier* notifier                 ,
                             // writable again ends the wait
                             ArmReadinessWake();
                             Unlock();
-                            return;
+                            return true;
                         }
                         else
                         {
@@ -861,10 +983,9 @@ CTCPClientSocket::OnPulse( CORE::CNotifier* notifier                 ,
                             GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "CTCPClientSocket(" + CORE::PointerToString( this ) + "): Socket error occured: " + CORE::Int32ToString( error ) );
 
                             TSocketErrorEventData eData( error );
-                            NotifyObservers( SocketErrorEvent, &eData );
+                            if ( !NotifyObservers( SocketErrorEvent, &eData ) ) return false;
 
-                            CloseImp();
-                            return;
+                            return CloseImp();
                         }
                     }
                 }
@@ -874,6 +995,7 @@ CTCPClientSocket::OnPulse( CORE::CNotifier* notifier                 ,
         ArmReadinessWake();
         Unlock();
     }
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

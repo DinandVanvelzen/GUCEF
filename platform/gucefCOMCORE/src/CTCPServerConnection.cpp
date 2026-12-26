@@ -74,9 +74,9 @@ namespace COMCORE {
 
 struct STCPServerConData
 {
-    UInt32 sockid;
+    SOCKET sockid;
     CORE::CString clientip;
-    struct sockaddr_in clientaddr;
+    CIPAddress clientAddress;
     struct timeval timeout;         /* timeout for blocking operations */
 };
 typedef struct STCPServerConData TTCPServerConData;
@@ -106,7 +106,8 @@ CTCPServerConnection::CTCPServerConnection( CTCPServerSocket *tcp_serversock ,
     , m_bytesReceived( 0 )
     , m_bytesTransmitted( 0 )
     , m_disconnectIfIdle( false )
-    , m_idleTimer( tcp_serversock->m_pulseGenerator, 600000 )
+    , m_idleTimer( CORE::PulseGeneratorPtr(), 600000 )
+    , m_isIdleTimerOnPulse( false )
     , m_readinessWaiter()
     , m_readinessId( 0 )
     , m_closeToComplete( false )
@@ -126,7 +127,7 @@ CTCPServerConnection::CTCPServerConnection( CTCPServerSocket *tcp_serversock ,
     _data = GUCEF_NEW TTCPServerConData;
     _data->sockid = 0;
     memset( &_data->timeout, 0, sizeof( _data->timeout ) );
-    memset( &_data->clientaddr, 0, sizeof(_data->clientaddr) );
+    _data->clientAddress = CIPAddress::GetAny( CIPAddress::FamilyIPv4 );
 
     TEventCallback callback1( this, &CTCPServerConnection::OnIdleTimerTriggered );
     SubscribeTo( &m_idleTimer                   ,
@@ -162,15 +163,16 @@ CIPv4Address
 CTCPServerConnection::GetRemoteIP( void ) const
 {GUCEF_TRACE;
 
-    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+    return _data->clientAddress.GetIPv4Address();
+}
 
-    return CIPv4Address( _data->clientaddr.sin_addr.S_un.S_addr, _data->clientaddr.sin_port );
+/*-------------------------------------------------------------------------*/
 
-    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+CIPAddress
+CTCPServerConnection::GetRemoteIPAddress( void ) const
+{GUCEF_TRACE;
 
-    return CIPv4Address( _data->clientaddr.sin_addr.s_addr, _data->clientaddr.sin_port );
-
-    #endif
+    return _data->clientAddress;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -179,7 +181,7 @@ CHostAddress
 CTCPServerConnection::GetRemoteHostAddress( void ) const
 {GUCEF_TRACE;
 
-    return CHostAddress( GetRemoteIP(), GetRemoteHostName() );
+    return CHostAddress( _data->clientAddress, GetRemoteHostName() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -188,7 +190,7 @@ UInt16
 CTCPServerConnection::GetRemoteTCPPort( void ) const
 {GUCEF_TRACE;
 
-    return ntohs( _data->clientaddr.sin_port );
+    return _data->clientAddress.GetPortInHostByteOrder();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -261,7 +263,7 @@ CTCPServerConnection::CloseImp( bool byUser                ,
         int errorCode = 0;
         if ( 0 == dvsocket_closesocket( _data->sockid, &errorCode ) )
         {
-            GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "TCPServerConnection(" + CORE::PointerToString( this ) + "): Closed socket for connection " + GetRemoteIP().AddressAndPortAsString() );
+            GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "TCPServerConnection(" + CORE::PointerToString( this ) + "): Closed socket for connection " + GetRemoteIPAddress().AddressAndPortAsString() );
         
             m_closeCount.FetchAdd( 1 );
             _active = false;
@@ -278,7 +280,7 @@ CTCPServerConnection::CloseImp( bool byUser                ,
         }
         else
         {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "TCPServerConnection(" + CORE::PointerToString( this ) + "): Failed close socket at " + GetRemoteIP().AddressAndPortAsString() );
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "TCPServerConnection(" + CORE::PointerToString( this ) + "): Failed close socket at " + GetRemoteIPAddress().AddressAndPortAsString() );
         }
     }
 
@@ -488,7 +490,7 @@ CTCPServerConnection::Send( const void* dataSource ,
         {
             if ( TLSSTATE_ESTABLISHED != m_tlsSession->PushPlaintext( dataSource, length ) )
             {
-                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CTCPServerConnection(" + CORE::PointerToString( this ) + "): TLS cannot encrypt the data for " + GetRemoteIP().AddressAndPortAsString() + ": " + m_tlsSession->GetError().message );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CTCPServerConnection(" + CORE::PointerToString( this ) + "): TLS cannot encrypt the data for " + GetRemoteIPAddress().AddressAndPortAsString() + ": " + m_tlsSession->GetError().message );
                 Unlock();
                 return false;
             }
@@ -752,7 +754,7 @@ CTCPServerConnection::ProcessTlsInput( void )
     if ( TLSSTATE_FAILED == state )
     {
         // a client that does not speak TLS, or that refused the certificate: nothing it sent is delivered
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CTCPServerConnection(" + CORE::PointerToString( this ) + "): TLS with the client " + GetRemoteIP().AddressAndPortAsString() +
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CTCPServerConnection(" + CORE::PointerToString( this ) + "): TLS with the client " + GetRemoteIPAddress().AddressAndPortAsString() +
                    " failed (" + TlsErrorClassToString( m_tlsSession->GetError().errorClass ) + "): " + m_tlsSession->GetError().message );
         CloseImp( true, false, true, true );
         return true;
@@ -762,7 +764,7 @@ CTCPServerConnection::ProcessTlsInput( void )
     if ( !m_tlsEstablished && !m_tlsSession->GetInfo().protocolVersion.IsNULLOrEmpty() )
     {
         m_tlsEstablished = true;
-        GUCEF_DEBUG_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "CTCPServerConnection(" + CORE::PointerToString( this ) + "): TLS with the client " + GetRemoteIP().AddressAndPortAsString() + ": " + m_tlsSession->GetInfo().GetSummary() );
+        GUCEF_DEBUG_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "CTCPServerConnection(" + CORE::PointerToString( this ) + "): TLS with the client " + GetRemoteIPAddress().AddressAndPortAsString() + ": " + m_tlsSession->GetInfo().GetSummary() );
 
         if ( m_tlsPendingPlain.GetDataSize() > 0 && TLSSTATE_ESTABLISHED == state )
         {
@@ -857,6 +859,21 @@ CTCPServerConnection::OnIdleTimerTriggered( CORE::CNotifier* notifier    ,
 
 /*-------------------------------------------------------------------------*/
 
+void
+CTCPServerConnection::UpdateIdleTimer( void )
+{GUCEF_TRACE;
+
+    const bool isWanted = _active && m_disconnectIfIdle;
+    if ( isWanted != m_isIdleTimerOnPulse )
+    {
+        // the timer keeps whether it is enabled and starts to count anew when it gets the pulse generator
+        m_idleTimer.SetPulseGenerator( isWanted ? m_parentsock->m_pulseGenerator : CORE::PulseGeneratorPtr() );
+        m_isIdleTimerOnPulse = isWanted;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 void 
 CTCPServerConnection::SetDisconnectIfIdle( bool disconnectIfIdle )
 {GUCEF_TRACE;
@@ -932,7 +949,7 @@ CTCPServerConnection::Update( UInt32 maxUpdatesPerCycle )
         // a client that connected and did not complete the TLS handshake in time
         if ( !m_tlsSession.IsNULL() && !m_tlsEstablished && 0 != m_tlsHandshakeDeadline && MT::PrecisionTickCount() > m_tlsHandshakeDeadline )
         {
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CTCPServerConnection(" + CORE::PointerToString( this ) + "): The client " + GetRemoteIP().AddressAndPortAsString() + " did not complete the TLS handshake in time, closing the connection" );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CTCPServerConnection(" + CORE::PointerToString( this ) + "): The client " + GetRemoteIPAddress().AddressAndPortAsString() + " did not complete the TLS handshake in time, closing the connection" );
             CloseImp( true, false, true, true );
             return UnlockAndCompleteClose();
         }
@@ -941,7 +958,7 @@ CTCPServerConnection::Update( UInt32 maxUpdatesPerCycle )
         FD_SET( _data->sockid, &exceptfds );
 
         int errorCode = 0;
-        if ( dvsocket_select( _data->sockid+1   ,
+        if ( dvsocket_select( (int)_data->sockid+1 ,
                               &readfds          ,
                               GUCEF_NULL              , // We don't care about socket writes here
                               &exceptfds        ,

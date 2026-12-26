@@ -63,7 +63,7 @@ namespace COM {
  *  - of the hints only readOnlyHint true or destructiveHint false: what is left out reads as the more careful value;
  *  - the input schema without additionalProperties booleans, title, default, minimum, maximum, minLength, maxLength and
  *    minItems or maxItems that are not a fixed count, with the descriptions of required members only, and without the
- *    optional top level arguments named in compactOmitArguments (they are still taken);
+ *    optional arguments named in compactOmitArguments (they are still taken);
  *  - alternatives (oneOf) of objects that one constant member tells apart become one object: that member with the values as
  *    an enum, every other member once, and a description that names the required members of each value.
  */
@@ -84,7 +84,7 @@ class GUCEF_COM_PUBLIC_CPP CMcpToolDescriptor
     UInt32 maxDurationMs;                       /**< 0: the maxRequestDurationMs of the server */
     bool validateOutput;                        /**< validate structuredContent against the output schema, default true */
     CORE::CString::StringSet secretArguments;   /**< top level argument names that are masked in audit previews */
-    CORE::CString::StringSet compactOmitArguments; /**< optional top level arguments the compact form does not list */
+    CORE::CString::StringSet compactOmitArguments; /**< optional arguments the compact form does not list; "operations.path" is the member path of the entries of operations */
     CORE::CDataNode meta;                       /**< the _meta of the Tool, an object node, written when it has members */
 
     CMcpToolDescriptor( void );

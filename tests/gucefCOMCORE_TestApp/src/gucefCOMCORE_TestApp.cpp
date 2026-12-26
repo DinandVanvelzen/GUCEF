@@ -76,6 +76,8 @@
 #include "TestSocketReadiness.h"
 #include "TestSocketInheritance.h"
 #include "TestTcpSocketThreads.h"
+#include "TestIPAddressFamilies.h"
+#include "TestUdpBatches.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -120,6 +122,14 @@ GUCEF_OSMAIN_BEGIN
         if ( argc > 2 && 0 == strcmp( argv[ 1 ], GUCEF_COMCORE_TESTAPP_RPC_FRESH_PROCESS_ARG ) )
             return RunRpcThreadPoolHandlerInFreshProcess( argv[ 2 ] );
 
+        // started by a test as a process of its own, see TestIPAddressFamilies.h
+        if ( argc > 2 && 0 == strcmp( argv[ 1 ], GUCEF_COMCORE_TESTAPP_WITHOUT_IPV6_ARG ) )
+            return RunSocketsWithoutIPv6( argv[ 2 ] );
+
+        // started by a test as a process of its own, see TestUdpBatches.h
+        if ( argc > 2 && 0 == strcmp( argv[ 1 ], GUCEF_COMCORE_TESTAPP_OWN_NETWORK_ARG ) )
+            return RunUdpSocketsInOwnNetwork( argv[ 2 ] );
+
         CORE::CString logFilename = CORE::RelativePath( "$CURWORKDIR$" );
         CORE::AppendToPath( logFilename, "gucefCOMCORE_TestApp_Log.txt" );
         CORE::CFileAccess logFileAccess( logFilename, "w" );
@@ -157,6 +167,8 @@ GUCEF_OSMAIN_BEGIN
         RUN_SUITE( PerformSocketReadinessTests );
         RUN_SUITE( PerformSocketInheritanceTests );
         RUN_SUITE( PerformTcpSocketThreadsTests );
+        RUN_SUITE( PerformIPAddressFamiliesTests );
+        RUN_SUITE( PerformUdpBatchesTests );
 
         CORE::CLogStreamScope::FlushLogs();
 

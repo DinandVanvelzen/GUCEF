@@ -1006,6 +1006,150 @@ TestUdpOpenCloseWhileTaskPulses( void )
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  A socket of TestNoWakeIsLost() with a pulse generator of its own, so that only a wake for this socket has it
+ *  serviced
+ */
+class CWakeDrivenSocket
+{
+    public:
+
+    CRawUdpSocket socket;
+    CCountedPulseGenerator pulse;
+    COMCORE::CSocketReadinessWaiter::TRegistrationId registration;
+    UInt64 requestsSeen;
+    UInt32 sent;
+    UInt32 received;
+
+    CWakeDrivenSocket( void ) : socket(), pulse(), registration( 0 ), requestsSeen( 0 ), sent( 0 ), received( 0 ) {}
+
+    bool Open( void )
+    {
+        if ( !socket.Open() )
+            return false;
+        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+        u_long nonBlocking = 1;
+        return 0 == ioctlsocket( socket.descriptor, FIONBIO, &nonBlocking );
+        #else
+        return 0 == fcntl( socket.descriptor, F_SETFL, fcntl( socket.descriptor, F_GETFL, 0 ) | O_NONBLOCK );
+        #endif
+    }
+
+    void Drain( void )
+    {
+        char buffer[ 16 ];
+        while ( recv( socket.descriptor, buffer, (int) sizeof( buffer ), 0 ) > 0 )
+            ++received;
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** A repeatable sequence of numbers below a limit */
+static UInt32
+NextRandom( UInt32& state, UInt32 limit )
+{
+    state = state * 1664525 + 1013904223;
+    return ( state >> 16 ) % limit;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestNoWakeIsLost( void )
+{
+    static const UInt32 NrOfSockets = 32;
+    static const UInt32 RunForMs = 4000;
+    static const UInt32 WakeTimeoutInMs = 2000;
+
+    COMCORE::CSocketReadinessWaiterPtr waiter = COMCORE::CComCoreGlobal::Instance()->GetSocketReadinessWaiter();
+    GUCEF_TESTFW_ASSERT_TRUE( !waiter.IsNULL() );
+    if ( waiter.IsNULL() || !waiter->IsAvailable() )
+        return;
+
+    CRawUdpSocket sender;
+    GUCEF_TESTFW_ASSERT_TRUE( sender.Open() );
+    CWakeDrivenSocket* sockets = GUCEF_NEW CWakeDrivenSocket[ NrOfSockets ];
+    for ( UInt32 i=0; i<NrOfSockets; ++i )
+    {
+        GUCEF_TESTFW_ASSERT_TRUE( sockets[ i ].Open() );
+        sockets[ i ].registration = waiter->Register( (UInt64) sockets[ i ].socket.descriptor, sockets[ i ].pulse.pulseGenerator );
+        GUCEF_TESTFW_ASSERT_TRUE( 0 != sockets[ i ].registration );
+        GUCEF_TESTFW_ASSERT_TRUE( waiter->Arm( sockets[ i ].registration, COMCORE::CSocketReadinessWaiter::ReadinessRead ) );
+    }
+
+    UInt32 random = 1;
+    UInt32 bursts = 0;
+    bool isLost = false;
+    const UInt64 start = MT::PrecisionTickCount();
+    while ( !isLost && ElapsedUs( start, MT::PrecisionTickCount() ) < RunForMs * 1000 )
+    {
+        ++bursts;
+        UInt32 budget = NextRandom( random, 40 );
+        for ( UInt32 i=NextRandom( random, 4 ); i<4; ++i )
+        {
+            CWakeDrivenSocket& target = sockets[ NextRandom( random, NrOfSockets ) ];
+            if ( sender.SendTo( target.socket.port, "x" ) )
+                ++target.sent;
+        }
+
+        // what was sent arrives, with no other pulse than the ones the waiter asks for
+        const UInt64 burstStart = MT::PrecisionTickCount();
+        bool isComplete = false;
+        while ( !isComplete && !isLost )
+        {
+            isComplete = true;
+            for ( UInt32 i=0; i<NrOfSockets; ++i )
+            {
+                CWakeDrivenSocket& socket = sockets[ i ];
+                const UInt64 requests = socket.pulse.Requests();
+                if ( requests != socket.requestsSeen )
+                {
+                    socket.requestsSeen = requests;
+
+                    // a pulse: read, data arrives before and after the arming, arm for what is waited for now
+                    socket.Drain();
+                    if ( budget > 0 && 0 == NextRandom( random, 2 ) && sender.SendTo( socket.socket.port, "x" ) )
+                    {
+                        --budget;
+                        ++socket.sent;
+                    }
+                    if ( 0 == NextRandom( random, 64 ) )
+                    {
+                        waiter->Unregister( socket.registration );
+                        socket.registration = waiter->Register( (UInt64) socket.socket.descriptor, socket.pulse.pulseGenerator );
+                    }
+                    const UInt32 interest = 0 == NextRandom( random, 16 ) ? COMCORE::CSocketReadinessWaiter::ReadinessRead | COMCORE::CSocketReadinessWaiter::ReadinessWrite
+                                                                          : COMCORE::CSocketReadinessWaiter::ReadinessRead;
+                    waiter->Arm( socket.registration, interest );
+                    if ( budget > 0 && 0 == NextRandom( random, 2 ) && sender.SendTo( socket.socket.port, "x" ) )
+                    {
+                        --budget;
+                        ++socket.sent;
+                    }
+                    // at times a second pulse right away, as other causes of pulses give one
+                    if ( 0 == NextRandom( random, 4 ) )
+                    {
+                        socket.Drain();
+                        waiter->Arm( socket.registration, COMCORE::CSocketReadinessWaiter::ReadinessRead );
+                    }
+                }
+                isComplete = isComplete && socket.received == socket.sent;
+            }
+            isLost = !isComplete && ElapsedUs( burstStart, MT::PrecisionTickCount() ) > WakeTimeoutInMs * 1000;
+        }
+    }
+    GUCEF_TESTFW_ASSERT_TRUE( !isLost );
+    GUCEF_TESTFW_ASSERT_TRUE( bursts > 100 );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "socket_readiness: " << bursts << " bursts to " << NrOfSockets << " sockets, each received on the wakes alone" );
+
+    for ( UInt32 i=0; i<NrOfSockets; ++i )
+        waiter->Unregister( sockets[ i ].registration );
+    GUCEF_DELETE []sockets;
+}
+
+/*-------------------------------------------------------------------------*/
+
 #define RUN_READINESS_CASE( name, call )                            \
     GUCEF_TESTFW_TESTCASE( "socket_readiness: " name )              \
     try                                                             \
@@ -1032,6 +1176,7 @@ PerformSocketReadinessTests( void )
     RUN_READINESS_CASE( "udp: a datagram wakes the task at once instead of at its next periodic pulse", TestUdpWakeLatency() );
     RUN_READINESS_CASE( "udp: opened and closed on the owner's thread while its task pulses it", TestUdpOpenCloseWhileTaskPulses() );
     RUN_READINESS_CASE( "tcp: connect, accept and echo between two tasks with the wake", TestTcpWakeLatency() );
+    RUN_READINESS_CASE( "no wake is lost with data at random moments and no periodic pulses", TestNoWakeIsLost() );
     RUN_READINESS_CASE( "idle: the waiter returns from its wait about every 100 ms and wakes nobody", TestIdleWaiter() );
     {
         GUCEF_TESTFW_SUITE_SCOPE( "socket_send" );

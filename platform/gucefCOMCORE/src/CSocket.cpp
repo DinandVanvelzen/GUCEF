@@ -46,6 +46,16 @@
 #define GUCEF_COMCORE_DVSOCKET_H
 #endif /* GUCEF_COMCORE_DVSOCKET_H ? */
 
+#ifndef GUCEF_COMCORE_SOCKETUTILS_H
+#include "socketutils.h"
+#define GUCEF_COMCORE_SOCKETUTILS_H
+#endif /* GUCEF_COMCORE_SOCKETUTILS_H ? */
+
+#ifndef GUCEF_COMCORE_CDNSRESOLVER_H
+#include "gucefCOMCORE_CDnsResolver.h"
+#define GUCEF_COMCORE_CDNSRESOLVER_H
+#endif /* GUCEF_COMCORE_CDNSRESOLVER_H ? */
+
 #ifndef CCOM_H
 #include "CCom.h"		  /* network manager */
 #define CCOM_H
@@ -130,65 +140,54 @@ CSocket::GetSocketID( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+static bool
+CanBindIPv6Socket( const CIPAddress& address )
+{GUCEF_TRACE;
+
+    int errorCode = 0;
+    SOCKET sock = CreateSocketForFamily( AF_INET6, SOCK_DGRAM, errorCode );
+    if ( INVALID_SOCKET == sock )
+        return false;
+
+    TSocketAddress socketAddress;
+    const UInt32 addressSize = ToSocketAddress( address, AF_INET6, socketAddress );
+    const bool isBound = 0 == dvsocket_bind( sock, &socketAddress.generic, (int) addressSize, &errorCode );
+    dvsocket_closesocket( sock, &errorCode );
+    return isBound;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSocket::IsIPv6Available( void )
+{GUCEF_TRACE;
+
+    // the address of every interface: a system can be without a loopback address
+    return CanBindIPv6Socket( CIPAddress::GetAny( CIPAddress::FamilyIPv6 ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CSocket::ConvertToIPAddress( const CORE::CString& destaddrstr ,
                              const UInt16 destport            ,
                              CIPv4Address& resolvedDest         )
 {GUCEF_TRACE;
 
-    if ( CORE::Check_If_IPv4( destaddrstr.C_String() ) )
-    {
-        resolvedDest.SetAddress( inet_addr( destaddrstr.C_String() ) );
-        if ( resolvedDest.GetAddress() == INADDR_NONE ) 
-            return false;
-        resolvedDest.SetPortInHostByteOrder( destport );
-        return true;
-    }
-    else
-    {
-        #if 1
-
-        int errorCode = 0;
-        struct hostent* retval = dvsocket_gethostbyname( destaddrstr.C_String(), &errorCode );
-        if ( retval != GUCEF_NULL )
-        {
-            GUCEF_DEBUG_LOG( 1, CORE::CString( "CSocket::ConvertToIPAddress(): gethostbyname(): full name: " ) + retval->h_name );
-            char* addrStr = inet_ntoa( *( struct ::in_addr*)( retval->h_addr_list[0] ) );
-            Int32 netaddr = inet_addr( addrStr );
-            if ( netaddr >= 0 )
-            {
-                resolvedDest.SetAddress( netaddr );
-                resolvedDest.SetPort( destport );
-                return true;
-            }
-        }
+    CIPAddress::TIPAddressVector addresses;
+    if ( !CDnsResolver::Resolve( destaddrstr, destport, addresses ) )
         return false;
 
-        #else
-
-        /* Alternate method */
-
-        struct addrinfo* info = GUCEF_NULL;
-        CORE::CString portString( CORE::Int32ToString( destport ) );
-        int retval = getaddrinfo( destaddrstr.C_String() ,
-                                  portString.C_String()  ,
-                                  GUCEF_NULL                   ,
-                                  &info                  );
-        if ( retval == 0 )
+    for ( size_t i=0; i<addresses.size(); ++i )
+    {
+        if ( addresses[ i ].IsIPv4() )
         {
-            struct in_addr* addr = (struct in_addr*)info->ai_addr;
-            DEBUGOUTPUTssss( "CSocket::ConvertToIPAddress(): resolved DNS name ", destaddrstr.C_String(), " to ", inet_ntoa( *addr ) );
-            resolvedDest.netaddr = inet_addr( inet_ntoa( *addr ) ); // <- does this actually work ???
-            resolvedDest.port = htons( destport );
+            resolvedDest = addresses[ i ].GetIPv4Address();
+            resolvedDest.SetPortInHostByteOrder( destport );
             return true;
         }
-        #ifdef GUCEF_COMCORE_DEBUG_MODE
-        DEBUGOUTPUTsi( "CSocket::ConvertToIPAddress(): gethostbyname() failed with code ", retval );
-        #endif
-        return false;
-
-        #endif
     }
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
