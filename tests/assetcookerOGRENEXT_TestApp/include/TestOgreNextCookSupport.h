@@ -56,8 +56,9 @@ void UnloadCookTestPlugins( const GUCEF::CORE::CString& groupName );
 /**
  *  Loads OgreNext as an application does: the plugins, a Root with the NULL render system, a window, the HLMS and the particle
  *  plugin of GUCEF. StopTestOgreNext() takes it all down, also after a failure
+ *  @param draws with OpenGL without a display instead of the NULL render system; false when it cannot be used on this system
  */
-bool StartTestOgreNext( const GUCEF::CORE::CString& groupName );
+bool StartTestOgreNext( const GUCEF::CORE::CString& groupName, bool draws = false );
 
 void StopTestOgreNext( const GUCEF::CORE::CString& groupName );
 

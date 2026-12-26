@@ -31,6 +31,8 @@
 #include "OgreRenderSystem.h"
 #include "OgreRenderSystemCapabilities.h"
 #include "OgreCamera.h"
+#include "OgreControllerManager.h"
+#include "OgreSceneManager.h"
 #include "OgreSceneNode.h"
 #include "OgreSubMesh.h"
 #include "OgreRenderQueue.h"
@@ -52,6 +54,16 @@
 #include "pluginglueOGRE_CInstanceCellPartition.h"
 #define GUCEF_PLUGINGLUE_OGRE_CINSTANCECELLPARTITION_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCECELLPARTITION_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H
+#include "pluginglueOGRE_COgreGlobal.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGREGLOBAL_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CWINDSETTINGS_H
+#include "pluginglueOGRE_CWindSettings.h"
+#define GUCEF_PLUGINGLUE_OGRE_CWINDSETTINGS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CWINDSETTINGS_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CSKINNINGLAYOUT_H
 #include "pluginglueOGRE_CSkinningLayout.h"
@@ -85,6 +97,8 @@ const UInt32 CInstancedCellRenderable::MaxMeshTexCoordSets;
 const UInt32 CInstancedCellRenderable::MaxTexCoord;
 const UInt32 CInstancedCellRenderable::NoPaletteBase;
 const Float32 CInstancedCellRenderable::DefaultLodDitherBand = 0.1f;
+const Float32 CInstancedCellRenderable::DefaultLevelMeshDitherBand = 0.8f;
+const UInt32 CInstancedCellRenderable::NoShadowLevel;
 
 namespace {
 
@@ -301,6 +315,17 @@ CInstancedCellRenderable::GetInstanceTexCoord( const Ogre::Mesh& mesh, UInt32& t
         if ( next > first )
             first = next;
     }
+    // the levels that are meshes of their own are drawn with the same instance vertex
+    for ( unsigned short lod=1; lod<mesh.getNumLodLevels(); ++lod )
+    {
+        const Ogre::MeshLodUsage& usage = mesh.getLodLevel( lod );
+        UInt32 ofLevel = 0;
+        if ( !usage.manualName.empty() && usage.manualMesh && usage.manualMesh.get() != &mesh )
+        {
+            GetInstanceTexCoord( *usage.manualMesh, ofLevel );
+            first = std::max( first, ofLevel );
+        }
+    }
     texCoord = first;
     return first <= MaxMeshTexCoordSets;
 }
@@ -319,6 +344,10 @@ CInstancedCellRenderable::CInstancedCellRenderable( const Ogre::String& name )
     , m_isLodWritten()
     , m_parts()
     , m_partsPerLod()
+    , m_shadowParts()
+    , m_shadowLevel( NoShadowLevel )
+    , m_sway( 0.0f )
+    , m_impostorLevel( 0 )
     , m_lodValues()
     , m_localRows()
     , m_worldRows()
@@ -360,9 +389,46 @@ CInstancedCellRenderable::~CInstancedCellRenderable()
     for ( size_t i=0; i<m_parts.size(); ++i )
         delete m_parts[ i ];
     m_parts.clear();
+    for ( size_t i=0; i<m_shadowParts.size(); ++i )
+        delete m_shadowParts[ i ];
+    m_shadowParts.clear();
     for ( size_t i=0; i<m_vertexData.size(); ++i )
         delete m_vertexData[ i ];
     m_vertexData.clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInstancedCellRenderable::AddLevel( Ogre::Mesh& mesh, const TMaterialVector& materials, UInt32 faces, UInt32 slot, TPartVector& parts )
+{GUCEF_TRACE;
+
+    const bool removeBlendData = mesh.hasSkeleton();
+    Ogre::VertexData* shared = GUCEF_NULL;
+    if ( GUCEF_NULL != mesh.sharedVertexData )
+    {
+        unsigned short source = 0;
+        shared = MakeInstancedVertexData( *mesh.sharedVertexData, removeBlendData, m_instanceTexCoord, source );
+        m_vertexData.push_back( shared );
+        m_vertexDataLod.push_back( slot );
+        m_instanceSource.push_back( source );
+    }
+    for ( size_t s=0; s<mesh.getNumSubMeshes(); ++s )
+    {
+        Ogre::SubMesh* subMesh = mesh.getSubMesh( s );
+        Ogre::VertexData* data = shared;
+        if ( !subMesh->useSharedVertices )
+        {
+            unsigned short source = 0;
+            data = MakeInstancedVertexData( *subMesh->vertexData, removeBlendData, m_instanceTexCoord, source );
+            m_vertexData.push_back( data );
+            m_vertexDataLod.push_back( slot );
+            m_instanceSource.push_back( source );
+        }
+        Ogre::IndexData* indexData = 0 == faces ? subMesh->indexData : subMesh->mLodFaceList[ faces - 1 ];
+        materials[ s ]->load();
+        parts.push_back( GUCEF_NEW CPart( *this, materials[ s ], data, indexData, subMesh->operationType, (UInt32) s, slot ) );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -371,6 +437,17 @@ bool
 CInstancedCellRenderable::Initialize( const Ogre::MeshPtr& mesh, const TMaterialVector& materials, const Float32 rowsOfMesh[ 12 ],
                                       const Float32* instanceRows, UInt32 instanceCount, const Float32 boundsMin[ 3 ], const Float32 boundsMax[ 3 ],
                                       Float32 visibleFrom, Float32 visibleTo, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    return Initialize( mesh, materials, TMaterialVectorVector(), NoShadowLevel, rowsOfMesh, instanceRows, instanceCount, boundsMin, boundsMax, visibleFrom, visibleTo, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInstancedCellRenderable::Initialize( const Ogre::MeshPtr& mesh, const TMaterialVector& materials, const TMaterialVectorVector& materialsOfLevels, UInt32 shadowLevel,
+                                      const Float32 rowsOfMesh[ 12 ], const Float32* instanceRows, UInt32 instanceCount, const Float32 boundsMin[ 3 ],
+                                      const Float32 boundsMax[ 3 ], Float32 visibleFrom, Float32 visibleTo, CORE::CString& problem )
 {GUCEF_TRACE;
 
     if ( !m_parts.empty() )
@@ -420,56 +497,61 @@ CInstancedCellRenderable::Initialize( const Ogre::MeshPtr& mesh, const TMaterial
         }
     }
 
-    UInt32 lodCount = mesh->getNumLodLevels() > 0 ? (UInt32) mesh->getNumLodLevels() : 1;
-    // a level that is a mesh of its own has no triangles here: the level before it goes on in its place
-    for ( UInt32 lod=1; lod<lodCount; ++lod )
-        if ( !mesh->getLodLevel( (unsigned short) lod ).manualName.empty() )
-            lodCount = lod;
-    for ( size_t s=0; s<mesh->getNumSubMeshes(); ++s )
+    // the levels that can be drawn: up to the first that is a mesh of its own without materials here, or that a submesh lacks
+    const UInt32 levelCount = mesh->getNumLodLevels() > 0 ? (UInt32) mesh->getNumLodLevels() : 1;
+    GUCEF::vector< Ogre::MeshPtr > levelMeshes( 1, mesh );
+    for ( UInt32 lod=1; lod<levelCount; ++lod )
     {
-        const UInt32 levels = (UInt32) mesh->getSubMesh( s )->mLodFaceList.size() + 1;
-        if ( levels < lodCount )
-            lodCount = levels;
+        const Ogre::MeshLodUsage& usage = mesh->getLodLevel( (unsigned short) lod );
+        if ( usage.manualName.empty() )
+        {
+            bool isComplete = true;
+            for ( size_t s=0; s<mesh->getNumSubMeshes(); ++s )
+                isComplete = isComplete && lod <= (UInt32) mesh->getSubMesh( s )->mLodFaceList.size() && GUCEF_NULL != mesh->getSubMesh( s )->mLodFaceList[ lod - 1 ];
+            if ( !isComplete )
+                break;
+            levelMeshes.push_back( mesh );
+            continue;
+        }
+        const Ogre::MeshPtr& own = usage.manualMesh;
+        if ( lod >= materialsOfLevels.size() || !own || 0 == own->getNumSubMeshes() || materialsOfLevels[ lod ].size() < own->getNumSubMeshes() )
+            break;
+        bool isComplete = true;
+        for ( size_t s=0; s<own->getNumSubMeshes(); ++s )
+        {
+            const Ogre::SubMesh* subMesh = own->getSubMesh( s );
+            isComplete = isComplete && materialsOfLevels[ lod ][ s ] && GUCEF_NULL != ( subMesh->useSharedVertices ? own->sharedVertexData : subMesh->vertexData );
+        }
+        if ( !isComplete )
+            break;
+        levelMeshes.push_back( own );
     }
 
     // per level its own vertex data, so every level has its own instance buffer: the shared vertices once, every other submesh once
-    const bool removeBlendData = mesh->hasSkeleton();
     m_instanceTexCoord = texCoord;
-    m_lodCount = lodCount;
-    for ( UInt32 lod=0; lod<lodCount; ++lod )
+    m_lodCount = (UInt32) levelMeshes.size();
+    for ( UInt32 lod=0; lod<m_lodCount; ++lod )
     {
-        Ogre::VertexData* shared = GUCEF_NULL;
-        if ( GUCEF_NULL != mesh->sharedVertexData )
-        {
-            unsigned short source = 0;
-            shared = MakeInstancedVertexData( *mesh->sharedVertexData, removeBlendData, texCoord, source );
-            m_vertexData.push_back( shared );
-            m_vertexDataLod.push_back( lod );
-            m_instanceSource.push_back( source );
-        }
-        for ( size_t s=0; s<mesh->getNumSubMeshes(); ++s )
-        {
-            Ogre::SubMesh* subMesh = mesh->getSubMesh( s );
-            Ogre::VertexData* data = shared;
-            if ( !subMesh->useSharedVertices )
-            {
-                unsigned short source = 0;
-                data = MakeInstancedVertexData( *subMesh->vertexData, removeBlendData, texCoord, source );
-                m_vertexData.push_back( data );
-                m_vertexDataLod.push_back( lod );
-                m_instanceSource.push_back( source );
-            }
-            Ogre::IndexData* indexData = 0 == lod ? subMesh->indexData : subMesh->mLodFaceList[ lod - 1 ];
-            materials[ s ]->load();
-            m_parts.push_back( GUCEF_NEW CPart( *this, materials[ s ], data, indexData, subMesh->operationType, (UInt32) s, lod ) );
-        }
-        m_partsPerLod.push_back( (UInt32) mesh->getNumSubMeshes() );
+        const bool isOwnMesh = levelMeshes[ lod ] != mesh;
+        AddLevel( *levelMeshes[ lod ], isOwnMesh ? materialsOfLevels[ lod ] : materials, isOwnMesh ? 0 : lod, lod, m_parts );
+        m_partsPerLod.push_back( (UInt32) levelMeshes[ lod ]->getNumSubMeshes() );
         m_lodValues.push_back( 0 == lod ? std::numeric_limits< Float32 >::max() : (Float32) mesh->getLodLevel( (unsigned short) lod ).value );
     }
-    m_lodBuffers.resize( lodCount );
-    m_lodCapacity.assign( lodCount, 0 );
-    m_lodInstances.resize( lodCount );
-    m_isLodWritten.assign( lodCount, false );
+    UInt32 slots = m_lodCount;
+    if ( shadowLevel < m_lodCount )
+    {
+        const bool isOwnMesh = levelMeshes[ shadowLevel ] != mesh;
+        AddLevel( *levelMeshes[ shadowLevel ], isOwnMesh ? materialsOfLevels[ shadowLevel ] : materials, isOwnMesh ? 0 : shadowLevel, slots, m_shadowParts );
+        m_shadowLevel = shadowLevel;
+        ++slots;
+    }
+    m_lodBuffers.resize( slots );
+    m_lodCapacity.assign( slots, 0 );
+    m_lodInstances.resize( slots );
+    m_isLodWritten.assign( slots, false );
+    if ( slots > m_lodCount )
+        for ( UInt32 i=0; i<instanceCount; ++i )
+            m_lodInstances[ m_lodCount ].push_back( i );
 
     // the matrices of the instances with the placement of the mesh in them
     m_localRows.resize( (size_t) instanceCount * MatrixFloats );
@@ -604,7 +686,7 @@ CInstancedCellRenderable::SetInstanceAttribute( const CORE::CString& name, const
         if ( m_attributeNames[ i ] == name )
         {
             m_attributeValues[ i ] = values;
-            m_isLodWritten.assign( m_lodCount, false );
+            m_isLodWritten.assign( m_lodInstances.size(), false );
             texCoord = m_instanceTexCoord + 3 + (UInt32) i;
             return true;
         }
@@ -676,7 +758,7 @@ CInstancedCellRenderable::UpdateLayout( void )
     // the instance vertex grows or shrinks: every buffer is made again at the next draw
     for ( size_t v=0; v<m_vertexData.size(); ++v )
         DeclareInstanceElements( *m_vertexData[ v ], (unsigned short) m_instanceSource[ v ], m_instanceTexCoord, (UInt32) m_attributeNames.size() );
-    for ( UInt32 lod=0; lod<m_lodCount; ++lod )
+    for ( size_t lod=0; lod<m_lodBuffers.size(); ++lod )
     {
         m_lodBuffers[ lod ].reset();
         m_lodCapacity[ lod ] = 0;
@@ -718,7 +800,7 @@ CInstancedCellRenderable::GetLodInstanceCounts( TUInt32Vector& counts ) const
 {GUCEF_TRACE;
 
     counts.clear();
-    for ( size_t lod=0; lod<m_lodInstances.size(); ++lod )
+    for ( size_t lod=0; lod<m_lodCount; ++lod )
         counts.push_back( (UInt32) m_lodInstances[ lod ].size() );
 }
 
@@ -867,7 +949,7 @@ CInstancedCellRenderable::UpdateWorldRows( void )
         CInstanceCellPartition::MultiplyRows( world, &m_localRows[ (size_t) i * MatrixFloats ], &m_worldRows[ (size_t) i * MatrixFloats ] );
     memcpy( m_lastWorld, world, sizeof( world ) );
     m_isWorldKnown = true;
-    m_isLodWritten.assign( m_lodCount, false );
+    m_isLodWritten.assign( m_lodInstances.size(), false );
     m_isBinned = false;
     return true;
 }
@@ -1030,6 +1112,77 @@ CInstancedCellRenderable::UpdatePartParameters( void )
         m_parts[ i ]->setCustomParameter( CTransformSubRenderState::RangeParameterIndex, range );
         m_parts[ i ]->setCustomParameter( CTransformSubRenderState::LodParameterIndex, region );
     }
+    for ( size_t i=0; i<m_shadowParts.size(); ++i )
+    {
+        m_shadowParts[ i ]->setCustomParameter( CTransformSubRenderState::RangeParameterIndex, range );
+        m_shadowParts[ i ]->setCustomParameter( CTransformSubRenderState::LodParameterIndex, Ogre::Vector4( 0.0f, 0.0f, 0.0f, 0.0f ) );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInstancedCellRenderable::SetSway( Float32 way, UInt32 impostorLevel )
+{GUCEF_TRACE;
+
+    m_sway = way > 0.0f ? way : 0.0f;
+    m_impostorLevel = impostorLevel;
+    if ( !m_mesh )
+        return;
+    const Ogre::AxisAlignedBox& box = m_mesh->getBounds();
+    const Float32 foot = box.isFinite() ? (Float32) box.getMinimum().y : 0.0f;
+    const Float32 height = box.isFinite() ? (Float32) box.getSize().y : 0.0f;
+    for ( size_t i=0; i<m_parts.size(); ++i )
+        m_parts[ i ]->setCustomParameter( CTransformSubRenderState::SwayShapeParameterIndex,
+                                          Ogre::Vector4( foot, height, m_sway, m_parts[ i ]->GetLod() == impostorLevel ? 1.0f : 0.0f ) );
+    for ( size_t i=0; i<m_shadowParts.size(); ++i )
+        m_shadowParts[ i ]->setCustomParameter( CTransformSubRenderState::SwayShapeParameterIndex, Ogre::Vector4( foot, height, m_sway, 0.0f ) );
+    UpdateWind();
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CInstancedCellRenderable::GetSway( void ) const
+{GUCEF_TRACE;
+
+    return m_sway;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CInstancedCellRenderable::UpdateWind( void )
+{GUCEF_TRACE;
+
+    if ( !( m_sway > 0.0f ) )
+        return;
+    const CWindSettings& settings = COgreGlobal::Instance()->GetWindSettings();
+    const Ogre::Real elapsed = Ogre::ControllerManager::getSingleton().getElapsedTime();
+    const MATH::TFloat32Vector3D& direction = settings.GetDirection();
+    const Ogre::Vector4 wind( direction.x, direction.z, settings.GetStrength(), elapsed * settings.GetSpeed() );
+    for ( size_t i=0; i<m_parts.size(); ++i )
+        m_parts[ i ]->setCustomParameter( CTransformSubRenderState::SwayWindParameterIndex, wind );
+    for ( size_t i=0; i<m_shadowParts.size(); ++i )
+        m_shadowParts[ i ]->setCustomParameter( CTransformSubRenderState::SwayWindParameterIndex, wind );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CInstancedCellRenderable::GetShadowLevel( void ) const
+{GUCEF_TRACE;
+
+    return m_shadowLevel;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CInstancedCellRenderable::IsDrawingShadows( void ) const
+{GUCEF_TRACE;
+
+    return !m_shadowParts.empty() && GUCEF_NULL != mManager && Ogre::SceneManager::IRS_RENDER_TO_TEXTURE == mManager->_getCurrentRenderStage();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1047,7 +1200,10 @@ CInstancedCellRenderable::_notifyCurrentCamera( Ogre::Camera* camera )
     if ( !m_inRange )
         return;
     UpdateWorldRows();
-    ChooseLods( *camera );
+    UpdateWind();
+    // the shadow level is the same for every instance and camera
+    if ( !IsDrawingShadows() )
+        ChooseLods( *camera );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1067,8 +1223,12 @@ CInstancedCellRenderable::WriteInstanceBuffers( void )
 
     UpdateWorldRows();
     const UInt32 floats = GetInstanceFloatCount();
-    for ( UInt32 lod=0; lod<m_lodCount; ++lod )
+    const bool isForShadows = IsDrawingShadows();
+    for ( UInt32 lod=0; lod<(UInt32) m_lodInstances.size(); ++lod )
     {
+        // the buffer of the shadow level is written when shadows are drawn, those of the camera when it draws
+        if ( ( lod >= m_lodCount ) != isForShadows )
+            continue;
         const TUInt32Vector& instances = m_lodInstances[ lod ];
         if ( m_isLodWritten[ lod ] || instances.empty() )
             continue;
@@ -1112,6 +1272,18 @@ CInstancedCellRenderable::_updateRenderQueue( Ogre::RenderQueue* queue )
         return;
 
     WriteInstanceBuffers();
+    if ( IsDrawingShadows() )
+    {
+        for ( size_t i=0; i<m_shadowParts.size(); ++i )
+        {
+            m_shadowParts[ i ]->SetInstanceCount( m_instanceCount );
+            if ( mRenderQueueIDSet )
+                queue->addRenderable( m_shadowParts[ i ], mRenderQueueID, mRenderQueuePriority );
+            else
+                queue->addRenderable( m_shadowParts[ i ] );
+        }
+        return;
+    }
     size_t first = 0;
     for ( UInt32 lod=0; lod<m_lodCount && lod<m_partsPerLod.size(); ++lod )
     {
@@ -1139,6 +1311,8 @@ CInstancedCellRenderable::visitRenderables( Ogre::Renderable::Visitor* visitor, 
 
     for ( size_t i=0; i<m_parts.size(); ++i )
         visitor->visit( m_parts[ i ], static_cast< Ogre::ushort >( m_parts[ i ]->GetLod() ), false );
+    for ( size_t i=0; i<m_shadowParts.size(); ++i )
+        visitor->visit( m_shadowParts[ i ], static_cast< Ogre::ushort >( m_shadowLevel ), false );
 }
 
 /*-------------------------------------------------------------------------//

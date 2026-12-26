@@ -1,0 +1,69 @@
+<ModuleInfoEntry>
+    <Module Name="OgreNextPackRender_TestApp" Type="Executable" Platform="mswin;linux" Tags="test">
+        <Dependencies>
+            <Dependency Name="gucefTestHeaders" />
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefMATERIAL" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefSFX" />
+            <Dependency Name="gucefANIMATION" />
+            <Dependency Name="AssetConverterLib" />
+            <Dependency Name="pluginglueOGRECOMMON" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="OgreNextHlmsPbs" />
+            <Dependency Name="OgreNextHlmsUnlit" />
+            <Dependency Name="OgreNextSceneFormat" />
+            <Dependency Name="animpluginOGRENEXT" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefVFS" />
+            <Dependency Name="gucefIMAGE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefMATERIAL" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefSFX" />
+            <Dependency Name="gucefANIMATION" />
+            <Dependency Name="AssetConverterLib" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="OgreNextHlmsPbs" />
+            <Dependency Name="OgreNextHlmsUnlit" />
+            <Dependency Name="OgreNextSceneFormat" />
+            <Dependency Name="animpluginOGRENEXT" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_OGRENEXTPACKRENDER_TESTAPP_BUILD_MODULE" />
+            <Define String="Ogre=OgreNext" />
+        </Preprocessor>
+        <Compiler MinCppStandard="14" />
+        <RuntimeDependencies>
+            <RuntimeDependency Name="dstorepluginJSONPARSER" />
+            <RuntimeDependency Name="codecspluginZLIB" />
+            <RuntimeDependency Name="codecspluginZSTD" />
+            <RuntimeDependency Name="codecspluginMONOCYPHER" />
+            <RuntimeDependency Name="vfspluginGUPPACK" />
+            <RuntimeDependency Name="imgpluginFreeImage" />
+            <RuntimeDependency Name="imgcompresspluginSQUISH" />
+            <RuntimeDependency Name="imgcompresspluginBC7ENC" />
+            <RuntimeDependency Name="audiocodecpluginOGG" />
+            <RuntimeDependency Name="assetpluginGLTF" />
+            <RuntimeDependency Name="assetcookerOGRENEXT" />
+            <RuntimeDependency Name="OgreNextRenderSystem_GL3Plus" />
+            <RuntimeDependency Name="OgreNextPlugin_GucefVFS" />
+            <RuntimeDependency Name="OgreNextPlugin_ParticleFX" />
+            <RuntimeDependency Name="OgreNextPlugin_GucefParticleFX" />
+            <RuntimeDependency Name="OgreNextCodec_GucefIMAGE" />
+        </RuntimeDependencies>
+    </Module>
+</ModuleInfoEntry>

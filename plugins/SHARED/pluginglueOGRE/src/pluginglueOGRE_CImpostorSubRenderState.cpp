@@ -80,7 +80,7 @@ const int NormalColumnContent = Ogre::RTShader::Parameter::SPC_CUSTOM_CONTENT_BE
 
 /** A texture unit of 'pass' for the texture 'name': clamped, trilinear (the program selects the level, see GUCEF_Impostor_Level) */
 void
-AddUnit( Ogre::Pass& pass, const CORE::CString& name )
+AddUnit( Ogre::Pass& pass, const CORE::CString& name, bool isGamma )
 {GUCEF_TRACE;
 
     Ogre::SamplerPtr sampler = Ogre::TextureManager::getSingleton().createSampler();
@@ -88,6 +88,7 @@ AddUnit( Ogre::Pass& pass, const CORE::CString& name )
     sampler->setFiltering( Ogre::FO_LINEAR, Ogre::FO_LINEAR, Ogre::FO_LINEAR );
     Ogre::TextureUnitState* unit = pass.createTextureUnitState();
     unit->setTextureName( name.C_String() );
+    unit->setHardwareGammaEnabled( isGamma );
     unit->setSampler( sampler );
 }
 
@@ -293,9 +294,10 @@ CImpostorSubRenderState::preAddToRenderState( const Ogre::RTShader::RenderState*
         m_instanceTexCoord = transform->GetInstanceTexCoord();
 
     m_firstUnit = (Int32) dstPass->getNumTextureUnitStates();
-    AddUnit( *dstPass, m_definition.GetAlbedoAlphaTexture() );
+    // the Cook Torrance lighting works with linear colours and encodes its result, the others take the colours as they are
+    AddUnit( *dstPass, m_definition.GetAlbedoAlphaTexture(), m_isLit && GUCEF_NULL != renderState->getSubRenderState( Ogre::RTShader::SRS_COOK_TORRANCE_LIGHTING ) );
     if ( m_isLit )
-        AddUnit( *dstPass, m_definition.GetNormalDepthTexture() );
+        AddUnit( *dstPass, m_definition.GetNormalDepthTexture(), false );
     return true;
 }
 

@@ -74,6 +74,7 @@
 #include "TestOgreNextHlmsPbs.h"
 #include "TestOgreNextHlmsExtension.h"
 #include "TestOgreNextImpostors.h"
+#include "TestOgreNextLevelFade.h"
 #include "TestOgreNextIndirectLight.h"
 #include "TestOgreNextIndirectPass.h"
 #include "TestOgreNextMaterialGraphs.h"
@@ -180,6 +181,7 @@ GUCEF_OSMAIN_BEGIN
         PerformOgreNextSkyTests();
         PerformOgreNextSceneContentTests();
         PerformOgreNextImpostorTests();
+        PerformOgreNextLevelFadeTests();
         PerformOgreNextVirtualTextureTests();
         PerformOgreNextDynamicMeshTests();
         PerformOgreNextScreenWarpTests();

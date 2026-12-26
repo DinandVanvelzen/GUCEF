@@ -515,6 +515,7 @@ CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& levelNodes, 
     cooked.mesh = mesh;
     cooked.skin = skin;
     cooked.restWeightsBaked = false;
+    cooked.shadowLevel = 0;
     const size_t cookedIndex = m_meshes.size();
     m_meshes.push_back( cooked );       // a mesh that fails keeps an empty name: it is not tried again
 
@@ -559,12 +560,15 @@ CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& levelNodes, 
     if ( hystereses > 0 )
         m_report.AddSkipped( sourceName, meshName, "the hysteresis of " + CORE::UInt32ToString( hystereses ) + " level(s) of detail is not cooked: OgreNext switches the levels in its culling, without a place for it" );
 
+    // the levels of a tree have other materials and fade into each other, which the levels in a mesh cannot
+    const bool isTree = skin < 0 && !levelMeshes.empty() && GUCEF_NULL != m_impostor && m_impostor->IsTree( mesh );
+
     const TMeshNameMap::const_iterator reserved = skin < 0 ? m_particleMeshes.find( mesh ) : m_particleMeshes.end();
     const CORE::CString name = reserved != m_particleMeshes.end() ? (*reserved).second : MakeMeshFileName( mesh );
     CMeshCooker cooker( m_environment, scene, *m_plans, m_report );
     cooker.SetProfile( m_settings.profile );
     const Float32 lodBias = m_settings.profile.lodBias;
-    if ( !levelMeshes.empty() && levelProblem.IsNULLOrEmpty() )
+    if ( !levelMeshes.empty() && levelProblem.IsNULLOrEmpty() && !isTree )
     {
         cooker.SetAuthoredLevels( levelMeshes, shownLevels, lodBias );
     }
@@ -603,7 +607,7 @@ CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& levelNodes, 
     // levels that cannot be in the mesh are meshes of their own, for an application that switches them
     if ( levelProblem.IsNULLOrEmpty() )
         levelProblem = cooker.GetLevelProblem();
-    if ( !levelMeshes.empty() && !levelProblem.IsNULLOrEmpty() )
+    if ( !levelMeshes.empty() && ( isTree || !levelProblem.IsNULLOrEmpty() ) )
     {
         for ( size_t l=0; l<levelMeshes.size(); ++l )
         {
@@ -614,7 +618,13 @@ CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& levelNodes, 
             m_meshes[ cookedIndex ].levelMeshes.push_back( shownLevels[ l ] );
             references.push_back( m_meshes[ level ].name );
         }
-        m_report.AddApproximation( sourceName, meshName, "the authored levels of detail are not in the mesh: " + levelProblem + ". They are meshes of their own that the .scene.gucef.json lists for the node; OgreNext does not switch them by itself" );
+        if ( isTree )
+        {
+            m_meshes[ cookedIndex ].shadowLevel = m_meshes[ cookedIndex ].levelMeshes.empty() ? 0 : 1;
+            m_report.AddInfo( sourceName, meshName, CORE::UInt32ToString( (UInt32) levelMeshes.size() ) + " level(s) of the tree are meshes of their own, which COgreNextSceneExtras of pluginglueOGRENEXT fades into each other" );
+        }
+        else
+            m_report.AddApproximation( sourceName, meshName, "the authored levels of detail are not in the mesh: " + levelProblem + ". They are meshes of their own that the .scene.gucef.json lists for the node; OgreNext does not switch them by itself" );
     }
     // no level for the meshes that are a level of another mesh or that only instances show, nor for skinned meshes
     if ( skin < 0 && !users.empty() && !m_lodPlan.IsSecondaryMesh( mesh ) )
@@ -638,11 +648,12 @@ CAssetCook::PrepareImpostors( void )
         m_report.AddWarning( COgreNextCooker::TargetName, m_names.GetAssetStem(), "the impostor settings of the LOD rules are refused: " + problem + ": no impostors are made" );
         settings.enabled = false;
     }
-    if ( settings.enabled && m_lodPlan.IsDisabled() )
+    if ( settings.enabled && !settings.isForTreesOnly && m_lodPlan.IsDisabled() )
     {
         m_report.AddSkipped( COgreNextCooker::TargetName, m_names.GetAssetStem(), "LOD policy none: no impostors are made" );
         settings.enabled = false;
     }
+    settings.enabled = settings.enabled && !m_lodPlan.IsDisabled();
     m_impostor->SetSettings( settings );
     m_impostor->SetCodec( GetDataCodec() );
     m_impostor->SetFileSink( &CAssetCook::WriteDataFile, this );
@@ -655,7 +666,7 @@ void
 CAssetCook::CookImpostor( const CMeshCooker& cooker, SCookedMesh& cooked, CORE::CString::StringVector& references )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == m_impostor || !m_impostor->GetSettings().enabled )
+    if ( GUCEF_NULL == m_impostor || !m_impostor->IsWanted( cooked.mesh ) )
         return;
     CORE::CString impostorMesh;
     const CImpostorCook::EOutcome outcome = m_impostor->Cook( cooked.mesh, cooked.name, impostorMesh );
@@ -929,7 +940,7 @@ CAssetCook::CookParticlesAndSounds( const CORE::CDataNode& sidecar, CSceneExtras
     // the sounds of the asset: the cooked audio files with an audio effect each, and a special effect that plays them with the visual effect
     ASSETCONVERTER::CAssetAudioEffect::TAudioEffectVector audioEffects;
     ASSETCONVERTER::CAssetSoundEmitter::TSoundEmitterVector soundEmitters;
-    if ( !ASSETCONVERTER::CConversionSidecar::ReadAudioEffects( sidecar, audioEffects ) ||
+    if ( !ASSETCONVERTER::CConversionSidecar::ReadAudioEffects( sidecar, audioEffects, ASSETCONVERTER::CConversionSidecar::GetIntermediateDir( m_asset.sidecarFile, m_asset.assetPath ) ) ||
          !ASSETCONVERTER::CConversionSidecar::ReadSoundEmitters( sidecar, soundEmitters ) )
         m_report.AddWarning( sourceName, stem, "an audio effect or sound emitter of the sidecar cannot be read" );
     if ( !audioEffects.empty() )
@@ -1507,7 +1518,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             continue;
         format.SetItem( (UInt32) n, cooked.name, skin >= 0 );
         if ( !cooked.levelMeshes.empty() )
-            extras.SetLevelMeshes( (UInt32) n, cooked.levelMeshes, m_settings.profile.lodBias );
+            extras.SetLevelMeshes( (UInt32) n, cooked.levelMeshes, m_settings.profile.lodBias, cooked.shadowLevel );
         if ( !cooked.morphTargets.empty() )
         {
             GUCEF::vector< Float32 > restWeights( cooked.morphTargets.size(), 0.0f );

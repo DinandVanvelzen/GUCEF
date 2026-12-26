@@ -86,7 +86,9 @@ The settings are those of the cook profile (`CCookProfile` of `AssetConverterLib
 ## Static objects
 
 Nodes that stand still and show the same mesh with the same materials and flags become one instance batch (`.gupinst`) when there
-are at least `staticInstanceMinimum` of them (cook setting, 8). 0 turns this off.
+are at least `staticInstanceMinimum` of them (cook setting, 8). 0 turns this off. A tree is always in a batch, however few there
+are: the batch fades between the cards, the cluster cards and the impostor, bends them alike in the wind and casts one shadow for all
+levels, which an entity of Ogre cannot.
 
 - The nodes stay in the scene file, without their entities: code that looks for an entity by name does not find it.
 - `CSceneLoaderHooks` of `pluginglueOGRE` makes the batches, or entities where the hardware has no instancing. The scene loader of

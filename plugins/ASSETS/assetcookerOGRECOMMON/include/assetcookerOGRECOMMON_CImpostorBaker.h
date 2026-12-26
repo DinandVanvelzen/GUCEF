@@ -112,7 +112,7 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CImpostorBaker
         UInt32 atlasSize;                   /**< texels per side of both atlases: a multiple of the frames per side */
         SFX::CImpostorMath::TMapping mapping;
         UInt32 dilation;                    /**< the number of texels that colour reaches into the uncovered area */
-        bool hasSphere;                     /**< centre and radius are given, else the bounding sphere of the box of the mesh is used */
+        bool hasSphere;                     /**< centre and radius are given, else the sphere around the middle of the box that has all vertices is used */
         SFX::CImpostorMath::TVector3 centre;
         Float32 radius;
 

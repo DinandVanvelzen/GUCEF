@@ -54,7 +54,7 @@ namespace OGRENEXT {
 
 namespace {
 
-const UInt32 PassVectorCount = 11;
+const UInt32 PassVectorCount = 12;
 
 }
 
@@ -73,6 +73,9 @@ COgreNextGraphPassData::COgreNextGraphPassData( void )
 {GUCEF_TRACE;
 
     m_time[ 0 ] = m_time[ 1 ] = m_time[ 2 ] = 0.0f;
+    m_wind[ 0 ] = 1.0f;
+    m_wind[ 1 ] = m_wind[ 2 ] = 0.0f;
+    m_wind[ 3 ] = 1.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -111,6 +114,22 @@ COgreNextGraphPassData::SetSun( const Ogre::Vector3& direction, const Ogre::Vect
 
     m_sunDirection = direction;
     m_sunIlluminance = illuminance;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextGraphPassData::SetWind( const Ogre::Vector3& direction, Float32 strength, Float32 speed )
+{GUCEF_TRACE;
+
+    Ogre::Vector2 level( direction.x, direction.z );
+    if ( level.normalise() > 0.0f )
+    {
+        m_wind[ 0 ] = (Float32) level.x;
+        m_wind[ 1 ] = (Float32) level.y;
+    }
+    m_wind[ 2 ] = strength;
+    m_wind[ 3 ] = speed;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -187,6 +206,8 @@ COgreNextGraphPassData::WritePassData( const Ogre::CompositorShadowNode*, bool, 
     data[ 41 ] = (Float32) m_sunIlluminance.y;
     data[ 42 ] = (Float32) m_sunIlluminance.z;
     data[ 43 ] = 0.0f;
+    for ( UInt32 w=0; w<4; ++w )
+        data[ 44+w ] = m_wind[ w ];
 }
 
 /*-------------------------------------------------------------------------//

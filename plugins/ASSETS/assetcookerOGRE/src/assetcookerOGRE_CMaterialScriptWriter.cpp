@@ -859,6 +859,18 @@ CMaterialScriptWriter::AddSkinnedMaterial( const CORE::CString& materialName, co
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CMaterialScriptWriter::IsMatteCutOut( const ASSETCONVERTER::CAssetMaterial& material )
+{GUCEF_TRACE;
+
+    if ( ASSETCONVERTER::ALPHAMODE_MASK != material.alphaMode || material.unlit )
+        return false;
+    const CORE::CDataNode* specular = material.extensions.FindChild( "KHR_materials_specular" );
+    return GUCEF_NULL != specular && 0.0f == specular->GetAttributeValueOrChildValueByName( "specularFactor" ).AsFloat32( 1.0f );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material )
 {GUCEF_TRACE;
@@ -877,7 +889,7 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
     while ( e != material.extensions.ConstEnd() && !isSurfaceGraph )
     {
         const CORE::CString extension = (*e)->GetName();
-        bool handled = false;
+        bool handled = extension == "KHR_materials_specular" && IsMatteCutOut( material );
         for ( UInt32 i=0; GUCEF_NULL != HandledExtensions[ i ] && !handled; ++i )
             handled = extension == HandledExtensions[ i ];
         if ( !handled && !extension.IsNULLOrEmpty() )
@@ -924,6 +936,7 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
     }
 
     const bool isDecal = ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL == material.domain;
+    const bool isMatte = IsMatteCutOut( material );
     bool isUnlit = material.unlit;
     if ( isDecal )
         WriteDecalPass( material, isUnlit );
@@ -949,7 +962,7 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
     }
     else
     if ( !isUnlit )
-        Line( 3, "specular " + FormatNumber( ForPassColour( material.roughnessFactor ) ) + " " + FormatNumber( ForPassColour( material.metallicFactor ) ) + " 0 1 0" );
+        Line( 3, "specular " + FormatNumber( ForPassColour( isMatte ? 1.0f : material.roughnessFactor ) ) + " " + FormatNumber( ForPassColour( isMatte ? 0.0f : material.metallicFactor ) ) + " 0 1 0" );
 
     const bool isPlain = isUnlit || isBasic;
     if ( isBasic && !isUnlit && ( IsPicture( material.normalTexture ) || IsPicture( material.metallicRoughnessTexture ) || IsPicture( material.occlusionTexture ) || IsPicture( material.emissiveTexture ) ) )
@@ -1023,7 +1036,7 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
         WriteTextureUnit( "Emissive", emissiveTexture, material.emissiveTexture, true, "colour_op add", material.name );
     bool occlusion = false;
     ASSETCONVERTER::CAssetTextureReference metalRoughnessReference;
-    const CORE::CString metalRoughness = isPlain ? CORE::CString::Empty : GetMetalRoughness( material, occlusion, metalRoughnessReference );
+    const CORE::CString metalRoughness = isPlain || isMatte ? CORE::CString::Empty : GetMetalRoughness( material, occlusion, metalRoughnessReference );
     // the stage reads a texture that it only has the name of with the first UV set, repeated
     const bool isMetalRoughnessUnit = !metalRoughness.IsNULLOrEmpty() && ( 0 != metalRoughnessReference.texCoord || metalRoughnessReference.hasTransform ||
         IMAGE::WRAPMODE_REPEAT != m_scene.textures[ metalRoughnessReference.textureIndex ].wrapS || IMAGE::WRAPMODE_REPEAT != m_scene.textures[ metalRoughnessReference.textureIndex ].wrapT );
@@ -1051,6 +1064,8 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
                 Line( 4, "lighting_stage metal_roughness" );
             else
                 Line( 4, "lighting_stage metal_roughness " + ( isMetalRoughnessUnit ? CORE::CString( "texture_unit MetalRoughness" ) : "texture " + Quote( metalRoughness ) ) + ( occlusion ? " occlusion" : "" ) );
+            if ( material.doubleSided )
+                Line( 4, "gucef_two_sided on" );
             if ( !emissiveTexture.IsNULLOrEmpty() )
             {
                 // the texels times the emissive colour of the pass, which is the factor and the strength of the material
@@ -1077,7 +1092,7 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
     if ( NeedsCaster( material, graph ) )
         AddCaster( materialName, material, graph );
     if ( !isDecal )
-        AddFactors( materialName, material, !isPlain && metalRoughness.IsNULLOrEmpty(), !isUnlit && ( !IsPicture( material.emissiveTexture ) || !emissiveTexture.IsNULLOrEmpty() ) );
+        AddFactors( materialName, material, !isPlain && !isMatte && metalRoughness.IsNULLOrEmpty(), !isUnlit && ( !IsPicture( material.emissiveTexture ) || !emissiveTexture.IsNULLOrEmpty() ) );
 }
 
 /*-------------------------------------------------------------------------*/

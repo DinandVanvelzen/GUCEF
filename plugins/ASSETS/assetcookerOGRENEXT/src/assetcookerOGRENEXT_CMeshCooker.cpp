@@ -908,7 +908,7 @@ CMeshCooker::Save( const CORE::CString& vfsPath ) const
         else
         {
             Ogre::v1::MeshSerializer serializer;
-            serializer.exportMesh( m_v1Mesh.get(), file.OpenStream( vfsPath ), Ogre::v1::MESH_VERSION_1_10, Ogre::Serializer::ENDIAN_LITTLE );
+            serializer.exportMesh( m_v1Mesh.get(), file.OpenStream( vfsPath ), Ogre::v1::MESH_VERSION_LATEST, Ogre::Serializer::ENDIAN_LITTLE );
         }
     }
     catch ( const Ogre::Exception& e )

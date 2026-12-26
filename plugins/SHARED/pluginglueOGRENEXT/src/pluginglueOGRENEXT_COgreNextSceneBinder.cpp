@@ -390,6 +390,7 @@ COgreNextSceneBinder::SetWind( COgreNextHlmsPbs& hlms, const Ogre::Vector3& dire
     materials.SetCollectionValue( WindCollection, "speed", &speed, 1 );
     materials.SetCollectionValue( WindCollection, "minGust", &minGust, 1 );
     materials.SetCollectionValue( WindCollection, "maxGust", &maxGust, 1 );
+    hlms.GetGraphPassData().SetWind( direction, strength, speed );
     // the sources have one speed, which is also that of the gusts
     materials.SetCollectionValue( WindCollection, "gustFrequency", &speed, 1 );
 }

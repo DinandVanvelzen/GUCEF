@@ -87,9 +87,12 @@ CImpostorCook::MakeMaterialScript( const CORE::CString& materialName, const CORE
         text += "            scene_blend alpha_blend\n            depth_write off\n";
     if ( !lit )
         text += "            lighting off\n";
+    else
+        // the roughness, the metalness: the lighting that the cooked materials have, without a shine
+        text += "            specular 1 0 0 1 0\n";
     text += "            rtshader_system\n            {\n";
     if ( lit )
-        text += "                lighting_stage per_pixel\n";
+        text += "                lighting_stage metal_roughness\n";
     text += "                gucef_impostor definition \"" + definitionResource + "\"\n            }\n        }\n    }\n}\n";
     return text;
 }

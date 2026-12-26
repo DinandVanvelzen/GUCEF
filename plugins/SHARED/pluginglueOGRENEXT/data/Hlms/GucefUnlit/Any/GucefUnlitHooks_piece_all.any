@@ -21,6 +21,7 @@
 		float4 gucefGraphViewport;
 		float4 gucefGraphSun;			// the direction to the sun
 		float4 gucefGraphSunIlluminance;
+		float4 gucefGraphWind;
 		float4 gucefUnlitInvProj0;		// the rows of the inverse of the projection
 		float4 gucefUnlitInvProj1;
 		float4 gucefUnlitInvProj2;

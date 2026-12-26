@@ -79,8 +79,13 @@ namespace OGRE {
  *  CTransformSubRenderState::LodParameterIndex of every renderable has the region of its level, by which the GPU draws
  *  each instance in exactly its level. With a dither band (SetLodDitherBand(), the materials need 'lod_dither') the
  *  instances in the band above a level boundary are drawn in both levels with complementary dither patterns. Other
- *  strategies and cameras get one level per cell: that of the mesh strategy at the centre of the cell. A level that is a mesh of its
- *  own (a manual level, an impostor) is not drawn: the last level before it goes on in its place.
+ *  strategies and cameras get one level per cell: that of the mesh strategy at the centre of the cell.
+ *
+ *  A level that is a mesh of its own (a manual level: another shape with other materials, an impostor) is drawn like the
+ *  others when Initialize() gets its materials; without them the last level before it goes on in its place. An object with a
+ *  shadow level casts the shadow of that one level for every instance, whatever level the camera sees, so a shadow does not
+ *  change with the level and an impostor casts none. SetSway() bends the instances in the wind of CWindSettings, every level
+ *  alike (the materials need 'sway').
  *
  *  Skinning: the blend data of Ogre's own skeletal animation is not drawn. A mesh with the vertex layout of GUCEF_Skinning
  *  (CSkinningLayout::HasLayout()) keeps its blend data and has the slot of the first matrix of the palette block of the
@@ -99,6 +104,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstancedCellRenderable : public Ogre::M
     public:
 
     typedef GUCEF::vector< Ogre::MaterialPtr > TMaterialVector;
+    typedef GUCEF::vector< TMaterialVector > TMaterialVectorVector;
     typedef GUCEF::vector< Float32 > TFloatVector;
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
 
@@ -119,9 +125,15 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstancedCellRenderable : public Ogre::M
     /** The dither band that CInstanceBatchBuilder gives a batch with a dithered level of detail crossfade: 10 percent of a level value */
     static const Float32 DefaultLodDitherBand;
 
+    /** The dither band that CInstanceBatchBuilder gives a mesh with levels that are meshes of their own: 80 percent of a level value, a third of the distance */
+    static const Float32 DefaultLevelMeshDitherBand;
+
+    /** The shadow level of an object whose shadows have the levels of the camera */
+    static const UInt32 NoShadowLevel = 0xFFFFFFFF;
+
     /**
      *  The texture coordinate index at which the matrix of an instance is, for a mesh: the first one that is free in every
-     *  vertex data of the mesh, at least 1 (the shader stage reads 0 as 'not instanced'). False when the mesh has so many that three do not fit.
+     *  vertex data of the mesh and of its levels that are meshes of their own, at least 1 (the shader stage reads 0 as 'not instanced'). False when the mesh has so many that three do not fit.
      */
     static bool GetInstanceTexCoord( const Ogre::Mesh& mesh, UInt32& texCoord );
 
@@ -139,6 +151,26 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstancedCellRenderable : public Ogre::M
     bool Initialize( const Ogre::MeshPtr& mesh, const TMaterialVector& materials, const Float32 rowsOfMesh[ 12 ],
                      const Float32* instanceRows, UInt32 instanceCount, const Float32 boundsMin[ 3 ], const Float32 boundsMax[ 3 ],
                      Float32 visibleFrom, Float32 visibleTo, CORE::CString& problem );
+
+    /**
+     *  The same with levels that are meshes of their own: 'materialsOfLevels' has per level of the mesh the materials of the
+     *  submeshes of that level mesh (an entry for a level in the mesh itself is not read). 'shadowLevel' is the level every
+     *  instance casts its shadow with (NoShadowLevel: the level the camera sees).
+     */
+    bool Initialize( const Ogre::MeshPtr& mesh, const TMaterialVector& materials, const TMaterialVectorVector& materialsOfLevels, UInt32 shadowLevel,
+                     const Float32 rowsOfMesh[ 12 ], const Float32* instanceRows, UInt32 instanceCount, const Float32 boundsMin[ 3 ],
+                     const Float32 boundsMax[ 3 ], Float32 visibleFrom, Float32 visibleTo, CORE::CString& problem );
+
+    /** The level every instance casts its shadow with; NoShadowLevel when shadows have the levels of the camera */
+    UInt32 GetShadowLevel( void ) const;
+
+    /**
+     *  Bends the instances in the wind of CWindSettings: 'way' is how far the top goes in a wind of strength 1, as a part of
+     *  its height; 0 (the default): not. 'impostorLevel' is the level whose mesh is a square that faces the camera
+     *  (GetLodCount(): none).
+     */
+    void SetSway( Float32 way, UInt32 impostorLevel );
+    Float32 GetSway( void ) const;
 
     UInt32 GetInstanceCount( void ) const;
 
@@ -192,7 +224,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstancedCellRenderable : public Ogre::M
     /** A renderable: those of level 0 for every submesh first, then those of level 1, ...; NULL for an index out of range */
     Ogre::Renderable* GetRenderable( UInt32 index ) const;
 
-    /** The submesh and the level of detail of a renderable */
+    /** The submesh (of the mesh of its level) and the level of detail of a renderable */
     bool GetRenderableSource( UInt32 index, UInt32& subMesh, UInt32& lod ) const;
 
     /** The material of a renderable; an empty pointer for an index out of range */
@@ -235,6 +267,9 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstancedCellRenderable : public Ogre::M
     void WriteInstanceBuffers( void );
     void UpdateLayout( void );
     void UpdatePartParameters( void );
+    void UpdateWind( void );
+    void AddLevel( Ogre::Mesh& mesh, const TMaterialVector& materials, UInt32 faces, UInt32 slot, TPartVector& parts );
+    bool IsDrawingShadows( void ) const;
     UInt32 GetInstanceFloatCount( void ) const;
     bool GetPerInstanceFactor( const Ogre::Camera& camera, Float32& factor, Float32& p00, Float32& p11 ) const;
 
@@ -248,6 +283,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstancedCellRenderable : public Ogre::M
     GUCEF::vector< bool > m_isLodWritten;           /**< per level: whether its buffer has its instances with the current matrices */
     TPartVector m_parts;                            /**< all parts, ordered by level of detail and then submesh */
     TUInt32Vector m_partsPerLod;
+    TPartVector m_shadowParts;                      /**< the parts of the shadow level, with an instance buffer of their own after those of the levels */
+    UInt32 m_shadowLevel;
+    Float32 m_sway;
+    UInt32 m_impostorLevel;
     TFloatVector m_lodValues;                       /**< per level: the value of the mesh level of detail strategy, level 0 the largest Float32 */
     TFloatVector m_localRows;                       /**< the matrices in the space of the node, with the mesh placement applied */
     TFloatVector m_worldRows;                       /**< the matrices in the world */

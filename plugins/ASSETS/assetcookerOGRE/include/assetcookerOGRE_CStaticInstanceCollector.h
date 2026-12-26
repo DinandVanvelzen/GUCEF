@@ -86,12 +86,11 @@ namespace OGRE {
  *  (SFX::CInstanceBatchFile), which are drawn with a draw call per cell in the place of one per object.
  *
  *  Objects belong to one batch when they are below the same root node and have the same mesh and shadow setting. A mesh with
- *  fewer objects than the minimum count keeps its entities. An object keeps its entity as well when
+ *  fewer objects than the minimum count keeps its entities, except a tree (AddTree()): only a batch fades between its levels. An object keeps its entity as well when
  *
  *    - it or a node above it moves: a clip animates it, the source says that it is movable ("mobility" of the extras) or that
  *      physics moves it ("rigidbody");
- *    - its mesh is skinned, has morph targets or blended materials (these are drawn from far to near, object by object), or has levels
- *      of detail that are meshes of their own;
+ *    - its mesh is skinned, has morph targets or blended materials (these are drawn from far to near, object by object);
  *    - something is written for its entity: user data, material overrides, a property of its node that names other data;
  *    - it is not visible, mirrored, or not a position, rotation and scale below its root.
  *
@@ -116,6 +115,9 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CStaticInstanceCollector
 
     UInt32 GetMinimumCount( void ) const;
 
+    /** A mesh of the scene that is drawn in a batch however few objects show it */
+    void AddTree( UInt32 mesh );
+
     /**
      *  Collects the objects of the scene of the asset (not those of its prefab files), takes their entities out of 'dotScene' and
      *  writes the batches through 'addFile'. Call it when 'dotScene' has everything but the text. 'prefab' is the prefab that is the whole
@@ -138,6 +140,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CStaticInstanceCollector
         CGroup( void );
 
         UInt32 root;
+        bool isTree;
         TBatch batch;
         GUCEF::vector< UInt32 > nodes;
     };
@@ -156,6 +159,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CStaticInstanceCollector
     OGRECOMMON::COutputNames& m_names;
     ASSETCONVERTER::CConversionReport& m_report;
     UInt32 m_minimumCount;
+    GUCEF::set< UInt32 > m_trees;
     GUCEF::set< UInt32 > m_moved;       /**< the nodes that a clip, the source or physics moves */
     CORE::CString m_file;
 };

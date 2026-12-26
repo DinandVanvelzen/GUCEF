@@ -125,6 +125,11 @@
 		float2 gucefCorner = float2( @insertpiece( GucefImpostorInput )uv0.x * 2.0 - 1.0, 1.0 - @insertpiece( GucefImpostorInput )uv0.y * 2.0 ) * gucefHalfSize;
 		float3 gucefPoint = gucefSphere.xyz + gucefRight * gucefCorner.x + cross( gucefView, gucefRight ) * gucefCorner.y;
 		worldPos.xyz = gucefAxisX * gucefPoint.x + gucefAxisY * gucefPoint.y + gucefAxisZ * gucefPoint.z + gucefOrigin;
+		@property( gucef_level_fade )
+			// for the bend in the wind: the height of the middle, and the part of the size of the square that goes up
+			float gucefSwayCentre = gucefAxisX.y * gucefSphere.x + gucefAxisY.y * gucefSphere.y + gucefAxisZ.y * gucefSphere.z + gucefOrigin.y;
+			float gucefSwayLean = 1.0 - gucefView.y * gucefView.y;
+		@end
 	@end
 
 	// the stock piece starts from the vertex of the mesh
@@ -209,9 +214,29 @@
 		@piece( GucefImpostor_ps_posMaterialLoad )
 			@insertpiece( GucefImpostor_ps_evaluate )
 			@property( gucef_impostor_lit )
-				float3 gucefMeshNormal = ( ( @insertpiece( GucefImpostorSampleNormal )gucefUv0.xy, texIndex_detailMapIdx0, gucefLevel ) ).xyz * 2.0 - float3( 1.0, 1.0, 1.0 ) ) * gucefWeights.x +
-										 ( ( @insertpiece( GucefImpostorSampleNormal )gucefUv1.xy, texIndex_detailMapIdx0, gucefLevel ) ).xyz * 2.0 - float3( 1.0, 1.0, 1.0 ) ) * gucefWeights.y +
-										 ( ( @insertpiece( GucefImpostorSampleNormal )gucefUv2.xy, texIndex_detailMapIdx0, gucefLevel ) ).xyz * 2.0 - float3( 1.0, 1.0, 1.0 ) ) * gucefWeights.z;
+				float4 gucefMeshNormalDepth = ( ( @insertpiece( GucefImpostorSampleNormal )gucefUv0.xy, texIndex_detailMapIdx0, gucefLevel ) ) * 2.0 - float4( 1.0, 1.0, 1.0, 1.0 ) ) * gucefWeights.x +
+											  ( ( @insertpiece( GucefImpostorSampleNormal )gucefUv1.xy, texIndex_detailMapIdx0, gucefLevel ) ) * 2.0 - float4( 1.0, 1.0, 1.0, 1.0 ) ) * gucefWeights.y +
+											  ( ( @insertpiece( GucefImpostorSampleNormal )gucefUv2.xy, texIndex_detailMapIdx0, gucefLevel ) ) * 2.0 - float4( 1.0, 1.0, 1.0, 1.0 ) ) * gucefWeights.z;
+				float3 gucefMeshNormal = gucefMeshNormalDepth.xyz;
+				@property( hlms_num_shadow_map_lights && !exponential_shadow_maps && !shadows_receive_on_ps )
+					// the shadow falls on the surface of the object, which the depth in the atlas gives, not on the square: that one is half in the shadow of itself
+					float gucefShift = gucefMeshNormalDepth.w / max( gucefOpacity, 1.0e-6 ) * gucefSphere.w * sqrt( length( inPs.gucefImpostorX ) );
+					float3 gucefShiftView = ( gucefIsParallel ? float3( 0.0, 0.0, 1.0 ) : -normalize( inPs.pos ) ) * gucefShift;
+					float4 gucefShiftWorld = float4( dot( passBuf.gucefGraphInvView0.xyz, gucefShiftView ), dot( passBuf.gucefGraphInvView1.xyz, gucefShiftView ), dot( passBuf.gucefGraphInvView2.xyz, gucefShiftView ), 0.0 );
+					@foreach( hlms_num_shadow_map_lights, n )
+						@property( !hlms_shadowmap@n_is_point_light )
+							float4 gucefShadowShift@n = mul( gucefShiftWorld, passBuf.shadowRcv[@n].texViewProj );
+							@property( !hlms_shadowmap@n_is_directional_light && hlms_no_reverse_depth )
+								gucefShadowShift@n.z = gucefShadowShift@n.z * passBuf.shadowRcv[@n].shadowDepthRange.y;
+							@end
+							@property( hlms_no_reverse_depth && (syntax == glsl || syntax == glsles) )
+								gucefShadowShift@n.z = gucefShadowShift@n.z * 0.5;
+							@end
+							#undef inPs_posL@n
+							#define inPs_posL@n ( inPs.posL@n + gucefShadowShift@n )
+						@end
+					@end
+				@end
 			@else
 				float3 gucefMeshNormal = float3( 0.0, 0.0, 0.0 );
 			@end

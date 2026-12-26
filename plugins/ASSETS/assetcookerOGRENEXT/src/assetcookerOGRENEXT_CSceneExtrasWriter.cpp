@@ -202,13 +202,14 @@ CSceneExtrasWriter::SetMorphTargets( UInt32 node, const CORE::CString& meshName,
 /*-------------------------------------------------------------------------*/
 
 void
-CSceneExtrasWriter::SetLevelMeshes( UInt32 node, const OGRECOMMON::CLodTable::TLevelVector& levels, Float32 lodBias )
+CSceneExtrasWriter::SetLevelMeshes( UInt32 node, const OGRECOMMON::CLodTable::TLevelVector& levels, Float32 lodBias, UInt32 shadowLevel )
 {GUCEF_TRACE;
 
     SLevelMeshes& meshes = m_levelMeshes[ node ];
     meshes.levels = levels;
     OGRECOMMON::CLodTable::SortByHeight( meshes.levels );
     meshes.lodBias = lodBias;
+    meshes.shadowLevel = shadowLevel;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -417,6 +418,8 @@ CSceneExtrasWriter::WriteNode( UInt32 node, const CSceneFormatWriter& format, co
     GUCEF::map< UInt32, SLevelMeshes >::const_iterator levelMeshes = m_levelMeshes.find( node );
     if ( levelMeshes != m_levelMeshes.end() )
     {
+        if ( (*levelMeshes).second.shadowLevel > 0 )
+            entry.SetAttribute( "shadowLevel", (*levelMeshes).second.shadowLevel );
         CORE::CDataNode* levels = entry.AddChild( "lodMeshes", GUCEF_DATATYPE_ARRAY );
         for ( size_t l=0; l<(*levelMeshes).second.levels.size(); ++l )
         {

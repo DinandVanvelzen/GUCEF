@@ -77,6 +77,7 @@ const UInt32 CStaticInstanceCollector::MaxLocalLights;
 
 CStaticInstanceCollector::CGroup::CGroup( void )
     : root( 0 )
+    , isTree( false )
     , batch()
     , nodes()
 {GUCEF_TRACE;
@@ -92,6 +93,7 @@ CStaticInstanceCollector::CStaticInstanceCollector( const ASSETCONVERTER::CAsset
     , m_names( names )
     , m_report( report )
     , m_minimumCount( DefaultMinimumCount )
+    , m_trees()
     , m_moved()
     , m_file()
 {GUCEF_TRACE;
@@ -105,6 +107,15 @@ CStaticInstanceCollector::SetMinimumCount( UInt32 count )
 {GUCEF_TRACE;
 
     m_minimumCount = count;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CStaticInstanceCollector::AddTree( UInt32 mesh )
+{GUCEF_TRACE;
+
+    m_trees.insert( mesh );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -150,7 +161,7 @@ CStaticInstanceCollector::CanShareMesh( UInt32 node ) const
 {GUCEF_TRACE;
 
     const ASSETCONVERTER::CAssetNode& source = m_scene.nodes[ node ];
-    if ( source.lodGroup >= 0 || source.skin >= 0 )
+    if ( source.skin >= 0 )
         return false;
     // the mesh of another asset is not known here: what draws the batch looks at it
     if ( source.mesh < 0 || (size_t) source.mesh >= m_scene.meshes.size() )
@@ -205,6 +216,7 @@ CStaticInstanceCollector::CollectBelow( UInt32 root, UInt32 node, const MATH::TF
             const Float32 rotation[ 4 ] = { place.rotation.x, place.rotation.y, place.rotation.z, place.rotation.w };
             const Float32 scale[ 3 ] = { place.scale.x, place.scale.y, place.scale.z };
             group.root = root;
+            group.isTree = source.mesh >= 0 && m_trees.find( (UInt32) source.mesh ) != m_trees.end();
             group.batch.mesh = mesh;
             group.batch.castShadows = castShadows;
             group.batch.AddInstance( position, rotation, scale );
@@ -233,7 +245,7 @@ CStaticInstanceCollector::Collect( const ASSETCONVERTER::CAssetPrefab* prefab, C
     TGroupMap::iterator g = groups.begin();
     while ( g != groups.end() )
     {
-        if ( (*g).second.nodes.size() < m_minimumCount )
+        if ( (*g).second.nodes.size() < m_minimumCount && !(*g).second.isTree )
         {
             groups.erase( g++ );
             continue;

@@ -119,6 +119,36 @@ void GUCEF_InstanceToMatrix(in GUCEF_INSTANCE_MATRIX m, out mat4 world)
     world = mtxFromRows(vec4(c0.x, c1.x, c2.x, c3.x), vec4(c0.y, c1.y, c2.y, c3.y), vec4(c0.z, c1.z, c2.z, c3.z), vec4(0.0, 0.0, 0.0, 1.0));
 }
 
+// The bend of an instance in the wind, for a vertex that is in the world. It goes by the place in the world alone, so the levels of
+// detail of an instance bend alike.
+//  shape: x the height of the foot of the mesh and y the height above it (in the space of the mesh), z the way of the top as a part of
+//         its height in a wind of strength 1 (0: no bend), w 1 for a square that leans to the camera (an impostor), else 0
+//  wind:  xy the level direction the wind blows to (x and z of the world), z the strength, w the time times the speed
+void GUCEF_InstanceSway(in GUCEF_INSTANCE_MATRIX m, in vec3 cameraPos, in vec4 shape, in vec4 wind, inout vec4 pos)
+{
+    if (shape.z > 0.0 && wind.z > 0.0)
+    {
+        vec3 foot = GUCEF_InstanceMul(m, vec4(0.0, shape.x, 0.0, 1.0));
+        vec3 top = GUCEF_InstanceMul(m, vec4(0.0, shape.x + shape.y, 0.0, 1.0));
+        float height = max(top.y - foot.y, 1e-4);
+        float y = pos.y;
+        if (shape.w > 0.5)
+        {
+            // the square leans to the camera: the height of what it shows, for a tree around its axis
+            vec3 centre = 0.5 * (foot + top);
+            vec3 view = normalize(cameraPos - centre);
+            y = centre.y + (y - centre.y) / max(1.0 - view.y * view.y, 0.12);
+        }
+        float part = clamp((y - foot.y) / height, 0.0, 1.2);
+        float way = shape.z * height * wind.z * part * part;
+        float phase = mod(abs(foot.x * 0.37 + foot.z * 0.73), 6.2831853);
+        float along = way * (0.55 + 0.3 * sin(wind.w * 1.1 + phase) + 0.15 * sin(wind.w * 2.7 + phase * 1.7));
+        float across = way * 0.2 * sin(wind.w * 1.9 + phase * 2.3);
+        pos.x += wind.x * along - wind.y * across;
+        pos.z += wind.y * along + wind.x * across;
+    }
+}
+
 // The optional per instance data: x a random value that replaces the hash when it is 0 or more, yzw the tint
 void GUCEF_InstanceData(in vec4 data, inout float random, out vec3 tint)
 {
@@ -133,7 +163,8 @@ void GUCEF_InstanceData(in vec4 data, inout float random, out vec3 tint)
 // The dithered crossfade of a level of detail: 'lodFade' as GUCEF_InstanceCull gives it
 void GUCEF_LodDither(in vec2 fragCoord, in float lodFade)
 {
-    float threshold = GUCEF_Bayer4(fragCoord);
+    // a pattern with as many thresholds as pixels: the levels change a few pixels at a time
+    float threshold = fract(52.9829189 * fract(dot(floor(fragCoord), vec2(0.06711056, 0.00583715))));
     if (lodFade >= 0.0)
     {
         if (threshold >= lodFade)

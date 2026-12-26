@@ -173,6 +173,11 @@ CTransformSubRenderStateFactory::writeInstance( Ogre::MaterialSerializer* serial
         serializer->writeValue( "wind_disable" );
         serializer->writeValue( Ogre::StringConverter::toString( state.GetWindDisableDistance() ) );
     }
+    if ( state.IsSwaying() )
+    {
+        serializer->writeValue( "sway" );
+        serializer->writeValue( "true" );
+    }
     // the script grammar reads a word without values as no property: lod_dither is always written
     serializer->writeValue( "lod_dither" );
     serializer->writeValue( state.IsLodDithered() ? "true" : "false" );

@@ -33,6 +33,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_COGRESHADEREXTENSIONS_H
+#include "pluginglueOGRE_COgreShaderExtensions.h"
+#define GUCEF_PLUGINGLUE_OGRE_COGRESHADEREXTENSIONS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_COGRESHADEREXTENSIONS_H ? */
+
 #include "TestCookerSupport.h"
 #include "TestCookerScenes.h"
 #include "TestCookerMaterials.h"
@@ -129,6 +134,8 @@ PerformCookerMaterialsTests( void )
     GUCEF_TESTFW_TESTCASE( "Materials: the script of every material parses with Ogre's script compiler, the RTSS sections included" )
     try
     {
+        // the scripts have states of the runtime
+        ASSERT_TRUE( PLUGINGLUE::OGRE::COgreShaderExtensions::IsRegistered() || PLUGINGLUE::OGRE::COgreShaderExtensions::Register( Ogre::RTShader::ShaderGenerator::getSingleton() ) );
         MakeWorkFolder( "materials" );
         ASSERT_TRUE( WriteTestPng( "work/materials/src/tex/albedo.png", 4, 4, 250, 200, 150, 255 ) );
         ASSERT_TRUE( WriteTestPng( "work/materials/src/tex/orm.png", 4, 4, 10, 200, 100, 255 ) );
@@ -474,6 +481,9 @@ PerformCookerMaterialsTests( void )
             ASSERT_TRUE( Ogre::CULL_NONE == leaf->getCullingMode() );
             ASSERT_TRUE( leaf->getDepthWriteEnabled() );
         }
+        // the back of a double sided material is lit from its own side by a state of the runtime
+        ASSERT_TRUE( script.HasSubstr( "gucef_two_sided on" ) >= 0 && script.HasSubstr( "metal_roughness two_sided" ) < 0 );
+        ASSERT_TRUE( GUCEF_NULL != GetSubRenderState( "Leaf", "GucefTwoSided" ) && GUCEF_NULL == GetSubRenderState( "Bumpy", "GucefTwoSided" ) );
         Ogre::Pass* glass = GetPass( "Glass" );
         if ( GUCEF_NULL != glass )
         {
@@ -665,6 +675,8 @@ PerformCookerMaterialsTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+
+    PLUGINGLUE::OGRE::COgreShaderExtensions::Unregister();
 }
 
 /*-------------------------------------------------------------------------*/

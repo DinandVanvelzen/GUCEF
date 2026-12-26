@@ -104,6 +104,13 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CLodCooker
 
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
 
+    /**
+     *  How much larger a strategy value is than that of the size of the mesh itself: Ogre measures with the sphere around the origin of a
+     *  mesh, which for a mesh with its origin at its foot is up to twice as large as the sphere around its middle, by which the screen
+     *  heights of the levels go. At least 1
+     */
+    static Float32 GetSizeFactor( const Ogre::Mesh& mesh );
+
     /** Gives the mesh the manual levels (after level 0, from near to far); the number of levels made */
     static UInt32 ApplyManualLevels( Ogre::MeshPtr& mesh, const OGRECOMMON::CLodTable::TLevelVector& levels, Float32 lodBias, ASSETCONVERTER::CConversionReport& report );
 

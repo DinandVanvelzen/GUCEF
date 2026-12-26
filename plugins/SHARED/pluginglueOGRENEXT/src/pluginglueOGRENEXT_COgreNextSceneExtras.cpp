@@ -92,6 +92,9 @@ const char* const ExtrasExtension = ".scene.gucef.json";
 /** Blended objects of the v1 kind, which particle systems are drawn as */
 const Ogre::uint8 ParticleQueueGroup = 230;
 
+/** The way of the top of a tree in a wind of strength 1, as a part of its height */
+static const Float32 TreeSway = 0.02f;
+
 /** The bits of an object that OgreNext keeps with the visibility flags of the application: shown, casts shadows */
 Ogre::uint32
 GetRawVisibilityFlags( Ogre::MovableObject& object )
@@ -655,7 +658,11 @@ COgreNextSceneExtras::ApplyNode( const CScene& scene, const CORE::CDataNode& ent
             AddProblem( "The levels of detail of the node " + entry.GetName() + " cannot be switched: it has no item" );
         else
         {
-            const bool added = m_levels.AddItem( *m_sceneManager, *items[ 0 ], *levelMeshes, m_meshGroup, levelItems, problem );
+            const UInt32 shadowLevel = entry.GetAttributeValueOrChildValueByName( "shadowLevel" ).AsUInt32( 0 );
+            const bool added = m_levels.AddItem( *m_sceneManager, *items[ 0 ], *levelMeshes, m_meshGroup, shadowLevel, levelItems, problem );
+            // a tree bends in the wind of the scene
+            if ( added && shadowLevel > 0 )
+                m_levels.SetSway( TreeSway );
             if ( !added || !problem.IsNULLOrEmpty() )
                 AddProblem( "The levels of detail of the node " + entry.GetName() + " are not complete: " + problem );
             // the targets move every level that has them
@@ -918,7 +925,7 @@ COgreNextSceneExtras::Update( const Ogre::Camera* camera, Float32 deltaSeconds )
 
     m_morphs.Update( deltaSeconds );
     if ( GUCEF_NULL != camera )
-        m_levels.Update( *camera );
+        m_levels.Update( *camera, deltaSeconds );
 }
 
 /*-------------------------------------------------------------------------*/

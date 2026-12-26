@@ -37,6 +37,11 @@
 #define ASSETCONVERTERLIB_CDATAFILECODEC_H
 #endif /* ASSETCONVERTERLIB_CDATAFILECODEC_H ? */
 
+#ifndef ASSETCONVERTERLIB_CFOLIAGECLUSTERBUILDER_H
+#include "AssetConverterLib_CFoliageClusterBuilder.h"
+#define ASSETCONVERTERLIB_CFOLIAGECLUSTERBUILDER_H
+#endif /* ASSETCONVERTERLIB_CFOLIAGECLUSTERBUILDER_H ? */
+
 #ifndef ASSETCONVERTERLIB_CVFSPATHS_H
 #include "AssetConverterLib_CVfsPaths.h"
 #define ASSETCONVERTERLIB_CVFSPATHS_H
@@ -71,7 +76,8 @@ namespace OGRECOMMON {
 //-------------------------------------------------------------------------*/
 
 CImpostorCook::SSettings::SSettings( void )
-    : enabled( false )
+    : enabled( true )
+    , isForTreesOnly( true )
     , minRadius( 2.0f )
     , screenRelativeHeight( 0.1f )
     , framesPerSide( 8 )
@@ -91,7 +97,12 @@ CImpostorCook::SSettings::Read( const CORE::CDataNode& lodSettings, CORE::CStrin
     const CORE::CDataNode* node = lodSettings.FindChild( "impostor" );
     if ( GUCEF_NULL == node )
         return true;
-    enabled = node->GetAttributeValueOrChildValueByName( "enabled" ).AsBool( enabled );
+    const CORE::CVariant enabledValue = node->GetAttributeValueOrChildValueByName( "enabled" );
+    if ( enabledValue.IsInitialized() )
+    {
+        enabled = enabledValue.AsBool( enabled );
+        isForTreesOnly = false;
+    }
     minRadius = node->GetAttributeValueOrChildValueByName( "minRadius" ).AsFloat32( minRadius );
     screenRelativeHeight = node->GetAttributeValueOrChildValueByName( "screenRelativeHeight" ).AsFloat32( screenRelativeHeight );
     framesPerSide = node->GetAttributeValueOrChildValueByName( "framesPerSide" ).AsUInt32( framesPerSide );
@@ -133,6 +144,7 @@ CImpostorCook::CImpostorCook( const ASSETCONVERTER::CAssetScene& scene, COutputN
     , m_addReference( GUCEF_NULL )
     , m_addReferenceContext( GUCEF_NULL )
     , m_surfaces()
+    , m_trees( scene.meshes.size(), 0 )
 {GUCEF_TRACE;
 
     m_surfaces.SetUsesMipmaps( false );
@@ -152,6 +164,35 @@ CImpostorCook::SetSettings( const SSettings& settings )
 {GUCEF_TRACE;
 
     m_settings = settings;
+    m_trees.assign( m_scene.meshes.size(), 0 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CImpostorCook::IsTree( UInt32 meshIndex )
+{GUCEF_TRACE;
+
+    if ( meshIndex >= m_scene.meshes.size() )
+        return false;
+    // a cook can add meshes to its scene
+    if ( meshIndex >= m_trees.size() )
+        m_trees.resize( m_scene.meshes.size(), 0 );
+    if ( 0 == m_trees[ meshIndex ] )
+    {
+        ASSETCONVERTER::CFoliageClusterBuilder::TBoolVector isFoliage;
+        m_trees[ meshIndex ] = ASSETCONVERTER::CFoliageClusterBuilder::FindFoliage( m_scene, m_scene.meshes[ meshIndex ], m_settings.minRadius, isFoliage ) ? 2 : 1;
+    }
+    return 2 == m_trees[ meshIndex ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CImpostorCook::IsWanted( UInt32 meshIndex )
+{GUCEF_TRACE;
+
+    return m_settings.enabled && ( !m_settings.isForTreesOnly || IsTree( meshIndex ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -327,7 +368,7 @@ CImpostorCook::Cook( UInt32 meshIndex, const CORE::CString& meshName, CORE::CStr
 {GUCEF_TRACE;
 
     impostorMesh.Clear();
-    if ( !m_settings.enabled || meshIndex >= m_scene.meshes.size() )
+    if ( !IsWanted( meshIndex ) || meshIndex >= m_scene.meshes.size() )
         return OUTCOME_SKIPPED;
     const ASSETCONVERTER::CAssetMesh& mesh = m_scene.meshes[ meshIndex ];
     const Float32 radius = GetBoundingRadius( mesh );

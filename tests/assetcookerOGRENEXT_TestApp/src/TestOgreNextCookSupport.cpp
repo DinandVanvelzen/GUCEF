@@ -154,7 +154,7 @@ UnloadCookTestPlugins( const CORE::CString& groupName )
 /*-------------------------------------------------------------------------*/
 
 bool
-StartTestOgreNext( const CORE::CString& groupName )
+StartTestOgreNext( const CORE::CString& groupName, bool draws )
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL == PLUGINGLUE::OGRENEXT::COgreNextGlobal::Instance() )
@@ -163,14 +163,22 @@ StartTestOgreNext( const CORE::CString& groupName )
     CORE::CDataNode* group = config.AddChild( "PluginGroup" );
     group->SetAttribute( "GroupName", groupName );
     group->SetAttribute( "LoadImmediately", true );
-    AddPluginEntry( *group, "OgreNextRenderSystem_NULL" );
+    AddPluginEntry( *group, draws ? "OgreNextRenderSystem_GL3Plus" : "OgreNextRenderSystem_NULL" );
     AddPluginEntry( *group, "OgreNextPlugin_GucefVFS" );
     AddPluginEntry( *group, "OgreNextPlugin_ParticleFX" );
     AddPluginEntry( *group, "OgreNextCodec_GucefIMAGE" );
     if ( !CORE::CCoreGlobal::Instance()->GetPluginControl().LoadConfig( config ) )
         return false;
     PLUGINGLUE::OGRENEXT::COgreNextRootSetup& rootSetup = PLUGINGLUE::OGRENEXT::COgreNextGlobal::Instance()->GetRootSetup();
-    return rootSetup.InitialiseRoot( "Null" ) && GUCEF_NULL != Ogre::Root::getSingletonPtr() &&
+    if ( draws )
+    {
+        PLUGINGLUE::OGRENEXT::COgreNextRootSetup::SRenderSystemOption offscreen;
+        offscreen.renderer = "OpenGL 3+ Rendering Subsystem";
+        offscreen.name = "Interface";
+        offscreen.value = "Headless EGL / PBuffer";
+        rootSetup.AddRenderSystemOption( offscreen );
+    }
+    return rootSetup.InitialiseRoot( draws ? "OpenGL" : "Null" ) && GUCEF_NULL != Ogre::Root::getSingletonPtr() &&
            GUCEF_NULL != Ogre::Root::getSingleton().createRenderWindow( groupName.STL_String(), 64, 64, false ) &&
            rootSetup.RegisterHlms() && LoadCookTestPlugin( "OgreNextPlugin_GucefParticleFX", groupName );
 }

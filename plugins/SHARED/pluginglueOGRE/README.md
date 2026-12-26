@@ -14,6 +14,7 @@ Support library of the Ogre 1.x plugin set (`OgrePlugin_GucefVFS`, `OgreCodec_Gu
 | `COgreShaderTechniqueResolver`, `COgreShaderGeneratorSceneTracker` | techniques with generated shaders for every material and scene |
 | `CVertexColourSubRenderState` | the colours of the vertices times the base colour, in linear light: the line `gucef_vertex_colour on` or `alpha` |
 | `CSurfaceFactorSubRenderState` | the diffuse colour of the pass times the colour of an unlit surface: the line `gucef_surface_factor on`. With `emissive <texture unit>` the emissive colour of the pass times that unit, also above 1 |
+| `CTwoSidedSubRenderState` | the back of a surface with the metal roughness lighting lit from its own side: the line `gucef_two_sided on` beside `lighting_stage metal_roughness` |
 | `CMaterialFactors` | the plain values of a material (base colour, emission, metalness, roughness) by name, for the tracks of a sequence |
 | `CSubMeshMaterials` | gives a material that replaces that of a submesh what belongs to its vertices: their colours and the skinning |
 | `CSceneWarmUp` | draws a scene once with all of its objects, so the programs are made while it loads |
@@ -70,6 +71,16 @@ A program file that has its own `main` starts with `OGRE_NATIVE_GLSL_VERSION_DIR
 name in the fragment program: OpenGL ES links the two by name and only when both have the same version, and version 1.00 of its language
 has no volume textures and no function that reads a level. The look of a scene therefore needs OpenGL ES 3. Fragment programs that calculate with
 distances ask for `precision highp float` there.
+
+## Trees and levels that fade
+
+An instance batch (`CInstancedCellRenderable`, made by `CInstanceBatchBuilder`) draws a tree as its card mesh, its cluster cards or its impostor, each with its own material:
+
+- Within a band around the change both levels are drawn, each in the pixels of its part of a fixed pattern (`SetLodDitherBand()`): every pixel has exactly one of
+  them. Meshes with levels of their own have the band `DefaultLevelMeshDitherBand`; other batches change at once unless the band is set. The fade follows the distance only: it
+  has no shortest time.
+- One level casts the shadows of all (`GetShadowLevel()`), so the shadow does not change with the levels.
+- `sway` of the sub render state of the transform bends all levels alike in the wind.
 
 ## Skinning
 

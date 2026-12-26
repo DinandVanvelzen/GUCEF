@@ -109,7 +109,11 @@ CImpostorCook::MakeMaterial( const CORE::CString& materialName, const CORE::CStr
         blendblock->SetAttribute( "dst_blend_factor", CORE::CString( "one_minus_src_alpha" ) );
     }
     pbs = document.AddChild( "pbs", GUCEF_DATATYPE_OBJECT )->AddChild( materialName, GUCEF_DATATYPE_OBJECT );
-    pbs->SetAttribute( "workflow", CORE::CString( "metallic" ) );
+    // the atlases have no roughness, and the normals of an impostor are those of parts that face any way: a reflection would show at the rim
+    pbs->SetAttribute( "workflow", CORE::CString( "specular_ogre" ) );
+    CORE::CDataNode* specular = pbs->AddChild( "specular", GUCEF_DATATYPE_OBJECT )->AddChild( "value", GUCEF_DATATYPE_ARRAY );
+    for ( UInt32 c=0; c<3; ++c )
+        specular->AddValueAsChild( CORE::CVariant( 0.0f ) );
     if ( blended )
     {
         pbs->SetAttribute( "macroblock", materialName + "/macro" );
@@ -119,7 +123,6 @@ CImpostorCook::MakeMaterial( const CORE::CString& materialName, const CORE::CStr
         transparency->SetAttribute( "value", 1.0f );
         transparency->SetAttribute( "use_alpha_from_textures", true );
     }
-    pbs->AddChild( "metallness", GUCEF_DATATYPE_OBJECT )->SetAttribute( "value", 0.0f );
     pbs->AddChild( "roughness", GUCEF_DATATYPE_OBJECT )->SetAttribute( "value", 1.0f );
     pbs->AddChild( "gucef", GUCEF_DATATYPE_OBJECT )->SetAttribute( "impostor", definitionResource );
     return ASSETCONVERTER::CCanonicalJson::ToJson( document );

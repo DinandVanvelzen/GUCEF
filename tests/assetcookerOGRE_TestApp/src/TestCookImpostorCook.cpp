@@ -132,6 +132,52 @@ BuildScene( CAssetScene& scene, Float32 treeRadius, UInt32 rings, UInt32 segment
     }
 }
 
+/** A tree of cards with a level of its own that has another material: the nodes, the LOD group, and the rules without the word "enabled" */
+void
+BuildCardTree( CAssetScene& scene )
+{GUCEF_TRACE;
+
+    const char* const names[ 2 ] = { "Leaves", "Clusters" };
+    for ( UInt32 m=0; m<2; ++m )
+    {
+        CAssetMaterial material;
+        material.name = names[ m ];
+        material.alphaMode = ALPHAMODE_MASK;
+        scene.materials.push_back( material );
+        CAssetMesh mesh;
+        mesh.name = 0 == m ? "CardTree" : "CardTreeClusters";
+        CAssetSubMesh subMesh;
+        subMesh.materialIndex = (Int32) scene.materials.size() - 1;
+        const UInt32 cards = 0 == m ? 120 : 6;
+        for ( UInt32 c=0; c<cards; ++c )
+        {
+            const Float32 turn = 2.399963f * (Float32) c, up = 6.0f * (Float32) c / (Float32) cards;
+            for ( UInt32 v=0; v<4; ++v )
+            {
+                const Float32 s = 0 == ( v & 1 ) ? 1.0f : 1.8f, t = 0 == ( v & 2 ) ? 0.0f : 0.8f;
+                const Float32 position[ 3 ] = { cosf( turn ) * s, up + t, sinf( turn ) * s }, normal[ 3 ] = { -sinf( turn ), 0.0f, cosf( turn ) };
+                subMesh.positions.insert( subMesh.positions.end(), position, position + 3 );
+                subMesh.normals.insert( subMesh.normals.end(), normal, normal + 3 );
+                subMesh.uvSets[ 0 ].push_back( (Float32) ( v & 1 ) );
+                subMesh.uvSets[ 0 ].push_back( (Float32) ( v >> 1 ) );
+            }
+            const UInt32 corners[ 6 ] = { c*4, c*4+1, c*4+2, c*4+2, c*4+1, c*4+3 };
+            subMesh.indices.insert( subMesh.indices.end(), corners, corners + 6 );
+        }
+        mesh.subMeshes.push_back( subMesh );
+        scene.meshes.push_back( mesh );
+        const UInt32 node = scene.AddNode( mesh.name );
+        scene.nodes[ node ].mesh = (Int32) scene.meshes.size() - 1;
+    }
+    CAssetLodGroup group;
+    group.name = "CardTree";
+    group.AddLevel( (UInt32) scene.nodes.size() - 2, -1.0f );
+    group.AddLevel( (UInt32) scene.nodes.size() - 1, 0.22f );
+    scene.lodGroups.push_back( group );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** The "lod" rules with the impostor settings of the tests: 2 x 2 frames in 64 texel atlases */
 void
 MakeLodRules( CORE::CDataNode& lod, bool enabled, Float32 minRadius )
@@ -159,7 +205,10 @@ CookTree( const CORE::CString& folder, const CORE::CString& policy, const CORE::
     if ( !MakeIntermediate( scene, folder, "Props/Tree.fbx", asset ) )
         return false;
     settings.assets.push_back( asset );
-    return CookIntermediate( folder, settings, report ) && !report.HasFailures();
+    const bool cooked = CookIntermediate( folder, settings, report ) && !report.HasFailures();
+    if ( !cooked )
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, folder << ": " << report.ToSummaryText() );
+    return cooked;
 }
 
 CORE::CString
@@ -182,20 +231,50 @@ PerformCookImpostorCookTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "assetcookerOGRE.ImpostorCook" );
 
-    GUCEF_TESTFW_TESTCASE( "Settings: off by default, read from the impostor rules of the LOD settings, bad values refused with the reason, the radius of a mesh" )
+    GUCEF_TESTFW_TESTCASE( "Trees: a tree of cards has an impostor behind its own level without a word in the rules, a solid mesh has none, and the rules switch it off" )
+    try
+    {
+        for ( UInt32 r=0; r<2; ++r )
+        {
+            CAssetScene scene;
+            BuildScene( scene, 3.0f, 8, 12, CORE::CString::Empty, GUCEF_NULL );
+            BuildCardTree( scene );
+            CORE::CDataNode rules( "lod", GUCEF_DATATYPE_OBJECT );
+            CORE::CDataNode* const impostor = rules.AddChild( "impostor", GUCEF_DATATYPE_OBJECT );
+            impostor->SetAttribute( "framesPerSide", (UInt32) 2 );
+            impostor->SetAttribute( "atlasSize", (UInt32) 64 );
+            if ( 1 == r )
+                impostor->SetAttribute( "enabled", false );
+            const CORE::CString folder = 0 == r ? "impostortrees" : "impostortreesoff";
+            CConversionReport report;
+            ASSERT_TRUE( CookTree( folder, "source", &rules, scene, report ) );
+            VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+            ASSERT_TRUE( ( 0 == r ) == vfs.FileExists( FilePath( folder, "CardTree_impostor.mesh" ) ) );
+            ASSERT_TRUE( vfs.FileExists( FilePath( folder, "CardTreeClusters.mesh" ) ) );
+            ASSERT_FALSE( vfs.FileExists( FilePath( folder, "CardTreeClusters_impostor.mesh" ) ) );
+            ASSERT_FALSE( vfs.FileExists( FilePath( folder, "TreeMesh_impostor.mesh" ) ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Settings: for trees by default, read from the impostor rules of the LOD settings, bad values refused with the reason, the radius of a mesh" )
     try
     {
         TCook::SSettings settings;
         CORE::CString problem;
-        ASSERT_FALSE( settings.enabled );
+        ASSERT_TRUE( settings.enabled && settings.isForTreesOnly );
         ASSERT_TRUE( Near( 2.0f, settings.minRadius ) && Near( 0.1f, settings.screenRelativeHeight ) );
         CORE::CDataNode empty( "lod", GUCEF_DATATYPE_OBJECT );
-        ASSERT_TRUE( settings.Read( empty, problem ) && !settings.enabled );
+        ASSERT_TRUE( settings.Read( empty, problem ) && settings.enabled && settings.isForTreesOnly );
         CORE::CDataNode rules( "lod", GUCEF_DATATYPE_OBJECT );
         MakeLodRules( rules, true, 5.0f );
         rules.FindChild( "impostor" )->SetAttribute( "mapping", "octahedral" );
         ASSERT_TRUE( settings.Read( rules, problem ) );
-        ASSERT_TRUE( settings.enabled && Near( 5.0f, settings.minRadius ) && 2 == settings.framesPerSide && 64 == settings.atlasSize );
+        ASSERT_TRUE( settings.enabled && !settings.isForTreesOnly && Near( 5.0f, settings.minRadius ) && 2 == settings.framesPerSide && 64 == settings.atlasSize );
         ASSERT_TRUE( SFX::CImpostorMath::MAPPING_OCTAHEDRAL == settings.mapping );
         rules.FindChild( "impostor" )->SetAttribute( "mapping", "spherical" );
         ASSERT_FALSE( settings.Read( rules, problem ) );
@@ -245,7 +324,7 @@ PerformCookImpostorCookTests( void )
         ASSERT_TRUE( 2 == definition.GetFramesPerSide() && 64 == definition.GetAtlasSize() && Near( 0.5f, definition.GetAlphaCutoff() ) );
         ASSERT_TRUE( SFX::CImpostorMath::MAPPING_HEMI_OCTAHEDRAL == definition.GetMapping() );
         ASSERT_TRUE( definition.GetAlbedoAlphaTexture() == "pack/Props/Tree/TreeMesh_impostor_albedo.dds" && definition.GetNormalDepthTexture() == "pack/Props/Tree/TreeMesh_impostor_normal.dds" );
-        ASSERT_TRUE( Near( 3.0f * sqrtf( 3.0f ), definition.GetRadius(), 0.01f ) && Near( 0.0f, definition.GetCentre().x, 0.01f ) );
+        ASSERT_TRUE( Near( 3.0f, definition.GetRadius(), 0.03f ) && Near( 0.0f, definition.GetCentre().x, 0.01f ) );
         // the state that the script "gucef_impostor definition <resource>" makes takes the same document through its own parameter
         PLUGINGLUE::OGRE::CImpostorSubRenderState state;
         ASSERT_TRUE( state.setParameter( "definition", "pack/Props/Tree/TreeMesh_impostor.gupimpostor.json" ) );
@@ -279,7 +358,7 @@ PerformCookImpostorCookTests( void )
                 const CORE::CString materialName = quad->getSubMesh( 0 )->getMaterialName();
                 const CORE::CString script = ReadVfsText( FilePath( "impostorcook", "TreeMesh_impostor.material" ) );
                 ASSERT_TRUE( !materialName.IsNULLOrEmpty() && script.HasSubstr( "material \"" + materialName + "\"" ) >= 0 );
-                ASSERT_TRUE( script.HasSubstr( "gucef_impostor definition \"pack/Props/Tree/TreeMesh_impostor.gupimpostor.json\"" ) >= 0 && script.HasSubstr( "lighting_stage per_pixel" ) >= 0 );
+                ASSERT_TRUE( script.HasSubstr( "gucef_impostor definition \"pack/Props/Tree/TreeMesh_impostor.gupimpostor.json\"" ) >= 0 && script.HasSubstr( "lighting_stage metal_roughness" ) >= 0 );
             }
         }
         Ogre::MeshPtr pebble = Ogre::MeshManager::getSingleton().load( "pack/Props/Tree/PebbleMesh.mesh", Group );

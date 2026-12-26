@@ -269,6 +269,20 @@ distance, size and time, and what of the surface it changes. Decals without sett
 `COgreNextImpostorMaterial` draws a `.gupimpostor` atlas on a square that faces the camera, lit by the normals of the atlas, also in shadow maps. A material
 file names it: `"gucef" : { "impostor" : "tree_impostor.gupimpostor.json" }`. It is a level of detail of a mesh, or the mesh of an instance batch or field.
 
+## Levels that fade
+
+`COgreNextLevelMeshes` shows an object as one of several meshes, each with its own materials, and fades from one to the next:
+
+- Both levels are drawn within a band around the change, each in the pixels of one part of a fixed pattern: every pixel has exactly one of them. `SetFade()` sets the
+  width of the band (a part of the distance) and the shortest time of a fade; with a camera that jumps the level changes at once.
+- A `shadowLevel` above 0 casts the shadows of all levels, at any distance: the shadow does not change with them. With 0 the shown level casts, and its shadow fades too.
+- `SetSway()` bends the object in the wind of `COgreNextGraphPassData::SetWind()`, by the place in the world alone: all levels bend alike.
+- `SplitMesh()` makes the levels inside of a mesh into meshes that share its buffers, so that other models fade as well.
+- Items of one level stay in one instanced draw: what differs per object is in its record (`COgreNextObjectDataBuffer`).
+
+Call `Update()` with the camera and the time of the frame before each frame. The shaders in `data` belong to the library of the same build: the record of an object
+has the same layout in both, so a pack must have the `data` of the version that it is used with.
+
 ## Meshes that change
 
 `COgreNextDynamicMesh` shows a mesh made of arrays, in parts with a material each and with levels of detail, and replaces it without a frame that has neither or half of one:
@@ -401,7 +415,7 @@ extras.Clear();
 |---|---|
 | `v1Meshes` | imported with `createByImportingV1` under the name that the scene uses |
 | `morph` | the weights at rest are set; `GetMorphs()` plays the clips and sets weights |
-| `lodMeshes` | `Update()` shows the level that the size on the screen asks for |
+| `lodMeshes` | `Update()` shows the level that the size on the screen asks for and fades between levels (`COgreNextLevelMeshes`) |
 | `instanceBatches`, `prefabScene` | the prefab is imported below each of its nodes |
 | `particleSystem` | a system of the template in render queue group 230, which emits when `playOnAwake` says so; the prewarm is on the node (`COgreNextParticleStepping::GetPrewarm()`). The application reads the script `<stem>.particle` before. The systems run on the frame time of OgreNext (`Ogre::ControllerManager`), not on the time given to `Update()` |
 | `animations` | an animation of the scene manager per clip and node, `<clip>/<node>`, switched off; below an instance of a prefab the name starts with the name of the instance. The node becomes dynamic. `GetAnimationNames()` lists them, for a `CLevelSequencePlayer` or the application |

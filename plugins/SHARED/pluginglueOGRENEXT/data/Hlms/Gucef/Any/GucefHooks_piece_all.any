@@ -60,6 +60,7 @@
 		@insertpiece( GucefGraph_vs_preTransform )
 		@insertpiece( GucefImpostor_vs_preTransform )
 		@insertpiece( GucefMaterial_vs_preTransform )
+		@insertpiece( GucefSway_vs_preTransform )
 	@end
 	@piece( custom_vs_posExecution )
 		@insertpiece( GucefObjectData_vs_posExecution )
@@ -67,6 +68,7 @@
 		@insertpiece( GucefVertexColour_vs_posExecution )
 		@insertpiece( GucefImpostor_vs_posExecution )
 		@insertpiece( GucefMaterial_vs_posExecution )
+		@insertpiece( GucefLevelFade_vs_posExecution )
 	@end
 	@piece( custom_ps_uniformStructDeclaration )
 		@insertpiece( GucefObjectData_ps_uniformStructDeclaration )

@@ -74,6 +74,9 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextGraphPassData : public COgre
     /** The unit vector to the sun and its illuminance */
     void SetSun( const Ogre::Vector3& direction, const Ogre::Vector3& illuminance );
 
+    /** The direction the wind blows to, its strength (0 for none) and its speed (1 for a light wind): what bends the objects with a sway (COgreNextLevelFade) */
+    void SetWind( const Ogre::Vector3& direction, Float32 strength, Float32 speed );
+
     virtual UInt32 GetPassDataSize( const Ogre::CompositorShadowNode* shadowNode, bool casterPass, bool dualParaboloid, Ogre::SceneManager& sceneManager ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual void WritePassData( const Ogre::CompositorShadowNode* shadowNode, bool casterPass, bool dualParaboloid, Ogre::SceneManager& sceneManager, Float32* data ) GUCEF_VIRTUAL_OVERRIDE;
@@ -90,6 +93,7 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextGraphPassData : public COgre
     Float32 m_exposure;
     Ogre::Vector3 m_sunDirection;
     Ogre::Vector3 m_sunIlluminance;
+    Float32 m_wind[ 4 ];                    /**< the level direction, the strength and the speed */
 };
 
 /*-------------------------------------------------------------------------//

@@ -1,9 +1,11 @@
 <PROJECTGENERATOR>
-    <!-- the synthetic scenes and the surface of the level textures are shared with assetcookerOGRE_TestApp; include/common holds only shared headers -->
+    <!-- the synthetic scenes, the surface of the level textures and the trees are shared with assetcookerOGRE_TestApp; include/common holds only shared headers -->
     <INCLUDES PLATFORM="All">
         <ITEM NAME="../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h" TYPE="FILE" />
         <ITEM NAME="../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp" TYPE="FILE" />
         <ITEM NAME="../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h" TYPE="FILE" />
         <ITEM NAME="../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp" TYPE="FILE" />
+        <ITEM NAME="../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h" TYPE="FILE" />
+        <ITEM NAME="../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp" TYPE="FILE" />
     </INCLUDES>
 </PROJECTGENERATOR>

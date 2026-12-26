@@ -95,7 +95,8 @@ namespace OGRECOMMON {
  *  The settings are the child "impostor" of the "lod" rules of the pack manifest (CCookSettings::lodSettings):
  *      "lod": { "impostor": { "enabled": true, "minRadius": 2.0, "screenRelativeHeight": 0.1,
  *                             "framesPerSide": 8, "atlasSize": 1024, "mapping": "hemiOctahedral", "dilation": 4 } }
- *  'enabled' defaults to false (an impostor costs a CPU bake and two atlases per mesh); 'minRadius' is the radius of the bounding
+ *  Without 'enabled' the trees get an impostor (ASSETCONVERTER::CFoliageClusterBuilder::FindFoliage()), true gives every mesh one that is large enough and false none
+ *  (an impostor costs a CPU bake and two atlases per mesh); 'minRadius' is the radius of the bounding
  *  sphere of the mesh (half the diagonal of its box, in the units of the cooked mesh, metres in the intermediate) from which a mesh
  *  gets an impostor (default 2); 'screenRelativeHeight' is the screen relative height (diameter of the bounding sphere relative to
  *  the screen height) at which the impostor takes over (default 0.1); the others are those of CImpostorBaker::SSettings.
@@ -131,6 +132,7 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CImpostorCook
     struct GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP SSettings
     {
         bool enabled;
+        bool isForTreesOnly;            /**< the settings do not say which meshes get one */
         Float32 minRadius;
         Float32 screenRelativeHeight;
         UInt32 framesPerSide;
@@ -156,6 +158,12 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CImpostorCook
     void SetSettings( const SSettings& settings );
 
     const SSettings& GetSettings( void ) const;
+
+    /** Whether the settings want an impostor of a mesh of the scene */
+    bool IsWanted( UInt32 meshIndex );
+
+    /** Whether a mesh of the scene is a tree of at least the radius of the settings */
+    bool IsTree( UInt32 meshIndex );
 
     /** The data node codec of the definition file (the last extension of its name) */
     void SetCodec( const CORE::CString& codec );
@@ -217,6 +225,7 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CImpostorCook
     TReferenceCallback m_addReference;
     void* m_addReferenceContext;
     ASSETCONVERTER::CMaterialSurfaceSampler m_surfaces;
+    GUCEF::vector< UInt8 > m_trees;     /**< per mesh of the scene: 0 not looked at yet, 1 no tree, 2 a tree */
 };
 
 /*-------------------------------------------------------------------------//

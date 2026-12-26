@@ -140,8 +140,11 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CSceneExtrasWriter : public OGRECOMM
      */
     void SetMorphTargets( UInt32 node, const CORE::CString& meshName, const CORE::CString::StringVector& names, const GUCEF::vector< Float32 >& restWeights );
 
-    /** The levels of detail of the mesh of a node that are meshes of their own (CLodLevel::GetManualMeshName()) */
-    void SetLevelMeshes( UInt32 node, const OGRECOMMON::CLodTable::TLevelVector& levels, Float32 lodBias );
+    /**
+     *  The levels of detail of the mesh of a node that are meshes of their own (CLodLevel::GetManualMeshName())
+     *  @param shadowLevel the finest level that casts shadows: 0 the mesh of the node, 1 the first of the levels
+     */
+    void SetLevelMeshes( UInt32 node, const OGRECOMMON::CLodTable::TLevelVector& levels, Float32 lodBias, UInt32 shadowLevel );
 
     /** The environment of the scene of the asset */
     void SetEnvironment( const ASSETCONVERTER::CAssetEnvironment& environment );
@@ -211,6 +214,7 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CSceneExtrasWriter : public OGRECOMM
 
         OGRECOMMON::CLodTable::TLevelVector levels;
         Float32 lodBias;
+        UInt32 shadowLevel;
     };
 
     typedef GUCEF::map< CORE::CString, CORE::CString > TPropertyMap;

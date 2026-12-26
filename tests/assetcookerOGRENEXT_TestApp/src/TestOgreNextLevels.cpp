@@ -641,6 +641,52 @@ MakeImpostorRules( Float32 minRadius )
 
 /*-------------------------------------------------------------------------*/
 
+/** A tree of cards with a level of its own that has another material: the nodes, the LOD group, and the rules without the word "enabled" */
+static void
+BuildCardTree( CAssetScene& scene )
+{GUCEF_TRACE;
+
+    const char* const names[ 2 ] = { "Leaves", "Clusters" };
+    for ( UInt32 m=0; m<2; ++m )
+    {
+        CAssetMaterial material;
+        material.name = names[ m ];
+        material.alphaMode = ALPHAMODE_MASK;
+        scene.materials.push_back( material );
+        CAssetMesh mesh;
+        mesh.name = 0 == m ? "CardTree" : "CardTreeClusters";
+        CAssetSubMesh subMesh;
+        subMesh.materialIndex = (Int32) scene.materials.size() - 1;
+        const UInt32 cards = 0 == m ? 120 : 6;
+        for ( UInt32 c=0; c<cards; ++c )
+        {
+            const Float32 turn = 2.399963f * (Float32) c, up = 6.0f * (Float32) c / (Float32) cards;
+            for ( UInt32 v=0; v<4; ++v )
+            {
+                const Float32 s = 0 == ( v & 1 ) ? 1.0f : 1.8f, t = 0 == ( v & 2 ) ? 0.0f : 0.8f;
+                const Float32 position[ 3 ] = { cosf( turn ) * s, up + t, sinf( turn ) * s }, normal[ 3 ] = { -sinf( turn ), 0.0f, cosf( turn ) };
+                subMesh.positions.insert( subMesh.positions.end(), position, position + 3 );
+                subMesh.normals.insert( subMesh.normals.end(), normal, normal + 3 );
+                subMesh.uvSets[ 0 ].push_back( (Float32) ( v & 1 ) );
+                subMesh.uvSets[ 0 ].push_back( (Float32) ( v >> 1 ) );
+            }
+            const UInt32 corners[ 6 ] = { c*4, c*4+1, c*4+2, c*4+2, c*4+1, c*4+3 };
+            subMesh.indices.insert( subMesh.indices.end(), corners, corners + 6 );
+        }
+        mesh.subMeshes.push_back( subMesh );
+        scene.meshes.push_back( mesh );
+        const UInt32 node = scene.AddNode( mesh.name );
+        scene.nodes[ node ].mesh = (Int32) scene.meshes.size() - 1;
+    }
+    CAssetLodGroup group;
+    group.name = "CardTree";
+    group.AddLevel( (UInt32) scene.nodes.size() - 2, -1.0f );
+    group.AddLevel( (UInt32) scene.nodes.size() - 1, 0.22f );
+    scene.lodGroups.push_back( group );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** The scene in OgreNext: the item has the impostor behind its own levels, with a material that has the definition */
 static void
 CheckImpostor( const CConversionReport& report )
@@ -688,6 +734,45 @@ CheckImpostor( const CConversionReport& report )
 static void
 TestImpostors( void )
 {GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Levels: those of a tree of cards are meshes of their own with an impostor behind them, and the second level casts its shadow; the rules switch the impostor off" )
+    try
+    {
+        for ( UInt32 r=0; r<2; ++r )
+        {
+            CAssetScene scene;
+            BuildCardTree( scene );
+            CORE::CDataNode rules( "lod", GUCEF_DATATYPE_OBJECT );
+            CORE::CDataNode* const impostor = rules.AddChild( "impostor", GUCEF_DATATYPE_OBJECT );
+            impostor->SetAttribute( "framesPerSide", (UInt32) 2 );
+            impostor->SetAttribute( "atlasSize", (UInt32) 64 );
+            if ( 1 == r )
+                impostor->SetAttribute( "enabled", false );
+            const CORE::CString folder = 0 == r ? "lodtree" : "lodtreeoff";
+            CConversionReport report;
+            ASSERT_TRUE( CookLevels( folder, scene, "source", &rules, report ) );
+            ASSERT_TRUE( 0 == CountReportedErrors( report ) );
+            CORE::CDataNode document;
+            ASSERT_TRUE( CCanonicalJson::Parse( ReadTestText( "work/" + folder + "/out/" + FindCookedFile( report, "work/" + folder + "/out", ".scene.gucef.json" ) ), document ) );
+            const CORE::CDataNode* const nodes = document.FindChild( "nodes" );
+            const CORE::CDataNode* tree = GUCEF_NULL;
+            for ( CORE::CDataNode::const_iterator n=GUCEF_NULL != nodes ? nodes->ConstBegin() : document.ConstEnd(); GUCEF_NULL != nodes && n != nodes->ConstEnd(); ++n )
+                if ( GUCEF_NULL != (*n)->FindChild( "lodMeshes" ) )
+                    tree = (*n);
+            ASSERT_TRUE( GUCEF_NULL != tree );
+            if ( GUCEF_NULL == tree )
+                continue;
+            ASSERT_TRUE( 1 == tree->GetAttributeValue( "shadowLevel" ).AsUInt32( 0 ) );
+            const CORE::CDataNode* const levels = tree->FindChild( "lodMeshes" );
+            ASSERT_TRUE( ( 0 == r ? 2u : 1u ) == (UInt32) levels->GetNrOfDirectChildNodes() );
+            ASSERT_TRUE( (*levels->ConstBegin())->GetAttributeValue( "mesh" ).AsString().HasSubstr( "CardTreeClusters.mesh" ) >= 0 );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Levels: a mesh above the radius has an impostor as its last level, a mesh of its own behind the generated levels; blended surfaces, small meshes and other policies" )
     try

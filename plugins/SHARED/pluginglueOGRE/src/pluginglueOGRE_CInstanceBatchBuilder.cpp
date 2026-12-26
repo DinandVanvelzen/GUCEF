@@ -65,6 +65,11 @@
 #define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
 #endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CIMPOSTORSUBRENDERSTATE_H
+#include "pluginglueOGRE_CImpostorSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CIMPOSTORSUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CIMPOSTORSUBRENDERSTATE_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CINSTANCECELLPARTITION_H
 #include "pluginglueOGRE_CInstanceCellPartition.h"
 #define GUCEF_PLUGINGLUE_OGRE_CINSTANCECELLPARTITION_H
@@ -115,6 +120,8 @@ namespace OGRE {
 
 const Float32 CInstanceBatchBuilder::DefaultCellSize = 64.0f;
 const UInt32 CInstanceBatchBuilder::NoBatch;
+
+static const Float32 TreeSway = 0.02f;                  /**< the way of the top of a tree in a wind of strength 1, as a part of its height */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -176,7 +183,7 @@ DestroyAnimations( Ogre::SceneManager& scene, const Ogre::String& namePrefix )
 
 /*-------------------------------------------------------------------------*/
 
-/** Whether the entities have to be drawn one by one: a transparent material, a skeleton, or a level of detail that is a mesh of its own */
+/** Whether the entities have to be drawn one by one: a transparent material (of a level of detail that is a mesh of its own too) or a skeleton */
 bool
 NeedsEntities( const TEntityVector& entities, const SFX::CInstanceBatchFile::SBatch& batch, const CORE::CString& resourceGroup )
 {GUCEF_TRACE;
@@ -184,8 +191,23 @@ NeedsEntities( const TEntityVector& entities, const SFX::CInstanceBatchFile::SBa
     size_t slot = 0;
     for ( size_t e=0; e<entities.size(); ++e )
     {
-        if ( entities[ e ].mesh->hasSkeleton() || entities[ e ].mesh->hasManualLodLevel() )
+        UInt32 texCoord = 0;
+        if ( entities[ e ].mesh->hasSkeleton() || !CInstancedCellRenderable::GetInstanceTexCoord( *entities[ e ].mesh, texCoord ) )
             return true;
+        for ( unsigned short lod=1; lod<entities[ e ].mesh->getNumLodLevels(); ++lod )
+        {
+            const Ogre::MeshLodUsage& usage = entities[ e ].mesh->getLodLevel( lod );
+            if ( usage.manualName.empty() )
+                continue;
+            if ( !usage.manualMesh || usage.manualMesh->hasSkeleton() )
+                return true;
+            for ( size_t s=0; s<usage.manualMesh->getNumSubMeshes(); ++s )
+            {
+                const Ogre::MaterialPtr& material = usage.manualMesh->getSubMesh( s )->getMaterial();
+                if ( !material || material->isTransparent() )
+                    return true;
+            }
+        }
         for ( size_t s=0; s<entities[ e ].materialNames.size(); ++s, ++slot )
         {
             const bool isReplaced = slot < batch.materials.size() && !batch.materials[ slot ].IsNULLOrEmpty();
@@ -431,10 +453,10 @@ CollectEntities( Ogre::SceneManager& scene, const CORE::CString& resourceGroup, 
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-InstancedMaterialName( const Ogre::String& name, UInt32 texCoord, bool isDithered )
+InstancedMaterialName( const Ogre::String& name, UInt32 texCoord, bool isDithered, bool isSwaying )
 {GUCEF_TRACE;
 
-    return CORE::CString( name.c_str() ) + "/instanced" + CORE::UInt32ToString( texCoord ) + ( isDithered ? "/dither" : "" );
+    return CORE::CString( name.c_str() ) + "/instanced" + CORE::UInt32ToString( texCoord ) + ( isDithered ? "/dither" : "" ) + ( isSwaying ? "/sway" : "" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -462,7 +484,7 @@ FindTransformState( Ogre::RTShader::ShaderGenerator& generator, const Ogre::Mate
 
 /** Adds the instanced transform to the render state of every pass of the default scheme technique of a material */
 bool
-AddInstancedTransform( Ogre::RTShader::ShaderGenerator& generator, Ogre::Material& material, const Ogre::Material* source, UInt32 texCoord, bool isDithered )
+AddInstancedTransform( Ogre::RTShader::ShaderGenerator& generator, Ogre::Material& material, const Ogre::Material* source, UInt32 texCoord, bool isDithered, bool isSwaying )
 {GUCEF_TRACE;
 
     if ( !generator.createShaderBasedTechnique( material, Ogre::MaterialManager::DEFAULT_SCHEME_NAME, Ogre::RTShader::ShaderGenerator::DEFAULT_SCHEME_NAME ) )
@@ -480,6 +502,8 @@ AddInstancedTransform( Ogre::RTShader::ShaderGenerator& generator, Ogre::Materia
         transform->SetInstanceTexCoord( texCoord );
         if ( isDithered )
             transform->SetLodDither( true );
+        if ( isSwaying )
+            transform->SetSway( true );
         state->addTemplateSubRenderState( transform );
 
         // the other states of the script of the source pass (a material graph, its lighting, ...) apply to the clone too
@@ -597,7 +621,7 @@ AddCasterVertexOpacity( Ogre::RTShader::ShaderGenerator& generator, const Ogre::
  */
 Ogre::MaterialPtr
 MakeShadowCaster( Ogre::RTShader::ShaderGenerator& generator, const Ogre::Material& source, const Ogre::String& name, const Ogre::String& group,
-                  UInt32 texCoord, bool isDithered )
+                  UInt32 texCoord, bool isDithered, bool isSwaying )
 {GUCEF_TRACE;
 
     Ogre::MaterialManager& materials = Ogre::MaterialManager::getSingleton();
@@ -614,7 +638,7 @@ MakeShadowCaster( Ogre::RTShader::ShaderGenerator& generator, const Ogre::Materi
     const Ogre::Pass* shapePass = GUCEF_NULL != shapeTechnique && shapeTechnique->getNumPasses() > 0 ? shapeTechnique->getPass( 0 ) : GUCEF_NULL;
     CGucefSkinningSubRenderState::SetUpShadowCasterPass( GUCEF_NULL != shapePass ? *shapePass : *pass, *pass );
     caster->load();
-    AddInstancedTransform( generator, *caster, &shape, texCoord, isDithered );
+    AddInstancedTransform( generator, *caster, &shape, texCoord, isDithered, isSwaying );
     AddCasterVertexOpacity( generator, shape, *caster );
     AddCasterSkinning( generator, source, *caster );
     return caster;
@@ -625,17 +649,17 @@ MakeShadowCaster( Ogre::RTShader::ShaderGenerator& generator, const Ogre::Materi
 /**
  *  The clone of a material that has the instanced transform (GUCEF_Transform) on a texture coordinate: made once, found again
  *  by its name. The state takes the settings of a GUCEF_Transform of the source (shader graph, wind, dither); 'isDithered'
- *  adds the level of detail dither. The techniques get a shadow caster material with the same transform. 'created' is set
+ *  adds the level of detail dither, 'isSwaying' the bend in the wind. The techniques get a shadow caster material with the same transform. 'created' is set
  *  when this call made it, 'casterName' gets the name of the caster.
  */
 Ogre::MaterialPtr
-GetInstancedMaterial( const Ogre::String& name, const Ogre::String& group, UInt32 texCoord, bool isDithered, bool& created,
+GetInstancedMaterial( const Ogre::String& name, const Ogre::String& group, UInt32 texCoord, bool isDithered, bool isSwaying, bool& created,
                       Ogre::String& casterName, CORE::CString& problem )
 {GUCEF_TRACE;
 
     created = false;
     Ogre::MaterialManager& materials = Ogre::MaterialManager::getSingleton();
-    const Ogre::String instancedName = InstancedMaterialName( name, texCoord, isDithered ).STL_String();
+    const Ogre::String instancedName = InstancedMaterialName( name, texCoord, isDithered, isSwaying ).STL_String();
     casterName = instancedName + "/caster";
     Ogre::MaterialPtr existing = materials.getByName( instancedName, group );
     if ( existing )
@@ -663,17 +687,60 @@ GetInstancedMaterial( const Ogre::String& name, const Ogre::String& group, UInt3
             clone->removeTechnique( (unsigned short) ( t - 1 ) );
     }
     generator->cloneShaderBasedTechniques( *source, *clone );
-    if ( !AddInstancedTransform( *generator, *clone, source.get(), texCoord, isDithered ) )
+    if ( !AddInstancedTransform( *generator, *clone, source.get(), texCoord, isDithered, isSwaying ) )
     {
         problem = "the material " + CORE::CString( name.c_str() ) + " has no technique that the run time shader system can use";
         return clone;
     }
 
     // instances cast shadows where they are drawn: the default caster of the scene manager has no instancing
-    Ogre::MaterialPtr caster = MakeShadowCaster( *generator, *source, casterName, group, texCoord, isDithered );
+    Ogre::MaterialPtr caster = MakeShadowCaster( *generator, *source, casterName, group, texCoord, isDithered, isSwaying );
     for ( unsigned short t=0; t<clone->getNumTechniques(); ++t )
         clone->getTechnique( t )->setShadowCasterMaterial( caster );
     return clone;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether a submesh of a mesh has a material whose pixels are cut out by their opacity, as leaves are */
+bool
+HasCutOut( const Ogre::Mesh& mesh )
+{GUCEF_TRACE;
+
+    for ( size_t s=0; s<mesh.getNumSubMeshes(); ++s )
+    {
+        const Ogre::MaterialPtr& material = mesh.getSubMesh( s )->getMaterial();
+        if ( !material || 0 == material->getNumTechniques() || 0 == material->getTechnique( (unsigned short) 0 )->getNumPasses() )
+            continue;
+        const Ogre::Technique* technique = material->getTechnique( (unsigned short) 0 );
+        if ( Ogre::CMPF_ALWAYS_PASS != technique->getPass( (unsigned short) 0 )->getAlphaRejectFunction() )
+            return true;
+        // a material graph cuts out in its own program: its shadow caster has the cut out
+        const Ogre::MaterialPtr caster = technique->getShadowCasterMaterial();
+        if ( caster && caster->getNumTechniques() > 0 && caster->getTechnique( (unsigned short) 0 )->getNumPasses() > 0 &&
+             Ogre::CMPF_ALWAYS_PASS != caster->getTechnique( (unsigned short) 0 )->getPass( (unsigned short) 0 )->getAlphaRejectFunction() )
+            return true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether a material draws an impostor: the first pass has the sub render state GUCEF_Impostor */
+bool
+IsImpostor( Ogre::RTShader::ShaderGenerator& generator, const Ogre::Material& material )
+{GUCEF_TRACE;
+
+    try
+    {
+        const Ogre::RTShader::RenderState* state = generator.getRenderState( Ogre::RTShader::ShaderGenerator::DEFAULT_SCHEME_NAME, material, 0 );
+        return GUCEF_NULL != state && GUCEF_NULL != state->getSubRenderState( CImpostorSubRenderState::GetTypeName() );
+    }
+    catch ( const Ogre::Exception& )
+    {
+        // the material has no render state for the scheme
+        return false;
+    }
 }
 
 }
@@ -777,7 +844,12 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
         }
 
         // the materials of every entity, with the batch replacing them per slot
+        Ogre::RTShader::ShaderGenerator& generator = Ogre::RTShader::ShaderGenerator::getSingleton();
         GUCEF::vector< CInstancedCellRenderable::TMaterialVector > materialsOfEntity( entities.size() );
+        GUCEF::vector< CInstancedCellRenderable::TMaterialVectorVector > levelMaterialsOfEntity( entities.size() );
+        // of a mesh with levels that are meshes of their own: the level that casts the shadows and the impostor
+        CInstanceCellPartition::TIndexVector shadowLevelOfEntity( entities.size(), CInstancedCellRenderable::NoShadowLevel );
+        CInstanceCellPartition::TIndexVector impostorOfEntity( entities.size(), CInstancedCellRenderable::NoShadowLevel );
         size_t slot = 0;
         for ( size_t e=0; e<entities.size(); ++e )
         {
@@ -787,6 +859,10 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
                 problem = "the mesh " + CORE::CString( entities[ e ].mesh->getName().c_str() ) + " uses too many texture coordinate sets to have the instance matrix beside them";
                 return false;
             }
+            // levels that are meshes of their own cross-fade, and a tree bends in the wind
+            const bool hasLevelMeshes = entities[ e ].mesh->hasManualLodLevel();
+            const bool isDithered = m_lodDitherBand > 0.0f || hasLevelMeshes;
+            const bool isSwaying = hasLevelMeshes && HasCutOut( *entities[ e ].mesh );
             for ( size_t s=0; s<entities[ e ].materialNames.size(); ++s, ++slot )
             {
                 Ogre::String name = entities[ e ].materialNames[ s ];
@@ -800,27 +876,49 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
                 const Ogre::MaterialPtr adapted = own ? CSubMeshMaterials::Adapt( Ogre::MaterialManager::getSingleton().getByName( name, group ), *own ) : Ogre::MaterialPtr();
                 if ( adapted )
                     name = adapted->getName();
-                bool created = false;
-                Ogre::String casterName;
-                Ogre::MaterialPtr material = GetInstancedMaterial( name, group, texCoord, m_lodDitherBand > 0.0f, created, casterName, problem );
-                if ( created )
-                {
-                    m_materialNames.push_back( InstancedMaterialName( name, texCoord, m_lodDitherBand > 0.0f ) + "|" + CORE::CString( group.c_str() ) );
-                    m_materialNames.push_back( CORE::CString( casterName.c_str() ) + "|" + CORE::CString( group.c_str() ) );
-                }
+                const Ogre::MaterialPtr material = MakeInstanced( name, group, texCoord, isDithered, isSwaying, problem );
                 if ( !material )
-                    return false;
-                if ( !problem.IsNULLOrEmpty() )
                     return false;
                 materialsOfEntity[ e ].push_back( material );
             }
+            if ( !hasLevelMeshes )
+                continue;
+            const UInt32 levels = (UInt32) entities[ e ].mesh->getNumLodLevels();
+            levelMaterialsOfEntity[ e ].resize( levels );
+            for ( UInt32 lod=1; lod<levels; ++lod )
+            {
+                const Ogre::MeshLodUsage& usage = entities[ e ].mesh->getLodLevel( (unsigned short) lod );
+                bool isImpostor = false;
+                for ( size_t s=0; !usage.manualName.empty() && usage.manualMesh && s<usage.manualMesh->getNumSubMeshes(); ++s )
+                {
+                    const Ogre::MaterialPtr& own = usage.manualMesh->getSubMesh( s )->getMaterial();
+                    if ( !own )
+                        break;
+                    isImpostor = isImpostor || IsImpostor( generator, *own );
+                    const Ogre::MaterialPtr material = MakeInstanced( own->getName(), own->getGroup(), texCoord, isDithered, isSwaying, problem );
+                    if ( !material )
+                        return false;
+                    levelMaterialsOfEntity[ e ][ lod ].push_back( material );
+                }
+                if ( isImpostor )
+                    impostorOfEntity[ e ] = lod;
+                else
+                    shadowLevelOfEntity[ e ] = lod;
+            }
+            // leaves cast the shadow of their last level with a shape, whatever level is seen; other meshes that of the level that is seen
+            if ( !isSwaying )
+                shadowLevelOfEntity[ e ] = CInstancedCellRenderable::NoShadowLevel;
+            else
+            if ( CInstancedCellRenderable::NoShadowLevel == shadowLevelOfEntity[ e ] )
+                shadowLevelOfEntity[ e ] = 0;
         }
 
         // the dither band of the objects: that of the builder, else the default band when a source material asks for the dither
-        Ogre::RTShader::ShaderGenerator& generator = Ogre::RTShader::ShaderGenerator::getSingleton();
         GUCEF::vector< Float32 > bandOfEntity( entities.size(), m_lodDitherBand );
         for ( size_t e=0; e<entities.size(); ++e )
         {
+            if ( 0.0f == bandOfEntity[ e ] && entities[ e ].mesh->hasManualLodLevel() )
+                bandOfEntity[ e ] = CInstancedCellRenderable::DefaultLevelMeshDitherBand;
             for ( size_t m=0; m<materialsOfEntity[ e ].size() && 0.0f == bandOfEntity[ e ]; ++m )
             {
                 const CTransformSubRenderState* own = FindTransformState( generator, *materialsOfEntity[ e ][ m ], 0 );
@@ -860,7 +958,7 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
                 Float32 boundsMin[ 3 ], boundsMax[ 3 ];
                 CInstanceCellPartition::ComputeCellBounds( batch, indices, centre, entities[ e ].mesh->getBoundingSphereRadius(), entities[ e ].rows, boundsMin, boundsMax );
                 CInstancedCellRenderable* object = GUCEF_NEW CInstancedCellRenderable( ( "GucefInstancedCell/" + CORE::UInt32ToString( m_serial++ ) ).STL_String() );
-                if ( !object->Initialize( entities[ e ].mesh, materialsOfEntity[ e ], entities[ e ].rows, &rows[ 0 ], (UInt32) indices.size(),
+                if ( !object->Initialize( entities[ e ].mesh, materialsOfEntity[ e ], levelMaterialsOfEntity[ e ], shadowLevelOfEntity[ e ], entities[ e ].rows, &rows[ 0 ], (UInt32) indices.size(),
                                           boundsMin, boundsMax, batch.visibleFrom, batch.visibleTo, problem ) )
                 {
                     delete object;
@@ -871,6 +969,8 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
                 object->_notifyManager( &scene );
                 object->setCastShadows( batch.castShadows );
                 object->SetLodDitherBand( bandOfEntity[ e ] );
+                if ( entities[ e ].mesh->hasManualLodLevel() && HasCutOut( *entities[ e ].mesh ) )
+                    object->SetSway( TreeSway, impostorOfEntity[ e ] );
                 made.node->attachObject( object );
                 made.objects.push_back( object );
                 ++m_objectCount;
@@ -895,6 +995,27 @@ CInstanceBatchBuilder::Build( Ogre::SceneManager& scene, Ogre::SceneNode& parent
         ForgetCells( firstCell );
         return false;
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+Ogre::MaterialPtr
+CInstanceBatchBuilder::MakeInstanced( const Ogre::String& name, const Ogre::String& group, UInt32 texCoord, bool isDithered, bool isSwaying, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    bool created = false;
+    Ogre::String casterName;
+    CORE::CString failure;
+    const Ogre::MaterialPtr material = GetInstancedMaterial( name, group, texCoord, isDithered, isSwaying, created, casterName, failure );
+    if ( created )
+    {
+        m_materialNames.push_back( InstancedMaterialName( name, texCoord, isDithered, isSwaying ) + "|" + CORE::CString( group.c_str() ) );
+        m_materialNames.push_back( CORE::CString( casterName.c_str() ) + "|" + CORE::CString( group.c_str() ) );
+    }
+    if ( failure.IsNULLOrEmpty() )
+        return material;
+    problem = failure;
+    return Ogre::MaterialPtr();
 }
 
 /*-------------------------------------------------------------------------*/

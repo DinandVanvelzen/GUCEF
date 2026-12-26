@@ -1,5 +1,5 @@
 //	The record of the drawn object (COgreNextObjectData of pluginglueOGRENEXT). Vertex and pixel shaders have the variable gucefObjectIndex
-//	and read the record with GucefObjectData0 to GucefObjectData9. Index 0 is the record of the objects that have none.
+//	and read the record with GucefObjectData0 to GucefObjectData11. Index 0 is the record of the objects that have none.
 //
 //	They are macros without arguments, which the preprocessor of the OpenGL render system asks for. On Metal the buffer is an argument of the main function: the macros work there and in no other function.
 @property( gucef_object_data )
@@ -20,16 +20,18 @@
 	@end
 
 	@piece( GucefObjectData_macros )
-		#define GucefObjectData0 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 10u ) )
-		#define GucefObjectData1 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 10u + 1u ) )
-		#define GucefObjectData2 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 10u + 2u ) )
-		#define GucefObjectData3 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 10u + 3u ) )
-		#define GucefObjectData4 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 10u + 4u ) )
-		#define GucefObjectData5 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 10u + 5u ) )
-		#define GucefObjectData6 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 10u + 6u ) )
-		#define GucefObjectData7 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 10u + 7u ) )
-		#define GucefObjectData8 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 10u + 8u ) )
-		#define GucefObjectData9 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 10u + 9u ) )
+		#define GucefObjectData0 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 12u ) )
+		#define GucefObjectData1 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 12u + 1u ) )
+		#define GucefObjectData2 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 12u + 2u ) )
+		#define GucefObjectData3 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 12u + 3u ) )
+		#define GucefObjectData4 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 12u + 4u ) )
+		#define GucefObjectData5 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 12u + 5u ) )
+		#define GucefObjectData6 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 12u + 6u ) )
+		#define GucefObjectData7 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 12u + 7u ) )
+		#define GucefObjectData8 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 12u + 8u ) )
+		#define GucefObjectData9 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 12u + 9u ) )
+		#define GucefObjectData10 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 12u + 10u ) )
+		#define GucefObjectData11 readOnlyFetch( gucefObjectDataBuf, int( gucefObjectIndex * 12u + 11u ) )
 	@end
 
 	@piece( GucefObjectData_VStoPS )
@@ -56,6 +58,42 @@
 		@insertpiece( GucefObjectData_buffer )
 	@end
 
+	// COgreNextLevelFade: the bend in the wind, by the place in the world alone, so that the levels of an object bend alike
+	@property( gucef_level_fade )
+		@piece( GucefSway_vs_preTransform )
+			float4 gucefSway = GucefObjectData11;
+			if( gucefSway.z != 0.0 && passBuf.gucefGraphWind.z != 0.0 )
+			{
+				float gucefSwayY = worldPos.y;
+				@property( gucef_impostor )
+					// the square leans to the camera: the height of what it shows, for a tree around its axis
+					gucefSwayY = gucefSwayCentre + ( gucefSwayY - gucefSwayCentre ) / max( gucefSwayLean, 0.12 );
+				@end
+				float gucefSwayHeight = clamp( ( gucefSwayY - gucefSway.x ) * gucefSway.y, 0.0, 1.2 );
+				float gucefSwayTime = passBuf.gucefGraphTime.y * passBuf.gucefGraphWind.w;
+				float gucefSwayWay = gucefSway.z * passBuf.gucefGraphWind.z * gucefSwayHeight * gucefSwayHeight;
+				float gucefSwayAlong = gucefSwayWay * ( 0.55 + 0.3 * sin( gucefSwayTime * 1.1 + gucefSway.w ) + 0.15 * sin( gucefSwayTime * 2.7 + gucefSway.w * 1.7 ) );
+				float gucefSwayAcross = gucefSwayWay * 0.2 * sin( gucefSwayTime * 1.9 + gucefSway.w * 2.3 );
+				worldPos.x += passBuf.gucefGraphWind.x * gucefSwayAlong - passBuf.gucefGraphWind.y * gucefSwayAcross;
+				worldPos.z += passBuf.gucefGraphWind.y * gucefSwayAlong + passBuf.gucefGraphWind.x * gucefSwayAcross;
+			}
+		@end
+		@property( !gucef_graph_offset && !gucef_impostor )
+			// the stock piece starts from the vertex of the mesh
+			@undefpiece( CalculatePsPos )
+			@piece( CalculatePsPos )mul( worldPos, passBuf.view ).xyz@end
+		@end
+		// an object whose window is empty in this pass has no triangles
+		@piece( GucefLevelFade_vs_posExecution )
+			@property( hlms_shadowcaster )
+				if( GucefObjectData10.z >= GucefObjectData10.w )
+			@else
+				if( GucefObjectData10.x >= GucefObjectData10.y )
+			@end
+					outVs_Position = float4( 0.0, 0.0, -2.0, 1.0 );
+		@end
+	@end
+
 	// a caster that writes only depth has no values from the vertex shader in GLSL
 	@property( !hlms_shadowcaster || !hlms_shadow_uses_depth_texture || alpha_test || exponential_shadow_maps )
 		@piece( GucefObjectData_vs_posExecution )
@@ -73,6 +111,17 @@
 				{
 					discard;
 				}
+			@end
+			// COgreNextLevelFade: the part of the pattern that shows the object
+			@property( gucef_level_fade )
+				float gucefLevelPattern = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, float2( 0.06711056, 0.00583715 ) ) ) );
+				@property( hlms_shadowcaster )
+					float2 gucefLevelWindow = GucefObjectData10.zw;
+				@else
+					float2 gucefLevelWindow = GucefObjectData10.xy;
+				@end
+				if( gucefLevelPattern < gucefLevelWindow.x || gucefLevelPattern >= gucefLevelWindow.y )
+					discard;
 			@end
 		@end
 	@else

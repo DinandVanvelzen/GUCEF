@@ -443,7 +443,7 @@ CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& manualLevelN
         m_report.AddInfo( SourceName, scene.meshes[ mesh ].name, CORE::UInt32ToString( lodLevels ) + ( levels.empty() ? " generated" : " manual" ) + " level(s) of detail" );
 
     // the impostor: the last manual level of the mesh, below the levels it has. The meshes that are a level of another mesh get none, nor do skinned meshes
-    if ( GUCEF_NULL != m_impostor && m_impostor->GetSettings().enabled && skin < 0 && !m_lodPlan.IsSecondaryMesh( mesh ) )
+    if ( GUCEF_NULL != m_impostor && m_impostor->IsWanted( mesh ) && skin < 0 && !m_lodPlan.IsSecondaryMesh( mesh ) )
     {
         CORE::CString impostorMesh;
         const CImpostorCook::EOutcome outcome = m_impostor->Cook( mesh, name, impostorMesh );
@@ -628,11 +628,12 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             m_report.AddWarning( SourceName, stem, "the impostor settings of the LOD rules are refused: " + impostorProblem + ": no impostors are made" );
             impostorSettings.enabled = false;
         }
-        if ( impostorSettings.enabled && m_lodPlan.IsDisabled() )
+        if ( impostorSettings.enabled && !impostorSettings.isForTreesOnly && m_lodPlan.IsDisabled() )
         {
             m_report.AddSkipped( SourceName, stem, "LOD policy none: no impostors are made" );
             impostorSettings.enabled = false;
         }
+        impostorSettings.enabled = impostorSettings.enabled && !m_lodPlan.IsDisabled();
         m_impostor->SetSettings( impostorSettings );
         m_impostor->SetCodec( m_settings.settings.GetAttributeValueOrChildValueByName( OGRECOMMON::CDataObjectCook::CodecSetting ).AsString( OGRECOMMON::CDataObjectCook::DefaultCodec ) );
         m_impostor->SetFileSink( &CAssetCook::WriteFoliageFile, this );
@@ -1032,7 +1033,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     // the sounds of the asset: the cooked audio files with an audio effect each, and a special effect that plays the sounds with the visual effect
     ASSETCONVERTER::CAssetAudioEffect::TAudioEffectVector audioEffects;
     ASSETCONVERTER::CAssetSoundEmitter::TSoundEmitterVector soundEmitters;
-    if ( !ASSETCONVERTER::CConversionSidecar::ReadAudioEffects( sidecar, audioEffects ) ||
+    if ( !ASSETCONVERTER::CConversionSidecar::ReadAudioEffects( sidecar, audioEffects, ASSETCONVERTER::CConversionSidecar::GetIntermediateDir( m_asset.sidecarFile, m_asset.assetPath ) ) ||
          !ASSETCONVERTER::CConversionSidecar::ReadSoundEmitters( sidecar, soundEmitters ) )
         m_report.AddWarning( SourceName, stem, "an audio effect or sound emitter of the sidecar cannot be read" );
     OGRECOMMON::TCookedAudioEffectVector cookedAudio;
@@ -1313,11 +1314,14 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     }
 
     // the objects that stand still and repeat a mesh, as instance batches. Hardware of the basic tier draws no instances, a scene for
-    // stock loaders has none, the impostor of a mesh is no level of an instance, and what sequences and baked lighting name keeps its entity
+    // stock loaders has none, and what sequences and baked lighting name keeps its entity
     CStaticInstanceCollector staticInstances( scene, m_names, m_report );
     const bool drawsInstances = ASSETCONVERTER::MATERIALTIER_BASIC != m_settings.profile.materialTier && expansion.IsBatchFileWanted() &&
-                                !( GUCEF_NULL != m_impostor && m_impostor->GetSettings().enabled ) && sequenceFiles.empty() && bakedLightingFile.IsNULLOrEmpty();
+                                sequenceFiles.empty() && bakedLightingFile.IsNULLOrEmpty();
     staticInstances.SetMinimumCount( drawsInstances ? m_settings.settings.GetAttributeValueOrChildValueByName( CStaticInstanceCollector::MinimumCountSetting ).AsUInt32( CStaticInstanceCollector::DefaultMinimumCount ) : 0 );
+    for ( size_t m=0; GUCEF_NULL != m_impostor && !m_lodPlan.IsDisabled() && m<scene.meshes.size(); ++m )
+        if ( m_impostor->IsTree( (UInt32) m ) )
+            staticInstances.AddTree( (UInt32) m );
     if ( !staticInstances.Collect( wholeAsset, dotScene, &CAssetCook::WriteFoliageFile, this ) )
         m_ok = false;
 

@@ -29,6 +29,7 @@
 
 #include "OgreShaderExHardwareSkinning.h"
 #include "OgreRoot.h"
+#include "OgreMaterialSerializer.h"
 #include "OgreRenderTexture.h"
 #include "OgreSceneManager.h"
 #include "OgreSceneNode.h"
@@ -135,6 +136,11 @@
 #include "pluginglueOGRE_CMaterialGraphSubRenderState.h"
 #define GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHSUBRENDERSTATE_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHSUBRENDERSTATE_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CTWOSIDEDSUBRENDERSTATE_H
+#include "pluginglueOGRE_CTwoSidedSubRenderState.h"
+#define GUCEF_PLUGINGLUE_OGRE_CTWOSIDEDSUBRENDERSTATE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CTWOSIDEDSUBRENDERSTATE_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRE_CTRANSFORMSUBRENDERSTATE_H
 #include "pluginglueOGRE_CTransformSubRenderState.h"
@@ -1337,6 +1343,105 @@ TestReplacedMaterials( void )
                 ASSERT_TRUE( skinned->getTechnique( 0 )->getPass( 0 )->getDiffuse() == made[ 1 ]->getTechnique( 0 )->getPass( 0 )->getDiffuse() );
             }
             subMesh->setMaterial( before );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "MaterialGraphPixelStage tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestTwoSidedLighting( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "GucefTwoSided: the line gucef_two_sided on is read and written, and lights a back face from its own side, with a normal map too; without it a back face has the light of the front" )
+        try
+        {
+            typedef PLUGINGLUE::OGRE::CTwoSidedSubRenderState TTwoSided;
+            const Ogre::String normalMap = Ogre::String( "   texture_unit NormalMap\n   {\n    texture " ) + NormalTexture + "\n    filtering none\n    rtshader_system\n    {\n     normal_map tangent_space\n    }\n   }\n";
+            // plain and with a normal map; without the state and with it
+            for ( UInt32 m=0; m<2; ++m )
+                for ( UInt32 t=0; t<2; ++t )
+                    ParseMaterialScript( Ogre::String( "material PS/Sides" ) + ( 0 == m ? "Plain" : "Bumpy" ) + ( 0 == t ? "One" : "Both" ) +
+                                         "\n{\n technique\n {\n  pass\n  {\n   ambient 0 0 0 1\n   diffuse 0.9 0.8 0.7 1\n   specular 1 0 0 1 0\n   cull_hardware none\n" + ( 0 == m ? Ogre::String() : normalMap ) +
+                                         "   rtshader_system\n   {\n    lighting_stage metal_roughness\n" + ( 0 == t ? "" : "    gucef_two_sided on\n" ) + "   }\n  }\n }\n}\n" );
+            ParseMaterialScript( "material PS/SidesRefused\n{\n technique\n {\n  pass\n  {\n   rtshader_system\n   {\n    lighting_stage metal_roughness\n    gucef_two_sided off\n   }\n  }\n }\n}\n" );
+            ParseMaterialScript( "material PS/SidesUnlit\n{\n technique\n {\n  pass\n  {\n   lighting off\n   rtshader_system\n   {\n    lighting_stage metal_roughness\n    gucef_two_sided on\n   }\n  }\n }\n}\n" );
+
+            Ogre::RTShader::ShaderGenerator& generator = Ogre::RTShader::ShaderGenerator::getSingleton();
+            // the generator makes passes for a scene that was drawn
+            CPixelScene drawn( "pluginglueOGRE_TestApp/SidesWritten" );
+            drawn.Draw();
+            const char* const names[ 4 ] = { "PS/SidesPlainOne", "PS/SidesPlainBoth", "PS/SidesRefused", "PS/SidesUnlit" };
+            for ( UInt32 n=0; n<4; ++n )
+            {
+                const Ogre::MaterialPtr material = Ogre::MaterialManager::getSingleton().getByName( names[ n ], TestGroup );
+                ASSERT_TRUE( (bool) material );
+                const Ogre::RTShader::RenderState* state = generator.getRenderState( Ogre::MSN_SHADERGEN, *material, 0 );
+                ASSERT_TRUE( GUCEF_NULL != state && ( 1 == n || 3 == n ) == ( GUCEF_NULL != state->getSubRenderState( TTwoSided::GetTypeName() ) ) );
+                // the serializer writes the passes the generator made, which validation makes
+                generator.validateMaterial( Ogre::MSN_SHADERGEN, *material );
+                ASSERT_TRUE( ( 1 == n ) == ( GUCEF_NULL != FindState( names[ n ], TTwoSided::GetTypeName() ) ) );
+                if ( n < 2 )
+                {
+                    Ogre::MaterialSerializer serializer;
+                    serializer.addListener( generator.getMaterialSerializerListener() );
+                    serializer.queueForExport( material );
+                    const Ogre::String written = serializer.getQueuedAsString();
+                    ASSERT_TRUE( Ogre::String::npos != written.find( "lighting_stage metal_roughness" ) );
+                    ASSERT_TRUE( ( 1 == n ) == ( Ogre::String::npos != written.find( "gucef_two_sided on" ) ) );
+                }
+            }
+
+            const Ogre::Quaternion turned( Ogre::Radian( Ogre::Math::PI ), Ogre::Vector3::UNIT_Y );
+            for ( UInt32 l=0; l<2; ++l )
+            {
+                // the light comes from the side of the camera, then from behind the quads
+                const bool isFromCamera = 0 == l;
+                CPixelScene scene( isFromCamera ? "pluginglueOGRE_TestApp/SidesFront" : "pluginglueOGRE_TestApp/SidesBehind" );
+                scene.AddLight( Ogre::Vector3( 0.0f, 0.0f, isFromCamera ? -1.0f : 1.0f ) );
+                Ogre::Vector3 places[ 2 ][ 2 ][ 2 ];
+                for ( UInt32 m=0; m<2; ++m )
+                    for ( UInt32 t=0; t<2; ++t )
+                        for ( UInt32 side=0; side<2; ++side )
+                        {
+                            places[ m ][ t ][ side ] = Ogre::Vector3( ( 0 == t ? -1.5f : 1.5f ) + ( 0 == m ? -3.5f : 3.5f ), 0 == side ? 1.5f : -1.5f, 0.0f );
+                            scene.AddEntity( Ogre::String( "PS/Sides" ) + ( 0 == m ? "Plain" : "Bumpy" ) + ( 0 == t ? "One" : "Both" ), places[ m ][ t ][ side ],
+                                             0 == side ? Ogre::Quaternion::IDENTITY : turned );
+                        }
+                scene.Draw();
+                for ( UInt32 m=0; m<2; ++m )
+                {
+                    Int32 red[ 2 ][ 2 ];
+                    for ( UInt32 t=0; t<2; ++t )
+                        for ( UInt32 side=0; side<2; ++side )
+                        {
+                            Int32 x = 0, y = 0;
+                            scene.Project( places[ m ][ t ][ side ], x, y );
+                            red[ t ][ side ] = scene.GetPixel( x, y )[ 0 ];
+                        }
+                    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "MaterialGraphPixelStage tests: " << ( 0 == m ? "plain" : "normal mapped" ) << ( isFromCamera ? ", lit from the camera" : ", lit from behind" )
+                        << ": without gucef_two_sided front " << red[ 0 ][ 0 ] << " back " << red[ 0 ][ 1 ] << ", with it front " << red[ 1 ][ 0 ] << " back " << red[ 1 ][ 1 ] );
+                    // the front does not change, the back has the light of the front, which it lacks without the state
+                    ASSERT_TRUE( abs( red[ 0 ][ 0 ] - red[ 1 ][ 0 ] ) <= 2 && abs( red[ 1 ][ 1 ] - red[ 1 ][ 0 ] ) <= 4 );
+                    if ( isFromCamera )
+                    {
+                        ASSERT_TRUE( red[ 1 ][ 1 ] > 80 && red[ 0 ][ 1 ] < 10 );
+                    }
+                    else
+                    {
+                        ASSERT_TRUE( red[ 1 ][ 1 ] < 10 && red[ 0 ][ 1 ] > 80 );
+                    }
+                }
+            }
         }
         catch ( const Ogre::Exception& e )
         {
@@ -3193,6 +3298,7 @@ PerformMaterialGraphPixelStageTests( void )
         TestBufferViews();
         TestPlainValueTracks();
         TestReplacedMaterials();
+        TestTwoSidedLighting();
         TestPixelInputsAndNoise();
         TestSceneInputs();
         TestMaskedDiscard();

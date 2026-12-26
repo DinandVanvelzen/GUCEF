@@ -81,7 +81,9 @@ namespace OGRE {
  *    stable number in [0, 1) per instance) of the vertex program, for the shader graphs of the world position offset.
  *  An instance that is culled gets all its vertices on one point. Shadow caster passes with the state cull and place the
  *  instances in the same way: the distance is that to the level of detail camera, the camera of the scene.
- *  'lod_dither' adds the dithered crossfade of the level of detail band to the fragment program (a 4x4 ordered dither).
+ *  'lod_dither' adds the dithered crossfade of the level of detail band to the fragment program (interleaved gradient noise).
+ *  'sway' bends every instance in the wind (custom parameters SwayShapeParameterIndex and SwayWindParameterIndex of the
+ *  renderable, GUCEF_InstanceSway in GucefInstancing.glsl), in shadow caster passes too.
  *  'instance_data' M reads a fourth float4 per instance: x replaces the random value when it is 0 or more, yzw multiply
  *  the output colour.
  *
@@ -114,7 +116,7 @@ namespace OGRE {
  *  HardwareSkinning is not drawn instanced.
  *
  *  Material script: rtshader_system { gucef_transform [instanced <texcoord>] [instance_data <texcoord>] [graph <resource>]
- *  [graph_param "<name>=<values>"] [wind_disable <metres>] [lod_dither <true|false>] } (CTransformSubRenderStateFactory).
+ *  [graph_param "<name>=<values>"] [wind_disable <metres>] [lod_dither <true|false>] [sway <true|false>] } (CTransformSubRenderStateFactory).
  *
  *  Instancing needs mat3x4 in the shader language: GLSL ES 1.0 has none, the state is not used there when instanced.
  */
@@ -136,6 +138,12 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTransformSubRenderState : public Ogre::R
 
     /** The custom parameters of a renderable that hold the groups 0 to 3 of the input dynamicParameter of a graph: this index + the group */
     static const UInt32 DynamicParameterIndex = 384;
+
+    /** The custom parameter of a renderable with what bends in the wind: x the height of the foot of the mesh, y the height above it (mesh space), z the way of the top as a part of its height in a wind of strength 1, w 1 for an impostor */
+    static const UInt32 SwayShapeParameterIndex = 388;
+
+    /** The custom parameter of a renderable with the wind: xy the level direction (x and z of the world), z the strength, w the time times the speed */
+    static const UInt32 SwayWindParameterIndex = 389;
 
     typedef CMaterialGraphUniforms::TFloatVector TFloatVector;
     typedef CMaterialGraphUniforms::TGraphParameterMap TGraphParameterMap;
@@ -170,7 +178,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTransformSubRenderState : public Ogre::R
 
     virtual void copyFrom( const Ogre::RTShader::SubRenderState& rhs ) GUCEF_VIRTUAL_OVERRIDE;
 
-    /** Names and values: instanced <texcoord, 0: not>, instance_data <texcoord, 0: none>, graph <resource>, graph_param "<name>=<v0> [v1 v2 v3]", wind_disable <metres>, lod_dither true|false */
+    /** Names and values: instanced <texcoord, 0: not>, instance_data <texcoord, 0: none>, graph <resource>, graph_param "<name>=<v0> [v1 v2 v3]", wind_disable <metres>, lod_dither true|false, sway true|false */
     virtual bool setParameter( const Ogre::String& name, const Ogre::String& value ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual bool preAddToRenderState( const Ogre::RTShader::RenderState* renderState, Ogre::Pass* srcPass, Ogre::Pass* dstPass ) GUCEF_VIRTUAL_OVERRIDE;
@@ -203,6 +211,10 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTransformSubRenderState : public Ogre::R
     void SetLodDither( bool isDithered );
     bool IsLodDithered( void ) const;
 
+    /** Whether an instance bends in the wind */
+    void SetSway( bool isSwaying );
+    bool IsSwaying( void ) const;
+
     private:
 
     bool CreateInstancedTransform( Ogre::RTShader::ProgramSet& programSet );
@@ -226,6 +238,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTransformSubRenderState : public Ogre::R
     bool m_isGraphApplied;
     Float32 m_windDisableDistance;
     bool m_isLodDithered;
+    bool m_isSwaying;
     bool m_isLit;
     bool m_setsPointSize;
 };

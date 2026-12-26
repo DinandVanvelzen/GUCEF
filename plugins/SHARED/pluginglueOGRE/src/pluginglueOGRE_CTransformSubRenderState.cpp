@@ -92,6 +92,8 @@ namespace OGRE {
 
 const UInt32 CTransformSubRenderState::RangeParameterIndex;
 const UInt32 CTransformSubRenderState::LodParameterIndex;
+const UInt32 CTransformSubRenderState::SwayShapeParameterIndex;
+const UInt32 CTransformSubRenderState::SwayWindParameterIndex;
 const UInt32 CTransformSubRenderState::BoundsParameterIndex;
 const UInt32 CTransformSubRenderState::SizeParameterIndex;
 const UInt32 CTransformSubRenderState::DynamicParameterIndex;
@@ -225,6 +227,7 @@ CTransformSubRenderState::CTransformSubRenderState( void )
     , m_isGraphApplied( false )
     , m_windDisableDistance( 0.0f )
     , m_isLodDithered( false )
+    , m_isSwaying( false )
     , m_isLit( false )
     , m_setsPointSize( false )
 {GUCEF_TRACE;
@@ -282,6 +285,7 @@ CTransformSubRenderState::copyFrom( const Ogre::RTShader::SubRenderState& rhs )
     m_graphParameters = other.m_graphParameters;
     m_windDisableDistance = other.m_windDisableDistance;
     m_isLodDithered = other.m_isLodDithered;
+    m_isSwaying = other.m_isSwaying;
     m_isLit = other.m_isLit;
     m_setsPointSize = other.m_setsPointSize;
 }
@@ -331,6 +335,14 @@ CTransformSubRenderState::setParameter( const Ogre::String& name, const Ogre::St
         if ( !Ogre::StringConverter::parse( value, isDithered ) )
             return false;
         m_isLodDithered = isDithered;
+        return true;
+    }
+    if ( name == "sway" )
+    {
+        bool isSwaying = false;
+        if ( !Ogre::StringConverter::parse( value, isSwaying ) )
+            return false;
+        m_isSwaying = isSwaying;
         return true;
     }
     return false;
@@ -586,6 +598,14 @@ CTransformSubRenderState::CreateInstancedTransform( Ogre::RTShader::ProgramSet& 
             return false;
         stage.callFunction( "GUCEF_InstanceTransformNormal", { In( matrix ), InOut( normal ) } );
     }
+    if ( m_isSwaying )
+    {
+        UniformParameterPtr swayShape = vsProgram->resolveParameter( Ogre::GpuProgramParameters::ACT_CUSTOM, (Ogre::uint32) SwayShapeParameterIndex );
+        UniformParameterPtr swayWind = vsProgram->resolveParameter( Ogre::GpuProgramParameters::ACT_CUSTOM, (Ogre::uint32) SwayWindParameterIndex );
+        if ( !swayShape || !swayWind )
+            return false;
+        stage.callFunction( "GUCEF_InstanceSway", { In( matrix ), In( camera ).xyz(), In( swayShape ), In( swayWind ), InOut( positionIn ) } );
+    }
     if ( !hasGraph )
     {
         stage.callFunction( "GUCEF_InstanceCull", { In( matrix ), In( camera ).xyz(), In( range ), In( lodRange ),
@@ -783,6 +803,24 @@ CTransformSubRenderState::IsLodDithered( void ) const
 {GUCEF_TRACE;
 
     return m_isLodDithered;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTransformSubRenderState::SetSway( bool isSwaying )
+{GUCEF_TRACE;
+
+    m_isSwaying = isSwaying;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTransformSubRenderState::IsSwaying( void ) const
+{GUCEF_TRACE;
+
+    return m_isSwaying;
 }
 
 /*-------------------------------------------------------------------------*/

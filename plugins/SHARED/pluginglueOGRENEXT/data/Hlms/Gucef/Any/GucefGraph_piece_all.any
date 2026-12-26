@@ -25,6 +25,7 @@
 		float4 gucefGraphViewport;		// the size in pixels, the left and the upper or, when gucefGraphSun.w is 1, the lower border
 		float4 gucefGraphSun;			// the direction to the sun; w: 1 when y of gl_FragCoord goes up in the picture
 		float4 gucefGraphSunIlluminance;
+		float4 gucefGraphWind;			// the level direction (x and z), the strength, the speed
 	@end
 @end
 

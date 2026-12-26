@@ -87,8 +87,12 @@ class CInstancedCellRenderable;
  *
  *  A batch of objects that are single things of the scene ("instanceBatchStatic" of its node, what the cooker writes for the objects that
  *  repeat a mesh) must be seen on every hardware: Build() with 'canUseEntities' makes an entity per instance where instances cannot be
- *  drawn: the render system draws none, or the mesh has a transparent material (drawn from far to near, object by object), a skeleton, or
- *  levels of detail that are meshes of their own.
+ *  drawn: the render system draws none, or the mesh has a transparent material (drawn from far to near, object by object), a skeleton or
+ *  too many texture coordinates.
+ *
+ *  Levels of detail that are meshes of their own (manual levels, impostors) are drawn with instanced clones of their own materials and
+ *  always cross-fade with a dither ("/dither"). A mesh with such levels whose first level has cut out materials is a tree: its
+ *  materials bend in the wind of CWindSettings ("/sway") and every instance casts the shadow of the last level that is no impostor.
  *
  *  Everything made is taken out again by Clear(), which has to run before the scene nodes the batches hang under are destroyed.
  */
@@ -145,7 +149,8 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstanceBatchBuilder
      *  The dither band of the level of detail crossfade of the batches built from now on, as a fraction of a level value
      *  (CInstancedCellRenderable::DefaultLodDitherBand is that of Unreal's dithered transition); 0 (the default): the
      *  instanced materials get no dither, except those whose source material has a GUCEF_Transform with 'lod_dither',
-     *  whose objects get the default band
+     *  whose objects get the default band, and those of a mesh with levels that are meshes of their own, which always
+     *  cross-fade (CInstancedCellRenderable::DefaultLevelMeshDitherBand)
      */
     void SetLodDitherBand( Float32 band );
     Float32 GetLodDitherBand( void ) const;
@@ -235,6 +240,9 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CInstanceBatchBuilder
     void ForgetCells( size_t firstCell );
 
     void DestroyCell( SCell& cell );
+
+    /** The instanced clone of a material, noted for Clear() when it is new; NULL with a text in 'problem' when it cannot be made */
+    Ogre::MaterialPtr MakeInstanced( const Ogre::String& name, const Ogre::String& group, UInt32 texCoord, bool isDithered, bool isSwaying, CORE::CString& problem );
 
     /** Keeps a batch that was built; its index */
     UInt32 AddBuiltBatch( SBuiltBatch& built, Ogre::SceneNode& parent, const SFX::CInstanceBatchFile::SBatch& batch );

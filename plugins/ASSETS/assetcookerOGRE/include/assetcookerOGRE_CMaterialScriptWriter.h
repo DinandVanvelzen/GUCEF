@@ -93,6 +93,7 @@ namespace OGRE {
  *                  {
  *                      lighting_stage metal_roughness [texture "<name>" [occlusion]] or
  *                      lighting_stage metal_roughness texture_unit MetalRoughness [occlusion]
+ *                      gucef_two_sided on                       double sided: the back is lit from its own side (pluginglueOGRE)
  *                      texturing_stage late_add_blend           with an emissive texture: added after the lighting
  *                  }
  *              }
@@ -166,6 +167,9 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
                            ASSETCONVERTER::CTextureCooker& textures                       ,
                            const ASSETCONVERTER::CCookProfile& profile    ,
                            ASSETCONVERTER::CConversionReport& report      );
+
+    /** Whether a material is cut out and has no shine at all (KHR_materials_specular with the factor 0), as leaves are: written with full roughness and without metalness for the metal roughness stage */
+    static bool IsMatteCutOut( const ASSETCONVERTER::CAssetMaterial& material );
 
     /** Appends the script of a material under the name */
     void AddMaterial( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material );

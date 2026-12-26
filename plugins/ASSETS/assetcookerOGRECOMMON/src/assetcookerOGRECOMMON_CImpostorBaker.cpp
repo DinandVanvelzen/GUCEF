@@ -244,7 +244,13 @@ CImpostorBaker::Bake( const ASSETCONVERTER::CMaterialSurfaceSampler& surfaces, c
     }
 
     TVec centre( 0.5f * ( minimum[ 0 ] + maximum[ 0 ] ), 0.5f * ( minimum[ 1 ] + maximum[ 1 ] ), 0.5f * ( minimum[ 2 ] + maximum[ 2 ] ) );
-    Float32 radius = 0.5f * sqrtf( ( maximum[ 0 ] - minimum[ 0 ] ) * ( maximum[ 0 ] - minimum[ 0 ] ) + ( maximum[ 1 ] - minimum[ 1 ] ) * ( maximum[ 1 ] - minimum[ 1 ] ) + ( maximum[ 2 ] - minimum[ 2 ] ) * ( maximum[ 2 ] - minimum[ 2 ] ) );
+    Float32 radius = 0.0f;
+    for ( size_t m=0; m<mesh.subMeshes.size(); ++m )
+        for ( size_t v=0; v+2<mesh.subMeshes[ m ].positions.size(); v+=3 )
+        {
+            const Float32* p = &mesh.subMeshes[ m ].positions[ v ];
+            radius = std::max( radius, sqrtf( ( p[ 0 ] - centre.x ) * ( p[ 0 ] - centre.x ) + ( p[ 1 ] - centre.y ) * ( p[ 1 ] - centre.y ) + ( p[ 2 ] - centre.z ) * ( p[ 2 ] - centre.z ) ) );
+        }
     if ( settings.hasSphere )
     {
         centre = settings.centre;

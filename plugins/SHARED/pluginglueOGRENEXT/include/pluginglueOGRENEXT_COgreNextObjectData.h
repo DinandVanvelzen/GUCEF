@@ -52,8 +52,8 @@ namespace OGRENEXT {
 //-------------------------------------------------------------------------*/
 
 /**
- *  What the shaders of GUCEF know of one drawn object besides its transform and its material: ten float4 values in the object data
- *  buffer. The shaders read them with GucefObjectData0 to GucefObjectData9 of the piece file GucefObjectData_piece_all.any.
+ *  What the shaders of GUCEF know of one drawn object besides its transform and its material: twelve float4 values in the object data
+ *  buffer. The shaders read them with GucefObjectData0 to GucefObjectData11 of the piece file GucefObjectData_piece_all.any.
  *
  *      0: the scale (xy) and the bias (zw) of the lightmap UVs
  *      1: the lightmap slice or -1, the probe record, the offset of the graph parameters of the object, flags
@@ -64,12 +64,14 @@ namespace OGRENEXT {
  *      6: the distance from which on the object is drawn, 0 for all; the slice of the sky occlusion of the lightmap or -1, that of its ambient
  *         occlusion mask or -1, the scale of its direction
  *      7 to 9: the other twelve values for the materials of the application
+ *      10: the lower and the upper limit of the pattern of pixels that shows the object (COgreNextLevelFade), and those for shadow maps
+ *      11: the sway in the wind: the height of the foot in the world, one divided by the height above it, the way of the top in a wind of strength 1, the phase
  */
 class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextObjectData
 {
     public:
 
-    static const UInt32 VectorCount = 10;       /**< float4 values of a record */
+    static const UInt32 VectorCount = 12;       /**< float4 values of a record */
     static const UInt32 UserValueCount = 16;    /**< the values for the materials of the application */
 
     /** The flags that the shaders of GUCEF read; a material graph can have others */
@@ -114,6 +116,12 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextObjectData
 
     /** The pixels of the object nearer to the camera than this are left out (COgreNextDistanceFade), 0 for none */
     void SetNearDistance( Float32 distance );
+
+    /** The part of the pattern of pixels that shows the object, 0 to 1 for all (COgreNextLevelFade): the pixels with low <= value < high */
+    void SetLevelWindow( Float32 low, Float32 high, Float32 shadowLow, Float32 shadowHigh );
+
+    /** Bends the object in the wind (COgreNextLevelFade): 'way' is that of a point 'height' above the foot in a wind of strength 1, 0 for none */
+    void SetSway( Float32 foot, Float32 height, Float32 way, Float32 phase );
 
     void SetRandom( Float32 random );
 

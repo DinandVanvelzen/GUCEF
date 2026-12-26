@@ -174,6 +174,18 @@ class CReducibleMesh : public OGRECOMMON::CIReducibleMesh
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+Float32
+CLodCooker::GetSizeFactor( const Ogre::Mesh& mesh )
+{GUCEF_TRACE;
+
+    const Ogre::AxisAlignedBox& box = mesh.getBounds();
+    const Float32 own = box.isFinite() ? (Float32) box.getHalfSize().length() : 0.0f;
+    const Float32 radius = (Float32) mesh.getBoundingSphereRadius();
+    return own > 0.0f && radius > own ? ( radius * radius ) / ( own * own ) : 1.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt32
 CLodCooker::ApplyManualLevels( Ogre::MeshPtr& mesh, const OGRECOMMON::CLodTable::TLevelVector& sourceLevels, Float32 lodBias, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
@@ -185,8 +197,9 @@ CLodCooker::ApplyManualLevels( Ogre::MeshPtr& mesh, const OGRECOMMON::CLodTable:
     try
     {
         Ogre::LodConfig config( mesh, Ogre::ScreenRatioPixelCountLodStrategy::getSingletonPtr() );
+        const Float32 size = GetSizeFactor( *mesh );
         for ( size_t l=0; l<levels.size(); ++l )
-            config.createManualLodLevel( OGRECOMMON::CLodTable::ToStrategyValue( levels[ l ].GetScreenRelativeHeight(), lodBias ), levels[ l ].GetManualMeshName().STL_String() );
+            config.createManualLodLevel( size * OGRECOMMON::CLodTable::ToStrategyValue( levels[ l ].GetScreenRelativeHeight(), lodBias ), levels[ l ].GetManualMeshName().STL_String() );
         Ogre::MeshLodGenerator::getSingleton().generateLodLevels( config );
         return (UInt32) mesh->getNumLodLevels() - 1;
     }
@@ -221,7 +234,14 @@ CLodCooker::AppendManualLevel( Ogre::MeshPtr& mesh, const OGRECOMMON::CLodLevel&
         // the usage of a manual level holds its name, the submeshes hold an empty face list in its place (as MeshLodGenerator makes them)
         mesh->_setLodInfo( (Ogre::ushort) ( count + 1 ) );
         Ogre::MeshLodUsage usage;
-        usage.userValue = OGRECOMMON::CLodTable::ToStrategyValue( level.GetScreenRelativeHeight(), lodBias );
+        usage.userValue = GetSizeFactor( *mesh ) * OGRECOMMON::CLodTable::ToStrategyValue( level.GetScreenRelativeHeight(), lodBias );
+        // generated levels go by the sphere of Ogre as it is: the level stays behind the last of them. Asking for a manual level loads its mesh, so only generated ones are asked
+        if ( !mesh->hasManualLodLevel() )
+        {
+            const Float32 limit = 0.8f * (Float32) mesh->getLodLevel( (Ogre::ushort) ( count - 1 ) ).userValue;
+            if ( usage.userValue > limit )
+                usage.userValue = limit;
+        }
         usage.value = mesh->getLodStrategy()->transformUserValue( usage.userValue );
         usage.edgeData = GUCEF_NULL;
         usage.manualName = level.GetManualMeshName().STL_String();

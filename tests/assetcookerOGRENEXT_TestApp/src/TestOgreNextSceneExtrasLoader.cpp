@@ -283,15 +283,15 @@ CheckLoader( const CConversionReport& report )
     Ogre::Item* body = GetItemBelow( root, "Body.skin", 0 );
     const Ogre::Vector3 centre = body->getWorldAabb().mCenter;
     const Float32 radius = body->getWorldRadius();
-    camera->setPosition( centre + Ogre::Vector3( 0.0f, 0.0f, -radius / 0.3f ) );
+    camera->setPosition( centre + Ogre::Vector3( 0.0f, 0.0f, -radius / 0.35f ) );
     camera->getDerivedPosition();
     extras.Update( camera, 0.0f );
     ASSERT_TRUE( ShowsBodyLevel( root, 0 ) );
     for ( UInt32 p=1; p<=LoaderInstanceCount; ++p )
         ASSERT_TRUE( ShowsBodyLevel( parents[ p ], 1 ) );
-    camera->setPosition( centre + Ogre::Vector3( 0.0f, 0.0f, -radius / 0.2f ) );
+    camera->setPosition( centre + Ogre::Vector3( 0.0f, 0.0f, -radius / 0.18f ) );
     camera->getDerivedPosition();
-    extras.Update( camera, 0.0f );
+    extras.Update( camera, 1.0f );
     ASSERT_TRUE( ShowsBodyLevel( root, 1 ) );
 
     extras.Clear();

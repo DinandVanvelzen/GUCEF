@@ -69,6 +69,11 @@
 #define GUCEF_CORE_H
 #endif /* GUCEF_CORE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CWINDSETTINGS_H
+#include "pluginglueOGRE_CWindSettings.h"
+#define GUCEF_PLUGINGLUE_OGRE_CWINDSETTINGS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CWINDSETTINGS_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_PLUGINAPI_H
 #include "pluginglueOGRE_pluginAPI.h"
 #define GUCEF_PLUGINGLUE_OGRE_PLUGINAPI_H
@@ -1012,6 +1017,8 @@ TestInstanceAttributes( void )
 /*-------------------------------------------------------------------------*/
 
 const char* const LodQuadMesh = "pluginglueOGRE_TestApp/InstanceQuadLod.mesh";
+const char* const LevelQuadMesh = "pluginglueOGRE_TestApp/InstanceLevelQuad.mesh";
+const char* const LevelMaterials[ 2 ] = { "pluginglueOGRE_TestApp/InstanceCutOut", "pluginglueOGRE_TestApp/InstanceLevelCutOut" };
 
 /** One triangle of the quad as the index data of a level of detail */
 Ogre::IndexData*
@@ -1168,48 +1175,145 @@ TestPerInstanceLod( void )
 
 /*-------------------------------------------------------------------------*/
 
-void
-TestManualLevel( void )
+/** The red quad with a level that is a mesh of its own: a green quad ("InstanceLevelQuad") that is cut out by its opacity, from the value 'lod1' */
+Ogre::MeshPtr
+MakeLevelMeshQuad( Float32 lod1 )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Manual level of detail: a cell draws the level before a level that is another mesh, also where the other mesh would be drawn; with entities allowed the instances become entities, which have it" )
+    Ogre::MeshManager& meshes = Ogre::MeshManager::getSingleton();
+    if ( meshes.resourceExists( LodQuadMesh, TestGroup ) )
+        meshes.remove( LodQuadMesh, TestGroup );
+    if ( !meshes.resourceExists( LevelQuadMesh, TestGroup ) )
+    {
+        for ( UInt32 m=0; m<2; ++m )
+        {
+            Ogre::MaterialPtr material = Ogre::MaterialManager::getSingleton().getByName( QuadMaterial, TestGroup )->clone( LevelMaterials[ m ], true, TestGroup );
+            Ogre::Pass* pass = material->getTechnique( 0 )->getPass( 0 );
+            pass->setAlphaRejectSettings( Ogre::CMPF_GREATER, 100 );
+        }
+        Ogre::ManualObject quad( "levelquad" );
+        quad.begin( LevelMaterials[ 1 ], Ogre::RenderOperation::OT_TRIANGLE_LIST, TestGroup );
+        const float corners[ 4 ][ 2 ] = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } };
+        for ( UInt32 i=0; i<4; ++i )
+        {
+            quad.position( corners[ i ][ 0 ], corners[ i ][ 1 ], 0.0f );
+            quad.colour( 0.0f, 1.0f, 0.0f, 1.0f );
+        }
+        quad.triangle( 0, 1, 2 );
+        quad.triangle( 0, 2, 3 );
+        quad.end();
+        quad.convertToMesh( LevelQuadMesh, TestGroup );
+    }
+    Ogre::MeshPtr mesh = meshes.getByName( QuadMesh, TestGroup )->clone( LodQuadMesh, TestGroup );
+    mesh->getSubMesh( 0 )->setMaterialName( LevelMaterials[ 0 ], TestGroup );
+    mesh->_setLodInfo( 2 );
+    Ogre::MeshLodUsage usage;
+    usage.userValue = lod1;
+    usage.manualName = LevelQuadMesh;
+    mesh->_setLodUsage( 1, usage );
+    mesh->setLodStrategy( Ogre::ScreenRatioPixelCountLodStrategy::getSingletonPtr() );
+    return mesh;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The pixels that are red, green and both: a pixel of two levels at once or of none */
+void
+CountLevelPixels( const CTestScene& scene, UInt32& red, UInt32& green, Float32& middle )
+{GUCEF_TRACE;
+
+    red = green = 0;
+    Float64 sum = 0.0;
+    for ( size_t i=0; i<scene.pixels.size(); i+=4 )
+    {
+        const bool isRed = scene.pixels[ i ] > 200, isGreen = scene.pixels[ i + 1 ] > 200;
+        red += isRed ? 1 : 0;
+        green += isGreen ? 1 : 0;
+        if ( isRed || isGreen )
+            sum += (Float64) ( ( i / 4 ) % scene.width );
+    }
+    middle = red + green > 0 ? (Float32) ( sum / ( red + green ) ) : 0.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestLevelMeshes( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Level meshes: an instance fades from its mesh to a level that is a mesh of its own, every pixel shows one of the two, and both bend alike in the wind" )
         try
         {
-            CTestScene scene( "pluginglueOGRE_TestApp/InstanceManualLod", 320, 240 );
-            Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().getByName( QuadMesh, TestGroup )->clone( LodQuadMesh, TestGroup );
-            mesh->_setLodInfo( 2 );
-            Ogre::MeshLodUsage usage;
-            usage.userValue = 1.0e9f;
-            usage.manualName = QuadMesh;
-            mesh->_setLodUsage( 1, usage );
-            mesh->setLodStrategy( Ogre::ScreenRatioPixelCountLodStrategy::getSingletonPtr() );
-
+            CTestScene scene( "pluginglueOGRE_TestApp/InstanceLevelMesh", 320, 240 );
+            const Ogre::Vector3 position( 0.0f, 0.0f, CameraDistance - 10.0f );
+            const Float32 band = TCellObject::DefaultLevelMeshDitherBand;
+            const Float32 value = LodValueAt( scene, MakeLevelMeshQuad( 1.0f ), position );
             TBatchFile::SBatch batch;
-            batch.name = "manual";
+            batch.name = "levels";
             batch.mesh = LodQuadMesh;
-            AddInstance( batch, 1.5f, 0.0f, 0.0f );
-            AddInstance( batch, 5.0f, 0.0f, 0.0f );
-            for ( UInt32 run=0; run<2; ++run )
+            AddInstance( batch, position.x, position.y, position.z );
+            TBatchFile::ComputeOriginAndBounds( batch );
+            UInt32 whole = 0;
+            Float32 last = 1.0f;
+            // the boundary moves past the instance in 41 steps: the part of the band goes from above 1 to below 0
+            for ( UInt32 step=0; step<=40; ++step )
             {
+                const Float32 part = 1.1f - 0.03f * step;
+                MakeLevelMeshQuad( value / ( 1.0f + part * band ) );
                 TBuilder builder;
-                builder.SetCellSize( 256.0f );
                 CORE::CString problem;
-                ASSERT_TRUE( builder.Build( *scene.sceneManager, *scene.batchNode, batch, TestGroup, problem, 1 == run ) );
-                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "InstanceBatchBuilder tests: a mesh with a manual level: " << builder.GetObjectCount() << " object(s), " << builder.GetPlacedEntityCount() << " entities" );
-                ASSERT_TRUE( ( 0 == run ? 1 : 0 ) == builder.GetObjectCount() && ( 0 == run ? 0 : 2 ) == builder.GetPlacedEntityCount() );
+                ASSERT_TRUE( builder.Build( *scene.sceneManager, *scene.batchNode, batch, TestGroup, problem, true ) );
+                ASSERT_TRUE( 1 == builder.GetObjectCount() && 0 == builder.GetPlacedEntityCount() );
+                const PLUGINGLUE::OGRE::CInstanceCellPartition::TIndexVector* instances = GUCEF_NULL;
+                TCellObject* object = builder.GetBuiltObject( 0, 0, instances );
+                ASSERT_TRUE( GUCEF_NULL != object && 2 == object->GetLodCount() && 1 == object->GetShadowLevel() && object->GetSway() > 0.0f );
                 scene.Draw();
-                ASSERT_TRUE( scene.SeesRed( 1.5f, 0.0f ) && scene.SeesRed( 5.0f, 0.0f ) && !scene.SeesRed( 3.25f, 0.0f ) );
-                if ( 0 == run )
+                UInt32 red = 0, green = 0;
+                Float32 middle = 0.0f;
+                CountLevelPixels( scene, red, green, middle );
+                if ( 0 == step )
                 {
-                    const PLUGINGLUE::OGRE::CInstanceCellPartition::TIndexVector* instances = GUCEF_NULL;
-                    TCellObject* object = builder.GetBuiltObject( 0, 0, instances );
-                    ASSERT_TRUE( GUCEF_NULL != object && 1 == object->GetLodCount() );
+                    whole = red;
+                    ASSERT_TRUE( whole > 1000 && 0 == green );
                 }
+                const Float32 shown = (Float32) red / (Float32) whole;
+                const Float32 asked = part < 0.0f ? 0.0f : ( part > 1.0f ? 1.0f : part );
+                if ( red + green != whole || fabsf( shown - asked ) > 0.01f || last - shown > 0.04f )
+                {
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "InstanceBatchBuilder tests: level meshes at " << part << " of the band: " << red << " + " << green << " of " << whole << " pixels" );
+                    ERRORHERE;
+                }
+                last = shown;
                 builder.Clear();
-                ASSERT_TRUE( 0 == builder.GetPlacedEntityCount() && 0 == scene.sceneManager->getMovableObjects( "Entity" ).size() );
             }
-            mesh.reset();
+
+            // the wind
+            PLUGINGLUE::OGRE::CWindSettings& wind = PLUGINGLUE::OGRE::COgreGlobal::Instance()->GetWindSettings();
+            const Float32 strength = wind.GetStrength();
+            Float32 middles[ 2 ][ 2 ];
+            for ( UInt32 blows=0; blows<2; ++blows )
+            {
+                wind.SetStrength( 0 == blows ? 0.0f : 20.0f );
+                for ( UInt32 level=0; level<2; ++level )
+                {
+                    MakeLevelMeshQuad( 0 == level ? 0.01f * value : 100.0f * value );
+                    TBuilder builder;
+                    CORE::CString problem;
+                    ASSERT_TRUE( builder.Build( *scene.sceneManager, *scene.batchNode, batch, TestGroup, problem, true ) );
+                    scene.Draw();
+                    UInt32 red = 0, green = 0;
+                    CountLevelPixels( scene, red, green, middles[ blows ][ level ] );
+                    ASSERT_TRUE( 0 == ( 0 == level ? green : red ) && red + green > 1000 );
+                    builder.Clear();
+                }
+            }
+            wind.SetStrength( strength );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "InstanceBatchBuilder tests: the middle of the levels in the wind " << middles[ 1 ][ 0 ] << " and " << middles[ 1 ][ 1 ] << ", without it " << middles[ 0 ][ 0 ] );
+            ASSERT_TRUE( fabsf( middles[ 1 ][ 0 ] - middles[ 1 ][ 1 ] ) < 0.05f && fabsf( middles[ 1 ][ 0 ] - middles[ 0 ][ 0 ] ) > 1.0f && middles[ 0 ][ 0 ] == middles[ 0 ][ 1 ] );
             Ogre::MeshManager::getSingleton().remove( LodQuadMesh, TestGroup );
+            Ogre::MeshManager::getSingleton().remove( LevelQuadMesh, TestGroup );
+            for ( UInt32 m=0; m<2; ++m )
+                Ogre::MaterialManager::getSingleton().remove( LevelMaterials[ m ], TestGroup );
         }
         catch ( const Ogre::Exception& e )
         {
@@ -1334,7 +1438,7 @@ PerformInstanceBatchBuilderTests( void )
         TestTransformScriptAndPlainTransform();
         TestInstanceAttributes();
         TestPerInstanceLod();
-        TestManualLevel();
+        TestLevelMeshes();
         TestLodDither();
     }
     TearDownOgre();

@@ -90,6 +90,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHBUILDER_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHBUILDER_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CINSTANCEDCELLRENDERABLE_H
+#include "pluginglueOGRE_CInstancedCellRenderable.h"
+#define GUCEF_PLUGINGLUE_OGRE_CINSTANCEDCELLRENDERABLE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCEDCELLRENDERABLE_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRE_CDECALBUILDER_H
 #include "pluginglueOGRE_CDecalBuilder.h"
 #define GUCEF_PLUGINGLUE_OGRE_CDECALBUILDER_H
@@ -120,7 +125,28 @@
 #define GUCEF_ASSETCOOKER_OGRECOMMON_CREFLECTIONCUBECOOK_H
 #endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CREFLECTIONCUBECOOK_H ? */
 
+#ifndef ASSETCONVERTERLIB_CFOLIAGELEVELSPOSTPROCESSOR_H
+#include "AssetConverterLib_CFoliageLevelsPostProcessor.h"
+#define ASSETCONVERTERLIB_CFOLIAGELEVELSPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CFOLIAGELEVELSPOSTPROCESSOR_H ? */
+
+#ifndef ASSETCONVERTERLIB_CFOLIAGELEVELSETTINGS_H
+#include "AssetConverterLib_CFoliageLevelSettings.h"
+#define ASSETCONVERTERLIB_CFOLIAGELEVELSETTINGS_H
+#endif /* ASSETCONVERTERLIB_CFOLIAGELEVELSETTINGS_H ? */
+
+#ifndef GUCEF_CORE_CFILEACCESS_H
+#include "CFileAccess.h"
+#define GUCEF_CORE_CFILEACCESS_H
+#endif /* GUCEF_CORE_CFILEACCESS_H ? */
+
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #include "TestCookerScenes.h"
+#include "TestFoliageTrees.h"
 #include "TestCookerSupport.h"
 #include "TestCookedRendering.h"
 
@@ -156,6 +182,7 @@ const UInt32 GridSide = 25;
 const char* const RenderPluginGroup = "cookedrenderingtests";
 const char* const RenderWorkArchive = "assetcookerOGRE_TestApp/renderwork";
 const char* const RenderGroup = "CookedRendering";
+const char* const CompressorPluginGroup = "cookedrenderingcompressors";
 
 typedef GUCEF::vector< UInt8 > TPixelVector;
 
@@ -770,6 +797,385 @@ DrawField( const CORE::CString& folder, bool isInstanced, TPixelVector& pixels, 
 
 /*-------------------------------------------------------------------------*/
 
+const char* const TreeNames[ 2 ] = { "treeball", "treecone" };
+const UInt32 TreeView = 1080;               /**< the height of the picture, on which the distances of the levels rest */
+const Float32 TreeStep = 0.004f;            /**< the part by which the distance grows from one picture to the next */
+
+/** A tree of cards in a ball and one in a cone, cooked with its cluster cards and impostor */
+bool
+CookTreeShow( void )
+{GUCEF_TRACE;
+
+    // the mipmaps of the encoders keep the cover of leaves
+    CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+    const char* const plugins[ 2 ] = { "imgcompresspluginSQUISH", "imgcompresspluginBC7ENC" };
+    for ( UInt32 i=0; i<2; ++i )
+    {
+        const CORE::CString path = CORE::CString( "$MODULEDIR$/" ) + plugins[ i ];
+        if ( !CTextureEncoder::IsAvailable( 0 == i ? "BC1" : "BC7" ) && !pluginControl.AddPluginFromDir( path + "_d", CompressorPluginGroup, true ) && !pluginControl.AddPluginFromDir( path, CompressorPluginGroup, true ) )
+            return false;
+    }
+    for ( UInt32 kind=0; kind<2; ++kind )
+    {
+        const CORE::CString folder( TreeNames[ kind ] );
+        MakeWorkFolder( folder );
+        const CORE::CString leaves = "work/" + folder + "/src/leaves.png";
+        CORE::CreateDirs( WorkDiskPath( folder + "/src" ) );
+        if ( !SaveTestLeaves( leaves ) )
+            return false;
+        CAssetScene scene;
+        MakeTestTree( scene, leaves, 0 == kind ? 900 : 600, 1 == kind );
+        CConversionReport report;
+        if ( 1 != CFoliageLevelsPostProcessor::AddLevels( scene, CFoliageLevelSettings(), "work/" + folder + "/inter", "tree", report ) )
+            return false;
+        CCookSettings settings;
+        settings.lodPolicy = "source";
+        CCookSettings::SAsset asset;
+        if ( !MakeIntermediate( scene, folder, "Props/Tree.fbx", asset ) )
+            return false;
+        settings.assets.push_back( asset );
+        if ( !CookIntermediate( folder, settings, report ) || report.HasFailures() )
+            return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+typedef GUCEF::vector< Float32 > TDifferenceVector;
+
+/** A cooked tree that a camera looks down at, from a distance that grows */
+class CTreeStage
+{
+    public:
+
+    PLUGINGLUE::OGRE::CInstanceBatchBuilder builder;
+    Ogre::SceneManager* sceneManager;
+    Ogre::SceneNode* root;
+    Ogre::Camera* camera;
+    Ogre::Camera* levelCamera;
+    Ogre::RenderTarget* target;
+
+    CTreeStage( void );
+
+    ~CTreeStage();
+
+    bool Load( const CORE::CString& folder );
+
+    static void Place( Ogre::Camera& camera, Float32 distance );
+
+    void Draw( TPixelVector& pixels );
+
+    /** The mean difference from every picture to the next one from 25 to 200 metres. 'level': the level that is shown at all distances, -1: the one of the distance */
+    void Zoom( Int32 level, const CORE::CString& pictures, TDifferenceVector& differences );
+
+    /** The object that draws the tree */
+    PLUGINGLUE::OGRE::CInstancedCellRenderable* GetTree( void );
+
+    private:
+
+    CTreeStage( const CTreeStage& src );              /**< not implemented */
+    CTreeStage& operator=( const CTreeStage& src );   /**< not implemented */
+
+    Ogre::TexturePtr m_texture;
+};
+
+/*-------------------------------------------------------------------------*/
+
+CTreeStage::CTreeStage( void )
+    : builder()
+    , sceneManager( Ogre::Root::getSingleton().createSceneManager() )
+    , root( GUCEF_NULL )
+    , camera( GUCEF_NULL )
+    , levelCamera( GUCEF_NULL )
+    , target( GUCEF_NULL )
+    , m_texture()
+{GUCEF_TRACE;
+
+    sceneManager->setAmbientLight( Ogre::ColourValue( 0.4f, 0.45f, 0.5f, 1 ) );
+    root = sceneManager->getRootSceneNode()->createChildSceneNode();
+    for ( UInt32 c=0; c<2; ++c )
+    {
+        Ogre::Camera* made = sceneManager->createCamera( 0 == c ? "camera" : "levelCamera" );
+        made->setNearClipDistance( 1.0f );
+        made->setFarClipDistance( 3000.0f );
+        made->setAspectRatio( 1.0f );
+        made->setFOVy( Ogre::Degree( 40.0f ) );
+        sceneManager->getRootSceneNode()->createChildSceneNode()->attachObject( made );
+        ( 0 == c ? camera : levelCamera ) = made;
+    }
+    Ogre::Light* light = sceneManager->createLight( Ogre::Light::LT_DIRECTIONAL );
+    light->setSpecularColour( Ogre::ColourValue::Black );
+    light->setPowerScale( 2.5f );
+    Ogre::SceneNode* lightNode = sceneManager->getRootSceneNode()->createChildSceneNode();
+    lightNode->attachObject( light );
+    lightNode->setDirection( Ogre::Vector3( -0.5f, -0.75f, -0.42f ).normalisedCopy(), Ogre::Node::TS_WORLD );
+    m_texture = Ogre::TextureManager::getSingleton().createManual( "CookedTree", Ogre::RGN_INTERNAL, Ogre::TEX_TYPE_2D, TreeView, TreeView, 0, Ogre::PF_BYTE_RGBA, Ogre::TU_RENDERTARGET, GUCEF_NULL, false, 4 );
+    target = m_texture->getBuffer()->getRenderTarget();
+    target->setAutoUpdated( false );
+    Ogre::Viewport* viewport = target->addViewport( camera );
+    viewport->setBackgroundColour( Ogre::ColourValue( 0.35f, 0.4f, 0.25f, 1 ) );
+    viewport->setOverlaysEnabled( false );
+    viewport->setMaterialScheme( Ogre::MSN_SHADERGEN );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CTreeStage::~CTreeStage()
+{GUCEF_TRACE;
+
+    builder.Clear();
+    target->removeAllViewports();
+    Ogre::TextureManager::getSingleton().remove( m_texture );
+    m_texture.reset();
+    Ogre::Root::getSingleton().destroySceneManager( sceneManager );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTreeStage::Load( const CORE::CString& folder )
+{GUCEF_TRACE;
+
+    if ( !UseOgreGroup( RenderGroup, GetProfileDir( folder ) ) )
+        return false;
+    Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
+    const Ogre::String previous = groups.getWorldResourceGroupName();
+    groups.setWorldResourceGroupName( RenderGroup );
+    Ogre::DataStreamPtr stream = groups.openResource( "pack/Props/Tree/Tree.scene", RenderGroup );
+    Ogre::Codec::getCodec( "scene" )->decode( stream, Ogre::Any( root ) );
+    groups.setWorldResourceGroupName( previous );
+    root->_update( true, false );
+    CORE::CString problem;
+    builder.BuildFromSceneNodes( *sceneManager, *root, RenderGroup, problem );
+    if ( !problem.IsNULLOrEmpty() )
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Cooked rendering, " << folder << ": " << problem );
+    return problem.IsNULLOrEmpty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTreeStage::Place( Ogre::Camera& camera, Float32 distance )
+{GUCEF_TRACE;
+
+    const Ogre::Vector3 centre( 0.0f, 3.5f, 0.0f );
+    const Ogre::Vector3 away( sinf( 0.4f ) * 0.5736f, 0.8192f, cosf( 0.4f ) * 0.5736f );
+    camera.getParentSceneNode()->setPosition( centre + away * distance );
+    camera.getParentSceneNode()->lookAt( centre, Ogre::Node::TS_WORLD );
+    camera.getParentSceneNode()->_update( true, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTreeStage::Draw( TPixelVector& pixels )
+{GUCEF_TRACE;
+
+    Ogre::Root::getSingleton()._fireFrameStarted();
+    target->update();
+    pixels.resize( (size_t) TreeView * TreeView * 4 );
+    target->copyContentsToMemory( Ogre::Box( 0, 0, TreeView, TreeView ), Ogre::PixelBox( TreeView, TreeView, 1, Ogre::PF_BYTE_RGBA, &pixels[ 0 ] ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+SaveTreePicture( const CORE::CString& name, const TPixelVector& pixels, UInt32 side )
+{GUCEF_TRACE;
+
+    CORE::CString path = CORE::GetEnv( "GUCEF_TEST_PICTURES" );
+    if ( path.IsNULLOrEmpty() )
+        return;
+    CORE::AppendToPath( path, name + ".ppm" );
+    CORE::CFileAccess file( path, "wb" );
+    const CORE::CString header = "P6 " + CORE::ToString( side ) + " " + CORE::ToString( side ) + " 255\n";
+    file.Write( header.C_String(), header.ByteSize() - 1, 1 );
+    TPixelVector rows;
+    const UInt32 first = ( TreeView - side ) / 2;
+    for ( UInt32 y=0; y<side; ++y )
+        for ( UInt32 x=0; x<side; ++x )
+            for ( UInt32 c=0; c<3; ++c )
+                rows.push_back( pixels[ ( (size_t) ( y + first ) * TreeView + x + first ) * 4 + c ] );
+    file.Write( &rows[ 0 ], (UInt32) rows.size(), 1 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTreeStage::Zoom( Int32 level, const CORE::CString& pictures, TDifferenceVector& differences )
+{GUCEF_TRACE;
+
+    static const Float32 distanceOfLevel[ 3 ] = { 10.0f, 70.0f, 1000.0f };
+    TPixelVector drawn[ 2 ];
+    differences.clear();
+    camera->setLodCamera( level < 0 ? GUCEF_NULL : levelCamera );
+    if ( level >= 0 )
+        Place( *levelCamera, distanceOfLevel[ level ] );
+    UInt32 frame = 0;
+    for ( Float32 distance=25.0f; distance<200.0f; distance*=1.0f+TreeStep, ++frame )
+    {
+        Place( *camera, distance );
+        Draw( drawn[ frame & 1 ] );
+        if ( 0 == frame % 8 )
+            SaveTreePicture( pictures + "_" + CORE::ToString( 1000 + frame ) + "_" + CORE::ToString( (UInt32) ( distance + 0.5f ) ) + "m", drawn[ frame & 1 ], 320 );
+        if ( 0 == frame )
+            continue;
+        Float64 sum = 0.0;
+        for ( size_t i=0; i<drawn[ 0 ].size(); ++i )
+            sum += abs( (int) drawn[ 0 ][ i ] - (int) drawn[ 1 ][ i ] );
+        // as a part of the square around the tree
+        const Float64 side = 4.0 / ( distance * tanf( 0.349066f ) ) * TreeView;
+        differences.push_back( (Float32) ( sum / 3.0 / ( side * side ) ) );
+    }
+    camera->setLodCamera( GUCEF_NULL );
+}
+
+/*-------------------------------------------------------------------------*/
+
+PLUGINGLUE::OGRE::CInstancedCellRenderable*
+CTreeStage::GetTree( void )
+{GUCEF_TRACE;
+
+    const PLUGINGLUE::OGRE::CInstanceCellPartition::TIndexVector* instances = GUCEF_NULL;
+    return 0 == builder.GetBuiltBatchCount() ? GUCEF_NULL : builder.GetBuiltObject( 0, 0, instances );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The largest factor by which a picture changes more than the pictures around it do with the more restless of the levels that the run shows there */
+Float32
+GetTreeExcess( const TDifferenceVector& run, const TDifferenceVector levels[ 3 ], Int32 only, Float32& worst )
+{GUCEF_TRACE;
+
+    static const size_t around = 10;
+    Float32 excess = 0.0f, distance = 25.0f;
+    for ( size_t i=0; i<run.size(); ++i, distance*=1.0f+TreeStep )
+    {
+        const size_t first = i > around ? i - around : 0, last = std::min( run.size(), i + around + 1 );
+        Float32 most = 0.0f;
+        for ( Int32 l=0; l<3; ++l )
+        {
+            // the ways of the levels: they meet between 40 and 52 metres and between 90 and 114
+            const bool isShown = only >= 0 ? only == l : ( 0 == l ? distance < 52.0f : ( 1 == l ? distance > 40.0f && distance < 114.0f : distance > 90.0f ) );
+            Float32 sum = 0.0f;
+            for ( size_t k=first; k<last && isShown; ++k )
+                sum += levels[ l ][ k ];
+            most = std::max( most, sum / (Float32) ( last - first ) );
+        }
+        if ( run[ i ] > excess * most )
+        {
+            excess = run[ i ] / most;
+            worst = distance;
+        }
+    }
+    return excess;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestTree( const CORE::CString& name )
+{GUCEF_TRACE;
+
+    CTreeStage stage;
+    ASSERT_TRUE( stage.Load( name ) );
+    PLUGINGLUE::OGRE::CInstancedCellRenderable* tree = stage.GetTree();
+    ASSERT_TRUE( GUCEF_NULL != tree && 0 == stage.builder.GetPlacedEntityCount() );
+    if ( GUCEF_NULL == tree )
+        return;
+    // the cards, the cluster cards and the impostor; the cluster cards cast the shadows
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "cooked tree " << name << ": " << tree->GetLodCount() << " levels, shadow level " << tree->GetShadowLevel() );
+    ASSERT_TRUE( 3 == tree->GetLodCount() && 1 == tree->GetShadowLevel() && tree->GetSway() > 0.0f );
+
+    TPixelVector pixels;
+    CTreeStage::Place( *stage.camera, 25.0f );
+    stage.Draw( pixels );
+    TDifferenceVector levels[ 3 ], fade, hard;
+    stage.Zoom( -1, name + "_ogre_zoom", fade );
+    for ( Int32 l=0; l<3; ++l )
+        stage.Zoom( l, name + "_ogre_level" + CORE::ToString( l ), levels[ l ] );
+    tree->SetLodDitherBand( 0.0f );
+    stage.Zoom( -1, name + "_ogre_hard", hard );
+    tree->SetLodDitherBand( PLUGINGLUE::OGRE::CInstancedCellRenderable::DefaultLevelMeshDitherBand );
+    Float32 worst[ 2 ] = { 0.0f, 0.0f }, own = 0.0f, place = 0.0f;
+    const Float32 faded = GetTreeExcess( fade, levels, -1, worst[ 0 ] );
+    const Float32 switched = GetTreeExcess( hard, levels, -1, worst[ 1 ] );
+    for ( Int32 l=0; l<3; ++l )
+        own = std::max( own, GetTreeExcess( levels[ l ], levels, l, place ) );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "cooked tree " << name << ": a picture changes at most " << faded << " times as much as with one level (at " << worst[ 0 ] << " m), with levels that change at once "
+               << switched << " times (at " << worst[ 1 ] << " m); with one level " << own );
+    ASSERT_TRUE( faded < 1.3f * own );
+    ASSERT_TRUE( switched > 3.0f * faded );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The shadow of the tree is the same whatever level the camera asks for, and four hundred trees are a few draw calls */
+void
+TestTreeShadowAndForest( const CORE::CString& name )
+{GUCEF_TRACE;
+
+    CTreeStage stage;
+    stage.sceneManager->setShadowTechnique( Ogre::SHADOWTYPE_TEXTURE_MODULATIVE );
+    stage.sceneManager->setShadowTextureSettings( 512, 1, Ogre::PF_BYTE_RGBA );
+    stage.sceneManager->setShadowFarDistance( 60.0f );
+    stage.sceneManager->setShadowDirectionalLightExtrusionDistance( 60.0f );
+    ASSERT_TRUE( stage.Load( name ) );
+    TPixelVector pixels, shadows[ 3 ];
+    static const Float32 distances[ 3 ] = { 10.0f, 46.0f, 1000.0f };
+    CTreeStage::Place( *stage.camera, 25.0f );
+    stage.camera->setLodCamera( stage.levelCamera );
+    UInt32 different = 0, covered = 0;
+    for ( UInt32 d=0; d<3; ++d )
+    {
+        CTreeStage::Place( *stage.levelCamera, distances[ d ] );
+        stage.Draw( pixels );
+        stage.Draw( pixels );
+        shadows[ d ].resize( 512 * 512 * 4 );
+        stage.sceneManager->getShadowTexture( 0 )->getBuffer()->blitToMemory( Ogre::PixelBox( 512, 512, 1, Ogre::PF_BYTE_RGBA, &shadows[ d ][ 0 ] ) );
+        for ( size_t i=0; i<shadows[ d ].size(); i+=4 )
+        {
+            covered += 0 == d && shadows[ 0 ][ i ] != shadows[ 0 ][ 0 ] ? 1 : 0;
+            different += shadows[ d ][ i ] != shadows[ 0 ][ i ] ? 1 : 0;
+        }
+    }
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "cooked tree " << name << ": the shadow covers " << covered << " texels, " << different << " differ with the level" );
+    ASSERT_TRUE( covered > 100 && 0 == different );
+    stage.camera->setLodCamera( GUCEF_NULL );
+    stage.sceneManager->setShadowTechnique( Ogre::SHADOWTYPE_NONE );
+
+    // a wood of 20 by 20 trees, 9 metres apart
+    Ogre::SceneNode* parent = GUCEF_NULL;
+    const SFX::CInstanceBatchFile::SBatch* one = GUCEF_NULL;
+    ASSERT_TRUE( stage.builder.GetBuiltBatch( 0, parent, one ) );
+    SFX::CInstanceBatchFile::SBatch wood;
+    wood.name = "wood";
+    wood.mesh = one->mesh;
+    for ( UInt32 i=0; i<400; ++i )
+    {
+        const Float32 position[ 3 ] = { ( i % 20 ) * 9.0f - 85.0f, 0.0f, ( i / 20 ) * 9.0f - 85.0f };
+        const Float32 rotation[ 4 ] = { 0.0f, sinf( i * 0.7f ), 0.0f, cosf( i * 0.7f ) };
+        const Float32 size = 0.9f + 0.02f * ( i % 11 );
+        const Float32 scale[ 3 ] = { size, size, size };
+        wood.AddInstance( position, rotation, scale );
+    }
+    SFX::CInstanceBatchFile::ComputeOriginAndBounds( wood );
+    stage.builder.ReleaseBatch( 0 );
+    CORE::CString problem;
+    ASSERT_TRUE( stage.builder.Build( *stage.sceneManager, *stage.root, wood, RenderGroup, problem, true ) );
+    CTreeStage::Place( *stage.camera, 110.0f );
+    stage.Draw( pixels );
+    stage.Draw( pixels );
+    SaveTreePicture( name + "_ogre_wood", pixels, TreeView );
+    const Ogre::RenderTarget::FrameStats& stats = stage.target->getStatistics();
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "cooked tree " << name << ": 400 trees are " << stats.batchCount << " draw calls and " << stats.triangleCount << " triangles in " << stage.builder.GetObjectCount() << " cells" );
+    ASSERT_TRUE( 0 == stage.builder.GetPlacedEntityCount() && stats.batchCount > 0 && stats.batchCount < 100 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool g_areTreesCooked = false;
 bool g_isWholeCooked = false;
 
 bool
@@ -1065,7 +1471,7 @@ typedef GUCEF::vector< CTextureCase > TTextureCaseVector;
 
 const char* const TextureFolder = "rendertextures";
 const char* const PictureProfile = "pictures";
-const char* const CompressorPluginGroup = "cookedrenderingcompressors";
+
 const char* const TextureMeshes[ 5 ] = { "Ramp", "Bumps", "Rough", "Cut", "Glass" };
 
 /** The presets; the metal-roughness stage reads three channels, so its texture has the format of colour */
@@ -1902,6 +2308,18 @@ PerformCookedRenderingCookTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Cooked rendering: trees are cooked with cluster cards and an impostor" )
+    try
+    {
+        g_areTreesCooked = CookTreeShow();
+        ASSERT_TRUE( g_areTreesCooked );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Cooked rendering: a scene with everything is cooked" )
     try
     {
@@ -2360,6 +2778,27 @@ PerformCookedRenderingTests( void )
             ASSERT_TRUE( DrawField( "fieldbatches", false, placed, instances, objects, entities ) );
             ASSERT_TRUE( FieldSide * FieldSide == instances && 0 == objects && FieldSide * FieldSide == entities );
             ASSERT_TRUE( IsSamePicture( "a field of placed entities", placed, separate ) );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Cooked rendering: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+        GUCEF_TESTFW_TESTCASE_END
+    }
+
+    for ( UInt32 kind=0; kind<2 && isReady && g_areTreesCooked; ++kind )
+    {
+        const CORE::CString title = "Cooked rendering: a camera that goes from 25 to 200 metres sees no change of the levels of the tree " + CORE::CString( TreeNames[ kind ] ) + ", its shadow has one level, and a wood of it is a few draw calls";
+        GUCEF_TESTFW_TESTCASE( title.C_String() )
+        try
+        {
+            TestTree( TreeNames[ kind ] );
+            TestTreeShadowAndForest( TreeNames[ kind ] );
         }
         catch ( const Ogre::Exception& e )
         {

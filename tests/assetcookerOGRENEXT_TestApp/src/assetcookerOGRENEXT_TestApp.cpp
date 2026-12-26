@@ -63,6 +63,7 @@
 #include "TestOgreNextCook.h"
 #include "TestOgreNextInMemory.h"
 #include "TestOgreNextLevels.h"
+#include "TestOgreNextTreeZoom.h"
 #include "TestOgreNextLevelTextures.h"
 #include "TestOgreNextTerrains.h"
 #include "TestOgreNextMeshes.h"
@@ -123,6 +124,7 @@ GUCEF_OSMAIN_BEGIN
         PerformOgreNextMeshTests();
         PerformOgreNextVertexTests();
         PerformOgreNextLevelTests();
+        PerformOgreNextTreeZoomTests();
         PerformOgreNextLevelTextureTests();
         PerformOgreNextTerrainTests();
         PerformOgreNextMorphTargetTests();

@@ -168,7 +168,8 @@ TestMorphMesh( void )
 
         CORE::CDynamicBuffer bytes;
         ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( bytes, "work/mesh/Prop.mesh", "rb" ) && bytes.GetDataSize() > 24 );
-        static const char version[] = "[MeshSerializer_v1.100]";
+        // the newest of the v1 formats: OgreNext logs a problem for every mesh in an older one
+        static const char version[] = "[MeshSerializer_v2.1 R0 LEGACYV1]";
         ASSERT_TRUE( 0 == memcmp( bytes.GetConstBufferPtr( 2 ), version, sizeof( version ) - 1 ) );
 
         PLUGINGLUE::OGRENEXT::COgreNextLineLockScope lineLock;

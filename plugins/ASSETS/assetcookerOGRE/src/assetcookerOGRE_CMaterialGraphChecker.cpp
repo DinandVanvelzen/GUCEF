@@ -32,6 +32,11 @@
 #define GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALGRAPHCOOK_H
 #endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALGRAPHCOOK_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRE_CMATERIALSCRIPTWRITER_H
+#include "assetcookerOGRE_CMaterialScriptWriter.h"
+#define GUCEF_ASSETCOOKER_OGRE_CMATERIALSCRIPTWRITER_H
+#endif /* GUCEF_ASSETCOOKER_OGRE_CMATERIALSCRIPTWRITER_H ? */
+
 #include "assetcookerOGRE_CMaterialGraphChecker.h"
 
 /*-------------------------------------------------------------------------//
@@ -149,10 +154,12 @@ CMaterialGraphChecker::NeedsTemplate( const ASSETCONVERTER::CAssetMaterial& mate
     }
     if ( material.unlit )
         return false;
+    // a cut out surface without a shine (leaves) is drawn by the metal roughness stage: as cheap as other cut outs and lit like its impostor
+    const bool isMatte = CMaterialScriptWriter::IsMatteCutOut( material );
     return TCook::HasValue( material, "KHR_materials_clearcoat", "clearcoatFactor", 0.0f ) ||
            TCook::HasColour( material, "KHR_materials_sheen", "sheenColorFactor", 0.0f ) ||
            TCook::HasValue( material, "KHR_materials_anisotropy", "anisotropyStrength", 0.0f ) ||
-           TCook::HasValue( material, "KHR_materials_specular", "specularFactor", 1.0f ) || TCook::HasMember( material, "KHR_materials_specular", "specularTexture" ) ||
+           ( !isMatte && TCook::HasValue( material, "KHR_materials_specular", "specularFactor", 1.0f ) ) || TCook::HasMember( material, "KHR_materials_specular", "specularTexture" ) ||
            TCook::HasValue( material, "KHR_materials_ior", "ior", 1.5f ) ||
            TCook::HasValue( material, "KHR_materials_transmission", "transmissionFactor", 0.0f ) ||
            TCook::HasMember( material, "GUCEF_materials_shading", "model" ) || TCook::HasMember( material, "GUCEF_materials_parallax", "texture" ) ||

@@ -71,6 +71,8 @@ COgreNextObjectData::COgreNextObjectData( void )
     m_values[ 25 ] = -1.0f;
     m_values[ 26 ] = -1.0f;
     m_values[ 27 ] = 1.0f;
+    m_values[ 41 ] = 1.0f;
+    m_values[ 43 ] = 1.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -199,6 +201,30 @@ COgreNextObjectData::SetNearDistance( Float32 distance )
 {GUCEF_TRACE;
 
     m_values[ 24 ] = distance;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextObjectData::SetLevelWindow( Float32 low, Float32 high, Float32 shadowLow, Float32 shadowHigh )
+{GUCEF_TRACE;
+
+    m_values[ 40 ] = low;
+    m_values[ 41 ] = high;
+    m_values[ 42 ] = shadowLow;
+    m_values[ 43 ] = shadowHigh;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextObjectData::SetSway( Float32 foot, Float32 height, Float32 way, Float32 phase )
+{GUCEF_TRACE;
+
+    m_values[ 44 ] = foot;
+    m_values[ 45 ] = height > 0.0f ? 1.0f / height : 0.0f;
+    m_values[ 46 ] = height > 0.0f ? way : 0.0f;
+    m_values[ 47 ] = phase;
 }
 
 /*-------------------------------------------------------------------------*/

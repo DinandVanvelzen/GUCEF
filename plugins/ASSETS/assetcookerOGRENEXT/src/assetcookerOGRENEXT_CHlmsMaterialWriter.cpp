@@ -804,6 +804,12 @@ CHlmsMaterialWriter::WriteReflectance( CORE::CDataNode& datablock, const ASSETCO
         return;
     }
     datablock.SetAttribute( "workflow", CORE::CString( "specular_ogre" ) );
+    if ( factor <= 0.0f )
+    {
+        // the factor counts at grazing angles too, where the reflectance is 1
+        static const Float32 none[ 3 ] = { 0.0f, 0.0f, 0.0f };
+        AddFloats( *datablock.AddChild( "specular", GUCEF_DATATYPE_OBJECT ), "value", none, 3 );
+    }
     CORE::CDataNode* fresnel = datablock.AddChild( "fresnel", GUCEF_DATATYPE_OBJECT );
     fresnel->SetAttribute( "mode", CORE::CString( isColoured ? "coloured" : "coeff" ) );
     if ( isColoured )

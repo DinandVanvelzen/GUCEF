@@ -48,6 +48,11 @@
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTDISTANCEFADE_H
 #endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTDISTANCEFADE_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTLEVELFADE_H
+#include "pluginglueOGRENEXT_COgreNextLevelFade.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTLEVELFADE_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTLEVELFADE_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTGRAPHMATERIALS_H
 #include "pluginglueOGRENEXT_COgreNextGraphMaterials.h"
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTGRAPHMATERIALS_H
@@ -561,6 +566,8 @@ COgreNextHlmsPbs::notifyPropertiesMergedPreGenerationStep( void )
         setProperty( Ogre::PbsProperty::AmbientHemisphere, 0 );
 
     // the pieces of these read the place of the pixel, which HLSL and Metal have as an argument of the shader only with this property
+    if ( 0 != getProperty( COgreNextLevelFade::Property ) )
+        setProperty( Ogre::HlmsBaseProp::VPos, 1 );
     if ( 0 == getProperty( Ogre::HlmsBaseProp::ShadowCaster ) &&
          ( 0 != getProperty( "gucef_volumetric_fog" ) || 0 != getProperty( "gucef_screen_ao" ) || 0 != getProperty( COgreNextDistanceFade::Property ) ) )
         setProperty( Ogre::HlmsBaseProp::VPos, 1 );
@@ -805,6 +812,12 @@ COgreNextHlmsPbs::calculateHashForPreCreate( Ogre::Renderable* renderable, Ogre:
         setProperty( "gucef_object_data", 1 );
         setProperty( COgreNextDistanceFade::Property, 1 );
     }
+    if ( 0 != ( renderable->mCustomParameter & COgreNextLevelFade::RenderableFlag ) )
+    {
+        setProperty( "gucef_extension", 1 );
+        setProperty( "gucef_object_data", 1 );
+        setProperty( COgreNextLevelFade::Property, 1 );
+    }
     ApplyVertexColour( datablock );
 }
 
@@ -880,6 +893,12 @@ COgreNextHlmsPbs::calculateHashForPreCaster( Ogre::Renderable* renderable, Ogre:
             for ( Ogre::int32 i=0; i<uvCount && i<8; ++i )
                 setProperty( VertexUvCountProperties[ i ], uvSizes[ i ] );
         }
+    }
+    if ( 0 != ( renderable->mCustomParameter & COgreNextLevelFade::RenderableFlag ) )
+    {
+        setProperty( "gucef_extension", 1 );
+        setProperty( "gucef_object_data", 1 );
+        setProperty( COgreNextLevelFade::Property, 1 );
     }
     if ( 0 != getProperty( Ogre::HlmsBaseProp::AlphaTest ) && IsVertexColourApplied( hasColour ) )
     {

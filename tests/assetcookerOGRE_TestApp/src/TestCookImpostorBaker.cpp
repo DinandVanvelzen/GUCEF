@@ -262,8 +262,8 @@ PerformCookImpostorBakerTests( void )
         TBaker::SResult result;
         CORE::CString problem;
         ASSERT_TRUE( Bake( mesh, TSurfaceVector(), pictures, settings, result, problem ) );
-        // the bounding sphere of the box of the mesh: radius 0.5 * sqrt( 3 ) apart from the tessellation
-        ASSERT_TRUE( result.radius > 0.86f && result.radius < 0.8661f );
+        // the sphere around the mesh, not that around its box
+        ASSERT_TRUE( Near( 0.5f, result.radius, 0.001f ) );
         const Float32 frameTexels = 128.0f * 128.0f;
         const Float32 expected = 3.14159265f * 0.5f * 0.5f / ( 2.0f * result.radius * 2.0f * result.radius );
         for ( UInt32 f=0; f<4; ++f )
@@ -537,7 +537,7 @@ PerformCookImpostorBakerTests( void )
         TBaker::SResult result;
         CORE::CString problem;
         ASSERT_TRUE( Bake( mesh, surfaces, pictures, settings, result, problem ) );
-        static const Float64 expected[ 8 ] = { 4761846.0, 3286253.0, 4979996.0, 3094791.0, 8372397.0, 5636761.0, 8303986.0, 2433219.0 };
+        static const Float64 expected[ 8 ] = { 5149327.0, 3554549.0, 5385572.0, 3397438.0, 8372995.0, 5607231.0, 8312015.0, 2704497.0 };
         Float64 sums[ 8 ] = { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 };
         for ( size_t i=0; i<result.albedoAlpha.size(); ++i )
         {
@@ -697,7 +697,7 @@ PerformCookImpostorBakerTests( void )
         ASSERT_TRUE( Near( definition.GetBodyColour().y, read.GetBodyColour().y ) );
         ASSERT_TRUE( 2 == read.GetFramesPerSide() && 32 == read.GetAtlasSize() && Near( result.radius, read.GetRadius() ) && "Cube_impostor_albedo.dds" == read.GetAlbedoAlphaTexture() );
         const CORE::CString script = GUCEF::ASSETCOOKER::OGRE::CImpostorCook::MakeMaterialScript( "Cube/impostor", "Cube.gupimpostor.json", true );
-        ASSERT_TRUE( script.HasSubstr( "material \"Cube/impostor\"" ) >= 0 && script.HasSubstr( "gucef_impostor definition \"Cube.gupimpostor.json\"" ) >= 0 && script.HasSubstr( "lighting_stage per_pixel" ) >= 0 );
+        ASSERT_TRUE( script.HasSubstr( "material \"Cube/impostor\"" ) >= 0 && script.HasSubstr( "gucef_impostor definition \"Cube.gupimpostor.json\"" ) >= 0 && script.HasSubstr( "lighting_stage metal_roughness" ) >= 0 );
     }
     catch ( ... )
     {

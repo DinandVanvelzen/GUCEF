@@ -180,9 +180,12 @@ The settings are those of the cook profile (`CCookProfile` of `AssetConverterLib
 - An authored level whose node stands elsewhere than that of the first level is moved, turned and scaled into its place. A skinned level stays, as
   its bones place it.
 - An authored level without a stated switch height gets one from its deviation from the first level.
+- A tree has the card mesh, the cluster cards that the post-processor `FoliageLevels` of `AssetConverterLib` makes, and an impostor: meshes of their own with a
+  material each, in `lodMeshes` of `.scene.gucef.json`. `shadowLevel` beside them is the first level that casts shadows and `sway` the way of the top in the wind. The cook
+  setting `impostor` with `"enabled": false` leaves the impostor out; other meshes get one only when the setting asks for it.
 - The levels that a source does not have are made by the mesh simplifier of `AssetConverterLib` (`CMeshSimplifier`): it weighs the normals, the texture
-  coordinates, the skin and the morph targets beside the surface, keeps seams and the borders between materials closed, and merges the leaf
-  cards of foliage into larger ones. `"method": "engine"` in the rules `generator` of the `lod` settings asks for the generator of OgreNext instead, and so
+  coordinates, the skin and the morph targets beside the surface, keeps seams and the borders between materials closed, and gives the leaf
+  cards of foliage fewer triangles within their outline. `"method": "engine"` in the rules `generator` of the `lod` settings asks for the generator of OgreNext instead, and so
   does an option that only that generator has. The weights of the simplifier are in the child `simplifier`.
 - The other rules `generator` of the `lod` settings hold for the generator of OgreNext, except `preventHoles` and `preventBreakingLines`, which that of OgreNext
   does not have.

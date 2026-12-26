@@ -182,6 +182,7 @@ class GUCEF_HIDDEN CAssetCook
         CORE::CString::StringVector morphTargets;           /**< a name per morph target */
         bool restWeightsBaked;
         OGRECOMMON::CLodTable::TLevelVector levelMeshes;    /**< the levels of detail that are meshes of their own */
+        UInt32 shadowLevel;                                 /**< the finest level that casts shadows */
     };
 
     /** The mesh of a node and its levels of detail, cooked once per mesh and skin; the index in m_meshes */
