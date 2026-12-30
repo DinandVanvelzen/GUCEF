@@ -1,1 +1,1 @@
-{ "name": "gucef-trueforge", "version": "1.0.0", "private": true, "dependencies": { "@truefoundry/trueforge": "0.186.0" } }
+{ "name": "gucef-trueforge", "version": "1.0.0", "private": true, "dependencies": { "@truefoundry/trueforge": "0.191.1" } }
